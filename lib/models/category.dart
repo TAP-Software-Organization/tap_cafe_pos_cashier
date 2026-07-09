@@ -1,0 +1,36 @@
+import 'package:baytown_admin/models/product.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
+
+part 'category.freezed.dart';
+part 'category.g.dart';
+
+@freezed
+class Category with _$Category {
+  const factory Category({
+    required int id,
+    required String name,
+    required List<Product> products,
+    @Default(true) bool isAvailable,
+    String? nameTm,
+    String? nameRu,
+    String? nameEn,
+  }) = _Category;
+
+  factory Category.fromJson(Map<String, dynamic> json) => _$CategoryFromJson(json);
+}
+
+extension CategoryNames on Category {
+  /// Display name for the given lang (tm, ru, en). Falls back to name if localized missing.
+  String getNameForLang(String lang) {
+    switch (lang) {
+      case 'tm':
+        return nameTm?.trim().isNotEmpty == true ? nameTm! : name;
+      case 'ru':
+        return nameRu?.trim().isNotEmpty == true ? nameRu! : name;
+      case 'en':
+        return nameEn?.trim().isNotEmpty == true ? nameEn! : name;
+      default:
+        return name;
+    }
+  }
+}

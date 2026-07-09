@@ -1,0 +1,37 @@
+// GENERATED CODE - DO NOT MODIFY BY HAND
+
+part of 'product.dart';
+
+// **************************************************************************
+// JsonSerializableGenerator
+// **************************************************************************
+
+_$ProductImpl _$$ProductImplFromJson(Map<String, dynamic> json) =>
+    _$ProductImpl(
+      id: (json['id'] as num).toInt(),
+      name: json['name'] as String,
+      price: (json['price'] as num).toDouble(),
+      imageUrl: json['imageUrl'] as String?,
+      isAvailable: json['isAvailable'] as bool? ?? true,
+      nameTm: json['nameTm'] as String?,
+      nameRu: json['nameRu'] as String?,
+      nameEn: json['nameEn'] as String?,
+      modificators:
+          (json['modificators'] as List<dynamic>?)
+              ?.map((e) => Modificator.fromJson(e as Map<String, dynamic>))
+              .toList() ??
+          const [],
+    );
+
+Map<String, dynamic> _$$ProductImplToJson(_$ProductImpl instance) =>
+    <String, dynamic>{
+      'id': instance.id,
+      'name': instance.name,
+      'price': instance.price,
+      'imageUrl': instance.imageUrl,
+      'isAvailable': instance.isAvailable,
+      'nameTm': instance.nameTm,
+      'nameRu': instance.nameRu,
+      'nameEn': instance.nameEn,
+      'modificators': instance.modificators,
+    };

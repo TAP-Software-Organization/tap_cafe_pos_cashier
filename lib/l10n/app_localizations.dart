@@ -1,0 +1,1032 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations_en.dart';
+import 'app_localizations_ru.dart';
+import 'app_localizations_tk.dart';
+
+// ignore_for_file: type=lint
+
+/// Callers can lookup localized strings with an instance of AppLocalizations
+/// returned by `AppLocalizations.of(context)`.
+///
+/// Applications need to include `AppLocalizations.delegate()` in their app's
+/// `localizationDelegates` list, and the locales they support in the app's
+/// `supportedLocales` list. For example:
+///
+/// ```dart
+/// import 'l10n/app_localizations.dart';
+///
+/// return MaterialApp(
+///   localizationsDelegates: AppLocalizations.localizationsDelegates,
+///   supportedLocales: AppLocalizations.supportedLocales,
+///   home: MyApplicationHome(),
+/// );
+/// ```
+///
+/// ## Update pubspec.yaml
+///
+/// Please make sure to update your pubspec.yaml to include the following
+/// packages:
+///
+/// ```yaml
+/// dependencies:
+///   # Internationalization support.
+///   flutter_localizations:
+///     sdk: flutter
+///   intl: any # Use the pinned version from flutter_localizations
+///
+///   # Rest of dependencies
+/// ```
+///
+/// ## iOS Applications
+///
+/// iOS applications define key application metadata, including supported
+/// locales, in an Info.plist file that is built into the application bundle.
+/// To configure the locales supported by your app, you’ll need to edit this
+/// file.
+///
+/// First, open your project’s ios/Runner.xcworkspace Xcode workspace file.
+/// Then, in the Project Navigator, open the Info.plist file under the Runner
+/// project’s Runner folder.
+///
+/// Next, select the Information Property List item, select Add Item from the
+/// Editor menu, then select Localizations from the pop-up menu.
+///
+/// Select and expand the newly-created Localizations item then, for each
+/// locale your application supports, add a new item and select the locale
+/// you wish to add from the pop-up menu in the Value field. This list should
+/// be consistent with the languages listed in the AppLocalizations.supportedLocales
+/// property.
+abstract class AppLocalizations {
+  AppLocalizations(String locale)
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+
+  final String localeName;
+
+  static AppLocalizations? of(BuildContext context) {
+    return Localizations.of<AppLocalizations>(context, AppLocalizations);
+  }
+
+  static const LocalizationsDelegate<AppLocalizations> delegate =
+      _AppLocalizationsDelegate();
+
+  /// A list of this localizations delegate along with the default localizations
+  /// delegates.
+  ///
+  /// Returns a list of localizations delegates containing this delegate along with
+  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
+  /// and GlobalWidgetsLocalizations.delegate.
+  ///
+  /// Additional delegates can be added by appending to this list in
+  /// MaterialApp. This list does not have to be used at all if a custom list
+  /// of delegates is preferred or required.
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
+      <LocalizationsDelegate<dynamic>>[
+        delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+      ];
+
+  /// A list of this localizations delegate's supported locales.
+  static const List<Locale> supportedLocales = <Locale>[
+    Locale('en'),
+    Locale('ru'),
+    Locale('tk'),
+  ];
+
+  /// No description provided for @appTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Bistro'**
+  String get appTitle;
+
+  /// No description provided for @menu.
+  ///
+  /// In en, this message translates to:
+  /// **'Menu'**
+  String get menu;
+
+  /// No description provided for @orders.
+  ///
+  /// In en, this message translates to:
+  /// **'Orders'**
+  String get orders;
+
+  /// No description provided for @settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get settings;
+
+  /// No description provided for @all.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get all;
+
+  /// No description provided for @categories.
+  ///
+  /// In en, this message translates to:
+  /// **'Categories'**
+  String get categories;
+
+  /// No description provided for @modificators.
+  ///
+  /// In en, this message translates to:
+  /// **'Modificators'**
+  String get modificators;
+
+  /// No description provided for @addCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Category'**
+  String get addCategory;
+
+  /// No description provided for @addExtra.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Extra'**
+  String get addExtra;
+
+  /// No description provided for @noCategoriesYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No categories yet. Add your first category!'**
+  String get noCategoriesYet;
+
+  /// No description provided for @noModificatorsYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No modificators yet. Add your first extra!'**
+  String get noModificatorsYet;
+
+  /// No description provided for @categoryName.
+  ///
+  /// In en, this message translates to:
+  /// **'Category name'**
+  String get categoryName;
+
+  /// No description provided for @modificatorName.
+  ///
+  /// In en, this message translates to:
+  /// **'Extra name'**
+  String get modificatorName;
+
+  /// No description provided for @price.
+  ///
+  /// In en, this message translates to:
+  /// **'Price'**
+  String get price;
+
+  /// No description provided for @enterCategoryName.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a category name'**
+  String get enterCategoryName;
+
+  /// No description provided for @save.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get save;
+
+  /// No description provided for @cancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get cancel;
+
+  /// No description provided for @addDish.
+  ///
+  /// In en, this message translates to:
+  /// **'Add dish'**
+  String get addDish;
+
+  /// No description provided for @edit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get edit;
+
+  /// No description provided for @delete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get delete;
+
+  /// No description provided for @deleteCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete category'**
+  String get deleteCategory;
+
+  /// No description provided for @deleteModificator.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete Extra'**
+  String get deleteModificator;
+
+  /// No description provided for @deleteCategoryConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete \"{name}\"? Products in this category may be affected.'**
+  String deleteCategoryConfirm(Object name);
+
+  /// No description provided for @deleteModificatorConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Are you sure you want to delete \"{name}\"?'**
+  String deleteModificatorConfirm(Object name);
+
+  /// No description provided for @name.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get name;
+
+  /// No description provided for @pleaseEnterName.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter a name'**
+  String get pleaseEnterName;
+
+  /// No description provided for @deleteProduct.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete Product'**
+  String get deleteProduct;
+
+  /// No description provided for @deleteProductConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Are you sure you want to delete \"{name}\"?'**
+  String deleteProductConfirm(Object name);
+
+  /// No description provided for @items.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} items'**
+  String items(Object count);
+
+  /// No description provided for @comment.
+  ///
+  /// In en, this message translates to:
+  /// **'Comment'**
+  String get comment;
+
+  /// No description provided for @nothingInComments.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing in comments'**
+  String get nothingInComments;
+
+  /// No description provided for @reprint.
+  ///
+  /// In en, this message translates to:
+  /// **'Reprint'**
+  String get reprint;
+
+  /// No description provided for @accept.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept'**
+  String get accept;
+
+  /// No description provided for @cancelOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get cancelOrder;
+
+  /// No description provided for @orderAccepted.
+  ///
+  /// In en, this message translates to:
+  /// **'{orderId} accepted!'**
+  String orderAccepted(Object orderId);
+
+  /// No description provided for @orderRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'{orderId} rejected'**
+  String orderRejected(Object orderId);
+
+  /// No description provided for @cancelOrderTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel Order?'**
+  String get cancelOrderTitle;
+
+  /// No description provided for @cancelOrderConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Are you sure you want to cancel {orderId}?'**
+  String cancelOrderConfirm(Object orderId);
+
+  /// No description provided for @no.
+  ///
+  /// In en, this message translates to:
+  /// **'No'**
+  String get no;
+
+  /// No description provided for @yesCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes, Cancel'**
+  String get yesCancel;
+
+  /// No description provided for @orderCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'{orderId} cancelled'**
+  String orderCancelled(Object orderId);
+
+  /// No description provided for @errorAcceptingOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Error accepting order: {error}'**
+  String errorAcceptingOrder(Object error);
+
+  /// No description provided for @errorRejectingOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Error rejecting order: {error}'**
+  String errorRejectingOrder(Object error);
+
+  /// No description provided for @errorCancellingOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Error cancelling order: {error}'**
+  String errorCancellingOrder(Object error);
+
+  /// No description provided for @printingOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Printing {orderId}...'**
+  String printingOrder(Object orderId);
+
+  /// No description provided for @orderPrintedSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'✓ {orderId} printed successfully'**
+  String orderPrintedSuccess(Object orderId);
+
+  /// No description provided for @printerError.
+  ///
+  /// In en, this message translates to:
+  /// **'Printer error: {message}'**
+  String printerError(Object message);
+
+  /// No description provided for @details.
+  ///
+  /// In en, this message translates to:
+  /// **'Details'**
+  String get details;
+
+  /// No description provided for @printerErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Printer Error'**
+  String get printerErrorTitle;
+
+  /// No description provided for @troubleshooting.
+  ///
+  /// In en, this message translates to:
+  /// **'Troubleshooting:'**
+  String get troubleshooting;
+
+  /// No description provided for @checkPrinterConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'• Check if printer is connected'**
+  String get checkPrinterConnected;
+
+  /// No description provided for @verifyPrinterOn.
+  ///
+  /// In en, this message translates to:
+  /// **'• Verify printer is powered on'**
+  String get verifyPrinterOn;
+
+  /// No description provided for @checkCable.
+  ///
+  /// In en, this message translates to:
+  /// **'• Check USB/Network cable'**
+  String get checkCable;
+
+  /// No description provided for @scanAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'• Try scanning for printers again'**
+  String get scanAgain;
+
+  /// No description provided for @close.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get close;
+
+  /// No description provided for @scanAndRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan & Retry'**
+  String get scanAndRetry;
+
+  /// No description provided for @scanningForPrinters.
+  ///
+  /// In en, this message translates to:
+  /// **'Scanning for printers...'**
+  String get scanningForPrinters;
+
+  /// No description provided for @noPrintersFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No printers found'**
+  String get noPrintersFound;
+
+  /// No description provided for @foundPrintersRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Found {count} printer(s). Retrying...'**
+  String foundPrintersRetry(Object count);
+
+  /// No description provided for @errorPrinting.
+  ///
+  /// In en, this message translates to:
+  /// **'Error printing: {error}'**
+  String errorPrinting(Object error);
+
+  /// No description provided for @scanFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan failed: {error}'**
+  String scanFailed(Object error);
+
+  /// No description provided for @basket.
+  ///
+  /// In en, this message translates to:
+  /// **'Basket'**
+  String get basket;
+
+  /// No description provided for @noDishes.
+  ///
+  /// In en, this message translates to:
+  /// **'No dishes'**
+  String get noDishes;
+
+  /// No description provided for @total.
+  ///
+  /// In en, this message translates to:
+  /// **'Total'**
+  String get total;
+
+  /// No description provided for @searchById.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by ID'**
+  String get searchById;
+
+  /// No description provided for @sortByDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort by date'**
+  String get sortByDate;
+
+  /// No description provided for @retry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get retry;
+
+  /// No description provided for @errorLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Error: {error}'**
+  String errorLabel(Object error);
+
+  /// No description provided for @noPendingOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'No pending orders'**
+  String get noPendingOrders;
+
+  /// No description provided for @noAcceptedOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'No accepted orders'**
+  String get noAcceptedOrders;
+
+  /// No description provided for @noCancelledOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'No cancelled orders'**
+  String get noCancelledOrders;
+
+  /// No description provided for @noOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'No orders'**
+  String get noOrders;
+
+  /// No description provided for @pending.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending'**
+  String get pending;
+
+  /// No description provided for @accepted.
+  ///
+  /// In en, this message translates to:
+  /// **'Accepted'**
+  String get accepted;
+
+  /// No description provided for @cancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get cancelled;
+
+  /// No description provided for @orderTypeDineIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Dine In'**
+  String get orderTypeDineIn;
+
+  /// No description provided for @orderTypeTakeaway.
+  ///
+  /// In en, this message translates to:
+  /// **'Takeaway'**
+  String get orderTypeTakeaway;
+
+  /// No description provided for @orderTypeDelivery.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery'**
+  String get orderTypeDelivery;
+
+  /// No description provided for @productCreatedSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Product created successfully'**
+  String get productCreatedSuccess;
+
+  /// No description provided for @productUpdatedSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Product updated successfully'**
+  String get productUpdatedSuccess;
+
+  /// No description provided for @productDeletedSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Product deleted successfully'**
+  String get productDeletedSuccess;
+
+  /// No description provided for @productMadeAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Product made available'**
+  String get productMadeAvailable;
+
+  /// No description provided for @productMadeUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Product made unavailable'**
+  String get productMadeUnavailable;
+
+  /// No description provided for @notesPlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'Write your comment here'**
+  String get notesPlaceholder;
+
+  /// No description provided for @deliveryPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery price'**
+  String get deliveryPrice;
+
+  /// No description provided for @man.
+  ///
+  /// In en, this message translates to:
+  /// **'man'**
+  String get man;
+
+  /// No description provided for @dishView.
+  ///
+  /// In en, this message translates to:
+  /// **'Dish view'**
+  String get dishView;
+
+  /// No description provided for @addToCart.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to Cart'**
+  String get addToCart;
+
+  /// No description provided for @addedToCart.
+  ///
+  /// In en, this message translates to:
+  /// **'Added to Cart'**
+  String get addedToCart;
+
+  /// No description provided for @orderSubmitted.
+  ///
+  /// In en, this message translates to:
+  /// **'Your order has been submitted!'**
+  String get orderSubmitted;
+
+  /// No description provided for @orderCreated.
+  ///
+  /// In en, this message translates to:
+  /// **'Your order has been created!'**
+  String get orderCreated;
+
+  /// No description provided for @proceedToCashier.
+  ///
+  /// In en, this message translates to:
+  /// **'Please proceed to cashier for payment.'**
+  String get proceedToCashier;
+
+  /// No description provided for @checkOrderInOrdersPage.
+  ///
+  /// In en, this message translates to:
+  /// **'You can check the order in orders page.'**
+  String get checkOrderInOrdersPage;
+
+  /// No description provided for @trackOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Track Order'**
+  String get trackOrder;
+
+  /// No description provided for @addToBasket.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to basket'**
+  String get addToBasket;
+
+  /// No description provided for @addOnsOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Add-ons (optional)'**
+  String get addOnsOptional;
+
+  /// No description provided for @editOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit order'**
+  String get editOrder;
+
+  /// No description provided for @saveChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Save changes'**
+  String get saveChanges;
+
+  /// No description provided for @orderUpdatedSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Order updated successfully'**
+  String get orderUpdatedSuccess;
+
+  /// No description provided for @adminPasswordTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Admin access'**
+  String get adminPasswordTitle;
+
+  /// No description provided for @adminPasswordPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter password to switch to admin mode'**
+  String get adminPasswordPrompt;
+
+  /// No description provided for @enterPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get enterPassword;
+
+  /// No description provided for @wrongPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong password'**
+  String get wrongPassword;
+
+  /// No description provided for @unlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock'**
+  String get unlock;
+
+  /// No description provided for @printers.
+  ///
+  /// In en, this message translates to:
+  /// **'Printers'**
+  String get printers;
+
+  /// No description provided for @allOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'All orders'**
+  String get allOrders;
+
+  /// No description provided for @allSales.
+  ///
+  /// In en, this message translates to:
+  /// **'All sales'**
+  String get allSales;
+
+  /// No description provided for @allCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'All cancelled'**
+  String get allCancelled;
+
+  /// No description provided for @todaysOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s orders'**
+  String get todaysOrders;
+
+  /// No description provided for @todaysSales.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s sales'**
+  String get todaysSales;
+
+  /// No description provided for @todaysCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s cancelled'**
+  String get todaysCancelled;
+
+  /// No description provided for @dateFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'From:'**
+  String get dateFrom;
+
+  /// No description provided for @dateTo.
+  ///
+  /// In en, this message translates to:
+  /// **'To:'**
+  String get dateTo;
+
+  /// No description provided for @select.
+  ///
+  /// In en, this message translates to:
+  /// **'Select'**
+  String get select;
+
+  /// No description provided for @deletePrinter.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete printer'**
+  String get deletePrinter;
+
+  /// No description provided for @deletePrinterConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Are you sure you want to delete \"{name}\"?'**
+  String deletePrinterConfirm(Object name);
+
+  /// No description provided for @deleteAllPrintersConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete all {count} printers? This cannot be undone.'**
+  String deleteAllPrintersConfirm(Object count);
+
+  /// No description provided for @activePrinter.
+  ///
+  /// In en, this message translates to:
+  /// **'Active printer'**
+  String get activePrinter;
+
+  /// No description provided for @none.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get none;
+
+  /// No description provided for @addPrinter.
+  ///
+  /// In en, this message translates to:
+  /// **'Add printer'**
+  String get addPrinter;
+
+  /// No description provided for @noPrintersYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No printers yet. Add your first printer!'**
+  String get noPrintersYet;
+
+  /// No description provided for @pleaseEnterPrinterName.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter a printer name'**
+  String get pleaseEnterPrinterName;
+
+  /// No description provided for @pleaseEnterIpAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter an IP address'**
+  String get pleaseEnterIpAddress;
+
+  /// No description provided for @ipAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'IP address'**
+  String get ipAddress;
+
+  /// No description provided for @kitchen.
+  ///
+  /// In en, this message translates to:
+  /// **'Kitchen'**
+  String get kitchen;
+
+  /// No description provided for @receipt.
+  ///
+  /// In en, this message translates to:
+  /// **'Receipt'**
+  String get receipt;
+
+  /// No description provided for @errorLoadingPrinters.
+  ///
+  /// In en, this message translates to:
+  /// **'Error loading printers: {error}'**
+  String errorLoadingPrinters(Object error);
+
+  /// No description provided for @errorDeletingPrinter.
+  ///
+  /// In en, this message translates to:
+  /// **'Error deleting printer: {error}'**
+  String errorDeletingPrinter(Object error);
+
+  /// No description provided for @errorSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Error saving: {error}'**
+  String errorSaving(Object error);
+
+  /// No description provided for @extras.
+  ///
+  /// In en, this message translates to:
+  /// **'Extras'**
+  String get extras;
+
+  /// No description provided for @turkmenName.
+  ///
+  /// In en, this message translates to:
+  /// **'Turkmen Name'**
+  String get turkmenName;
+
+  /// No description provided for @russianName.
+  ///
+  /// In en, this message translates to:
+  /// **'Russian name'**
+  String get russianName;
+
+  /// No description provided for @englishName.
+  ///
+  /// In en, this message translates to:
+  /// **'English name'**
+  String get englishName;
+
+  /// No description provided for @extraAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Extra added'**
+  String get extraAdded;
+
+  /// No description provided for @addingExtra.
+  ///
+  /// In en, this message translates to:
+  /// **'Adding extra'**
+  String get addingExtra;
+
+  /// No description provided for @addNewExtra.
+  ///
+  /// In en, this message translates to:
+  /// **'Add new extra'**
+  String get addNewExtra;
+
+  /// No description provided for @product.
+  ///
+  /// In en, this message translates to:
+  /// **'Product'**
+  String get product;
+
+  /// No description provided for @imageUploaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Image uploaded'**
+  String get imageUploaded;
+
+  /// No description provided for @uploadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload failed: {error}'**
+  String uploadFailed(Object error);
+
+  /// No description provided for @errorLoadingModificators.
+  ///
+  /// In en, this message translates to:
+  /// **'Error loading modificators: {error}'**
+  String errorLoadingModificators(Object error);
+
+  /// No description provided for @errorDeletingModificator.
+  ///
+  /// In en, this message translates to:
+  /// **'Error deleting modificator: {error}'**
+  String errorDeletingModificator(Object error);
+
+  /// No description provided for @deleteAllExtrasConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete all {count} extras? This cannot be undone.'**
+  String deleteAllExtrasConfirm(Object count);
+
+  /// No description provided for @deleteAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete All'**
+  String get deleteAll;
+
+  /// No description provided for @choosePrinter.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose printer'**
+  String get choosePrinter;
+
+  /// No description provided for @noPrinterFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No printer found. Please connect a thermal printer.'**
+  String get noPrinterFound;
+
+  /// No description provided for @yes.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes'**
+  String get yes;
+
+  /// No description provided for @mostSold.
+  ///
+  /// In en, this message translates to:
+  /// **'Most sold'**
+  String get mostSold;
+
+  /// No description provided for @productName.
+  ///
+  /// In en, this message translates to:
+  /// **'Product'**
+  String get productName;
+
+  /// No description provided for @quantity.
+  ///
+  /// In en, this message translates to:
+  /// **'Qty'**
+  String get quantity;
+}
+
+class _AppLocalizationsDelegate
+    extends LocalizationsDelegate<AppLocalizations> {
+  const _AppLocalizationsDelegate();
+
+  @override
+  Future<AppLocalizations> load(Locale locale) {
+    return SynchronousFuture<AppLocalizations>(lookupAppLocalizations(locale));
+  }
+
+  @override
+  bool isSupported(Locale locale) =>
+      <String>['en', 'ru', 'tk'].contains(locale.languageCode);
+
+  @override
+  bool shouldReload(_AppLocalizationsDelegate old) => false;
+}
+
+AppLocalizations lookupAppLocalizations(Locale locale) {
+  // Lookup logic when only language code is specified.
+  switch (locale.languageCode) {
+    case 'en':
+      return AppLocalizationsEn();
+    case 'ru':
+      return AppLocalizationsRu();
+    case 'tk':
+      return AppLocalizationsTk();
+  }
+
+  throw FlutterError(
+    'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+    'an issue with the localizations generation tool. Please file an issue '
+    'on GitHub with a reproducible sample app and the gen-l10n configuration '
+    'that was used.',
+  );
+}

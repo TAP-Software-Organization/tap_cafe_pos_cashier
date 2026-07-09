@@ -1,0 +1,414 @@
+import 'package:baytown_admin/blocs/menu/menu_bloc.dart';
+import 'package:baytown_admin/blocs/menu/menu_state.dart';
+import 'package:baytown_admin/l10n/app_l10n.dart';
+import 'package:baytown_admin/models/modificator.dart';
+import 'package:baytown_admin/providers/language_provider.dart';
+import 'package:baytown_admin/utils/colors.dart';
+import 'package:baytown_admin/utils/style.dart';
+import 'package:baytown_admin/widgets/buttons.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import '../models/models.dart';
+import 'menu_product_card.dart';
+
+/// Callback: (product, optional selected modificator IDs when product has add-ons).
+typedef OnProductAdded =
+    void Function(Product product, [List<int>? modificatorIds]);
+
+class MenuProductGrid extends StatefulWidget {
+  final int? selectedCategoryId;
+  final Map<int, int> cartQuantities;
+  final OnProductAdded onProductAdded;
+  final void Function(Product)? onProductRemoved;
+  final void Function(Product)? onProductIncremented;
+  final void Function(Product)? onProductDecremented;
+  final ValueChanged<int?> onActiveCategoryChanged;
+  final Function(Product)? onShowProductDetails;
+
+  const MenuProductGrid({
+    super.key,
+    this.selectedCategoryId,
+    this.cartQuantities = const {},
+    required this.onProductAdded,
+    this.onProductRemoved,
+    this.onProductIncremented,
+    this.onProductDecremented,
+    required this.onActiveCategoryChanged,
+    this.onShowProductDetails,
+  });
+
+  @override
+  State<MenuProductGrid> createState() => _MenuProductGridState();
+}
+
+class _MenuProductGridState extends State<MenuProductGrid> {
+  final ScrollController _scrollController = ScrollController();
+  final Map<int, GlobalKey> _categoryKeys = {};
+  int? _lastReportedCategoryId;
+  bool _isScrollingFromTap = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_onScroll);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _detectAndReportActiveCategory();
+    });
+  }
+
+  @override
+  void dispose() {
+    _scrollController.removeListener(_onScroll);
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _onScroll() {
+    if (_isScrollingFromTap) return;
+    _detectAndReportActiveCategory();
+  }
+
+  void _detectAndReportActiveCategory() {
+    final state = context.read<MenuBloc>().state;
+    if (state.categories.isEmpty) return;
+
+    RenderViewport? viewport;
+    for (final key in _categoryKeys.values) {
+      viewport = key.currentContext
+          ?.findAncestorRenderObjectOfType<RenderViewport>();
+      if (viewport != null) break;
+    }
+    if (viewport == null) return;
+
+    final viewportTop = viewport.localToGlobal(Offset.zero).dy;
+    const threshold = 100.0;
+
+    int? activeId;
+    double furthestAbove = -double.infinity;
+
+    for (var i = 0; i < state.categories.length; i++) {
+      final cat = state.categories[i];
+      final key = _categoryKeys[cat.id];
+      final box = key?.currentContext?.findRenderObject() as RenderBox?;
+      if (box == null || !box.hasSize) continue;
+
+      final headerTop = box.localToGlobal(Offset.zero).dy;
+
+      if (i == 0 && headerTop >= viewportTop - 20) {
+        activeId = null;
+        break;
+      }
+
+      if (headerTop <= viewportTop + threshold) {
+        if (headerTop > furthestAbove) {
+          furthestAbove = headerTop;
+          activeId = cat.id;
+        }
+      } else {
+        activeId ??= cat.id;
+      }
+    }
+
+    activeId ??= state.categories.isNotEmpty ? state.categories.first.id : null;
+
+    if (activeId != _lastReportedCategoryId) {
+      _lastReportedCategoryId = activeId;
+      widget.onActiveCategoryChanged(activeId);
+    }
+  }
+
+  void _scrollToCategory(int? categoryId) {
+    if (categoryId == null) {
+      _isScrollingFromTap = true;
+      _lastReportedCategoryId = null;
+      _scrollController
+          .animateTo(
+            0,
+            duration: const Duration(milliseconds: 400),
+            curve: Curves.easeInOut,
+          )
+          .then((_) {
+            if (mounted) {
+              Future.delayed(const Duration(milliseconds: 100), () {
+                if (mounted) _isScrollingFromTap = false;
+              });
+            }
+          });
+      return;
+    }
+
+    final key = _categoryKeys[categoryId];
+    if (key?.currentContext != null) {
+      _isScrollingFromTap = true;
+      _lastReportedCategoryId = categoryId;
+      Scrollable.ensureVisible(
+        key!.currentContext!,
+        alignment: 0,
+        duration: const Duration(milliseconds: 400),
+        curve: Curves.easeInOut,
+      ).then((_) {
+        if (mounted) {
+          Future.delayed(const Duration(milliseconds: 100), () {
+            if (mounted) _isScrollingFromTap = false;
+          });
+        }
+      });
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant MenuProductGrid oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.selectedCategoryId != widget.selectedCategoryId &&
+        widget.selectedCategoryId != _lastReportedCategoryId) {
+      _scrollToCategory(widget.selectedCategoryId);
+    }
+  }
+
+  void _onAddProduct(BuildContext context, Product product) {
+    // If onShowProductDetails callback is provided, use it (for drawer)
+    if (widget.onShowProductDetails != null) {
+      widget.onShowProductDetails!(product);
+      return;
+    }
+
+    // Otherwise use the old bottom sheet method
+    if (product.modificators.isEmpty) {
+      widget.onProductAdded(product);
+      return;
+    }
+    showModalBottomSheet<List<int>>(
+      context: context,
+      builder: (ctx) => _ModificatorPickerSheet(
+        product: product,
+        onConfirm: (selectedIds) => Navigator.pop(ctx, selectedIds),
+        onCancel: () => Navigator.pop(ctx),
+      ),
+    ).then((selectedIds) {
+      if (selectedIds != null) widget.onProductAdded(product, selectedIds);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocBuilder<MenuBloc, MenuState>(
+      builder: (context, state) {
+        if (state.categories.isEmpty) {
+          return const Center(child: CircularProgressIndicator());
+        }
+
+        final categoriesWithProducts = state.categories
+            .where((c) => c.products.isNotEmpty)
+            .toList();
+
+        for (final cat in categoriesWithProducts) {
+          _categoryKeys.putIfAbsent(cat.id, () => GlobalKey());
+        }
+
+        return CustomScrollView(
+          controller: _scrollController,
+
+          physics: const AlwaysScrollableScrollPhysics(),
+          cacheExtent: 500,
+          slivers: [
+            for (final category in categoriesWithProducts) ...[
+              SliverToBoxAdapter(
+                child: _CategorySectionHeader(
+                  key: _categoryKeys[category.id],
+                  name: category.getNameForLang(LanguageProvider.instance.lang),
+                ),
+              ),
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 40),
+                sliver: SliverGrid(
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 3,
+                    childAspectRatio: 326 / 350,
+                    crossAxisSpacing: 10,
+                    mainAxisSpacing: 16,
+                  ),
+                  delegate: SliverChildBuilderDelegate((context, index) {
+                    final product = category.products[index];
+                    final quantity = widget.cartQuantities[product.id] ?? 0;
+                    return MenuProductCard(
+                      product: product,
+                      quantity: quantity,
+                      onAdd: () => _onAddProduct(context, product),
+                      onRemove: quantity == 1
+                          ? () => widget.onProductRemoved?.call(product)
+                          : null,
+                      onDecrement: quantity > 1
+                          ? () => widget.onProductDecremented?.call(product)
+                          : null,
+                      onIncrement: quantity > 0
+                          ? () {
+                              if (widget.onProductIncremented != null) {
+                                widget.onProductIncremented!(product);
+                              } else {
+                                _onAddProduct(context, product);
+                              }
+                            }
+                          : null,
+                      onCardTap: widget.onShowProductDetails,
+                    );
+                  }, childCount: category.products.length),
+                ),
+              ),
+            ],
+            const SliverToBoxAdapter(child: SizedBox(height: 120)),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _CategorySectionHeader extends StatelessWidget {
+  final String name;
+
+  const _CategorySectionHeader({super.key, required this.name});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+      child: Row(
+        children: [
+          Expanded(child: Container(height: 1, color: AppColors.borderStrong)),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Text(
+              name,
+              style: AppStyle.h4Semibold.copyWith(
+                color: AppColors.textTertiary,
+              ),
+            ),
+          ),
+          Expanded(child: Container(height: 1, color: AppColors.borderStrong)),
+        ],
+      ),
+    );
+  }
+}
+
+class _ModificatorPickerSheet extends StatefulWidget {
+  final Product product;
+  final void Function(List<int> selectedIds) onConfirm;
+  final VoidCallback onCancel;
+
+  const _ModificatorPickerSheet({
+    required this.product,
+    required this.onConfirm,
+    required this.onCancel,
+  });
+
+  @override
+  State<_ModificatorPickerSheet> createState() =>
+      _ModificatorPickerSheetState();
+}
+
+class _ModificatorPickerSheetState extends State<_ModificatorPickerSheet> {
+  final Set<int> _selectedIds = {};
+
+  @override
+  Widget build(BuildContext context) {
+    final lang = LanguageProvider.instance.lang;
+    final mods = widget.product.modificators;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(24, 20, 24, 32),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            widget.product.getNameForLang(lang),
+            style: AppStyle.h3Semibold.copyWith(color: AppColors.textPrimary),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            l10nOf(context).addOnsOptional,
+            style: AppStyle.b2Medium.copyWith(color: AppColors.textTertiary),
+          ),
+          const SizedBox(height: 16),
+          ...mods.map((m) {
+            final isSelected = _selectedIds.contains(m.id);
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: InkWell(
+                onTap: () {
+                  setState(() {
+                    if (isSelected) {
+                      _selectedIds.remove(m.id);
+                    } else {
+                      _selectedIds.add(m.id);
+                    }
+                  });
+                },
+                borderRadius: BorderRadius.circular(12),
+                child: Row(
+                  children: [
+                    SizedBox(
+                      width: 24,
+                      height: 24,
+                      child: Checkbox(
+                        value: isSelected,
+                        onChanged: (_) {
+                          setState(() {
+                            if (isSelected) {
+                              _selectedIds.remove(m.id);
+                            } else {
+                              _selectedIds.add(m.id);
+                            }
+                          });
+                        },
+                        activeColor: AppColors.primary,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        m.getNameForLang(lang),
+                        style: AppStyle.b1Medium,
+                      ),
+                    ),
+                    Text(
+                      '+${m.price.toStringAsFixed(2)} TMT',
+                      style: AppStyle.b1Semibold.copyWith(
+                        color: AppColors.primary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }),
+          const SizedBox(height: 24),
+          Row(
+            children: [
+              Expanded(
+                child: TextButton(
+                  onPressed: widget.onCancel,
+                  child: Text(
+                    l10nOf(context).cancel,
+                    style: AppStyle.b1Semibold,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                flex: 2,
+                child: BistroButton.primary(
+                  onPressed: () =>
+                      widget.onConfirm(_selectedIds.toList()..sort()),
+                  text: l10nOf(context).addToCart,
+                  style: AppStyle.b1Semibold,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}

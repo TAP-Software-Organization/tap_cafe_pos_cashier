@@ -1,0 +1,513 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Russian (`ru`).
+class AppLocalizationsRu extends AppLocalizations {
+  AppLocalizationsRu([String locale = 'ru']) : super(locale);
+
+  @override
+  String get appTitle => 'Bistro';
+
+  @override
+  String get menu => 'Меню';
+
+  @override
+  String get orders => 'Заказы';
+
+  @override
+  String get settings => 'Настройки';
+
+  @override
+  String get all => 'Все';
+
+  @override
+  String get categories => 'Категории';
+
+  @override
+  String get modificators => 'Extra';
+
+  @override
+  String get addCategory => 'Добавить категорию';
+
+  @override
+  String get addExtra => 'Добавить extra';
+
+  @override
+  String get noCategoriesYet => 'Пока нет категорий. Добавьте первую!';
+
+  @override
+  String get noModificatorsYet => 'Пока нет extra. Добавьте первый!';
+
+  @override
+  String get categoryName => 'Название категории';
+
+  @override
+  String get modificatorName => 'Название extra';
+
+  @override
+  String get price => 'Цена';
+
+  @override
+  String get enterCategoryName => 'Введите название категории';
+
+  @override
+  String get save => 'Сохранить';
+
+  @override
+  String get cancel => 'Отмена';
+
+  @override
+  String get addDish => 'Добавить продукт';
+
+  @override
+  String get edit => 'Изменить';
+
+  @override
+  String get delete => 'Удалить';
+
+  @override
+  String get deleteCategory => 'Удалить категорию';
+
+  @override
+  String get deleteModificator => 'Удалить extra';
+
+  @override
+  String deleteCategoryConfirm(Object name) {
+    return 'Удалить \"$name\"? Продукты в этой категории могут быть затронуты.';
+  }
+
+  @override
+  String deleteModificatorConfirm(Object name) {
+    return 'Вы уверены, что хотите удалить \"$name\"?';
+  }
+
+  @override
+  String get name => 'Название';
+
+  @override
+  String get pleaseEnterName => 'Пожалуйста, введите название';
+
+  @override
+  String get deleteProduct => 'Удалить продукт';
+
+  @override
+  String deleteProductConfirm(Object name) {
+    return 'Вы уверены, что хотите удалить \"$name\"?';
+  }
+
+  @override
+  String items(Object count) {
+    return '$count шт.';
+  }
+
+  @override
+  String get comment => 'Комментарий';
+
+  @override
+  String get nothingInComments => 'Нет комментариев';
+
+  @override
+  String get reprint => 'Повторить печать';
+
+  @override
+  String get accept => 'Принять';
+
+  @override
+  String get cancelOrder => 'Отмена';
+
+  @override
+  String orderAccepted(Object orderId) {
+    return '$orderId принят!';
+  }
+
+  @override
+  String orderRejected(Object orderId) {
+    return '$orderId отклонён';
+  }
+
+  @override
+  String get cancelOrderTitle => 'Отменить заказ?';
+
+  @override
+  String cancelOrderConfirm(Object orderId) {
+    return 'Вы уверены, что хотите отменить $orderId?';
+  }
+
+  @override
+  String get no => 'Нет';
+
+  @override
+  String get yesCancel => 'Да, отменить';
+
+  @override
+  String orderCancelled(Object orderId) {
+    return '$orderId отменён';
+  }
+
+  @override
+  String errorAcceptingOrder(Object error) {
+    return 'Ошибка при принятии заказа: $error';
+  }
+
+  @override
+  String errorRejectingOrder(Object error) {
+    return 'Ошибка при отклонении заказа: $error';
+  }
+
+  @override
+  String errorCancellingOrder(Object error) {
+    return 'Ошибка при отмене заказа: $error';
+  }
+
+  @override
+  String printingOrder(Object orderId) {
+    return 'Печать $orderId...';
+  }
+
+  @override
+  String orderPrintedSuccess(Object orderId) {
+    return '✓ $orderId успешно напечатан';
+  }
+
+  @override
+  String printerError(Object message) {
+    return 'Ошибка принтера: $message';
+  }
+
+  @override
+  String get details => 'Подробнее';
+
+  @override
+  String get printerErrorTitle => 'Ошибка принтера';
+
+  @override
+  String get troubleshooting => 'Устранение неполадок:';
+
+  @override
+  String get checkPrinterConnected => '• Проверьте подключение принтера';
+
+  @override
+  String get verifyPrinterOn => '• Убедитесь, что принтер включён';
+
+  @override
+  String get checkCable => '• Проверьте USB/сетевой кабель';
+
+  @override
+  String get scanAgain => '• Попробуйте сканировать принтеры снова';
+
+  @override
+  String get close => 'Закрыть';
+
+  @override
+  String get scanAndRetry => 'Сканировать и повторить';
+
+  @override
+  String get scanningForPrinters => 'Поиск принтеров...';
+
+  @override
+  String get noPrintersFound => 'Принтеры не найдены';
+
+  @override
+  String foundPrintersRetry(Object count) {
+    return 'Найдено $count принтер(ов). Повторяю...';
+  }
+
+  @override
+  String errorPrinting(Object error) {
+    return 'Ошибка печати: $error';
+  }
+
+  @override
+  String scanFailed(Object error) {
+    return 'Сканирование не удалось: $error';
+  }
+
+  @override
+  String get basket => 'Корзина';
+
+  @override
+  String get noDishes => 'Нет блюд';
+
+  @override
+  String get total => 'Итого';
+
+  @override
+  String get searchById => 'Поиск по ID';
+
+  @override
+  String get sortByDate => 'Сортировка по дате';
+
+  @override
+  String get retry => 'Повторить';
+
+  @override
+  String errorLabel(Object error) {
+    return 'Ошибка: $error';
+  }
+
+  @override
+  String get noPendingOrders => 'Нет ожидающих заказов';
+
+  @override
+  String get noAcceptedOrders => 'Нет принятых заказов';
+
+  @override
+  String get noCancelledOrders => 'Нет отменённых заказов';
+
+  @override
+  String get noOrders => 'Нет заказов';
+
+  @override
+  String get pending => 'Ожидает';
+
+  @override
+  String get accepted => 'Принят';
+
+  @override
+  String get cancelled => 'Отменён';
+
+  @override
+  String get orderTypeDineIn => 'В зале';
+
+  @override
+  String get orderTypeTakeaway => 'С собой';
+
+  @override
+  String get orderTypeDelivery => 'Доставка';
+
+  @override
+  String get productCreatedSuccess => 'Продукт успешно создан';
+
+  @override
+  String get productUpdatedSuccess => 'Продукт успешно обновлён';
+
+  @override
+  String get productDeletedSuccess => 'Продукт успешно удалён';
+
+  @override
+  String get productMadeAvailable => 'Продукт доступен';
+
+  @override
+  String get productMadeUnavailable => 'Продукт недоступен';
+
+  @override
+  String get notesPlaceholder => 'Напишите комментарий';
+
+  @override
+  String get deliveryPrice => 'Delivery price';
+
+  @override
+  String get man => 'man';
+
+  @override
+  String get dishView => 'Dish view';
+
+  @override
+  String get addToCart => 'Добавить в корзину';
+
+  @override
+  String get addedToCart => 'Added to Cart';
+
+  @override
+  String get orderSubmitted => 'Your order has been submitted!';
+
+  @override
+  String get orderCreated => 'Your order has been created!';
+
+  @override
+  String get proceedToCashier => 'Please proceed to cashier for payment.';
+
+  @override
+  String get checkOrderInOrdersPage =>
+      'You can check the order in orders page.';
+
+  @override
+  String get trackOrder => 'Track Order';
+
+  @override
+  String get addToBasket => 'Add to basket';
+
+  @override
+  String get addOnsOptional => 'Add-ons (optional)';
+
+  @override
+  String get editOrder => 'Edit order';
+
+  @override
+  String get saveChanges => 'Save changes';
+
+  @override
+  String get orderUpdatedSuccess => 'Order updated successfully';
+
+  @override
+  String get adminPasswordTitle => 'Доступ администратора';
+
+  @override
+  String get adminPasswordPrompt =>
+      'Введите пароль для перехода в режим администратора';
+
+  @override
+  String get enterPassword => 'Пароль';
+
+  @override
+  String get wrongPassword => 'Неверный пароль';
+
+  @override
+  String get unlock => 'Разблокировать';
+
+  @override
+  String get printers => 'Принтеры';
+
+  @override
+  String get allOrders => 'Все заказы';
+
+  @override
+  String get allSales => 'Все продажи';
+
+  @override
+  String get allCancelled => 'Все отменённые';
+
+  @override
+  String get todaysOrders => 'Заказы за сегодня';
+
+  @override
+  String get todaysSales => 'Продажи за сегодня';
+
+  @override
+  String get todaysCancelled => 'Отменённые за сегодня';
+
+  @override
+  String get dateFrom => 'С:';
+
+  @override
+  String get dateTo => 'По:';
+
+  @override
+  String get select => 'Выбрать';
+
+  @override
+  String get deletePrinter => 'Удалить принтер';
+
+  @override
+  String deletePrinterConfirm(Object name) {
+    return 'Вы уверены, что хотите удалить \"$name\"?';
+  }
+
+  @override
+  String deleteAllPrintersConfirm(Object count) {
+    return 'Удалить все $count принтера? Это нельзя отменить.';
+  }
+
+  @override
+  String get activePrinter => 'Активный принтер';
+
+  @override
+  String get none => 'Нет';
+
+  @override
+  String get addPrinter => 'Добавить принтер';
+
+  @override
+  String get noPrintersYet => 'Пока нет принтеров. Добавьте первый!';
+
+  @override
+  String get pleaseEnterPrinterName => 'Введите название принтера';
+
+  @override
+  String get pleaseEnterIpAddress => 'Введите IP-адрес';
+
+  @override
+  String get ipAddress => 'IP-адрес';
+
+  @override
+  String get kitchen => 'Кухня';
+
+  @override
+  String get receipt => 'Чек';
+
+  @override
+  String errorLoadingPrinters(Object error) {
+    return 'Ошибка загрузки принтеров: $error';
+  }
+
+  @override
+  String errorDeletingPrinter(Object error) {
+    return 'Ошибка удаления принтера: $error';
+  }
+
+  @override
+  String errorSaving(Object error) {
+    return 'Ошибка сохранения: $error';
+  }
+
+  @override
+  String get extras => 'Дополнения';
+
+  @override
+  String get turkmenName => 'Название (туркм.)';
+
+  @override
+  String get russianName => 'Название (рус.)';
+
+  @override
+  String get englishName => 'Название (англ.)';
+
+  @override
+  String get extraAdded => 'Дополнение добавлено';
+
+  @override
+  String get addingExtra => 'Добавление дополнения';
+
+  @override
+  String get addNewExtra => 'Добавить дополнение';
+
+  @override
+  String get product => 'Продукт';
+
+  @override
+  String get imageUploaded => 'Изображение загружено';
+
+  @override
+  String uploadFailed(Object error) {
+    return 'Ошибка загрузки: $error';
+  }
+
+  @override
+  String errorLoadingModificators(Object error) {
+    return 'Ошибка загрузки дополнений: $error';
+  }
+
+  @override
+  String errorDeletingModificator(Object error) {
+    return 'Ошибка удаления дополнения: $error';
+  }
+
+  @override
+  String deleteAllExtrasConfirm(Object count) {
+    return 'Удалить все $count дополнения? Это нельзя отменить.';
+  }
+
+  @override
+  String get deleteAll => 'Удалить всё';
+
+  @override
+  String get choosePrinter => 'Выберите принтер';
+
+  @override
+  String get noPrinterFound => 'Принтер не найден. Подключите термопринтер.';
+
+  @override
+  String get yes => 'Да';
+
+  @override
+  String get mostSold => 'Самые продаваемые';
+
+  @override
+  String get productName => 'Продукт';
+
+  @override
+  String get quantity => 'Кол-во';
+}

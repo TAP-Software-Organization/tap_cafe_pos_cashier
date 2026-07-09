@@ -1,0 +1,251 @@
+{
+  "@@locale": "en",
+  "appTitle": "Bistro",
+  "menu": "Menu",
+  "orders": "Orders",
+  "settings": "Settings",
+  "all": "All",
+  "categories": "Categories",
+  "modificators": "Modificators",
+  "addCategory": "Add Category",
+  "addExtra": "Add Extra",
+  "noCategoriesYet": "No categories yet. Add your first category!",
+  "noModificatorsYet": "No modificators yet. Add your first extra!",
+  "categoryName": "Category name",
+  "modificatorName": "Extra name",
+  "price": "Price",
+  "enterCategoryName": "Enter a category name",
+  "save": "Save",
+  "cancel": "Cancel",
+  "addDish": "Add dish",
+  "edit": "Edit",
+  "delete": "Delete",
+  "deleteCategory": "Delete category",
+  "deleteModificator": "Delete Extra",
+  "deleteCategoryConfirm": "Delete \"{name}\"? Products in this category may be affected.",
+  "deleteModificatorConfirm": "Are you sure you want to delete \"{name}\"?",
+  "@deleteModificatorConfirm": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "@deleteCategoryConfirm": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "name": "Name",
+  "pleaseEnterName": "Please enter a name",
+  "deleteProduct": "Delete Product",
+  "deleteProductConfirm": "Are you sure you want to delete \"{name}\"?",
+  "@deleteProductConfirm": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "items": "{count} items",
+  "@items": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "comment": "Comment",
+  "nothingInComments": "Nothing in comments",
+  "reprint": "Reprint",
+  "accept": "Accept",
+  "cancelOrder": "Cancel",
+  "orderAccepted": "{orderId} accepted!",
+  "@orderAccepted": {
+    "placeholders": {
+      "orderId": {}
+    }
+  },
+  "orderRejected": "{orderId} rejected",
+  "@orderRejected": {
+    "placeholders": {
+      "orderId": {}
+    }
+  },
+  "cancelOrderTitle": "Cancel Order?",
+  "cancelOrderConfirm": "Are you sure you want to cancel {orderId}?",
+  "@cancelOrderConfirm": {
+    "placeholders": {
+      "orderId": {}
+    }
+  },
+  "no": "No",
+  "yesCancel": "Yes, Cancel",
+  "orderCancelled": "{orderId} cancelled",
+  "@orderCancelled": {
+    "placeholders": {
+      "orderId": {}
+    }
+  },
+  "errorAcceptingOrder": "Error accepting order: {error}",
+  "@errorAcceptingOrder": {
+    "placeholders": {
+      "error": {}
+    }
+  },
+  "errorRejectingOrder": "Error rejecting order: {error}",
+  "@errorRejectingOrder": {
+    "placeholders": {
+      "error": {}
+    }
+  },
+  "errorCancellingOrder": "Error cancelling order: {error}",
+  "@errorCancellingOrder": {
+    "placeholders": {
+      "error": {}
+    }
+  },
+  "printingOrder": "Printing {orderId}...",
+  "@printingOrder": {
+    "placeholders": {
+      "orderId": {}
+    }
+  },
+  "orderPrintedSuccess": "✓ {orderId} printed successfully",
+  "@orderPrintedSuccess": {
+    "placeholders": {
+      "orderId": {}
+    }
+  },
+  "printerError": "Printer error: {message}",
+  "@printerError": {
+    "placeholders": {
+      "message": {}
+    }
+  },
+  "details": "Details",
+  "printerErrorTitle": "Printer Error",
+  "troubleshooting": "Troubleshooting:",
+  "checkPrinterConnected": "• Check if printer is connected",
+  "verifyPrinterOn": "• Verify printer is powered on",
+  "checkCable": "• Check USB/Network cable",
+  "scanAgain": "• Try scanning for printers again",
+  "close": "Close",
+  "scanAndRetry": "Scan & Retry",
+  "scanningForPrinters": "Scanning for printers...",
+  "noPrintersFound": "No printers found",
+  "foundPrintersRetry": "Found {count} printer(s). Retrying...",
+  "@foundPrintersRetry": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "errorPrinting": "Error printing: {error}",
+  "@errorPrinting": {
+    "placeholders": {
+      "error": {}
+    }
+  },
+  "scanFailed": "Scan failed: {error}",
+  "@scanFailed": {
+    "placeholders": {
+      "error": {}
+    }
+  },
+  "basket": "Basket",
+  "noDishes": "No dishes",
+  "total": "Total",
+  "searchById": "Search by ID",
+  "sortByDate": "Sort by date",
+  "retry": "Retry",
+  "errorLabel": "Error: {error}",
+  "@errorLabel": {
+    "placeholders": {
+      "error": {}
+    }
+  },
+  "noPendingOrders": "No pending orders",
+  "noAcceptedOrders": "No accepted orders",
+  "noCancelledOrders": "No cancelled orders",
+  "noOrders": "No orders",
+  "pending": "Pending",
+  "accepted": "Accepted",
+  "cancelled": "Cancelled",
+  "orderTypeDineIn": "Dine In",
+  "orderTypeTakeaway": "Takeaway",
+  "orderTypeDelivery": "Delivery",
+  "productCreatedSuccess": "Product created successfully",
+  "productUpdatedSuccess": "Product updated successfully",
+  "productDeletedSuccess": "Product deleted successfully",
+  "productMadeAvailable": "Product made available",
+  "productMadeUnavailable": "Product made unavailable",
+  "notesPlaceholder": "Write your comment here",
+  "deliveryPrice": "Delivery price",
+  "man": "man",
+  "dishView": "Dish view",
+  "addToCart": "Add to Cart",
+  "addedToCart": "Added to Cart",
+  "orderSubmitted": "Your order has been submitted!",
+  "orderCreated": "Your order has been created!",
+  "proceedToCashier": "Please proceed to cashier for payment.",
+  "checkOrderInOrdersPage": "You can check the order in orders page.",
+  "trackOrder": "Track Order",
+  "addToBasket": "Add to basket",
+  "addOnsOptional": "Add-ons (optional)",
+  "editOrder": "Edit order",
+  "saveChanges": "Save changes",
+  "orderUpdatedSuccess": "Order updated successfully",
+  "adminPasswordTitle": "Admin access",
+  "adminPasswordPrompt": "Enter password to switch to admin mode",
+  "enterPassword": "Password",
+  "wrongPassword": "Wrong password",
+  "unlock": "Unlock",
+  "printers": "Printers",
+  "allOrders": "All orders",
+  "allSales": "All sales",
+  "allCancelled": "All cancelled",
+  "todaysOrders": "Today's orders",
+  "todaysSales": "Today's sales",
+  "todaysCancelled": "Today's cancelled",
+  "dateFrom": "From:",
+  "dateTo": "To:",
+  "select": "Select",
+  "deletePrinter": "Delete printer",
+  "deletePrinterConfirm": "Are you sure you want to delete \"{name}\"?",
+  "@deletePrinterConfirm": {"placeholders": {"name": {}}},
+  "deleteAllPrintersConfirm": "Delete all {count} printers? This cannot be undone.",
+  "@deleteAllPrintersConfirm": {"placeholders": {"count": {}}},
+  "activePrinter": "Active printer",
+  "none": "None",
+  "addPrinter": "Add printer",
+  "noPrintersYet": "No printers yet. Add your first printer!",
+  "pleaseEnterPrinterName": "Please enter a printer name",
+  "pleaseEnterIpAddress": "Please enter an IP address",
+  "ipAddress": "IP address",
+  "kitchen": "Kitchen",
+  "receipt": "Receipt",
+  "errorLoadingPrinters": "Error loading printers: {error}",
+  "@errorLoadingPrinters": {"placeholders": {"error": {}}},
+  "errorDeletingPrinter": "Error deleting printer: {error}",
+  "@errorDeletingPrinter": {"placeholders": {"error": {}}},
+  "errorSaving": "Error saving: {error}",
+  "@errorSaving": {"placeholders": {"error": {}}},
+  "extras": "Extras",
+  "turkmenName": "Turkmen Name",
+  "russianName": "Russian name",
+  "englishName": "English name",
+  "extraAdded": "Extra added",
+  "addingExtra": "Adding extra",
+  "addNewExtra": "Add new extra",
+  "product": "Product",
+  "imageUploaded": "Image uploaded",
+  "uploadFailed": "Upload failed: {error}",
+  "@uploadFailed": {"placeholders": {"error": {}}},
+  "errorLoadingModificators": "Error loading modificators: {error}",
+  "@errorLoadingModificators": {"placeholders": {"error": {}}},
+  "errorDeletingModificator": "Error deleting modificator: {error}",
+  "@errorDeletingModificator": {"placeholders": {"error": {}}},
+  "deleteAllExtrasConfirm": "Delete all {count} extras? This cannot be undone.",
+  "@deleteAllExtrasConfirm": {"placeholders": {"count": {}}},
+  "deleteAll": "Delete All",
+  "choosePrinter": "Choose printer",
+  "noPrinterFound": "No printer found. Please connect a thermal printer.",
+  "yes": "Yes",
+  "mostSold": "Most sold",
+  "productName": "Product",
+  "quantity": "Qty"
+}

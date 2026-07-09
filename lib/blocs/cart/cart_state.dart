@@ -1,0 +1,125 @@
+import 'package:baytown_admin/models/cart_item.dart';
+import 'package:equatable/equatable.dart';
+import '../../models/models.dart';
+
+class CartState extends Equatable {
+  final List<CartItem> items;
+  final OrderType orderType;
+  final String? orderNote;
+  final String? tableNumber;
+  final String? customerName;
+  final String? customerPhone;
+  final String? deliveryAddress;
+  final double? deliveryPrice;
+  final bool? isExpanded;
+  final bool isCreatingOrder;
+  final String? orderError;
+  const CartState({
+    this.items = const [],
+    this.orderType = OrderType.dineIn,
+    this.orderNote,
+    this.tableNumber,
+    this.customerName,
+    this.customerPhone,
+    this.deliveryAddress,
+    this.deliveryPrice,
+    this.isExpanded,
+    this.isCreatingOrder = false,
+    this.orderError,
+  });
+
+  static const double defaultDeliveryPrice = 10.0;
+
+  double get totalAmount {
+    final itemsTotal = items.fold(
+      0.0,
+      (sum, item) =>
+          sum +
+          item.product.unitPriceWithModificators(item.modificatorIds) *
+              item.quantity,
+    );
+    if (orderType == OrderType.delivery) {
+      return itemsTotal + (deliveryPrice ?? defaultDeliveryPrice);
+    }
+    return itemsTotal;
+  }
+  int get itemCount => items.length;
+
+  CartState copyWith({
+    List<CartItem>? items,
+    OrderType? orderType,
+    String? orderNote,
+    String? tableNumber,
+    String? customerName,
+    String? customerPhone,
+    String? deliveryAddress,
+    double? deliveryPrice,
+    bool? isExpanded,
+    bool? isCreatingOrder,
+    String? orderError,
+  }) {
+    final newItems = items ?? this.items;
+    return CartState(
+      items: newItems,
+      orderType: orderType ?? this.orderType,
+      orderNote: orderNote ?? this.orderNote,
+      tableNumber: tableNumber ?? this.tableNumber,
+      customerName: customerName ?? this.customerName,
+      customerPhone: customerPhone ?? this.customerPhone,
+      deliveryAddress: deliveryAddress ?? this.deliveryAddress,
+      deliveryPrice: deliveryPrice ?? this.deliveryPrice,
+      isExpanded: isExpanded ?? this.isExpanded,
+      isCreatingOrder: isCreatingOrder ?? this.isCreatingOrder,
+      orderError: orderError,
+    );
+  }
+
+  /// Total quantity per product (across all lines)
+  Map<int, int> get quantities {
+    final Map<int, int> q = {};
+    for (final item in items) {
+      q[item.product.id] = (q[item.product.id] ?? 0) + item.quantity;
+    }
+    return q;
+  }
+
+  /// Find first cart line for a product (for product card +/-)
+  CartItem? firstLineForProduct(int productId) {
+    try {
+      return items.firstWhere((i) => i.product.id == productId);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Check if cart is empty
+  bool get isEmpty => items.isEmpty;
+
+  /// Check if cart is valid for order creation
+  bool get isValid {
+    if (isEmpty) return false;
+    if (orderType == OrderType.dineIn && tableNumber == null) return false;
+    if (orderType == OrderType.delivery &&
+        (deliveryAddress == null || deliveryAddress!.isEmpty)) {
+      return false;
+    }
+    return true;
+  }
+
+  @override
+  List<Object?> get props => [
+    items,
+    orderType,
+    orderNote,
+    tableNumber,
+    customerName,
+    customerPhone,
+    deliveryAddress,
+    deliveryPrice,
+    totalAmount,
+    itemCount,
+    isExpanded,
+    isCreatingOrder,
+    orderError,
+  ];
+}
