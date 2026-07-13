@@ -16,7 +16,7 @@ enum LogoTapResult {
 }
 
 class AppModeProvider extends ChangeNotifier {
-  AppMode _mode = AppMode.cashier;
+  AppMode _mode = AppMode.client;
   int _logoTapCount = 0;
   DateTime? _lastTapTime;
 

@@ -30,6 +30,7 @@ class OrderBloc extends Bloc<OrderEvent, OrderState> {
     on<OrderDisconnectSocket>(_onDisconnectSocket);
     on<OrderNewOrderReceived>(_onNewOrderReceived);
     on<OrderStatusUpdateReceived>(_onStatusUpdateReceived);
+    on<OrderSocketConnectionChanged>(_onSocketConnectionChanged);
 
     // Auto-connect socket on initialization
     add(const OrderConnectSocket());
@@ -161,12 +162,16 @@ class OrderBloc extends Bloc<OrderEvent, OrderState> {
   void _onConnectSocket(OrderConnectSocket event, Emitter<OrderState> emit) {
     _socketService.connect();
 
-    // Listen to connection status
+    // Listen to connection status. Note: this callback can fire long after
+    // this handler has returned, so it must go through `add()` (a new
+    // event) rather than calling `emit()` directly — calling `emit()` after
+    // the handler completes throws (Emitter is closed once the handler
+    // that created it finishes).
     _connectionSubscription?.cancel();
     _connectionSubscription = _socketService.connectionStatusStream.listen((
       connected,
     ) {
-      emit(state.copyWith(isSocketConnected: connected));
+      add(OrderSocketConnectionChanged(connected));
     });
 
     // Listen for new orders
@@ -187,6 +192,13 @@ class OrderBloc extends Bloc<OrderEvent, OrderState> {
         ),
       );
     });
+  }
+
+  void _onSocketConnectionChanged(
+    OrderSocketConnectionChanged event,
+    Emitter<OrderState> emit,
+  ) {
+    emit(state.copyWith(isSocketConnected: event.isConnected));
   }
 
   void _onDisconnectSocket(

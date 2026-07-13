@@ -136,3 +136,13 @@ class OrderStatusUpdateReceived extends OrderEvent {
   List<Object?> get props => [orderId, status];
 }
 
+/// Internal: socket connection status changed (connected/disconnected).
+class OrderSocketConnectionChanged extends OrderEvent {
+  final bool isConnected;
+
+  const OrderSocketConnectionChanged(this.isConnected);
+
+  @override
+  List<Object?> get props => [isConnected];
+}
+

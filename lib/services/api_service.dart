@@ -12,10 +12,11 @@ import '../models/order_stats.dart';
 import '../models/printer.dart';
 import '../models/product.dart';
 import '../providers/selected_printer_provider.dart';
+import '../utils/api_logging_interceptor.dart';
 
 class ApiService {
-  // static const String baseUrl = 'http://192.168.100.200:3000';
-  static const String baseUrl = 'http://localhost:3000';
+  // static const String baseUrl = 'http://localhost:3000';
+  static const String baseUrl = 'http://192.168.1.248:3000';
 
   late final Dio _dio;
 
@@ -32,31 +33,8 @@ class ApiService {
       ),
     );
 
-    // Add interceptors for logging and error handling
-    _dio.interceptors.add(
-      InterceptorsWrapper(
-        onRequest: (options, handler) {
-          print('🌐 Request: ${options.method} ${options.path}');
-          if (options.data != null) {
-            print('📤 Data: ${options.data}');
-          }
-          return handler.next(options);
-        },
-        onResponse: (response, handler) {
-          print(
-            '✅ Response: ${response.statusCode} ${response.requestOptions.path}',
-          );
-          return handler.next(response);
-        },
-        onError: (error, handler) {
-          print('❌ Error: ${error.message}');
-          if (error.response != null) {
-            print('❌ Response data: ${error.response?.data}');
-          }
-          return handler.next(error);
-        },
-      ),
-    );
+    // Log every outgoing request and every incoming response/error in full.
+    _dio.interceptors.add(buildApiLoggingInterceptor());
   }
 
   /// Query params for lang (tm, ru, en).

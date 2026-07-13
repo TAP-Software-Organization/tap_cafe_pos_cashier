@@ -70,11 +70,23 @@ class _DashboardScreenState extends State<DashboardScreen> {
   void _refreshDataForLanguage() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
+      // Only the new menu API (categories + dishes) is loaded eagerly.
+      // Everything else in this method goes through ApiService and is only
+      // needed once cashier mode (orders/menu-control tabs) is unlocked.
       context.read<MenuBloc>().add(MenuLoadCategories());
-      context.read<OrderBloc>().add(OrderFetchOrders());
-      context.read<OrderProvider>().refreshOrders();
-      context.read<MenuControlBloc>().add(MenuControlFetchCategories());
+      if (context.read<AppModeProvider>().isCashierMode) {
+        _refreshCashierData();
+      }
     });
+  }
+
+  /// Fetches data used by the cashier-only tabs (Orders, Menu Control).
+  /// These all go through [ApiService] and should only run once cashier
+  /// mode is active/unlocked, not on the client-mode menu screen.
+  void _refreshCashierData() {
+    context.read<OrderBloc>().add(OrderFetchOrders());
+    context.read<OrderProvider>().ensureInitialized();
+    context.read<MenuControlBloc>().add(MenuControlFetchCategories());
   }
 
   void _showProductDetails(Product product) {
@@ -163,13 +175,20 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             child: Row(
                               children: [
                                 GestureDetector(
-                                  onTap: () {
+                                  onTap: () async {
                                     final result = context
                                         .read<AppModeProvider>()
                                         .handleLogoTap();
                                     if (result ==
                                         LogoTapResult.requestAdminAccess) {
-                                      showAdminPasswordDialog(context);
+                                      final unlocked =
+                                          await showAdminPasswordDialog(
+                                        context,
+                                      );
+                                      if (unlocked && mounted) {
+                                        _refreshCashierData();
+                                        _startOrdersPolling();
+                                      }
                                     }
                                   },
                                   child: Container(

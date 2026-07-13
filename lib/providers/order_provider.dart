@@ -73,10 +73,20 @@ class OrderProvider extends ChangeNotifier {
   int get pendingOrdersCount => pendingOrders.length;
   int get acceptedOrdersCount => acceptedOrders.length;
 
+  bool _initialized = false;
+
   OrderProvider({ApiService? apiService, SocketService? socketService})
     : _apiService = apiService ?? ApiService(),
-      _socketService = socketService ?? SocketService() {
-    _initialize();
+      _socketService = socketService ?? SocketService();
+
+  /// Connects the order socket and performs the first orders fetch (both of
+  /// which go through [ApiService]/[SocketService]). Only runs once per
+  /// instance — call this when cashier-mode features (Orders tab, live
+  /// order updates) are actually needed, not eagerly at app startup.
+  Future<void> ensureInitialized() async {
+    if (_initialized) return;
+    _initialized = true;
+    await _initialize();
   }
 
   Future<void> _initialize() async {
@@ -272,7 +282,7 @@ class OrderProvider extends ChangeNotifier {
       print('✅ OrderProvider: Accepting order #$orderId');
       _updateOrderStatusLocally(orderId, OrderStatus.accepted);
       final updatedOrder = await _apiService.updateStatus(
-        orderId,
+        orderId, 
         OrderStatus.accepted,
       );
       _addOrUpdateOrder(updatedOrder);
@@ -283,7 +293,7 @@ class OrderProvider extends ChangeNotifier {
       rethrow;
     }
   }
-
+  
   Future<void> cancelOrder(int orderId) async {
     try {
       print('❌ OrderProvider: Cancelling order #$orderId');

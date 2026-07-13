@@ -91,28 +91,25 @@ class MenuProductCard extends StatelessWidget {
                 // Product Image
                 Expanded(child: _buildProductImage()),
                 // Product Info
-                SizedBox(
-                  height: 78,
-                  child: Column(
-                    children: [
-                      Spacer(),
-                      // Product Name
-                      Text(
-                        product.getNameForLang(LanguageProvider.instance.lang),
-                        style: AppStyle.h4Semibold,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // Product Name
+                    Text(
+                      product.getNameForLang(LanguageProvider.instance.lang),
+                      style: AppStyle.h4Semibold,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 2),
+                    // Price
+                    Text(
+                      '${product.price.toStringAsFixed(2)} man',
+                      style: AppStyle.h4Semibold.copyWith(
+                        color: AppColors.primary,
                       ),
-                      const SizedBox(height: 2),
-                      // Price
-                      Text(
-                        '${product.price.toStringAsFixed(2)} man',
-                        style: AppStyle.h4Semibold.copyWith(
-                          color: AppColors.primary,
-                        ),
-                      ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ],
             ),
