@@ -993,6 +993,396 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Qty'**
   String get quantity;
+
+  /// No description provided for @logout.
+  ///
+  /// In en, this message translates to:
+  /// **'Logout'**
+  String get logout;
+
+  /// No description provided for @requestBill.
+  ///
+  /// In en, this message translates to:
+  /// **'Request bill'**
+  String get requestBill;
+
+  /// No description provided for @payOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay'**
+  String get payOrder;
+
+  /// No description provided for @halls.
+  ///
+  /// In en, this message translates to:
+  /// **'Halls'**
+  String get halls;
+
+  /// No description provided for @addHall.
+  ///
+  /// In en, this message translates to:
+  /// **'Add hall'**
+  String get addHall;
+
+  /// No description provided for @noHallsYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No halls yet. Add your first hall!'**
+  String get noHallsYet;
+
+  /// No description provided for @hallName.
+  ///
+  /// In en, this message translates to:
+  /// **'Hall name'**
+  String get hallName;
+
+  /// No description provided for @enterHallName.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a hall name'**
+  String get enterHallName;
+
+  /// No description provided for @deleteHall.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete hall'**
+  String get deleteHall;
+
+  /// No description provided for @deleteHallConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete \"{name}\"? All tables in this hall will also be removed.'**
+  String deleteHallConfirm(Object name);
+
+  /// No description provided for @addTable.
+  ///
+  /// In en, this message translates to:
+  /// **'Add table'**
+  String get addTable;
+
+  /// No description provided for @tableName.
+  ///
+  /// In en, this message translates to:
+  /// **'Table name'**
+  String get tableName;
+
+  /// No description provided for @enterTableName.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a table name'**
+  String get enterTableName;
+
+  /// No description provided for @deleteTable.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete table'**
+  String get deleteTable;
+
+  /// No description provided for @deleteTableConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete table \"{name}\"?'**
+  String deleteTableConfirm(Object name);
+
+  /// No description provided for @maxPeople.
+  ///
+  /// In en, this message translates to:
+  /// **'Seats'**
+  String get maxPeople;
+
+  /// No description provided for @staff.
+  ///
+  /// In en, this message translates to:
+  /// **'Staff'**
+  String get staff;
+
+  /// No description provided for @addStaff.
+  ///
+  /// In en, this message translates to:
+  /// **'Add staff'**
+  String get addStaff;
+
+  /// No description provided for @noStaffYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No staff yet. Add your first team member!'**
+  String get noStaffYet;
+
+  /// No description provided for @username.
+  ///
+  /// In en, this message translates to:
+  /// **'Username'**
+  String get username;
+
+  /// No description provided for @enterUsername.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a username'**
+  String get enterUsername;
+
+  /// No description provided for @phone.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone'**
+  String get phone;
+
+  /// No description provided for @enterPhoneNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter phone number as +993 ## ######'**
+  String get enterPhoneNumber;
+
+  /// No description provided for @role.
+  ///
+  /// In en, this message translates to:
+  /// **'Role'**
+  String get role;
+
+  /// No description provided for @selectRole.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a role'**
+  String get selectRole;
+
+  /// No description provided for @initialPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Initial PIN'**
+  String get initialPin;
+
+  /// No description provided for @enterInitialPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a PIN (4–6 digits)'**
+  String get enterInitialPin;
+
+  /// No description provided for @permissions.
+  ///
+  /// In en, this message translates to:
+  /// **'Permissions'**
+  String get permissions;
+
+  /// No description provided for @permissionOverrides.
+  ///
+  /// In en, this message translates to:
+  /// **'Permission overrides'**
+  String get permissionOverrides;
+
+  /// No description provided for @permissionDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Default'**
+  String get permissionDefault;
+
+  /// No description provided for @permissionGrant.
+  ///
+  /// In en, this message translates to:
+  /// **'Grant'**
+  String get permissionGrant;
+
+  /// No description provided for @permissionDeny.
+  ///
+  /// In en, this message translates to:
+  /// **'Deny'**
+  String get permissionDeny;
+
+  /// No description provided for @roleDefaultGranted.
+  ///
+  /// In en, this message translates to:
+  /// **'Role default: granted'**
+  String get roleDefaultGranted;
+
+  /// No description provided for @roleDefaultDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Role default: denied'**
+  String get roleDefaultDenied;
+
+  /// No description provided for @deactivateStaff.
+  ///
+  /// In en, this message translates to:
+  /// **'Deactivate staff'**
+  String get deactivateStaff;
+
+  /// No description provided for @deactivateStaffConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Deactivate \"{name}\"? They will not be able to log in.'**
+  String deactivateStaffConfirm(Object name);
+
+  /// No description provided for @deactivate.
+  ///
+  /// In en, this message translates to:
+  /// **'Deactivate'**
+  String get deactivate;
+
+  /// No description provided for @mustChangePin.
+  ///
+  /// In en, this message translates to:
+  /// **'PIN change required'**
+  String get mustChangePin;
+
+  /// No description provided for @roleBranchAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'Branch admin'**
+  String get roleBranchAdmin;
+
+  /// No description provided for @roleCashier.
+  ///
+  /// In en, this message translates to:
+  /// **'Cashier'**
+  String get roleCashier;
+
+  /// No description provided for @roleWaiter.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiter'**
+  String get roleWaiter;
+
+  /// No description provided for @roleKitchen.
+  ///
+  /// In en, this message translates to:
+  /// **'Kitchen'**
+  String get roleKitchen;
+
+  /// No description provided for @waiters.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiters'**
+  String get waiters;
+
+  /// No description provided for @assignWaiter.
+  ///
+  /// In en, this message translates to:
+  /// **'Assign waiter'**
+  String get assignWaiter;
+
+  /// No description provided for @noWaitersAssigned.
+  ///
+  /// In en, this message translates to:
+  /// **'No waiters assigned'**
+  String get noWaitersAssigned;
+
+  /// No description provided for @noWaitersAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'No waiters available. Create a waiter in Staff first.'**
+  String get noWaitersAvailable;
+
+  /// No description provided for @assignTables.
+  ///
+  /// In en, this message translates to:
+  /// **'Assign tables'**
+  String get assignTables;
+
+  /// No description provided for @noTablesInHall.
+  ///
+  /// In en, this message translates to:
+  /// **'No tables in this hall'**
+  String get noTablesInHall;
+
+  /// No description provided for @phoneAlreadyRegistered.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone number is already registered. Use a different number or assign the existing user on the backend.'**
+  String get phoneAlreadyRegistered;
+
+  /// No description provided for @noStaffForRole.
+  ///
+  /// In en, this message translates to:
+  /// **'No staff members with this role.'**
+  String get noStaffForRole;
+
+  /// No description provided for @shiftOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Shift open'**
+  String get shiftOpen;
+
+  /// No description provided for @shiftClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Shift closed'**
+  String get shiftClosed;
+
+  /// No description provided for @openShift.
+  ///
+  /// In en, this message translates to:
+  /// **'Open shift'**
+  String get openShift;
+
+  /// No description provided for @closeShift.
+  ///
+  /// In en, this message translates to:
+  /// **'Close shift'**
+  String get closeShift;
+
+  /// No description provided for @openShiftDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the opening cash amount in the register.'**
+  String get openShiftDescription;
+
+  /// No description provided for @closeShiftDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the closing cash amount. Unfinished orders must be closed first.'**
+  String get closeShiftDescription;
+
+  /// No description provided for @openingCash.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening cash'**
+  String get openingCash;
+
+  /// No description provided for @closingCash.
+  ///
+  /// In en, this message translates to:
+  /// **'Closing cash'**
+  String get closingCash;
+
+  /// No description provided for @shiftNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes (optional)'**
+  String get shiftNotes;
+
+  /// No description provided for @shiftClosedBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Shift is closed. Open a shift to create orders.'**
+  String get shiftClosedBanner;
+
+  /// No description provided for @promotions.
+  ///
+  /// In en, this message translates to:
+  /// **'Promotions'**
+  String get promotions;
+
+  /// No description provided for @newPromotion.
+  ///
+  /// In en, this message translates to:
+  /// **'New promotion'**
+  String get newPromotion;
+
+  /// No description provided for @editPromotion.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit promotion'**
+  String get editPromotion;
+
+  /// No description provided for @noPromotions.
+  ///
+  /// In en, this message translates to:
+  /// **'No promotions yet. Tap “New promotion”.'**
+  String get noPromotions;
+
+  /// No description provided for @deletePromotionConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete “{name}”? Past orders keep their discount.'**
+  String deletePromotionConfirm(Object name);
 }
 
 class _AppLocalizationsDelegate

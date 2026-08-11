@@ -10,7 +10,8 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../models/models.dart';
 import '../providers/providers.dart';
-import '../services/services.dart';
+import 'package:baytown_admin/config/api_config.dart';
+import '../services/printer_service.dart';
 
 class OrderCard extends StatelessWidget {
   final Order order;
@@ -244,7 +245,7 @@ class OrderCard extends StatelessWidget {
                         child: Center(
                           child: CachedNetworkImage(
                             imageUrl:
-                                '${ApiService.baseUrl}${item.product?.imageUrl}',
+                                '${ApiConfig.baseUrl}${item.product?.imageUrl}',
                             height: 58,
                             width: 58,
                             errorWidget: (_, _, _) => PlaceholderImage(),
@@ -358,6 +359,10 @@ class OrderCard extends StatelessWidget {
   }
 
   Widget _buildActionButtons(BuildContext context) {
+    final user = context.watch<AuthProvider>().user;
+    final canCreate = user?.canCreateOrders ?? false;
+    final canCancel = user?.canCancelOrders ?? false;
+
     return Row(
       children: [
         if (order.status == OrderStatus.accepted)
@@ -371,49 +376,39 @@ class OrderCard extends StatelessWidget {
             ),
           )
         else if (order.status == OrderStatus.pending) ...[
-          Expanded(
-            child: BistroButton(
-              onPressed: () => _acceptOrder(context),
-              text: l10nOf(context).accept,
-              color: AppColors.foregroundSuccess,
-              style: AppStyle.b2Semibold.copyWith(color: AppColors.white),
-              padding: EdgeInsets.symmetric(vertical: 8),
+          if (canCreate) ...[
+            Expanded(
+              child: BistroButton(
+                onPressed: () => _acceptOrder(context),
+                text: l10nOf(context).accept,
+                color: AppColors.foregroundSuccess,
+                style: AppStyle.b2Semibold.copyWith(color: AppColors.white),
+                padding: EdgeInsets.symmetric(vertical: 8),
+              ),
             ),
-          ),
-          SizedBox(width: 12),
-          Expanded(
-            child: BistroButton(
-              onPressed: onEditPressed ?? () {},
-              text: l10nOf(context).edit,
-              color: AppColors.backgroundDefault,
-              style: AppStyle.b2Semibold,
-              padding: EdgeInsets.symmetric(vertical: 8),
+            SizedBox(width: 12),
+            Expanded(
+              child: BistroButton(
+                onPressed: onEditPressed ?? () {},
+                text: l10nOf(context).edit,
+                color: AppColors.backgroundDefault,
+                style: AppStyle.b2Semibold,
+                padding: EdgeInsets.symmetric(vertical: 8),
+              ),
             ),
-          ),
-        ],
-
-        // ] else if (order.status == OrderStatus.cancelled) ...[
-        //   Expanded(
-        //     child: BistroButton(
-        //       onPressed: () {},
-        //       text: l10nOf(context).addToBasket,
-        //       color: AppColors.backgroundDefault,
-        //       style: AppStyle.b2Semibold,
-        //       padding: EdgeInsets.symmetric(vertical: 8),
-        //     ),
-        //   ),
-        // ],
-        if (order.status == OrderStatus.pending) ...[
-          SizedBox(width: 12),
-          Expanded(
-            child: BistroButton(
-              onPressed: () => _cancelOrder(context),
-              text: l10nOf(context).cancelOrder,
-              color: AppColors.backgroundErrorSoft,
-              style: AppStyle.b2Semibold.copyWith(color: AppColors.textError),
-              padding: EdgeInsets.symmetric(vertical: 8),
+          ],
+          if (canCancel) ...[
+            if (canCreate) SizedBox(width: 12),
+            Expanded(
+              child: BistroButton(
+                onPressed: () => _cancelOrder(context),
+                text: l10nOf(context).cancelOrder,
+                color: AppColors.backgroundErrorSoft,
+                style: AppStyle.b2Semibold.copyWith(color: AppColors.textError),
+                padding: EdgeInsets.symmetric(vertical: 8),
+              ),
             ),
-          ),
+          ],
         ],
       ],
     );
@@ -447,7 +442,7 @@ class OrderCard extends StatelessWidget {
 
   Future<void> _rejectOrder(BuildContext context) async {
     try {
-      await context.read<OrderProvider>().cancelOrder(order.id!);
+      await context.read<OrderProvider>().cancelOrder(order.id!.toString());
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -557,7 +552,7 @@ class OrderCard extends StatelessWidget {
 
     if (confirmed == true && context.mounted) {
       try {
-        await context.read<OrderProvider>().cancelOrder(order.id!);
+        await context.read<OrderProvider>().cancelOrder(order.id!.toString());
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
@@ -617,7 +612,12 @@ class OrderCard extends StatelessWidget {
         return;
       }
       try {
-        await ApiService().reprintOrder(orderId, printerIds);
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Reprint API is not connected yet.')),
+          );
+        }
+        return;
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
@@ -851,22 +851,12 @@ class _ReprintDialogState extends State<_ReprintDialog> {
   }
 
   Future<void> _loadPrinters() async {
-    try {
-      final list = await ApiService().getPrinters();
-      if (mounted) {
-        setState(() {
-          _printers = list;
-          _loading = false;
-        });
-      }
-    } catch (e) {
-      if (mounted) {
-        setState(() {
-          _error = e.toString();
-          _loading = false;
-        });
-      }
-    }
+    if (!mounted) return;
+    setState(() {
+      _printers = [];
+      _loading = false;
+      _error = 'Printers API is not connected yet.';
+    });
   }
 
   List<Printer> get _selectedPrinters =>

@@ -21,6 +21,8 @@ _$ProductImpl _$$ProductImplFromJson(Map<String, dynamic> json) =>
               ?.map((e) => Modificator.fromJson(e as Map<String, dynamic>))
               .toList() ??
           const [],
+      promoPrice: (json['promoPrice'] as num?)?.toDouble(),
+      promoDiscountPercent: (json['promoDiscountPercent'] as num?)?.toInt(),
     );
 
 Map<String, dynamic> _$$ProductImplToJson(_$ProductImpl instance) =>
@@ -34,4 +36,6 @@ Map<String, dynamic> _$$ProductImplToJson(_$ProductImpl instance) =>
       'nameRu': instance.nameRu,
       'nameEn': instance.nameEn,
       'modificators': instance.modificators,
+      'promoPrice': instance.promoPrice,
+      'promoDiscountPercent': instance.promoDiscountPercent,
     };

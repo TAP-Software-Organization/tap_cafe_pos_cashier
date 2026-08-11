@@ -1,0 +1,666 @@
+import 'package:baytown_admin/blocs/blocs.dart';
+import 'package:baytown_admin/l10n/app_l10n.dart';
+import 'package:baytown_admin/models/models.dart';
+import 'package:baytown_admin/providers/auth_provider.dart';
+import 'package:baytown_admin/providers/language_provider.dart';
+import 'package:baytown_admin/utils/colors.dart';
+import 'package:baytown_admin/utils/menu_id_registry.dart';
+import 'package:baytown_admin/utils/style.dart';
+import 'package:baytown_admin/widgets/buttons.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:provider/provider.dart';
+
+import 'slot_draft.dart';
+
+class ComboEditor extends StatefulWidget {
+  const ComboEditor({
+    super.key,
+    this.combo,
+    this.isCreating = false,
+    required this.categories,
+    required this.dishes,
+    this.onCancel,
+    this.onSaved,
+  });
+
+  final MenuCombo? combo;
+  final bool isCreating;
+  final List<Category> categories;
+  final List<MenuDish> dishes;
+  final VoidCallback? onCancel;
+  final VoidCallback? onSaved;
+
+  @override
+  State<ComboEditor> createState() => ComboEditorState();
+}
+
+class ComboEditorState extends State<ComboEditor> {
+  late final TextEditingController _nameTmController;
+  late final TextEditingController _nameRuController;
+  late final TextEditingController _nameEnController;
+  late final TextEditingController _priceController;
+  late Set<String> _selectedCategoryIds;
+  late bool _isActive;
+  late bool _isEditing;
+  bool _isSaving = false;
+  final List<SlotDraft> _slots = [];
+  final List<String> _deletedSlotIds = [];
+
+  @override
+  void initState() {
+    super.initState();
+    final combo = widget.combo;
+    _isEditing = widget.isCreating;
+    _nameTmController = TextEditingController(text: combo?.nameTm ?? '');
+    _nameRuController = TextEditingController(text: combo?.nameRu ?? '');
+    _nameEnController = TextEditingController(text: combo?.nameEn ?? '');
+    _priceController = TextEditingController(
+      text: combo?.basePrice.toStringAsFixed(2) ?? '',
+    );
+    _isActive = combo?.isActive ?? true;
+    _selectedCategoryIds = {...?combo?.categoryIds};
+    if (widget.isCreating) {
+      _slots.add(SlotDraft(nameEn: 'Main'));
+    }
+  }
+
+  void _clearSlots() {
+    for (final slot in _slots) {
+      slot.dispose();
+    }
+    _slots.clear();
+    _deletedSlotIds.clear();
+  }
+
+  void _loadSlotsFromCombo() {
+    _clearSlots();
+    final combo = widget.combo;
+    if (combo == null) return;
+    for (final slot in combo.slots) {
+      _slots.add(
+        SlotDraft(
+          id: slot.id,
+          nameTm: slot.nameTm ?? '',
+          nameRu: slot.nameRu ?? '',
+          nameEn: slot.nameEn ?? slot.name,
+          dishIds: slot.options.map((option) => option.dishId).toList(),
+        ),
+      );
+    }
+  }
+
+  void _startEditing() {
+    setState(() {
+      _isEditing = true;
+      _loadSlotsFromCombo();
+    });
+  }
+
+  void _cancelEditing() {
+    if (widget.isCreating) {
+      widget.onCancel?.call();
+      return;
+    }
+    setState(() {
+      _isEditing = false;
+      _clearSlots();
+      final combo = widget.combo;
+      _nameTmController.text = combo?.nameTm ?? '';
+      _nameRuController.text = combo?.nameRu ?? '';
+      _nameEnController.text = combo?.nameEn ?? '';
+      _priceController.text = combo?.basePrice.toStringAsFixed(2) ?? '';
+      _isActive = combo?.isActive ?? true;
+      _selectedCategoryIds = {...?combo?.categoryIds};
+    });
+  }
+
+  @override
+  void dispose() {
+    _nameTmController.dispose();
+    _nameRuController.dispose();
+    _nameEnController.dispose();
+    _priceController.dispose();
+    _clearSlots();
+    super.dispose();
+  }
+
+  String _dishName(String dishId) {
+    final lang = LanguageProvider.instance.lang;
+    for (final dish in widget.dishes) {
+      if (dish.id != dishId) continue;
+      switch (lang) {
+        case 'tm':
+          return (dish.nameTm?.trim().isNotEmpty == true)
+              ? dish.nameTm!
+              : dish.name;
+        case 'ru':
+          return (dish.nameRu?.trim().isNotEmpty == true)
+              ? dish.nameRu!
+              : dish.name;
+        case 'en':
+          return (dish.nameEn?.trim().isNotEmpty == true)
+              ? dish.nameEn!
+              : dish.name;
+        default:
+          return dish.name;
+      }
+    }
+    return dishId;
+  }
+
+  String _comboDisplayName() {
+    final combo = widget.combo;
+    if (combo == null) return '';
+    final lang = LanguageProvider.instance.lang;
+    switch (lang) {
+      case 'tm':
+        return (combo.nameTm?.trim().isNotEmpty == true)
+            ? combo.nameTm!
+            : combo.name;
+      case 'ru':
+        return (combo.nameRu?.trim().isNotEmpty == true)
+            ? combo.nameRu!
+            : combo.name;
+      case 'en':
+        return (combo.nameEn?.trim().isNotEmpty == true)
+            ? combo.nameEn!
+            : combo.name;
+      default:
+        return combo.name;
+    }
+  }
+
+  Future<void> _handleSave() async {
+    if (_isSaving) return;
+
+    final nameTm = _nameTmController.text.trim();
+    final nameRu = _nameRuController.text.trim();
+    final nameEn = _nameEnController.text.trim();
+    final price = double.tryParse(_priceController.text) ?? 0.0;
+
+    if (nameTm.isEmpty && nameRu.isEmpty && nameEn.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10nOfRead(context).pleaseEnterName)),
+      );
+      return;
+    }
+
+    final bloc = context.read<MenuControlBloc>();
+    setState(() => _isSaving = true);
+
+    if (widget.isCreating) {
+      final slotsPayload = <Map<String, dynamic>>[];
+      for (var i = 0; i < _slots.length; i++) {
+        final slot = _slots[i];
+        if (slot.dishIds.isEmpty) continue;
+        slotsPayload.add(slot.toPayload(i));
+      }
+
+      if (slotsPayload.isEmpty) {
+        setState(() => _isSaving = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Add at least one slot with a dish'),
+          ),
+        );
+        return;
+      }
+
+      bloc.add(
+        MenuControlCreateCombo(
+          nameTm: nameTm.isEmpty ? nameEn.isEmpty ? nameRu : nameEn : nameTm,
+          nameRu: nameRu.isEmpty ? nameEn.isEmpty ? nameTm : nameEn : nameRu,
+          nameEn: nameEn.isEmpty ? nameRu.isEmpty ? nameTm : nameRu : nameEn,
+          basePrice: price,
+          categoryIds: _selectedCategoryIds.toList(),
+          slots: slotsPayload,
+        ),
+      );
+
+      await bloc.stream.firstWhere((state) => !state.isCreating);
+      if (!mounted) return;
+      setState(() => _isSaving = false);
+
+      if (bloc.state.error != null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(bloc.state.error!)),
+        );
+        return;
+      }
+
+      widget.onSaved?.call();
+      return;
+    }
+
+    final combo = widget.combo;
+    if (combo == null) return;
+
+    final slotsToCreate = <Map<String, dynamic>>[];
+    final slotsToUpdate = <({String slotId, Map<String, dynamic> data})>[];
+
+    for (var i = 0; i < _slots.length; i++) {
+      final slot = _slots[i];
+      if (slot.dishIds.isEmpty) continue;
+      final payload = slot.toPayload(i);
+      final slotId = slot.id;
+      if (slotId == null || slotId.isEmpty) {
+        slotsToCreate.add(payload);
+      } else {
+        slotsToUpdate.add((slotId: slotId, data: payload));
+      }
+    }
+
+    bloc.add(
+      MenuControlSaveComboEdit(
+        comboId: combo.id,
+        nameTm: nameTm.isEmpty ? nameEn.isEmpty ? nameRu : nameEn : nameTm,
+        nameRu: nameRu.isEmpty ? nameEn.isEmpty ? nameTm : nameEn : nameRu,
+        nameEn: nameEn.isEmpty ? nameRu.isEmpty ? nameTm : nameRu : nameEn,
+        basePrice: price,
+        isActive: _isActive,
+        categoryIds: _selectedCategoryIds.toList(),
+        slotsToCreate: slotsToCreate,
+        slotsToUpdate: slotsToUpdate,
+        slotIdsToDelete: List<String>.from(_deletedSlotIds),
+      ),
+    );
+
+    await bloc.stream.firstWhere((state) => !state.isUpdating);
+    if (!mounted) return;
+    setState(() {
+      _isSaving = false;
+      if (bloc.state.error == null) {
+        _isEditing = false;
+        _clearSlots();
+      }
+    });
+
+    if (bloc.state.error != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(bloc.state.error!)),
+      );
+    }
+  }
+
+  Future<void> _pickDishesForSlot(int slotIndex) async {
+    final selected = {..._slots[slotIndex].dishIds};
+    final result = await showDialog<Set<String>>(
+      context: context,
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (ctx, setDialogState) {
+            return AlertDialog(
+              title: const Text('Select dishes'),
+              content: SizedBox(
+                width: 420,
+                height: 420,
+                child: widget.dishes.isEmpty
+                    ? const Center(child: Text('No dishes available'))
+                    : ListView.builder(
+                        itemCount: widget.dishes.length,
+                        itemBuilder: (_, index) {
+                          final dish = widget.dishes[index];
+                          final checked = selected.contains(dish.id);
+                          return CheckboxListTile(
+                            value: checked,
+                            title: Text(_dishName(dish.id)),
+                            subtitle: Text(
+                              '${dish.price.toStringAsFixed(2)} TMT',
+                            ),
+                            onChanged: (value) {
+                              setDialogState(() {
+                                if (value == true) {
+                                  selected.add(dish.id);
+                                } else {
+                                  selected.remove(dish.id);
+                                }
+                              });
+                            },
+                          );
+                        },
+                      ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  child: Text(l10nOfRead(ctx).cancel),
+                ),
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx, selected),
+                  child: Text(l10nOfRead(ctx).save),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+
+    if (result == null || !mounted) return;
+    setState(() {
+      _slots[slotIndex].dishIds = result.toList();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: const BoxDecoration(
+        border: Border(
+          top: BorderSide(color: AppColors.borderDefault, width: 1),
+        ),
+      ),
+      child: _isEditing ? _buildEditor() : _buildCollapsed(),
+    );
+  }
+
+  Widget _buildCollapsed() {
+    final combo = widget.combo!;
+    final slotsSummary = combo.slots
+        .map((slot) {
+          final optionNames = slot.options
+              .map((option) {
+                if (option.dish != null) {
+                  return option.displayName(LanguageProvider.instance.lang);
+                }
+                return _dishName(option.dishId);
+              })
+              .join(', ');
+          final slotName = slot.nameEn?.trim().isNotEmpty == true
+              ? slot.nameEn!
+              : slot.name;
+          return '$slotName: $optionNames';
+        })
+        .join(' · ');
+
+    final canManageMenu =
+        context.watch<AuthProvider>().user?.canManageMenu ?? false;
+    final canSetActive =
+        context.watch<AuthProvider>().user?.canSetActive ?? false;
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(_comboDisplayName(), style: AppStyle.h5Medium),
+              const SizedBox(height: 6),
+              Text(
+                '${combo.basePrice.toStringAsFixed(2)} TMT',
+                style: AppStyle.b2Medium.copyWith(
+                  color: AppColors.textSecondary,
+                ),
+              ),
+              if (slotsSummary.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Text(
+                  slotsSummary,
+                  style: AppStyle.b3Regular.copyWith(
+                    color: AppColors.textTertiary,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+        if (canManageMenu) ...[
+          BistroButton(
+            onPressed: _startEditing,
+            text: l10nOf(context).edit,
+            style: AppStyle.b1Semibold,
+            color: AppColors.backgroundDefault,
+            boxShadow: const [],
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+          ),
+          const SizedBox(width: 12),
+        ],
+        if (canSetActive)
+          Switch(
+            value: combo.isActive,
+            inactiveTrackColor: AppColors.backgroundDefault,
+            inactiveThumbColor: AppColors.backgroundDefault,
+            activeTrackColor: AppColors.success500,
+            onChanged: (value) async {
+              final bloc = context.read<MenuControlBloc>();
+              bloc.add(
+                MenuControlSetComboActive(
+                  comboId: combo.id,
+                  isActive: value,
+                ),
+              );
+              await bloc.stream.firstWhere((state) => !state.isUpdating);
+              if (!mounted) return;
+              if (bloc.state.error != null) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text(bloc.state.error!)),
+                );
+              }
+            },
+          ),
+      ],
+    );
+  }
+
+  Widget _buildEditor() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: TextField(
+                controller: _nameTmController,
+                decoration: _inputDecoration(l10nOf(context).turkmenName),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: TextField(
+                controller: _nameRuController,
+                decoration: _inputDecoration(l10nOf(context).russianName),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: TextField(
+                controller: _nameEnController,
+                decoration: _inputDecoration(l10nOf(context).englishName),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            SizedBox(
+              width: 160,
+              child: TextField(
+                controller: _priceController,
+                keyboardType: TextInputType.number,
+                inputFormatters: [
+                  FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,2}$')),
+                ],
+                decoration: _inputDecoration('0.00').copyWith(
+                  suffixIcon: Padding(
+                    padding: const EdgeInsets.only(right: 12, top: 12),
+                    child: Text('.man', style: AppStyle.b2Medium),
+                  ),
+                ),
+              ),
+            ),
+            if (!widget.isCreating) ...[
+              const SizedBox(width: 16),
+              Text('Active', style: AppStyle.b2Medium),
+              Switch(
+                value: _isActive,
+                onChanged: (value) => setState(() => _isActive = value),
+                activeTrackColor: AppColors.success500,
+              ),
+            ],
+          ],
+        ),
+        const SizedBox(height: 12),
+        Text('Categories', style: AppStyle.b2Medium),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: widget.categories.map((category) {
+            final uuid = MenuIdRegistry.instance.categoryIds.uuidFor(category.id);
+            if (uuid == null) return const SizedBox.shrink();
+            final selected = _selectedCategoryIds.contains(uuid);
+            return FilterChip(
+              label: Text(
+                category.getNameForLang(LanguageProvider.instance.lang),
+              ),
+              selected: selected,
+              onSelected: (value) {
+                setState(() {
+                  if (value) {
+                    _selectedCategoryIds.add(uuid);
+                  } else {
+                    _selectedCategoryIds.remove(uuid);
+                  }
+                });
+              },
+            );
+          }).toList(),
+        ),
+        const SizedBox(height: 16),
+        Row(
+          children: [
+            Text('Slots', style: AppStyle.b2Medium),
+            const Spacer(),
+            TextButton.icon(
+              onPressed: () {
+                setState(() => _slots.add(SlotDraft()));
+              },
+              icon: const Icon(Icons.add, size: 18),
+              label: const Text('Add slot'),
+            ),
+          ],
+        ),
+        for (var i = 0; i < _slots.length; i++) _buildSlotEditor(i),
+        const SizedBox(height: 16),
+        Row(
+          children: [
+            BistroButton.primary(
+              onPressed: _isSaving ? () {} : () => _handleSave(),
+              text: widget.isCreating ? 'Add Combo' : l10nOf(context).save,
+              style: AppStyle.b1Semibold,
+              boxShadow: const [],
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+            ),
+            const SizedBox(width: 10),
+            BistroButton(
+              onPressed: _cancelEditing,
+              text: l10nOf(context).cancel,
+              style: AppStyle.b1Semibold,
+              color: AppColors.backgroundDefault,
+              boxShadow: const [],
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSlotEditor(int index) {
+    final slot = _slots[index];
+    return Container(
+      margin: const EdgeInsets.only(top: 10),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppColors.backgroundSecondary,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Text('Slot ${index + 1}', style: AppStyle.b2Semibold),
+              const Spacer(),
+              if (_slots.length > 1 || !widget.isCreating)
+                IconButton(
+                  onPressed: () {
+                    setState(() {
+                      final removed = _slots.removeAt(index);
+                      final slotId = removed.id;
+                      if (slotId != null && slotId.isNotEmpty) {
+                        _deletedSlotIds.add(slotId);
+                      }
+                      removed.dispose();
+                    });
+                  },
+                  icon: const Icon(Icons.delete_outline, size: 20),
+                ),
+            ],
+          ),
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: slot.nameTmController,
+                  decoration: _inputDecoration('TM'),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: TextField(
+                  controller: slot.nameRuController,
+                  decoration: _inputDecoration('RU'),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: TextField(
+                  controller: slot.nameEnController,
+                  decoration: _inputDecoration('EN'),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final dishId in slot.dishIds)
+                Chip(
+                  label: Text(_dishName(dishId)),
+                  onDeleted: () {
+                    setState(() => slot.dishIds.remove(dishId));
+                  },
+                ),
+              ActionChip(
+                label: const Text('Add dishes'),
+                onPressed: () => _pickDishesForSlot(index),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  InputDecoration _inputDecoration(String hint) {
+    return InputDecoration(
+      hintText: hint,
+      hintStyle: AppStyle.b2Medium.copyWith(color: AppColors.textDisabled),
+      fillColor: AppColors.backgroundSecondary,
+      filled: true,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: AppColors.borderSubtle),
+      ),
+    );
+  }
+}

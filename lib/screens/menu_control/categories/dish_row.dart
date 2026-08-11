@@ -1,0 +1,1069 @@
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_svg/svg.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:provider/provider.dart';
+
+import '../../../blocs/blocs.dart';
+import '../../../config/api_config.dart';
+import '../../../l10n/app_l10n.dart';
+import '../../../models/models.dart';
+import '../../../providers/auth_provider.dart';
+import '../../../providers/language_provider.dart';
+import '../../../services/menu_control_api_service.dart';
+import '../../../utils/colors.dart';
+import '../../../utils/menu_id_registry.dart';
+import '../../../utils/style.dart';
+import '../../../widgets/buttons.dart';
+import '../../../widgets/confirm_dialog.dart';
+import 'add_extra_drawer.dart';
+
+class DishRow extends StatefulWidget {
+  final Product? product;
+  final int categoryId;
+  final bool isCreating;
+  final VoidCallback? onCancelCreate;
+  final int index;
+
+  const DishRow({
+    super.key,
+    this.product,
+    required this.categoryId,
+    this.isCreating = false,
+    this.onCancelCreate,
+    required this.index,
+  });
+
+  @override
+  State<DishRow> createState() => DishRowState();
+}
+
+class DishRowState extends State<DishRow> {
+  bool _isEditing = false;
+  late TextEditingController _nameTmController;
+  late TextEditingController _nameRuController;
+  late TextEditingController _nameEnController;
+  late TextEditingController _priceController;
+  List<Modificator> _editingModificators = [];
+  late Set<int> _selectedCategoryIds;
+  String? _pendingImageUrl;
+  String? _pendingImageId;
+  bool _isUploadingImage = false;
+  bool _isSaving = false;
+
+  String? get _displayImageUrl => _pendingImageUrl ?? widget.product?.imageUrl;
+
+  void _initNameControllers() {
+    final p = widget.product;
+    _nameTmController = TextEditingController(text: p?.nameTm ?? '');
+    _nameRuController = TextEditingController(text: p?.nameRu ?? '');
+    _nameEnController = TextEditingController(text: p?.nameEn ?? '');
+    if (p != null &&
+        p.nameTm == null &&
+        p.nameRu == null &&
+        p.nameEn == null &&
+        p.name.isNotEmpty) {
+      _nameEnController.text = p.name;
+    }
+  }
+
+  void _syncModificatorsFromProduct() {
+    _editingModificators = List<Modificator>.from(
+      widget.product?.modificators ?? [],
+    );
+  }
+
+  Set<int> _categoryIdsForProduct() {
+    if (widget.product == null) return {widget.categoryId};
+    final dishUuid =
+        MenuIdRegistry.instance.productIds.uuidFor(widget.product!.id);
+    if (dishUuid == null) return {widget.categoryId};
+
+    final dishes = context.read<MenuControlBloc>().state.dishes;
+    for (final dish in dishes) {
+      if (dish.id != dishUuid) continue;
+      final ids = dish.categoryIds
+          .map((uuid) => MenuIdRegistry.instance.categoryIds.idFor(uuid))
+          .toSet();
+      if (ids.isNotEmpty) return ids;
+    }
+    return {widget.categoryId};
+  }
+
+  void _syncCategoriesFromProduct() {
+    _selectedCategoryIds = _categoryIdsForProduct();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _isEditing = widget.isCreating;
+    _initNameControllers();
+    _syncModificatorsFromProduct();
+    _selectedCategoryIds = {widget.categoryId};
+    _priceController = TextEditingController(
+      text: widget.product?.price.toStringAsFixed(2) ?? '',
+    );
+  }
+
+  @override
+  void didUpdateWidget(covariant DishRow oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.product?.id != oldWidget.product?.id) {
+      _syncModificatorsFromProduct();
+    }
+  }
+
+  @override
+  void dispose() {
+    _nameTmController.dispose();
+    _nameRuController.dispose();
+    _nameEnController.dispose();
+    _priceController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_isEditing) {
+      return _buildAddEditCard(context);
+    }
+    return _buildCompactRow(context);
+  }
+
+  /// Card layout for adding/editing: image left, form right (name fields, Add extra, chips, price, buttons).
+  Widget _buildAddEditCard(BuildContext context) {
+    final lang = LanguageProvider.instance.lang;
+    final hasName =
+        _nameTmController.text.trim().isNotEmpty ||
+        _nameRuController.text.trim().isNotEmpty ||
+        _nameEnController.text.trim().isNotEmpty;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
+      decoration: BoxDecoration(
+        color: AppColors.white,
+        border: Border(
+          top: BorderSide(color: AppColors.borderDefault, width: 1),
+        ),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          // Image area (100x100)
+          GestureDetector(
+            onTap: _isUploadingImage ? null : _pickAndUploadImage,
+            child: Container(
+              width: 74,
+              height: 74,
+              padding: EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: AppColors.backgroundDefault,
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: _isUploadingImage
+                  ? const Center(child: CircularProgressIndicator())
+                  : _displayImageUrl != null
+                  ? Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        CachedNetworkImage(
+                          imageUrl: '${ApiConfig.baseUrl}${_displayImageUrl!}',
+                          width: 74,
+                          height: 74,
+                          fit: BoxFit.contain,
+                          placeholder: (_, __) => _buildImagePlaceholder(),
+                          errorWidget: (_, __, ___) => _buildImagePlaceholder(),
+                        ),
+                        Positioned(
+                          bottom: -18,
+                          right: -18,
+                          child: Container(
+                            width: 36,
+                            height: 36,
+                            decoration: BoxDecoration(
+                              color: AppColors.primary,
+                              borderRadius: BorderRadius.circular(50),
+                            ),
+                            child: Center(
+                              child: SvgPicture.asset(
+                                'assets/icons/CameraRotate.svg',
+                                width: 20,
+                                height: 20,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    )
+                  : _buildImagePlaceholder(),
+            ),
+          ),
+          const SizedBox(width: 24),
+          Container(height: 144, width: 1, color: AppColors.borderDefault),
+          const SizedBox(width: 20),
+          // Form: names, Add extra, chips, price, buttons
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _nameTmController,
+                        onChanged: (_) => setState(() {}),
+                        decoration: InputDecoration(
+                          hintText: l10nOf(context).turkmenName,
+                          hintStyle: AppStyle.b2Medium.copyWith(
+                            color: AppColors.textDisabled,
+                          ),
+                          fillColor: AppColors.backgroundSecondary,
+                          filled: true,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 12,
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            borderSide: BorderSide(
+                              color: AppColors.borderSubtle,
+                            ),
+                          ),
+                        ),
+                        style: AppStyle.b2Medium,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: TextField(
+                        controller: _nameRuController,
+                        onChanged: (_) => setState(() {}),
+                        decoration: InputDecoration(
+                          hintText: l10nOf(context).russianName,
+                          hintStyle: AppStyle.b2Medium.copyWith(
+                            color: AppColors.textDisabled,
+                          ),
+                          fillColor: AppColors.backgroundSecondary,
+                          filled: true,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 12,
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            borderSide: BorderSide(
+                              color: AppColors.borderSubtle,
+                            ),
+                          ),
+                        ),
+                        style: AppStyle.b2Medium,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: TextField(
+                        controller: _nameEnController,
+                        onChanged: (_) => setState(() {}),
+                        decoration: InputDecoration(
+                          hintText: l10nOf(context).englishName,
+                          hintStyle: AppStyle.b2Medium.copyWith(
+                            color: AppColors.textDisabled,
+                          ),
+                          fillColor: AppColors.backgroundSecondary,
+                          filled: true,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 12,
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            borderSide: BorderSide(
+                              color: AppColors.borderSubtle,
+                            ),
+                          ),
+                        ),
+                        style: AppStyle.b2Medium,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    BistroButton(
+                      height: 28,
+                      onPressed: _onAddExtraPressed,
+                      color: AppColors.backgroundDefault,
+                      style: AppStyle.b3Semibold,
+                      boxShadow: [],
+                      padding: const EdgeInsets.fromLTRB(6, 4, 10, 4),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          SvgPicture.asset(
+                            'assets/icons/PlusCircle.svg',
+                            width: 16,
+                            height: 16,
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            l10nOf(context).addExtra,
+                            style: AppStyle.b3Semibold,
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (_editingModificators.isNotEmpty) ...[
+                      const SizedBox(width: 12),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: _editingModificators
+                            .map(
+                              (mod) => Padding(
+                                padding: const EdgeInsets.only(bottom: 6),
+                                child: _buildModificatorChip(
+                                  context,
+                                  mod,
+                                  lang,
+                                ),
+                              ),
+                            )
+                            .toList(),
+                      ),
+                    ],
+                  ],
+                ),
+                const SizedBox(height: 16),
+                if (!widget.isCreating) ...[
+                  Text(
+                    l10nOf(context).categories,
+                    style: AppStyle.b2Medium,
+                  ),
+                  const SizedBox(height: 8),
+                  Builder(
+                    builder: (context) {
+                      final categories =
+                          context.watch<MenuControlBloc>().state.categories;
+                      return Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: categories.map((category) {
+                          if (category.id == kNewCategoryId) {
+                            return const SizedBox.shrink();
+                          }
+                          final selected =
+                              _selectedCategoryIds.contains(category.id);
+                          return FilterChip(
+                            label: Text(
+                              category.getNameForLang(
+                                LanguageProvider.instance.lang,
+                              ),
+                            ),
+                            selected: selected,
+                            onSelected: (value) {
+                              setState(() {
+                                if (value) {
+                                  _selectedCategoryIds.add(category.id);
+                                } else if (_selectedCategoryIds.length > 1) {
+                                  _selectedCategoryIds.remove(category.id);
+                                }
+                              });
+                            },
+                          );
+                        }).toList(),
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 16),
+                ],
+                Row(
+                  children: [
+                    SizedBox(
+                      width: 160,
+                      child: TextField(
+                        controller: _priceController,
+                        onChanged: (_) => setState(() {}),
+                        inputFormatters: [
+                          FilteringTextInputFormatter.deny(RegExp(r'[^0-9.]')),
+                          FilteringTextInputFormatter.allow(
+                            RegExp(r'^\d*\.?\d{0,2}$'),
+                          ),
+                        ],
+                        keyboardType: TextInputType.number,
+                        decoration: InputDecoration(
+                          hintText: '0.00',
+                          hintStyle: AppStyle.b2Medium.copyWith(
+                            color: AppColors.textDisabled,
+                          ),
+                          fillColor: AppColors.backgroundSecondary,
+                          filled: true,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 12,
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            borderSide: BorderSide(
+                              color: AppColors.borderSubtle,
+                            ),
+                          ),
+                          suffixIcon: Padding(
+                            padding: const EdgeInsets.only(right: 16, top: 12),
+                            child: Text('.man', style: AppStyle.b2Medium),
+                          ),
+                        ),
+                        style: AppStyle.b2Medium,
+                      ),
+                    ),
+                    Spacer(),
+                    if (!widget.isCreating &&
+                        _selectedCategoryIds.length > 1 &&
+                        _selectedCategoryIds.contains(widget.categoryId))
+                      Padding(
+                        padding: const EdgeInsets.only(right: 12),
+                        child: BistroButton(
+                          onPressed: _isSaving ? () {} : _handleRemoveFromCategory,
+                          text: 'Remove from category',
+                          style: AppStyle.b2Semibold.copyWith(
+                            color: AppColors.textError,
+                          ),
+                          color: AppColors.backgroundErrorSoft,
+                          boxShadow: const [],
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 10,
+                          ),
+                        ),
+                      ),
+                    if (widget.isCreating)
+                      Opacity(
+                        opacity: hasName ? 1 : 0.5,
+                        child: IgnorePointer(
+                          ignoring: !hasName,
+                          child: BistroButton.primary(
+                            onPressed: _isSaving ? () {} : () => _handleSave(),
+                            text: l10nOf(context).addDish,
+                            style: AppStyle.b2Semibold,
+                            boxShadow: [],
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 20,
+                              vertical: 10,
+                            ),
+                          ),
+                        ),
+                      )
+                    else
+                      BistroButton.primary(
+                        onPressed: _isSaving ? () {} : () => _handleSave(),
+                        text: l10nOf(context).save,
+                        style: AppStyle.b2Semibold,
+                        boxShadow: [],
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 10,
+                        ),
+                      ),
+                    const SizedBox(width: 12),
+                    BistroButton(
+                      onPressed: _handleCancel,
+                      text: l10nOf(context).cancel,
+                      color: AppColors.backgroundDefault,
+                      style: AppStyle.b2Semibold,
+                      boxShadow: [],
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 10,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildModificatorChip(
+    BuildContext context,
+    Modificator mod,
+    String lang,
+  ) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: AppColors.backgroundDefault,
+        borderRadius: BorderRadius.circular(40),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(mod.getNameForLang(lang), style: AppStyle.b3Semibold),
+          SizedBox(width: 6),
+          Container(width: 1, height: 12, color: AppColors.borderStrong),
+          SizedBox(width: 6),
+          Text(
+            '${mod.price.toStringAsFixed(2)}m',
+            style: AppStyle.b3Medium.copyWith(color: AppColors.textTertiary),
+          ),
+          const SizedBox(width: 6),
+          GestureDetector(
+            onTap: () {
+              setState(() {
+                _editingModificators.remove(mod);
+              });
+            },
+            child: SvgPicture.asset(
+              'assets/icons/MinusCircle.svg',
+              width: 16,
+              height: 16,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _onAddExtraPressed() {
+    try {
+      final allModificators = context.read<MenuControlBloc>().state.extras;
+      final productName = _nameEnController.text.trim().isNotEmpty
+          ? _nameEnController.text.trim()
+          : (_nameRuController.text.trim().isNotEmpty
+                ? _nameRuController.text.trim()
+                : (_nameTmController.text.trim().isNotEmpty
+                      ? _nameTmController.text.trim()
+                      : l10nOfRead(context).product));
+      final productPrice = _priceController.text.trim();
+      final imageUrl =
+          _displayImageUrl != null && !_displayImageUrl!.startsWith('http')
+          ? '${ApiConfig.baseUrl}$_displayImageUrl'
+          : _displayImageUrl;
+
+      showGeneralDialog<void>(
+        context: context,
+        barrierDismissible: true,
+        barrierLabel: '',
+        barrierColor: Colors.black54,
+        transitionDuration: const Duration(milliseconds: 200),
+        pageBuilder: (ctx, _, __) => const SizedBox.shrink(),
+        transitionBuilder: (ctx, animation, secondaryAnimation, child) {
+          return Stack(
+            children: [
+              GestureDetector(
+                onTap: () => Navigator.of(ctx).pop(),
+                child: const SizedBox.expand(),
+              ),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: SlideTransition(
+                  position:
+                      Tween<Offset>(
+                        begin: const Offset(-1, 0),
+                        end: Offset.zero,
+                      ).animate(
+                        CurvedAnimation(
+                          parent: animation,
+                          curve: Curves.easeOut,
+                        ),
+                      ),
+                  child: SizedBox(
+                    width: 374,
+                    height: MediaQuery.of(context).size.height,
+                    child: AddExtraDrawer(
+                      productName: productName,
+                      productPrice: productPrice,
+                      productImageUrl: imageUrl,
+                      initialSelected: List<Modificator>.from(
+                        _editingModificators,
+                      ),
+                      allModificators: allModificators,
+                      onSave: (selected) {
+                        if (!mounted) return;
+                        setState(() {
+                          _editingModificators = selected;
+                        });
+                      },
+                      onCancel: () => Navigator.of(ctx).pop(),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l10nOfRead(context).errorLabel(e.toString()))),
+        );
+      }
+    }
+  }
+
+  /// Compact row when not editing: drag, image, name, divider, price, edit/delete/switch.
+  Widget _buildCompactRow(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+      decoration: BoxDecoration(
+        color: AppColors.white,
+        border: Border(
+          top: BorderSide(color: AppColors.borderDefault, width: 1),
+        ),
+      ),
+      child: Row(
+        children: [
+          if (context.watch<AuthProvider>().user?.canManageMenu ?? false)
+            widget.index >= 0
+                ? ReorderableDragStartListener(
+                    index: widget.index,
+                    child: Container(
+                      padding: const EdgeInsets.all(8),
+                      child: Icon(
+                        Icons.drag_handle,
+                        color: AppColors.textTertiary,
+                      ),
+                    ),
+                  )
+                : Container(
+                    padding: const EdgeInsets.all(8),
+                    child: Icon(
+                      Icons.drag_handle,
+                      color: AppColors.textTertiary.withOpacity(0.3),
+                    ),
+                  )
+          else
+            const SizedBox(width: 8),
+          const SizedBox(width: 8),
+          Container(
+            width: 74,
+            height: 74,
+            decoration: BoxDecoration(
+              color: AppColors.backgroundDefault,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: widget.product?.imageUrl != null
+                ? Padding(
+                    padding: const EdgeInsets.all(8.0),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: CachedNetworkImage(
+                        imageUrl:
+                            '${ApiConfig.baseUrl}${widget.product!.imageUrl!}',
+                        width: 74,
+                        height: 74,
+                        fit: BoxFit.contain,
+                        placeholder: (_, __) => _buildImagePlaceholder(),
+                        errorWidget: (_, __, ___) => _buildImagePlaceholder(),
+                      ),
+                    ),
+                  )
+                : _buildImagePlaceholder(),
+          ),
+          const SizedBox(width: 20),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        widget.product?.getNameForLang(
+                              LanguageProvider.instance.lang,
+                            ) ??
+                            '',
+                        style: AppStyle.h5Semibold,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    Container(
+                      height: 24,
+                      width: 1,
+                      color: AppColors.borderDefault,
+                    ),
+                    const SizedBox(width: 16),
+                    Text(
+                      '${widget.product?.price.toStringAsFixed(2) ?? ''} TMT',
+                      style: AppStyle.h5Semibold,
+                    ),
+                    const SizedBox(width: 16),
+                    Container(
+                      height: 24,
+                      width: 1,
+                      color: AppColors.borderDefault,
+                    ),
+                    const SizedBox(width: 16),
+                  ],
+                ),
+                SizedBox(height: 12),
+                Wrap(
+                  spacing: 14,
+                  runSpacing: 8,
+                  children:
+                      widget.product?.modificators
+                          .map(
+                            (e) => Container(
+                              padding: const EdgeInsets.fromLTRB(10, 6, 6, 6),
+                              decoration: BoxDecoration(
+                                color: AppColors.backgroundDefault,
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    e.getNameForLang(
+                                      LanguageProvider.instance.lang,
+                                    ),
+                                    style: AppStyle.b3Semibold,
+                                  ),
+                                  SizedBox(width: 6),
+                                  Container(
+                                    width: 1,
+                                    height: 12,
+                                    color: AppColors.borderStrong,
+                                  ),
+                                  SizedBox(width: 6),
+                                  Text(
+                                    '${e.price.toStringAsFixed(2)}m',
+                                    style: AppStyle.b3Medium.copyWith(
+                                      color: AppColors.textTertiary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          )
+                          .toList() ??
+                      [],
+                ),
+              ],
+            ),
+          ),
+
+          Row(
+            children: [
+              if (context.watch<AuthProvider>().user?.canManageMenu ??
+                  false) ...[
+                BistroButton.secondary(
+                  onPressed: () {
+                    setState(() {
+                      _isEditing = true;
+                      _syncModificatorsFromProduct();
+                      _syncCategoriesFromProduct();
+                    });
+                  },
+                  text: l10nOf(context).edit,
+                  style: AppStyle.b2Semibold,
+                  color: AppColors.backgroundDefault,
+                  boxShadow: [],
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 28,
+                    vertical: 8,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                BistroButton(
+                  onPressed: _handleDelete,
+                  text: l10nOf(context).delete,
+                  style: AppStyle.b2Semibold.copyWith(color: AppColors.textError),
+                  color: AppColors.backgroundErrorSoft,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 21,
+                    vertical: 8,
+                  ),
+                ),
+                const SizedBox(width: 10),
+              ],
+              if (context.watch<AuthProvider>().user?.canSetActive ??
+                  false)
+                Switch(
+                  value: widget.product?.isAvailable ?? true,
+                  trackOutlineColor: MaterialStateProperty.all(
+                    Colors.transparent,
+                  ),
+                  thumbIcon: MaterialStateProperty.all(
+                    Icon(Icons.circle, color: AppColors.white),
+                  ),
+                  inactiveTrackColor: AppColors.backgroundDefault,
+                  inactiveThumbColor: AppColors.white,
+                  onChanged: widget.product == null
+                      ? null
+                      : (value) {
+                          context.read<MenuControlBloc>().add(
+                            MenuControlToggleAvailability(
+                              productId: widget.product!.id,
+                              isAvailable: value,
+                            ),
+                          );
+                        },
+                  activeTrackColor: AppColors.success500,
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildImagePlaceholder() {
+    return Center(
+      child: SvgPicture.asset(
+        'assets/icons/CameraPlus.svg',
+        height: 32,
+        width: 32,
+      ),
+    );
+  }
+
+  Future<void> _pickAndUploadImage() async {
+    final picker = ImagePicker();
+    final xFile = await picker.pickImage(
+      source: ImageSource.gallery,
+      maxWidth: 1024,
+      imageQuality: 85,
+    );
+    if (xFile == null || !mounted) return;
+
+    setState(() => _isUploadingImage = true);
+
+    try {
+      final result = await MenuControlApiService().uploadImage(
+        folder: 'dishes',
+        filePath: xFile.path,
+      );
+
+      if (!mounted) return;
+      setState(() {
+        _pendingImageId = result.id;
+        _pendingImageUrl = result.imageUrl;
+        _isUploadingImage = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isUploadingImage = false);
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(e.toString())));
+    }
+  }
+
+  Future<void> _handleSave() async {
+    if (_isSaving) return;
+
+    final nameTm = _nameTmController.text.trim();
+    final nameRu = _nameRuController.text.trim();
+    final nameEn = _nameEnController.text.trim();
+    final price = double.tryParse(_priceController.text) ?? 0.0;
+
+    if (nameTm.isEmpty && nameRu.isEmpty && nameEn.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10nOfRead(context).pleaseEnterName)),
+      );
+      return;
+    }
+
+    final primaryName = nameEn.isNotEmpty
+        ? nameEn
+        : (nameRu.isNotEmpty ? nameRu : nameTm);
+
+    final imageUrl = _pendingImageUrl ?? widget.product?.imageUrl;
+
+    if (widget.isCreating) {
+      final newProduct = Product(
+        id: 0,
+        name: primaryName,
+        price: price,
+        imageUrl: imageUrl,
+        nameTm: nameTm.isEmpty ? null : nameTm,
+        nameRu: nameRu.isEmpty ? null : nameRu,
+        nameEn: nameEn.isEmpty ? null : nameEn,
+        modificators: _editingModificators,
+      );
+
+      setState(() => _isSaving = true);
+      final bloc = context.read<MenuControlBloc>();
+      bloc.add(
+        MenuControlCreateProduct(
+          product: newProduct,
+          categoryId: widget.categoryId,
+          imageId: _pendingImageId,
+        ),
+      );
+
+      await bloc.stream.firstWhere((state) => !state.isCreating);
+      if (!mounted) return;
+      setState(() {
+        _isSaving = false;
+        _isEditing = false;
+        _pendingImageUrl = null;
+        _pendingImageId = null;
+      });
+
+      if (bloc.state.error != null) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(bloc.state.error!)));
+        return;
+      }
+
+      widget.onCancelCreate?.call();
+      return;
+    }
+
+    if (widget.product == null) return;
+
+    final updatedProduct = widget.product!.copyWith(
+      name: primaryName,
+      price: price,
+      imageUrl: imageUrl,
+      nameTm: nameTm.isEmpty ? null : nameTm,
+      nameRu: nameRu.isEmpty ? null : nameRu,
+      nameEn: nameEn.isEmpty ? null : nameEn,
+      modificators: _editingModificators,
+    );
+
+    setState(() => _isSaving = true);
+    final bloc = context.read<MenuControlBloc>();
+    bloc.add(
+      MenuControlUpdateProduct(
+        productId: widget.product!.id,
+        product: updatedProduct,
+        categoryId: widget.categoryId,
+        imageId: _pendingImageId,
+        categoryIds: _selectedCategoryIds.toList(),
+      ),
+    );
+
+    await bloc.stream.firstWhere((state) => !state.isUpdating);
+    if (!mounted) return;
+    setState(() {
+      _isSaving = false;
+      if (bloc.state.error == null) {
+        _isEditing = false;
+        _pendingImageUrl = null;
+        _pendingImageId = null;
+      }
+    });
+
+    if (bloc.state.error != null) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(bloc.state.error!)));
+    }
+  }
+
+  void _handleCancel() {
+    if (widget.isCreating) {
+      widget.onCancelCreate?.call();
+      return;
+    }
+
+    setState(() {
+      _isEditing = false;
+      _pendingImageUrl = null;
+      _pendingImageId = null;
+      _syncModificatorsFromProduct();
+      _syncCategoriesFromProduct();
+      _nameTmController.text = widget.product?.nameTm ?? '';
+      _nameRuController.text = widget.product?.nameRu ?? '';
+      _nameEnController.text = widget.product?.nameEn ?? '';
+      if (widget.product != null &&
+          widget.product!.nameTm == null &&
+          widget.product!.nameRu == null &&
+          widget.product!.nameEn == null) {
+        _nameEnController.text = widget.product!.name;
+      }
+      _priceController.text = widget.product?.price.toStringAsFixed(2) ?? '0';
+    });
+  }
+
+  Future<void> _handleRemoveFromCategory() async {
+    if (widget.product == null || _isSaving) return;
+    if (_selectedCategoryIds.length <= 1) return;
+    if (!_selectedCategoryIds.contains(widget.categoryId)) return;
+
+    final remaining = _selectedCategoryIds
+        .where((id) => id != widget.categoryId)
+        .toList();
+    if (remaining.isEmpty) return;
+
+    String categoryName = '';
+    for (final category
+        in context.read<MenuControlBloc>().state.categories) {
+      if (category.id == widget.categoryId) {
+        categoryName =
+            category.getNameForLang(LanguageProvider.instance.lang);
+        break;
+      }
+    }
+
+    showConfirmDialog(
+      context: context,
+      title: 'Remove from category',
+      message: categoryName.isEmpty
+          ? 'Remove this dish from the current category?'
+          : 'Remove this dish from "$categoryName"? It will remain in other categories.',
+      cancelLabel: l10nOfRead(context).cancel,
+      confirmLabel: 'Remove',
+      confirmIsDestructive: true,
+      onConfirm: () async {
+        if (!mounted) return;
+        setState(() => _isSaving = true);
+        final bloc = context.read<MenuControlBloc>();
+        bloc.add(
+          MenuControlUpdateProduct(
+            productId: widget.product!.id,
+            product: widget.product!,
+            categoryId: widget.categoryId,
+            categoryIds: remaining,
+          ),
+        );
+        await bloc.stream.firstWhere((state) => !state.isUpdating);
+        if (!mounted) return;
+        setState(() {
+          _isSaving = false;
+          if (bloc.state.error == null) {
+            _isEditing = false;
+            _selectedCategoryIds = remaining.toSet();
+          }
+        });
+        if (bloc.state.error != null) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(bloc.state.error!)),
+          );
+        }
+      },
+    );
+  }
+
+  void _handleDelete() {
+    if (widget.product == null) return;
+
+    showConfirmDialog(
+      context: context,
+      title: l10nOfRead(context).deleteProduct,
+      message: l10nOfRead(context).deleteProductConfirm(
+        widget.product!.getNameForLang(LanguageProvider.instance.lang),
+      ),
+      cancelLabel: l10nOfRead(context).cancel,
+      confirmLabel: l10nOfRead(context).delete,
+      confirmIsDestructive: true,
+      onConfirm: () {
+        context.read<MenuControlBloc>().add(
+          MenuControlDeleteProduct(widget.product!.id),
+        );
+      },
+    );
+  }
+}

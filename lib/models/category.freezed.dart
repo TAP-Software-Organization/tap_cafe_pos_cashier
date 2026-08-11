@@ -27,7 +27,11 @@ mixin _$Category {
   bool get isAvailable => throw _privateConstructorUsedError;
   String? get nameTm => throw _privateConstructorUsedError;
   String? get nameRu => throw _privateConstructorUsedError;
-  String? get nameEn => throw _privateConstructorUsedError;
+  String? get nameEn =>
+      throw _privateConstructorUsedError; // buy_x_get_y offers for a virtual "Promotions" category (cards, not
+  // products). Built manually from the catalog, not part of JSON.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  List<MenuPromotion> get promotions => throw _privateConstructorUsedError;
 
   /// Serializes this Category to a JSON map.
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
@@ -52,6 +56,8 @@ abstract class $CategoryCopyWith<$Res> {
     String? nameTm,
     String? nameRu,
     String? nameEn,
+    @JsonKey(includeFromJson: false, includeToJson: false)
+    List<MenuPromotion> promotions,
   });
 }
 
@@ -77,6 +83,7 @@ class _$CategoryCopyWithImpl<$Res, $Val extends Category>
     Object? nameTm = freezed,
     Object? nameRu = freezed,
     Object? nameEn = freezed,
+    Object? promotions = null,
   }) {
     return _then(
       _value.copyWith(
@@ -108,6 +115,10 @@ class _$CategoryCopyWithImpl<$Res, $Val extends Category>
                 ? _value.nameEn
                 : nameEn // ignore: cast_nullable_to_non_nullable
                       as String?,
+            promotions: null == promotions
+                ? _value.promotions
+                : promotions // ignore: cast_nullable_to_non_nullable
+                      as List<MenuPromotion>,
           )
           as $Val,
     );
@@ -131,6 +142,8 @@ abstract class _$$CategoryImplCopyWith<$Res>
     String? nameTm,
     String? nameRu,
     String? nameEn,
+    @JsonKey(includeFromJson: false, includeToJson: false)
+    List<MenuPromotion> promotions,
   });
 }
 
@@ -155,6 +168,7 @@ class __$$CategoryImplCopyWithImpl<$Res>
     Object? nameTm = freezed,
     Object? nameRu = freezed,
     Object? nameEn = freezed,
+    Object? promotions = null,
   }) {
     return _then(
       _$CategoryImpl(
@@ -186,6 +200,10 @@ class __$$CategoryImplCopyWithImpl<$Res>
             ? _value.nameEn
             : nameEn // ignore: cast_nullable_to_non_nullable
                   as String?,
+        promotions: null == promotions
+            ? _value._promotions
+            : promotions // ignore: cast_nullable_to_non_nullable
+                  as List<MenuPromotion>,
       ),
     );
   }
@@ -202,7 +220,10 @@ class _$CategoryImpl implements _Category {
     this.nameTm,
     this.nameRu,
     this.nameEn,
-  }) : _products = products;
+    @JsonKey(includeFromJson: false, includeToJson: false)
+    final List<MenuPromotion> promotions = const <MenuPromotion>[],
+  }) : _products = products,
+       _promotions = promotions;
 
   factory _$CategoryImpl.fromJson(Map<String, dynamic> json) =>
       _$$CategoryImplFromJson(json);
@@ -228,10 +249,22 @@ class _$CategoryImpl implements _Category {
   final String? nameRu;
   @override
   final String? nameEn;
+  // buy_x_get_y offers for a virtual "Promotions" category (cards, not
+  // products). Built manually from the catalog, not part of JSON.
+  final List<MenuPromotion> _promotions;
+  // buy_x_get_y offers for a virtual "Promotions" category (cards, not
+  // products). Built manually from the catalog, not part of JSON.
+  @override
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  List<MenuPromotion> get promotions {
+    if (_promotions is EqualUnmodifiableListView) return _promotions;
+    // ignore: implicit_dynamic_type
+    return EqualUnmodifiableListView(_promotions);
+  }
 
   @override
   String toString() {
-    return 'Category(id: $id, name: $name, products: $products, isAvailable: $isAvailable, nameTm: $nameTm, nameRu: $nameRu, nameEn: $nameEn)';
+    return 'Category(id: $id, name: $name, products: $products, isAvailable: $isAvailable, nameTm: $nameTm, nameRu: $nameRu, nameEn: $nameEn, promotions: $promotions)';
   }
 
   @override
@@ -246,7 +279,11 @@ class _$CategoryImpl implements _Category {
                 other.isAvailable == isAvailable) &&
             (identical(other.nameTm, nameTm) || other.nameTm == nameTm) &&
             (identical(other.nameRu, nameRu) || other.nameRu == nameRu) &&
-            (identical(other.nameEn, nameEn) || other.nameEn == nameEn));
+            (identical(other.nameEn, nameEn) || other.nameEn == nameEn) &&
+            const DeepCollectionEquality().equals(
+              other._promotions,
+              _promotions,
+            ));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
@@ -260,6 +297,7 @@ class _$CategoryImpl implements _Category {
     nameTm,
     nameRu,
     nameEn,
+    const DeepCollectionEquality().hash(_promotions),
   );
 
   /// Create a copy of Category
@@ -285,6 +323,8 @@ abstract class _Category implements Category {
     final String? nameTm,
     final String? nameRu,
     final String? nameEn,
+    @JsonKey(includeFromJson: false, includeToJson: false)
+    final List<MenuPromotion> promotions,
   }) = _$CategoryImpl;
 
   factory _Category.fromJson(Map<String, dynamic> json) =
@@ -303,7 +343,11 @@ abstract class _Category implements Category {
   @override
   String? get nameRu;
   @override
-  String? get nameEn;
+  String? get nameEn; // buy_x_get_y offers for a virtual "Promotions" category (cards, not
+  // products). Built manually from the catalog, not part of JSON.
+  @override
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  List<MenuPromotion> get promotions;
 
   /// Create a copy of Category
   /// with the given fields replaced by the non-null parameter values.

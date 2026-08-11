@@ -4,7 +4,6 @@ import 'package:provider/provider.dart';
 import '../l10n/app_l10n.dart';
 import '../models/models.dart';
 import '../providers/providers.dart';
-import '../services/api_service.dart';
 import '../utils/colors.dart';
 import '../utils/style.dart';
 import '../widgets/buttons.dart';
@@ -30,23 +29,11 @@ class _PrintersControlTabScreenState extends State<PrintersControlTabScreen> {
   }
 
   Future<void> _loadPrinters() async {
-    setState(() => _isLoading = true);
-    try {
-      final list = await ApiService().getPrinters();
-      if (mounted) {
-        setState(() {
-          _printers = list;
-          _isLoading = false;
-        });
-      }
-    } catch (e) {
-      if (mounted) {
-        setState(() => _isLoading = false);
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(l10nOf(context).errorLoadingPrinters(e.toString()))));
-      }
-    }
+    if (!mounted) return;
+    setState(() {
+      _printers = [];
+      _isLoading = false;
+    });
   }
 
   void _addNew() {
@@ -63,16 +50,10 @@ class _PrintersControlTabScreenState extends State<PrintersControlTabScreen> {
   }
 
   void _onDelete(int id) async {
-    try {
-      await ApiService().deletePrinter(id);
-      _loadPrinters();
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(l10nOf(context).errorDeletingPrinter(e.toString()))));
-      }
-    }
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Printers API is not connected yet.')),
+    );
   }
 
   Future<void> _onDeleteAll() async {
@@ -86,14 +67,10 @@ class _PrintersControlTabScreenState extends State<PrintersControlTabScreen> {
       confirmIsDestructive: true,
     );
     if (confirmed != true || !mounted) return;
-    for (final p in _printers) {
-      if (p.id != null) {
-        try {
-          await ApiService().deletePrinter(p.id!);
-        } catch (_) {}
-      }
-    }
-    if (mounted) _loadPrinters();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Printers API is not connected yet.')),
+    );
   }
 
   @override
@@ -322,31 +299,10 @@ class _PrinterRowState extends State<_PrinterRow> {
       );
       return;
     }
-    try {
-      if (widget.isCreating) {
-        await ApiService().createPrinter({
-          'name': name,
-          'ip': ip,
-          'isKitchen': _isKitchen,
-        });
-      } else if (widget.printer != null && widget.printer!.id != null) {
-        await ApiService().updatePrinter(widget.printer!.id!, {
-          'name': name,
-          'ip': ip,
-          'isKitchen': _isKitchen,
-        });
-      }
-      widget.onSaved?.call();
-      if (mounted && !widget.isCreating) {
-        setState(() => _isEditing = false);
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(l10nOf(context).errorSaving(e.toString()))));
-      }
-    }
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Printers API is not connected yet.')),
+    );
   }
 
   void _handleCancel() {

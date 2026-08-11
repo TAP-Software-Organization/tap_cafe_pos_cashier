@@ -2,7 +2,7 @@ import 'package:baytown_admin/blocs/blocs.dart';
 import 'package:baytown_admin/models/cart_item.dart';
 import 'package:baytown_admin/models/product.dart';
 import 'package:baytown_admin/providers/language_provider.dart';
-import 'package:baytown_admin/services/api_service.dart';
+import 'package:baytown_admin/config/api_config.dart';
 import 'package:baytown_admin/utils/colors.dart';
 import 'package:baytown_admin/utils/style.dart';
 import 'package:baytown_admin/models/modificator.dart';
@@ -52,7 +52,7 @@ class OrderEditItemCard extends StatelessWidget {
                     child: Center(
                       child: CachedNetworkImage(
                         imageUrl:
-                            '${ApiService.baseUrl}${item.product.imageUrl}',
+                            '${ApiConfig.baseUrl}${item.product.imageUrl}',
                         fit: BoxFit.contain,
                         placeholder: (context, url) => PlaceholderImage(),
                         errorWidget: (context, error, stackTrace) =>

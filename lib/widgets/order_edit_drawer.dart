@@ -5,7 +5,6 @@ import 'package:baytown_admin/models/order.dart';
 import 'package:baytown_admin/models/order_type.dart';
 import 'package:baytown_admin/models/product.dart';
 import 'package:baytown_admin/models/modificator.dart';
-import 'package:baytown_admin/providers/app_mode_provider.dart';
 import 'package:baytown_admin/utils/colors.dart';
 import 'package:baytown_admin/utils/style.dart';
 import 'package:baytown_admin/widgets/buttons.dart';
@@ -15,7 +14,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:provider/provider.dart';
 import '../blocs/cart/cart_state.dart';
-import '../services/api_service.dart';
 
 class OrderEditDrawer extends StatefulWidget {
   final Order order;
@@ -272,7 +270,11 @@ class _OrderEditDrawerState extends State<OrderEditDrawer>
         if (_orderType == OrderType.delivery && deliveryPriceVal != null)
           'deliveryPrice': deliveryPriceVal,
       };
-      await ApiService().patchOrder(widget.order.id!, body);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Orders API is not connected yet.')),
+      );
+      return;
       if (mounted) {
         widget.onClose(false);
         ScaffoldMessenger.of(context).showSnackBar(
@@ -297,8 +299,6 @@ class _OrderEditDrawerState extends State<OrderEditDrawer>
 
   @override
   Widget build(BuildContext context) {
-    final appModeProvider = context.read<AppModeProvider>();
-    final isClientMode = appModeProvider.isClientMode;
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
     return GestureDetector(
       onTap: () => FocusScope.of(context).unfocus(),
@@ -435,8 +435,7 @@ class _OrderEditDrawerState extends State<OrderEditDrawer>
                     children: [
                       if (_items.isNotEmpty) ...[
                         SizedBox(height: 10),
-                        if (_orderType == OrderType.delivery &&
-                            !isClientMode) ...[
+                        if (_orderType == OrderType.delivery) ...[
                           Padding(
                             padding: const EdgeInsets.only(left: 4),
                             child: Text(

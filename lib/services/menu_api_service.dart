@@ -1,19 +1,16 @@
 import 'package:dio/dio.dart';
+import '../config/api_config.dart';
 import '../models/menu_catalog.dart';
 import '../utils/api_logging_interceptor.dart';
 
-/// Client for the public, branch-scoped menu catalog
-/// (`GET /public/menu/catalog`). No authentication required.
+/// Client for the public menu catalog
+/// (`GET /public/menu/catalog`). No authentication, no parameters.
 ///
-/// This is a separate backend/base URL from [ApiService], kept isolated
-/// so it doesn't affect the existing orders/products/categories flows.
+/// Returns the active catalog: categories, dishes,
+/// and combos with nested slots/options.
+/// extras, and combos.
 class MenuApiService {
-  // static const String baseUrl = 'http://localhost:3000';
-  static const String baseUrl = 'http://192.168.1.248:3000';
-
-  /// Branch this tablet is currently configured for.
-  static const String defaultBranchId =
-      '80f5e858-c861-5d86-8b80-32f29f91e3bd';
+  static String get baseUrl => ApiConfig.baseUrl;
 
   late final Dio _dio;
 
@@ -30,27 +27,14 @@ class MenuApiService {
       ),
     );
 
-    // Log every outgoing request and every incoming response/error in full.
     _dio.interceptors.add(buildApiLoggingInterceptor(tag: '[Menu]'));
   }
 
-  /// Fetch the full menu catalog (categories with nested dishes, and
-  /// combos) for a branch.
-  ///
-  /// [branchId] defaults to [defaultBranchId] when not provided.
-  /// [includeInactive] also includes soft-disabled (isActive=false) rows.
-  Future<MenuCatalog> getCatalog({
-    String branchId = defaultBranchId,
-    bool includeInactive = false,
-  }) async {
+  /// Fetch the full public menu catalog (categories with nested dishes
+  /// and combos, plus top-level combos).
+  Future<MenuCatalog> getCatalog() async {
     try {
-      final response = await _dio.get(
-        '/public/menu/catalog',
-        queryParameters: {
-          'branchId': branchId,
-          if (includeInactive) 'includeInactive': includeInactive,
-        },
-      );
+      final response = await _dio.get('/public/menu/catalog');
 
       if (response.statusCode == 200) {
         return MenuCatalog.fromJson(response.data as Map<String, dynamic>);

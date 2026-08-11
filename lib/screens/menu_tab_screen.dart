@@ -21,7 +21,7 @@ class _MenuTabScreenState extends State<MenuTabScreen> {
   @override
   void initState() {
     super.initState();
-    context.read<MenuBloc>().add(MenuLoadCategories());
+    // Catalog is loaded by DashboardScreen._bootstrapSession.
   }
 
   @override
@@ -86,6 +86,8 @@ class _MenuTabScreenState extends State<MenuTabScreen> {
                                   CartRemoveProduct(
                                     product.id,
                                     modificatorIds: line.modificatorIds,
+                                    comboSlotSelections:
+                                        line.comboSlotSelections,
                                   ),
                                 );
                               }

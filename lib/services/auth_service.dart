@@ -1,29 +1,22 @@
 import 'package:dio/dio.dart';
-import '../utils/api_logging_interceptor.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-/// Handles authentication against the branch-scoped API
-/// (`POST /api/auth/pin-login`).
-///
-/// This tablet uses a single shared account (phone + PIN) for the branch,
-/// so credentials are hardcoded here rather than collected from a UI.
-///
-/// Not currently used by any request (the menu screen now reads from the
-/// public, unauthenticated catalog endpoint) — kept ready for future
-/// authenticated actions (e.g. placing orders, admin menu edits).
+import '../config/api_config.dart';
+import '../models/auth_user.dart';
+import '../utils/api_logging_interceptor.dart';
+import 'auth_interceptor.dart';
+
 class AuthService {
   AuthService._internal();
 
   static final AuthService instance = AuthService._internal();
 
-  // static const String baseUrl = 'http://localhost:3000/api';
-  static const String baseUrl = 'http://192.168.1.248:3000/api';
-
-  static const String _phone = '+99371130001';
-  static const String _pin = '2222';
+  static const _accessTokenKey = 'auth_access_token';
+  static const _refreshTokenKey = 'auth_refresh_token';
 
   late final Dio _dio = Dio(
     BaseOptions(
-      baseUrl: baseUrl,
+      baseUrl: ApiConfig.baseUrl,
       connectTimeout: const Duration(seconds: 10),
       receiveTimeout: const Duration(seconds: 10),
       headers: {
@@ -33,46 +26,137 @@ class AuthService {
     ),
   )..interceptors.add(buildApiLoggingInterceptor(tag: '[Auth]'));
 
+  Dio? _authenticatedDio;
+  Future<void>? _refreshInFlight;
+
   String? _accessToken;
   String? _refreshToken;
-  Future<String>? _loginInFlight;
 
-  /// Cached refresh token from the last login, if any. Not used yet (we
-  /// currently just re-run pin-login on 401), kept for a future proper
-  /// refresh-token flow.
+  String? get accessToken => _accessToken;
   String? get refreshToken => _refreshToken;
 
-  /// Returns a cached access token, logging in first if there is none yet.
-  Future<String> getAccessToken() async {
-    final token = _accessToken;
-    if (token != null) return token;
-    return login();
+  Dio get authenticatedDio {
+    return _authenticatedDio ??= _createAuthenticatedDio();
   }
 
-  /// Forces a fresh login (e.g. after the token expired / a 401), caching
-  /// and returning the new access token. Concurrent callers share the same
-  /// in-flight login instead of each firing their own request.
-  Future<String> login() {
-    return _loginInFlight ??= _doLogin().whenComplete(() {
-      _loginInFlight = null;
+  Dio _createAuthenticatedDio() {
+    final dio = Dio(
+      BaseOptions(
+        baseUrl: ApiConfig.baseUrl,
+        connectTimeout: const Duration(seconds: 10),
+        receiveTimeout: const Duration(seconds: 10),
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
+      ),
+    );
+
+    dio.interceptors.add(AuthInterceptor(dio, this));
+    dio.interceptors.add(buildApiLoggingInterceptor(tag: '[API]'));
+    return dio;
+  }
+
+  Future<void> restoreSession() async {
+    final prefs = await SharedPreferences.getInstance();
+    _accessToken = prefs.getString(_accessTokenKey);
+    _refreshToken = prefs.getString(_refreshTokenKey);
+  }
+
+  Future<AuthUser> pinLogin({
+    required String phone,
+    required String pin,
+  }) async {
+    final response = await _dio.post(
+      '/auth/pin-login',
+      data: {'phone': phone, 'pin': pin},
+    );
+
+    final loginResponse = PinLoginResponse.fromJson(
+      response.data as Map<String, dynamic>,
+    );
+
+    await _persistTokens(
+      accessToken: loginResponse.accessToken,
+      refreshToken: loginResponse.refreshToken,
+    );
+
+    return fetchCurrentUser();
+  }
+
+  Future<AuthUser> passwordLogin({
+    required String phone,
+    required String password,
+  }) async {
+    final response = await _dio.post(
+      '/auth/login',
+      data: {'phone': phone, 'password': password},
+    );
+
+    final loginResponse = PinLoginResponse.fromJson(
+      response.data as Map<String, dynamic>,
+    );
+
+    await _persistTokens(
+      accessToken: loginResponse.accessToken,
+      refreshToken: loginResponse.refreshToken,
+    );
+
+    return fetchCurrentUser();
+  }
+
+  /// Rotates the refresh token for a new access + refresh pair.
+  Future<void> refreshTokens() {
+    return _refreshInFlight ??= _doRefresh().whenComplete(() {
+      _refreshInFlight = null;
     });
   }
 
-  Future<String> _doLogin() async {
+  Future<void> _doRefresh() async {
+    final refreshToken = _refreshToken;
+    if (refreshToken == null || refreshToken.isEmpty) {
+      throw StateError('No refresh token available');
+    }
+
     final response = await _dio.post(
-      '/auth/pin-login',
-      data: {'phone': _phone, 'pin': _pin},
+      '/auth/refresh',
+      data: {'refreshToken': refreshToken},
     );
-    final data = response.data as Map<String, dynamic>;
-    final accessToken = data['accessToken'] as String;
-    _accessToken = accessToken;
-    _refreshToken = data['refreshToken'] as String?;
-    return accessToken;
+
+    final tokenPair = PinLoginResponse.fromJson(
+      response.data as Map<String, dynamic>,
+    );
+
+    await _persistTokens(
+      accessToken: tokenPair.accessToken,
+      refreshToken: tokenPair.refreshToken,
+    );
   }
 
-  /// Clears the cached token, forcing the next request to log in again.
-  void clear() {
+  Future<AuthUser> fetchCurrentUser() async {
+    final response = await authenticatedDio.get('/auth/me');
+    return AuthUser.fromJson(response.data as Map<String, dynamic>);
+  }
+
+  Future<void> clearSession() async {
     _accessToken = null;
     _refreshToken = null;
+    _authenticatedDio = null;
+
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_accessTokenKey);
+    await prefs.remove(_refreshTokenKey);
+  }
+
+  Future<void> _persistTokens({
+    required String accessToken,
+    required String refreshToken,
+  }) async {
+    _accessToken = accessToken;
+    _refreshToken = refreshToken;
+
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_accessTokenKey, accessToken);
+    await prefs.setString(_refreshTokenKey, refreshToken);
   }
 }

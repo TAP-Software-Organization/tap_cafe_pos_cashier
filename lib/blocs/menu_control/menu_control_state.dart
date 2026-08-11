@@ -6,7 +6,12 @@ const int kNewCategoryId = -1;
 
 class MenuControlState extends Equatable {
   final List<Category> categories;
+  final List<Modificator> extras;
+  final List<MenuCombo> combos;
+  final List<MenuDish> dishes;
   final bool isLoading;
+  final bool isLoadingExtras;
+  final bool isLoadingCombos;
   final bool isCreating;
   final bool isUpdating;
   final bool isDeleting;
@@ -17,7 +22,12 @@ class MenuControlState extends Equatable {
 
   const MenuControlState({
     this.categories = const [],
+    this.extras = const [],
+    this.combos = const [],
+    this.dishes = const [],
     this.isLoading = false,
+    this.isLoadingExtras = false,
+    this.isLoadingCombos = false,
     this.isCreating = false,
     this.isUpdating = false,
     this.isDeleting = false,
@@ -28,7 +38,12 @@ class MenuControlState extends Equatable {
 
   MenuControlState copyWith({
     List<Category>? categories,
+    List<Modificator>? extras,
+    List<MenuCombo>? combos,
+    List<MenuDish>? dishes,
     bool? isLoading,
+    bool? isLoadingExtras,
+    bool? isLoadingCombos,
     bool? isCreating,
     bool? isUpdating,
     bool? isDeleting,
@@ -36,23 +51,36 @@ class MenuControlState extends Equatable {
     String? successMessage,
     int? editingCategoryId,
     bool clearEditingCategoryId = false,
+    bool clearError = false,
   }) {
     return MenuControlState(
       categories: categories ?? this.categories,
+      extras: extras ?? this.extras,
+      combos: combos ?? this.combos,
+      dishes: dishes ?? this.dishes,
       isLoading: isLoading ?? this.isLoading,
+      isLoadingExtras: isLoadingExtras ?? this.isLoadingExtras,
+      isLoadingCombos: isLoadingCombos ?? this.isLoadingCombos,
       isCreating: isCreating ?? this.isCreating,
       isUpdating: isUpdating ?? this.isUpdating,
       isDeleting: isDeleting ?? this.isDeleting,
-      error: error ?? this.error,
+      error: clearError ? null : (error ?? this.error),
       successMessage: successMessage ?? this.successMessage,
-      editingCategoryId: clearEditingCategoryId ? null : (editingCategoryId ?? this.editingCategoryId),
+      editingCategoryId: clearEditingCategoryId
+          ? null
+          : (editingCategoryId ?? this.editingCategoryId),
     );
   }
 
   @override
   List<Object?> get props => [
     categories,
+    extras,
+    combos,
+    dishes,
     isLoading,
+    isLoadingExtras,
+    isLoadingCombos,
     isCreating,
     isUpdating,
     isDeleting,

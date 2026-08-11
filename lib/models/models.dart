@@ -1,5 +1,10 @@
 // Barrel file for exporting all models
+export 'app_permissions.dart';
+export 'auth_user.dart';
+export 'cart_combo_slot_selection.dart';
+export 'dashboard_tab.dart';
 export 'category.dart';
+export 'localized_strings.dart';
 export 'menu_catalog.dart';
 export 'menu_category.dart';
 export 'menu_combo.dart';
@@ -14,6 +19,15 @@ export 'order_status.dart';
 export 'order_type.dart';
 export 'order_stats.dart';
 export 'paginated_orders.dart';
+export 'pos_order.dart';
 export 'printer.dart';
 export 'product.dart';
+export 'restaurant_hall.dart';
+export 'restaurant_table.dart';
+export 'shift.dart';
+export 'iam_permission.dart';
+export 'iam_role.dart';
+export 'permission_override.dart';
+export 'staff_member.dart';
+export 'staff_role.dart';
 

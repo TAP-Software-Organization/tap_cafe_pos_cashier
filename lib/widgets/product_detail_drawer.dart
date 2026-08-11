@@ -1,19 +1,18 @@
 import 'package:baytown_admin/l10n/app_l10n.dart';
-import 'package:baytown_admin/widgets/cart_item_card.dart';
-import 'package:baytown_admin/widgets/item_details.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
-import 'package:cached_network_image/cached_network_image.dart';
 import '../models/models.dart';
-import '../providers/language_provider.dart';
 import '../utils/colors.dart';
 import '../utils/style.dart';
-import 'buttons.dart';
-import 'placeholder_image.dart';
+import 'item_details.dart';
 
-class ProductDetailDrawer extends StatefulWidget {
+class ProductDetailDrawer extends StatelessWidget {
   final Product product;
-  final Function(int quantity, List<int> modificatorIds) onAddToCart;
+  final void Function(
+    int quantity,
+    List<int> modificatorIds,
+    List<CartComboSlotSelection> comboSlotSelections,
+  ) onAddToCart;
 
   const ProductDetailDrawer({
     super.key,
@@ -22,26 +21,15 @@ class ProductDetailDrawer extends StatefulWidget {
   });
 
   @override
-  State<ProductDetailDrawer> createState() => _ProductDetailDrawerState();
-}
-
-class _ProductDetailDrawerState extends State<ProductDetailDrawer> {
-  int _quantity = 1;
-
-  @override
   Widget build(BuildContext context) {
-    final lang = LanguageProvider.instance.lang;
-
     return Drawer(
       width: 420,
       child: Container(
         color: AppColors.white,
         child: Column(
           children: [
-            // Header with close button
             Container(
               padding: const EdgeInsets.all(20),
-
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -54,7 +42,10 @@ class _ProductDetailDrawerState extends State<ProductDetailDrawer> {
                       ),
                       alignment: Alignment.centerLeft,
                       padding: const EdgeInsets.symmetric(horizontal: 20),
-                      child: Text(l10nOf(context).dishView, style: AppStyle.b1Semibold),
+                      child: Text(
+                        l10nOf(context).dishView,
+                        style: AppStyle.b1Semibold,
+                      ),
                     ),
                   ),
                   SizedBox(width: 10),
@@ -72,22 +63,22 @@ class _ProductDetailDrawerState extends State<ProductDetailDrawer> {
                         'assets/icons/X.svg',
                         width: 20,
                         height: 20,
-                        color: AppColors.textSecondary,
+                        colorFilter: const ColorFilter.mode(
+                          AppColors.textSecondary,
+                          BlendMode.srcIn,
+                        ),
                       ),
                     ),
                   ),
                 ],
               ),
             ),
-            // Content
             Expanded(
               child: ItemDetails(
-                product: widget.product,
-                onAddToCart: widget.onAddToCart,
+                product: product,
+                onAddToCart: onAddToCart,
               ),
             ),
-
-            // Footer with total and add button
           ],
         ),
       ),

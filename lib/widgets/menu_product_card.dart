@@ -1,6 +1,6 @@
+import 'package:baytown_admin/config/api_config.dart';
 import 'package:baytown_admin/l10n/app_l10n.dart';
 import 'package:baytown_admin/providers/language_provider.dart';
-import 'package:baytown_admin/services/services.dart';
 import 'package:baytown_admin/utils/colors.dart';
 import 'package:baytown_admin/utils/style.dart';
 import 'package:baytown_admin/widgets/buttons.dart';
@@ -59,7 +59,7 @@ class MenuProductCard extends StatelessWidget {
             child: CachedNetworkImage(
               width: double.infinity,
               height: double.infinity,
-              imageUrl: '${ApiService.baseUrl}${url}',
+              imageUrl: '${ApiConfig.baseUrl}${url}',
               fit: BoxFit.contain,
               placeholder: (context, url) => PlaceholderImage(),
               errorWidget: (context, error, stackTrace) => PlaceholderImage(),
@@ -102,13 +102,57 @@ class MenuProductCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                     ),
                     const SizedBox(height: 2),
-                    // Price
-                    Text(
-                      '${product.price.toStringAsFixed(2)} man',
-                      style: AppStyle.h4Semibold.copyWith(
-                        color: AppColors.primary,
+                    // Price (with promo discount when active)
+                    if (product.promoPrice != null)
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          Flexible(
+                            child: Text(
+                              product.price.toStringAsFixed(2),
+                              overflow: TextOverflow.ellipsis,
+                              style: AppStyle.b2Semibold.copyWith(
+                                color: Colors.grey.shade500,
+                                decoration: TextDecoration.lineThrough,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Flexible(
+                            child: Text(
+                              '${product.promoPrice!.toStringAsFixed(2)} man',
+                              overflow: TextOverflow.ellipsis,
+                              style: AppStyle.h4Semibold.copyWith(
+                                color: AppColors.primary,
+                              ),
+                            ),
+                          ),
+                          if (product.promoDiscountPercent != null) ...[
+                            const SizedBox(width: 6),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 6, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: AppColors.primary,
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Text(
+                                '-${product.promoDiscountPercent}%',
+                                style: AppStyle.b2Semibold
+                                    .copyWith(color: AppColors.white),
+                              ),
+                            ),
+                          ],
+                        ],
+                      )
+                    else
+                      Text(
+                        '${product.price.toStringAsFixed(2)} man',
+                        style: AppStyle.h4Semibold.copyWith(
+                          color: AppColors.primary,
+                        ),
                       ),
-                    ),
                   ],
                 ),
               ],

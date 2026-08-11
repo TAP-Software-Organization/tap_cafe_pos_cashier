@@ -1,11 +1,13 @@
 import 'package:baytown_admin/blocs/blocs.dart';
+import 'package:baytown_admin/config/api_config.dart';
 import 'package:baytown_admin/models/cart_item.dart';
+import 'package:baytown_admin/models/menu_combo_slot.dart';
+import 'package:baytown_admin/models/modificator.dart';
 import 'package:baytown_admin/models/product.dart';
 import 'package:baytown_admin/providers/language_provider.dart';
-import 'package:baytown_admin/services/api_service.dart';
 import 'package:baytown_admin/utils/colors.dart';
+import 'package:baytown_admin/utils/menu_id_registry.dart';
 import 'package:baytown_admin/utils/style.dart';
-import 'package:baytown_admin/models/modificator.dart';
 import 'package:baytown_admin/widgets/buttons.dart';
 import 'package:baytown_admin/widgets/placeholder_image.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -54,7 +56,7 @@ class CartItemCard extends StatelessWidget {
             ),
             child: Center(
               child: CachedNetworkImage(
-                imageUrl: '${ApiService.baseUrl}${item.product.imageUrl}',
+                imageUrl: '${ApiConfig.baseUrl}${item.product.imageUrl}',
                 fit: BoxFit.contain,
                 placeholder: (context, url) => PlaceholderImage(),
                 errorWidget: (context, error, stackTrace) => PlaceholderImage(),
@@ -84,7 +86,7 @@ class CartItemCard extends StatelessWidget {
                           child: Center(
                             child: CachedNetworkImage(
                               imageUrl:
-                                  '${ApiService.baseUrl}${item.product.imageUrl}',
+                                  '${ApiConfig.baseUrl}${item.product.imageUrl}',
                               fit: BoxFit.contain,
                               placeholder: (context, url) => PlaceholderImage(),
                               errorWidget: (context, error, stackTrace) =>
@@ -117,6 +119,8 @@ class CartItemCard extends StatelessWidget {
                                                 item.product.id,
                                                 modificatorIds:
                                                     item.modificatorIds,
+                                                comboSlotSelections:
+                                                    item.comboSlotSelections,
                                               ),
                                             );
                                           },
@@ -133,7 +137,7 @@ class CartItemCard extends StatelessWidget {
                                 ],
                               ),
                               Text(
-                                '${item.product.unitPriceWithModificators(item.modificatorIds).toStringAsFixed(2)} TMT',
+                                '${item.unitPrice.toStringAsFixed(2)} TMT',
                                 style: AppStyle.b1Semibold.copyWith(
                                   color: AppColors.primary,
                                 ),
@@ -152,6 +156,8 @@ class CartItemCard extends StatelessWidget {
                                                 item.product.id,
                                                 modificatorIds:
                                                     item.modificatorIds,
+                                                comboSlotSelections:
+                                                    item.comboSlotSelections,
                                               ),
                                             );
                                           },
@@ -198,6 +204,8 @@ class CartItemCard extends StatelessWidget {
                                                 item.product.id,
                                                 modificatorIds:
                                                     item.modificatorIds,
+                                                comboSlotSelections:
+                                                    item.comboSlotSelections,
                                               ),
                                             );
                                           },
@@ -275,6 +283,8 @@ class CartItemCard extends StatelessWidget {
                                             modificatorIds:
                                                 item.modificatorIds,
                                             modificatorIdToRemove: modId,
+                                            comboSlotSelections:
+                                                item.comboSlotSelections,
                                           ),
                                         );
                                       },
@@ -291,6 +301,38 @@ class CartItemCard extends StatelessWidget {
                     ),
                   ),
                 ],
+                if (item.comboSlotSelections.isNotEmpty) ...[
+                  SizedBox(height: 10),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: Wrap(
+                      spacing: 10,
+                      runSpacing: 10,
+                      children: [
+                        for (final selection in item.comboSlotSelections) ...[
+                          _comboChip(
+                            label: _comboSelectionLabel(
+                              productId: item.product.id,
+                              slotId: selection.comboSlotId,
+                              dishId: selection.dishId,
+                              lang: LanguageProvider.instance.lang,
+                            ),
+                            delta: selection.priceDelta,
+                          ),
+                          for (final extraId in selection.extraIds)
+                            _comboChip(
+                              label: MenuIdRegistry.instance.extraDisplayName(
+                                extraId,
+                                LanguageProvider.instance.lang,
+                              ),
+                              delta: MenuIdRegistry.instance
+                                  .extraPriceDelta(extraId),
+                            ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
                 SizedBox(height: 12),
                 Container(
                   height: 0.5,
@@ -300,5 +342,78 @@ class CartItemCard extends StatelessWidget {
               ],
             ),
           );
+  }
+
+  String _comboSelectionLabel({
+    required int productId,
+    required String slotId,
+    required String dishId,
+    required String lang,
+  }) {
+    final ids = MenuIdRegistry.instance;
+    final dishName = ids.dishDisplayName(dishId, lang);
+    final slot = _slotFor(productId, slotId);
+    if (slot == null) return dishName;
+    final slotName = _slotName(slot, lang);
+    return '$slotName: $dishName';
+  }
+
+  MenuComboSlot? _slotFor(int productId, String slotId) {
+    final combo = MenuIdRegistry.instance.comboForProductId(productId);
+    if (combo == null) return null;
+    for (final slot in combo.slots) {
+      if (slot.id == slotId) return slot;
+    }
+    return null;
+  }
+
+  String _slotName(MenuComboSlot slot, String lang) {
+    switch (lang) {
+      case 'tm':
+        return (slot.nameTm?.trim().isNotEmpty == true)
+            ? slot.nameTm!
+            : slot.name;
+      case 'ru':
+        return (slot.nameRu?.trim().isNotEmpty == true)
+            ? slot.nameRu!
+            : slot.name;
+      case 'en':
+        return (slot.nameEn?.trim().isNotEmpty == true)
+            ? slot.nameEn!
+            : slot.name;
+      default:
+        return slot.name;
+    }
+  }
+
+  Widget _comboChip({required String label, required double delta}) {
+    return Container(
+      padding: EdgeInsets.fromLTRB(10, 4, 10, 4),
+      decoration: BoxDecoration(
+        color: AppColors.backgroundDefault,
+        borderRadius: BorderRadius.circular(40),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(label, style: AppStyle.b3Medium),
+          if (delta != 0) ...[
+            SizedBox(width: 6),
+            Container(
+              width: 1,
+              height: 12,
+              color: AppColors.borderStrong,
+            ),
+            SizedBox(width: 6),
+            Text(
+              '+${delta.toStringAsFixed(2)} man',
+              style: AppStyle.b3Medium.copyWith(
+                color: AppColors.textTertiary,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
   }
 }

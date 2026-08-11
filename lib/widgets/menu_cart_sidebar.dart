@@ -1,6 +1,7 @@
 import 'package:baytown_admin/l10n/app_l10n.dart';
+import 'package:baytown_admin/models/models.dart';
 import 'package:baytown_admin/models/order_type.dart';
-import 'package:baytown_admin/providers/app_mode_provider.dart';
+import 'package:baytown_admin/providers/auth_provider.dart';
 import 'package:baytown_admin/utils/colors.dart';
 import 'package:baytown_admin/utils/style.dart';
 import 'package:baytown_admin/widgets/buttons.dart';
@@ -103,10 +104,20 @@ class _MenuCartSidebarState extends State<MenuCartSidebar>
   }
 
   createOrder() {
+    final user = context.read<AuthProvider>().user;
+    if (!(user?.canCreateOrders ?? false)) return;
+
+    final shiftState = context.read<ShiftBloc>().state;
+    if (!shiftState.isOpen) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10nOfRead(context).shiftClosedBanner)),
+      );
+      return;
+    }
+
     context.read<CartBloc>().add(CartUpdateNote(textController.text));
 
-    final appModeProvider = context.read<AppModeProvider>();
-    final isClientMode = appModeProvider.isClientMode;
+    final canTrackOrders = user?.canViewOrders ?? false;
     final totalAmount = context.read<CartBloc>().state.totalAmount;
 
     showDialog(
@@ -134,9 +145,7 @@ class _MenuCartSidebarState extends State<MenuCartSidebar>
               ),
               SizedBox(height: 32),
               Text(
-                isClientMode
-                    ? l10nOf(context).orderSubmitted
-                    : l10nOf(context).orderCreated,
+                l10nOf(context).orderCreated,
                 style: AppStyle.h3Semibold,
               ),
               SizedBox(height: 8),
@@ -146,15 +155,15 @@ class _MenuCartSidebarState extends State<MenuCartSidebar>
               ),
               SizedBox(height: 8),
               Text(
-                isClientMode
-                    ? l10nOf(context).proceedToCashier
-                    : l10nOf(context).checkOrderInOrdersPage,
+                canTrackOrders
+                    ? l10nOf(context).checkOrderInOrdersPage
+                    : l10nOf(context).orderSubmitted,
                 style: AppStyle.h5Regular.copyWith(
                   color: AppColors.textTertiary,
                 ),
               ),
               SizedBox(height: 32),
-              if (!isClientMode) ...[
+              if (canTrackOrders) ...[
                 BistroButton.primary(
                   padding: EdgeInsets.symmetric(vertical: 10, horizontal: 16),
                   onPressed: () {
@@ -187,15 +196,11 @@ class _MenuCartSidebarState extends State<MenuCartSidebar>
       ),
     );
 
-    context.read<CartBloc>().add(
-      CartCreateOrder(source: isClientMode ? 'Kiosk' : 'Admin'),
-    );
+    context.read<CartBloc>().add(const CartCreateOrder(source: 'Admin'));
   }
 
   @override
   Widget build(BuildContext context) {
-    final appModeProvider = context.read<AppModeProvider>();
-    final isClientMode = appModeProvider.isClientMode;
     return BlocBuilder<CartBloc, CartState>(
       builder: (context, cartState) {
         isExpanded = cartState.isExpanded ?? false;
@@ -374,10 +379,9 @@ class _MenuCartSidebarState extends State<MenuCartSidebar>
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             //here
-                            if (cartState.items.isNotEmpty) ...[
+                              if (cartState.items.isNotEmpty) ...[
                               SizedBox(height: 10),
-                              if (cartState.orderType == OrderType.delivery &&
-                                  !isClientMode) ...[
+                              if (cartState.orderType == OrderType.delivery) ...[
                                 Padding(
                                   padding: const EdgeInsets.only(left: 4),
                                   child: Text(
@@ -485,49 +489,25 @@ class _MenuCartSidebarState extends State<MenuCartSidebar>
                                   mainAxisSize: MainAxisSize.max,
                                   mainAxisAlignment:
                                       MainAxisAlignment.spaceBetween,
-                                  children: !isClientMode
-                                      ? [
-                                          _buildOrderTypeButton(
-                                            context,
-                                            0,
-                                            l10nOf(context).orderTypeDineIn,
-                                          ),
-                                          Spacer(),
-                                          _buildOrderTypeButton(
-                                            context,
-                                            1,
-                                            l10nOf(context).orderTypeTakeaway,
-                                          ),
-                                          Spacer(),
-                                          _buildOrderTypeButton(
-                                            context,
-                                            2,
-                                            l10nOf(context).orderTypeDelivery,
-                                          ),
-                                        ]
-                                      : [
-                                          Expanded(
-                                            child: _buildOrderTypeButton(
-                                              context,
-                                              0,
-                                              l10nOf(context).orderTypeDineIn,
-                                            ),
-                                          ),
-                                          Expanded(
-                                            child: _buildOrderTypeButton(
-                                              context,
-                                              1,
-                                              l10nOf(context).orderTypeTakeaway,
-                                            ),
-                                          ),
-                                          Expanded(
-                                            child: _buildOrderTypeButton(
-                                              context,
-                                              2,
-                                              l10nOf(context).orderTypeDelivery,
-                                            ),
-                                          ),
-                                        ],
+                                  children: [
+                                    _buildOrderTypeButton(
+                                      context,
+                                      0,
+                                      l10nOf(context).orderTypeDineIn,
+                                    ),
+                                    Spacer(),
+                                    _buildOrderTypeButton(
+                                      context,
+                                      1,
+                                      l10nOf(context).orderTypeTakeaway,
+                                    ),
+                                    Spacer(),
+                                    _buildOrderTypeButton(
+                                      context,
+                                      2,
+                                      l10nOf(context).orderTypeDelivery,
+                                    ),
+                                  ],
                                 ),
                               ),
                               SizedBox(height: 10),

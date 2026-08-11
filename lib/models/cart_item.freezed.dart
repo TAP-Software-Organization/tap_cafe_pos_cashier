@@ -25,6 +25,10 @@ mixin _$CartItem {
   int get quantity => throw _privateConstructorUsedError;
   List<int> get modificatorIds => throw _privateConstructorUsedError;
 
+  /// Selected dishes per combo slot. Empty for regular dishes.
+  List<CartComboSlotSelection> get comboSlotSelections =>
+      throw _privateConstructorUsedError;
+
   /// Serializes this CartItem to a JSON map.
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
 
@@ -40,7 +44,12 @@ abstract class $CartItemCopyWith<$Res> {
   factory $CartItemCopyWith(CartItem value, $Res Function(CartItem) then) =
       _$CartItemCopyWithImpl<$Res, CartItem>;
   @useResult
-  $Res call({Product product, int quantity, List<int> modificatorIds});
+  $Res call({
+    Product product,
+    int quantity,
+    List<int> modificatorIds,
+    List<CartComboSlotSelection> comboSlotSelections,
+  });
 
   $ProductCopyWith<$Res> get product;
 }
@@ -63,6 +72,7 @@ class _$CartItemCopyWithImpl<$Res, $Val extends CartItem>
     Object? product = null,
     Object? quantity = null,
     Object? modificatorIds = null,
+    Object? comboSlotSelections = null,
   }) {
     return _then(
       _value.copyWith(
@@ -78,6 +88,10 @@ class _$CartItemCopyWithImpl<$Res, $Val extends CartItem>
                 ? _value.modificatorIds
                 : modificatorIds // ignore: cast_nullable_to_non_nullable
                       as List<int>,
+            comboSlotSelections: null == comboSlotSelections
+                ? _value.comboSlotSelections
+                : comboSlotSelections // ignore: cast_nullable_to_non_nullable
+                      as List<CartComboSlotSelection>,
           )
           as $Val,
     );
@@ -103,7 +117,12 @@ abstract class _$$CartItemImplCopyWith<$Res>
   ) = __$$CartItemImplCopyWithImpl<$Res>;
   @override
   @useResult
-  $Res call({Product product, int quantity, List<int> modificatorIds});
+  $Res call({
+    Product product,
+    int quantity,
+    List<int> modificatorIds,
+    List<CartComboSlotSelection> comboSlotSelections,
+  });
 
   @override
   $ProductCopyWith<$Res> get product;
@@ -126,6 +145,7 @@ class __$$CartItemImplCopyWithImpl<$Res>
     Object? product = null,
     Object? quantity = null,
     Object? modificatorIds = null,
+    Object? comboSlotSelections = null,
   }) {
     return _then(
       _$CartItemImpl(
@@ -141,6 +161,10 @@ class __$$CartItemImplCopyWithImpl<$Res>
             ? _value._modificatorIds
             : modificatorIds // ignore: cast_nullable_to_non_nullable
                   as List<int>,
+        comboSlotSelections: null == comboSlotSelections
+            ? _value._comboSlotSelections
+            : comboSlotSelections // ignore: cast_nullable_to_non_nullable
+                  as List<CartComboSlotSelection>,
       ),
     );
   }
@@ -153,7 +177,9 @@ class _$CartItemImpl implements _CartItem {
     required this.product,
     required this.quantity,
     final List<int> modificatorIds = const [],
-  }) : _modificatorIds = modificatorIds;
+    final List<CartComboSlotSelection> comboSlotSelections = const [],
+  }) : _modificatorIds = modificatorIds,
+       _comboSlotSelections = comboSlotSelections;
 
   factory _$CartItemImpl.fromJson(Map<String, dynamic> json) =>
       _$$CartItemImplFromJson(json);
@@ -171,9 +197,22 @@ class _$CartItemImpl implements _CartItem {
     return EqualUnmodifiableListView(_modificatorIds);
   }
 
+  /// Selected dishes per combo slot. Empty for regular dishes.
+  final List<CartComboSlotSelection> _comboSlotSelections;
+
+  /// Selected dishes per combo slot. Empty for regular dishes.
+  @override
+  @JsonKey()
+  List<CartComboSlotSelection> get comboSlotSelections {
+    if (_comboSlotSelections is EqualUnmodifiableListView)
+      return _comboSlotSelections;
+    // ignore: implicit_dynamic_type
+    return EqualUnmodifiableListView(_comboSlotSelections);
+  }
+
   @override
   String toString() {
-    return 'CartItem(product: $product, quantity: $quantity, modificatorIds: $modificatorIds)';
+    return 'CartItem(product: $product, quantity: $quantity, modificatorIds: $modificatorIds, comboSlotSelections: $comboSlotSelections)';
   }
 
   @override
@@ -187,6 +226,10 @@ class _$CartItemImpl implements _CartItem {
             const DeepCollectionEquality().equals(
               other._modificatorIds,
               _modificatorIds,
+            ) &&
+            const DeepCollectionEquality().equals(
+              other._comboSlotSelections,
+              _comboSlotSelections,
             ));
   }
 
@@ -197,6 +240,7 @@ class _$CartItemImpl implements _CartItem {
     product,
     quantity,
     const DeepCollectionEquality().hash(_modificatorIds),
+    const DeepCollectionEquality().hash(_comboSlotSelections),
   );
 
   /// Create a copy of CartItem
@@ -218,6 +262,7 @@ abstract class _CartItem implements CartItem {
     required final Product product,
     required final int quantity,
     final List<int> modificatorIds,
+    final List<CartComboSlotSelection> comboSlotSelections,
   }) = _$CartItemImpl;
 
   factory _CartItem.fromJson(Map<String, dynamic> json) =
@@ -229,6 +274,10 @@ abstract class _CartItem implements CartItem {
   int get quantity;
   @override
   List<int> get modificatorIds;
+
+  /// Selected dishes per combo slot. Empty for regular dishes.
+  @override
+  List<CartComboSlotSelection> get comboSlotSelections;
 
   /// Create a copy of CartItem
   /// with the given fields replaced by the non-null parameter values.

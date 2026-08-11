@@ -9,7 +9,8 @@ import 'blocs/blocs.dart';
 import 'l10n/app_localizations.dart';
 import 'providers/providers.dart';
 import 'screens/dashboard_screen.dart';
-import 'utils/style.dart';
+import 'screens/login_screen.dart';
+import 'theme/app_theme.dart';
 
 void main() async {
   // Ensure Flutter bindings are initialized
@@ -62,13 +63,12 @@ class BayTownAdminApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    
     return MultiProvider(
       providers: [
         ChangeNotifierProvider.value(value: LanguageProvider.instance),
         ChangeNotifierProvider(create: (_) => OrderProvider()),
         ChangeNotifierProvider(create: (_) => SelectedPrinterProvider()),
-        ChangeNotifierProvider(create: (_) => AppModeProvider()),
+        ChangeNotifierProvider(create: (_) => AuthProvider()),
       ],
       child: MultiBlocProvider(
         providers: [
@@ -76,12 +76,15 @@ class BayTownAdminApp extends StatelessWidget {
           BlocProvider(create: (_) => MenuBloc()),
           BlocProvider(create: (_) => OrderBloc()),
           BlocProvider(create: (_) => MenuControlBloc()),
+          BlocProvider(create: (_) => TablesControlBloc()),
+          BlocProvider(create: (_) => StaffControlBloc()),
+          BlocProvider(create: (_) => ShiftBloc()),
         ],
         child: Consumer<LanguageProvider>(
           builder: (context, langProvider, _) => MaterialApp(
             title: 'BayTown Admin',
             debugShowCheckedModeBanner: false,
-            theme: _buildLightTheme(),
+            theme: AppTheme.light,
             locale: langProvider.flutterLocale,
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
@@ -94,151 +97,60 @@ class BayTownAdminApp extends StatelessWidget {
               }
               return supportedLocales.first;
             },
-            home: const PopScope(canPop: false, child: DashboardScreen()),
+            builder: (context, child) {
+              return Listener(
+                behavior: HitTestBehavior.translucent,
+                onPointerDown: (_) {
+                  final focus = FocusManager.instance.primaryFocus;
+                  // Only dismiss real input focus (TextField). Unfocusing a
+                  // FocusScope rebuilds the tree mid-gesture and cancels taps.
+                  if (focus != null && focus is! FocusScopeNode) {
+                    focus.unfocus();
+                  }
+                },
+                child: child,
+              );
+            },
+            home: const PopScope(canPop: false, child: _AuthGate()),
           ),
         ),
       ),
     );
   }
+}
 
-  ThemeData _buildLightTheme() {
-    // Light theme with orange primary color
-    const primaryOrange = Color(0xFFFFBF38); // #FFBF38
-    const lightBackground = Color(0xFFF2F2F2); // Light gray background
-    const cardBackground = Colors.white; // White cards
-    const textPrimary = Color(0xFF212121); // Dark text
-    const textSecondary = Color(0xFF757575); // Gray text
-    const surfaceVariant = Color(0xFFF0F0F0); // Light surface variant
+class _AuthGate extends StatefulWidget {
+  const _AuthGate();
 
-    return ThemeData(
-      useMaterial3: true,
-      brightness: Brightness.light,
-      fontFamily: 'InterDisplay',
+  @override
+  State<_AuthGate> createState() => _AuthGateState();
+}
 
-      // Color scheme
-      colorScheme: const ColorScheme.light(
-        primary: primaryOrange,
-        secondary: Color(0xFFFF6B35), // Darker orange for secondary
-        surface: cardBackground,
-        background: lightBackground,
-        error: Color(0xFFD32F2F),
-        onPrimary: Colors.white,
-        onSecondary: Colors.white,
-        onSurface: textPrimary,
-        onBackground: textPrimary,
-        surfaceVariant: surfaceVariant,
-      ),
+class _AuthGateState extends State<_AuthGate> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _initializeAuth());
+  }
 
-      // Scaffold background
-      scaffoldBackgroundColor: lightBackground,
+  Future<void> _initializeAuth() async {
+    final authProvider = context.read<AuthProvider>();
+    await authProvider.initialize();
+    // Data loading happens once in DashboardScreen after auth succeeds.
+  }
 
-      // AppBar theme
-      appBarTheme: const AppBarTheme(
-        backgroundColor: cardBackground,
-        foregroundColor: textPrimary,
-        elevation: 0,
-        centerTitle: false,
-        surfaceTintColor: Colors.transparent,
-      ),
+  @override
+  Widget build(BuildContext context) {
+    final authProvider = context.watch<AuthProvider>();
 
-      // Card theme
-      cardTheme: CardThemeData(
-        color: cardBackground,
-        elevation: 2,
-        shadowColor: Colors.black.withOpacity(0.1),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      ),
+    if (!authProvider.isInitialized) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
 
-      // Button themes
-      elevatedButtonTheme: ElevatedButtonThemeData(
-        style: ElevatedButton.styleFrom(
-          backgroundColor: primaryOrange,
-          foregroundColor: Colors.white,
-          elevation: 2,
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-          textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-        ),
-      ),
+    if (!authProvider.isAuthenticated) {
+      return const LoginScreen();
+    }
 
-      textButtonTheme: TextButtonThemeData(
-        style: TextButton.styleFrom(
-          foregroundColor: primaryOrange,
-          textStyle: const TextStyle(fontWeight: FontWeight.w600),
-        ),
-      ),
-
-      outlinedButtonTheme: OutlinedButtonThemeData(
-        style: OutlinedButton.styleFrom(
-          foregroundColor: primaryOrange,
-          side: const BorderSide(color: primaryOrange, width: 2),
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-        ),
-      ),
-
-      // Input decoration theme
-      inputDecorationTheme: InputDecorationTheme(
-        filled: true,
-        fillColor: surfaceVariant,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: Colors.grey.shade300),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: Colors.grey.shade300),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: primaryOrange, width: 2),
-        ),
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 16,
-          vertical: 16,
-        ),
-      ),
-
-      // Icon theme
-      iconTheme: IconThemeData(color: textSecondary, size: 24),
-
-      // Text theme — Bistro-Tablet (Inter Display)
-      textTheme: TextTheme(
-        displayLarge: AppStyle.h1Bold.copyWith(color: textPrimary),
-        displayMedium: AppStyle.h2Bold.copyWith(color: textPrimary),
-        displaySmall: AppStyle.h3Bold.copyWith(color: textPrimary),
-        headlineLarge: AppStyle.h3Semibold.copyWith(color: textPrimary),
-        headlineMedium: AppStyle.h4Semibold.copyWith(color: textPrimary),
-        headlineSmall: AppStyle.h5Semibold.copyWith(color: textPrimary),
-        titleLarge: AppStyle.h5Semibold.copyWith(color: textPrimary),
-        titleMedium: AppStyle.b1Medium.copyWith(color: textPrimary),
-        titleSmall: AppStyle.b2Medium.copyWith(color: textPrimary),
-        bodyLarge: AppStyle.b1Regular.copyWith(color: textPrimary),
-        bodyMedium: AppStyle.b2Regular.copyWith(color: textPrimary),
-        bodySmall: AppStyle.b3Regular.copyWith(color: textSecondary),
-        labelLarge: AppStyle.b2Medium.copyWith(color: textPrimary),
-      ),
-
-      // Divider theme
-      dividerTheme: DividerThemeData(
-        color: Colors.grey.shade300,
-        thickness: 1,
-        space: 1,
-      ),
-
-      // Chip theme
-      chipTheme: ChipThemeData(
-        backgroundColor: surfaceVariant,
-        selectedColor: primaryOrange,
-        labelStyle: const TextStyle(color: textPrimary),
-        secondaryLabelStyle: const TextStyle(color: Colors.white),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-      ),
-    );
+    return const DashboardScreen();
   }
 }

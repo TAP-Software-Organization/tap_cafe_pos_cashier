@@ -1,10 +1,12 @@
 import 'package:baytown_admin/models/category.dart';
 import 'package:baytown_admin/models/menu_category.dart';
+import 'package:baytown_admin/models/menu_combo.dart';
 import 'package:baytown_admin/models/menu_dish.dart';
 import 'package:baytown_admin/models/menu_extra.dart';
+import 'package:baytown_admin/models/menu_promotion.dart';
 import 'package:baytown_admin/models/modificator.dart';
 import 'package:baytown_admin/models/product.dart';
-import 'package:baytown_admin/utils/uuid_int_mapper.dart';
+import 'package:baytown_admin/utils/menu_id_registry.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../services/services.dart';
 import 'menu_event.dart';
@@ -12,16 +14,19 @@ import 'menu_state.dart';
 
 class MenuBloc extends Bloc<MenuEvent, MenuState> {
   final MenuApiService _menuApiService;
+  final MenuIdRegistry _ids;
 
-  // Existing Category/Product/Modificator (and the cart/order flow built on
-  // top of them) use int ids. The new menu API returns UUIDs, so we keep a
-  // stable in-memory mapping for display/cart purposes.
-  final UuidIntMapper _categoryIds = UuidIntMapper();
-  final UuidIntMapper _dishIds = UuidIntMapper();
-  final UuidIntMapper _extraIds = UuidIntMapper();
+  /// Sentinel UUID for the synthetic "Combos" category shown in the menu.
+  static const String combosCategoryUuid =
+      '00000000-0000-0000-0000-00000000c0mb';
 
-  MenuBloc({MenuApiService? menuApiService})
+  /// Sentinel UUID for the synthetic "Promotions" category shown after Combos.
+  static const String promotionsCategoryUuid =
+      '00000000-0000-0000-0000-0000000pr0mo';
+
+  MenuBloc({MenuApiService? menuApiService, MenuIdRegistry? idRegistry})
     : _menuApiService = menuApiService ?? MenuApiService(),
+      _ids = idRegistry ?? MenuIdRegistry.instance,
       super(const MenuState()) {
     on<MenuLoadCategories>(_onLoadCategories);
   }
@@ -37,37 +42,107 @@ class MenuBloc extends Bloc<MenuEvent, MenuState> {
           catalog.categories.where((c) => c.isActive).toList()
             ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
 
-      final categories = activeCategories.map((menuCategory) {
-        return _toCategory(menuCategory);
-      }).toList();
+      final allDishes = <MenuDish>[];
+      final allCombosById = <String, MenuCombo>{};
 
-      emit(state.copyWith(categories: categories, combos: catalog.combos));
+      for (final category in activeCategories) {
+        allDishes.addAll(category.dishes);
+        for (final combo in category.combos) {
+          if (combo.isActive && combo.deletedAt == null) {
+            allCombosById[combo.id] = combo;
+          }
+        }
+      }
+
+      for (final combo in catalog.combos) {
+        if (combo.isActive && combo.deletedAt == null) {
+          allCombosById.putIfAbsent(combo.id, () => combo);
+        }
+      }
+
+      _ids.registerDishes(allDishes);
+      _ids.registerCombos(allCombosById.values);
+
+      final allCombos = allCombosById.values.toList();
+      final categories = activeCategories.map(_toCategory).toList();
+      if (allCombos.isNotEmpty) {
+        categories.add(_toCombosCategory(allCombos));
+      }
+      if (catalog.promotions.isNotEmpty) {
+        categories.add(_toPromotionsCategory(catalog.promotions));
+      }
+
+      emit(
+        state.copyWith(
+          categories: categories,
+          combos: allCombos,
+        ),
+      );
     } catch (e) {
       print(e);
-      // Silently fail - categories will be loaded with products
     }
   }
 
   Category _toCategory(MenuCategory menuCategory) {
-    final products = menuCategory.dishes
-        .where((dish) => dish.isActive && !dish.isStoplisted)
-        .map(_toProduct)
-        .toList();
+    final products = <Product>[
+      ...menuCategory.dishes
+          .where((dish) => dish.isActive)
+          .map(_toProduct),
+      ...menuCategory.combos
+          .where((combo) => combo.isActive && combo.deletedAt == null)
+          .map(_toComboProduct),
+    ];
 
     return Category(
-      id: _categoryIds.idFor(menuCategory.id),
+      id: _ids.categoryIds.idFor(menuCategory.id),
       name: menuCategory.name,
+      nameTm: menuCategory.nameTm,
+      nameRu: menuCategory.nameRu,
+      nameEn: menuCategory.nameEn,
       products: products,
       isAvailable: true,
     );
   }
 
+  Category _toCombosCategory(List<MenuCombo> combos) {
+    return Category(
+      id: _ids.categoryIds.idFor(combosCategoryUuid),
+      name: 'Комбо',
+      nameTm: 'Combo',
+      nameRu: 'Комбо',
+      nameEn: 'Combos',
+      products: combos.map(_toComboProduct).toList(),
+      isAvailable: true,
+    );
+  }
+
+  /// Virtual category with active promotions (shown after Combos). Carries no
+  /// products — its content is the promotions list, rendered as cards.
+  Category _toPromotionsCategory(List<MenuPromotion> promotions) {
+    return Category(
+      id: _ids.categoryIds.idFor(promotionsCategoryUuid),
+      name: 'Акции',
+      nameTm: 'Aksiýalar',
+      nameRu: 'Акции',
+      nameEn: 'Offers',
+      products: const [],
+      isAvailable: true,
+      promotions: promotions,
+    );
+  }
+
   Product _toProduct(MenuDish dish) {
     return Product(
-      id: _dishIds.idFor(dish.id),
+      id: _ids.productIds.idFor(dish.id),
       name: dish.name,
+      nameTm: dish.nameTm,
+      nameRu: dish.nameRu,
+      nameEn: dish.nameEn,
       price: dish.price,
+      imageUrl: dish.imageUrl,
       isAvailable: true,
+      promoPrice: dish.promoPrice,
+      promoDiscountPercent: dish.promoDiscountPercent,
       modificators: dish.extras
           .where((extra) => extra.isActive)
           .map(_toModificator)
@@ -75,16 +150,28 @@ class MenuBloc extends Bloc<MenuEvent, MenuState> {
     );
   }
 
+  Product _toComboProduct(MenuCombo combo) {
+    return Product(
+      id: _ids.productIds.idFor(combo.id),
+      name: combo.name,
+      nameTm: combo.nameTm,
+      nameRu: combo.nameRu,
+      nameEn: combo.nameEn,
+      price: combo.basePrice,
+      imageUrl: combo.imageUrl,
+      isAvailable: true,
+    );
+  }
+
   Modificator _toModificator(MenuExtra extra) {
     return Modificator(
-      id: _extraIds.idFor(extra.id),
-      // The API only gives a single name; leave the per-language fields
-      // empty so display falls back to `name` for every language.
-      nameTm: '',
-      nameRu: '',
-      nameEn: '',
+      id: _ids.extraIds.idFor(extra.id),
+      nameTm: extra.nameTm ?? '',
+      nameRu: extra.nameRu ?? '',
+      nameEn: extra.nameEn ?? '',
       name: extra.name,
       price: extra.priceDelta,
+      isActive: extra.isActive,
     );
   }
 }

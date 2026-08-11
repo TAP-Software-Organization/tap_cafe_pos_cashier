@@ -1,6 +1,10 @@
 // Barrel file for exporting all services
-export 'api_service.dart';
+export 'auth_service.dart';
+export 'iam_api_service.dart';
 export 'menu_api_service.dart';
-export 'socket_service.dart';
+export 'menu_control_api_service.dart';
+export 'orders_api_service.dart';
 export 'printer_service.dart';
-
+export 'shifts_api_service.dart';
+export 'socket_service.dart';
+export 'tables_api_service.dart';

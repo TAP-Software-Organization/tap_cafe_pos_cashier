@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:baytown_admin/blocs/cart/cart_bloc.dart';
 import 'package:baytown_admin/blocs/cart/cart_event.dart';
 import 'package:baytown_admin/blocs/cart/cart_state.dart';
@@ -7,25 +5,30 @@ import 'package:baytown_admin/blocs/menu/menu_bloc.dart';
 import 'package:baytown_admin/blocs/menu/menu_event.dart';
 import 'package:baytown_admin/blocs/menu_control/menu_control_bloc.dart';
 import 'package:baytown_admin/blocs/menu_control/menu_control_event.dart';
-import 'package:baytown_admin/blocs/order/order_bloc.dart';
-import 'package:baytown_admin/blocs/order/order_event.dart';
+import 'package:baytown_admin/blocs/shift/shift_bloc.dart';
+import 'package:baytown_admin/blocs/shift/shift_event.dart';
+import 'package:baytown_admin/blocs/shift/shift_state.dart';
+import 'package:baytown_admin/blocs/staff_control/staff_control_bloc.dart';
+import 'package:baytown_admin/blocs/staff_control/staff_control_event.dart';
+import 'package:baytown_admin/blocs/tables_control/tables_control_bloc.dart';
+import 'package:baytown_admin/blocs/tables_control/tables_control_event.dart';
 import 'package:baytown_admin/models/models.dart';
 import 'package:baytown_admin/utils/colors.dart';
-import 'package:baytown_admin/utils/style.dart';
 import 'package:baytown_admin/widgets/menu_cart_sidebar.dart';
 import 'package:baytown_admin/widgets/product_detail_drawer.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:provider/provider.dart';
 import '../providers/providers.dart';
-import '../widgets/admin_password_dialog.dart';
 import '../widgets/order_edit_drawer.dart';
+import '../widgets/shift_status_chip.dart';
 import '../widgets/top_bar.dart';
 import 'menu_tab_screen.dart';
 import 'orders_control_tab_screen.dart';
-import 'menu_control_tab_screen.dart';
+import 'menu_control/menu_control_tab_screen.dart';
 import 'printers_control_tab_screen.dart';
+import 'staff_control/staff_control_tab_screen.dart';
+import 'promotions_control/promotions_control_tab_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -35,58 +38,41 @@ class DashboardScreen extends StatefulWidget {
 }
 
 class _DashboardScreenState extends State<DashboardScreen> {
-  int _selectedTab =
-      0; // 0 = Menu, 1 = Orders, 2 = Settings (Menu Control), 3 = Printers
+  DashboardTab? _selectedTab;
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   Product? _selectedProduct;
   Order? _orderBeingEdited;
-  Timer? _ordersRefreshTimer;
-  bool _hasSetInitialTab = false;
+  int _lastHandledStaffEventSeq = 0;
 
   @override
   void initState() {
     super.initState();
-    _refreshDataForLanguage();
-    _startOrdersPolling();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _bootstrapSession());
   }
 
   @override
   void dispose() {
-    _ordersRefreshTimer?.cancel();
+    // Keep socket alive across tab switches; disconnect happens on logout.
     super.dispose();
   }
 
-  void _startOrdersPolling() {
-    _ordersRefreshTimer?.cancel();
-    if (context.read<AppModeProvider>().isCashierMode) {
-    _ordersRefreshTimer = Timer.periodic(const Duration(seconds: 4), (_) {
-      if (!mounted) return;
-      context.read<OrderBloc>().add(OrderFetchOrders());
-      context.read<OrderProvider>().softRefresh();
-    });
+  /// Single post-login / session-restore data load.
+  void _bootstrapSession() {
+    if (!mounted) return;
+    final user = context.read<AuthProvider>().user;
+    final orders = context.read<OrderProvider>();
+
+    orders.connectRealtime();
+    context.read<MenuBloc>().add(MenuLoadCategories());
+    context.read<ShiftBloc>().add(const ShiftFetchCurrent());
+    if (user?.canViewOrders ?? false) {
+      orders.ensureInitialized();
     }
   }
 
   void _refreshDataForLanguage() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      // Only the new menu API (categories + dishes) is loaded eagerly.
-      // Everything else in this method goes through ApiService and is only
-      // needed once cashier mode (orders/menu-control tabs) is unlocked.
-      context.read<MenuBloc>().add(MenuLoadCategories());
-      if (context.read<AppModeProvider>().isCashierMode) {
-        _refreshCashierData();
-      }
-    });
-  }
-
-  /// Fetches data used by the cashier-only tabs (Orders, Menu Control).
-  /// These all go through [ApiService] and should only run once cashier
-  /// mode is active/unlocked, not on the client-mode menu screen.
-  void _refreshCashierData() {
-    context.read<OrderBloc>().add(OrderFetchOrders());
-    context.read<OrderProvider>().ensureInitialized();
-    context.read<MenuControlBloc>().add(MenuControlFetchCategories());
+    if (!mounted) return;
+    context.read<MenuBloc>().add(MenuLoadCategories());
   }
 
   void _showProductDetails(Product product) {
@@ -94,220 +80,220 @@ class _DashboardScreenState extends State<DashboardScreen> {
       _selectedProduct = product;
       _orderBeingEdited = null;
     });
-    _scaffoldKey.currentState?.openDrawer();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _scaffoldKey.currentState?.openDrawer();
+    });
+  }
+
+  List<DashboardTab> _visibleTabs(AuthUser? user) {
+    return [
+      if (user?.canViewMenu ?? false) DashboardTab.menu,
+      if (user?.canViewOrders ?? false) DashboardTab.orders,
+      if (user?.canOpenSettings ?? false) DashboardTab.settings,
+      DashboardTab.printers,
+      if (user?.canManageStaff ?? false) DashboardTab.staff,
+      if (user?.hasPermission('promotions.manage') ?? false)
+        DashboardTab.promotions,
+    ];
+  }
+
+  DashboardTab _resolveSelectedTab(List<DashboardTab> visible) {
+    if (visible.isEmpty) return DashboardTab.printers;
+    final current = _selectedTab;
+    if (current != null && visible.contains(current)) return current;
+    return visible.first;
+  }
+
+  void _onTabSelected(DashboardTab tab) {
+    setState(() => _selectedTab = tab);
+    final user = context.read<AuthProvider>().user;
+    if (tab == DashboardTab.orders) {
+      context.read<OrderProvider>().clearOrdersBadge();
+    }
+    switch (tab) {
+      case DashboardTab.menu:
+        // Keep existing catalog; pull-to-refresh / language switch reloads.
+        break;
+      case DashboardTab.settings:
+        if ((user?.canManageMenu ?? false) ||
+            (user?.canSetActive ?? false)) {
+          context.read<MenuControlBloc>().add(
+            const MenuControlFetchCategories(),
+          );
+        }
+        if (user?.canManageMenu ?? false) {
+          context.read<MenuControlBloc>().add(const MenuControlFetchExtras());
+        }
+        if ((user?.canManageMenu ?? false) || (user?.canSetActive ?? false)) {
+          context.read<MenuControlBloc>().add(const MenuControlFetchCombos());
+        }
+        if (user?.canManageTables ?? false) {
+          context.read<TablesControlBloc>().add(const TablesControlFetchAll());
+        }
+      case DashboardTab.staff:
+        context.read<StaffControlBloc>().add(const StaffControlFetchAll());
+      case DashboardTab.orders:
+      case DashboardTab.printers:
+      case DashboardTab.promotions:
+        break;
+    }
+  }
+
+  void _handleStaffRealtimeEvent(OrderProvider orders) {
+    if (orders.staffEventSeq == _lastHandledStaffEventSeq) return;
+    _lastHandledStaffEventSeq = orders.staffEventSeq;
+
+    final message = orders.staffEventMessage;
+    final type = orders.staffEventType;
+    orders.consumeStaffEventUi();
+
+    final canViewOrders =
+        context.read<AuthProvider>().user?.canViewOrders ?? false;
+    final shouldOpenOrders =
+        canViewOrders &&
+        (type == 'NEW_ORDER_PENDING' ||
+            type == 'TABLE_CALL_CREATED' ||
+            type == 'TABLE_CALL_RESOLVED');
+
+    if (shouldOpenOrders && _selectedTab != DashboardTab.orders) {
+      setState(() => _selectedTab = DashboardTab.orders);
+      orders.clearOrdersBadge();
+    }
+
+    if (message != null && message.isNotEmpty && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(message), duration: const Duration(seconds: 3)),
+      );
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    return Consumer<AppModeProvider>(
-      builder: (context, appModeProvider, _) {
-        // Set initial tab to Menu (0) when switching to client mode
-        if (appModeProvider.isClientMode && !_hasSetInitialTab) {
+    return BlocBuilder<CartBloc, CartState>(
+      builder: (context, cartState) {
+        final user = context.watch<AuthProvider>().user;
+        final orderProvider = context.watch<OrderProvider>();
+        final visibleTabs = _visibleTabs(user);
+        final selectedTab = _resolveSelectedTab(visibleTabs);
+        final showCart = user?.canCreateOrders ?? false;
+
+        if (orderProvider.staffEventSeq != _lastHandledStaffEventSeq) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
-            setState(() {
-              _selectedTab = 0;
-              _hasSetInitialTab = true;
-            });
+            if (!mounted) return;
+            _handleStaffRealtimeEvent(context.read<OrderProvider>());
           });
-        } else if (appModeProvider.isCashierMode) {
-          _hasSetInitialTab = false;
         }
 
-        return BlocBuilder<CartBloc, CartState>(
-          builder: (context, cartState) {
-            return Scaffold(
-              key: _scaffoldKey,
-              backgroundColor: AppColors.lightBackground,
-              drawer: _orderBeingEdited != null
-                  ? OrderEditDrawer(
-                      order: _orderBeingEdited!,
-                      onClose: (_) {
-                        _scaffoldKey.currentState?.closeDrawer();
-                        setState(() => _orderBeingEdited = null);
-                      },
-                    )
-                  : _selectedProduct != null
-                  ? ProductDetailDrawer(
-                      product: _selectedProduct!,
-                      onAddToCart: (quantity, modificatorIds) {
-                        for (int i = 0; i < quantity; i++) {
-                          context.read<CartBloc>().add(
-                            CartAddProduct(
-                              product: _selectedProduct!,
-                              quantity: 1,
-                              modificatorIds: modificatorIds,
-                            ),
-                          );
-                        }
-                        _scaffoldKey.currentState?.closeDrawer();
-                      },
-                    )
-                  : null,
-              body: Stack(
-                children: [
-                  Positioned.fill(
-                    right: 103,
-                    child: Column(
-                      children: [
-                        // Tab Navigation - only show in cashier mode
-                        if (appModeProvider.isCashierMode)
-                          TopBar(
-                            selectedTab: _selectedTab,
-                            onTabSelected: (index) {
-                              setState(() => _selectedTab = index);
-                              if (index == 0) {
-                                context.read<MenuBloc>().add(
-                                  MenuLoadCategories(),
-                                );
-                              }
-                            },
-                            onLanguageChanged: _refreshDataForLanguage,
-                            onLogoTapResult: (result) {
-                              if (result == LogoTapResult.requestAdminAccess) {
-                                showAdminPasswordDialog(context);
-                              }
-                            },
-                          )
-                        else
-                          // Show logo with tap counter in client mode
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(20, 20, 20, 10),
-                            child: Row(
-                              children: [
-                                GestureDetector(
-                                  onTap: () async {
-                                    final result = context
-                                        .read<AppModeProvider>()
-                                        .handleLogoTap();
-                                    if (result ==
-                                        LogoTapResult.requestAdminAccess) {
-                                      final unlocked =
-                                          await showAdminPasswordDialog(
-                                        context,
-                                      );
-                                      if (unlocked && mounted) {
-                                        _refreshCashierData();
-                                        _startOrdersPolling();
-                                      }
-                                    }
-                                  },
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 16,
-                                      vertical: 12,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: Colors.white,
-                                      borderRadius: BorderRadius.circular(40),
-                                    ),
-                                    child: Image.asset(
-                                      'assets/logo.png',
-                                      width: 69,
-                                      height: 20,
-                                    ),
-                                  ),
-                                ),
-                                Spacer(),
-                                Consumer<LanguageProvider>(
-                                  builder: (context, langProvider, _) {
-                                    return GestureDetector(
-                                      onTap: () {
-                                        langProvider.cycleLanguage();
-                                        _refreshDataForLanguage();
-                                      },
-                                      child: Container(
-                                        width: 81,
-                                        padding: const EdgeInsets.fromLTRB(
-                                          16,
-                                          12,
-                                          0,
-                                          12,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: Colors.white,
-                                          borderRadius: BorderRadius.circular(
-                                            40,
-                                          ),
-                                        ),
-                                        child: Row(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            SvgPicture.asset(
-                                              'assets/icons/Globe.svg',
-                                              width: 24,
-                                              height: 24,
-                                              color: AppColors.grayscale500,
-                                            ),
-                                            const SizedBox(width: 6),
-                                            Text(
-                                              langProvider.displayLabel,
-                                              style: AppStyle.b2Semibold,
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    );
-                                  },
-                                ),
-                              ],
-                            ),
+        if (_selectedTab != selectedTab) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) setState(() => _selectedTab = selectedTab);
+          });
+        }
+
+        return BlocListener<ShiftBloc, ShiftState>(
+          listenWhen: (previous, current) =>
+              previous.error != current.error && current.error != null,
+          listener: (context, state) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text(state.error!)),
+            );
+            context.read<ShiftBloc>().add(const ShiftClearError());
+          },
+          child: Scaffold(
+            key: _scaffoldKey,
+            backgroundColor: AppColors.lightBackground,
+            drawerEnableOpenDragGesture: false,
+            drawer: _orderBeingEdited != null
+                ? OrderEditDrawer(
+                    order: _orderBeingEdited!,
+                    onClose: (_) {
+                      _scaffoldKey.currentState?.closeDrawer();
+                      setState(() => _orderBeingEdited = null);
+                    },
+                  )
+                : _selectedProduct != null
+                ? ProductDetailDrawer(
+                    product: _selectedProduct!,
+                    onAddToCart: (quantity, modificatorIds, comboSlotSelections) {
+                      if (!(user?.canCreateOrders ?? false)) return;
+                      final product = _selectedProduct!;
+                      for (int i = 0; i < quantity; i++) {
+                        context.read<CartBloc>().add(
+                          CartAddProduct(
+                            product: product,
+                            quantity: 1,
+                            modificatorIds: modificatorIds,
+                            comboSlotSelections: comboSlotSelections,
                           ),
-                        // Tab Content
-                        Expanded(child: _buildTabContent(appModeProvider)),
-                      ],
+                        );
+                      }
+                      _scaffoldKey.currentState?.closeDrawer();
+                      setState(() => _selectedProduct = null);
+                    },
+                  )
+                : null,
+            body: Stack(
+              children: [
+                Positioned.fill(
+                  right: showCart ? 103 : 0,
+                  child: Column(
+                    children: [
+                      TopBar(
+                        selectedTab: selectedTab,
+                        visibleTabs: visibleTabs,
+                        onTabSelected: _onTabSelected,
+                        onLanguageChanged: _refreshDataForLanguage,
+                        ordersBadge: orderProvider.ordersBadge,
+                      ),
+                      const ShiftClosedBanner(),
+                      Expanded(child: _buildTabContent(selectedTab)),
+                    ],
+                  ),
+                ),
+                if (showCart && (cartState.isExpanded ?? false))
+                  Positioned.fill(
+                    child: GestureDetector(
+                      onTap: () => context.read<CartBloc>().add(
+                        CartUpdateIsExpanded(false),
+                      ),
+                      child: Container(color: AppColors.black.withAlpha(50)),
                     ),
                   ),
-                  if (cartState.isExpanded ?? false)
-                    Positioned.fill(
-                      child: GestureDetector(
-                        onTap: () => context.read<CartBloc>().add(
-                          CartUpdateIsExpanded(false),
-                        ),
-                        child: Container(color: AppColors.black.withAlpha(50)),
-                      ),
-                    ),
+                if (showCart)
                   Positioned(
                     right: 0,
                     child: MenuCartSidebar(
-                      onTrackOrderPressed: () =>
-                          setState(() => _selectedTab = 1),
+                      onTrackOrderPressed: () {
+                        if (user?.canViewOrders ?? false) {
+                          setState(() => _selectedTab = DashboardTab.orders);
+                          context.read<OrderProvider>().clearOrdersBadge();
+                        }
+                      },
                     ),
                   ),
-                ],
-              ),
-            );
-          },
+              ],
+            ),
+          ),
         );
       },
     );
   }
 
-  Widget _buildTabContent(AppModeProvider appModeProvider) {
-    // In client mode, always show MenuTabScreen
-    if (appModeProvider.isClientMode) {
-      return MenuTabScreen(onShowProductDetails: _showProductDetails);
-    }
-
-    // In cashier mode, show based on selected tab
-    switch (_selectedTab) {
-      case 0:
+  Widget _buildTabContent(DashboardTab tab) {
+    switch (tab) {
+      case DashboardTab.menu:
         return MenuTabScreen(onShowProductDetails: _showProductDetails);
-      case 1:
-        return OrdersControlTabScreen(
-          onEditOrder: (order) {
-            setState(() {
-              _orderBeingEdited = order;
-              _selectedProduct = null;
-            });
-            _scaffoldKey.currentState?.openDrawer();
-          },
-        );
-      case 2:
+      case DashboardTab.orders:
+        return const OrdersControlTabScreen();
+      case DashboardTab.settings:
         return const MenuControlTabScreen();
-      case 3:
+      case DashboardTab.printers:
         return const PrintersControlTabScreen();
-      default:
-        return MenuTabScreen(onShowProductDetails: _showProductDetails);
+      case DashboardTab.staff:
+        return const StaffControlTabScreen();
+      case DashboardTab.promotions:
+        return const PromotionsControlTabScreen();
     }
   }
 }

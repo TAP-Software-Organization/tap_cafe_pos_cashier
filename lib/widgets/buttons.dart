@@ -1,6 +1,67 @@
 import 'package:baytown_admin/utils/colors.dart';
 import 'package:flutter/material.dart';
 
+class AppPressable extends StatefulWidget {
+  const AppPressable({
+    super.key,
+    required this.child,
+    required this.onPressed,
+    this.borderRadius = const BorderRadius.all(Radius.circular(24)),
+    this.pressedScale = 0.97,
+    this.pressedOffset = const Offset(0, 1),
+  });
+
+  final Widget child;
+  final VoidCallback? onPressed;
+  final BorderRadius borderRadius;
+  final double pressedScale;
+  final Offset pressedOffset;
+
+  @override
+  State<AppPressable> createState() => _AppPressableState();
+}
+
+class _AppPressableState extends State<AppPressable> {
+  bool _isPressed = false;
+
+  void _setPressed(bool value) {
+    if (_isPressed == value || widget.onPressed == null) return;
+    setState(() => _isPressed = value);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedScale(
+      scale: _isPressed ? widget.pressedScale : 1,
+      duration: const Duration(milliseconds: 90),
+      curve: Curves.easeOut,
+      child: AnimatedSlide(
+        offset: _isPressed
+            ? Offset(
+                widget.pressedOffset.dx / 100,
+                widget.pressedOffset.dy / 100,
+              )
+            : Offset.zero,
+        duration: const Duration(milliseconds: 90),
+        curve: Curves.easeOut,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: widget.onPressed,
+            onTapDown: (_) => _setPressed(true),
+            onTapUp: (_) => _setPressed(false),
+            onTapCancel: () => _setPressed(false),
+            borderRadius: widget.borderRadius,
+            splashColor: AppColors.primary.withValues(alpha: 0.12),
+            highlightColor: AppColors.primary.withValues(alpha: 0.06),
+            child: widget.child,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class BistroButton extends StatelessWidget {
   const BistroButton({
     super.key,
@@ -39,7 +100,7 @@ class BistroButton extends StatelessWidget {
       BoxShadow(
         color: AppColors.primaryShadow,
         blurRadius: 0,
-        offset: const Offset(0, 3),
+        offset: Offset(0, 3),
       ),
     ],
   });
@@ -63,7 +124,7 @@ class BistroButton extends StatelessWidget {
       BoxShadow(
         color: AppColors.secondaryShadow,
         blurRadius: 0,
-        offset: const Offset(0, 3),
+        offset: Offset(0, 3),
       ),
     ],
   });
@@ -82,10 +143,12 @@ class BistroButton extends StatelessWidget {
   final EdgeInsets padding;
   final List<BoxShadow>? boxShadow;
   final TextStyle? style;
+
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onPressed,
+    return AppPressable(
+      onPressed: onPressed,
+      borderRadius: BorderRadius.circular(radius),
       child: Container(
         width: width,
         height: height,

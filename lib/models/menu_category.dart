@@ -1,7 +1,10 @@
+import 'localized_strings.dart';
+import 'menu_combo.dart';
 import 'menu_dish.dart';
 
 /// Category returned by the public menu catalog
-/// (`GET /public/menu/catalog`), with its dishes nested inline.
+/// (`GET /public/menu/catalog`), with its dishes (and optionally combos)
+/// nested inline.
 class MenuCategory {
   const MenuCategory({
     required this.id,
@@ -9,32 +12,51 @@ class MenuCategory {
     required this.name,
     this.parentCategoryId,
     this.imageId,
+    this.imageUrl,
+    this.nameTm,
+    this.nameRu,
+    this.nameEn,
     this.sortOrder = 0,
     this.isActive = true,
     this.dishes = const [],
+    this.combos = const [],
   });
 
   final String id;
   final String branchId;
   final String? parentCategoryId;
   final String? imageId;
+  final String? imageUrl;
   final String name;
+  final String? nameTm;
+  final String? nameRu;
+  final String? nameEn;
   final int sortOrder;
   final bool isActive;
   final List<MenuDish> dishes;
+  final List<MenuCombo> combos;
 
   factory MenuCategory.fromJson(Map<String, dynamic> json) {
+    final localized = LocalizedStrings.fromJson(json);
     final dishesJson = json['dishes'] as List<dynamic>? ?? const [];
+    final combosJson = json['combos'] as List<dynamic>? ?? const [];
     return MenuCategory(
       id: json['id'] as String,
       branchId: json['branchId'] as String,
       parentCategoryId: json['parentCategoryId'] as String?,
       imageId: json['imageId'] as String?,
-      name: (json['name'] as String?) ?? '',
+      imageUrl: json['imageUrl'] as String?,
+      name: localized.name,
+      nameTm: localized.nameTm,
+      nameRu: localized.nameRu,
+      nameEn: localized.nameEn,
       sortOrder: (json['sortOrder'] as num?)?.toInt() ?? 0,
       isActive: (json['isActive'] as bool?) ?? true,
       dishes: dishesJson
           .map((e) => MenuDish.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      combos: combosJson
+          .map((e) => MenuCombo.fromJson(e as Map<String, dynamic>))
           .toList(),
     );
   }

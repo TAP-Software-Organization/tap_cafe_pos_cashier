@@ -17,6 +17,10 @@ class Product with _$Product {
     String? nameRu,
     String? nameEn,
     @Default([]) List<Modificator> modificators,
+    // Display-only promo pricing from the catalog (null when no item-level
+    // discount is active right now). Original price stays in [price].
+    double? promoPrice,
+    int? promoDiscountPercent,
   }) = _Product;
 
   factory Product.fromJson(Map<String, dynamic> json) => _$ProductFromJson(json);

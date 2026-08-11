@@ -29,7 +29,11 @@ mixin _$Product {
   String? get nameTm => throw _privateConstructorUsedError;
   String? get nameRu => throw _privateConstructorUsedError;
   String? get nameEn => throw _privateConstructorUsedError;
-  List<Modificator> get modificators => throw _privateConstructorUsedError;
+  List<Modificator> get modificators =>
+      throw _privateConstructorUsedError; // Display-only promo pricing from the catalog (null when no item-level
+  // discount is active right now). Original price stays in [price].
+  double? get promoPrice => throw _privateConstructorUsedError;
+  int? get promoDiscountPercent => throw _privateConstructorUsedError;
 
   /// Serializes this Product to a JSON map.
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
@@ -55,6 +59,8 @@ abstract class $ProductCopyWith<$Res> {
     String? nameRu,
     String? nameEn,
     List<Modificator> modificators,
+    double? promoPrice,
+    int? promoDiscountPercent,
   });
 }
 
@@ -82,6 +88,8 @@ class _$ProductCopyWithImpl<$Res, $Val extends Product>
     Object? nameRu = freezed,
     Object? nameEn = freezed,
     Object? modificators = null,
+    Object? promoPrice = freezed,
+    Object? promoDiscountPercent = freezed,
   }) {
     return _then(
       _value.copyWith(
@@ -121,6 +129,14 @@ class _$ProductCopyWithImpl<$Res, $Val extends Product>
                 ? _value.modificators
                 : modificators // ignore: cast_nullable_to_non_nullable
                       as List<Modificator>,
+            promoPrice: freezed == promoPrice
+                ? _value.promoPrice
+                : promoPrice // ignore: cast_nullable_to_non_nullable
+                      as double?,
+            promoDiscountPercent: freezed == promoDiscountPercent
+                ? _value.promoDiscountPercent
+                : promoDiscountPercent // ignore: cast_nullable_to_non_nullable
+                      as int?,
           )
           as $Val,
     );
@@ -145,6 +161,8 @@ abstract class _$$ProductImplCopyWith<$Res> implements $ProductCopyWith<$Res> {
     String? nameRu,
     String? nameEn,
     List<Modificator> modificators,
+    double? promoPrice,
+    int? promoDiscountPercent,
   });
 }
 
@@ -171,6 +189,8 @@ class __$$ProductImplCopyWithImpl<$Res>
     Object? nameRu = freezed,
     Object? nameEn = freezed,
     Object? modificators = null,
+    Object? promoPrice = freezed,
+    Object? promoDiscountPercent = freezed,
   }) {
     return _then(
       _$ProductImpl(
@@ -210,6 +230,14 @@ class __$$ProductImplCopyWithImpl<$Res>
             ? _value._modificators
             : modificators // ignore: cast_nullable_to_non_nullable
                   as List<Modificator>,
+        promoPrice: freezed == promoPrice
+            ? _value.promoPrice
+            : promoPrice // ignore: cast_nullable_to_non_nullable
+                  as double?,
+        promoDiscountPercent: freezed == promoDiscountPercent
+            ? _value.promoDiscountPercent
+            : promoDiscountPercent // ignore: cast_nullable_to_non_nullable
+                  as int?,
       ),
     );
   }
@@ -228,6 +256,8 @@ class _$ProductImpl implements _Product {
     this.nameRu,
     this.nameEn,
     final List<Modificator> modificators = const [],
+    this.promoPrice,
+    this.promoDiscountPercent,
   }) : _modificators = modificators;
 
   factory _$ProductImpl.fromJson(Map<String, dynamic> json) =>
@@ -259,9 +289,16 @@ class _$ProductImpl implements _Product {
     return EqualUnmodifiableListView(_modificators);
   }
 
+  // Display-only promo pricing from the catalog (null when no item-level
+  // discount is active right now). Original price stays in [price].
+  @override
+  final double? promoPrice;
+  @override
+  final int? promoDiscountPercent;
+
   @override
   String toString() {
-    return 'Product(id: $id, name: $name, price: $price, imageUrl: $imageUrl, isAvailable: $isAvailable, nameTm: $nameTm, nameRu: $nameRu, nameEn: $nameEn, modificators: $modificators)';
+    return 'Product(id: $id, name: $name, price: $price, imageUrl: $imageUrl, isAvailable: $isAvailable, nameTm: $nameTm, nameRu: $nameRu, nameEn: $nameEn, modificators: $modificators, promoPrice: $promoPrice, promoDiscountPercent: $promoDiscountPercent)';
   }
 
   @override
@@ -282,7 +319,11 @@ class _$ProductImpl implements _Product {
             const DeepCollectionEquality().equals(
               other._modificators,
               _modificators,
-            ));
+            ) &&
+            (identical(other.promoPrice, promoPrice) ||
+                other.promoPrice == promoPrice) &&
+            (identical(other.promoDiscountPercent, promoDiscountPercent) ||
+                other.promoDiscountPercent == promoDiscountPercent));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
@@ -298,6 +339,8 @@ class _$ProductImpl implements _Product {
     nameRu,
     nameEn,
     const DeepCollectionEquality().hash(_modificators),
+    promoPrice,
+    promoDiscountPercent,
   );
 
   /// Create a copy of Product
@@ -325,6 +368,8 @@ abstract class _Product implements Product {
     final String? nameRu,
     final String? nameEn,
     final List<Modificator> modificators,
+    final double? promoPrice,
+    final int? promoDiscountPercent,
   }) = _$ProductImpl;
 
   factory _Product.fromJson(Map<String, dynamic> json) = _$ProductImpl.fromJson;
@@ -346,7 +391,12 @@ abstract class _Product implements Product {
   @override
   String? get nameEn;
   @override
-  List<Modificator> get modificators;
+  List<Modificator> get modificators; // Display-only promo pricing from the catalog (null when no item-level
+  // discount is active right now). Original price stays in [price].
+  @override
+  double? get promoPrice;
+  @override
+  int? get promoDiscountPercent;
 
   /// Create a copy of Product
   /// with the given fields replaced by the non-null parameter values.

@@ -9,69 +9,90 @@ abstract class CartEvent extends Equatable {
   List<Object?> get props => [];
 }
 
-/// Add product to cart (optionally with selected modificator IDs)
+/// Add product to cart (optionally with selected modificator IDs / combo slots)
 class CartAddProduct extends CartEvent {
   final Product product;
   final int quantity;
   final List<int> modificatorIds;
+  final List<CartComboSlotSelection> comboSlotSelections;
 
   const CartAddProduct({
     required this.product,
     this.quantity = 1,
     this.modificatorIds = const [],
+    this.comboSlotSelections = const [],
   });
 
   @override
-  List<Object?> get props => [product, quantity, modificatorIds];
+  List<Object?> get props =>
+      [product, quantity, modificatorIds, comboSlotSelections];
 }
 
-/// Remove one cart line (product + modificator set)
+/// Remove one cart line (product + modificator set + combo selections)
 class CartRemoveProduct extends CartEvent {
   final int productId;
   final List<int> modificatorIds;
+  final List<CartComboSlotSelection> comboSlotSelections;
 
-  const CartRemoveProduct(this.productId, {this.modificatorIds = const []});
+  const CartRemoveProduct(
+    this.productId, {
+    this.modificatorIds = const [],
+    this.comboSlotSelections = const [],
+  });
 
   @override
-  List<Object?> get props => [productId, modificatorIds];
+  List<Object?> get props => [productId, modificatorIds, comboSlotSelections];
 }
 
-/// Update quantity for a cart line (product + modificator set)
+/// Update quantity for a cart line
 class CartUpdateQuantity extends CartEvent {
   final int productId;
   final int quantity;
   final List<int> modificatorIds;
+  final List<CartComboSlotSelection> comboSlotSelections;
 
   const CartUpdateQuantity({
     required this.productId,
     required this.quantity,
     this.modificatorIds = const [],
+    this.comboSlotSelections = const [],
   });
 
   @override
-  List<Object?> get props => [productId, quantity, modificatorIds];
+  List<Object?> get props =>
+      [productId, quantity, modificatorIds, comboSlotSelections];
 }
 
-/// Increment quantity for line. If modificatorIds null, use first line for product.
+/// Increment quantity for line. If line keys null, use first line for product.
 class CartIncrementProduct extends CartEvent {
   final int productId;
   final List<int>? modificatorIds;
+  final List<CartComboSlotSelection>? comboSlotSelections;
 
-  const CartIncrementProduct(this.productId, {this.modificatorIds});
+  const CartIncrementProduct(
+    this.productId, {
+    this.modificatorIds,
+    this.comboSlotSelections,
+  });
 
   @override
-  List<Object?> get props => [productId, modificatorIds];
+  List<Object?> get props => [productId, modificatorIds, comboSlotSelections];
 }
 
-/// Decrement quantity for line. If modificatorIds null, use first line for product.
+/// Decrement quantity for line. If line keys null, use first line for product.
 class CartDecrementProduct extends CartEvent {
   final int productId;
   final List<int>? modificatorIds;
+  final List<CartComboSlotSelection>? comboSlotSelections;
 
-  const CartDecrementProduct(this.productId, {this.modificatorIds});
+  const CartDecrementProduct(
+    this.productId, {
+    this.modificatorIds,
+    this.comboSlotSelections,
+  });
 
   @override
-  List<Object?> get props => [productId, modificatorIds];
+  List<Object?> get props => [productId, modificatorIds, comboSlotSelections];
 }
 
 /// Remove one modificator from a cart line
@@ -79,15 +100,18 @@ class CartRemoveModificator extends CartEvent {
   final int productId;
   final List<int> modificatorIds;
   final int modificatorIdToRemove;
+  final List<CartComboSlotSelection> comboSlotSelections;
 
   const CartRemoveModificator({
     required this.productId,
     required this.modificatorIds,
     required this.modificatorIdToRemove,
+    this.comboSlotSelections = const [],
   });
 
   @override
-  List<Object?> get props => [productId, modificatorIds, modificatorIdToRemove];
+  List<Object?> get props =>
+      [productId, modificatorIds, modificatorIdToRemove, comboSlotSelections];
 }
 
 /// Clear all items from cart

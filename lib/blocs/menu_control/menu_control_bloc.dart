@@ -1,21 +1,33 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
-import '../../services/services.dart';
 import '../../models/models.dart';
+import '../../services/services.dart';
+import '../../utils/menu_id_registry.dart';
 import 'menu_control_event.dart';
 import 'menu_control_state.dart';
 
 class MenuControlBloc extends Bloc<MenuControlEvent, MenuControlState> {
-  final ApiService _apiService;
+  final MenuControlApiService _apiService;
+  final MenuIdRegistry _ids;
 
-  MenuControlBloc({ApiService? apiService})
-    : _apiService = apiService ?? ApiService(),
-      super(const MenuControlState()) {
+  MenuControlBloc({
+    MenuControlApiService? apiService,
+    MenuIdRegistry? idRegistry,
+  }) : _apiService = apiService ?? MenuControlApiService(),
+       _ids = idRegistry ?? MenuIdRegistry.instance,
+       super(const MenuControlState()) {
     on<MenuControlFetchCategories>(_onFetchCategories);
+    on<MenuControlFetchExtras>(_onFetchExtras);
+    on<MenuControlFetchCombos>(_onFetchCombos);
+    on<MenuControlCreateExtra>(_onCreateExtra);
+    on<MenuControlUpdateExtra>(_onUpdateExtra);
+    on<MenuControlCreateCombo>(_onCreateCombo);
+    on<MenuControlUpdateCombo>(_onUpdateCombo);
+    on<MenuControlSaveComboEdit>(_onSaveComboEdit);
     on<MenuControlCreateProduct>(_onCreateProduct);
     on<MenuControlUpdateProduct>(_onUpdateProduct);
     on<MenuControlDeleteProduct>(_onDeleteProduct);
     on<MenuControlToggleAvailability>(_onToggleAvailability);
-    on<MenuControlReorderProducts>(_onReorderProducts);
+    on<MenuControlReorderProducts>(_onReorderProductsLocal);
     on<MenuControlAddCategory>(_onAddCategory);
     on<MenuControlUpdateCategoryName>(_onUpdateCategoryName);
     on<MenuControlCancelEditCategory>(_onCancelEditCategory);
@@ -23,22 +35,361 @@ class MenuControlBloc extends Bloc<MenuControlEvent, MenuControlState> {
     on<MenuControlReorderCategories>(_onReorderCategories);
     on<MenuControlDeleteCategory>(_onDeleteCategory);
     on<MenuControlToggleCategoryAvailability>(_onToggleCategoryAvailability);
+    on<MenuControlSetComboActive>(_onSetComboActive);
+    on<MenuControlAddDishesToCategory>(_onAddDishesToCategory);
+  }
+
+  String _resolveNameEn(String nameEn, String nameRu, String nameTm) {
+    if (nameEn.trim().isNotEmpty) return nameEn.trim();
+    if (nameRu.trim().isNotEmpty) return nameRu.trim();
+    return nameTm.trim();
+  }
+
+  Future<({
+    List<Category> categories,
+    List<MenuDish> dishes,
+    List<Modificator> extras,
+  })> _loadMenuData() async {
+    final results = await Future.wait([
+      _apiService.fetchCategories(),
+      _apiService.fetchDishes(),
+      _apiService.fetchExtras(),
+    ]);
+
+    final apiCategories = results[0] as List<MenuCategory>;
+    final apiDishes = results[1] as List<MenuDish>;
+    final apiExtras = results[2] as List<MenuExtra>;
+
+    final extras = apiExtras.map(_toModificator).toList();
+    final extrasByUuid = _extrasByUuid(extras);
+    final dishesByCategory = _groupDishesByCategory(apiDishes);
+
+    final sorted = List<MenuCategory>.from(apiCategories)
+      ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
+
+    final categories = sorted
+        .map(
+          (category) => _toCategory(
+            category,
+            dishes: dishesByCategory[category.id] ?? const [],
+            extrasByUuid: extrasByUuid,
+          ),
+        )
+        .toList();
+
+    return (categories: categories, dishes: apiDishes, extras: extras);
   }
 
   Future<void> _onFetchCategories(
     MenuControlFetchCategories event,
     Emitter<MenuControlState> emit,
   ) async {
-    emit(state.copyWith(isLoading: true, error: null, successMessage: null));
+    emit(state.copyWith(isLoading: true, error: null));
 
     try {
-      final categories = await _apiService.getCategories();
+      final data = await _loadMenuData();
 
       emit(
-        state.copyWith(categories: categories, isLoading: false, error: null),
+        state.copyWith(
+          categories: data.categories,
+          extras: data.extras,
+          dishes: data.dishes,
+          isLoading: false,
+          error: null,
+        ),
       );
     } catch (e) {
-      emit(state.copyWith(isLoading: false, error: e.toString()));
+      emit(
+        state.copyWith(
+          isLoading: false,
+          error: e.toString(),
+        ),
+      );
+    }
+  }
+
+  Future<void> _onFetchExtras(
+    MenuControlFetchExtras event,
+    Emitter<MenuControlState> emit,
+  ) async {
+    emit(state.copyWith(isLoadingExtras: true, error: null));
+
+    try {
+      final apiExtras = await _apiService.fetchExtras();
+      final extras = apiExtras.map(_toModificator).toList();
+
+      emit(
+        state.copyWith(
+          extras: extras,
+          isLoadingExtras: false,
+          error: null,
+        ),
+      );
+    } catch (e) {
+      emit(
+        state.copyWith(
+          isLoadingExtras: false,
+          error: e.toString(),
+        ),
+      );
+    }
+  }
+
+  Future<void> _onFetchCombos(
+    MenuControlFetchCombos event,
+    Emitter<MenuControlState> emit,
+  ) async {
+    emit(state.copyWith(isLoadingCombos: true, clearError: true));
+
+    try {
+      final combos = await _apiService.fetchCombos();
+      emit(
+        state.copyWith(
+          combos: combos,
+          isLoadingCombos: false,
+          clearError: true,
+        ),
+      );
+    } catch (e) {
+      emit(
+        state.copyWith(
+          isLoadingCombos: false,
+          error: e.toString(),
+        ),
+      );
+    }
+  }
+
+  Future<void> _onCreateCombo(
+    MenuControlCreateCombo event,
+    Emitter<MenuControlState> emit,
+  ) async {
+    emit(state.copyWith(isCreating: true, clearError: true));
+
+    try {
+      await _apiService.createCombo(
+        nameEn: event.nameEn,
+        nameRu: event.nameRu,
+        nameTm: event.nameTm,
+        basePrice: event.basePrice,
+        categoryIds: event.categoryIds,
+        slots: event.slots,
+      );
+
+      final combos = await _apiService.fetchCombos();
+      emit(
+        state.copyWith(
+          combos: combos,
+          isCreating: false,
+          clearError: true,
+        ),
+      );
+    } catch (e) {
+      emit(
+        state.copyWith(
+          isCreating: false,
+          error: e.toString(),
+        ),
+      );
+    }
+  }
+
+  Future<void> _onUpdateCombo(
+    MenuControlUpdateCombo event,
+    Emitter<MenuControlState> emit,
+  ) async {
+    emit(state.copyWith(isUpdating: true, clearError: true));
+
+    try {
+      await _apiService.updateCombo(
+        id: event.comboId,
+        nameEn: event.nameEn,
+        nameRu: event.nameRu,
+        nameTm: event.nameTm,
+        basePrice: event.basePrice,
+        isActive: event.isActive,
+        categoryIds: event.categoryIds,
+      );
+
+      final combos = await _apiService.fetchCombos();
+      emit(
+        state.copyWith(
+          combos: combos,
+          isUpdating: false,
+          clearError: true,
+        ),
+      );
+    } catch (e) {
+      emit(
+        state.copyWith(
+          isUpdating: false,
+          error: e.toString(),
+        ),
+      );
+    }
+  }
+
+  Future<void> _onSetComboActive(
+    MenuControlSetComboActive event,
+    Emitter<MenuControlState> emit,
+  ) async {
+    emit(state.copyWith(isUpdating: true, clearError: true));
+
+    try {
+      final updated = await _apiService.setComboActive(
+        id: event.comboId,
+        isActive: event.isActive,
+      );
+      final combos = state.combos
+          .map((combo) => combo.id == updated.id ? updated : combo)
+          .toList();
+      emit(
+        state.copyWith(
+          combos: combos,
+          isUpdating: false,
+          clearError: true,
+        ),
+      );
+    } catch (e) {
+      emit(
+        state.copyWith(
+          isUpdating: false,
+          error: e.toString(),
+        ),
+      );
+    }
+  }
+
+  Future<void> _onSaveComboEdit(
+    MenuControlSaveComboEdit event,
+    Emitter<MenuControlState> emit,
+  ) async {
+    emit(state.copyWith(isUpdating: true, clearError: true));
+
+    try {
+      await _apiService.updateCombo(
+        id: event.comboId,
+        nameEn: event.nameEn,
+        nameRu: event.nameRu,
+        nameTm: event.nameTm,
+        basePrice: event.basePrice,
+        isActive: event.isActive,
+        categoryIds: event.categoryIds,
+      );
+
+      for (final slotId in event.slotIdsToDelete) {
+        await _apiService.deleteComboSlot(
+          comboId: event.comboId,
+          slotId: slotId,
+        );
+      }
+
+      for (final slot in event.slotsToUpdate) {
+        await _apiService.updateComboSlot(
+          comboId: event.comboId,
+          slotId: slot.slotId,
+          slot: slot.data,
+        );
+      }
+
+      for (final slot in event.slotsToCreate) {
+        await _apiService.createComboSlot(
+          comboId: event.comboId,
+          slot: slot,
+        );
+      }
+
+      final combos = await _apiService.fetchCombos();
+      emit(
+        state.copyWith(
+          combos: combos,
+          isUpdating: false,
+          clearError: true,
+        ),
+      );
+    } catch (e) {
+      emit(
+        state.copyWith(
+          isUpdating: false,
+          error: e.toString(),
+        ),
+      );
+    }
+  }
+
+  Future<void> _onCreateExtra(
+    MenuControlCreateExtra event,
+    Emitter<MenuControlState> emit,
+  ) async {
+    emit(state.copyWith(isCreating: true, clearError: true));
+
+    try {
+      await _apiService.createExtra(
+        nameEn: event.nameEn,
+        nameRu: event.nameRu,
+        nameTm: event.nameTm,
+        priceDelta: event.priceDelta,
+      );
+
+      final apiExtras = await _apiService.fetchExtras();
+      final extras = apiExtras.map(_toModificator).toList();
+
+      emit(
+        state.copyWith(
+          extras: extras,
+          isCreating: false,
+          clearError: true,
+        ),
+      );
+    } catch (e) {
+      emit(
+        state.copyWith(
+          isCreating: false,
+          error: e.toString(),
+        ),
+      );
+    }
+  }
+
+  Future<void> _onUpdateExtra(
+    MenuControlUpdateExtra event,
+    Emitter<MenuControlState> emit,
+  ) async {
+    final uuid = _ids.extraIds.uuidFor(event.extraId);
+    if (uuid == null) {
+      emit(state.copyWith(error: 'Extra not found'));
+      return;
+    }
+
+    emit(state.copyWith(isUpdating: true, clearError: true));
+
+    try {
+      await _apiService.updateExtra(
+        id: uuid,
+        nameEn: event.nameEn,
+        nameRu: event.nameRu,
+        nameTm: event.nameTm,
+        priceDelta: event.priceDelta,
+        isActive: event.isActive,
+      );
+
+      final apiExtras = await _apiService.fetchExtras();
+      final extras = apiExtras.map(_toModificator).toList();
+
+      emit(
+        state.copyWith(
+          extras: extras,
+          isUpdating: false,
+          clearError: true,
+        ),
+      );
+    } catch (e) {
+      emit(
+        state.copyWith(
+          isUpdating: false,
+          error: e.toString(),
+        ),
+      );
     }
   }
 
@@ -46,35 +397,56 @@ class MenuControlBloc extends Bloc<MenuControlEvent, MenuControlState> {
     MenuControlCreateProduct event,
     Emitter<MenuControlState> emit,
   ) async {
-    emit(state.copyWith(isCreating: true, error: null, successMessage: null));
+    final categoryUuid = _ids.categoryIds.uuidFor(event.categoryId);
+    if (categoryUuid == null) {
+      emit(state.copyWith(error: 'Category not found'));
+      return;
+    }
+
+    final extraUuids = event.product.modificators
+        .map((modificator) => _ids.extraIds.uuidFor(modificator.id))
+        .whereType<String>()
+        .toList();
+
+    emit(state.copyWith(isCreating: true, clearError: true));
 
     try {
-      await _apiService.createProduct(
+      final dish = await _apiService.createDish(
+        nameEn: event.product.nameEn ?? event.product.name,
+        nameRu: event.product.nameRu ?? event.product.name,
+        nameTm: event.product.nameTm ?? event.product.name,
         price: event.product.price,
-        categoryId: event.categoryId,
-        nameTm: event.product.nameTm,
-        nameRu: event.product.nameRu,
-        nameEn: event.product.nameEn,
-        imageUrl: event.product.imageUrl,
+        categoryIds: [categoryUuid],
         imageId: event.imageId,
-        modificatorIds: event.product.modificators.isNotEmpty
-            ? event.product.modificators.map((m) => m.id).toList()
-            : null,
+        extraIds: extraUuids,
       );
 
+      final product = _toProduct(
+        dish,
+        selectedExtras: event.product.modificators,
+      );
 
-      await Future.delayed(Duration(milliseconds: 1000), () async {
-        final categories = await _apiService.getCategories();
-        emit(
-          state.copyWith(
-            categories: categories,
-            isCreating: false,
-            successMessage: 'Product created successfully',
-          ),
-        );
-      });
+      final categories = _addProductToCategories(
+        state.categories,
+        dish: dish,
+        product: product,
+      );
+
+      emit(
+        state.copyWith(
+          categories: categories,
+          dishes: [...state.dishes, dish],
+          isCreating: false,
+          clearError: true,
+        ),
+      );
     } catch (e) {
-      emit(state.copyWith(isCreating: false, error: e.toString()));
+      emit(
+        state.copyWith(
+          isCreating: false,
+          error: e.toString(),
+        ),
+      );
     }
   }
 
@@ -82,42 +454,415 @@ class MenuControlBloc extends Bloc<MenuControlEvent, MenuControlState> {
     MenuControlUpdateProduct event,
     Emitter<MenuControlState> emit,
   ) async {
-    emit(state.copyWith(isUpdating: true, error: null, successMessage: null));
+    final dishUuid = _ids.productIds.uuidFor(event.productId);
+    if (dishUuid == null) {
+      emit(state.copyWith(error: 'Dish not found'));
+      return;
+    }
+
+    final fallbackCategoryUuid = _ids.categoryIds.uuidFor(event.categoryId);
+    if (fallbackCategoryUuid == null) {
+      emit(state.copyWith(error: 'Category not found'));
+      return;
+    }
+
+    final extraUuids = event.product.modificators
+        .map((modificator) => _ids.extraIds.uuidFor(modificator.id))
+        .whereType<String>()
+        .toList();
+
+    MenuDish? existingDish;
+    for (final dish in state.dishes) {
+      if (dish.id == dishUuid) {
+        existingDish = dish;
+        break;
+      }
+    }
+
+    late final List<String> categoryIds;
+    if (event.categoryIds != null) {
+      categoryIds = event.categoryIds!
+          .map((id) => _ids.categoryIds.uuidFor(id))
+          .whereType<String>()
+          .toList();
+      if (categoryIds.isEmpty) {
+        emit(state.copyWith(error: 'Select at least one category'));
+        return;
+      }
+    } else if (existingDish?.categoryIds.isNotEmpty == true) {
+      categoryIds = existingDish!.categoryIds;
+    } else {
+      categoryIds = [fallbackCategoryUuid];
+    }
+
+    emit(state.copyWith(isUpdating: true, clearError: true));
 
     try {
-      final dto = <String, dynamic>{'price': event.product.price};
-      if (event.product.nameTm != null && event.product.nameTm!.isNotEmpty) {
-        dto['nameTm'] = event.product.nameTm;
+      final dish = await _apiService.updateDish(
+        id: dishUuid,
+        nameEn: event.product.nameEn ?? event.product.name,
+        nameRu: event.product.nameRu ?? event.product.name,
+        nameTm: event.product.nameTm ?? event.product.name,
+        price: event.product.price,
+        categoryIds: categoryIds,
+        isActive: event.product.isAvailable,
+        imageId: event.imageId,
+        extraIds: extraUuids,
+      );
+
+      final product = _toProduct(
+        dish,
+        selectedExtras: event.product.modificators,
+      );
+
+      final categories = _syncProductAcrossCategories(
+        state.categories,
+        dish: dish,
+        product: product,
+      );
+
+      final dishes = state.dishes
+          .map((item) => item.id == dishUuid ? dish : item)
+          .toList();
+
+      emit(
+        state.copyWith(
+          categories: categories,
+          dishes: dishes,
+          isUpdating: false,
+          clearError: true,
+        ),
+      );
+    } catch (e) {
+      emit(
+        state.copyWith(
+          isUpdating: false,
+          error: e.toString(),
+        ),
+      );
+    }
+  }
+
+  Category _toCategory(
+    MenuCategory menuCategory, {
+    List<MenuDish> dishes = const [],
+    Map<String, Modificator> extrasByUuid = const {},
+  }) {
+    return Category(
+      id: _ids.categoryIds.idFor(menuCategory.id),
+      name: menuCategory.name,
+      nameTm: menuCategory.nameTm,
+      nameRu: menuCategory.nameRu,
+      nameEn: menuCategory.nameEn,
+      products: dishes
+          .map((dish) => _toProduct(dish, extrasByUuid: extrasByUuid))
+          .toList(),
+      isAvailable: menuCategory.isActive,
+    );
+  }
+
+  Modificator _toModificator(MenuExtra extra) {
+    return Modificator(
+      id: _ids.extraIds.idFor(extra.id),
+      name: extra.name,
+      nameTm: extra.nameTm ?? '',
+      nameRu: extra.nameRu ?? '',
+      nameEn: extra.nameEn ?? '',
+      price: extra.priceDelta,
+      isActive: extra.isActive,
+    );
+  }
+
+  Product _toProduct(
+    MenuDish dish, {
+    List<Modificator>? selectedExtras,
+    Map<String, Modificator> extrasByUuid = const {},
+  }) {
+    final modificators = selectedExtras ??
+        _modificatorsForDish(dish, extrasByUuid: extrasByUuid);
+
+    return Product(
+      id: _ids.productIds.idFor(dish.id),
+      name: dish.name,
+      nameTm: dish.nameTm,
+      nameRu: dish.nameRu,
+      nameEn: dish.nameEn,
+      price: dish.price,
+      imageUrl: dish.imageUrl,
+      isAvailable: dish.isActive,
+      modificators: modificators,
+    );
+  }
+
+  Map<String, List<MenuDish>> _groupDishesByCategory(List<MenuDish> dishes) {
+    final grouped = <String, List<MenuDish>>{};
+    for (final dish in dishes) {
+      for (final categoryId in dish.categoryIds) {
+        grouped.putIfAbsent(categoryId, () => []).add(dish);
       }
-      if (event.product.nameRu != null && event.product.nameRu!.isNotEmpty) {
-        dto['nameRu'] = event.product.nameRu;
+    }
+    return grouped;
+  }
+
+  List<Category> _addProductToCategories(
+    List<Category> categories, {
+    required MenuDish dish,
+    required Product product,
+  }) {
+    return categories.map((category) {
+      final categoryUuid = _ids.categoryIds.uuidFor(category.id);
+      if (categoryUuid == null || !dish.categoryIds.contains(categoryUuid)) {
+        return category;
       }
-      if (event.product.nameEn != null && event.product.nameEn!.isNotEmpty) {
-        dto['nameEn'] = event.product.nameEn;
+      if (category.products.any((item) => item.id == product.id)) {
+        return category;
       }
-      if (event.product.imageUrl != null) {
-        dto['imageUrl'] = event.product.imageUrl;
+      return category.copyWith(products: [...category.products, product]);
+    }).toList();
+  }
+
+  List<Category> _replaceProductInCategories(
+    List<Category> categories, {
+    required int productId,
+    required Product product,
+  }) {
+    return categories.map((category) {
+      return category.copyWith(
+        products: category.products
+            .map((item) => item.id == productId ? product : item)
+            .toList(),
+      );
+    }).toList();
+  }
+
+  List<Category> _syncProductAcrossCategories(
+    List<Category> categories, {
+    required MenuDish dish,
+    required Product product,
+  }) {
+    return categories.map((category) {
+      final categoryUuid = _ids.categoryIds.uuidFor(category.id);
+      final shouldHave =
+          categoryUuid != null && dish.categoryIds.contains(categoryUuid);
+      final without = category.products
+          .where((item) => item.id != product.id)
+          .toList();
+      if (!shouldHave) {
+        return category.copyWith(products: without);
       }
-      if (event.imageId != null) {
-        dto['imageId'] = event.imageId;
+      return category.copyWith(products: [...without, product]);
+    }).toList();
+  }
+
+  Future<void> _onAddDishesToCategory(
+    MenuControlAddDishesToCategory event,
+    Emitter<MenuControlState> emit,
+  ) async {
+    final categoryUuid = _ids.categoryIds.uuidFor(event.categoryId);
+    if (categoryUuid == null) {
+      emit(state.copyWith(error: 'Category not found'));
+      return;
+    }
+
+    final dishUuids = event.productIds
+        .map((id) => _ids.productIds.uuidFor(id))
+        .whereType<String>()
+        .toList();
+    if (dishUuids.isEmpty) {
+      emit(state.copyWith(error: 'Select at least one dish'));
+      return;
+    }
+
+    emit(state.copyWith(isUpdating: true, clearError: true));
+
+    try {
+      await _apiService.addCategoryDishes(
+        categoryId: categoryUuid,
+        dishIds: dishUuids,
+      );
+      final data = await _loadMenuData();
+      emit(
+        state.copyWith(
+          categories: data.categories,
+          dishes: data.dishes,
+          extras: data.extras,
+          isUpdating: false,
+          clearError: true,
+        ),
+      );
+    } catch (e) {
+      emit(
+        state.copyWith(
+          isUpdating: false,
+          error: e.toString(),
+        ),
+      );
+    }
+  }
+
+  Map<String, Modificator> _extrasByUuid(List<Modificator> extras) {
+    final map = <String, Modificator>{};
+    for (final extra in extras) {
+      final uuid = _ids.extraIds.uuidFor(extra.id);
+      if (uuid != null) {
+        map[uuid] = extra;
       }
-      if (event.product.modificators.isNotEmpty) {
-        dto['modificatorIds'] =
-            event.product.modificators.map((m) => m.id).toList();
+    }
+    return map;
+  }
+
+  List<Modificator> _modificatorsForDish(
+    MenuDish dish, {
+    required Map<String, Modificator> extrasByUuid,
+  }) {
+    if (dish.extras.isNotEmpty) {
+      return dish.extras.map(_toModificator).toList();
+    }
+
+    return dish.extraIds
+        .map((extraId) => extrasByUuid[extraId])
+        .whereType<Modificator>()
+        .toList();
+  }
+
+  Future<void> _onUpdateCategoryName(
+    MenuControlUpdateCategoryName event,
+    Emitter<MenuControlState> emit,
+  ) async {
+    final nameEn = _resolveNameEn(event.nameEn, event.nameRu, event.nameTm);
+    if (nameEn.isEmpty) {
+      emit(state.copyWith(error: 'Category name is required'));
+      return;
+    }
+
+    emit(state.copyWith(isUpdating: true, clearError: true));
+
+    try {
+      if (event.categoryId == kNewCategoryId) {
+        await _apiService.createCategory(
+          nameEn: nameEn,
+          nameRu: event.nameRu.trim().isEmpty ? null : event.nameRu.trim(),
+          nameTm: event.nameTm.trim().isEmpty ? null : event.nameTm.trim(),
+          sortOrder: state.categories
+              .where((c) => c.id != kNewCategoryId)
+              .length,
+        );
+      } else {
+        final uuid = _ids.categoryIds.uuidFor(event.categoryId);
+        if (uuid == null) {
+          emit(state.copyWith(isUpdating: false, error: 'Category not found'));
+          return;
+        }
+
+        await _apiService.updateCategory(
+          id: uuid,
+          nameEn: nameEn,
+          nameRu: event.nameRu.trim().isEmpty ? null : event.nameRu.trim(),
+          nameTm: event.nameTm.trim().isEmpty ? null : event.nameTm.trim(),
+        );
       }
 
-      await _apiService.updateProduct(event.productId, dto);
+      final data = await _loadMenuData();
+      emit(
+        state.copyWith(
+          categories: data.categories,
+          dishes: data.dishes,
+          extras: data.extras,
+          isUpdating: false,
+          clearEditingCategoryId: true,
+          clearError: true,
+        ),
+      );
+    } catch (e) {
+      emit(
+        state.copyWith(
+          isUpdating: false,
+          error: e.toString(),
+        ),
+      );
+    }
+  }
 
-      final categories = await _apiService.getCategories();
+  Future<void> _onDeleteCategory(
+    MenuControlDeleteCategory event,
+    Emitter<MenuControlState> emit,
+  ) async {
+    if (event.categoryId == kNewCategoryId) {
+      final list = state.categories
+          .where((c) => c.id != kNewCategoryId)
+          .toList();
+      emit(state.copyWith(categories: list, clearEditingCategoryId: true));
+      return;
+    }
+
+    final uuid = _ids.categoryIds.uuidFor(event.categoryId);
+    if (uuid == null) {
+      emit(state.copyWith(error: 'Category not found'));
+      return;
+    }
+
+    emit(state.copyWith(isDeleting: true, clearError: true));
+
+    try {
+      await _apiService.deleteCategory(uuid);
+      final data = await _loadMenuData();
+      emit(
+        state.copyWith(
+          categories: data.categories,
+          dishes: data.dishes,
+          extras: data.extras,
+          isDeleting: false,
+          clearEditingCategoryId: true,
+          clearError: true,
+        ),
+      );
+    } catch (e) {
+      emit(
+        state.copyWith(
+          isDeleting: false,
+          error: e.toString(),
+        ),
+      );
+    }
+  }
+
+  Future<void> _onToggleCategoryAvailability(
+    MenuControlToggleCategoryAvailability event,
+    Emitter<MenuControlState> emit,
+  ) async {
+    final uuid = _ids.categoryIds.uuidFor(event.categoryId);
+    if (uuid == null) {
+      emit(state.copyWith(error: 'Category not found'));
+      return;
+    }
+
+    emit(state.copyWith(isUpdating: true, clearError: true));
+
+    try {
+      await _apiService.setCategoryActive(
+        id: uuid,
+        isActive: event.isAvailable,
+      );
+
+      final categories = state.categories.map((category) {
+        if (category.id != event.categoryId) return category;
+        return category.copyWith(isAvailable: event.isAvailable);
+      }).toList();
+
       emit(
         state.copyWith(
           categories: categories,
           isUpdating: false,
-          successMessage: 'Product updated successfully',
+          clearError: true,
         ),
       );
     } catch (e) {
-      emit(state.copyWith(isUpdating: false, error: e.toString()));
+      emit(
+        state.copyWith(
+          isUpdating: false,
+          error: e.toString(),
+        ),
+      );
     }
   }
 
@@ -125,21 +870,44 @@ class MenuControlBloc extends Bloc<MenuControlEvent, MenuControlState> {
     MenuControlDeleteProduct event,
     Emitter<MenuControlState> emit,
   ) async {
-    emit(state.copyWith(isDeleting: true, error: null, successMessage: null));
+    final dishUuid = _ids.productIds.uuidFor(event.productId);
+    if (dishUuid == null) {
+      emit(state.copyWith(error: 'Dish not found'));
+      return;
+    }
+
+    emit(state.copyWith(isDeleting: true, clearError: true));
 
     try {
-      await _apiService.deleteProduct(event.productId);
+      await _apiService.deleteDish(dishUuid);
 
-      final categories = await _apiService.getCategories();
+      final categories = state.categories.map((category) {
+        return category.copyWith(
+          products: category.products
+              .where((product) => product.id != event.productId)
+              .toList(),
+        );
+      }).toList();
+
+      final dishes = state.dishes
+          .where((dish) => dish.id != dishUuid)
+          .toList();
+
       emit(
         state.copyWith(
           categories: categories,
+          dishes: dishes,
           isDeleting: false,
-          successMessage: 'Product deleted successfully',
+          clearError: true,
         ),
       );
     } catch (e) {
-      emit(state.copyWith(isDeleting: false, error: e.toString()));
+      emit(
+        state.copyWith(
+          isDeleting: false,
+          error: e.toString(),
+        ),
+      );
     }
   }
 
@@ -147,56 +915,48 @@ class MenuControlBloc extends Bloc<MenuControlEvent, MenuControlState> {
     MenuControlToggleAvailability event,
     Emitter<MenuControlState> emit,
   ) async {
+    final dishUuid = _ids.productIds.uuidFor(event.productId);
+    if (dishUuid == null) {
+      emit(state.copyWith(error: 'Dish not found'));
+      return;
+    }
+
+    emit(state.copyWith(isUpdating: true, clearError: true));
+
     try {
-      await _apiService.updateProductAvailability(
-        event.productId,
-        event.isAvailable,
+      final dish = await _apiService.setDishActive(
+        id: dishUuid,
+        isActive: event.isAvailable,
       );
 
-      add(MenuControlFetchCategories());
+      final extrasByUuid = _extrasByUuid(state.extras);
+      final product = _toProduct(dish, extrasByUuid: extrasByUuid);
+
+      final categories = _replaceProductInCategories(
+        state.categories,
+        productId: event.productId,
+        product: product,
+      );
+
+      final dishes = state.dishes
+          .map((item) => item.id == dishUuid ? dish : item)
+          .toList();
 
       emit(
         state.copyWith(
-          successMessage: event.isAvailable
-              ? 'Product made available'
-              : 'Product made unavailable',
+          categories: categories,
+          dishes: dishes,
+          isUpdating: false,
+          clearError: true,
         ),
       );
     } catch (e) {
-      emit(state.copyWith(error: e.toString()));
-    }
-  }
-
-  Future<void> _onReorderProducts(
-    MenuControlReorderProducts event,
-    Emitter<MenuControlState> emit,
-  ) async {
-    try {
-      final categoryIndex = state.categories.indexWhere(
-        (cat) => cat.id == event.categoryId,
+      emit(
+        state.copyWith(
+          isUpdating: false,
+          error: e.toString(),
+        ),
       );
-      if (categoryIndex == -1) {
-        emit(state.copyWith(error: 'Category not found'));
-        return;
-      }
-
-      final category = state.categories[categoryIndex];
-      final products = List<Product>.from(category.products);
-      if (event.oldIndex < 0 ||
-          event.oldIndex >= products.length ||
-          event.newIndex < 0 ||
-          event.newIndex >= products.length) {
-        return;
-      }
-
-      final item = products.removeAt(event.oldIndex);
-      products.insert(event.newIndex, item);
-      final productIds = products.map((p) => p.id).toList();
-
-      await _apiService.reorderProducts(productIds);
-      add(MenuControlFetchCategories());
-    } catch (e) {
-      emit(state.copyWith(error: e.toString()));
     }
   }
 
@@ -207,43 +967,12 @@ class MenuControlBloc extends Bloc<MenuControlEvent, MenuControlState> {
     final hasNew = state.categories.any((c) => c.id == kNewCategoryId);
     if (hasNew) return;
     const newCat = Category(id: kNewCategoryId, name: '', products: []);
-    final list = [newCat, ...state.categories];
-    emit(state.copyWith(categories: list, editingCategoryId: kNewCategoryId));
-  }
-
-  Future<void> _onUpdateCategoryName(
-    MenuControlUpdateCategoryName event,
-    Emitter<MenuControlState> emit,
-  ) async {
-    final hasName =
-        event.nameTm.trim().isNotEmpty ||
-        event.nameRu.trim().isNotEmpty ||
-        event.nameEn.trim().isNotEmpty;
-    if (!hasName) return;
-    final nameTm = event.nameTm.trim();
-    final nameRu = event.nameRu.trim();
-    final nameEn = event.nameEn.trim();
-    final dto = <String, dynamic>{};
-    if (nameTm.isNotEmpty) dto['nameTm'] = nameTm;
-    if (nameRu.isNotEmpty) dto['nameRu'] = nameRu;
-    if (nameEn.isNotEmpty) dto['nameEn'] = nameEn;
-    if (dto.isEmpty) return;
-    try {
-      if (event.categoryId == kNewCategoryId) {
-        await _apiService.createCategory(dto);
-        final list = state.categories
-            .where((c) => c.id != kNewCategoryId)
-            .toList();
-        emit(state.copyWith(categories: list, clearEditingCategoryId: true));
-        add(MenuControlFetchCategories());
-      } else {
-        await _apiService.updateCategory(event.categoryId, dto);
-        emit(state.copyWith(clearEditingCategoryId: true));
-        add(MenuControlFetchCategories());
-      }
-    } catch (e) {
-      emit(state.copyWith(error: e.toString()));
-    }
+    emit(
+      state.copyWith(
+        categories: [newCat, ...state.categories],
+        editingCategoryId: kNewCategoryId,
+      ),
+    );
   }
 
   void _onCancelEditCategory(
@@ -280,58 +1009,44 @@ class MenuControlBloc extends Bloc<MenuControlEvent, MenuControlState> {
     }
     final item = list.removeAt(event.oldIndex);
     list.insert(event.newIndex, item);
-
-    final hasNew = list.any((c) => c.id == kNewCategoryId);
-    if (hasNew) {
-      emit(state.copyWith(categories: list));
-      return;
-    }
+    emit(state.copyWith(categories: list));
 
     try {
-      final categoryIds = list.map((c) => c.id).toList();
-      final categories = await _apiService.reorderCategories(categoryIds);
-      emit(state.copyWith(categories: categories));
+      for (var i = 0; i < list.length; i++) {
+        final category = list[i];
+        if (category.id == kNewCategoryId) continue;
+
+        final uuid = _ids.categoryIds.uuidFor(category.id);
+        if (uuid == null) continue;
+
+        await _apiService.updateCategory(id: uuid, sortOrder: i);
+      }
     } catch (e) {
       emit(state.copyWith(error: e.toString()));
+      add(const MenuControlFetchCategories());
     }
   }
 
-  Future<void> _onDeleteCategory(
-    MenuControlDeleteCategory event,
+  Future<void> _onReorderProductsLocal(
+    MenuControlReorderProducts event,
     Emitter<MenuControlState> emit,
   ) async {
-    if (event.categoryId == kNewCategoryId) {
-      final list = state.categories
-          .where((c) => c.id != kNewCategoryId)
-          .toList();
-      emit(state.copyWith(categories: list, clearEditingCategoryId: true));
-      return;
-    }
-    try {
-      await _apiService.deleteCategory(event.categoryId);
-      final list = state.categories
-          .where((c) => c.id != event.categoryId)
-          .toList();
-      emit(state.copyWith(categories: list, clearEditingCategoryId: true));
-    } catch (e) {
-      emit(state.copyWith(error: e.toString()));
-    }
-  }
+    final categories = state.categories.map((category) {
+      if (category.id != event.categoryId) return category;
 
-  Future<void> _onToggleCategoryAvailability(
-    MenuControlToggleCategoryAvailability event,
-    Emitter<MenuControlState> emit,
-  ) async {
-    if (event.categoryId == kNewCategoryId) {
-      return;
-    }
-    try {
-      await _apiService.updateCategory(event.categoryId, <String, dynamic>{
-        'isAvailable': event.isAvailable,
-      });
-      add(MenuControlFetchCategories());
-    } catch (e) {
-      emit(state.copyWith(error: e.toString()));
-    }
+      final products = List<Product>.from(category.products);
+      if (event.oldIndex < 0 ||
+          event.oldIndex >= products.length ||
+          event.newIndex < 0 ||
+          event.newIndex >= products.length) {
+        return category;
+      }
+
+      final item = products.removeAt(event.oldIndex);
+      products.insert(event.newIndex, item);
+      return category.copyWith(products: products);
+    }).toList();
+
+    emit(state.copyWith(categories: categories));
   }
 }

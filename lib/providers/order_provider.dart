@@ -1,136 +1,167 @@
 import 'dart:async';
+
 import 'package:flutter/foundation.dart';
-import '../models/models.dart';
-import '../services/services.dart';
+import 'package:flutter/services.dart';
+
+import '../models/pos_order.dart';
+import '../services/auth_service.dart';
+import '../services/orders_api_service.dart';
+import '../services/socket_service.dart';
 
 class OrderProvider extends ChangeNotifier {
-  final ApiService _apiService;
-  final SocketService _socketService;
+  OrderProvider({
+    OrdersApiService? ordersApiService,
+    SocketService? socketService,
+    AuthService? authService,
+  })  : _ordersApiService = ordersApiService ?? OrdersApiService(),
+        _socketService = socketService ?? SocketService.instance,
+        _authService = authService ?? AuthService.instance;
 
-  // Orders state
-  List<Order> _orders = [];
+  final OrdersApiService _ordersApiService;
+  final SocketService _socketService;
+  final AuthService _authService;
+
+  StreamSubscription<Map<String, dynamic>>? _eventSub;
+  StreamSubscription<bool>? _connectionSub;
+
+  List<PosOrder> _orders = [];
   bool _isLoading = false;
-  bool _isLoadingMore = false;
   bool _isConnected = false;
   String? _error;
-
-  // Pagination state
-  int _currentPage = 1;
-  int _totalPages = 1;
-  int _totalOrders = 0;
-  int _pageLimit = 20;
-
-  // Filter state (sent to server)
   String? _statusFilter;
   String? _searchQuery;
   DateTime? _dateFrom;
   DateTime? _dateTo;
 
-  // Stream subscriptions
-  StreamSubscription<Order>? _newOrderSubscription;
-  StreamSubscription<OrderStatusUpdate>? _statusUpdateSubscription;
-  StreamSubscription<bool>? _connectionSubscription;
+  /// Bumps on each staff-event so the dashboard can react (toast / tab switch).
+  int _staffEventSeq = 0;
+  String? _staffEventMessage;
+  String? _staffEventType;
+  int _ordersBadge = 0;
 
-  // Getters
-  List<Order> get orders => List.unmodifiable(_orders);
+  List<PosOrder> get orders => List.unmodifiable(_filteredOrders);
   bool get isLoading => _isLoading;
-  bool get isLoadingMore => _isLoadingMore;
+  bool get isLoadingMore => false;
   bool get isConnected => _isConnected;
   String? get error => _error;
+  bool get hasNextPage => false;
 
-  int get currentPage => _currentPage;
-  int get totalPages => _totalPages;
-  int get totalOrders => _totalOrders;
-  int get pageLimit => _pageLimit;
-  bool get hasNextPage => _currentPage < _totalPages;
+  int get currentPage => 1;
+  int get totalPages => 1;
+  int get totalOrders => _filteredOrders.length;
+  int get pageLimit => _filteredOrders.length;
 
   String? get statusFilter => _statusFilter;
   String? get searchQuery => _searchQuery;
   DateTime? get dateFrom => _dateFrom;
   DateTime? get dateTo => _dateTo;
 
-  /// Filtered getters still work on the local page for convenience
-  List<Order> get pendingOrders =>
-      _orders.where((order) => order.status == OrderStatus.pending).toList();
+  int get staffEventSeq => _staffEventSeq;
+  String? get staffEventMessage => _staffEventMessage;
+  String? get staffEventType => _staffEventType;
+  int get ordersBadge => _ordersBadge;
 
-  List<Order> get acceptedOrders =>
-      _orders.where((order) => order.status == OrderStatus.accepted).toList();
+  List<PosOrder> get _filteredOrders {
+    var result = List<PosOrder>.from(_orders);
 
-  List<Order> get cancelledOrders =>
-      _orders.where((order) => order.status == OrderStatus.cancelled).toList();
+    if (_statusFilter != null && _statusFilter!.isNotEmpty) {
+      result = result
+          .where((order) => order.orderStatus == _statusFilter)
+          .toList();
+    }
 
-  List<Order> get activeOrders => _orders
-      .where(
-        (order) =>
-            order.status == OrderStatus.pending ||
-            order.status == OrderStatus.accepted,
-      )
-      .toList();
+    if (_searchQuery != null && _searchQuery!.trim().isNotEmpty) {
+      final query = _searchQuery!.trim().toLowerCase();
+      result = result.where((order) {
+        return order.id.toLowerCase().contains(query) ||
+            order.orderNumber.toString().contains(query) ||
+            (order.customerName?.toLowerCase().contains(query) ?? false) ||
+            (order.note?.toLowerCase().contains(query) ?? false);
+      }).toList();
+    }
 
-  List<Order> getOrdersByType(OrderType type) =>
-      _orders.where((order) => order.type == type).toList();
+    if (_dateFrom != null) {
+      result = result.where((order) {
+        final createdAt = order.createdAt;
+        if (createdAt == null) return false;
+        return !createdAt.isBefore(
+          DateTime(_dateFrom!.year, _dateFrom!.month, _dateFrom!.day),
+        );
+      }).toList();
+    }
 
-  int get pendingOrdersCount => pendingOrders.length;
-  int get acceptedOrdersCount => acceptedOrders.length;
+    if (_dateTo != null) {
+      result = result.where((order) {
+        final createdAt = order.createdAt;
+        if (createdAt == null) return false;
+        final end = DateTime(
+          _dateTo!.year,
+          _dateTo!.month,
+          _dateTo!.day,
+          23,
+          59,
+          59,
+          999,
+        );
+        return !createdAt.isAfter(end);
+      }).toList();
+    }
 
-  bool _initialized = false;
-
-  OrderProvider({ApiService? apiService, SocketService? socketService})
-    : _apiService = apiService ?? ApiService(),
-      _socketService = socketService ?? SocketService();
-
-  /// Connects the order socket and performs the first orders fetch (both of
-  /// which go through [ApiService]/[SocketService]). Only runs once per
-  /// instance — call this when cashier-mode features (Orders tab, live
-  /// order updates) are actually needed, not eagerly at app startup.
-  Future<void> ensureInitialized() async {
-    if (_initialized) return;
-    _initialized = true;
-    await _initialize();
-  }
-
-  Future<void> _initialize() async {
-    _socketService.connect();
-
-    _connectionSubscription = _socketService.connectionStatusStream.listen((
-      connected,
-    ) {
-      _isConnected = connected;
-      notifyListeners();
-
-      if (connected) {
-        print('✅ OrderProvider: Connected to socket server');
-      } else {
-        print('❌ OrderProvider: Disconnected from socket server');
-      }
+    result.sort((a, b) {
+      final aDate = a.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+      final bDate = b.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+      return bDate.compareTo(aDate);
     });
 
-    _newOrderSubscription = _socketService.newOrderStream.listen(
-      (order) {
-        print('📥 OrderProvider: New order received - #${order.id}');
-        _addOrUpdateOrder(order);
-      },
-      onError: (error) {
-        print('❌ OrderProvider: Error in new order stream - $error');
-      },
-    );
+    return result;
+  }
 
-    _statusUpdateSubscription = _socketService.orderStatusUpdateStream.listen(
-      (update) {
-        print(
-          '📝 OrderProvider: Order status update - #${update.orderId} -> ${update.status}',
-        );
-        _updateOrderStatus(update.orderId, update.status);
-      },
-      onError: (error) {
-        print('❌ OrderProvider: Error in status update stream - $error');
-      },
-    );
-
+  Future<void> ensureInitialized() async {
     await fetchOrders();
   }
 
-  /// Apply filters — resets list and loads page 1
+  void connectRealtime() {
+    final token = _authService.accessToken;
+    if (token == null || token.isEmpty) return;
+
+    // Keep a single subscription even if connectRealtime is called again.
+    _connectionSub ??=
+        _socketService.connectionStatusStream.listen((connected) {
+      if (_isConnected == connected) return;
+      _isConnected = connected;
+      notifyListeners();
+    });
+
+    _eventSub ??= _socketService.eventStream.listen(_onStaffEvent);
+
+    _socketService.connect(accessToken: token);
+    _isConnected = _socketService.isConnected;
+    notifyListeners();
+  }
+
+  void disconnectRealtime() {
+    _eventSub?.cancel();
+    _eventSub = null;
+    _connectionSub?.cancel();
+    _connectionSub = null;
+    _socketService.disconnect();
+    _isConnected = false;
+    _ordersBadge = 0;
+    _staffEventMessage = null;
+    _staffEventType = null;
+    notifyListeners();
+  }
+
+  void clearOrdersBadge() {
+    if (_ordersBadge == 0) return;
+    _ordersBadge = 0;
+    notifyListeners();
+  }
+
+  void consumeStaffEventUi() {
+    _staffEventMessage = null;
+  }
+
   Future<void> setFilters({
     String? status,
     String? search,
@@ -141,237 +172,71 @@ class OrderProvider extends ChangeNotifier {
     _searchQuery = search;
     _dateFrom = dateFrom;
     _dateTo = dateTo;
-    await _resetAndFetch();
+    notifyListeners();
   }
 
   Future<void> setStatusFilter(String? status) async {
     _statusFilter = status;
-    await _resetAndFetch();
+    notifyListeners();
   }
 
   Future<void> setSearch(String? query) async {
     _searchQuery = query;
-    await _resetAndFetch();
+    notifyListeners();
   }
 
   Future<void> setDateRange(DateTime? from, DateTime? to) async {
     _dateFrom = from;
     _dateTo = to;
-    await _resetAndFetch();
+    notifyListeners();
   }
 
-  /// Load the next page and append items to the existing list
-  Future<void> loadNextPage() async {
-    if (!hasNextPage || _isLoadingMore) return;
+  Future<void> loadNextPage() async {}
 
-    try {
-      _isLoadingMore = true;
-      notifyListeners();
-
-      final result = await _apiService.fetchOrders(
-        page: _currentPage + 1,
-        limit: _pageLimit,
-        status: _statusFilter,
-        search: _searchQuery,
-        dateFrom: _dateFrom,
-        dateTo: _dateTo,
-      );
-
-      _orders = [..._orders, ...result.items];
-      _totalPages = result.totalPages;
-      _totalOrders = result.total;
-      _currentPage = result.page;
-      _isLoadingMore = false;
-
-      print(
-        '✅ OrderProvider: Loaded page $_currentPage/$_totalPages, '
-        'now ${_orders.length} orders in list',
-      );
-      notifyListeners();
-    } catch (e) {
-      _isLoadingMore = false;
-      print('❌ OrderProvider: Error loading next page - $e');
-      notifyListeners();
-    }
-  }
-
-  /// Reset to page 1, clear list, and fetch fresh
-  Future<void> _resetAndFetch() async {
-    _currentPage = 1;
-    _orders = [];
-    await fetchOrders();
-  }
-
-  /// Fetch orders (page 1 / refresh). Replaces the current list.
   Future<void> fetchOrders() async {
+    _isLoading = true;
+    _error = null;
+    notifyListeners();
+
     try {
-      _isLoading = true;
+      _orders = await _ordersApiService.fetchOrders();
       _error = null;
-      notifyListeners();
-
-      print('🔄 OrderProvider: Fetching orders page=$_currentPage ...');
-      final result = await _apiService.fetchOrders(
-        page: _currentPage,
-        limit: _pageLimit,
-        status: _statusFilter,
-        search: _searchQuery,
-        dateFrom: _dateFrom,
-        dateTo: _dateTo,
-      );
-
-      _orders = result.items;
-      _totalPages = result.totalPages;
-      _totalOrders = result.total;
-      _currentPage = result.page;
+    } catch (error) {
+      _error = error.toString();
+    } finally {
       _isLoading = false;
-      _error = null;
-
-      print(
-        '✅ OrderProvider: Fetched ${_orders.length} orders '
-        '(page $_currentPage/$_totalPages, total $_totalOrders)',
-      );
       notifyListeners();
-    } catch (e) {
-      _isLoading = false;
-      _error = e.toString();
-      print('❌ OrderProvider: Error fetching orders - $e');
-      notifyListeners();
-      rethrow;
     }
   }
 
-  /// Pull-to-refresh: reset to page 1
-  Future<void> refreshOrders() async {
-    _currentPage = 1;
-    await fetchOrders();
-  }
+  Future<void> refreshOrders() => fetchOrders();
 
-  /// Polling-safe refresh: fetches page 1 and merges into the existing list
-  /// without resetting pagination state.
+  /// Quiet refresh used by socket events (no full-screen loading flash).
   Future<void> softRefresh() async {
     try {
-      final result = await _apiService.fetchOrders(
-        page: 1,
-        limit: _pageLimit,
-        status: _statusFilter,
-        search: _searchQuery,
-        dateFrom: _dateFrom,
-        dateTo: _dateTo,
-      );
-
-      _totalPages = result.totalPages;
-      _totalOrders = result.total;
-
-      for (final order in result.items) {
-        final index = _orders.indexWhere((o) => o.id == order.id);
-        if (index != -1) {
-          _orders[index] = order;
-        } else {
-          _orders.insert(0, order);
-        }
-      }
-
+      _orders = await _ordersApiService.fetchOrders();
+      _error = null;
       notifyListeners();
-    } catch (e) {
-      print('❌ OrderProvider: Error in soft refresh - $e');
+    } catch (error) {
+      debugPrint('[Orders] softRefresh failed: $error');
     }
   }
 
   Future<void> acceptOrder(int orderId) async {
-    try {
-      print('✅ OrderProvider: Accepting order #$orderId');
-      _updateOrderStatusLocally(orderId, OrderStatus.accepted);
-      final updatedOrder = await _apiService.updateStatus(
-        orderId, 
-        OrderStatus.accepted,
-      );
-      _addOrUpdateOrder(updatedOrder);
-      print('✅ OrderProvider: Order #$orderId accepted successfully');
-    } catch (e) {
-      print('❌ OrderProvider: Error accepting order #$orderId - $e');
-      await fetchOrders();
-      rethrow;
-    }
-  }
-  
-  Future<void> cancelOrder(int orderId) async {
-    try {
-      print('❌ OrderProvider: Cancelling order #$orderId');
-      _updateOrderStatusLocally(orderId, OrderStatus.cancelled);
-      final updatedOrder = await _apiService.updateStatus(
-        orderId,
-        OrderStatus.cancelled,
-      );
-      _addOrUpdateOrder(updatedOrder);
-      print('✅ OrderProvider: Order #$orderId cancelled successfully');
-    } catch (e) {
-      print('❌ OrderProvider: Error cancelling order #$orderId - $e');
-      await fetchOrders();
-      rethrow;
-    }
+    throw UnimplementedError('Order actions are not connected yet.');
   }
 
-  Future<void> deleteOrder(int orderId) async {
-    try {
-      print('🗑️ OrderProvider: Deleting order #$orderId');
-      _orders.removeWhere((order) => order.id == orderId);
-      notifyListeners();
-      await _apiService.deleteOrder(orderId);
-      print('✅ OrderProvider: Order #$orderId deleted successfully');
-    } catch (e) {
-      print('❌ OrderProvider: Error deleting order #$orderId - $e');
-      await fetchOrders();
-      rethrow;
-    }
+  Future<void> cancelOrder(String orderId, {String reason = ''}) async {
+    await _ordersApiService.cancelOrder(
+      orderId: orderId,
+      reason: reason.trim().isEmpty ? 'Cancelled by staff' : reason.trim(),
+    );
+    await fetchOrders();
   }
 
-  Order? getOrderById(int orderId) {
-    try {
-      return _orders.firstWhere((order) => order.id == orderId);
-    } catch (e) {
-      return null;
-    }
-  }
-
-  void _addOrUpdateOrder(Order order) {
-    final index = _orders.indexWhere((o) => o.id == order.id);
-
-    if (index != -1) {
-      _orders[index] = order;
-    } else {
-      _orders.insert(0, order);
-    }
-
-    notifyListeners();
-  }
-
-  void _updateOrderStatus(int orderId, String status) {
-    final index = _orders.indexWhere((o) => o.id == orderId);
-
-    if (index != -1) {
-      try {
-        final orderStatus = OrderStatus.fromString(status);
-        _orders[index] = _orders[index].copyWith(
-          status: orderStatus,
-          updatedAt: DateTime.now(),
-        );
-        notifyListeners();
-      } catch (e) {
-        print('❌ OrderProvider: Invalid status string - $status');
-      }
-    }
-  }
-
-  void _updateOrderStatusLocally(int orderId, OrderStatus status) {
-    final index = _orders.indexWhere((o) => o.id == orderId);
-
-    if (index != -1) {
-      _orders[index] = _orders[index].copyWith(
-        status: status,
-        updatedAt: DateTime.now(),
-      );
-      notifyListeners();
-    }
+  Future<void> closeOrder(String orderId) async {
+    await _ordersApiService.closeOrder(orderId: orderId);
+    await fetchOrders();
   }
 
   void clearError() {
@@ -379,34 +244,75 @@ class OrderProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  void sortByNewest() {
-    _orders.sort((a, b) {
-      if (a.createdAt == null || b.createdAt == null) return 0;
-      return b.createdAt!.compareTo(a.createdAt!);
-    });
+  Future<void> _onStaffEvent(Map<String, dynamic> payload) async {
+    final type = payload['type']?.toString() ?? '';
+    debugPrint('[Orders] staff event: $type');
+
+    // Show immediately from payload, then reconcile with GET /orders.
+    if (type == 'NEW_ORDER_PENDING') {
+      final rawOrder = payload['order'];
+      if (rawOrder is Map) {
+        try {
+          final order = PosOrder.fromJson(
+            Map<String, dynamic>.from(rawOrder),
+          );
+          _orders = [
+            order,
+            ..._orders.where((existing) => existing.id != order.id),
+          ];
+          // Ensure the new PENDING order is visible in the list.
+          if (_statusFilter != null &&
+              _statusFilter!.isNotEmpty &&
+              _statusFilter != order.orderStatus) {
+            _statusFilter = null;
+          }
+          notifyListeners();
+        } catch (error) {
+          debugPrint('[Orders] failed to parse socket order: $error');
+        }
+      }
+    }
+
+    try {
+      await softRefresh();
+    } catch (error) {
+      debugPrint('[Orders] softRefresh threw: $error');
+    }
+
+    try {
+      SystemSound.play(SystemSoundType.alert);
+    } catch (_) {}
+
+    _staffEventType = type;
+    _staffEventMessage = _messageForEvent(type, payload);
+    _staffEventSeq++;
+
+    if (type == 'NEW_ORDER_PENDING') {
+      _ordersBadge++;
+    }
+
     notifyListeners();
   }
 
-  void sortByOldest() {
-    _orders.sort((a, b) {
-      if (a.createdAt == null || b.createdAt == null) return 0;
-      return a.createdAt!.compareTo(b.createdAt!);
-    });
-    notifyListeners();
-  }
-
-  void sortByAmount() {
-    _orders.sort((a, b) => b.items.length.compareTo(a.items.length));
-    notifyListeners();
+  String _messageForEvent(String type, Map<String, dynamic> payload) {
+    switch (type) {
+      case 'NEW_ORDER_PENDING':
+        final order = payload['order'];
+        final number = order is Map ? order['orderNumber'] : null;
+        if (number != null) return 'New order #$number';
+        return 'New order received';
+      case 'TABLE_CALL_CREATED':
+        return 'Table call';
+      case 'TABLE_CALL_RESOLVED':
+        return 'Table call resolved';
+      default:
+        return type.isEmpty ? 'Update received' : type;
+    }
   }
 
   @override
   void dispose() {
-    print('🧹 OrderProvider: Disposing...');
-    _newOrderSubscription?.cancel();
-    _statusUpdateSubscription?.cancel();
-    _connectionSubscription?.cancel();
-    _socketService.dispose();
+    disconnectRealtime();
     super.dispose();
   }
 }

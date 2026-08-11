@@ -510,4 +510,212 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get quantity => 'Кол-во';
+
+  @override
+  String get logout => 'Выйти';
+
+  @override
+  String get requestBill => 'Запросить счет';
+
+  @override
+  String get payOrder => 'Оплатить';
+
+  @override
+  String get halls => 'Залы';
+
+  @override
+  String get addHall => 'Добавить зал';
+
+  @override
+  String get noHallsYet => 'Залов пока нет. Добавьте первый зал!';
+
+  @override
+  String get hallName => 'Название зала';
+
+  @override
+  String get enterHallName => 'Введите название зала';
+
+  @override
+  String get deleteHall => 'Удалить зал';
+
+  @override
+  String deleteHallConfirm(Object name) {
+    return 'Удалить \"$name\"? Все столы в этом зале тоже будут удалены.';
+  }
+
+  @override
+  String get addTable => 'Добавить стол';
+
+  @override
+  String get tableName => 'Название стола';
+
+  @override
+  String get enterTableName => 'Введите название стола';
+
+  @override
+  String get deleteTable => 'Удалить стол';
+
+  @override
+  String deleteTableConfirm(Object name) {
+    return 'Удалить стол \"$name\"?';
+  }
+
+  @override
+  String get maxPeople => 'Мест';
+
+  @override
+  String get staff => 'Сотрудники';
+
+  @override
+  String get addStaff => 'Добавить сотрудника';
+
+  @override
+  String get noStaffYet => 'Сотрудников пока нет. Добавьте первого!';
+
+  @override
+  String get username => 'Имя пользователя';
+
+  @override
+  String get enterUsername => 'Введите имя пользователя';
+
+  @override
+  String get phone => 'Телефон';
+
+  @override
+  String get enterPhoneNumber => 'Введите номер в формате +993 ## ######';
+
+  @override
+  String get role => 'Роль';
+
+  @override
+  String get selectRole => 'Выберите роль';
+
+  @override
+  String get initialPin => 'Начальный PIN';
+
+  @override
+  String get enterInitialPin => 'Введите PIN (4–6 цифр)';
+
+  @override
+  String get permissions => 'Права';
+
+  @override
+  String get permissionOverrides => 'Индивидуальные права';
+
+  @override
+  String get permissionDefault => 'По умолчанию';
+
+  @override
+  String get permissionGrant => 'Разрешить';
+
+  @override
+  String get permissionDeny => 'Запретить';
+
+  @override
+  String get roleDefaultGranted => 'По роли: разрешено';
+
+  @override
+  String get roleDefaultDenied => 'По роли: запрещено';
+
+  @override
+  String get deactivateStaff => 'Деактивировать';
+
+  @override
+  String deactivateStaffConfirm(Object name) {
+    return 'Деактивировать \"$name\"? Сотрудник не сможет войти.';
+  }
+
+  @override
+  String get deactivate => 'Деактивировать';
+
+  @override
+  String get mustChangePin => 'Нужна смена PIN';
+
+  @override
+  String get roleBranchAdmin => 'Администратор';
+
+  @override
+  String get roleCashier => 'Кассир';
+
+  @override
+  String get roleWaiter => 'Официант';
+
+  @override
+  String get roleKitchen => 'Кухня';
+
+  @override
+  String get waiters => 'Официанты';
+
+  @override
+  String get assignWaiter => 'Назначить';
+
+  @override
+  String get noWaitersAssigned => 'Официанты не назначены';
+
+  @override
+  String get noWaitersAvailable =>
+      'Нет официантов. Сначала создайте официанта во вкладке Сотрудники.';
+
+  @override
+  String get assignTables => 'Назначить столы';
+
+  @override
+  String get noTablesInHall => 'В этом зале нет столов';
+
+  @override
+  String get phoneAlreadyRegistered =>
+      'Этот номер уже зарегистрирован. Используйте другой номер или назначьте существующего пользователя на бэкенде.';
+
+  @override
+  String get noStaffForRole => 'Нет сотрудников с этой ролью.';
+
+  @override
+  String get shiftOpen => 'Смена открыта';
+
+  @override
+  String get shiftClosed => 'Смена закрыта';
+
+  @override
+  String get openShift => 'Открыть смену';
+
+  @override
+  String get closeShift => 'Закрыть смену';
+
+  @override
+  String get openShiftDescription =>
+      'Укажите сумму наличных в кассе на начало смены.';
+
+  @override
+  String get closeShiftDescription =>
+      'Укажите сумму наличных при закрытии. Незавершённые заказы нужно закрыть заранее.';
+
+  @override
+  String get openingCash => 'Наличные на открытие';
+
+  @override
+  String get closingCash => 'Наличные на закрытие';
+
+  @override
+  String get shiftNotes => 'Заметки (необязательно)';
+
+  @override
+  String get shiftClosedBanner =>
+      'Смена закрыта. Откройте смену, чтобы создавать заказы.';
+
+  @override
+  String get promotions => 'Акции';
+
+  @override
+  String get newPromotion => 'Новая акция';
+
+  @override
+  String get editPromotion => 'Редактирование акции';
+
+  @override
+  String get noPromotions => 'Акций пока нет. Нажмите «Новая акция».';
+
+  @override
+  String deletePromotionConfirm(Object name) {
+    return 'Удалить «$name»? Прошлые заказы сохранят скидку.';
+  }
 }

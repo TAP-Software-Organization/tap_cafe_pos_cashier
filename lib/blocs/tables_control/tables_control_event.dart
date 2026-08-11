@@ -1,0 +1,144 @@
+import 'package:equatable/equatable.dart';
+
+abstract class TablesControlEvent extends Equatable {
+  const TablesControlEvent();
+
+  @override
+  List<Object?> get props => [];
+}
+
+class TablesControlFetchAll extends TablesControlEvent {
+  const TablesControlFetchAll();
+}
+
+class TablesControlAddHall extends TablesControlEvent {
+  const TablesControlAddHall();
+}
+
+class TablesControlCancelEditHall extends TablesControlEvent {
+  final String? hallId;
+
+  const TablesControlCancelEditHall(this.hallId);
+
+  @override
+  List<Object?> get props => [hallId];
+}
+
+class TablesControlStartEditingHall extends TablesControlEvent {
+  final String hallId;
+
+  const TablesControlStartEditingHall(this.hallId);
+
+  @override
+  List<Object?> get props => [hallId];
+}
+
+class TablesControlSaveHall extends TablesControlEvent {
+  final String? hallId;
+  final String name;
+
+  const TablesControlSaveHall({required this.hallId, required this.name});
+
+  @override
+  List<Object?> get props => [hallId, name];
+}
+
+class TablesControlDeleteHall extends TablesControlEvent {
+  final String hallId;
+
+  const TablesControlDeleteHall(this.hallId);
+
+  @override
+  List<Object?> get props => [hallId];
+}
+
+class TablesControlToggleHallAvailability extends TablesControlEvent {
+  final String hallId;
+  final bool isActive;
+
+  const TablesControlToggleHallAvailability({
+    required this.hallId,
+    required this.isActive,
+  });
+
+  @override
+  List<Object?> get props => [hallId, isActive];
+}
+
+class TablesControlCreateTable extends TablesControlEvent {
+  final String hallId;
+  final String name;
+  final int maxPeople;
+
+  const TablesControlCreateTable({
+    required this.hallId,
+    required this.name,
+    required this.maxPeople,
+  });
+
+  @override
+  List<Object?> get props => [hallId, name, maxPeople];
+}
+
+class TablesControlUpdateTable extends TablesControlEvent {
+  final String tableId;
+  final String name;
+  final int maxPeople;
+
+  const TablesControlUpdateTable({
+    required this.tableId,
+    required this.name,
+    required this.maxPeople,
+  });
+
+  @override
+  List<Object?> get props => [tableId, name, maxPeople];
+}
+
+class TablesControlDeleteTable extends TablesControlEvent {
+  final String tableId;
+
+  const TablesControlDeleteTable(this.tableId);
+
+  @override
+  List<Object?> get props => [tableId];
+}
+
+class TablesControlAssignWaiter extends TablesControlEvent {
+  const TablesControlAssignWaiter({
+    required this.tableId,
+    required this.waiterId,
+  });
+
+  final String tableId;
+  final String waiterId;
+
+  @override
+  List<Object?> get props => [tableId, waiterId];
+}
+
+class TablesControlUnassignWaiter extends TablesControlEvent {
+  const TablesControlUnassignWaiter({
+    required this.tableId,
+    required this.waiterId,
+  });
+
+  final String tableId;
+  final String waiterId;
+
+  @override
+  List<Object?> get props => [tableId, waiterId];
+}
+
+class TablesControlSyncWaiters extends TablesControlEvent {
+  const TablesControlSyncWaiters({
+    required this.tableId,
+    required this.waiterIds,
+  });
+
+  final String tableId;
+  final List<String> waiterIds;
+
+  @override
+  List<Object?> get props => [tableId, waiterIds];
+}

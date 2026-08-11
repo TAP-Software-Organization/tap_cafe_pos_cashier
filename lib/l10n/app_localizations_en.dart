@@ -510,4 +510,212 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get quantity => 'Qty';
+
+  @override
+  String get logout => 'Logout';
+
+  @override
+  String get requestBill => 'Request bill';
+
+  @override
+  String get payOrder => 'Pay';
+
+  @override
+  String get halls => 'Halls';
+
+  @override
+  String get addHall => 'Add hall';
+
+  @override
+  String get noHallsYet => 'No halls yet. Add your first hall!';
+
+  @override
+  String get hallName => 'Hall name';
+
+  @override
+  String get enterHallName => 'Enter a hall name';
+
+  @override
+  String get deleteHall => 'Delete hall';
+
+  @override
+  String deleteHallConfirm(Object name) {
+    return 'Delete \"$name\"? All tables in this hall will also be removed.';
+  }
+
+  @override
+  String get addTable => 'Add table';
+
+  @override
+  String get tableName => 'Table name';
+
+  @override
+  String get enterTableName => 'Enter a table name';
+
+  @override
+  String get deleteTable => 'Delete table';
+
+  @override
+  String deleteTableConfirm(Object name) {
+    return 'Delete table \"$name\"?';
+  }
+
+  @override
+  String get maxPeople => 'Seats';
+
+  @override
+  String get staff => 'Staff';
+
+  @override
+  String get addStaff => 'Add staff';
+
+  @override
+  String get noStaffYet => 'No staff yet. Add your first team member!';
+
+  @override
+  String get username => 'Username';
+
+  @override
+  String get enterUsername => 'Enter a username';
+
+  @override
+  String get phone => 'Phone';
+
+  @override
+  String get enterPhoneNumber => 'Enter phone number as +993 ## ######';
+
+  @override
+  String get role => 'Role';
+
+  @override
+  String get selectRole => 'Select a role';
+
+  @override
+  String get initialPin => 'Initial PIN';
+
+  @override
+  String get enterInitialPin => 'Enter a PIN (4–6 digits)';
+
+  @override
+  String get permissions => 'Permissions';
+
+  @override
+  String get permissionOverrides => 'Permission overrides';
+
+  @override
+  String get permissionDefault => 'Default';
+
+  @override
+  String get permissionGrant => 'Grant';
+
+  @override
+  String get permissionDeny => 'Deny';
+
+  @override
+  String get roleDefaultGranted => 'Role default: granted';
+
+  @override
+  String get roleDefaultDenied => 'Role default: denied';
+
+  @override
+  String get deactivateStaff => 'Deactivate staff';
+
+  @override
+  String deactivateStaffConfirm(Object name) {
+    return 'Deactivate \"$name\"? They will not be able to log in.';
+  }
+
+  @override
+  String get deactivate => 'Deactivate';
+
+  @override
+  String get mustChangePin => 'PIN change required';
+
+  @override
+  String get roleBranchAdmin => 'Branch admin';
+
+  @override
+  String get roleCashier => 'Cashier';
+
+  @override
+  String get roleWaiter => 'Waiter';
+
+  @override
+  String get roleKitchen => 'Kitchen';
+
+  @override
+  String get waiters => 'Waiters';
+
+  @override
+  String get assignWaiter => 'Assign waiter';
+
+  @override
+  String get noWaitersAssigned => 'No waiters assigned';
+
+  @override
+  String get noWaitersAvailable =>
+      'No waiters available. Create a waiter in Staff first.';
+
+  @override
+  String get assignTables => 'Assign tables';
+
+  @override
+  String get noTablesInHall => 'No tables in this hall';
+
+  @override
+  String get phoneAlreadyRegistered =>
+      'This phone number is already registered. Use a different number or assign the existing user on the backend.';
+
+  @override
+  String get noStaffForRole => 'No staff members with this role.';
+
+  @override
+  String get shiftOpen => 'Shift open';
+
+  @override
+  String get shiftClosed => 'Shift closed';
+
+  @override
+  String get openShift => 'Open shift';
+
+  @override
+  String get closeShift => 'Close shift';
+
+  @override
+  String get openShiftDescription =>
+      'Enter the opening cash amount in the register.';
+
+  @override
+  String get closeShiftDescription =>
+      'Enter the closing cash amount. Unfinished orders must be closed first.';
+
+  @override
+  String get openingCash => 'Opening cash';
+
+  @override
+  String get closingCash => 'Closing cash';
+
+  @override
+  String get shiftNotes => 'Notes (optional)';
+
+  @override
+  String get shiftClosedBanner =>
+      'Shift is closed. Open a shift to create orders.';
+
+  @override
+  String get promotions => 'Promotions';
+
+  @override
+  String get newPromotion => 'New promotion';
+
+  @override
+  String get editPromotion => 'Edit promotion';
+
+  @override
+  String get noPromotions => 'No promotions yet. Tap “New promotion”.';
+
+  @override
+  String deletePromotionConfirm(Object name) {
+    return 'Delete “$name”? Past orders keep their discount.';
+  }
 }

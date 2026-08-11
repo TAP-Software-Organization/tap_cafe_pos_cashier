@@ -7,15 +7,12 @@ import 'package:baytown_admin/widgets/buttons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:provider/provider.dart';
-import '../models/models.dart';
+import '../models/order_stats.dart';
 import '../providers/providers.dart';
-import '../services/api_service.dart';
-import '../widgets/order_card.dart';
+import '../widgets/pos_order_card.dart';
 
 class OrdersControlTabScreen extends StatefulWidget {
-  final void Function(Order)? onEditOrder;
-
-  const OrdersControlTabScreen({super.key, this.onEditOrder});
+  const OrdersControlTabScreen({super.key});
 
   @override
   State<OrdersControlTabScreen> createState() => _OrdersControlTabScreenState();
@@ -32,19 +29,15 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
   @override
   void initState() {
     super.initState();
-    _scrollController.addListener(_onScroll);
-  }
-
-  void _onScroll() {
-    if (_scrollController.position.pixels >=
-        _scrollController.position.maxScrollExtent - 200) {
-      final provider = context.read<OrderProvider>();
-      if (provider.hasNextPage &&
-          !provider.isLoadingMore &&
-          !provider.isLoading) {
-        provider.loadNextPage();
+    // Orders are loaded once by DashboardScreen._bootstrapSession.
+    // Fetch here only if the list is still empty (e.g. first open of tab).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final orders = context.read<OrderProvider>();
+      if (orders.orders.isEmpty && !orders.isLoading) {
+        orders.fetchOrders();
       }
-    }
+    });
   }
 
   @override
@@ -65,12 +58,7 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
 
   void _onFilterChanged(String key) {
     setState(() => _selectedFilter = key);
-    final provider = context.read<OrderProvider>();
-    String? status;
-    if (key != 'all') {
-      status = key.substring(0, 1).toUpperCase() + key.substring(1);
-    }
-    provider.setStatusFilter(status);
+    context.read<OrderProvider>().setStatusFilter(key == 'all' ? null : key);
   }
 
   @override
@@ -111,10 +99,19 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
               final orders = provider.orders;
 
               if (orders.isEmpty) {
-                return _buildEmptyState();
+                return RefreshIndicator(
+                  onRefresh: () => provider.refreshOrders(),
+                  child: ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    children: [
+                      SizedBox(
+                        height: MediaQuery.of(context).size.height * 0.5,
+                        child: _buildEmptyState(),
+                      ),
+                    ],
+                  ),
+                );
               }
-
-              final itemCount = orders.length + (provider.hasNextPage ? 1 : 0);
 
               return RefreshIndicator(
                 onRefresh: () => provider.refreshOrders(),
@@ -122,29 +119,12 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
                   controller: _scrollController,
                   physics: const AlwaysScrollableScrollPhysics(),
                   padding: const EdgeInsets.all(24),
-                  itemCount: itemCount,
+                  itemCount: orders.length,
                   itemBuilder: (context, index) {
-                    if (index >= orders.length) {
-                      return Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 24),
-                        child: Center(
-                          child: SizedBox(
-                            width: 24,
-                            height: 24,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          ),
-                        ),
-                      );
-                    }
                     final order = orders[index];
                     return Padding(
                       padding: const EdgeInsets.only(bottom: 16),
-                      child: OrderCard(
-                        order: order,
-                        onEditPressed: order.status == OrderStatus.pending
-                            ? () => widget.onEditOrder?.call(order)
-                            : null,
-                      ),
+                      child: PosOrderCard(order: order),
                     );
                   },
                 ),
@@ -172,39 +152,10 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
           child: Row(
             children: [
               _buildFilterButton('all', l10nOf(context).all, AppColors.black),
-              if (!['all', 'pending'].contains(_selectedFilter))
-                Container(
-                  height: 25,
-                  width: 2,
-                  color: AppColors.backgroundDefault,
-                ),
-              _buildFilterButton(
-                'pending',
-                l10nOf(context).pending,
-                AppColors.textBrand,
-              ),
-              if (!['pending', 'accepted'].contains(_selectedFilter))
-                Container(
-                  height: 25,
-                  width: 2,
-                  color: AppColors.backgroundDefault,
-                ),
-              _buildFilterButton(
-                'accepted',
-                l10nOf(context).accepted,
-                AppColors.textSuccess,
-              ),
-              if (!['accepted', 'cancelled'].contains(_selectedFilter))
-                Container(
-                  height: 25,
-                  width: 2,
-                  color: AppColors.backgroundDefault,
-                ),
-              _buildFilterButton(
-                'cancelled',
-                l10nOf(context).cancelled,
-                AppColors.textError,
-              ),
+              _buildFilterButton('PENDING', 'PENDING', AppColors.textBrand),
+              _buildFilterButton('OPEN', 'OPEN', AppColors.textSuccess),
+              _buildFilterButton('CLOSED', 'CLOSED', AppColors.textSecondary),
+              _buildFilterButton('CANCELLED', 'CANCELLED', AppColors.textError),
             ],
           ),
         ),
@@ -540,20 +491,25 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
     Color color;
 
     switch (_selectedFilter) {
-      case 'pending':
+      case 'PENDING':
         message = l10nOf(context).noPendingOrders;
         icon = Icons.pending_actions;
         color = Colors.yellow.shade700;
         break;
-      case 'accepted':
+      case 'OPEN':
         message = l10nOf(context).noAcceptedOrders;
         icon = Icons.check_circle;
         color = Colors.green;
         break;
-      case 'cancelled':
+      case 'CANCELLED':
         message = l10nOf(context).noCancelledOrders;
         icon = Icons.cancel;
         color = Colors.red;
+        break;
+      case 'CLOSED':
+        message = l10nOf(context).noOrders;
+        icon = Icons.inbox;
+        color = AppColors.textSecondary;
         break;
       default:
         message = l10nOf(context).noOrders;
@@ -606,22 +562,12 @@ class _OrderStatsDialogState extends State<_OrderStatsDialog> {
       _loading = true;
       _error = null;
     });
-    try {
-      final stats = await ApiService().getOrderStats(
-        dateFrom: _dateFrom,
-        dateTo: _dateTo,
-      );
-      if (mounted)
-        setState(() {
-          _stats = stats;
-          _loading = false;
-        });
-    } catch (e) {
-      if (mounted)
-        setState(() {
-          _error = e.toString();
-          _loading = false;
-        });
+    if (mounted) {
+      setState(() {
+        _stats = null;
+        _loading = false;
+        _error = 'Orders API is not connected yet.';
+      });
     }
   }
 

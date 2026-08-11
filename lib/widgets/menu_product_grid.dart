@@ -9,6 +9,7 @@ import 'package:baytown_admin/widgets/buttons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../models/menu_promotion.dart';
 import '../models/models.dart';
 import 'menu_product_card.dart';
 
@@ -199,7 +200,7 @@ class _MenuProductGridState extends State<MenuProductGrid> {
         }
 
         final categoriesWithProducts = state.categories
-            .where((c) => c.products.isNotEmpty)
+            .where((c) => c.products.isNotEmpty || c.promotions.isNotEmpty)
             .toList();
 
         for (final cat in categoriesWithProducts) {
@@ -219,7 +220,8 @@ class _MenuProductGridState extends State<MenuProductGrid> {
                   name: category.getNameForLang(LanguageProvider.instance.lang),
                 ),
               ),
-              SliverPadding(
+              if (category.products.isNotEmpty)
+                SliverPadding(
                 padding: const EdgeInsets.fromLTRB(20, 16, 20, 40),
                 sliver: SliverGrid(
                   gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
@@ -255,6 +257,13 @@ class _MenuProductGridState extends State<MenuProductGrid> {
                   }, childCount: category.products.length),
                 ),
               ),
+              if (category.promotions.isNotEmpty)
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
+                  sliver: SliverToBoxAdapter(
+                    child: _CategoryPromotions(promotions: category.promotions),
+                  ),
+                ),
             ],
             const SliverToBoxAdapter(child: SizedBox(height: 120)),
           ],
@@ -288,6 +297,82 @@ class _CategorySectionHeader extends StatelessWidget {
           Expanded(child: Container(height: 1, color: AppColors.borderStrong)),
         ],
       ),
+    );
+  }
+}
+
+/// buy_x_get_y offer cards for the virtual "Promotions" category, showing what
+/// to buy and what you get.
+class _CategoryPromotions extends StatelessWidget {
+  final List<MenuPromotion> promotions;
+
+  const _CategoryPromotions({required this.promotions});
+
+  @override
+  Widget build(BuildContext context) {
+    final lang = LanguageProvider.instance.lang;
+    final buyLabel = lang == 'ru' ? 'Купите' : lang == 'tm' ? 'Alyň' : 'Buy';
+    final getLabel = lang == 'ru' ? 'Получите' : lang == 'tm' ? 'Sowgat' : 'Get';
+    final freeLabel = lang == 'ru' ? 'бесплатно' : lang == 'tm' ? 'mugt' : 'free';
+
+    String buyText(MenuPromotion p) =>
+        p.buy.map((l) => '${l.quantity} × ${l.nameForLang(lang)}').join(', ');
+    String getText(MenuPromotion p) => p.get.map((l) {
+          final tag = (l.discountPercent ?? 100) >= 100
+              ? freeLabel
+              : '-${l.discountPercent}%';
+          return '${l.quantity} × ${l.nameForLang(lang)} — $tag';
+        }).join(', ');
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ...promotions.map(
+          (p) => Container(
+            margin: const EdgeInsets.only(bottom: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
+            decoration: BoxDecoration(
+              color: AppColors.white,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: AppColors.primary, width: 1.5),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: AppColors.primary,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: const Icon(Icons.card_giftcard, color: Colors.white),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(p.getNameForLang(lang), style: AppStyle.h4Semibold),
+                      if (p.buy.isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        Text('$buyLabel: ${buyText(p)}',
+                            style: AppStyle.b1Semibold),
+                      ],
+                      if (p.get.isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        Text('$getLabel: ${getText(p)}',
+                            style: AppStyle.b1Semibold
+                                .copyWith(color: AppColors.primary)),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

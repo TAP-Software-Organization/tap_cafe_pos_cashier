@@ -1,3 +1,4 @@
+import 'localized_strings.dart';
 import 'menu_combo_option.dart';
 
 /// A choice slot within a [MenuCombo] (e.g. "Main dish", "Drink"), from the
@@ -7,6 +8,9 @@ class MenuComboSlot {
     required this.id,
     required this.comboId,
     required this.name,
+    this.nameTm,
+    this.nameRu,
+    this.nameEn,
     this.sortOrder = 0,
     this.quantity = 1,
     this.minSelection = 1,
@@ -18,6 +22,9 @@ class MenuComboSlot {
   final String id;
   final String comboId;
   final String name;
+  final String? nameTm;
+  final String? nameRu;
+  final String? nameEn;
   final int sortOrder;
   final int quantity;
   final int minSelection;
@@ -26,11 +33,15 @@ class MenuComboSlot {
   final List<MenuComboOption> options;
 
   factory MenuComboSlot.fromJson(Map<String, dynamic> json) {
+    final localized = LocalizedStrings.fromJson(json);
     final optionsJson = json['options'] as List<dynamic>? ?? const [];
     return MenuComboSlot(
       id: json['id'] as String,
-      comboId: json['comboId'] as String,
-      name: (json['name'] as String?) ?? '',
+      comboId: json['comboId'] as String? ?? '',
+      name: localized.name,
+      nameTm: localized.nameTm,
+      nameRu: localized.nameRu,
+      nameEn: localized.nameEn,
       sortOrder: (json['sortOrder'] as num?)?.toInt() ?? 0,
       quantity: (json['quantity'] as num?)?.toInt() ?? 1,
       minSelection: (json['minSelection'] as num?)?.toInt() ?? 1,

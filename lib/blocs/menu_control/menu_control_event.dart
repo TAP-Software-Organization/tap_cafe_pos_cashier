@@ -8,16 +8,175 @@ abstract class MenuControlEvent extends Equatable {
   List<Object?> get props => [];
 }
 
-/// Fetch all products for management
+/// Fetch all categories for management
 class MenuControlFetchCategories extends MenuControlEvent {
   const MenuControlFetchCategories();
 }
 
-/// Create a new product
+/// Fetch all extras (modificators) for management
+class MenuControlFetchExtras extends MenuControlEvent {
+  const MenuControlFetchExtras();
+}
+
+/// Fetch all combos for management
+class MenuControlFetchCombos extends MenuControlEvent {
+  const MenuControlFetchCombos();
+}
+
+/// Create a combo with full slot/option tree.
+class MenuControlCreateCombo extends MenuControlEvent {
+  final String nameTm;
+  final String nameRu;
+  final String nameEn;
+  final double basePrice;
+  final List<String> categoryIds;
+  final List<Map<String, dynamic>> slots;
+
+  const MenuControlCreateCombo({
+    required this.nameTm,
+    required this.nameRu,
+    required this.nameEn,
+    required this.basePrice,
+    required this.categoryIds,
+    required this.slots,
+  });
+
+  @override
+  List<Object?> get props => [
+    nameTm,
+    nameRu,
+    nameEn,
+    basePrice,
+    categoryIds,
+    slots,
+  ];
+}
+
+/// Update combo top-level fields (slots managed separately on backend).
+class MenuControlUpdateCombo extends MenuControlEvent {
+  final String comboId;
+  final String nameTm;
+  final String nameRu;
+  final String nameEn;
+  final double basePrice;
+  final bool isActive;
+  final List<String> categoryIds;
+
+  const MenuControlUpdateCombo({
+    required this.comboId,
+    required this.nameTm,
+    required this.nameRu,
+    required this.nameEn,
+    required this.basePrice,
+    required this.isActive,
+    required this.categoryIds,
+  });
+
+  @override
+  List<Object?> get props => [
+    comboId,
+    nameTm,
+    nameRu,
+    nameEn,
+    basePrice,
+    isActive,
+    categoryIds,
+  ];
+}
+
+/// Save combo top-level fields and sync slots (create/update/delete).
+class MenuControlSaveComboEdit extends MenuControlEvent {
+  final String comboId;
+  final String nameTm;
+  final String nameRu;
+  final String nameEn;
+  final double basePrice;
+  final bool isActive;
+  final List<String> categoryIds;
+  final List<Map<String, dynamic>> slotsToCreate;
+  final List<({String slotId, Map<String, dynamic> data})> slotsToUpdate;
+  final List<String> slotIdsToDelete;
+
+  const MenuControlSaveComboEdit({
+    required this.comboId,
+    required this.nameTm,
+    required this.nameRu,
+    required this.nameEn,
+    required this.basePrice,
+    required this.isActive,
+    required this.categoryIds,
+    required this.slotsToCreate,
+    required this.slotsToUpdate,
+    required this.slotIdsToDelete,
+  });
+
+  @override
+  List<Object?> get props => [
+    comboId,
+    nameTm,
+    nameRu,
+    nameEn,
+    basePrice,
+    isActive,
+    categoryIds,
+    slotsToCreate,
+    slotsToUpdate,
+    slotIdsToDelete,
+  ];
+}
+
+/// Create a new extra (modificator).
+class MenuControlCreateExtra extends MenuControlEvent {
+  final String nameTm;
+  final String nameRu;
+  final String nameEn;
+  final double priceDelta;
+
+  const MenuControlCreateExtra({
+    required this.nameTm,
+    required this.nameRu,
+    required this.nameEn,
+    required this.priceDelta,
+  });
+
+  @override
+  List<Object?> get props => [nameTm, nameRu, nameEn, priceDelta];
+}
+
+/// Update an existing extra (modificator).
+class MenuControlUpdateExtra extends MenuControlEvent {
+  final int extraId;
+  final String nameTm;
+  final String nameRu;
+  final String nameEn;
+  final double priceDelta;
+  final bool isActive;
+
+  const MenuControlUpdateExtra({
+    required this.extraId,
+    required this.nameTm,
+    required this.nameRu,
+    required this.nameEn,
+    required this.priceDelta,
+    required this.isActive,
+  });
+
+  @override
+  List<Object?> get props => [
+    extraId,
+    nameTm,
+    nameRu,
+    nameEn,
+    priceDelta,
+    isActive,
+  ];
+}
+
+/// Create a new dish in a category.
 class MenuControlCreateProduct extends MenuControlEvent {
   final Product product;
   final int categoryId;
-  final int? imageId;
+  final String? imageId;
 
   const MenuControlCreateProduct({
     required this.product,
@@ -29,20 +188,26 @@ class MenuControlCreateProduct extends MenuControlEvent {
   List<Object?> get props => [product, categoryId, imageId];
 }
 
-/// Update an existing product
+/// Update an existing dish.
 class MenuControlUpdateProduct extends MenuControlEvent {
   final int productId;
   final Product product;
-  final int? imageId;
+  final int categoryId;
+  final String? imageId;
+  /// Local category int ids. When null, existing dish categories are kept.
+  final List<int>? categoryIds;
 
   const MenuControlUpdateProduct({
     required this.productId,
     required this.product,
+    required this.categoryId,
     this.imageId,
+    this.categoryIds,
   });
 
   @override
-  List<Object?> get props => [productId, product, imageId];
+  List<Object?> get props =>
+      [productId, product, categoryId, imageId, categoryIds];
 }
 
 /// Delete a product
@@ -200,4 +365,31 @@ class MenuControlToggleCategoryAvailability extends MenuControlEvent {
 
   @override
   List<Object?> get props => [categoryId, isAvailable];
+}
+
+class MenuControlSetComboActive extends MenuControlEvent {
+  final String comboId;
+  final bool isActive;
+
+  const MenuControlSetComboActive({
+    required this.comboId,
+    required this.isActive,
+  });
+
+  @override
+  List<Object?> get props => [comboId, isActive];
+}
+
+/// Link existing dishes into a category (keeps current links).
+class MenuControlAddDishesToCategory extends MenuControlEvent {
+  final int categoryId;
+  final List<int> productIds;
+
+  const MenuControlAddDishesToCategory({
+    required this.categoryId,
+    required this.productIds,
+  });
+
+  @override
+  List<Object?> get props => [categoryId, productIds];
 }

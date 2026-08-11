@@ -11,6 +11,7 @@ class Modificator with _$Modificator {
     required String nameRu,
     required String nameEn,
     required double price,
+    @Default(true) bool isActive,
     String? name,
     String? createdAt,
     String? updatedAt,

@@ -26,6 +26,7 @@ mixin _$Modificator {
   String get nameRu => throw _privateConstructorUsedError;
   String get nameEn => throw _privateConstructorUsedError;
   double get price => throw _privateConstructorUsedError;
+  bool get isActive => throw _privateConstructorUsedError;
   String? get name => throw _privateConstructorUsedError;
   String? get createdAt => throw _privateConstructorUsedError;
   String? get updatedAt => throw _privateConstructorUsedError;
@@ -53,6 +54,7 @@ abstract class $ModificatorCopyWith<$Res> {
     String nameRu,
     String nameEn,
     double price,
+    bool isActive,
     String? name,
     String? createdAt,
     String? updatedAt,
@@ -79,6 +81,7 @@ class _$ModificatorCopyWithImpl<$Res, $Val extends Modificator>
     Object? nameRu = null,
     Object? nameEn = null,
     Object? price = null,
+    Object? isActive = null,
     Object? name = freezed,
     Object? createdAt = freezed,
     Object? updatedAt = freezed,
@@ -105,6 +108,10 @@ class _$ModificatorCopyWithImpl<$Res, $Val extends Modificator>
                 ? _value.price
                 : price // ignore: cast_nullable_to_non_nullable
                       as double,
+            isActive: null == isActive
+                ? _value.isActive
+                : isActive // ignore: cast_nullable_to_non_nullable
+                      as bool,
             name: freezed == name
                 ? _value.name
                 : name // ignore: cast_nullable_to_non_nullable
@@ -138,6 +145,7 @@ abstract class _$$ModificatorImplCopyWith<$Res>
     String nameRu,
     String nameEn,
     double price,
+    bool isActive,
     String? name,
     String? createdAt,
     String? updatedAt,
@@ -163,6 +171,7 @@ class __$$ModificatorImplCopyWithImpl<$Res>
     Object? nameRu = null,
     Object? nameEn = null,
     Object? price = null,
+    Object? isActive = null,
     Object? name = freezed,
     Object? createdAt = freezed,
     Object? updatedAt = freezed,
@@ -189,6 +198,10 @@ class __$$ModificatorImplCopyWithImpl<$Res>
             ? _value.price
             : price // ignore: cast_nullable_to_non_nullable
                   as double,
+        isActive: null == isActive
+            ? _value.isActive
+            : isActive // ignore: cast_nullable_to_non_nullable
+                  as bool,
         name: freezed == name
             ? _value.name
             : name // ignore: cast_nullable_to_non_nullable
@@ -215,6 +228,7 @@ class _$ModificatorImpl implements _Modificator {
     required this.nameRu,
     required this.nameEn,
     required this.price,
+    this.isActive = true,
     this.name,
     this.createdAt,
     this.updatedAt,
@@ -234,6 +248,9 @@ class _$ModificatorImpl implements _Modificator {
   @override
   final double price;
   @override
+  @JsonKey()
+  final bool isActive;
+  @override
   final String? name;
   @override
   final String? createdAt;
@@ -242,7 +259,7 @@ class _$ModificatorImpl implements _Modificator {
 
   @override
   String toString() {
-    return 'Modificator(id: $id, nameTm: $nameTm, nameRu: $nameRu, nameEn: $nameEn, price: $price, name: $name, createdAt: $createdAt, updatedAt: $updatedAt)';
+    return 'Modificator(id: $id, nameTm: $nameTm, nameRu: $nameRu, nameEn: $nameEn, price: $price, isActive: $isActive, name: $name, createdAt: $createdAt, updatedAt: $updatedAt)';
   }
 
   @override
@@ -255,6 +272,8 @@ class _$ModificatorImpl implements _Modificator {
             (identical(other.nameRu, nameRu) || other.nameRu == nameRu) &&
             (identical(other.nameEn, nameEn) || other.nameEn == nameEn) &&
             (identical(other.price, price) || other.price == price) &&
+            (identical(other.isActive, isActive) ||
+                other.isActive == isActive) &&
             (identical(other.name, name) || other.name == name) &&
             (identical(other.createdAt, createdAt) ||
                 other.createdAt == createdAt) &&
@@ -271,6 +290,7 @@ class _$ModificatorImpl implements _Modificator {
     nameRu,
     nameEn,
     price,
+    isActive,
     name,
     createdAt,
     updatedAt,
@@ -297,6 +317,7 @@ abstract class _Modificator implements Modificator {
     required final String nameRu,
     required final String nameEn,
     required final double price,
+    final bool isActive,
     final String? name,
     final String? createdAt,
     final String? updatedAt,
@@ -315,6 +336,8 @@ abstract class _Modificator implements Modificator {
   String get nameEn;
   @override
   double get price;
+  @override
+  bool get isActive;
   @override
   String? get name;
   @override

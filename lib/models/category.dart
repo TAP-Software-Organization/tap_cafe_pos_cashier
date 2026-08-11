@@ -1,6 +1,8 @@
 import 'package:baytown_admin/models/product.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
+import 'menu_promotion.dart';
+
 part 'category.freezed.dart';
 part 'category.g.dart';
 
@@ -14,6 +16,11 @@ class Category with _$Category {
     String? nameTm,
     String? nameRu,
     String? nameEn,
+    // buy_x_get_y offers for a virtual "Promotions" category (cards, not
+    // products). Built manually from the catalog, not part of JSON.
+    @JsonKey(includeFromJson: false, includeToJson: false)
+    @Default(<MenuPromotion>[])
+    List<MenuPromotion> promotions,
   }) = _Category;
 
   factory Category.fromJson(Map<String, dynamic> json) => _$CategoryFromJson(json);

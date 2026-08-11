@@ -1,0 +1,56 @@
+import 'auth_user.dart';
+
+/// Canonical IAM permission names from the backend seed.
+class AppPermissions {
+  AppPermissions._();
+
+  static const ordersCreate = 'orders.create';
+  static const ordersView = 'orders.view';
+  static const ordersCancel = 'orders.cancel';
+
+  static const paymentsCapture = 'payments.capture';
+  static const paymentsRefund = 'payments.refund';
+  static const paymentsVoid = 'payments.void';
+
+  static const menuView = 'menu.view';
+  static const menuManage = 'menu.manage';
+  static const menuSetActive = 'menu.set_active';
+
+  static const tablesView = 'tables.view';
+  static const tablesManage = 'tables.manage';
+
+  static const shiftsOpen = 'shifts.open';
+  static const shiftsClose = 'shifts.close';
+
+  static const iamManageUsers = 'iam.manage_users';
+}
+
+extension AuthUserPermissionChecks on AuthUser {
+  bool get canViewMenu =>
+      hasPermission(AppPermissions.menuView) ||
+      hasPermission(AppPermissions.ordersCreate);
+
+  bool get canCreateOrders => hasPermission(AppPermissions.ordersCreate);
+
+  bool get canViewOrders => hasPermission(AppPermissions.ordersView);
+
+  bool get canCancelOrders => hasPermission(AppPermissions.ordersCancel);
+
+  bool get canCapturePayments =>
+      hasPermission(AppPermissions.paymentsCapture);
+
+  bool get canManageMenu => hasPermission(AppPermissions.menuManage);
+
+  bool get canSetActive => hasPermission(AppPermissions.menuSetActive);
+
+  bool get canManageTables => hasPermission(AppPermissions.tablesManage);
+
+  bool get canOpenSettings =>
+      canManageMenu || canManageTables || canSetActive;
+
+  bool get canManageStaff => hasPermission(AppPermissions.iamManageUsers);
+
+  bool get canOpenShift => hasPermission(AppPermissions.shiftsOpen);
+
+  bool get canCloseShift => hasPermission(AppPermissions.shiftsClose);
+}

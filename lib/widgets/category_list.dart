@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import '../models/models.dart';
 import '../providers/language_provider.dart';
-import '../services/services.dart';
 
 class CategoryList extends StatefulWidget {
   final int? selectedCategoryId;
@@ -28,22 +27,10 @@ class _CategoryListState extends State<CategoryList> {
   }
 
   Future<void> _loadCategories() async {
-    try {
-      // Fetch products to extract unique categories
-      final apiService = ApiService();
-      final categories = await apiService.getCategories();
-      
-      
-      setState(() {
-        _categories = categories;
-        _isLoading = false;
-      });
-    } catch (e) {
-      print('Error loading categories: $e');
-      setState(() {
-        _isLoading = false;
-      });
-    }
+    setState(() {
+      _categories = [];
+      _isLoading = false;
+    });
   }
 
   @override

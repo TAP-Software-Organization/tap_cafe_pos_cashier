@@ -7,6 +7,7 @@ export 'menu_cart_sidebar.dart';
 export 'menu_product_card.dart';
 export 'menu_product_grid.dart';
 export 'order_card.dart';
+export 'pos_order_card.dart';
 export 'placeholder_image.dart';
 export 'product_detail_drawer.dart';
 export 'top_bar.dart';

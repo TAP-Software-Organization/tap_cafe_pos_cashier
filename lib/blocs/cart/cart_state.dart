@@ -33,10 +33,7 @@ class CartState extends Equatable {
   double get totalAmount {
     final itemsTotal = items.fold(
       0.0,
-      (sum, item) =>
-          sum +
-          item.product.unitPriceWithModificators(item.modificatorIds) *
-              item.quantity,
+      (sum, item) => sum + item.lineTotal,
     );
     if (orderType == OrderType.delivery) {
       return itemsTotal + (deliveryPrice ?? defaultDeliveryPrice);

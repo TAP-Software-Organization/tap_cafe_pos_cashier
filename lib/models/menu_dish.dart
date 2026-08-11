@@ -1,61 +1,102 @@
+import 'localized_strings.dart';
 import 'menu_extra.dart';
 
-/// Dish returned by the public menu catalog (`GET /public/menu/catalog`),
-/// nested inside its [MenuCategory].
+/// Dish returned by menu APIs (`GET /menu/dishes`, catalog, etc.).
 class MenuDish {
   const MenuDish({
     required this.id,
     required this.branchId,
-    required this.categoryId,
+    required this.categoryIds,
     required this.name,
     required this.price,
     this.imageId,
+    this.imageUrl,
     this.kitchenStationId,
+    this.nameTm,
+    this.nameRu,
+    this.nameEn,
     this.description,
+    this.descriptionTm,
+    this.descriptionRu,
+    this.descriptionEn,
     this.isActive = true,
     this.isNew = false,
     this.isComboOnly = false,
-    this.isStoplisted = false,
-    this.stoplistedAt,
+    this.deletedAt,
     this.extras = const [],
+    this.extraIds = const [],
+    this.promoPrice,
+    this.promoDiscountPercent,
   });
 
   final String id;
   final String branchId;
-  final String categoryId;
+  final List<String> categoryIds;
   final String? imageId;
+  final String? imageUrl;
   final String? kitchenStationId;
   final String name;
+  final String? nameTm;
+  final String? nameRu;
+  final String? nameEn;
   final String? description;
+  final String? descriptionTm;
+  final String? descriptionRu;
+  final String? descriptionEn;
   final double price;
   final bool isActive;
   final bool isNew;
   final bool isComboOnly;
-  final bool isStoplisted;
-  final DateTime? stoplistedAt;
+  final DateTime? deletedAt;
   final List<MenuExtra> extras;
+  final List<String> extraIds;
+  /// Discounted unit price from an active item-level promotion (display only).
+  final double? promoPrice;
+  final int? promoDiscountPercent;
 
   factory MenuDish.fromJson(Map<String, dynamic> json) {
+    final localized = LocalizedStrings.fromJson(json);
     final extrasJson = json['extras'] as List<dynamic>? ?? const [];
+    final extraIdsJson = json['extraIds'] as List<dynamic>? ?? const [];
+    final categoryIdsJson = json['categoryIds'] as List<dynamic>?;
+    final categoryIds = categoryIdsJson != null
+        ? categoryIdsJson.map((e) => e as String).toList()
+        : json['categoryId'] != null
+        ? [json['categoryId'] as String]
+        : <String>[];
+
     return MenuDish(
       id: json['id'] as String,
       branchId: json['branchId'] as String,
-      categoryId: json['categoryId'] as String,
+      categoryIds: categoryIds,
       imageId: json['imageId'] as String?,
+      imageUrl: json['imageUrl'] as String?,
       kitchenStationId: json['kitchenStationId'] as String?,
-      name: (json['name'] as String?) ?? '',
-      description: json['description'] as String?,
+      name: localized.name,
+      nameTm: localized.nameTm,
+      nameRu: localized.nameRu,
+      nameEn: localized.nameEn,
+      description: localized.description,
+      descriptionTm: localized.descriptionTm,
+      descriptionRu: localized.descriptionRu,
+      descriptionEn: localized.descriptionEn,
       price: _parsePrice(json['price']),
       isActive: (json['isActive'] as bool?) ?? true,
       isNew: (json['isNew'] as bool?) ?? false,
       isComboOnly: (json['isComboOnly'] as bool?) ?? false,
-      isStoplisted: (json['isStoplisted'] as bool?) ?? false,
-      stoplistedAt: json['stoplistedAt'] != null
-          ? DateTime.tryParse(json['stoplistedAt'] as String)
+      deletedAt: json['deletedAt'] != null
+          ? DateTime.tryParse(json['deletedAt'] as String)
           : null,
       extras: extrasJson
           .map((e) => MenuExtra.fromJson(e as Map<String, dynamic>))
           .toList(),
+      extraIds: extraIdsJson.map((e) => e as String).toList(),
+      promoPrice: json['discount'] is Map
+          ? _parsePrice((json['discount'] as Map)['promoPrice'])
+          : null,
+      promoDiscountPercent: json['discount'] is Map
+          ? ((json['discount'] as Map)['discountPercent'] as num?)?.toInt()
+          : null,
     );
   }
 

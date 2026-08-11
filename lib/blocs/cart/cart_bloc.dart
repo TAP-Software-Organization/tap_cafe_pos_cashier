@@ -1,6 +1,5 @@
 import 'package:baytown_admin/models/cart_item.dart';
-import 'package:baytown_admin/models/cart_order.dart';
-import 'package:baytown_admin/services/api_service.dart';
+import 'package:baytown_admin/utils/menu_id_registry.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../models/models.dart';
@@ -8,9 +7,11 @@ import 'cart_event.dart';
 import 'cart_state.dart';
 
 class CartBloc extends Bloc<CartEvent, CartState> {
-  ApiService apiService = ApiService();
+  final MenuIdRegistry _ids;
 
-  CartBloc() : super(const CartState()) {
+  CartBloc({MenuIdRegistry? idRegistry})
+    : _ids = idRegistry ?? MenuIdRegistry.instance,
+      super(const CartState()) {
     on<CartAddProduct>(_onAddProduct);
     on<CartRemoveProduct>(_onRemoveProduct);
     on<CartUpdateQuantity>(_onUpdateQuantity);
@@ -27,12 +28,59 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     on<CartRestore>(_onRestore);
   }
 
+  static List<CartComboSlotSelection> _sortedComboSelections(
+    List<CartComboSlotSelection> selections,
+  ) {
+    return [...selections]
+      ..sort((a, b) => a.comboSlotId.compareTo(b.comboSlotId));
+  }
+
+  List<CartComboSlotSelection> _defaultComboSelections(int productId) {
+    final combo = _ids.comboForProductId(productId);
+    if (combo == null) return const [];
+    final selections = <CartComboSlotSelection>[];
+    for (final slot in combo.slots) {
+      if (slot.options.isEmpty) continue;
+      final defaults = slot.options.where((o) => o.isDefault).toList();
+      final option = defaults.isNotEmpty ? defaults.first : slot.options.first;
+      selections.add(
+        CartComboSlotSelection(
+          comboSlotId: slot.id,
+          dishId: option.dishId,
+          priceDelta: option.priceDelta,
+        ),
+      );
+    }
+    return _sortedComboSelections(selections);
+  }
+
+  static bool _sameLine(
+    CartItem item, {
+    required int productId,
+    required List<int> modificatorIds,
+    required List<CartComboSlotSelection> comboSlotSelections,
+  }) {
+    return item.product.id == productId &&
+        listEquals(item.modificatorIds, modificatorIds) &&
+        listEquals(
+          _sortedComboSelections(item.comboSlotSelections),
+          _sortedComboSelections(comboSlotSelections),
+        );
+  }
+
   void _onAddProduct(CartAddProduct event, Emitter<CartState> emit) {
     final modIds = event.modificatorIds;
+    var comboSelections = _sortedComboSelections(event.comboSlotSelections);
+    if (comboSelections.isEmpty && _ids.isComboProduct(event.product.id)) {
+      comboSelections = _defaultComboSelections(event.product.id);
+    }
     final existingIndex = state.items.indexWhere(
-      (item) =>
-          item.product.id == event.product.id &&
-          listEquals(item.modificatorIds, modIds),
+      (item) => _sameLine(
+        item,
+        productId: event.product.id,
+        modificatorIds: modIds,
+        comboSlotSelections: comboSelections,
+      ),
     );
 
     List<CartItem> newItems;
@@ -48,6 +96,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
           product: event.product,
           quantity: event.quantity,
           modificatorIds: modIds,
+          comboSlotSelections: comboSelections,
         ),
       ];
     }
@@ -56,23 +105,38 @@ class CartBloc extends Bloc<CartEvent, CartState> {
   }
 
   void _onRemoveProduct(CartRemoveProduct event, Emitter<CartState> emit) {
-    final newItems = state.items.where((item) {
-      if (item.product.id != event.productId) return true;
-      return !listEquals(item.modificatorIds, event.modificatorIds);
-    }).toList();
+    final newItems = state.items
+        .where(
+          (item) => !_sameLine(
+            item,
+            productId: event.productId,
+            modificatorIds: event.modificatorIds,
+            comboSlotSelections: event.comboSlotSelections,
+          ),
+        )
+        .toList();
     emit(state.copyWith(items: newItems));
   }
 
   void _onUpdateQuantity(CartUpdateQuantity event, Emitter<CartState> emit) {
     if (event.quantity <= 0) {
-      add(CartRemoveProduct(event.productId,
-          modificatorIds: event.modificatorIds));
+      add(
+        CartRemoveProduct(
+          event.productId,
+          modificatorIds: event.modificatorIds,
+          comboSlotSelections: event.comboSlotSelections,
+        ),
+      );
       return;
     }
 
     final newItems = state.items.map((item) {
-      if (item.product.id == event.productId &&
-          listEquals(item.modificatorIds, event.modificatorIds)) {
+      if (_sameLine(
+        item,
+        productId: event.productId,
+        modificatorIds: event.modificatorIds,
+        comboSlotSelections: event.comboSlotSelections,
+      )) {
         return item.copyWith(quantity: event.quantity);
       }
       return item;
@@ -88,11 +152,14 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     final line = state.firstLineForProduct(event.productId);
     if (line == null) return;
     final modIds = event.modificatorIds ?? line.modificatorIds;
+    final comboSelections =
+        event.comboSlotSelections ?? line.comboSlotSelections;
     add(
       CartAddProduct(
         product: line.product,
         quantity: 1,
         modificatorIds: modIds,
+        comboSlotSelections: comboSelections,
       ),
     );
   }
@@ -104,6 +171,8 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     final line = state.firstLineForProduct(event.productId);
     if (line == null) return;
     final modIds = event.modificatorIds ?? line.modificatorIds;
+    final comboSelections =
+        event.comboSlotSelections ?? line.comboSlotSelections;
     final currentQuantity = line.quantity;
     if (currentQuantity > 1) {
       add(
@@ -111,10 +180,17 @@ class CartBloc extends Bloc<CartEvent, CartState> {
           productId: event.productId,
           quantity: currentQuantity - 1,
           modificatorIds: modIds,
+          comboSlotSelections: comboSelections,
         ),
       );
     } else {
-      add(CartRemoveProduct(event.productId, modificatorIds: modIds));
+      add(
+        CartRemoveProduct(
+          event.productId,
+          modificatorIds: modIds,
+          comboSlotSelections: comboSelections,
+        ),
+      );
     }
   }
 
@@ -126,42 +202,56 @@ class CartBloc extends Bloc<CartEvent, CartState> {
         .where((id) => id != event.modificatorIdToRemove)
         .toList();
 
-    // Find the line we're modifying and compute updated line
-    final lineIndex = state.items.indexWhere((item) =>
-        item.product.id == event.productId &&
-        listEquals(item.modificatorIds, event.modificatorIds));
+    final lineIndex = state.items.indexWhere(
+      (item) => _sameLine(
+        item,
+        productId: event.productId,
+        modificatorIds: event.modificatorIds,
+        comboSlotSelections: event.comboSlotSelections,
+      ),
+    );
     if (lineIndex < 0) return;
 
     final line = state.items[lineIndex];
     final updatedQuantity = line.quantity;
     final updatedModIds = newModIds;
+    final comboSelections = line.comboSlotSelections;
 
-    // Check if another line already exists with same product + newModIds (merge)
-    final mergeIndex = state.items.indexWhere((item) =>
-        item.product.id == event.productId &&
-        listEquals(item.modificatorIds, updatedModIds) &&
-        state.items.indexOf(item) != lineIndex);
+    final mergeIndex = state.items.indexWhere(
+      (item) =>
+          _sameLine(
+            item,
+            productId: event.productId,
+            modificatorIds: updatedModIds,
+            comboSlotSelections: comboSelections,
+          ) &&
+          state.items.indexOf(item) != lineIndex,
+    );
 
     List<CartItem> newItems;
     if (mergeIndex >= 0) {
-      // Merge: remove current line and add its quantity to the existing line
       final existingLine = state.items[mergeIndex];
       newItems = [];
       for (int i = 0; i < state.items.length; i++) {
         if (i == lineIndex) continue;
         if (i == mergeIndex) {
-          newItems.add(existingLine.copyWith(
-            quantity: existingLine.quantity + updatedQuantity,
-          ));
+          newItems.add(
+            existingLine.copyWith(
+              quantity: existingLine.quantity + updatedQuantity,
+            ),
+          );
         } else {
           newItems.add(state.items[i]);
         }
       }
     } else {
-      // No merge: update the line in place
       newItems = state.items.map((item) {
-        if (item.product.id == event.productId &&
-            listEquals(item.modificatorIds, event.modificatorIds)) {
+        if (_sameLine(
+          item,
+          productId: event.productId,
+          modificatorIds: event.modificatorIds,
+          comboSlotSelections: event.comboSlotSelections,
+        )) {
           return item.copyWith(modificatorIds: updatedModIds);
         }
         return item;
@@ -176,7 +266,6 @@ class CartBloc extends Bloc<CartEvent, CartState> {
   }
 
   void _onUpdateOrderType(CartUpdateOrderType event, Emitter<CartState> emit) {
-    // When switching to delivery, set default delivery price if not set
     final deliveryPrice = event.orderType == OrderType.delivery
         ? (state.deliveryPrice ?? CartState.defaultDeliveryPrice)
         : state.deliveryPrice;
@@ -243,19 +332,23 @@ class CartBloc extends Bloc<CartEvent, CartState> {
         if (found != null) modIds.add(found.id);
       }
       modIds.sort();
-      cartItems.add(CartItem(
-        product: product,
-        quantity: oi.quantity,
-        modificatorIds: modIds,
-      ));
+      cartItems.add(
+        CartItem(
+          product: product,
+          quantity: oi.quantity,
+          modificatorIds: modIds,
+        ),
+      );
     }
-    emit(CartState(
-      items: cartItems,
-      orderType: order.type,
-      orderNote: order.notes,
-      deliveryPrice: order.deliveryPrice,
-      isExpanded: true,
-    ));
+    emit(
+      CartState(
+        items: cartItems,
+        orderType: order.type,
+        orderNote: order.notes,
+        deliveryPrice: order.deliveryPrice,
+        isExpanded: true,
+      ),
+    );
   }
 
   void _onRestore(CartRestore event, Emitter<CartState> emit) {
@@ -263,86 +356,11 @@ class CartBloc extends Bloc<CartEvent, CartState> {
   }
 
   void _onCreateOrder(CartCreateOrder event, Emitter<CartState> emit) async {
-    emit(state.copyWith(isCreatingOrder: true, orderError: null));
-    
-    try {
-      if (state.items.isEmpty) {
-        emit(state.copyWith(
-          isCreatingOrder: false,
-          orderError: 'Cart is empty. Please add items before creating an order.',
-        ));
-        return;
-      }
-
-      List<CartOrderItem> items = state.items
-          .map(
-            (item) => CartOrderItem(
-              productId: item.product.id,
-              quantity: item.quantity,
-              modificatorIds: item.modificatorIds,
-            ),
-          )
-          .toList();
-      
-      final deliveryPrice = state.orderType == OrderType.delivery
-          ? (state.deliveryPrice ?? CartState.defaultDeliveryPrice)
-          : null;
-      CartOrder cartOrder = CartOrder(
-        items: items,
-        paymentMethod: 'Cash',
-        source: event.source ?? 'Admin',
-        device: 'POS',
-        type: state.orderType.value,
-        notes: state.orderNote?.trim().isEmpty == true
-            ? null
-            : state.orderNote?.trim(),
-        deliveryPrice: deliveryPrice,
-      );
-      
-      print('🛒 Creating order: ${cartOrder.toJson()}');
-      
-      final response = await apiService.createOrder(cartOrder);
-      
-      if (response) {
-        print('✅ Order created successfully');
-        emit(state.copyWith(isCreatingOrder: false, orderError: null));
-        add(CartClear());
-      } else {
-        emit(state.copyWith(
-          isCreatingOrder: false,
-          orderError: 'Failed to create order. Please try again.',
-        ));
-      }
-    } on ApiException catch (e) {
-      print('❌ API Error creating order: ${e.message}');
-      String userMessage = e.message;
-      
-      // Provide more helpful messages for common errors
-      if (e.message.contains('duplicate') || e.message.contains('unique')) {
-        userMessage = 'Order number already exists. Please try again.';
-      } else if (e.message.contains('500') || e.message.contains('Server error')) {
-        userMessage = 'Server error occurred. Please check:\n'
-            '• Backend server is running\n'
-            '• Product IDs are valid\n'
-            '• Database connection is working\n\n'
-            'Error: ${e.message}';
-      } else if (e.message.contains('404')) {
-        userMessage = 'One or more products not found. Please refresh the menu.';
-      } else if (e.message.contains('400')) {
-        userMessage = 'Invalid order data: ${e.message}';
-      }
-      
-      emit(state.copyWith(
+    emit(
+      state.copyWith(
         isCreatingOrder: false,
-        orderError: userMessage,
-      ));
-    } catch (e) {
-      print('❌ Unexpected error creating order: $e');
-      print('❌ Error type: ${e.runtimeType}');
-      emit(state.copyWith(
-        isCreatingOrder: false,
-        orderError: 'An unexpected error occurred:\n${e.toString()}',
-      ));
-    }
+        orderError: 'Order API is not connected yet.',
+      ),
+    );
   }
 }

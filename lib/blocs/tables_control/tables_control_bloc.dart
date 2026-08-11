@@ -1,0 +1,361 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../../models/restaurant_hall.dart';
+import '../../models/restaurant_table.dart';
+import '../../models/staff_member.dart';
+import '../../services/iam_api_service.dart';
+import '../../services/tables_api_service.dart';
+import 'tables_control_event.dart';
+import 'tables_control_state.dart';
+
+class TablesControlBloc extends Bloc<TablesControlEvent, TablesControlState> {
+  TablesControlBloc({
+    TablesApiService? apiService,
+    IamApiService? iamApiService,
+  }) : _apiService = apiService ?? TablesApiService(),
+       _iamApiService = iamApiService ?? IamApiService(),
+       super(const TablesControlState()) {
+    on<TablesControlFetchAll>(_onFetchAll);
+    on<TablesControlAddHall>(_onAddHall);
+    on<TablesControlCancelEditHall>(_onCancelEditHall);
+    on<TablesControlStartEditingHall>(_onStartEditingHall);
+    on<TablesControlSaveHall>(_onSaveHall);
+    on<TablesControlDeleteHall>(_onDeleteHall);
+    on<TablesControlToggleHallAvailability>(_onToggleHallAvailability);
+    on<TablesControlCreateTable>(_onCreateTable);
+    on<TablesControlUpdateTable>(_onUpdateTable);
+    on<TablesControlDeleteTable>(_onDeleteTable);
+    on<TablesControlAssignWaiter>(_onAssignWaiter);
+    on<TablesControlUnassignWaiter>(_onUnassignWaiter);
+    on<TablesControlSyncWaiters>(_onSyncWaiters);
+  }
+
+  final TablesApiService _apiService;
+  final IamApiService _iamApiService;
+
+  Future<({List<RestaurantHall> halls, List<RestaurantTable> tables})>
+  _loadData() async {
+    final results = await Future.wait([
+      _apiService.fetchHalls(),
+      _apiService.fetchTables(),
+    ]);
+    return (
+      halls: results[0] as List<RestaurantHall>,
+      tables: results[1] as List<RestaurantTable>,
+    );
+  }
+
+  Future<List<StaffMember>> _loadWaiters() async {
+    try {
+      final staff = await _iamApiService.fetchStaff();
+      return staff
+          .where(
+            (member) =>
+                member.isActive &&
+                member.roleName.toUpperCase() == 'WAITER',
+          )
+          .toList();
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  Future<void> _onFetchAll(
+    TablesControlFetchAll event,
+    Emitter<TablesControlState> emit,
+  ) async {
+    emit(state.copyWith(isLoading: true, clearError: true));
+
+    try {
+      final data = await _loadData();
+      final waiters = await _loadWaiters();
+      emit(
+        state.copyWith(
+          halls: data.halls,
+          tables: data.tables,
+          waiters: waiters,
+          isLoading: false,
+          clearError: true,
+        ),
+      );
+    } catch (e) {
+      emit(state.copyWith(isLoading: false, error: e.toString()));
+    }
+  }
+
+  void _onAddHall(
+    TablesControlAddHall event,
+    Emitter<TablesControlState> emit,
+  ) {
+    if (state.draftHallId == kNewHallId) return;
+    emit(
+      state.copyWith(
+        draftHallId: kNewHallId,
+        editingHallId: kNewHallId,
+      ),
+    );
+  }
+
+  void _onCancelEditHall(
+    TablesControlCancelEditHall event,
+    Emitter<TablesControlState> emit,
+  ) {
+    if (event.hallId == kNewHallId) {
+      emit(state.copyWith(clearDraftHallId: true, clearEditingHallId: true));
+    } else {
+      emit(state.copyWith(clearEditingHallId: true));
+    }
+  }
+
+  void _onStartEditingHall(
+    TablesControlStartEditingHall event,
+    Emitter<TablesControlState> emit,
+  ) {
+    emit(state.copyWith(editingHallId: event.hallId));
+  }
+
+  Future<void> _onSaveHall(
+    TablesControlSaveHall event,
+    Emitter<TablesControlState> emit,
+  ) async {
+    final name = event.name.trim();
+    if (name.isEmpty) {
+      emit(state.copyWith(error: 'Hall name is required'));
+      return;
+    }
+
+    emit(state.copyWith(isSaving: true, clearError: true));
+
+    try {
+      if (event.hallId == null || event.hallId == kNewHallId) {
+        await _apiService.createHall(name: name);
+      } else {
+        await _apiService.updateHall(id: event.hallId!, name: name);
+      }
+
+      final data = await _loadData();
+      emit(
+        state.copyWith(
+          halls: data.halls,
+          tables: data.tables,
+          isSaving: false,
+          clearEditingHallId: true,
+          clearDraftHallId: true,
+          clearError: true,
+        ),
+      );
+    } catch (e) {
+      emit(state.copyWith(isSaving: false, error: e.toString()));
+    }
+  }
+
+  Future<void> _onDeleteHall(
+    TablesControlDeleteHall event,
+    Emitter<TablesControlState> emit,
+  ) async {
+    if (event.hallId == kNewHallId) {
+      emit(state.copyWith(clearDraftHallId: true, clearEditingHallId: true));
+      return;
+    }
+
+    emit(state.copyWith(isDeleting: true, clearError: true));
+
+    try {
+      await _apiService.deleteHall(event.hallId);
+      final data = await _loadData();
+      emit(
+        state.copyWith(
+          halls: data.halls,
+          tables: data.tables,
+          isDeleting: false,
+          clearEditingHallId: true,
+          clearError: true,
+        ),
+      );
+    } catch (e) {
+      emit(state.copyWith(isDeleting: false, error: e.toString()));
+    }
+  }
+
+  Future<void> _onToggleHallAvailability(
+    TablesControlToggleHallAvailability event,
+    Emitter<TablesControlState> emit,
+  ) async {
+    emit(state.copyWith(isSaving: true, clearError: true));
+
+    try {
+      await _apiService.updateHall(
+        id: event.hallId,
+        isActive: event.isActive,
+      );
+
+      final halls = state.halls.map((hall) {
+        if (hall.id != event.hallId) return hall;
+        return hall.copyWith(isActive: event.isActive);
+      }).toList();
+
+      emit(state.copyWith(halls: halls, isSaving: false, clearError: true));
+    } catch (e) {
+      emit(state.copyWith(isSaving: false, error: e.toString()));
+    }
+  }
+
+  Future<void> _onCreateTable(
+    TablesControlCreateTable event,
+    Emitter<TablesControlState> emit,
+  ) async {
+    final name = event.name.trim();
+    if (name.isEmpty) {
+      emit(state.copyWith(error: 'Table name is required'));
+      return;
+    }
+
+    emit(state.copyWith(isSaving: true, clearError: true));
+
+    try {
+      await _apiService.createTable(
+        hallId: event.hallId,
+        name: name,
+        maxPeople: event.maxPeople,
+      );
+
+      final data = await _loadData();
+      emit(
+        state.copyWith(
+          halls: data.halls,
+          tables: data.tables,
+          isSaving: false,
+          clearError: true,
+        ),
+      );
+    } catch (e) {
+      emit(state.copyWith(isSaving: false, error: e.toString()));
+    }
+  }
+
+  Future<void> _onUpdateTable(
+    TablesControlUpdateTable event,
+    Emitter<TablesControlState> emit,
+  ) async {
+    final name = event.name.trim();
+    if (name.isEmpty) {
+      emit(state.copyWith(error: 'Table name is required'));
+      return;
+    }
+
+    emit(state.copyWith(isSaving: true, clearError: true));
+
+    try {
+      await _apiService.updateTable(
+        id: event.tableId,
+        name: name,
+        maxPeople: event.maxPeople,
+      );
+
+      final data = await _loadData();
+      emit(
+        state.copyWith(
+          halls: data.halls,
+          tables: data.tables,
+          isSaving: false,
+          clearError: true,
+        ),
+      );
+    } catch (e) {
+      emit(state.copyWith(isSaving: false, error: e.toString()));
+    }
+  }
+
+  Future<void> _onDeleteTable(
+    TablesControlDeleteTable event,
+    Emitter<TablesControlState> emit,
+  ) async {
+    emit(state.copyWith(isDeleting: true, clearError: true));
+
+    try {
+      await _apiService.deleteTable(event.tableId);
+      final data = await _loadData();
+      emit(
+        state.copyWith(
+          halls: data.halls,
+          tables: data.tables,
+          isDeleting: false,
+          clearError: true,
+        ),
+      );
+    } catch (e) {
+      emit(state.copyWith(isDeleting: false, error: e.toString()));
+    }
+  }
+
+  Future<void> _onAssignWaiter(
+    TablesControlAssignWaiter event,
+    Emitter<TablesControlState> emit,
+  ) async {
+    emit(state.copyWith(isSaving: true, clearError: true));
+
+    try {
+      final updated = await _apiService.assignWaiters(
+        tableId: event.tableId,
+        waiterIds: [event.waiterId],
+      );
+
+      final tables = state.tables
+          .map((table) => table.id == updated.id ? updated : table)
+          .toList();
+
+      emit(state.copyWith(tables: tables, isSaving: false, clearError: true));
+    } catch (e) {
+      emit(state.copyWith(isSaving: false, error: e.toString()));
+    }
+  }
+
+  Future<void> _onUnassignWaiter(
+    TablesControlUnassignWaiter event,
+    Emitter<TablesControlState> emit,
+  ) async {
+    emit(state.copyWith(isSaving: true, clearError: true));
+
+    try {
+      await _apiService.unassignWaiter(
+        tableId: event.tableId,
+        waiterId: event.waiterId,
+      );
+
+      final tables = state.tables.map((table) {
+        if (table.id != event.tableId) return table;
+        return table.copyWith(
+          assignedWaiterIds: table.assignedWaiterIds
+              .where((id) => id != event.waiterId)
+              .toList(),
+        );
+      }).toList();
+
+      emit(state.copyWith(tables: tables, isSaving: false, clearError: true));
+    } catch (e) {
+      emit(state.copyWith(isSaving: false, error: e.toString()));
+    }
+  }
+
+  Future<void> _onSyncWaiters(
+    TablesControlSyncWaiters event,
+    Emitter<TablesControlState> emit,
+  ) async {
+    emit(state.copyWith(isSaving: true, clearError: true));
+
+    try {
+      final updated = await _apiService.assignWaiters(
+        tableId: event.tableId,
+        waiterIds: event.waiterIds,
+      );
+
+      final tables = state.tables
+          .map((item) => item.id == updated.id ? updated : item)
+          .toList();
+
+      emit(state.copyWith(tables: tables, isSaving: false, clearError: true));
+    } catch (e) {
+      emit(state.copyWith(isSaving: false, error: e.toString()));
+    }
+  }
+}

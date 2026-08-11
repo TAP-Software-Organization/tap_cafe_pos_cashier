@@ -510,4 +510,213 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get quantity => 'Sany';
+
+  @override
+  String get logout => 'Çykmak';
+
+  @override
+  String get requestBill => 'Hasap soramak';
+
+  @override
+  String get payOrder => 'Tölemek';
+
+  @override
+  String get halls => 'Zallar';
+
+  @override
+  String get addHall => 'Zal goş';
+
+  @override
+  String get noHallsYet => 'Entek zal ýok. Ilkinji zaly goşuň!';
+
+  @override
+  String get hallName => 'Zalyň ady';
+
+  @override
+  String get enterHallName => 'Zalyň adyny giriziň';
+
+  @override
+  String get deleteHall => 'Zaly poz';
+
+  @override
+  String deleteHallConfirm(Object name) {
+    return '\"$name\" pozulsynmy? Bu zaldaky stollar hem pozular.';
+  }
+
+  @override
+  String get addTable => 'Stol goş';
+
+  @override
+  String get tableName => 'Stolyň ady';
+
+  @override
+  String get enterTableName => 'Stolyň adyny giriziň';
+
+  @override
+  String get deleteTable => 'Stoly poz';
+
+  @override
+  String deleteTableConfirm(Object name) {
+    return '\"$name\" stoly pozulsynmy?';
+  }
+
+  @override
+  String get maxPeople => 'Orun';
+
+  @override
+  String get staff => 'Işgärler';
+
+  @override
+  String get addStaff => 'Işgär goş';
+
+  @override
+  String get noStaffYet => 'Entek işgär ýok. Ilkinji işgäri goşuň!';
+
+  @override
+  String get username => 'Ulanyjy ady';
+
+  @override
+  String get enterUsername => 'Ulanyjy adyny giriziň';
+
+  @override
+  String get phone => 'Telefon';
+
+  @override
+  String get enterPhoneNumber =>
+      'Telefon belgisini +993 ## ###### görnüşinde giriziň';
+
+  @override
+  String get role => 'Wezipesi';
+
+  @override
+  String get selectRole => 'Wezipäni saýlaň';
+
+  @override
+  String get initialPin => 'Başlangyç PIN';
+
+  @override
+  String get enterInitialPin => 'PIN giriziň (4–6 san)';
+
+  @override
+  String get permissions => 'Ygtyýarlar';
+
+  @override
+  String get permissionOverrides => 'Şahsy ygtyýarlar';
+
+  @override
+  String get permissionDefault => 'Deslapky';
+
+  @override
+  String get permissionGrant => 'Rugsat et';
+
+  @override
+  String get permissionDeny => 'Gadagan et';
+
+  @override
+  String get roleDefaultGranted => 'Wezipä görä: rugsat';
+
+  @override
+  String get roleDefaultDenied => 'Wezipä görä: gadagan';
+
+  @override
+  String get deactivateStaff => 'Işgäri öçür';
+
+  @override
+  String deactivateStaffConfirm(Object name) {
+    return '\"$name\" öçürilsinmi? Ol girip bilmez.';
+  }
+
+  @override
+  String get deactivate => 'Öçür';
+
+  @override
+  String get mustChangePin => 'PIN üýtgetmeli';
+
+  @override
+  String get roleBranchAdmin => 'Filial administratory';
+
+  @override
+  String get roleCashier => 'Kassir';
+
+  @override
+  String get roleWaiter => 'Ofisiant';
+
+  @override
+  String get roleKitchen => 'Aşhana';
+
+  @override
+  String get waiters => 'Ofisiantlar';
+
+  @override
+  String get assignWaiter => 'Ofisiant belle';
+
+  @override
+  String get noWaitersAssigned => 'Ofisiant bellenmedik';
+
+  @override
+  String get noWaitersAvailable =>
+      'Ofisiant ýok. Ilki Işgärler bölüminde ofisiant dörediň.';
+
+  @override
+  String get assignTables => 'Stollary belle';
+
+  @override
+  String get noTablesInHall => 'Bu zalda stol ýok';
+
+  @override
+  String get phoneAlreadyRegistered =>
+      'Bu telefon belgisi eýýäm hasaba alyndy. Başga belgi ulanyň ýa-da bar bolan ulanyjyny backend-de belläň.';
+
+  @override
+  String get noStaffForRole => 'Bu wezipede işgär ýok.';
+
+  @override
+  String get shiftOpen => 'Smena açyk';
+
+  @override
+  String get shiftClosed => 'Smena ýapyk';
+
+  @override
+  String get openShift => 'Smenany aç';
+
+  @override
+  String get closeShift => 'Smenany ýap';
+
+  @override
+  String get openShiftDescription =>
+      'Smenanyň başynda kassadaky nagt puly giriziň.';
+
+  @override
+  String get closeShiftDescription =>
+      'Ýapylýan wagtdaky nagt puly giriziň. Tamamlanmadyk sargytlar ilki ýapylmaly.';
+
+  @override
+  String get openingCash => 'Açylyşdaky nagt';
+
+  @override
+  String get closingCash => 'Ýapylyşdaky nagt';
+
+  @override
+  String get shiftNotes => 'Bellikler (islege görä)';
+
+  @override
+  String get shiftClosedBanner =>
+      'Smena ýapyk. Sargyt döretmek üçin smenany açyň.';
+
+  @override
+  String get promotions => 'Aksiýalar';
+
+  @override
+  String get newPromotion => 'Täze aksiýa';
+
+  @override
+  String get editPromotion => 'Aksiýany üýtgetmek';
+
+  @override
+  String get noPromotions => 'Aksiýa ýok. “Täze aksiýa” basyň.';
+
+  @override
+  String deletePromotionConfirm(Object name) {
+    return '“$name” pozulsynmy? Öňki sargytlar arzanladyşy saklaýar.';
+  }
 }
