@@ -1383,6 +1383,258 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Delete “{name}”? Past orders keep their discount.'**
   String deletePromotionConfirm(Object name);
+
+  /// No description provided for @promoTypePercent.
+  ///
+  /// In en, this message translates to:
+  /// **'Percent (−%)'**
+  String get promoTypePercent;
+
+  /// No description provided for @promoTypeFixedOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Fixed discount'**
+  String get promoTypeFixedOff;
+
+  /// No description provided for @promoTypeFixedPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Fixed item price'**
+  String get promoTypeFixedPrice;
+
+  /// No description provided for @promoTypeBuyGet.
+  ///
+  /// In en, this message translates to:
+  /// **'Buy X get Y'**
+  String get promoTypeBuyGet;
+
+  /// No description provided for @promoNameEnField.
+  ///
+  /// In en, this message translates to:
+  /// **'Name (EN) *'**
+  String get promoNameEnField;
+
+  /// No description provided for @promoNameRuField.
+  ///
+  /// In en, this message translates to:
+  /// **'Name (RU)'**
+  String get promoNameRuField;
+
+  /// No description provided for @promoNameTmField.
+  ///
+  /// In en, this message translates to:
+  /// **'Name (TM)'**
+  String get promoNameTmField;
+
+  /// No description provided for @promoTypeField.
+  ///
+  /// In en, this message translates to:
+  /// **'Type'**
+  String get promoTypeField;
+
+  /// No description provided for @promoScopeField.
+  ///
+  /// In en, this message translates to:
+  /// **'Level'**
+  String get promoScopeField;
+
+  /// No description provided for @promoScopeItems.
+  ///
+  /// In en, this message translates to:
+  /// **'Per item'**
+  String get promoScopeItems;
+
+  /// No description provided for @promoScopeOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Whole order'**
+  String get promoScopeOrder;
+
+  /// No description provided for @promoPercentField.
+  ///
+  /// In en, this message translates to:
+  /// **'Discount percent *'**
+  String get promoPercentField;
+
+  /// No description provided for @promoMaxDiscountField.
+  ///
+  /// In en, this message translates to:
+  /// **'Max discount amount (optional)'**
+  String get promoMaxDiscountField;
+
+  /// No description provided for @promoAmountField.
+  ///
+  /// In en, this message translates to:
+  /// **'Discount amount *'**
+  String get promoAmountField;
+
+  /// No description provided for @promoNewPriceField.
+  ///
+  /// In en, this message translates to:
+  /// **'New item price *'**
+  String get promoNewPriceField;
+
+  /// No description provided for @promoMaxRewardSetsField.
+  ///
+  /// In en, this message translates to:
+  /// **'Max reward sets per order (optional)'**
+  String get promoMaxRewardSetsField;
+
+  /// No description provided for @promoBuyGetHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The condition and reward are set by the BUY and GET targets below'**
+  String get promoBuyGetHint;
+
+  /// No description provided for @promoDaysField.
+  ///
+  /// In en, this message translates to:
+  /// **'Days of week (empty = every day)'**
+  String get promoDaysField;
+
+  /// No description provided for @promoTimeFromBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'From {time}'**
+  String promoTimeFromBtn(Object time);
+
+  /// No description provided for @promoTimeToBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'To {time}'**
+  String promoTimeToBtn(Object time);
+
+  /// No description provided for @promoResetTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset time'**
+  String get promoResetTime;
+
+  /// No description provided for @promoMinOrderField.
+  ///
+  /// In en, this message translates to:
+  /// **'Min order amount'**
+  String get promoMinOrderField;
+
+  /// No description provided for @promoMaxUsesField.
+  ///
+  /// In en, this message translates to:
+  /// **'Usage limit'**
+  String get promoMaxUsesField;
+
+  /// No description provided for @promoPriorityField.
+  ///
+  /// In en, this message translates to:
+  /// **'Priority'**
+  String get promoPriorityField;
+
+  /// No description provided for @promoExclusiveField.
+  ///
+  /// In en, this message translates to:
+  /// **'Exclusive (does not combine)'**
+  String get promoExclusiveField;
+
+  /// No description provided for @promoActiveField.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get promoActiveField;
+
+  /// No description provided for @promoTargetsBuyGet.
+  ///
+  /// In en, this message translates to:
+  /// **'Targets (BUY = condition, GET = reward)'**
+  String get promoTargetsBuyGet;
+
+  /// No description provided for @promoAppliesTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Applies to'**
+  String get promoAppliesTo;
+
+  /// No description provided for @promoAddBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get promoAddBtn;
+
+  /// No description provided for @promoRoleField.
+  ///
+  /// In en, this message translates to:
+  /// **'Role'**
+  String get promoRoleField;
+
+  /// No description provided for @promoTargetItemField.
+  ///
+  /// In en, this message translates to:
+  /// **'Item / category'**
+  String get promoTargetItemField;
+
+  /// No description provided for @promoQtyField.
+  ///
+  /// In en, this message translates to:
+  /// **'Qty'**
+  String get promoQtyField;
+
+  /// No description provided for @promoGetPercentField.
+  ///
+  /// In en, this message translates to:
+  /// **'Discount %'**
+  String get promoGetPercentField;
+
+  /// No description provided for @promoFreeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'100 = free'**
+  String get promoFreeHint;
+
+  /// No description provided for @promoEnterNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a number'**
+  String get promoEnterNumber;
+
+  /// No description provided for @promoRequiredField.
+  ///
+  /// In en, this message translates to:
+  /// **'Required'**
+  String get promoRequiredField;
+
+  /// No description provided for @promoNeedTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Add at least one target'**
+  String get promoNeedTarget;
+
+  /// No description provided for @promoOnOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'order'**
+  String get promoOnOrder;
+
+  /// No description provided for @promoOnItems.
+  ///
+  /// In en, this message translates to:
+  /// **'items'**
+  String get promoOnItems;
+
+  /// No description provided for @promoOffTag.
+  ///
+  /// In en, this message translates to:
+  /// **'off'**
+  String get promoOffTag;
+
+  /// No description provided for @promoExclusiveTag.
+  ///
+  /// In en, this message translates to:
+  /// **'exclusive'**
+  String get promoExclusiveTag;
+
+  /// No description provided for @promoMaxTag.
+  ///
+  /// In en, this message translates to:
+  /// **'max'**
+  String get promoMaxTag;
 }
 
 class _AppLocalizationsDelegate

@@ -193,7 +193,7 @@ class _PromotionsControlTabScreenState
           child: ListTile(
             title: Text(p.displayName,
                 style: const TextStyle(fontWeight: FontWeight.w600)),
-            subtitle: Text(promotionSummary(p)),
+            subtitle: Text(promotionSummary(l10n, p)),
             leading: CircleAvatar(child: Text(_typeShort(p.type))),
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
@@ -231,26 +231,28 @@ class _PromotionsControlTabScreenState
   }
 }
 
-String promotionSummary(Promotion p) {
+String promotionSummary(AppLocalizations l10n, Promotion p) {
   final buf = StringBuffer();
   switch (p.type) {
     case 'PERCENT_OFF':
       buf.write('−${_num(p.percent)}%');
-      if (p.maxDiscountAmount != null) buf.write(' (макс ${_num(p.maxDiscountAmount)})');
+      if (p.maxDiscountAmount != null) {
+        buf.write(' (${l10n.promoMaxTag} ${_num(p.maxDiscountAmount)})');
+      }
       break;
     case 'FIXED_OFF':
       buf.write('−${_num(p.amount)}');
       break;
     case 'FIXED_PRICE':
-      buf.write('цена ${_num(p.amount)}');
+      buf.write(_num(p.amount));
       break;
     case 'BUY_X_GET_Y':
-      buf.write('Купи X — получи Y');
+      buf.write(l10n.promoTypeBuyGet);
       break;
   }
-  buf.write(p.scope == 'ORDER' ? ' • на заказ' : ' • на позиции');
-  if (!p.isActive) buf.write(' • выкл');
-  if (p.isExclusive) buf.write(' • эксклюзив');
+  buf.write(p.scope == 'ORDER' ? ' • ${l10n.promoOnOrder}' : ' • ${l10n.promoOnItems}');
+  if (!p.isActive) buf.write(' • ${l10n.promoOffTag}');
+  if (p.isExclusive) buf.write(' • ${l10n.promoExclusiveTag}');
   return buf.toString();
 }
 

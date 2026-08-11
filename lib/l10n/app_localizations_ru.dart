@@ -718,4 +718,135 @@ class AppLocalizationsRu extends AppLocalizations {
   String deletePromotionConfirm(Object name) {
     return 'Удалить «$name»? Прошлые заказы сохранят скидку.';
   }
+
+  @override
+  String get promoTypePercent => 'Процент (−%)';
+
+  @override
+  String get promoTypeFixedOff => 'Фикс. скидка';
+
+  @override
+  String get promoTypeFixedPrice => 'Фикс. цена позиции';
+
+  @override
+  String get promoTypeBuyGet => 'Купи X — получи Y';
+
+  @override
+  String get promoNameEnField => 'Название (EN) *';
+
+  @override
+  String get promoNameRuField => 'Название (RU)';
+
+  @override
+  String get promoNameTmField => 'Название (TM)';
+
+  @override
+  String get promoTypeField => 'Тип';
+
+  @override
+  String get promoScopeField => 'Уровень';
+
+  @override
+  String get promoScopeItems => 'На позиции';
+
+  @override
+  String get promoScopeOrder => 'На весь заказ';
+
+  @override
+  String get promoPercentField => 'Процент скидки *';
+
+  @override
+  String get promoMaxDiscountField => 'Макс. сумма скидки (необяз.)';
+
+  @override
+  String get promoAmountField => 'Сумма скидки *';
+
+  @override
+  String get promoNewPriceField => 'Новая цена позиции *';
+
+  @override
+  String get promoMaxRewardSetsField => 'Макс. наборов на заказ (необяз.)';
+
+  @override
+  String get promoBuyGetHint =>
+      'Условие и награда задаются целями BUY и GET ниже';
+
+  @override
+  String get promoDaysField => 'Дни недели (пусто = все дни)';
+
+  @override
+  String promoTimeFromBtn(Object time) {
+    return 'С $time';
+  }
+
+  @override
+  String promoTimeToBtn(Object time) {
+    return 'До $time';
+  }
+
+  @override
+  String get promoResetTime => 'Сбросить время';
+
+  @override
+  String get promoMinOrderField => 'Мин. сумма заказа';
+
+  @override
+  String get promoMaxUsesField => 'Лимит применений';
+
+  @override
+  String get promoPriorityField => 'Приоритет';
+
+  @override
+  String get promoExclusiveField => 'Эксклюзивная (не комбинируется)';
+
+  @override
+  String get promoActiveField => 'Активна';
+
+  @override
+  String get promoTargetsBuyGet => 'Цели (BUY — условие, GET — награда)';
+
+  @override
+  String get promoAppliesTo => 'На что действует';
+
+  @override
+  String get promoAddBtn => 'Добавить';
+
+  @override
+  String get promoRoleField => 'Роль';
+
+  @override
+  String get promoTargetItemField => 'Товар / категория';
+
+  @override
+  String get promoQtyField => 'Кол-во';
+
+  @override
+  String get promoGetPercentField => 'Скидка %';
+
+  @override
+  String get promoFreeHint => '100 = бесплатно';
+
+  @override
+  String get promoEnterNumber => 'Введите число';
+
+  @override
+  String get promoRequiredField => 'Обязательно';
+
+  @override
+  String get promoNeedTarget => 'Добавьте хотя бы одну цель';
+
+  @override
+  String get promoOnOrder => 'на заказ';
+
+  @override
+  String get promoOnItems => 'на позиции';
+
+  @override
+  String get promoOffTag => 'выкл';
+
+  @override
+  String get promoExclusiveTag => 'эксклюзив';
+
+  @override
+  String get promoMaxTag => 'макс';
 }

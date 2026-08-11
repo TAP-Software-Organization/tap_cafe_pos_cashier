@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../../l10n/app_l10n.dart';
+import '../../l10n/app_localizations.dart';
 import '../../models/promotion.dart';
+import '../../providers/language_provider.dart';
 import '../../services/promotions_api_service.dart';
 
 enum PickKind { category, dish, combo }
@@ -13,25 +15,42 @@ class PickEntity {
   final PickKind kind;
 
   String get label {
-    switch (kind) {
-      case PickKind.category:
-        return 'Категория: $name';
-      case PickKind.dish:
-        return 'Блюдо: $name';
-      case PickKind.combo:
-        return 'Комбо: $name';
-    }
+    final lang = LanguageProvider.instance.lang;
+    final prefix = switch (kind) {
+      PickKind.category => switch (lang) { 'ru' => 'Категория', 'tm' => 'Kategoriýa', _ => 'Category' },
+      PickKind.dish => switch (lang) { 'ru' => 'Блюдо', 'tm' => 'Tagam', _ => 'Dish' },
+      PickKind.combo => switch (lang) { 'ru' => 'Комбо', 'tm' => 'Kombo', _ => 'Combo' },
+    };
+    return '$prefix: $name';
   }
 }
 
 const _types = ['PERCENT_OFF', 'FIXED_OFF', 'FIXED_PRICE', 'BUY_X_GET_Y'];
-const _typeLabels = {
-  'PERCENT_OFF': 'Процент (−%)',
-  'FIXED_OFF': 'Фикс. скидка (−сумма)',
-  'FIXED_PRICE': 'Фикс. цена позиции',
-  'BUY_X_GET_Y': 'Купи X — получи Y',
-};
-const _weekdays = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+
+String _typeLabel(AppLocalizations l10n, String type) {
+  switch (type) {
+    case 'PERCENT_OFF':
+      return l10n.promoTypePercent;
+    case 'FIXED_OFF':
+      return l10n.promoTypeFixedOff;
+    case 'FIXED_PRICE':
+      return l10n.promoTypeFixedPrice;
+    default:
+      return l10n.promoTypeBuyGet;
+  }
+}
+
+/// Weekday abbreviations by app language (Mon..Sun / Пн..Вс / Duş..Ýek).
+List<String> _weekdayLabels(String lang) {
+  switch (lang) {
+    case 'ru':
+      return const ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+    case 'tm':
+      return const ['Duş', 'Siş', 'Çar', 'Pen', 'Ann', 'Şen', 'Ýek'];
+    default:
+      return const ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  }
+}
 
 class _TargetDraft {
   _TargetDraft({this.role = 'APPLIES', this.entity, this.quantity = 1, this.discountPercent});
@@ -209,7 +228,7 @@ class _PromotionEditorState extends State<PromotionEditor> {
   Future<void> _save() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     if (_showTargets && _targets.where((t) => t.entity != null).isEmpty) {
-      setState(() => _error = 'Добавьте хотя бы одну цель');
+      setState(() => _error = l10nOfRead(context).promoNeedTarget);
       return;
     }
     setState(() {
@@ -277,34 +296,36 @@ class _PromotionEditorState extends State<PromotionEditor> {
               children: [
                 TextFormField(
                   controller: _nameEn,
-                  decoration: const InputDecoration(labelText: 'Название (EN) *'),
-                  validator: (v) => (v == null || v.trim().isEmpty) ? 'Обязательно' : null,
+                  decoration: InputDecoration(labelText: l10n.promoNameEnField),
+                  validator: (v) =>
+                      (v == null || v.trim().isEmpty) ? l10n.promoRequiredField : null,
                 ),
                 TextFormField(
                   controller: _nameRu,
-                  decoration: const InputDecoration(labelText: 'Название (RU)'),
+                  decoration: InputDecoration(labelText: l10n.promoNameRuField),
                 ),
                 TextFormField(
                   controller: _nameTm,
-                  decoration: const InputDecoration(labelText: 'Название (TM)'),
+                  decoration: InputDecoration(labelText: l10n.promoNameTmField),
                 ),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
                   initialValue: _type,
-                  decoration: const InputDecoration(labelText: 'Тип'),
+                  decoration: InputDecoration(labelText: l10n.promoTypeField),
                   items: _types
-                      .map((t) => DropdownMenuItem(value: t, child: Text(_typeLabels[t]!)))
+                      .map((t) =>
+                          DropdownMenuItem(value: t, child: Text(_typeLabel(l10n, t))))
                       .toList(),
                   onChanged: _onTypeChanged,
                 ),
                 const SizedBox(height: 8),
                 DropdownButtonFormField<String>(
                   initialValue: _scope,
-                  decoration: const InputDecoration(labelText: 'Уровень'),
+                  decoration: InputDecoration(labelText: l10n.promoScopeField),
                   items: [
-                    const DropdownMenuItem(value: 'ITEMS', child: Text('На позиции')),
+                    DropdownMenuItem(value: 'ITEMS', child: Text(l10n.promoScopeItems)),
                     if (_isOrderScopeAllowed)
-                      const DropdownMenuItem(value: 'ORDER', child: Text('На весь заказ')),
+                      DropdownMenuItem(value: 'ORDER', child: Text(l10n.promoScopeOrder)),
                   ],
                   onChanged: _isOrderScopeAllowed
                       ? (v) => setState(() => _scope = v ?? 'ITEMS')
@@ -323,7 +344,7 @@ class _PromotionEditorState extends State<PromotionEditor> {
                       child: TextFormField(
                         controller: _minOrder,
                         keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(labelText: 'Мин. сумма заказа'),
+                        decoration: InputDecoration(labelText: l10n.promoMinOrderField),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -331,7 +352,7 @@ class _PromotionEditorState extends State<PromotionEditor> {
                       child: TextFormField(
                         controller: _maxUses,
                         keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(labelText: 'Лимит применений'),
+                        decoration: InputDecoration(labelText: l10n.promoMaxUsesField),
                       ),
                     ),
                   ],
@@ -340,17 +361,17 @@ class _PromotionEditorState extends State<PromotionEditor> {
                 TextFormField(
                   controller: _priority,
                   keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(labelText: 'Приоритет'),
+                  decoration: InputDecoration(labelText: l10n.promoPriorityField),
                 ),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: const Text('Эксклюзивная (не комбинируется)'),
+                  title: Text(l10n.promoExclusiveField),
                   value: _isExclusive,
                   onChanged: (v) => setState(() => _isExclusive = v),
                 ),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: const Text('Активна'),
+                  title: Text(l10n.promoActiveField),
                   value: _isActive,
                   onChanged: (v) => setState(() => _isActive = v),
                 ),
@@ -391,19 +412,23 @@ class _PromotionEditorState extends State<PromotionEditor> {
   }
 
   List<Widget> _buildValueFields() {
+    final l10n = l10nOf(context);
+    String? numberValidator(String? v) =>
+        (double.tryParse(v ?? '') == null) ? l10n.promoEnterNumber : null;
     switch (_type) {
       case 'PERCENT_OFF':
         return [
           TextFormField(
             controller: _percent,
             keyboardType: TextInputType.number,
-            decoration: const InputDecoration(labelText: 'Процент скидки *', suffixText: '%'),
-            validator: (v) => (double.tryParse(v ?? '') == null) ? 'Введите число' : null,
+            decoration:
+                InputDecoration(labelText: l10n.promoPercentField, suffixText: '%'),
+            validator: numberValidator,
           ),
           TextFormField(
             controller: _maxDiscount,
             keyboardType: TextInputType.number,
-            decoration: const InputDecoration(labelText: 'Макс. сумма скидки (необяз.)'),
+            decoration: InputDecoration(labelText: l10n.promoMaxDiscountField),
           ),
         ];
       case 'FIXED_OFF':
@@ -411,8 +436,8 @@ class _PromotionEditorState extends State<PromotionEditor> {
           TextFormField(
             controller: _amount,
             keyboardType: TextInputType.number,
-            decoration: const InputDecoration(labelText: 'Сумма скидки *'),
-            validator: (v) => (double.tryParse(v ?? '') == null) ? 'Введите число' : null,
+            decoration: InputDecoration(labelText: l10n.promoAmountField),
+            validator: numberValidator,
           ),
         ];
       case 'FIXED_PRICE':
@@ -420,8 +445,8 @@ class _PromotionEditorState extends State<PromotionEditor> {
           TextFormField(
             controller: _amount,
             keyboardType: TextInputType.number,
-            decoration: const InputDecoration(labelText: 'Новая цена позиции *'),
-            validator: (v) => (double.tryParse(v ?? '') == null) ? 'Введите число' : null,
+            decoration: InputDecoration(labelText: l10n.promoNewPriceField),
+            validator: numberValidator,
           ),
         ];
       case 'BUY_X_GET_Y':
@@ -429,9 +454,9 @@ class _PromotionEditorState extends State<PromotionEditor> {
           TextFormField(
             controller: _maxRewardSets,
             keyboardType: TextInputType.number,
-            decoration: const InputDecoration(
-              labelText: 'Макс. наборов на заказ (необяз.)',
-              helperText: 'Условие/награда задаются целями BUY и GET ниже',
+            decoration: InputDecoration(
+              labelText: l10n.promoMaxRewardSetsField,
+              helperText: l10n.promoBuyGetHint,
             ),
           ),
         ];
@@ -441,17 +466,18 @@ class _PromotionEditorState extends State<PromotionEditor> {
   }
 
   Widget _buildDaysPicker() {
+    final weekdays = _weekdayLabels(LanguageProvider.instance.lang);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('Дни недели (пусто = все дни)'),
+        Text(l10nOf(context).promoDaysField),
         const SizedBox(height: 4),
         Wrap(
           spacing: 6,
           children: List.generate(7, (i) {
             final iso = i + 1;
             return FilterChip(
-              label: Text(_weekdays[i]),
+              label: Text(weekdays[i]),
               selected: _days.contains(iso),
               onSelected: (sel) => setState(() {
                 if (sel) {
@@ -468,25 +494,26 @@ class _PromotionEditorState extends State<PromotionEditor> {
   }
 
   Widget _buildTimePicker() {
+    final l10n = l10nOf(context);
     return Row(
       children: [
         Expanded(
           child: OutlinedButton(
             onPressed: () => _pickTime(true),
-            child: Text('С ${_fmtTime(_timeFrom)}'),
+            child: Text(l10n.promoTimeFromBtn(_fmtTime(_timeFrom))),
           ),
         ),
         const SizedBox(width: 8),
         Expanded(
           child: OutlinedButton(
             onPressed: () => _pickTime(false),
-            child: Text('До ${_fmtTime(_timeTo)}'),
+            child: Text(l10n.promoTimeToBtn(_fmtTime(_timeTo))),
           ),
         ),
         if (_timeFrom != null || _timeTo != null)
           IconButton(
             icon: const Icon(Icons.clear),
-            tooltip: 'Сбросить время',
+            tooltip: l10n.promoResetTime,
             onPressed: () => setState(() {
               _timeFrom = null;
               _timeTo = null;
@@ -497,19 +524,20 @@ class _PromotionEditorState extends State<PromotionEditor> {
   }
 
   Widget _buildTargetsSection() {
+    final l10n = l10nOf(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(_isBxgy ? 'Цели (BUY — условие, GET — награда)' : 'На что действует',
+            Text(_isBxgy ? l10n.promoTargetsBuyGet : l10n.promoAppliesTo,
                 style: const TextStyle(fontWeight: FontWeight.w600)),
             TextButton.icon(
               onPressed: () => setState(() =>
                   _targets.add(_TargetDraft(role: _isBxgy ? 'BUY' : 'APPLIES'))),
               icon: const Icon(Icons.add),
-              label: const Text('Добавить'),
+              label: Text(l10n.promoAddBtn),
             ),
           ],
         ),
@@ -519,6 +547,7 @@ class _PromotionEditorState extends State<PromotionEditor> {
   }
 
   Widget _buildTargetRow(int index, _TargetDraft draft) {
+    final l10n = l10nOf(context);
     return Card(
       margin: const EdgeInsets.symmetric(vertical: 4),
       child: Padding(
@@ -532,7 +561,8 @@ class _PromotionEditorState extends State<PromotionEditor> {
                     width: 110,
                     child: DropdownButtonFormField<String>(
                       initialValue: draft.role == 'APPLIES' ? 'BUY' : draft.role,
-                      decoration: const InputDecoration(labelText: 'Роль', isDense: true),
+                      decoration:
+                          InputDecoration(labelText: l10n.promoRoleField, isDense: true),
                       items: const [
                         DropdownMenuItem(value: 'BUY', child: Text('BUY')),
                         DropdownMenuItem(value: 'GET', child: Text('GET')),
@@ -545,10 +575,12 @@ class _PromotionEditorState extends State<PromotionEditor> {
                   child: DropdownButtonFormField<String>(
                     initialValue: draft.entity?.id,
                     isExpanded: true,
-                    decoration: const InputDecoration(labelText: 'Товар/категория', isDense: true),
+                    decoration: InputDecoration(
+                        labelText: l10n.promoTargetItemField, isDense: true),
                     items: widget.entities
                         .map((e) => DropdownMenuItem(
-                            value: e.id, child: Text(e.label, overflow: TextOverflow.ellipsis)))
+                            value: e.id,
+                            child: Text(e.label, overflow: TextOverflow.ellipsis)))
                         .toList(),
                     onChanged: (id) => setState(() =>
                         draft.entity = widget.entities.firstWhere((e) => e.id == id)),
@@ -567,7 +599,8 @@ class _PromotionEditorState extends State<PromotionEditor> {
                     child: TextFormField(
                       initialValue: draft.quantity.toString(),
                       keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(labelText: 'Кол-во', isDense: true),
+                      decoration:
+                          InputDecoration(labelText: l10n.promoQtyField, isDense: true),
                       onChanged: (v) => draft.quantity = int.tryParse(v) ?? 1,
                     ),
                   ),
@@ -577,8 +610,10 @@ class _PromotionEditorState extends State<PromotionEditor> {
                       child: TextFormField(
                         initialValue: draft.discountPercent?.toString() ?? '',
                         keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(
-                            labelText: 'Скидка %', isDense: true, hintText: '100 = бесплатно'),
+                        decoration: InputDecoration(
+                            labelText: l10n.promoGetPercentField,
+                            isDense: true,
+                            hintText: l10n.promoFreeHint),
                         onChanged: (v) => draft.discountPercent = double.tryParse(v),
                       ),
                     ),

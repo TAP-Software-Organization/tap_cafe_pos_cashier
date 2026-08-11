@@ -718,4 +718,135 @@ class AppLocalizationsEn extends AppLocalizations {
   String deletePromotionConfirm(Object name) {
     return 'Delete “$name”? Past orders keep their discount.';
   }
+
+  @override
+  String get promoTypePercent => 'Percent (−%)';
+
+  @override
+  String get promoTypeFixedOff => 'Fixed discount';
+
+  @override
+  String get promoTypeFixedPrice => 'Fixed item price';
+
+  @override
+  String get promoTypeBuyGet => 'Buy X get Y';
+
+  @override
+  String get promoNameEnField => 'Name (EN) *';
+
+  @override
+  String get promoNameRuField => 'Name (RU)';
+
+  @override
+  String get promoNameTmField => 'Name (TM)';
+
+  @override
+  String get promoTypeField => 'Type';
+
+  @override
+  String get promoScopeField => 'Level';
+
+  @override
+  String get promoScopeItems => 'Per item';
+
+  @override
+  String get promoScopeOrder => 'Whole order';
+
+  @override
+  String get promoPercentField => 'Discount percent *';
+
+  @override
+  String get promoMaxDiscountField => 'Max discount amount (optional)';
+
+  @override
+  String get promoAmountField => 'Discount amount *';
+
+  @override
+  String get promoNewPriceField => 'New item price *';
+
+  @override
+  String get promoMaxRewardSetsField => 'Max reward sets per order (optional)';
+
+  @override
+  String get promoBuyGetHint =>
+      'The condition and reward are set by the BUY and GET targets below';
+
+  @override
+  String get promoDaysField => 'Days of week (empty = every day)';
+
+  @override
+  String promoTimeFromBtn(Object time) {
+    return 'From $time';
+  }
+
+  @override
+  String promoTimeToBtn(Object time) {
+    return 'To $time';
+  }
+
+  @override
+  String get promoResetTime => 'Reset time';
+
+  @override
+  String get promoMinOrderField => 'Min order amount';
+
+  @override
+  String get promoMaxUsesField => 'Usage limit';
+
+  @override
+  String get promoPriorityField => 'Priority';
+
+  @override
+  String get promoExclusiveField => 'Exclusive (does not combine)';
+
+  @override
+  String get promoActiveField => 'Active';
+
+  @override
+  String get promoTargetsBuyGet => 'Targets (BUY = condition, GET = reward)';
+
+  @override
+  String get promoAppliesTo => 'Applies to';
+
+  @override
+  String get promoAddBtn => 'Add';
+
+  @override
+  String get promoRoleField => 'Role';
+
+  @override
+  String get promoTargetItemField => 'Item / category';
+
+  @override
+  String get promoQtyField => 'Qty';
+
+  @override
+  String get promoGetPercentField => 'Discount %';
+
+  @override
+  String get promoFreeHint => '100 = free';
+
+  @override
+  String get promoEnterNumber => 'Enter a number';
+
+  @override
+  String get promoRequiredField => 'Required';
+
+  @override
+  String get promoNeedTarget => 'Add at least one target';
+
+  @override
+  String get promoOnOrder => 'order';
+
+  @override
+  String get promoOnItems => 'items';
+
+  @override
+  String get promoOffTag => 'off';
+
+  @override
+  String get promoExclusiveTag => 'exclusive';
+
+  @override
+  String get promoMaxTag => 'max';
 }

@@ -719,4 +719,136 @@ class AppLocalizationsTk extends AppLocalizations {
   String deletePromotionConfirm(Object name) {
     return '“$name” pozulsynmy? Öňki sargytlar arzanladyşy saklaýar.';
   }
+
+  @override
+  String get promoTypePercent => 'Göterim (−%)';
+
+  @override
+  String get promoTypeFixedOff => 'Kesgitli arzanladyş';
+
+  @override
+  String get promoTypeFixedPrice => 'Kesgitli baha';
+
+  @override
+  String get promoTypeBuyGet => 'X al — Y sowgat';
+
+  @override
+  String get promoNameEnField => 'Ady (EN) *';
+
+  @override
+  String get promoNameRuField => 'Ady (RU)';
+
+  @override
+  String get promoNameTmField => 'Ady (TM)';
+
+  @override
+  String get promoTypeField => 'Görnüşi';
+
+  @override
+  String get promoScopeField => 'Dereje';
+
+  @override
+  String get promoScopeItems => 'Harytlara';
+
+  @override
+  String get promoScopeOrder => 'Ähli sargyda';
+
+  @override
+  String get promoPercentField => 'Arzanladyş göterimi *';
+
+  @override
+  String get promoMaxDiscountField => 'Iň köp arzanladyş (islege görä)';
+
+  @override
+  String get promoAmountField => 'Arzanladyş mukdary *';
+
+  @override
+  String get promoNewPriceField => 'Täze baha *';
+
+  @override
+  String get promoMaxRewardSetsField =>
+      'Bir sargytda iň köp toplum (islege görä)';
+
+  @override
+  String get promoBuyGetHint =>
+      'Şert we sowgat aşakdaky BUY we GET nyşanlary bilen bellenýär';
+
+  @override
+  String get promoDaysField => 'Hepde günleri (boş = ähli günler)';
+
+  @override
+  String promoTimeFromBtn(Object time) {
+    return '$time-dan';
+  }
+
+  @override
+  String promoTimeToBtn(Object time) {
+    return '$time-a çenli';
+  }
+
+  @override
+  String get promoResetTime => 'Wagty arassala';
+
+  @override
+  String get promoMinOrderField => 'Iň az sargyt mukdary';
+
+  @override
+  String get promoMaxUsesField => 'Ulanyş çägi';
+
+  @override
+  String get promoPriorityField => 'Prioritet';
+
+  @override
+  String get promoExclusiveField => 'Aýratyn (utgaşmaýar)';
+
+  @override
+  String get promoActiveField => 'Işjeň';
+
+  @override
+  String get promoTargetsBuyGet => 'Nyşanlar (BUY — şert, GET — sowgat)';
+
+  @override
+  String get promoAppliesTo => 'Näme üçin';
+
+  @override
+  String get promoAddBtn => 'Goşmak';
+
+  @override
+  String get promoRoleField => 'Rol';
+
+  @override
+  String get promoTargetItemField => 'Haryt / kategoriýa';
+
+  @override
+  String get promoQtyField => 'Sany';
+
+  @override
+  String get promoGetPercentField => 'Arzanladyş %';
+
+  @override
+  String get promoFreeHint => '100 = mugt';
+
+  @override
+  String get promoEnterNumber => 'San giriziň';
+
+  @override
+  String get promoRequiredField => 'Hökman';
+
+  @override
+  String get promoNeedTarget => 'Iň bolmanda bir nyşan goşuň';
+
+  @override
+  String get promoOnOrder => 'sargyda';
+
+  @override
+  String get promoOnItems => 'harytlara';
+
+  @override
+  String get promoOffTag => 'öçük';
+
+  @override
+  String get promoExclusiveTag => 'aýratyn';
+
+  @override
+  String get promoMaxTag => 'iň köp';
 }
