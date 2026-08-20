@@ -36,10 +36,7 @@ class ShiftsApiService {
     }
   }
 
-  Future<Shift> closeShift({
-    required double closingCash,
-    String? notes,
-  }) async {
+  Future<Shift> closeShift({required double closingCash, String? notes}) async {
     _ensureAuthenticated();
     try {
       final data = <String, dynamic>{'closingCash': closingCash};

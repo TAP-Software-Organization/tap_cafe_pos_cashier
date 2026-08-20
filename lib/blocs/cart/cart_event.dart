@@ -24,8 +24,12 @@ class CartAddProduct extends CartEvent {
   });
 
   @override
-  List<Object?> get props =>
-      [product, quantity, modificatorIds, comboSlotSelections];
+  List<Object?> get props => [
+    product,
+    quantity,
+    modificatorIds,
+    comboSlotSelections,
+  ];
 }
 
 /// Remove one cart line (product + modificator set + combo selections)
@@ -59,8 +63,12 @@ class CartUpdateQuantity extends CartEvent {
   });
 
   @override
-  List<Object?> get props =>
-      [productId, quantity, modificatorIds, comboSlotSelections];
+  List<Object?> get props => [
+    productId,
+    quantity,
+    modificatorIds,
+    comboSlotSelections,
+  ];
 }
 
 /// Increment quantity for line. If line keys null, use first line for product.
@@ -110,8 +118,12 @@ class CartRemoveModificator extends CartEvent {
   });
 
   @override
-  List<Object?> get props =>
-      [productId, modificatorIds, modificatorIdToRemove, comboSlotSelections];
+  List<Object?> get props => [
+    productId,
+    modificatorIds,
+    modificatorIdToRemove,
+    comboSlotSelections,
+  ];
 }
 
 /// Clear all items from cart

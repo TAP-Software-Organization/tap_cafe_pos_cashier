@@ -194,6 +194,7 @@ class MenuControlUpdateProduct extends MenuControlEvent {
   final Product product;
   final int categoryId;
   final String? imageId;
+
   /// Local category int ids. When null, existing dish categories are kept.
   final List<int>? categoryIds;
 
@@ -206,8 +207,13 @@ class MenuControlUpdateProduct extends MenuControlEvent {
   });
 
   @override
-  List<Object?> get props =>
-      [productId, product, categoryId, imageId, categoryIds];
+  List<Object?> get props => [
+    productId,
+    product,
+    categoryId,
+    imageId,
+    categoryIds,
+  ];
 }
 
 /// Delete a product

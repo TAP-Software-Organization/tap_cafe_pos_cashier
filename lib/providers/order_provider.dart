@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+import '../models/paginated_orders.dart';
 import '../models/pos_order.dart';
 import '../services/auth_service.dart';
 import '../services/orders_api_service.dart';
@@ -13,9 +14,9 @@ class OrderProvider extends ChangeNotifier {
     OrdersApiService? ordersApiService,
     SocketService? socketService,
     AuthService? authService,
-  })  : _ordersApiService = ordersApiService ?? OrdersApiService(),
-        _socketService = socketService ?? SocketService.instance,
-        _authService = authService ?? AuthService.instance;
+  }) : _ordersApiService = ordersApiService ?? OrdersApiService(),
+       _socketService = socketService ?? SocketService.instance,
+       _authService = authService ?? AuthService.instance;
 
   final OrdersApiService _ordersApiService;
   final SocketService _socketService;
@@ -25,6 +26,10 @@ class OrderProvider extends ChangeNotifier {
   StreamSubscription<bool>? _connectionSub;
 
   List<PosOrder> _orders = [];
+  int _page = 1;
+  int _limit = 25;
+  int _total = 0;
+  int _totalPages = 1;
   bool _isLoading = false;
   bool _isConnected = false;
   String? _error;
@@ -39,82 +44,27 @@ class OrderProvider extends ChangeNotifier {
   String? _staffEventType;
   int _ordersBadge = 0;
 
-  List<PosOrder> get orders => List.unmodifiable(_filteredOrders);
+  List<PosOrder> get orders => List.unmodifiable(_orders);
   bool get isLoading => _isLoading;
   bool get isLoadingMore => false;
   bool get isConnected => _isConnected;
+
+  bool get hasNextPage => _page < _totalPages;
+  bool get hasPreviousPage => _page > 1;
+  int get currentPage => _page;
+  int get totalPages => _totalPages;
+  int get totalOrders => _total;
+  int get pageLimit => _limit;
+
   String? get error => _error;
-  bool get hasNextPage => false;
-
-  int get currentPage => 1;
-  int get totalPages => 1;
-  int get totalOrders => _filteredOrders.length;
-  int get pageLimit => _filteredOrders.length;
-
   String? get statusFilter => _statusFilter;
   String? get searchQuery => _searchQuery;
   DateTime? get dateFrom => _dateFrom;
   DateTime? get dateTo => _dateTo;
-
-  int get staffEventSeq => _staffEventSeq;
   String? get staffEventMessage => _staffEventMessage;
   String? get staffEventType => _staffEventType;
+  int get staffEventSeq => _staffEventSeq;
   int get ordersBadge => _ordersBadge;
-
-  List<PosOrder> get _filteredOrders {
-    var result = List<PosOrder>.from(_orders);
-
-    if (_statusFilter != null && _statusFilter!.isNotEmpty) {
-      result = result
-          .where((order) => order.orderStatus == _statusFilter)
-          .toList();
-    }
-
-    if (_searchQuery != null && _searchQuery!.trim().isNotEmpty) {
-      final query = _searchQuery!.trim().toLowerCase();
-      result = result.where((order) {
-        return order.id.toLowerCase().contains(query) ||
-            order.orderNumber.toString().contains(query) ||
-            (order.customerName?.toLowerCase().contains(query) ?? false) ||
-            (order.note?.toLowerCase().contains(query) ?? false);
-      }).toList();
-    }
-
-    if (_dateFrom != null) {
-      result = result.where((order) {
-        final createdAt = order.createdAt;
-        if (createdAt == null) return false;
-        return !createdAt.isBefore(
-          DateTime(_dateFrom!.year, _dateFrom!.month, _dateFrom!.day),
-        );
-      }).toList();
-    }
-
-    if (_dateTo != null) {
-      result = result.where((order) {
-        final createdAt = order.createdAt;
-        if (createdAt == null) return false;
-        final end = DateTime(
-          _dateTo!.year,
-          _dateTo!.month,
-          _dateTo!.day,
-          23,
-          59,
-          59,
-          999,
-        );
-        return !createdAt.isAfter(end);
-      }).toList();
-    }
-
-    result.sort((a, b) {
-      final aDate = a.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
-      final bDate = b.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
-      return bDate.compareTo(aDate);
-    });
-
-    return result;
-  }
 
   Future<void> ensureInitialized() async {
     await fetchOrders();
@@ -125,8 +75,9 @@ class OrderProvider extends ChangeNotifier {
     if (token == null || token.isEmpty) return;
 
     // Keep a single subscription even if connectRealtime is called again.
-    _connectionSub ??=
-        _socketService.connectionStatusStream.listen((connected) {
+    _connectionSub ??= _socketService.connectionStatusStream.listen((
+      connected,
+    ) {
       if (_isConnected == connected) return;
       _isConnected = connected;
       notifyListeners();
@@ -162,6 +113,8 @@ class OrderProvider extends ChangeNotifier {
     _staffEventMessage = null;
   }
 
+  /// Any change of filter starts the listing over: page 4 of the old result
+  /// has nothing to do with the new one.
   Future<void> setFilters({
     String? status,
     String? search,
@@ -172,26 +125,38 @@ class OrderProvider extends ChangeNotifier {
     _searchQuery = search;
     _dateFrom = dateFrom;
     _dateTo = dateTo;
-    notifyListeners();
+    _page = 1;
+    await fetchOrders();
   }
 
   Future<void> setStatusFilter(String? status) async {
     _statusFilter = status;
-    notifyListeners();
+    _page = 1;
+    await fetchOrders();
   }
 
   Future<void> setSearch(String? query) async {
     _searchQuery = query;
-    notifyListeners();
+    _page = 1;
+    await fetchOrders();
   }
 
   Future<void> setDateRange(DateTime? from, DateTime? to) async {
     _dateFrom = from;
     _dateTo = to;
-    notifyListeners();
+    _page = 1;
+    await fetchOrders();
   }
 
-  Future<void> loadNextPage() async {}
+  Future<void> goToPage(int page) async {
+    if (page < 1 || page > _totalPages || page == _page) return;
+    _page = page;
+    await fetchOrders();
+  }
+
+  Future<void> loadNextPage() => goToPage(_page + 1);
+
+  Future<void> loadPreviousPage() => goToPage(_page - 1);
 
   Future<void> fetchOrders() async {
     _isLoading = true;
@@ -199,7 +164,12 @@ class OrderProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      _orders = await _ordersApiService.fetchOrders();
+      final result = await _fetchCurrentPage();
+      _orders = result.items;
+      _total = result.total;
+      _page = result.page;
+      _limit = result.limit;
+      _totalPages = result.totalPages;
       _error = null;
     } catch (error) {
       _error = error.toString();
@@ -214,13 +184,25 @@ class OrderProvider extends ChangeNotifier {
   /// Quiet refresh used by socket events (no full-screen loading flash).
   Future<void> softRefresh() async {
     try {
-      _orders = await _ordersApiService.fetchOrders();
+      final result = await _fetchCurrentPage();
+      _orders = result.items;
+      _total = result.total;
+      _totalPages = result.totalPages;
       _error = null;
       notifyListeners();
     } catch (error) {
       debugPrint('[Orders] softRefresh failed: $error');
     }
   }
+
+  Future<PaginatedOrders> _fetchCurrentPage() => _ordersApiService.fetchOrders(
+    page: _page,
+    limit: _limit,
+    status: _statusFilter,
+    search: _searchQuery,
+    dateFrom: _dateFrom,
+    dateTo: _dateTo,
+  );
 
   Future<void> acceptOrder(int orderId) async {
     throw UnimplementedError('Order actions are not connected yet.');
@@ -234,8 +216,13 @@ class OrderProvider extends ChangeNotifier {
     await fetchOrders();
   }
 
-  Future<void> closeOrder(String orderId) async {
-    await _ordersApiService.closeOrder(orderId: orderId);
+  Future<void> requestBill(String orderId) async {
+    await _ordersApiService.requestBill(orderId: orderId);
+    await fetchOrders();
+  }
+
+  Future<void> payOrder(String orderId, double amount) async {
+    await _ordersApiService.payOrder(orderId: orderId, amount: amount);
     await fetchOrders();
   }
 
@@ -253,9 +240,7 @@ class OrderProvider extends ChangeNotifier {
       final rawOrder = payload['order'];
       if (rawOrder is Map) {
         try {
-          final order = PosOrder.fromJson(
-            Map<String, dynamic>.from(rawOrder),
-          );
+          final order = PosOrder.fromJson(Map<String, dynamic>.from(rawOrder));
           _orders = [
             order,
             ..._orders.where((existing) => existing.id != order.id),
@@ -301,6 +286,17 @@ class OrderProvider extends ChangeNotifier {
         final number = order is Map ? order['orderNumber'] : null;
         if (number != null) return 'New order #$number';
         return 'New order received';
+      case 'GUEST_ITEMS_ADDED':
+        final order = payload['order'];
+        final number = order is Map ? order['orderNumber'] : null;
+        return number != null
+            ? 'Guest added to order #$number'
+            : 'Guest added to an order';
+      case 'KITCHEN_PRINT_FAILED':
+        final number = payload['orderNumber'];
+        return number != null
+            ? 'Kitchen ticket for order #$number did not print'
+            : 'Kitchen ticket did not print';
       case 'TABLE_CALL_CREATED':
         return 'Table call';
       case 'TABLE_CALL_RESOLVED':

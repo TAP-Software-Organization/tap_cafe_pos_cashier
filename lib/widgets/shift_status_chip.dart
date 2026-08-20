@@ -44,7 +44,9 @@ class ShiftStatusChip extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               Text(
-                isOpen ? l10nOf(context).shiftOpen : l10nOf(context).shiftClosed,
+                isOpen
+                    ? l10nOf(context).shiftOpen
+                    : l10nOf(context).shiftClosed,
                 style: AppStyle.b2Semibold,
               ),
               if (isOpen && canClose) ...[
@@ -91,8 +93,7 @@ class ShiftClosedBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final canOpen =
-        context.watch<AuthProvider>().user?.canOpenShift ?? false;
+    final canOpen = context.watch<AuthProvider>().user?.canOpenShift ?? false;
 
     return BlocBuilder<ShiftBloc, ShiftState>(
       buildWhen: (previous, current) =>

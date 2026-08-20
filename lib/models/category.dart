@@ -23,7 +23,8 @@ class Category with _$Category {
     List<MenuPromotion> promotions,
   }) = _Category;
 
-  factory Category.fromJson(Map<String, dynamic> json) => _$CategoryFromJson(json);
+  factory Category.fromJson(Map<String, dynamic> json) =>
+      _$CategoryFromJson(json);
 }
 
 extension CategoryNames on Category {

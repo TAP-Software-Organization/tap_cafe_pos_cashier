@@ -75,7 +75,10 @@ class PermissionOverridesDrawer extends StatelessWidget {
                           children: [
                             for (final entry in grouped.entries) ...[
                               Padding(
-                                padding: const EdgeInsets.only(bottom: 8, top: 8),
+                                padding: const EdgeInsets.only(
+                                  bottom: 8,
+                                  top: 8,
+                                ),
                                 child: Text(
                                   entry.key,
                                   style: AppStyle.b1Semibold.copyWith(

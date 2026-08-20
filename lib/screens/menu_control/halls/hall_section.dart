@@ -126,7 +126,8 @@ class _HallSectionState extends State<HallSection> {
                       key: const ValueKey('new_table'),
                       hallId: widget.hall.id,
                       isCreating: true,
-                      onCancelCreate: () => setState(() => _isAddingTable = false),
+                      onCancelCreate: () =>
+                          setState(() => _isAddingTable = false),
                     ),
                 ],
               ),

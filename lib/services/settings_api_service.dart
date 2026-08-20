@@ -1,0 +1,72 @@
+import 'package:dio/dio.dart';
+
+import 'auth_service.dart';
+
+/// Branch-level knobs the manager owns. The service charge was already wired
+/// into every total on the backend and had no way to be set — this is it.
+class BranchSettings {
+  const BranchSettings({
+    required this.serviceTaxPercent,
+    required this.maxOrderDiscountPercent,
+    this.receiptPrinterIp,
+    required this.receiptPrinterPort,
+  });
+
+  /// Added on top of the order, after any discount: 200 at 10% is charged 220.
+  final double serviceTaxPercent;
+  final int maxOrderDiscountPercent;
+  final String? receiptPrinterIp;
+  final int receiptPrinterPort;
+
+  factory BranchSettings.fromJson(Map<String, dynamic> json) => BranchSettings(
+    serviceTaxPercent: (json['serviceTaxPercent'] as num?)?.toDouble() ?? 0,
+    maxOrderDiscountPercent:
+        (json['maxOrderDiscountPercent'] as num?)?.toInt() ?? 100,
+    receiptPrinterIp: json['receiptPrinterIp'] as String?,
+    receiptPrinterPort: (json['receiptPrinterPort'] as num?)?.toInt() ?? 9100,
+  );
+}
+
+class SettingsApiService {
+  SettingsApiService({AuthService? authService})
+    : _authService = authService ?? AuthService.instance;
+
+  final AuthService _authService;
+
+  Future<BranchSettings> fetch() async {
+    try {
+      final response = await _authService.authenticatedDio.get('/settings');
+      return BranchSettings.fromJson(response.data as Map<String, dynamic>);
+    } on DioException catch (error) {
+      throw Exception('Failed to load settings: ${_message(error)}');
+    }
+  }
+
+  Future<BranchSettings> update({
+    double? serviceTaxPercent,
+    int? maxOrderDiscountPercent,
+  }) async {
+    try {
+      final response = await _authService.authenticatedDio.patch(
+        '/settings',
+        data: {
+          if (serviceTaxPercent != null) 'serviceTaxPercent': serviceTaxPercent,
+          if (maxOrderDiscountPercent != null)
+            'maxOrderDiscountPercent': maxOrderDiscountPercent,
+        },
+      );
+      return BranchSettings.fromJson(response.data as Map<String, dynamic>);
+    } on DioException catch (error) {
+      throw Exception('Failed to save settings: ${_message(error)}');
+    }
+  }
+
+  String _message(DioException error) {
+    final data = error.response?.data;
+    if (data is Map && data['message'] != null) {
+      final m = data['message'];
+      return m is List ? m.join(', ') : m.toString();
+    }
+    return error.message ?? 'Unknown error';
+  }
+}

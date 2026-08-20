@@ -9,7 +9,7 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
-  String get appTitle => 'Bistro';
+  String get appTitle => 'Лого';
 
   @override
   String get menu => 'Menu';
@@ -849,4 +849,190 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get promoMaxTag => 'max';
+
+  @override
+  String get back => 'Back';
+
+  @override
+  String get promoSectionBasics => 'Promotion';
+
+  @override
+  String get promoSectionType => 'Discount type';
+
+  @override
+  String get promoSectionTargets => 'What it applies to';
+
+  @override
+  String get promoSectionTargetsBuyGet => 'Condition and reward';
+
+  @override
+  String get promoSectionSchedule => 'When it runs';
+
+  @override
+  String get promoSectionAdvanced => 'Advanced';
+
+  @override
+  String get promoTypePercentHint => 'Takes a percentage off the price';
+
+  @override
+  String get promoTypeFixedOffHint => 'Takes a fixed amount off the price';
+
+  @override
+  String get promoTypeFixedPriceHint => 'Sets a new price for the item';
+
+  @override
+  String get promoTypeBuyGetHint => 'Buy N items, get another at a discount';
+
+  @override
+  String get promoActiveOnHint => 'Applied to new orders right away';
+
+  @override
+  String get promoActiveOffHint => 'Saved but never applied';
+
+  @override
+  String get promoScopeItemsHint => 'Discount hits the chosen items';
+
+  @override
+  String get promoScopeOrderHint => 'Discount hits the order total';
+
+  @override
+  String get promoSelectItems => 'Select';
+
+  @override
+  String promoSelectedCount(int count) {
+    return '$count selected';
+  }
+
+  @override
+  String get promoTargetsEmpty => 'Nothing selected yet';
+
+  @override
+  String get promoBuyGroup => 'Customer buys';
+
+  @override
+  String get promoGetGroup => 'Customer gets';
+
+  @override
+  String get promoTargetMissing => 'no longer in the menu';
+
+  @override
+  String get promoTargetMissingHint => 'Remove it or pick a replacement';
+
+  @override
+  String get promoResolveMissingTargets =>
+      'Some targets are no longer in the menu — remove or replace them';
+
+  @override
+  String get promoNeedBuyTarget => 'Add what the customer has to buy';
+
+  @override
+  String get promoNeedGetTarget => 'Add what the customer gets';
+
+  @override
+  String get promoPickerTitle => 'Select items';
+
+  @override
+  String get promoPickerSearch => 'Search by name';
+
+  @override
+  String get promoTabCategories => 'Categories';
+
+  @override
+  String get promoTabDishes => 'Dishes';
+
+  @override
+  String get promoTabCombos => 'Combos';
+
+  @override
+  String get promoPickerNothing => 'Nothing found';
+
+  @override
+  String get promoPickerDone => 'Done';
+
+  @override
+  String get promoPickerClear => 'Clear';
+
+  @override
+  String get promoTimeField => 'Time of day (both or neither)';
+
+  @override
+  String get promoOvernightHint =>
+      'The window crosses midnight — that is allowed';
+
+  @override
+  String get promoTimeBothRequired =>
+      'Set both the start and the end time, or clear them';
+
+  @override
+  String get promoDateRangeField => 'Campaign period';
+
+  @override
+  String promoDateFromBtn(Object date) {
+    return 'From $date';
+  }
+
+  @override
+  String promoDateToBtn(Object date) {
+    return 'To $date';
+  }
+
+  @override
+  String get promoResetDates => 'Reset period';
+
+  @override
+  String get promoDateRangeInvalid => 'The end date is before the start date';
+
+  @override
+  String get promoPriorityHint =>
+      'Higher number wins when several promotions match';
+
+  @override
+  String get promoExclusiveHint => 'Blocks every other promotion on the order';
+
+  @override
+  String get promoSummaryNoValue => 'value not set';
+
+  @override
+  String get billPrinted => 'Bill printed';
+
+  @override
+  String get hallsAndTables => 'Halls & tables';
+
+  @override
+  String get serviceCharge => 'Service charge';
+
+  @override
+  String get serviceChargeHint =>
+      'Added to every bill on top of what was ordered, after any discount.';
+
+  @override
+  String get serviceChargePercentField => 'Percent';
+
+  @override
+  String get serviceChargeInvalid => 'Enter a number from 0 to 100';
+
+  @override
+  String get serviceChargeSaved => 'Service charge saved';
+
+  @override
+  String get serviceChargeOff => 'At 0% nothing is added to the bill.';
+
+  @override
+  String serviceChargeCurrent(Object percent) {
+    return 'Currently in force: $percent%';
+  }
+
+  @override
+  String serviceChargeExample(Object order, Object charge, Object total) {
+    return 'An order of $order is charged $charge service — $total in total';
+  }
+
+  @override
+  String get subtotal => 'Subtotal';
+
+  @override
+  String get discount => 'Discount';
+
+  @override
+  String get serviceChargeTab => 'Service';
 }

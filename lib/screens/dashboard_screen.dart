@@ -116,8 +116,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         // Keep existing catalog; pull-to-refresh / language switch reloads.
         break;
       case DashboardTab.settings:
-        if ((user?.canManageMenu ?? false) ||
-            (user?.canSetActive ?? false)) {
+        if ((user?.canManageMenu ?? false) || (user?.canSetActive ?? false)) {
           context.read<MenuControlBloc>().add(
             const MenuControlFetchCategories(),
           );
@@ -195,9 +194,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
           listenWhen: (previous, current) =>
               previous.error != current.error && current.error != null,
           listener: (context, state) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text(state.error!)),
-            );
+            ScaffoldMessenger.of(
+              context,
+            ).showSnackBar(SnackBar(content: Text(state.error!)));
             context.read<ShiftBloc>().add(const ShiftClearError());
           },
           child: Scaffold(
@@ -215,22 +214,23 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 : _selectedProduct != null
                 ? ProductDetailDrawer(
                     product: _selectedProduct!,
-                    onAddToCart: (quantity, modificatorIds, comboSlotSelections) {
-                      if (!(user?.canCreateOrders ?? false)) return;
-                      final product = _selectedProduct!;
-                      for (int i = 0; i < quantity; i++) {
-                        context.read<CartBloc>().add(
-                          CartAddProduct(
-                            product: product,
-                            quantity: 1,
-                            modificatorIds: modificatorIds,
-                            comboSlotSelections: comboSlotSelections,
-                          ),
-                        );
-                      }
-                      _scaffoldKey.currentState?.closeDrawer();
-                      setState(() => _selectedProduct = null);
-                    },
+                    onAddToCart:
+                        (quantity, modificatorIds, comboSlotSelections) {
+                          if (!(user?.canCreateOrders ?? false)) return;
+                          final product = _selectedProduct!;
+                          for (int i = 0; i < quantity; i++) {
+                            context.read<CartBloc>().add(
+                              CartAddProduct(
+                                product: product,
+                                quantity: 1,
+                                modificatorIds: modificatorIds,
+                                comboSlotSelections: comboSlotSelections,
+                              ),
+                            );
+                          }
+                          _scaffoldKey.currentState?.closeDrawer();
+                          setState(() => _selectedProduct = null);
+                        },
                   )
                 : null,
             body: Stack(

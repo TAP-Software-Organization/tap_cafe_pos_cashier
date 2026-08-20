@@ -1,6 +1,6 @@
 {
   "@@locale": "en",
-  "appTitle": "Bistro",
+  "appTitle": "Лого",
   "menu": "Menu",
   "orders": "Orders",
   "settings": "Settings",
@@ -206,9 +206,17 @@
   "select": "Select",
   "deletePrinter": "Delete printer",
   "deletePrinterConfirm": "Are you sure you want to delete \"{name}\"?",
-  "@deletePrinterConfirm": {"placeholders": {"name": {}}},
+  "@deletePrinterConfirm": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "deleteAllPrintersConfirm": "Delete all {count} printers? This cannot be undone.",
-  "@deleteAllPrintersConfirm": {"placeholders": {"count": {}}},
+  "@deleteAllPrintersConfirm": {
+    "placeholders": {
+      "count": {}
+    }
+  },
   "activePrinter": "Active printer",
   "none": "None",
   "addPrinter": "Add printer",
@@ -219,11 +227,23 @@
   "kitchen": "Kitchen",
   "receipt": "Receipt",
   "errorLoadingPrinters": "Error loading printers: {error}",
-  "@errorLoadingPrinters": {"placeholders": {"error": {}}},
+  "@errorLoadingPrinters": {
+    "placeholders": {
+      "error": {}
+    }
+  },
   "errorDeletingPrinter": "Error deleting printer: {error}",
-  "@errorDeletingPrinter": {"placeholders": {"error": {}}},
+  "@errorDeletingPrinter": {
+    "placeholders": {
+      "error": {}
+    }
+  },
   "errorSaving": "Error saving: {error}",
-  "@errorSaving": {"placeholders": {"error": {}}},
+  "@errorSaving": {
+    "placeholders": {
+      "error": {}
+    }
+  },
   "extras": "Extras",
   "turkmenName": "Turkmen Name",
   "russianName": "Russian name",
@@ -234,13 +254,29 @@
   "product": "Product",
   "imageUploaded": "Image uploaded",
   "uploadFailed": "Upload failed: {error}",
-  "@uploadFailed": {"placeholders": {"error": {}}},
+  "@uploadFailed": {
+    "placeholders": {
+      "error": {}
+    }
+  },
   "errorLoadingModificators": "Error loading modificators: {error}",
-  "@errorLoadingModificators": {"placeholders": {"error": {}}},
+  "@errorLoadingModificators": {
+    "placeholders": {
+      "error": {}
+    }
+  },
   "errorDeletingModificator": "Error deleting modificator: {error}",
-  "@errorDeletingModificator": {"placeholders": {"error": {}}},
+  "@errorDeletingModificator": {
+    "placeholders": {
+      "error": {}
+    }
+  },
   "deleteAllExtrasConfirm": "Delete all {count} extras? This cannot be undone.",
-  "@deleteAllExtrasConfirm": {"placeholders": {"count": {}}},
+  "@deleteAllExtrasConfirm": {
+    "placeholders": {
+      "count": {}
+    }
+  },
   "deleteAll": "Delete All",
   "choosePrinter": "Choose printer",
   "noPrinterFound": "No printer found. Please connect a thermal printer.",
@@ -258,13 +294,21 @@
   "enterHallName": "Enter a hall name",
   "deleteHall": "Delete hall",
   "deleteHallConfirm": "Delete \"{name}\"? All tables in this hall will also be removed.",
-  "@deleteHallConfirm": {"placeholders": {"name": {}}},
+  "@deleteHallConfirm": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "addTable": "Add table",
   "tableName": "Table name",
   "enterTableName": "Enter a table name",
   "deleteTable": "Delete table",
   "deleteTableConfirm": "Delete table \"{name}\"?",
-  "@deleteTableConfirm": {"placeholders": {"name": {}}},
+  "@deleteTableConfirm": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "maxPeople": "Seats",
   "staff": "Staff",
   "addStaff": "Add staff",
@@ -286,7 +330,11 @@
   "roleDefaultDenied": "Role default: denied",
   "deactivateStaff": "Deactivate staff",
   "deactivateStaffConfirm": "Deactivate \"{name}\"? They will not be able to log in.",
-  "@deactivateStaffConfirm": {"placeholders": {"name": {}}},
+  "@deactivateStaffConfirm": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "deactivate": "Deactivate",
   "mustChangePin": "PIN change required",
   "roleBranchAdmin": "Branch admin",
@@ -316,7 +364,11 @@
   "editPromotion": "Edit promotion",
   "noPromotions": "No promotions yet. Tap “New promotion”.",
   "deletePromotionConfirm": "Delete “{name}”? Past orders keep their discount.",
-  "@deletePromotionConfirm": {"placeholders": {"name": {}}},
+  "@deletePromotionConfirm": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "promoTypePercent": "Percent (−%)",
   "promoTypeFixedOff": "Fixed discount",
   "promoTypeFixedPrice": "Fixed item price",
@@ -336,9 +388,17 @@
   "promoBuyGetHint": "The condition and reward are set by the BUY and GET targets below",
   "promoDaysField": "Days of week (empty = every day)",
   "promoTimeFromBtn": "From {time}",
-  "@promoTimeFromBtn": {"placeholders": {"time": {}}},
+  "@promoTimeFromBtn": {
+    "placeholders": {
+      "time": {}
+    }
+  },
   "promoTimeToBtn": "To {time}",
-  "@promoTimeToBtn": {"placeholders": {"time": {}}},
+  "@promoTimeToBtn": {
+    "placeholders": {
+      "time": {}
+    }
+  },
   "promoResetTime": "Reset time",
   "promoMinOrderField": "Min order amount",
   "promoMaxUsesField": "Usage limit",
@@ -360,5 +420,91 @@
   "promoOnItems": "items",
   "promoOffTag": "off",
   "promoExclusiveTag": "exclusive",
-  "promoMaxTag": "max"
+  "promoMaxTag": "max",
+  "back": "Back",
+  "promoSectionBasics": "Promotion",
+  "promoSectionType": "Discount type",
+  "promoSectionTargets": "What it applies to",
+  "promoSectionTargetsBuyGet": "Condition and reward",
+  "promoSectionSchedule": "When it runs",
+  "promoSectionAdvanced": "Advanced",
+  "promoTypePercentHint": "Takes a percentage off the price",
+  "promoTypeFixedOffHint": "Takes a fixed amount off the price",
+  "promoTypeFixedPriceHint": "Sets a new price for the item",
+  "promoTypeBuyGetHint": "Buy N items, get another at a discount",
+  "promoActiveOnHint": "Applied to new orders right away",
+  "promoActiveOffHint": "Saved but never applied",
+  "promoScopeItemsHint": "Discount hits the chosen items",
+  "promoScopeOrderHint": "Discount hits the order total",
+  "promoSelectItems": "Select",
+  "promoSelectedCount": "{count} selected",
+  "@promoSelectedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "promoTargetsEmpty": "Nothing selected yet",
+  "promoBuyGroup": "Customer buys",
+  "promoGetGroup": "Customer gets",
+  "promoTargetMissing": "no longer in the menu",
+  "promoTargetMissingHint": "Remove it or pick a replacement",
+  "promoResolveMissingTargets": "Some targets are no longer in the menu — remove or replace them",
+  "promoNeedBuyTarget": "Add what the customer has to buy",
+  "promoNeedGetTarget": "Add what the customer gets",
+  "promoPickerTitle": "Select items",
+  "promoPickerSearch": "Search by name",
+  "promoTabCategories": "Categories",
+  "promoTabDishes": "Dishes",
+  "promoTabCombos": "Combos",
+  "promoPickerNothing": "Nothing found",
+  "promoPickerDone": "Done",
+  "promoPickerClear": "Clear",
+  "promoTimeField": "Time of day (both or neither)",
+  "promoOvernightHint": "The window crosses midnight — that is allowed",
+  "promoTimeBothRequired": "Set both the start and the end time, or clear them",
+  "promoDateRangeField": "Campaign period",
+  "promoDateFromBtn": "From {date}",
+  "@promoDateFromBtn": {
+    "placeholders": {
+      "date": {}
+    }
+  },
+  "promoDateToBtn": "To {date}",
+  "@promoDateToBtn": {
+    "placeholders": {
+      "date": {}
+    }
+  },
+  "promoResetDates": "Reset period",
+  "promoDateRangeInvalid": "The end date is before the start date",
+  "promoPriorityHint": "Higher number wins when several promotions match",
+  "promoExclusiveHint": "Blocks every other promotion on the order",
+  "promoSummaryNoValue": "value not set",
+  "billPrinted": "Bill printed",
+  "hallsAndTables": "Halls & tables",
+  "serviceCharge": "Service charge",
+  "serviceChargeHint": "Added to every bill on top of what was ordered, after any discount.",
+  "serviceChargePercentField": "Percent",
+  "serviceChargeInvalid": "Enter a number from 0 to 100",
+  "serviceChargeSaved": "Service charge saved",
+  "serviceChargeOff": "At 0% nothing is added to the bill.",
+  "serviceChargeCurrent": "Currently in force: {percent}%",
+  "serviceChargeExample": "An order of {order} is charged {charge} service — {total} in total",
+  "@serviceChargeCurrent": {
+    "placeholders": {
+      "percent": {}
+    }
+  },
+  "@serviceChargeExample": {
+    "placeholders": {
+      "order": {},
+      "charge": {},
+      "total": {}
+    }
+  },
+  "subtotal": "Subtotal",
+  "discount": "Discount",
+  "serviceChargeTab": "Service"
 }

@@ -222,41 +222,42 @@ class _MenuProductGridState extends State<MenuProductGrid> {
               ),
               if (category.products.isNotEmpty)
                 SliverPadding(
-                padding: const EdgeInsets.fromLTRB(20, 16, 20, 40),
-                sliver: SliverGrid(
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 3,
-                    childAspectRatio: 326 / 350,
-                    crossAxisSpacing: 10,
-                    mainAxisSpacing: 16,
-                  ),
-                  delegate: SliverChildBuilderDelegate((context, index) {
-                    final product = category.products[index];
-                    final quantity = widget.cartQuantities[product.id] ?? 0;
-                    return MenuProductCard(
-                      product: product,
-                      quantity: quantity,
-                      onAdd: () => _onAddProduct(context, product),
-                      onRemove: quantity == 1
-                          ? () => widget.onProductRemoved?.call(product)
-                          : null,
-                      onDecrement: quantity > 1
-                          ? () => widget.onProductDecremented?.call(product)
-                          : null,
-                      onIncrement: quantity > 0
-                          ? () {
-                              if (widget.onProductIncremented != null) {
-                                widget.onProductIncremented!(product);
-                              } else {
-                                _onAddProduct(context, product);
+                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 40),
+                  sliver: SliverGrid(
+                    gridDelegate:
+                        const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 3,
+                          childAspectRatio: 326 / 350,
+                          crossAxisSpacing: 10,
+                          mainAxisSpacing: 16,
+                        ),
+                    delegate: SliverChildBuilderDelegate((context, index) {
+                      final product = category.products[index];
+                      final quantity = widget.cartQuantities[product.id] ?? 0;
+                      return MenuProductCard(
+                        product: product,
+                        quantity: quantity,
+                        onAdd: () => _onAddProduct(context, product),
+                        onRemove: quantity == 1
+                            ? () => widget.onProductRemoved?.call(product)
+                            : null,
+                        onDecrement: quantity > 1
+                            ? () => widget.onProductDecremented?.call(product)
+                            : null,
+                        onIncrement: quantity > 0
+                            ? () {
+                                if (widget.onProductIncremented != null) {
+                                  widget.onProductIncremented!(product);
+                                } else {
+                                  _onAddProduct(context, product);
+                                }
                               }
-                            }
-                          : null,
-                      onCardTap: widget.onShowProductDetails,
-                    );
-                  }, childCount: category.products.length),
+                            : null,
+                        onCardTap: widget.onShowProductDetails,
+                      );
+                    }, childCount: category.products.length),
+                  ),
                 ),
-              ),
               if (category.promotions.isNotEmpty)
                 SliverPadding(
                   padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
@@ -311,18 +312,32 @@ class _CategoryPromotions extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final lang = LanguageProvider.instance.lang;
-    final buyLabel = lang == 'ru' ? 'Купите' : lang == 'tm' ? 'Alyň' : 'Buy';
-    final getLabel = lang == 'ru' ? 'Получите' : lang == 'tm' ? 'Sowgat' : 'Get';
-    final freeLabel = lang == 'ru' ? 'бесплатно' : lang == 'tm' ? 'mugt' : 'free';
+    final buyLabel = lang == 'ru'
+        ? 'Купите'
+        : lang == 'tm'
+        ? 'Alyň'
+        : 'Buy';
+    final getLabel = lang == 'ru'
+        ? 'Получите'
+        : lang == 'tm'
+        ? 'Sowgat'
+        : 'Get';
+    final freeLabel = lang == 'ru'
+        ? 'бесплатно'
+        : lang == 'tm'
+        ? 'mugt'
+        : 'free';
 
     String buyText(MenuPromotion p) =>
         p.buy.map((l) => '${l.quantity} × ${l.nameForLang(lang)}').join(', ');
-    String getText(MenuPromotion p) => p.get.map((l) {
+    String getText(MenuPromotion p) => p.get
+        .map((l) {
           final tag = (l.discountPercent ?? 100) >= 100
               ? freeLabel
               : '-${l.discountPercent}%';
           return '${l.quantity} × ${l.nameForLang(lang)} — $tag';
-        }).join(', ');
+        })
+        .join(', ');
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -356,14 +371,19 @@ class _CategoryPromotions extends StatelessWidget {
                       Text(p.getNameForLang(lang), style: AppStyle.h4Semibold),
                       if (p.buy.isNotEmpty) ...[
                         const SizedBox(height: 8),
-                        Text('$buyLabel: ${buyText(p)}',
-                            style: AppStyle.b1Semibold),
+                        Text(
+                          '$buyLabel: ${buyText(p)}',
+                          style: AppStyle.b1Semibold,
+                        ),
                       ],
                       if (p.get.isNotEmpty) ...[
                         const SizedBox(height: 4),
-                        Text('$getLabel: ${getText(p)}',
-                            style: AppStyle.b1Semibold
-                                .copyWith(color: AppColors.primary)),
+                        Text(
+                          '$getLabel: ${getText(p)}',
+                          style: AppStyle.b1Semibold.copyWith(
+                            color: AppColors.primary,
+                          ),
+                        ),
                       ],
                     ],
                   ),

@@ -38,10 +38,7 @@ class OrderUpdateStatus extends OrderEvent {
   final int orderId;
   final OrderStatus status;
 
-  const OrderUpdateStatus({
-    required this.orderId,
-    required this.status,
-  });
+  const OrderUpdateStatus({required this.orderId, required this.status});
 
   @override
   List<Object?> get props => [orderId, status];
@@ -145,4 +142,3 @@ class OrderSocketConnectionChanged extends OrderEvent {
   @override
   List<Object?> get props => [isConnected];
 }
-

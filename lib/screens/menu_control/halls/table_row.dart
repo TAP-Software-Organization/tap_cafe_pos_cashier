@@ -257,14 +257,19 @@ class _TableRowCardState extends State<TableRowCard> {
                 ),
               ),
               const SizedBox(width: 16),
-              Expanded(child: _buildWaiterSection(context, state, currentTable)),
+              Expanded(
+                child: _buildWaiterSection(context, state, currentTable),
+              ),
               BistroButton.secondary(
                 onPressed: () => setState(() => _isEditing = true),
                 text: l10nOf(context).edit,
                 style: AppStyle.b2Semibold,
                 color: AppColors.backgroundDefault,
                 boxShadow: [],
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 8,
+                ),
               ),
               const SizedBox(width: 10),
               BistroButton(
@@ -272,7 +277,10 @@ class _TableRowCardState extends State<TableRowCard> {
                 text: l10nOf(context).delete,
                 style: AppStyle.b2Semibold.copyWith(color: AppColors.textError),
                 color: AppColors.backgroundErrorSoft,
-                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 18,
+                  vertical: 8,
+                ),
               ),
             ],
           ),
@@ -322,10 +330,7 @@ class _TableRowCardState extends State<TableRowCard> {
               children: [
                 const Icon(Icons.add, size: 16),
                 const SizedBox(width: 4),
-                Text(
-                  l10nOf(context).assignWaiter,
-                  style: AppStyle.b2Semibold,
-                ),
+                Text(l10nOf(context).assignWaiter, style: AppStyle.b2Semibold),
               ],
             ),
           ),

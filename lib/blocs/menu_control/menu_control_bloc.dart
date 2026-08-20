@@ -45,11 +45,14 @@ class MenuControlBloc extends Bloc<MenuControlEvent, MenuControlState> {
     return nameTm.trim();
   }
 
-  Future<({
-    List<Category> categories,
-    List<MenuDish> dishes,
-    List<Modificator> extras,
-  })> _loadMenuData() async {
+  Future<
+    ({
+      List<Category> categories,
+      List<MenuDish> dishes,
+      List<Modificator> extras,
+    })
+  >
+  _loadMenuData() async {
     final results = await Future.wait([
       _apiService.fetchCategories(),
       _apiService.fetchDishes(),
@@ -99,12 +102,7 @@ class MenuControlBloc extends Bloc<MenuControlEvent, MenuControlState> {
         ),
       );
     } catch (e) {
-      emit(
-        state.copyWith(
-          isLoading: false,
-          error: e.toString(),
-        ),
-      );
+      emit(state.copyWith(isLoading: false, error: e.toString()));
     }
   }
 
@@ -118,20 +116,9 @@ class MenuControlBloc extends Bloc<MenuControlEvent, MenuControlState> {
       final apiExtras = await _apiService.fetchExtras();
       final extras = apiExtras.map(_toModificator).toList();
 
-      emit(
-        state.copyWith(
-          extras: extras,
-          isLoadingExtras: false,
-          error: null,
-        ),
-      );
+      emit(state.copyWith(extras: extras, isLoadingExtras: false, error: null));
     } catch (e) {
-      emit(
-        state.copyWith(
-          isLoadingExtras: false,
-          error: e.toString(),
-        ),
-      );
+      emit(state.copyWith(isLoadingExtras: false, error: e.toString()));
     }
   }
 
@@ -151,12 +138,7 @@ class MenuControlBloc extends Bloc<MenuControlEvent, MenuControlState> {
         ),
       );
     } catch (e) {
-      emit(
-        state.copyWith(
-          isLoadingCombos: false,
-          error: e.toString(),
-        ),
-      );
+      emit(state.copyWith(isLoadingCombos: false, error: e.toString()));
     }
   }
 
@@ -177,20 +159,9 @@ class MenuControlBloc extends Bloc<MenuControlEvent, MenuControlState> {
       );
 
       final combos = await _apiService.fetchCombos();
-      emit(
-        state.copyWith(
-          combos: combos,
-          isCreating: false,
-          clearError: true,
-        ),
-      );
+      emit(state.copyWith(combos: combos, isCreating: false, clearError: true));
     } catch (e) {
-      emit(
-        state.copyWith(
-          isCreating: false,
-          error: e.toString(),
-        ),
-      );
+      emit(state.copyWith(isCreating: false, error: e.toString()));
     }
   }
 
@@ -212,20 +183,9 @@ class MenuControlBloc extends Bloc<MenuControlEvent, MenuControlState> {
       );
 
       final combos = await _apiService.fetchCombos();
-      emit(
-        state.copyWith(
-          combos: combos,
-          isUpdating: false,
-          clearError: true,
-        ),
-      );
+      emit(state.copyWith(combos: combos, isUpdating: false, clearError: true));
     } catch (e) {
-      emit(
-        state.copyWith(
-          isUpdating: false,
-          error: e.toString(),
-        ),
-      );
+      emit(state.copyWith(isUpdating: false, error: e.toString()));
     }
   }
 
@@ -243,20 +203,9 @@ class MenuControlBloc extends Bloc<MenuControlEvent, MenuControlState> {
       final combos = state.combos
           .map((combo) => combo.id == updated.id ? updated : combo)
           .toList();
-      emit(
-        state.copyWith(
-          combos: combos,
-          isUpdating: false,
-          clearError: true,
-        ),
-      );
+      emit(state.copyWith(combos: combos, isUpdating: false, clearError: true));
     } catch (e) {
-      emit(
-        state.copyWith(
-          isUpdating: false,
-          error: e.toString(),
-        ),
-      );
+      emit(state.copyWith(isUpdating: false, error: e.toString()));
     }
   }
 
@@ -293,27 +242,13 @@ class MenuControlBloc extends Bloc<MenuControlEvent, MenuControlState> {
       }
 
       for (final slot in event.slotsToCreate) {
-        await _apiService.createComboSlot(
-          comboId: event.comboId,
-          slot: slot,
-        );
+        await _apiService.createComboSlot(comboId: event.comboId, slot: slot);
       }
 
       final combos = await _apiService.fetchCombos();
-      emit(
-        state.copyWith(
-          combos: combos,
-          isUpdating: false,
-          clearError: true,
-        ),
-      );
+      emit(state.copyWith(combos: combos, isUpdating: false, clearError: true));
     } catch (e) {
-      emit(
-        state.copyWith(
-          isUpdating: false,
-          error: e.toString(),
-        ),
-      );
+      emit(state.copyWith(isUpdating: false, error: e.toString()));
     }
   }
 
@@ -334,20 +269,9 @@ class MenuControlBloc extends Bloc<MenuControlEvent, MenuControlState> {
       final apiExtras = await _apiService.fetchExtras();
       final extras = apiExtras.map(_toModificator).toList();
 
-      emit(
-        state.copyWith(
-          extras: extras,
-          isCreating: false,
-          clearError: true,
-        ),
-      );
+      emit(state.copyWith(extras: extras, isCreating: false, clearError: true));
     } catch (e) {
-      emit(
-        state.copyWith(
-          isCreating: false,
-          error: e.toString(),
-        ),
-      );
+      emit(state.copyWith(isCreating: false, error: e.toString()));
     }
   }
 
@@ -376,20 +300,9 @@ class MenuControlBloc extends Bloc<MenuControlEvent, MenuControlState> {
       final apiExtras = await _apiService.fetchExtras();
       final extras = apiExtras.map(_toModificator).toList();
 
-      emit(
-        state.copyWith(
-          extras: extras,
-          isUpdating: false,
-          clearError: true,
-        ),
-      );
+      emit(state.copyWith(extras: extras, isUpdating: false, clearError: true));
     } catch (e) {
-      emit(
-        state.copyWith(
-          isUpdating: false,
-          error: e.toString(),
-        ),
-      );
+      emit(state.copyWith(isUpdating: false, error: e.toString()));
     }
   }
 
@@ -441,12 +354,7 @@ class MenuControlBloc extends Bloc<MenuControlEvent, MenuControlState> {
         ),
       );
     } catch (e) {
-      emit(
-        state.copyWith(
-          isCreating: false,
-          error: e.toString(),
-        ),
-      );
+      emit(state.copyWith(isCreating: false, error: e.toString()));
     }
   }
 
@@ -534,12 +442,7 @@ class MenuControlBloc extends Bloc<MenuControlEvent, MenuControlState> {
         ),
       );
     } catch (e) {
-      emit(
-        state.copyWith(
-          isUpdating: false,
-          error: e.toString(),
-        ),
-      );
+      emit(state.copyWith(isUpdating: false, error: e.toString()));
     }
   }
 
@@ -578,7 +481,8 @@ class MenuControlBloc extends Bloc<MenuControlEvent, MenuControlState> {
     List<Modificator>? selectedExtras,
     Map<String, Modificator> extrasByUuid = const {},
   }) {
-    final modificators = selectedExtras ??
+    final modificators =
+        selectedExtras ??
         _modificatorsForDish(dish, extrasByUuid: extrasByUuid);
 
     return Product(
@@ -691,12 +595,7 @@ class MenuControlBloc extends Bloc<MenuControlEvent, MenuControlState> {
         ),
       );
     } catch (e) {
-      emit(
-        state.copyWith(
-          isUpdating: false,
-          error: e.toString(),
-        ),
-      );
+      emit(state.copyWith(isUpdating: false, error: e.toString()));
     }
   }
 
@@ -774,12 +673,7 @@ class MenuControlBloc extends Bloc<MenuControlEvent, MenuControlState> {
         ),
       );
     } catch (e) {
-      emit(
-        state.copyWith(
-          isUpdating: false,
-          error: e.toString(),
-        ),
-      );
+      emit(state.copyWith(isUpdating: false, error: e.toString()));
     }
   }
 
@@ -817,12 +711,7 @@ class MenuControlBloc extends Bloc<MenuControlEvent, MenuControlState> {
         ),
       );
     } catch (e) {
-      emit(
-        state.copyWith(
-          isDeleting: false,
-          error: e.toString(),
-        ),
-      );
+      emit(state.copyWith(isDeleting: false, error: e.toString()));
     }
   }
 
@@ -857,12 +746,7 @@ class MenuControlBloc extends Bloc<MenuControlEvent, MenuControlState> {
         ),
       );
     } catch (e) {
-      emit(
-        state.copyWith(
-          isUpdating: false,
-          error: e.toString(),
-        ),
-      );
+      emit(state.copyWith(isUpdating: false, error: e.toString()));
     }
   }
 
@@ -889,9 +773,7 @@ class MenuControlBloc extends Bloc<MenuControlEvent, MenuControlState> {
         );
       }).toList();
 
-      final dishes = state.dishes
-          .where((dish) => dish.id != dishUuid)
-          .toList();
+      final dishes = state.dishes.where((dish) => dish.id != dishUuid).toList();
 
       emit(
         state.copyWith(
@@ -902,12 +784,7 @@ class MenuControlBloc extends Bloc<MenuControlEvent, MenuControlState> {
         ),
       );
     } catch (e) {
-      emit(
-        state.copyWith(
-          isDeleting: false,
-          error: e.toString(),
-        ),
-      );
+      emit(state.copyWith(isDeleting: false, error: e.toString()));
     }
   }
 
@@ -951,12 +828,7 @@ class MenuControlBloc extends Bloc<MenuControlEvent, MenuControlState> {
         ),
       );
     } catch (e) {
-      emit(
-        state.copyWith(
-          isUpdating: false,
-          error: e.toString(),
-        ),
-      );
+      emit(state.copyWith(isUpdating: false, error: e.toString()));
     }
   }
 

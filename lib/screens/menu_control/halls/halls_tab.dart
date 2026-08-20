@@ -33,11 +33,7 @@ class _HallsTabState extends State<HallsTab> {
   List<RestaurantHall> _visibleHalls(TablesControlState state) {
     if (state.draftHallId == kNewHallId) {
       return [
-        const RestaurantHall(
-          id: kNewHallId,
-          branchId: '',
-          name: '',
-        ),
+        const RestaurantHall(id: kNewHallId, branchId: '', name: ''),
         ...state.halls,
       ];
     }
@@ -49,9 +45,9 @@ class _HallsTabState extends State<HallsTab> {
     return BlocConsumer<TablesControlBloc, TablesControlState>(
       listener: (context, state) {
         if (state.error != null) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(state.error!)),
-          );
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(state.error!)));
         }
       },
       builder: (context, state) {
@@ -59,8 +55,8 @@ class _HallsTabState extends State<HallsTab> {
         final assignTable = _assignWaitersTable == null
             ? null
             : state.tables
-                .where((table) => table.id == _assignWaitersTable!.id)
-                .firstOrNull;
+                  .where((table) => table.id == _assignWaitersTable!.id)
+                  .firstOrNull;
 
         return Stack(
           children: [
@@ -140,11 +136,8 @@ class _HallsTabState extends State<HallsTab> {
                     ),
                     Expanded(
                       child: GestureDetector(
-                        onTap: () =>
-                            setState(() => _assignWaitersTable = null),
-                        child: Container(
-                          color: AppColors.black.withAlpha(50),
-                        ),
+                        onTap: () => setState(() => _assignWaitersTable = null),
+                        child: Container(color: AppColors.black.withAlpha(50)),
                       ),
                     ),
                   ],

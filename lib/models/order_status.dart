@@ -14,7 +14,7 @@ enum OrderStatus {
         return OrderStatus.accepted;
       case 'cancelled':
         return OrderStatus.cancelled;
-        case 'completed':
+      case 'completed':
         return OrderStatus.accepted;
       default:
         throw ArgumentError('Invalid order status: $status');
@@ -42,4 +42,3 @@ enum OrderStatus {
   @override
   String toString() => value;
 }
-

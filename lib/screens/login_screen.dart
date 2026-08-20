@@ -88,9 +88,9 @@ class _LoginScreenState extends State<LoginScreen> {
     }
 
     if (authProvider.errorMessage != null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(authProvider.errorMessage!)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(authProvider.errorMessage!)));
     }
   }
 
@@ -124,7 +124,13 @@ class _LoginScreenState extends State<LoginScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Center(
-                    child: Image.asset('assets/logo.png', width: 120, height: 36),
+                    // Placeholder until there is real branding.
+                    child: Text(
+                      'Лого',
+                      style: AppStyle.h3Semibold.copyWith(
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
                   ),
                   const SizedBox(height: 32),
                   Text(
@@ -166,7 +172,10 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                   ),
                   const SizedBox(height: 20),
-                  Text(isPinLogin ? 'PIN' : 'Password', style: AppStyle.b2Medium),
+                  Text(
+                    isPinLogin ? 'PIN' : 'Password',
+                    style: AppStyle.b2Medium,
+                  ),
                   const SizedBox(height: 8),
                   if (isPinLogin)
                     TextField(
@@ -177,9 +186,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                       textInputAction: TextInputAction.done,
                       onSubmitted: (_) => _submit(),
-                      decoration: const InputDecoration(
-                        hintText: 'Enter PIN',
-                      ),
+                      decoration: const InputDecoration(hintText: 'Enter PIN'),
                     )
                   else
                     TextField(
@@ -192,7 +199,9 @@ class _LoginScreenState extends State<LoginScreen> {
                         hintText: 'Enter password',
                         suffixIcon: IconButton(
                           onPressed: () {
-                            setState(() => _obscurePassword = !_obscurePassword);
+                            setState(
+                              () => _obscurePassword = !_obscurePassword,
+                            );
                           },
                           icon: Icon(
                             _obscurePassword

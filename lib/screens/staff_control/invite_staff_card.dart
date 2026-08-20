@@ -71,9 +71,9 @@ class _InviteStaffCardState extends State<InviteStaffCard> {
 
     final roleId = _selectedRoleId;
     if (roleId == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10nOfRead(context).selectRole)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(l10nOfRead(context).selectRole)));
       return;
     }
 
@@ -127,7 +127,10 @@ class _InviteStaffCardState extends State<InviteStaffCard> {
                 style: AppStyle.b1Semibold,
                 color: AppColors.backgroundDefault,
                 boxShadow: [],
-                padding: const EdgeInsets.symmetric(horizontal: 23, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 23,
+                  vertical: 8,
+                ),
               ),
               const SizedBox(width: 12),
               BlocBuilder<StaffControlBloc, StaffControlState>(

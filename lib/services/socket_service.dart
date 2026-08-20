@@ -23,8 +23,7 @@ class SocketService {
   String? _token;
 
   final _connectionController = StreamController<bool>.broadcast();
-  final _eventController =
-      StreamController<Map<String, dynamic>>.broadcast();
+  final _eventController = StreamController<Map<String, dynamic>>.broadcast();
 
   bool get isConnected => _isConnected;
   Stream<bool> get connectionStatusStream => _connectionController.stream;

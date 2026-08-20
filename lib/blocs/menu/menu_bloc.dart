@@ -72,12 +72,7 @@ class MenuBloc extends Bloc<MenuEvent, MenuState> {
         categories.add(_toPromotionsCategory(catalog.promotions));
       }
 
-      emit(
-        state.copyWith(
-          categories: categories,
-          combos: allCombos,
-        ),
-      );
+      emit(state.copyWith(categories: categories, combos: allCombos));
     } catch (e) {
       print(e);
     }
@@ -85,9 +80,7 @@ class MenuBloc extends Bloc<MenuEvent, MenuState> {
 
   Category _toCategory(MenuCategory menuCategory) {
     final products = <Product>[
-      ...menuCategory.dishes
-          .where((dish) => dish.isActive)
-          .map(_toProduct),
+      ...menuCategory.dishes.where((dish) => dish.isActive).map(_toProduct),
       ...menuCategory.combos
           .where((combo) => combo.isActive && combo.deletedAt == null)
           .map(_toComboProduct),

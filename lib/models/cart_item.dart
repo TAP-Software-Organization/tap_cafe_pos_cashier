@@ -12,6 +12,7 @@ class CartItem with _$CartItem {
     required Product product,
     required int quantity,
     @Default([]) List<int> modificatorIds,
+
     /// Selected dishes per combo slot. Empty for regular dishes.
     @Default([]) List<CartComboSlotSelection> comboSlotSelections,
   }) = _CartItem;

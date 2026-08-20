@@ -23,7 +23,8 @@ class Product with _$Product {
     int? promoDiscountPercent,
   }) = _Product;
 
-  factory Product.fromJson(Map<String, dynamic> json) => _$ProductFromJson(json);
+  factory Product.fromJson(Map<String, dynamic> json) =>
+      _$ProductFromJson(json);
 }
 
 extension ProductNames on Product {

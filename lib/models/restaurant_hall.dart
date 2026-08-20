@@ -20,10 +20,7 @@ class RestaurantHall {
     );
   }
 
-  RestaurantHall copyWith({
-    String? name,
-    bool? isActive,
-  }) {
+  RestaurantHall copyWith({String? name, bool? isActive}) {
     return RestaurantHall(
       id: id,
       branchId: branchId,

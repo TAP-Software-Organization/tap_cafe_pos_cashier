@@ -17,6 +17,7 @@ class MenuControlState extends Equatable {
   final bool isDeleting;
   final String? error;
   final String? successMessage;
+
   /// Category being edited. kNewCategoryId (-1) = new category.
   final int? editingCategoryId;
 

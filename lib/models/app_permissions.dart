@@ -18,6 +18,7 @@ class AppPermissions {
 
   static const tablesView = 'tables.view';
   static const tablesManage = 'tables.manage';
+  static const settingsManage = 'settings.manage';
 
   static const shiftsOpen = 'shifts.open';
   static const shiftsClose = 'shifts.close';
@@ -36,8 +37,7 @@ extension AuthUserPermissionChecks on AuthUser {
 
   bool get canCancelOrders => hasPermission(AppPermissions.ordersCancel);
 
-  bool get canCapturePayments =>
-      hasPermission(AppPermissions.paymentsCapture);
+  bool get canCapturePayments => hasPermission(AppPermissions.paymentsCapture);
 
   bool get canManageMenu => hasPermission(AppPermissions.menuManage);
 
@@ -45,8 +45,10 @@ extension AuthUserPermissionChecks on AuthUser {
 
   bool get canManageTables => hasPermission(AppPermissions.tablesManage);
 
+  bool get canManageSettings => hasPermission(AppPermissions.settingsManage);
+
   bool get canOpenSettings =>
-      canManageMenu || canManageTables || canSetActive;
+      canManageMenu || canManageTables || canSetActive || canManageSettings;
 
   bool get canManageStaff => hasPermission(AppPermissions.iamManageUsers);
 

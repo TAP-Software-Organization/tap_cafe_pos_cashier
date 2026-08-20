@@ -240,7 +240,10 @@ class CategorySectionState extends State<CategorySection> {
                 text: l10nOf(context).addDish,
                 style: AppStyle.b2Semibold,
                 boxShadow: [],
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
               ),
               const SizedBox(width: 10),
               if (widget.onAddExisting != null) ...[
@@ -267,7 +270,10 @@ class CategorySectionState extends State<CategorySection> {
                 style: AppStyle.b2Semibold,
                 color: AppColors.backgroundDefault,
                 boxShadow: [],
-                padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 28,
+                  vertical: 8,
+                ),
               ),
               const SizedBox(width: 10),
               BistroButton(
@@ -367,7 +373,9 @@ class CategorySectionState extends State<CategorySection> {
                         );
                       },
                       children: [
-                        ...widget.category.products.asMap().entries.map((entry) {
+                        ...widget.category.products.asMap().entries.map((
+                          entry,
+                        ) {
                           final index = entry.key;
                           final product = entry.value;
                           return DishRow(

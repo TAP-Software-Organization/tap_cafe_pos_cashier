@@ -136,10 +136,7 @@ class IamApiService {
     try {
       final response = await _authService.authenticatedDio.put(
         '/iam/users/$userId/permission-overrides',
-        data: {
-          'permissionId': permissionId,
-          'isGranted': isGranted,
-        },
+        data: {'permissionId': permissionId, 'isGranted': isGranted},
       );
       return PermissionOverride.fromJson(response.data as Map<String, dynamic>);
     } on DioException catch (error) {

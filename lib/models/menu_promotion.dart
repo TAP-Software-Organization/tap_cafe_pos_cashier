@@ -2,7 +2,13 @@
 // catalog (`catalog.promotions[]`). Display-only — the order engine applies
 // it. Carries resolved buy/get lines so the card can say what to buy and get.
 
-String _localized(String lang, String? tm, String? ru, String? en, String fallback) {
+String _localized(
+  String lang,
+  String? tm,
+  String? ru,
+  String? en,
+  String fallback,
+) {
   switch (lang) {
     case 'tm':
       return tm?.trim().isNotEmpty == true ? tm! : (en ?? fallback);
@@ -31,14 +37,15 @@ class BxgyLine {
   final String? nameEn;
 
   factory BxgyLine.fromJson(Map<String, dynamic> json) => BxgyLine(
-        quantity: (json['quantity'] as num?)?.toInt() ?? 1,
-        discountPercent: (json['discountPercent'] as num?)?.toInt(),
-        nameTm: json['nameTm'] as String?,
-        nameRu: json['nameRu'] as String?,
-        nameEn: json['nameEn'] as String?,
-      );
+    quantity: (json['quantity'] as num?)?.toInt() ?? 1,
+    discountPercent: (json['discountPercent'] as num?)?.toInt(),
+    nameTm: json['nameTm'] as String?,
+    nameRu: json['nameRu'] as String?,
+    nameEn: json['nameEn'] as String?,
+  );
 
-  String nameForLang(String lang) => _localized(lang, nameTm, nameRu, nameEn, '—');
+  String nameForLang(String lang) =>
+      _localized(lang, nameTm, nameRu, nameEn, '—');
 }
 
 class MenuPromotion {
@@ -62,9 +69,10 @@ class MenuPromotion {
 
   factory MenuPromotion.fromJson(Map<String, dynamic> json) {
     final en = json['nameEn'] as String?;
-    List<BxgyLine> lines(String key) => (json[key] as List<dynamic>? ?? const [])
-        .map((e) => BxgyLine.fromJson(e as Map<String, dynamic>))
-        .toList();
+    List<BxgyLine> lines(String key) =>
+        (json[key] as List<dynamic>? ?? const [])
+            .map((e) => BxgyLine.fromJson(e as Map<String, dynamic>))
+            .toList();
     return MenuPromotion(
       id: json['id'] as String,
       name: en ?? '',
@@ -76,5 +84,6 @@ class MenuPromotion {
     );
   }
 
-  String getNameForLang(String lang) => _localized(lang, nameTm, nameRu, nameEn, name);
+  String getNameForLang(String lang) =>
+      _localized(lang, nameTm, nameRu, nameEn, name);
 }

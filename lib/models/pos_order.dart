@@ -12,8 +12,14 @@ class PosOrder {
     required this.orderType,
     required this.orderStatus,
     required this.total,
+    this.subtotal = 0,
+    this.discountTotal = 0,
+    this.serviceCharge = 0,
+    this.serviceChargePercent,
     required this.items,
     this.tableId,
+    this.tableName,
+    this.billRequestedAt,
     this.note,
     this.customerName,
     this.customerPhone,
@@ -26,10 +32,31 @@ class PosOrder {
   final String orderType;
   final String orderStatus;
   final String? tableId;
+
+  /// Name of the table this order sits on, sent alongside `tableId` by the
+  /// API. Null for takeaway orders, which have no table.
+  final String? tableName;
+
+  /// When the guest asked for the bill. Closing an order is two moves —
+  /// the bill prints, then they pay — and this is how far along it is.
+  final DateTime? billRequestedAt;
+
+  /// True once the bill has been printed for this order.
+  bool get billRequested => billRequestedAt != null;
   final String? note;
   final String? customerName;
   final String? customerPhone;
   final double total;
+
+  /// What the items came to before anything was added or taken off.
+  final double subtotal;
+  final double discountTotal;
+
+  /// Charged on top of the order, after any discount — `taxTotal` on the wire.
+  final double serviceCharge;
+  final double? serviceChargePercent;
+
+  bool get hasMoneyBreakdown => discountTotal > 0 || serviceCharge > 0;
   final DateTime? createdAt;
   final DateTime? updatedAt;
   final List<PosOrderItem> items;
@@ -42,10 +69,18 @@ class PosOrder {
       orderType: json['orderType'] as String,
       orderStatus: json['orderStatus'] as String,
       tableId: json['tableId'] as String?,
+      tableName: (json['table'] as Map<String, dynamic>?)?['name'] as String?,
+      billRequestedAt: json['billRequestedAt'] != null
+          ? DateTime.tryParse(json['billRequestedAt'] as String)
+          : null,
       note: json['note'] as String?,
       customerName: json['customerName'] as String?,
       customerPhone: json['customerPhone'] as String?,
       total: parseApiDecimal(json['total']),
+      subtotal: parseApiDecimal(json['subtotal']),
+      discountTotal: parseApiDecimal(json['discountTotal']),
+      serviceCharge: parseApiDecimal(json['taxTotal']),
+      serviceChargePercent: (json['taxPercent'] as num?)?.toDouble(),
       createdAt: json['createdAt'] != null
           ? DateTime.tryParse(json['createdAt'] as String)
           : null,

@@ -37,7 +37,13 @@ class TopBar extends StatelessWidget {
               color: Colors.white,
               borderRadius: BorderRadius.circular(40),
             ),
-            child: Image.asset('assets/logo.png', width: 69, height: 20),
+            // Placeholder until there is real branding.
+            child: Text(
+              'Лого',
+              style: AppStyle.b1Semibold.copyWith(
+                color: AppColors.textSecondary,
+              ),
+            ),
           ),
           if (visibleTabs.isNotEmpty) ...[
             const SizedBox(width: 20),
@@ -94,8 +100,8 @@ class TopBar extends StatelessWidget {
     final tabPadding = visibleTabs.length >= 6
         ? const EdgeInsets.symmetric(vertical: 6, horizontal: 12)
         : visibleTabs.length >= 5
-            ? const EdgeInsets.symmetric(vertical: 6, horizontal: 20)
-            : const EdgeInsets.symmetric(vertical: 6, horizontal: 36);
+        ? const EdgeInsets.symmetric(vertical: 6, horizontal: 20)
+        : const EdgeInsets.symmetric(vertical: 6, horizontal: 36);
 
     return Container(
       height: 44,
@@ -149,7 +155,8 @@ class TopBar extends StatelessWidget {
     EdgeInsets padding,
   ) {
     final isSelected = selectedTab == tab;
-    final showBadge = tab == DashboardTab.orders && ordersBadge > 0 && !isSelected;
+    final showBadge =
+        tab == DashboardTab.orders && ordersBadge > 0 && !isSelected;
     return GestureDetector(
       onTap: () => onTabSelected(tab),
       child: AnimatedContainer(

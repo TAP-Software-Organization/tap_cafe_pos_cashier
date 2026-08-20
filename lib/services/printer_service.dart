@@ -2,10 +2,10 @@ import 'package:intl/intl.dart';
 import '../models/models.dart';
 
 /// Thermal Printer Service for BayTown Admin
-/// 
+///
 /// This service handles printing orders to thermal printers.
 /// It supports both kitchen tickets (no prices) and admin receipts (with prices).
-/// 
+///
 /// Note: Actual printer integration requires platform-specific implementation.
 /// This service provides the structure and ESC/POS command generation.
 class PrinterService {
@@ -18,34 +18,34 @@ class PrinterService {
   bool get hasPrinter => _selectedPrinterName != null;
 
   /// Scan for available thermal printers
-  /// 
+  ///
   /// Returns a list of available printer names.
   /// In production, this would scan USB and network printers.
   Future<List<String>> scanForPrinters() async {
     try {
       print('🔍 Scanning for thermal printers...');
-      
+
       // TODO: Implement actual printer scanning
       // This is a placeholder that simulates finding printers
       await Future.delayed(const Duration(milliseconds: 500));
-      
+
       // Simulated printer list
       final printers = <String>[
         'USB Thermal Printer',
         'Network Printer (192.168.1.100)',
       ];
-      
+
       print('✅ Found ${printers.length} printer(s)');
       for (var printer in printers) {
         print('   - $printer');
       }
-      
+
       // Auto-select first printer if available
       if (printers.isNotEmpty && _selectedPrinterName == null) {
         _selectedPrinterName = printers.first;
         print('✅ Auto-selected: $_selectedPrinterName');
       }
-      
+
       return printers;
     } catch (e) {
       print('❌ Error scanning for printers: $e');
@@ -67,10 +67,10 @@ class PrinterService {
 
     try {
       print('🔌 Connecting to $_selectedPrinterName...');
-      
+
       // TODO: Implement actual printer connection
       await Future.delayed(const Duration(milliseconds: 300));
-      
+
       _isConnected = true;
       print('✅ Connected to printer');
       return true;
@@ -92,19 +92,21 @@ class PrinterService {
   }
 
   /// Print an order
-  /// 
+  ///
   /// [order] - The order to print
   /// [isKitchen] - If true, prints kitchen ticket (no prices, large text)
   ///               If false, prints admin receipt (with prices and total)
   Future<void> printOrder(Order order, {bool isKitchen = false}) async {
     if (_selectedPrinterName == null) {
       throw PrinterException(
-          'No printer selected. Please scan and select a printer first.');
+        'No printer selected. Please scan and select a printer first.',
+      );
     }
 
     try {
       print(
-          '🖨️ Printing order #${order.id} (${isKitchen ? 'Kitchen' : 'Admin'})...');
+        '🖨️ Printing order #${order.id} (${isKitchen ? 'Kitchen' : 'Admin'})...',
+      );
 
       // Generate receipt data
       final receiptData = _generateReceipt(order, isKitchen: isKitchen);
@@ -164,7 +166,6 @@ class PrinterService {
     buffer.writeln();
     buffer.writeln('Type: ${_getOrderTypeDisplay(order.type)}');
 
-
     buffer.writeln('=' * 48);
     buffer.writeln();
 
@@ -187,7 +188,9 @@ class PrinterService {
 
     buffer.writeln();
     buffer.writeln('=' * 48);
-    buffer.writeln(_center('Printed: ${DateFormat('HH:mm:ss').format(DateTime.now())}'));
+    buffer.writeln(
+      _center('Printed: ${DateFormat('HH:mm:ss').format(DateTime.now())}'),
+    );
     buffer.writeln();
 
     return buffer.toString();
@@ -225,7 +228,12 @@ class PrinterService {
       final totalPrice = (item.product?.price ?? 0) * item.quantity;
 
       buffer.writeln(
-          _formatRow(itemName, '${item.quantity}', '\$${totalPrice.toStringAsFixed(2)}'));
+        _formatRow(
+          itemName,
+          '${item.quantity}',
+          '\$${totalPrice.toStringAsFixed(2)}',
+        ),
+      );
 
       // Show unit price if quantity > 1
       if (item.quantity > 1) {
@@ -236,8 +244,14 @@ class PrinterService {
     buffer.writeln('=' * 48);
 
     // Total
-    buffer.writeln(_formatRow(
-        'TOTAL', '', '\$${order.items.length.toStringAsFixed(2)}', bold: true));
+    buffer.writeln(
+      _formatRow(
+        'TOTAL',
+        '',
+        '\$${order.items.length.toStringAsFixed(2)}',
+        bold: true,
+      ),
+    );
 
     buffer.writeln('=' * 48);
     buffer.writeln();
@@ -252,7 +266,9 @@ class PrinterService {
     buffer.writeln(_center('Thank you for your order!'));
     buffer.writeln();
     buffer.writeln(_center('BayTown FastFood'));
-    buffer.writeln(_center('Printed: ${DateFormat('HH:mm:ss').format(DateTime.now())}'));
+    buffer.writeln(
+      _center('Printed: ${DateFormat('HH:mm:ss').format(DateTime.now())}'),
+    );
     buffer.writeln();
 
     return buffer.toString();
@@ -275,7 +291,10 @@ class PrinterService {
       buffer.writeln();
       buffer.writeln('=' * 48);
       buffer.writeln(
-          _center('Date: ${DateFormat('MMM dd, yyyy HH:mm:ss').format(DateTime.now())}'));
+        _center(
+          'Date: ${DateFormat('MMM dd, yyyy HH:mm:ss').format(DateTime.now())}',
+        ),
+      );
       buffer.writeln('=' * 48);
       buffer.writeln();
       buffer.writeln(_center('Printer: $_selectedPrinterName'));
@@ -326,7 +345,12 @@ class PrinterService {
     return ' ' * padding + text;
   }
 
-  String _formatRow(String col1, String col2, String col3, {bool bold = false}) {
+  String _formatRow(
+    String col1,
+    String col2,
+    String col3, {
+    bool bold = false,
+  }) {
     final c1 = col1.padRight(24);
     final c2 = col2.padRight(6);
     final c3 = col3.padLeft(14);

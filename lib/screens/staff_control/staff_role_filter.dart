@@ -32,11 +32,7 @@ class StaffRoleFilter extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            _chip(
-              context,
-              label: l10nOf(context).all,
-              roleId: null,
-            ),
+            _chip(context, label: l10nOf(context).all, roleId: null),
             for (final role in roles)
               _chip(
                 context,

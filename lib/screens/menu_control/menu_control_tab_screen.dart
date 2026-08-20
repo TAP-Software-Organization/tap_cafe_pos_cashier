@@ -8,7 +8,7 @@ import '../../providers/auth_provider.dart';
 import 'categories/categories_tab.dart';
 import 'combos/combos_tab.dart';
 import 'extras/extras_tab.dart';
-import 'halls/halls_tab.dart';
+import 'service_charge_tab.dart';
 import 'shared/menu_control_section.dart';
 
 class MenuControlTabScreen extends StatefulWidget {
@@ -28,7 +28,7 @@ class _MenuControlTabScreenState extends State<MenuControlTabScreen> {
       if (canManage || canSetActive) MenuControlSection.categories,
       if (canManage) MenuControlSection.extras,
       if (canManage || canSetActive) MenuControlSection.combos,
-      if (user?.canManageTables ?? false) MenuControlSection.halls,
+      if (user?.canManageSettings ?? false) MenuControlSection.serviceCharge,
     ];
   }
 
@@ -66,10 +66,9 @@ class _MenuControlTabScreenState extends State<MenuControlTabScreen> {
       return const Center(child: Text('No settings available'));
     }
 
-    final selected =
-        (_section != null && visible.contains(_section))
-            ? _section!
-            : visible.first;
+    final selected = (_section != null && visible.contains(_section))
+        ? _section!
+        : visible.first;
 
     if (_section != selected) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -94,7 +93,11 @@ class _MenuControlTabScreenState extends State<MenuControlTabScreen> {
           visibleSections: visible,
         );
       case MenuControlSection.halls:
-        return HallsTab(
+        // Halls and tables moved under Staff — they are about who works where,
+        // not about what the kitchen sells. Unreachable from here now.
+        return const SizedBox.shrink();
+      case MenuControlSection.serviceCharge:
+        return ServiceChargeTab(
           onSectionSelected: _onSectionSelected,
           visibleSections: visible,
         );

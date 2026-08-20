@@ -112,10 +112,7 @@ class TablesApiService {
       throw StateError('Not authenticated');
     }
 
-    final data = <String, dynamic>{
-      'hallId': hallId,
-      'name': name,
-    };
+    final data = <String, dynamic>{'hallId': hallId, 'name': name};
     if (maxPeople != null) data['maxPeople'] = maxPeople;
 
     try {

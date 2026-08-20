@@ -21,10 +21,7 @@ class ShiftOpen extends ShiftEvent {
 }
 
 class ShiftClose extends ShiftEvent {
-  const ShiftClose({
-    required this.closingCash,
-    this.notes,
-  });
+  const ShiftClose({required this.closingCash, this.notes});
 
   final double closingCash;
   final String? notes;

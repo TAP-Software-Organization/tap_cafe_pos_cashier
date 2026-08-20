@@ -5,7 +5,9 @@ import '../../l10n/app_localizations.dart';
 import '../../models/promotion.dart';
 import '../../services/auth_service.dart';
 import '../../services/promotions_api_service.dart';
-import 'promotion_editor.dart';
+import '../../utils/colors.dart';
+import 'promotion_editor_drawer.dart';
+import 'promotion_pick_entity.dart';
 
 /// Admin tab for managing the promotion catalog (`/promotions`). The backend
 /// order engine auto-applies eligible promotions; here they are created,
@@ -26,6 +28,14 @@ class _PromotionsControlTabScreenState
   List<PickEntity> _entities = const [];
   bool _loading = true;
   String? _error;
+
+  /// Editor drawer state. It renders inside this tab's own [Stack] rather than
+  /// on a dialog route, so the list stays visible behind it. [_editorMounted]
+  /// outlives [_editorOpen] so the panel can finish sliding out before it is
+  /// torn down.
+  bool _editorOpen = false;
+  bool _editorMounted = false;
+  Promotion? _editing;
 
   @override
   void initState() {
@@ -59,30 +69,42 @@ class _PromotionsControlTabScreenState
   /// Categories, dishes, and combos the admin can target, pulled from the
   /// public catalog (no extra endpoint needed).
   Future<List<PickEntity>> _loadCatalogEntities() async {
-    final response =
-        await AuthService.instance.authenticatedDio.get('/public/menu/catalog');
+    final response = await AuthService.instance.authenticatedDio.get(
+      '/public/menu/catalog',
+    );
     final data = response.data;
     final result = <PickEntity>[];
-    final categories = (data is Map ? data['categories'] : data) as List? ?? const [];
+    final categories =
+        (data is Map ? data['categories'] : data) as List? ?? const [];
     for (final c in categories) {
       final cat = c as Map<String, dynamic>;
       final catName = (cat['nameEn'] ?? cat['name'] ?? '—').toString();
-      result.add(PickEntity(id: cat['id'] as String, name: catName, kind: PickKind.category));
+      result.add(
+        PickEntity(
+          id: cat['id'] as String,
+          name: catName,
+          kind: PickKind.category,
+        ),
+      );
       for (final d in (cat['dishes'] as List? ?? const [])) {
         final dish = d as Map<String, dynamic>;
-        result.add(PickEntity(
-          id: dish['id'] as String,
-          name: (dish['nameEn'] ?? dish['name'] ?? '—').toString(),
-          kind: PickKind.dish,
-        ));
+        result.add(
+          PickEntity(
+            id: dish['id'] as String,
+            name: (dish['nameEn'] ?? dish['name'] ?? '—').toString(),
+            kind: PickKind.dish,
+          ),
+        );
       }
       for (final cb in (cat['combos'] as List? ?? const [])) {
         final combo = cb as Map<String, dynamic>;
-        result.add(PickEntity(
-          id: combo['id'] as String,
-          name: (combo['nameEn'] ?? combo['name'] ?? '—').toString(),
-          kind: PickKind.combo,
-        ));
+        result.add(
+          PickEntity(
+            id: combo['id'] as String,
+            name: (combo['nameEn'] ?? combo['name'] ?? '—').toString(),
+            kind: PickKind.combo,
+          ),
+        );
       }
     }
     // De-duplicate by id (a dish can sit in several categories).
@@ -90,23 +112,31 @@ class _PromotionsControlTabScreenState
     return result.where((e) => seen.add(e.id)).toList();
   }
 
-  Future<void> _openEditor([Promotion? existing]) async {
-    final saved = await showDialog<bool>(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => Dialog(
-        insetPadding: const EdgeInsets.all(24),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 720, maxHeight: 760),
-          child: PromotionEditor(
-            api: _api,
-            entities: _entities,
-            existing: existing,
-          ),
-        ),
-      ),
-    );
-    if (saved == true) _load();
+  void _openEditor([Promotion? existing]) {
+    setState(() {
+      _editing = existing;
+      _editorMounted = true;
+    });
+    // Mount at the off-screen offset first, flip on the next frame — otherwise
+    // AnimatedSlide has nothing to animate from and the panel just appears.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) setState(() => _editorOpen = true);
+    });
+  }
+
+  void _closeEditor(bool saved) {
+    setState(() => _editorOpen = false);
+    if (saved) _load();
+  }
+
+  /// Fired when the slide-out finishes. Guarded because the admin may have
+  /// re-opened the editor while it was still animating away.
+  void _onEditorSlideEnd() {
+    if (_editorOpen || !_editorMounted) return;
+    setState(() {
+      _editorMounted = false;
+      _editing = null;
+    });
   }
 
   Future<void> _delete(Promotion p) async {
@@ -117,8 +147,14 @@ class _PromotionsControlTabScreenState
         title: Text(l10n.delete),
         content: Text(l10n.deletePromotionConfirm(p.displayName)),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(l10n.cancel)),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(l10n.delete)),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(l10n.delete),
+          ),
         ],
       ),
     );
@@ -142,22 +178,65 @@ class _PromotionsControlTabScreenState
 
   void _snack(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = l10nOf(context);
-    return Scaffold(
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _openEditor(),
-        icon: const Icon(Icons.add),
-        label: Text(l10n.newPromotion),
-      ),
-      body: RefreshIndicator(
-        onRefresh: _load,
-        child: _buildBody(l10n),
-      ),
+    return Stack(
+      children: [
+        Scaffold(
+          floatingActionButton: _editorOpen
+              ? null
+              : FloatingActionButton.extended(
+                  onPressed: () => _openEditor(),
+                  icon: const Icon(Icons.add),
+                  label: Text(l10n.newPromotion),
+                ),
+          body: RefreshIndicator(onRefresh: _load, child: _buildBody(l10n)),
+        ),
+        // Scrim + editor drawer, both in this tab's tree — no overlay route.
+        // Positioned.fill, because a bare Container in a Stack is given loose
+        // constraints and would collapse to nothing.
+        if (_editorMounted)
+          Positioned.fill(
+            child: IgnorePointer(
+              ignoring: !_editorOpen,
+              child: AnimatedOpacity(
+                opacity: _editorOpen ? 1 : 0,
+                duration: const Duration(milliseconds: 200),
+                child: GestureDetector(
+                  onTap: () => _closeEditor(false),
+                  child: Container(color: AppColors.black.withAlpha(50)),
+                ),
+              ),
+            ),
+          ),
+        if (_editorMounted)
+          Positioned(
+            top: 0,
+            bottom: 0,
+            right: 0,
+            child: AnimatedSlide(
+              offset: _editorOpen ? Offset.zero : const Offset(1, 0),
+              duration: const Duration(milliseconds: 220),
+              curve: Curves.easeOutCubic,
+              onEnd: _onEditorSlideEnd,
+              child: PromotionEditorDrawer(
+                // A fresh key per opened promotion resets the form state
+                // instead of leaking the previous promotion's values.
+                key: ValueKey(_editing?.id ?? '__new__'),
+                api: _api,
+                entities: _entities,
+                existing: _editing,
+                onClose: _closeEditor,
+              ),
+            ),
+          ),
+      ],
     );
   }
 
@@ -171,7 +250,9 @@ class _PromotionsControlTabScreenState
           const SizedBox(height: 120),
           Center(child: Text('$_error', textAlign: TextAlign.center)),
           const SizedBox(height: 16),
-          Center(child: FilledButton(onPressed: _load, child: Text(l10n.retry))),
+          Center(
+            child: FilledButton(onPressed: _load, child: Text(l10n.retry)),
+          ),
         ],
       );
     }
@@ -191,14 +272,20 @@ class _PromotionsControlTabScreenState
         final p = _promotions[i];
         return Card(
           child: ListTile(
-            title: Text(p.displayName,
-                style: const TextStyle(fontWeight: FontWeight.w600)),
+            title: Text(
+              p.displayName,
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
             subtitle: Text(promotionSummary(l10n, p)),
             leading: CircleAvatar(child: Text(_typeShort(p.type))),
+            onTap: () => _openEditor(p),
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Switch(value: p.isActive, onChanged: (v) => _toggleActive(p, v)),
+                Switch(
+                  value: p.isActive,
+                  onChanged: (v) => _toggleActive(p, v),
+                ),
                 IconButton(
                   icon: const Icon(Icons.edit),
                   onPressed: () => _openEditor(p),
@@ -250,7 +337,9 @@ String promotionSummary(AppLocalizations l10n, Promotion p) {
       buf.write(l10n.promoTypeBuyGet);
       break;
   }
-  buf.write(p.scope == 'ORDER' ? ' • ${l10n.promoOnOrder}' : ' • ${l10n.promoOnItems}');
+  buf.write(
+    p.scope == 'ORDER' ? ' • ${l10n.promoOnOrder}' : ' • ${l10n.promoOnItems}',
+  );
   if (!p.isActive) buf.write(' • ${l10n.promoOffTag}');
   if (p.isExclusive) buf.write(' • ${l10n.promoExclusiveTag}');
   return buf.toString();

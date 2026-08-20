@@ -91,8 +91,10 @@ class OrderState extends Equatable {
 
   /// Get active orders (pending + accepted)
   List<Order> get activeOrders => orders
-      .where((o) =>
-          o.status == OrderStatus.pending || o.status == OrderStatus.accepted)
+      .where(
+        (o) =>
+            o.status == OrderStatus.pending || o.status == OrderStatus.accepted,
+      )
       .toList();
 
   /// Get orders by type
@@ -110,18 +112,17 @@ class OrderState extends Equatable {
 
   @override
   List<Object?> get props => [
-        orders,
-        selectedOrder,
-        filterStatus,
-        filterType,
-        isLoading,
-        isRefreshing,
-        isCreating,
-        isUpdating,
-        isDeleting,
-        isSocketConnected,
-        error,
-        successMessage,
-      ];
+    orders,
+    selectedOrder,
+    filterStatus,
+    filterType,
+    isLoading,
+    isRefreshing,
+    isCreating,
+    isUpdating,
+    isDeleting,
+    isSocketConnected,
+    error,
+    successMessage,
+  ];
 }
-

@@ -51,8 +51,7 @@ class TablesControlBloc extends Bloc<TablesControlEvent, TablesControlState> {
       return staff
           .where(
             (member) =>
-                member.isActive &&
-                member.roleName.toUpperCase() == 'WAITER',
+                member.isActive && member.roleName.toUpperCase() == 'WAITER',
           )
           .toList();
     } catch (_) {
@@ -88,12 +87,7 @@ class TablesControlBloc extends Bloc<TablesControlEvent, TablesControlState> {
     Emitter<TablesControlState> emit,
   ) {
     if (state.draftHallId == kNewHallId) return;
-    emit(
-      state.copyWith(
-        draftHallId: kNewHallId,
-        editingHallId: kNewHallId,
-      ),
-    );
+    emit(state.copyWith(draftHallId: kNewHallId, editingHallId: kNewHallId));
   }
 
   void _onCancelEditHall(
@@ -184,10 +178,7 @@ class TablesControlBloc extends Bloc<TablesControlEvent, TablesControlState> {
     emit(state.copyWith(isSaving: true, clearError: true));
 
     try {
-      await _apiService.updateHall(
-        id: event.hallId,
-        isActive: event.isActive,
-      );
+      await _apiService.updateHall(id: event.hallId, isActive: event.isActive);
 
       final halls = state.halls.map((hall) {
         if (hall.id != event.hallId) return hall;

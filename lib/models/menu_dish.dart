@@ -50,6 +50,7 @@ class MenuDish {
   final DateTime? deletedAt;
   final List<MenuExtra> extras;
   final List<String> extraIds;
+
   /// Discounted unit price from an active item-level promotion (display only).
   final double? promoPrice;
   final int? promoDiscountPercent;

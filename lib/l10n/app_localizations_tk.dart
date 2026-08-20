@@ -9,7 +9,7 @@ class AppLocalizationsTk extends AppLocalizations {
   AppLocalizationsTk([String locale = 'tk']) : super(locale);
 
   @override
-  String get appTitle => 'Bistro';
+  String get appTitle => 'Лого';
 
   @override
   String get menu => 'Menu';
@@ -851,4 +851,191 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get promoMaxTag => 'iň köp';
+
+  @override
+  String get back => 'Yza';
+
+  @override
+  String get promoSectionBasics => 'Aksiýa';
+
+  @override
+  String get promoSectionType => 'Arzanladyş görnüşi';
+
+  @override
+  String get promoSectionTargets => 'Nämä degişli';
+
+  @override
+  String get promoSectionTargetsBuyGet => 'Şert we sylag';
+
+  @override
+  String get promoSectionSchedule => 'Haçan hereket edýär';
+
+  @override
+  String get promoSectionAdvanced => 'Goşmaça';
+
+  @override
+  String get promoTypePercentHint => 'Bahadan göterim aýyrýar';
+
+  @override
+  String get promoTypeFixedOffHint => 'Bahadan bellenen möçberi aýyrýar';
+
+  @override
+  String get promoTypeFixedPriceHint => 'Haryda täze baha goýýar';
+
+  @override
+  String get promoTypeBuyGetHint =>
+      'N sany alsa — ýene birini arzanladyş bilen alýar';
+
+  @override
+  String get promoActiveOnHint => 'Täze sargytlara derrew ulanylýar';
+
+  @override
+  String get promoActiveOffHint => 'Saklandy, ýöne ulanylmaýar';
+
+  @override
+  String get promoScopeItemsHint => 'Arzanladyş saýlanan harytlara';
+
+  @override
+  String get promoScopeOrderHint => 'Arzanladyş sargydyň jemine';
+
+  @override
+  String get promoSelectItems => 'Saýlamak';
+
+  @override
+  String promoSelectedCount(int count) {
+    return 'Saýlandy: $count';
+  }
+
+  @override
+  String get promoTargetsEmpty => 'Heniz hiç zat saýlanmadyk';
+
+  @override
+  String get promoBuyGroup => 'Myhman alýar';
+
+  @override
+  String get promoGetGroup => 'Myhman gazanýar';
+
+  @override
+  String get promoTargetMissing => 'menýuda ýok';
+
+  @override
+  String get promoTargetMissingHint => 'Aýryň ýa-da çalyşyň';
+
+  @override
+  String get promoResolveMissingTargets =>
+      'Käbir harytlar menýuda ýok — olary aýryň ýa-da çalşyň';
+
+  @override
+  String get promoNeedBuyTarget => 'Myhmanyň näme almalydygyny görkeziň';
+
+  @override
+  String get promoNeedGetTarget => 'Myhmanyň näme gazanýandygyny görkeziň';
+
+  @override
+  String get promoPickerTitle => 'Harytlary saýlamak';
+
+  @override
+  String get promoPickerSearch => 'Ady boýunça gözleg';
+
+  @override
+  String get promoTabCategories => 'Kategoriýalar';
+
+  @override
+  String get promoTabDishes => 'Tagamlar';
+
+  @override
+  String get promoTabCombos => 'Kombolar';
+
+  @override
+  String get promoPickerNothing => 'Hiç zat tapylmady';
+
+  @override
+  String get promoPickerDone => 'Taýýar';
+
+  @override
+  String get promoPickerClear => 'Arassalamak';
+
+  @override
+  String get promoTimeField => 'Gije-gündiziň wagty (ikisi ýa-da hiç haýsy)';
+
+  @override
+  String get promoOvernightHint =>
+      'Aralyk ýarygijeden geçýär — bu rugsat edilýär';
+
+  @override
+  String get promoTimeBothRequired =>
+      'Başlangyjy we soňuny görkeziň ýa-da ikisini-de arassalaň';
+
+  @override
+  String get promoDateRangeField => 'Kampaniýanyň möhleti';
+
+  @override
+  String promoDateFromBtn(Object date) {
+    return '$date senesinden';
+  }
+
+  @override
+  String promoDateToBtn(Object date) {
+    return '$date senesine çenli';
+  }
+
+  @override
+  String get promoResetDates => 'Möhleti arassalamak';
+
+  @override
+  String get promoDateRangeInvalid => 'Gutarýan sene başlanýan seneden öň';
+
+  @override
+  String get promoPriorityHint => 'Birnäçe aksiýa gabat gelse, uly san ýeňýär';
+
+  @override
+  String get promoExclusiveHint =>
+      'Sargytdaky beýleki ähli aksiýalary böwetleýär';
+
+  @override
+  String get promoSummaryNoValue => 'bahasy bellenmedik';
+
+  @override
+  String get billPrinted => 'Hasap çap edildi';
+
+  @override
+  String get hallsAndTables => 'Zallar we stollar';
+
+  @override
+  String get serviceCharge => 'Hyzmat tölegi';
+
+  @override
+  String get serviceChargeHint =>
+      'Arzanladyşdan soň, sargydyň üstüne her hasaba goşulýar.';
+
+  @override
+  String get serviceChargePercentField => 'Göterim';
+
+  @override
+  String get serviceChargeInvalid => '0-dan 100-e çenli san giriziň';
+
+  @override
+  String get serviceChargeSaved => 'Hyzmat tölegi saklandy';
+
+  @override
+  String get serviceChargeOff => '0% bolanda hasaba hiç zat goşulmaýar.';
+
+  @override
+  String serviceChargeCurrent(Object percent) {
+    return 'Häzir hereket edýär: $percent%';
+  }
+
+  @override
+  String serviceChargeExample(Object order, Object charge, Object total) {
+    return '$order sargytdan $charge hyzmat tölegi alynýar — jemi $total';
+  }
+
+  @override
+  String get subtotal => 'Aralyk jemi';
+
+  @override
+  String get discount => 'Arzanladyş';
+
+  @override
+  String get serviceChargeTab => 'Hyzmat';
 }

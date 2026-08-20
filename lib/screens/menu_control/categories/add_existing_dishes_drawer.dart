@@ -42,11 +42,10 @@ class _AddExistingDishesDrawerState extends State<AddExistingDishesDrawer> {
     return state.dishes.where((dish) {
       if (dish.deletedAt != null) return false;
       return !dish.categoryIds.contains(categoryUuid);
-    }).toList()
-      ..sort((a, b) {
-        final lang = LanguageProvider.instance.lang;
-        return a.displayName(lang).compareTo(b.displayName(lang));
-      });
+    }).toList()..sort((a, b) {
+      final lang = LanguageProvider.instance.lang;
+      return a.displayName(lang).compareTo(b.displayName(lang));
+    });
   }
 
   Future<void> _save() async {
@@ -66,9 +65,9 @@ class _AddExistingDishesDrawerState extends State<AddExistingDishesDrawer> {
     if (bloc.state.error == null) {
       widget.onClose();
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(bloc.state.error!)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(bloc.state.error!)));
     }
   }
 
@@ -131,13 +130,12 @@ class _AddExistingDishesDrawerState extends State<AddExistingDishesDrawer> {
                       : ListView.separated(
                           padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                           itemCount: dishes.length,
-                          separatorBuilder: (_, __) => const SizedBox(height: 8),
+                          separatorBuilder: (_, __) =>
+                              const SizedBox(height: 8),
                           itemBuilder: (context, index) {
                             final dish = dishes[index];
-                            final productId =
-                                MenuIdRegistry.instance.productIds.idFor(
-                              dish.id,
-                            );
+                            final productId = MenuIdRegistry.instance.productIds
+                                .idFor(dish.id);
                             final selected = _selectedIds.contains(productId);
                             return InkWell(
                               onTap: () {
@@ -223,9 +221,7 @@ class _AddExistingDishesDrawerState extends State<AddExistingDishesDrawer> {
                           onPressed: _selectedIds.isEmpty || state.isUpdating
                               ? () {}
                               : _save,
-                          text: state.isUpdating
-                              ? '...'
-                              : l10nOf(context).save,
+                          text: state.isUpdating ? '...' : l10nOf(context).save,
                           style: AppStyle.b1Semibold,
                           boxShadow: const [],
                         ),

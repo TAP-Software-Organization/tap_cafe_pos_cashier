@@ -61,10 +61,7 @@ class _CategoryListState extends State<CategoryList> {
                 end: Alignment.bottomRight,
               ),
               border: Border(
-                bottom: BorderSide(
-                  color: Colors.grey.shade200,
-                  width: 1,
-                ),
+                bottom: BorderSide(color: Colors.grey.shade200, width: 1),
               ),
             ),
             child: Row(
@@ -85,9 +82,9 @@ class _CategoryListState extends State<CategoryList> {
                 Text(
                   'Categories',
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: const Color(0xFF212121),
-                      ),
+                    fontWeight: FontWeight.bold,
+                    color: const Color(0xFF212121),
+                  ),
                 ),
               ],
             ),
@@ -107,12 +104,20 @@ class _CategoryListState extends State<CategoryList> {
                       ),
                       const Divider(height: 1),
                       // Category items
-                      ..._categories.map((category) => _buildCategoryItem(
-                            context,
-                            category.id,
-                            category.getNameForLang(LanguageProvider.instance.lang),
-                            _getCategoryIcon(category.getNameForLang(LanguageProvider.instance.lang)),
-                          )),
+                      ..._categories.map(
+                        (category) => _buildCategoryItem(
+                          context,
+                          category.id,
+                          category.getNameForLang(
+                            LanguageProvider.instance.lang,
+                          ),
+                          _getCategoryIcon(
+                            category.getNameForLang(
+                              LanguageProvider.instance.lang,
+                            ),
+                          ),
+                        ),
+                      ),
                     ],
                   ),
           ),
@@ -166,11 +171,11 @@ class _CategoryListState extends State<CategoryList> {
               child: Text(
                 name,
                 style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                      fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                      color: isSelected
-                          ? Theme.of(context).colorScheme.primary
-                          : null,
-                    ),
+                  fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                  color: isSelected
+                      ? Theme.of(context).colorScheme.primary
+                      : null,
+                ),
               ),
             ),
           ],
@@ -191,4 +196,3 @@ class _CategoryListState extends State<CategoryList> {
     return Icons.restaurant;
   }
 }
-

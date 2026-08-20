@@ -13,7 +13,7 @@ String apiErrorMessage(Object error) {
 }
 
 bool isPhoneAlreadyRegisteredError(Object error) {
-  return apiErrorMessage(error)
-      .toLowerCase()
-      .contains('phone already belongs to an existing account');
+  return apiErrorMessage(
+    error,
+  ).toLowerCase().contains('phone already belongs to an existing account');
 }

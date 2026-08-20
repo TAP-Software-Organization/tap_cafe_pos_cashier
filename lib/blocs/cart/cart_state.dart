@@ -31,15 +31,13 @@ class CartState extends Equatable {
   static const double defaultDeliveryPrice = 10.0;
 
   double get totalAmount {
-    final itemsTotal = items.fold(
-      0.0,
-      (sum, item) => sum + item.lineTotal,
-    );
+    final itemsTotal = items.fold(0.0, (sum, item) => sum + item.lineTotal);
     if (orderType == OrderType.delivery) {
       return itemsTotal + (deliveryPrice ?? defaultDeliveryPrice);
     }
     return itemsTotal;
   }
+
   int get itemCount => items.length;
 
   CartState copyWith({

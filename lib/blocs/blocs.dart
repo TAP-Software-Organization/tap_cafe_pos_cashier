@@ -6,4 +6,3 @@ export 'order/order.dart';
 export 'shift/shift.dart';
 export 'staff_control/staff_control.dart';
 export 'tables_control/tables_control.dart';
-

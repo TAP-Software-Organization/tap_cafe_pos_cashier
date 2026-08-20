@@ -6,7 +6,7 @@ import 'auth_service.dart';
 /// Authenticated promotions management API (`/promotions`).
 class PromotionsApiService {
   PromotionsApiService({AuthService? authService})
-      : _authService = authService ?? AuthService.instance;
+    : _authService = authService ?? AuthService.instance;
 
   final AuthService _authService;
 
@@ -15,7 +15,8 @@ class PromotionsApiService {
     try {
       final response = await _authService.authenticatedDio.get('/promotions');
       final data = response.data;
-      if (data is! List) throw Exception('Unexpected promotions response format');
+      if (data is! List)
+        throw Exception('Unexpected promotions response format');
       return data
           .map((e) => Promotion.fromJson(e as Map<String, dynamic>))
           .toList();
@@ -27,7 +28,10 @@ class PromotionsApiService {
   Future<Promotion> create(Map<String, dynamic> payload) async {
     _requireAuth();
     try {
-      final response = await _authService.authenticatedDio.post('/promotions', data: payload);
+      final response = await _authService.authenticatedDio.post(
+        '/promotions',
+        data: payload,
+      );
       return Promotion.fromJson(response.data as Map<String, dynamic>);
     } on DioException catch (error) {
       throw Exception('Failed to create promotion: ${_message(error)}');
@@ -37,8 +41,10 @@ class PromotionsApiService {
   Future<Promotion> update(String id, Map<String, dynamic> payload) async {
     _requireAuth();
     try {
-      final response =
-          await _authService.authenticatedDio.patch('/promotions/$id', data: payload);
+      final response = await _authService.authenticatedDio.patch(
+        '/promotions/$id',
+        data: payload,
+      );
       return Promotion.fromJson(response.data as Map<String, dynamic>);
     } on DioException catch (error) {
       throw Exception('Failed to update promotion: ${_message(error)}');

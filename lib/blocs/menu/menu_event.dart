@@ -41,4 +41,3 @@ class MenuRefresh extends MenuEvent {
 class MenuLoadCategories extends MenuEvent {
   const MenuLoadCategories();
 }
-

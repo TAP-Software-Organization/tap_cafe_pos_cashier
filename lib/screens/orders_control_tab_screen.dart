@@ -113,21 +113,28 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
                 );
               }
 
-              return RefreshIndicator(
-                onRefresh: () => provider.refreshOrders(),
-                child: ListView.builder(
-                  controller: _scrollController,
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.all(24),
-                  itemCount: orders.length,
-                  itemBuilder: (context, index) {
-                    final order = orders[index];
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 16),
-                      child: PosOrderCard(order: order),
-                    );
-                  },
-                ),
+              return Column(
+                children: [
+                  Expanded(
+                    child: RefreshIndicator(
+                      onRefresh: () => provider.refreshOrders(),
+                      child: ListView.builder(
+                        controller: _scrollController,
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        padding: const EdgeInsets.all(24),
+                        itemCount: orders.length,
+                        itemBuilder: (context, index) {
+                          final order = orders[index];
+                          return Padding(
+                            padding: const EdgeInsets.only(bottom: 16),
+                            child: PosOrderCard(order: order),
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+                  _PaginationBar(provider: provider),
+                ],
               );
             },
           ),
@@ -1068,6 +1075,53 @@ class _OrderStatsDialogState extends State<_OrderStatsDialog> {
             Text(value, style: AppStyle.h5Semibold.copyWith(color: valueColor)),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _PaginationBar extends StatelessWidget {
+  const _PaginationBar({required this.provider});
+
+  final OrderProvider provider;
+
+  @override
+  Widget build(BuildContext context) {
+    if (provider.totalPages <= 1) return const SizedBox.shrink();
+
+    final first = (provider.currentPage - 1) * provider.pageLimit + 1;
+    final last = first + provider.orders.length - 1;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+      decoration: const BoxDecoration(
+        color: AppColors.backgroundTertiary,
+        border: Border(top: BorderSide(color: AppColors.borderDefault)),
+      ),
+      child: Row(
+        children: [
+          Text(
+            '$first–$last / ${provider.totalOrders}',
+            style: AppStyle.b2Medium.copyWith(color: AppColors.textSecondary),
+          ),
+          const Spacer(),
+          IconButton(
+            onPressed: provider.hasPreviousPage && !provider.isLoading
+                ? () => provider.loadPreviousPage()
+                : null,
+            icon: const Icon(Icons.chevron_left_rounded),
+          ),
+          Text(
+            '${provider.currentPage} / ${provider.totalPages}',
+            style: AppStyle.b2Semibold,
+          ),
+          IconButton(
+            onPressed: provider.hasNextPage && !provider.isLoading
+                ? () => provider.loadNextPage()
+                : null,
+            icon: const Icon(Icons.chevron_right_rounded),
+          ),
+        ],
       ),
     );
   }

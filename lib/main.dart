@@ -34,7 +34,7 @@ void main() async {
       backgroundColor: Colors.transparent,
       skipTaskbar: true,
       titleBarStyle: TitleBarStyle.normal,
-      title: 'Bistro Manager',
+      title: 'Manager',
     );
     await windowManager.waitUntilReadyToShow(windowOptions, () async {
       await windowManager.show();

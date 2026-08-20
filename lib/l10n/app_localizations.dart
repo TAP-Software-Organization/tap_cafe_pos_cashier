@@ -103,7 +103,7 @@ abstract class AppLocalizations {
   /// No description provided for @appTitle.
   ///
   /// In en, this message translates to:
-  /// **'Bistro'**
+  /// **'Лого'**
   String get appTitle;
 
   /// No description provided for @menu.
@@ -1635,6 +1635,348 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'max'**
   String get promoMaxTag;
+
+  /// No description provided for @back.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get back;
+
+  /// No description provided for @promoSectionBasics.
+  ///
+  /// In en, this message translates to:
+  /// **'Promotion'**
+  String get promoSectionBasics;
+
+  /// No description provided for @promoSectionType.
+  ///
+  /// In en, this message translates to:
+  /// **'Discount type'**
+  String get promoSectionType;
+
+  /// No description provided for @promoSectionTargets.
+  ///
+  /// In en, this message translates to:
+  /// **'What it applies to'**
+  String get promoSectionTargets;
+
+  /// No description provided for @promoSectionTargetsBuyGet.
+  ///
+  /// In en, this message translates to:
+  /// **'Condition and reward'**
+  String get promoSectionTargetsBuyGet;
+
+  /// No description provided for @promoSectionSchedule.
+  ///
+  /// In en, this message translates to:
+  /// **'When it runs'**
+  String get promoSectionSchedule;
+
+  /// No description provided for @promoSectionAdvanced.
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced'**
+  String get promoSectionAdvanced;
+
+  /// No description provided for @promoTypePercentHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Takes a percentage off the price'**
+  String get promoTypePercentHint;
+
+  /// No description provided for @promoTypeFixedOffHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Takes a fixed amount off the price'**
+  String get promoTypeFixedOffHint;
+
+  /// No description provided for @promoTypeFixedPriceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Sets a new price for the item'**
+  String get promoTypeFixedPriceHint;
+
+  /// No description provided for @promoTypeBuyGetHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Buy N items, get another at a discount'**
+  String get promoTypeBuyGetHint;
+
+  /// No description provided for @promoActiveOnHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Applied to new orders right away'**
+  String get promoActiveOnHint;
+
+  /// No description provided for @promoActiveOffHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved but never applied'**
+  String get promoActiveOffHint;
+
+  /// No description provided for @promoScopeItemsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Discount hits the chosen items'**
+  String get promoScopeItemsHint;
+
+  /// No description provided for @promoScopeOrderHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Discount hits the order total'**
+  String get promoScopeOrderHint;
+
+  /// No description provided for @promoSelectItems.
+  ///
+  /// In en, this message translates to:
+  /// **'Select'**
+  String get promoSelectItems;
+
+  /// No description provided for @promoSelectedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} selected'**
+  String promoSelectedCount(int count);
+
+  /// No description provided for @promoTargetsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing selected yet'**
+  String get promoTargetsEmpty;
+
+  /// No description provided for @promoBuyGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer buys'**
+  String get promoBuyGroup;
+
+  /// No description provided for @promoGetGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer gets'**
+  String get promoGetGroup;
+
+  /// No description provided for @promoTargetMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'no longer in the menu'**
+  String get promoTargetMissing;
+
+  /// No description provided for @promoTargetMissingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove it or pick a replacement'**
+  String get promoTargetMissingHint;
+
+  /// No description provided for @promoResolveMissingTargets.
+  ///
+  /// In en, this message translates to:
+  /// **'Some targets are no longer in the menu — remove or replace them'**
+  String get promoResolveMissingTargets;
+
+  /// No description provided for @promoNeedBuyTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Add what the customer has to buy'**
+  String get promoNeedBuyTarget;
+
+  /// No description provided for @promoNeedGetTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Add what the customer gets'**
+  String get promoNeedGetTarget;
+
+  /// No description provided for @promoPickerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Select items'**
+  String get promoPickerTitle;
+
+  /// No description provided for @promoPickerSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by name'**
+  String get promoPickerSearch;
+
+  /// No description provided for @promoTabCategories.
+  ///
+  /// In en, this message translates to:
+  /// **'Categories'**
+  String get promoTabCategories;
+
+  /// No description provided for @promoTabDishes.
+  ///
+  /// In en, this message translates to:
+  /// **'Dishes'**
+  String get promoTabDishes;
+
+  /// No description provided for @promoTabCombos.
+  ///
+  /// In en, this message translates to:
+  /// **'Combos'**
+  String get promoTabCombos;
+
+  /// No description provided for @promoPickerNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing found'**
+  String get promoPickerNothing;
+
+  /// No description provided for @promoPickerDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get promoPickerDone;
+
+  /// No description provided for @promoPickerClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get promoPickerClear;
+
+  /// No description provided for @promoTimeField.
+  ///
+  /// In en, this message translates to:
+  /// **'Time of day (both or neither)'**
+  String get promoTimeField;
+
+  /// No description provided for @promoOvernightHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The window crosses midnight — that is allowed'**
+  String get promoOvernightHint;
+
+  /// No description provided for @promoTimeBothRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Set both the start and the end time, or clear them'**
+  String get promoTimeBothRequired;
+
+  /// No description provided for @promoDateRangeField.
+  ///
+  /// In en, this message translates to:
+  /// **'Campaign period'**
+  String get promoDateRangeField;
+
+  /// No description provided for @promoDateFromBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'From {date}'**
+  String promoDateFromBtn(Object date);
+
+  /// No description provided for @promoDateToBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'To {date}'**
+  String promoDateToBtn(Object date);
+
+  /// No description provided for @promoResetDates.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset period'**
+  String get promoResetDates;
+
+  /// No description provided for @promoDateRangeInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'The end date is before the start date'**
+  String get promoDateRangeInvalid;
+
+  /// No description provided for @promoPriorityHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Higher number wins when several promotions match'**
+  String get promoPriorityHint;
+
+  /// No description provided for @promoExclusiveHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocks every other promotion on the order'**
+  String get promoExclusiveHint;
+
+  /// No description provided for @promoSummaryNoValue.
+  ///
+  /// In en, this message translates to:
+  /// **'value not set'**
+  String get promoSummaryNoValue;
+
+  /// No description provided for @billPrinted.
+  ///
+  /// In en, this message translates to:
+  /// **'Bill printed'**
+  String get billPrinted;
+
+  /// No description provided for @hallsAndTables.
+  ///
+  /// In en, this message translates to:
+  /// **'Halls & tables'**
+  String get hallsAndTables;
+
+  /// No description provided for @serviceCharge.
+  ///
+  /// In en, this message translates to:
+  /// **'Service charge'**
+  String get serviceCharge;
+
+  /// No description provided for @serviceChargeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Added to every bill on top of what was ordered, after any discount.'**
+  String get serviceChargeHint;
+
+  /// No description provided for @serviceChargePercentField.
+  ///
+  /// In en, this message translates to:
+  /// **'Percent'**
+  String get serviceChargePercentField;
+
+  /// No description provided for @serviceChargeInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a number from 0 to 100'**
+  String get serviceChargeInvalid;
+
+  /// No description provided for @serviceChargeSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Service charge saved'**
+  String get serviceChargeSaved;
+
+  /// No description provided for @serviceChargeOff.
+  ///
+  /// In en, this message translates to:
+  /// **'At 0% nothing is added to the bill.'**
+  String get serviceChargeOff;
+
+  /// No description provided for @serviceChargeCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'Currently in force: {percent}%'**
+  String serviceChargeCurrent(Object percent);
+
+  /// No description provided for @serviceChargeExample.
+  ///
+  /// In en, this message translates to:
+  /// **'An order of {order} is charged {charge} service — {total} in total'**
+  String serviceChargeExample(Object order, Object charge, Object total);
+
+  /// No description provided for @subtotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtotal'**
+  String get subtotal;
+
+  /// No description provided for @discount.
+  ///
+  /// In en, this message translates to:
+  /// **'Discount'**
+  String get discount;
+
+  /// No description provided for @serviceChargeTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Service'**
+  String get serviceChargeTab;
 }
 
 class _AppLocalizationsDelegate

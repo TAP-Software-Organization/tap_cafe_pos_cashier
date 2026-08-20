@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../blocs/blocs.dart';
+import '../../widgets/section_switcher.dart';
+import '../menu_control/halls/halls_tab.dart';
+import '../menu_control/shared/menu_control_section.dart';
 import '../../l10n/app_l10n.dart';
 import '../../providers/auth_provider.dart';
 import '../../utils/colors.dart';
@@ -20,7 +23,14 @@ class StaffControlTabScreen extends StatefulWidget {
   State<StaffControlTabScreen> createState() => _StaffControlTabScreenState();
 }
 
+/// The Staff tab holds two things now: the people, and the floor they work.
+/// Halls and tables used to sit under Settings next to categories and combos,
+/// which put them with the menu — but a table is where a waiter is assigned,
+/// not something the kitchen cooks.
+enum _StaffSection { people, floor }
+
 class _StaffControlTabScreenState extends State<StaffControlTabScreen> {
+  _StaffSection _section = _StaffSection.people;
   String? _selectedRoleId;
 
   @override
@@ -30,6 +40,24 @@ class _StaffControlTabScreenState extends State<StaffControlTabScreen> {
       if (!mounted) return;
       context.read<StaffControlBloc>().add(const StaffControlFetchAll());
     });
+  }
+
+  static void _ignoreSection(MenuControlSection _) {}
+
+  Widget _sectionSwitcher(BuildContext context) {
+    const sections = _StaffSection.values;
+    return SectionSwitcher(
+      labels: [l10nOf(context).staff, l10nOf(context).hallsAndTables],
+      selectedIndex: sections.indexOf(_section),
+      onSelected: (index) {
+        final section = sections[index];
+        if (section == _section) return;
+        setState(() => _section = section);
+        if (section == _StaffSection.floor) {
+          context.read<TablesControlBloc>().add(const TablesControlFetchAll());
+        }
+      },
+    );
   }
 
   @override
@@ -42,12 +70,36 @@ class _StaffControlTabScreenState extends State<StaffControlTabScreen> {
           final message = state.error!.toLowerCase().contains('phone already')
               ? l10nOfRead(context).phoneAlreadyRegistered
               : state.error!;
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(message)),
-          );
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(message)));
         }
       },
       builder: (context, state) {
+        if (_section == _StaffSection.floor) {
+          return Column(
+            children: [
+              // Same padded, left-pinned Row the people list uses — on its own
+              // the switcher stretches and the chips drift to the middle.
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [_sectionSwitcher(context)],
+                ),
+              ),
+              const Expanded(
+                child: HallsTab(
+                  // Its own section bar belongs to Settings, where this used
+                  // to live; here the switcher above does that job.
+                  onSectionSelected: _ignoreSection,
+                  visibleSections: [],
+                ),
+              ),
+            ],
+          );
+        }
+
         return Stack(
           children: [
             Column(
@@ -58,10 +110,7 @@ class _StaffControlTabScreenState extends State<StaffControlTabScreen> {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(
-                        l10nOf(context).staff,
-                        style: AppStyle.h2Semibold,
-                      ),
+                      _sectionSwitcher(context),
                       BistroButton.primary(
                         onPressed: () => context.read<StaffControlBloc>().add(
                           const StaffControlShowInviteForm(),
@@ -100,9 +149,7 @@ class _StaffControlTabScreenState extends State<StaffControlTabScreen> {
                         onTap: () => context.read<StaffControlBloc>().add(
                           const StaffControlCloseAssignTables(),
                         ),
-                        child: Container(
-                          color: AppColors.black.withAlpha(50),
-                        ),
+                        child: Container(color: AppColors.black.withAlpha(50)),
                       ),
                     ),
                   ],
@@ -117,9 +164,7 @@ class _StaffControlTabScreenState extends State<StaffControlTabScreen> {
                         onTap: () => context.read<StaffControlBloc>().add(
                           const StaffControlCloseOverrides(),
                         ),
-                        child: Container(
-                          color: AppColors.black.withAlpha(50),
-                        ),
+                        child: Container(color: AppColors.black.withAlpha(50)),
                       ),
                     ),
                     const PermissionOverridesDrawer(),
@@ -143,7 +188,9 @@ class _StaffControlTabScreenState extends State<StaffControlTabScreen> {
 
     final visibleStaff = _selectedRoleId == null
         ? state.staff
-        : state.staff.where((member) => member.roleId == _selectedRoleId).toList();
+        : state.staff
+              .where((member) => member.roleId == _selectedRoleId)
+              .toList();
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),

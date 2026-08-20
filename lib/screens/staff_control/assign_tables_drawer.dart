@@ -132,8 +132,7 @@ class _AssignTablesDrawerState extends State<AssignTablesDrawer> {
                                   ),
                                 ),
                               ),
-                              for (final table
-                                  in state.tablesForHall(hall.id))
+                              for (final table in state.tablesForHall(hall.id))
                                 _TableCheckboxRow(
                                   label: table.name,
                                   subtitle:
@@ -171,10 +170,9 @@ class _AssignTablesDrawerState extends State<AssignTablesDrawer> {
                     children: [
                       Expanded(
                         child: BistroButton.secondary(
-                          onPressed: () =>
-                              context.read<StaffControlBloc>().add(
-                                const StaffControlCloseAssignTables(),
-                              ),
+                          onPressed: () => context.read<StaffControlBloc>().add(
+                            const StaffControlCloseAssignTables(),
+                          ),
                           text: l10nOf(context).cancel,
                           style: AppStyle.b1Semibold,
                           color: AppColors.backgroundDefault,
@@ -185,7 +183,8 @@ class _AssignTablesDrawerState extends State<AssignTablesDrawer> {
                       const SizedBox(width: 12),
                       Expanded(
                         child: BistroButton.primary(
-                          onPressed: state.isSaving || state.isAssignTablesLoading
+                          onPressed:
+                              state.isSaving || state.isAssignTablesLoading
                               ? () {}
                               : () => _save(waiter),
                           text: l10nOf(context).save,

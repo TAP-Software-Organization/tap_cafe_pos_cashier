@@ -539,7 +539,10 @@ class OrderCard extends StatelessWidget {
                         vertical: 8,
                       ),
                       onPressed: () => Navigator.of(context).pop(true),
-                      child: Text(l10nOf(context).yes, style: AppStyle.b2Semibold),
+                      child: Text(
+                        l10nOf(context).yes,
+                        style: AppStyle.b2Semibold,
+                      ),
                     ),
                   ),
                 ],
@@ -681,9 +684,7 @@ class OrderCard extends StatelessWidget {
       }
 
       if (!printerService.hasPrinter) {
-        throw PrinterException(
-          l10nOf(context).noPrinterFound,
-        );
+        throw PrinterException(l10nOf(context).noPrinterFound);
       }
 
       // Print kitchen ticket
@@ -878,7 +879,10 @@ class _ReprintDialogState extends State<_ReprintDialog> {
                 bottom: BorderSide(color: AppColors.borderDefault),
               ),
             ),
-            child: Text(l10nOf(context).choosePrinter, style: AppStyle.h5Semibold),
+            child: Text(
+              l10nOf(context).choosePrinter,
+              style: AppStyle.h5Semibold,
+            ),
           ),
           SizedBox(
             width: 320,

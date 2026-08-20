@@ -36,7 +36,8 @@ class PromotionTarget {
   final int quantity;
   final double? discountPercent;
 
-  factory PromotionTarget.fromJson(Map<String, dynamic> json) => PromotionTarget(
+  factory PromotionTarget.fromJson(Map<String, dynamic> json) =>
+      PromotionTarget(
         role: json['role'] as String,
         dishId: json['dishId'] as String?,
         categoryId: json['categoryId'] as String?,
@@ -46,13 +47,13 @@ class PromotionTarget {
       );
 
   Map<String, dynamic> toJson() => {
-        'role': role,
-        if (dishId != null) 'dishId': dishId,
-        if (categoryId != null) 'categoryId': categoryId,
-        if (comboId != null) 'comboId': comboId,
-        'quantity': quantity,
-        if (discountPercent != null) 'discountPercent': discountPercent,
-      };
+    'role': role,
+    if (dishId != null) 'dishId': dishId,
+    if (categoryId != null) 'categoryId': categoryId,
+    if (comboId != null) 'comboId': comboId,
+    'quantity': quantity,
+    if (discountPercent != null) 'discountPercent': discountPercent,
+  };
 }
 
 class Promotion {
@@ -107,32 +108,36 @@ class Promotion {
   final List<PromotionTarget> targets;
 
   factory Promotion.fromJson(Map<String, dynamic> json) => Promotion(
-        id: json['id'] as String,
-        nameEn: json['nameEn'] as String,
-        nameRu: json['nameRu'] as String?,
-        nameTm: json['nameTm'] as String?,
-        type: json['type'] as String,
-        scope: json['scope'] as String,
-        percent: _toDoubleOrNull(json['percent']),
-        amount: _toDoubleOrNull(json['amount']),
-        maxDiscountAmount: _toDoubleOrNull(json['maxDiscountAmount']),
-        maxRewardSets: _toIntOrNull(json['maxRewardSets']),
-        startsAt: json['startsAt'] != null ? DateTime.tryParse(json['startsAt'] as String) : null,
-        endsAt: json['endsAt'] != null ? DateTime.tryParse(json['endsAt'] as String) : null,
-        daysOfWeek: (json['daysOfWeek'] as List<dynamic>? ?? const [])
-            .map((e) => (e as num).toInt())
-            .toList(),
-        timeFromMinutes: _toIntOrNull(json['timeFromMinutes']),
-        timeToMinutes: _toIntOrNull(json['timeToMinutes']),
-        minOrderAmount: _toDoubleOrNull(json['minOrderAmount']),
-        maxUses: _toIntOrNull(json['maxUses']),
-        priority: _toIntOrNull(json['priority']) ?? 0,
-        isExclusive: (json['isExclusive'] as bool?) ?? false,
-        isActive: (json['isActive'] as bool?) ?? true,
-        targets: (json['targets'] as List<dynamic>? ?? const [])
-            .map((e) => PromotionTarget.fromJson(e as Map<String, dynamic>))
-            .toList(),
-      );
+    id: json['id'] as String,
+    nameEn: json['nameEn'] as String,
+    nameRu: json['nameRu'] as String?,
+    nameTm: json['nameTm'] as String?,
+    type: json['type'] as String,
+    scope: json['scope'] as String,
+    percent: _toDoubleOrNull(json['percent']),
+    amount: _toDoubleOrNull(json['amount']),
+    maxDiscountAmount: _toDoubleOrNull(json['maxDiscountAmount']),
+    maxRewardSets: _toIntOrNull(json['maxRewardSets']),
+    startsAt: json['startsAt'] != null
+        ? DateTime.tryParse(json['startsAt'] as String)
+        : null,
+    endsAt: json['endsAt'] != null
+        ? DateTime.tryParse(json['endsAt'] as String)
+        : null,
+    daysOfWeek: (json['daysOfWeek'] as List<dynamic>? ?? const [])
+        .map((e) => (e as num).toInt())
+        .toList(),
+    timeFromMinutes: _toIntOrNull(json['timeFromMinutes']),
+    timeToMinutes: _toIntOrNull(json['timeToMinutes']),
+    minOrderAmount: _toDoubleOrNull(json['minOrderAmount']),
+    maxUses: _toIntOrNull(json['maxUses']),
+    priority: _toIntOrNull(json['priority']) ?? 0,
+    isExclusive: (json['isExclusive'] as bool?) ?? false,
+    isActive: (json['isActive'] as bool?) ?? true,
+    targets: (json['targets'] as List<dynamic>? ?? const [])
+        .map((e) => PromotionTarget.fromJson(e as Map<String, dynamic>))
+        .toList(),
+  );
 
   String get displayName => nameEn;
 }

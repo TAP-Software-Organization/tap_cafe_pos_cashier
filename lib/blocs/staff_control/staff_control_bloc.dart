@@ -142,7 +142,9 @@ class StaffControlBloc extends Bloc<StaffControlEvent, StaffControlState> {
     );
 
     try {
-      final overrides = await _apiService.fetchPermissionOverrides(event.userId);
+      final overrides = await _apiService.fetchPermissionOverrides(
+        event.userId,
+      );
       emit(
         state.copyWith(
           overrides: overrides,
@@ -201,11 +203,7 @@ class StaffControlBloc extends Bloc<StaffControlEvent, StaffControlState> {
       }
 
       emit(
-        state.copyWith(
-          overrides: overrides,
-          isSaving: false,
-          clearError: true,
-        ),
+        state.copyWith(overrides: overrides, isSaving: false, clearError: true),
       );
     } catch (e) {
       emit(state.copyWith(isSaving: false, error: apiErrorMessage(e)));
@@ -232,11 +230,7 @@ class StaffControlBloc extends Bloc<StaffControlEvent, StaffControlState> {
           .toList();
 
       emit(
-        state.copyWith(
-          overrides: overrides,
-          isSaving: false,
-          clearError: true,
-        ),
+        state.copyWith(overrides: overrides, isSaving: false, clearError: true),
       );
     } catch (e) {
       emit(state.copyWith(isSaving: false, error: apiErrorMessage(e)));

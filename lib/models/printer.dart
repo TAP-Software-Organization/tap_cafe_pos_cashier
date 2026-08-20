@@ -21,9 +21,9 @@ class Printer {
   }
 
   Map<String, dynamic> toJson() => {
-        if (id != null) 'id': id,
-        'name': name,
-        'ip': ip,
-        'isKitchen': isKitchen,
-      };
+    if (id != null) 'id': id,
+    'name': name,
+    'ip': ip,
+    'isKitchen': isKitchen,
+  };
 }

@@ -243,7 +243,9 @@ class CartItemCard extends StatelessWidget {
                         index,
                       ) {
                         final modId = item.modificatorIds[index];
-                        final mod = modificators.firstWhere((m) => m.id == modId);
+                        final mod = modificators.firstWhere(
+                          (m) => m.id == modId,
+                        );
                         return Container(
                           padding: EdgeInsets.fromLTRB(10, 4, 6, 4),
                           decoration: BoxDecoration(
@@ -280,8 +282,7 @@ class CartItemCard extends StatelessWidget {
                                         context.read<CartBloc>().add(
                                           CartRemoveModificator(
                                             productId: item.product.id,
-                                            modificatorIds:
-                                                item.modificatorIds,
+                                            modificatorIds: item.modificatorIds,
                                             modificatorIdToRemove: modId,
                                             comboSlotSelections:
                                                 item.comboSlotSelections,
@@ -325,8 +326,9 @@ class CartItemCard extends StatelessWidget {
                                 extraId,
                                 LanguageProvider.instance.lang,
                               ),
-                              delta: MenuIdRegistry.instance
-                                  .extraPriceDelta(extraId),
+                              delta: MenuIdRegistry.instance.extraPriceDelta(
+                                extraId,
+                              ),
                             ),
                         ],
                       ],
@@ -399,17 +401,11 @@ class CartItemCard extends StatelessWidget {
           Text(label, style: AppStyle.b3Medium),
           if (delta != 0) ...[
             SizedBox(width: 6),
-            Container(
-              width: 1,
-              height: 12,
-              color: AppColors.borderStrong,
-            ),
+            Container(width: 1, height: 12, color: AppColors.borderStrong),
             SizedBox(width: 6),
             Text(
               '+${delta.toStringAsFixed(2)} man',
-              style: AppStyle.b3Medium.copyWith(
-                color: AppColors.textTertiary,
-              ),
+              style: AppStyle.b3Medium.copyWith(color: AppColors.textTertiary),
             ),
           ],
         ],

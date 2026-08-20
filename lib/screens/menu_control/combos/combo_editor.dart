@@ -201,18 +201,28 @@ class ComboEditorState extends State<ComboEditor> {
       if (slotsPayload.isEmpty) {
         setState(() => _isSaving = false);
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Add at least one slot with a dish'),
-          ),
+          const SnackBar(content: Text('Add at least one slot with a dish')),
         );
         return;
       }
 
       bloc.add(
         MenuControlCreateCombo(
-          nameTm: nameTm.isEmpty ? nameEn.isEmpty ? nameRu : nameEn : nameTm,
-          nameRu: nameRu.isEmpty ? nameEn.isEmpty ? nameTm : nameEn : nameRu,
-          nameEn: nameEn.isEmpty ? nameRu.isEmpty ? nameTm : nameRu : nameEn,
+          nameTm: nameTm.isEmpty
+              ? nameEn.isEmpty
+                    ? nameRu
+                    : nameEn
+              : nameTm,
+          nameRu: nameRu.isEmpty
+              ? nameEn.isEmpty
+                    ? nameTm
+                    : nameEn
+              : nameRu,
+          nameEn: nameEn.isEmpty
+              ? nameRu.isEmpty
+                    ? nameTm
+                    : nameRu
+              : nameEn,
           basePrice: price,
           categoryIds: _selectedCategoryIds.toList(),
           slots: slotsPayload,
@@ -224,9 +234,9 @@ class ComboEditorState extends State<ComboEditor> {
       setState(() => _isSaving = false);
 
       if (bloc.state.error != null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(bloc.state.error!)),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(bloc.state.error!)));
         return;
       }
 
@@ -255,9 +265,21 @@ class ComboEditorState extends State<ComboEditor> {
     bloc.add(
       MenuControlSaveComboEdit(
         comboId: combo.id,
-        nameTm: nameTm.isEmpty ? nameEn.isEmpty ? nameRu : nameEn : nameTm,
-        nameRu: nameRu.isEmpty ? nameEn.isEmpty ? nameTm : nameEn : nameRu,
-        nameEn: nameEn.isEmpty ? nameRu.isEmpty ? nameTm : nameRu : nameEn,
+        nameTm: nameTm.isEmpty
+            ? nameEn.isEmpty
+                  ? nameRu
+                  : nameEn
+            : nameTm,
+        nameRu: nameRu.isEmpty
+            ? nameEn.isEmpty
+                  ? nameTm
+                  : nameEn
+            : nameRu,
+        nameEn: nameEn.isEmpty
+            ? nameRu.isEmpty
+                  ? nameTm
+                  : nameRu
+            : nameEn,
         basePrice: price,
         isActive: _isActive,
         categoryIds: _selectedCategoryIds.toList(),
@@ -278,9 +300,9 @@ class ComboEditorState extends State<ComboEditor> {
     });
 
     if (bloc.state.error != null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(bloc.state.error!)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(bloc.state.error!)));
     }
   }
 
@@ -428,17 +450,14 @@ class ComboEditorState extends State<ComboEditor> {
             onChanged: (value) async {
               final bloc = context.read<MenuControlBloc>();
               bloc.add(
-                MenuControlSetComboActive(
-                  comboId: combo.id,
-                  isActive: value,
-                ),
+                MenuControlSetComboActive(comboId: combo.id, isActive: value),
               );
               await bloc.stream.firstWhere((state) => !state.isUpdating);
               if (!mounted) return;
               if (bloc.state.error != null) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text(bloc.state.error!)),
-                );
+                ScaffoldMessenger.of(
+                  context,
+                ).showSnackBar(SnackBar(content: Text(bloc.state.error!)));
               }
             },
           ),
@@ -511,7 +530,9 @@ class ComboEditorState extends State<ComboEditor> {
           spacing: 8,
           runSpacing: 8,
           children: widget.categories.map((category) {
-            final uuid = MenuIdRegistry.instance.categoryIds.uuidFor(category.id);
+            final uuid = MenuIdRegistry.instance.categoryIds.uuidFor(
+              category.id,
+            );
             if (uuid == null) return const SizedBox.shrink();
             final selected = _selectedCategoryIds.contains(uuid);
             return FilterChip(

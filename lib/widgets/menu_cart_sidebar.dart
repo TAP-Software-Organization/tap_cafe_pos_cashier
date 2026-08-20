@@ -144,10 +144,7 @@ class _MenuCartSidebarState extends State<MenuCartSidebar>
                 child: Icon(Icons.check, color: AppColors.white, size: 44),
               ),
               SizedBox(height: 32),
-              Text(
-                l10nOf(context).orderCreated,
-                style: AppStyle.h3Semibold,
-              ),
+              Text(l10nOf(context).orderCreated, style: AppStyle.h3Semibold),
               SizedBox(height: 8),
               Text(
                 '${totalAmount.toStringAsFixed(2)} ${l10nOf(context).man}',
@@ -379,9 +376,10 @@ class _MenuCartSidebarState extends State<MenuCartSidebar>
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             //here
-                              if (cartState.items.isNotEmpty) ...[
+                            if (cartState.items.isNotEmpty) ...[
                               SizedBox(height: 10),
-                              if (cartState.orderType == OrderType.delivery) ...[
+                              if (cartState.orderType ==
+                                  OrderType.delivery) ...[
                                 Padding(
                                   padding: const EdgeInsets.only(left: 4),
                                   child: Text(

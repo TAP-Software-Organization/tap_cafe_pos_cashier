@@ -45,77 +45,80 @@ class _MenuTabScreenState extends State<MenuTabScreen> {
         return BlocBuilder<CartBloc, CartState>(
           builder: (context, cartState) {
             return Column(
-                children: [
-                  // Category Navigation Bar
-                  if (!_isLoadingCategories && _categories.isNotEmpty)
-                    CategoryNavBar(
-                      selectedCategoryId: _selectedCategoryId,
-                      categories: _categories,
-                      onCategorySelected: (categoryId) {
-                        setState(() {
-                          _selectedCategoryId = categoryId;
-                        });
-                      },
-                    ),
-                  // Main Content Area
-                  Expanded(
-                    child: Row(
-                      children: [
-                        // Center - Products Grid
-                        Expanded(
-                          child: MenuProductGrid(
-                            selectedCategoryId: _selectedCategoryId,
-                            cartQuantities: cartState.quantities,
-                            onActiveCategoryChanged: (categoryId) {
-                              setState(() => _selectedCategoryId = categoryId);
-                            },
-                            onShowProductDetails: widget.onShowProductDetails,
-                            onProductAdded: (Product product, [List<int>? modificatorIds]) {
+              children: [
+                // Category Navigation Bar
+                if (!_isLoadingCategories && _categories.isNotEmpty)
+                  CategoryNavBar(
+                    selectedCategoryId: _selectedCategoryId,
+                    categories: _categories,
+                    onCategorySelected: (categoryId) {
+                      setState(() {
+                        _selectedCategoryId = categoryId;
+                      });
+                    },
+                  ),
+                // Main Content Area
+                Expanded(
+                  child: Row(
+                    children: [
+                      // Center - Products Grid
+                      Expanded(
+                        child: MenuProductGrid(
+                          selectedCategoryId: _selectedCategoryId,
+                          cartQuantities: cartState.quantities,
+                          onActiveCategoryChanged: (categoryId) {
+                            setState(() => _selectedCategoryId = categoryId);
+                          },
+                          onShowProductDetails: widget.onShowProductDetails,
+                          onProductAdded:
+                              (Product product, [List<int>? modificatorIds]) {
+                                context.read<CartBloc>().add(
+                                  CartAddProduct(
+                                    product: product,
+                                    modificatorIds:
+                                        modificatorIds ?? const <int>[],
+                                  ),
+                                );
+                              },
+                          onProductRemoved: (product) {
+                            final line = cartState.firstLineForProduct(
+                              product.id,
+                            );
+                            if (line != null) {
                               context.read<CartBloc>().add(
-                                CartAddProduct(
-                                  product: product,
-                                  modificatorIds: modificatorIds ?? const <int>[],
+                                CartRemoveProduct(
+                                  product.id,
+                                  modificatorIds: line.modificatorIds,
+                                  comboSlotSelections: line.comboSlotSelections,
                                 ),
                               );
-                            },
-                            onProductRemoved: (product) {
-                              final line = cartState
-                                  .firstLineForProduct(product.id);
-                              if (line != null) {
-                                context.read<CartBloc>().add(
-                                  CartRemoveProduct(
-                                    product.id,
-                                    modificatorIds: line.modificatorIds,
-                                    comboSlotSelections:
-                                        line.comboSlotSelections,
-                                  ),
-                                );
-                              }
-                            },
-                            onProductIncremented: (product) {
+                            }
+                          },
+                          onProductIncremented: (product) {
+                            context.read<CartBloc>().add(
+                              CartIncrementProduct(product.id),
+                            );
+                          },
+                          onProductDecremented: (product) {
+                            final line = cartState.firstLineForProduct(
+                              product.id,
+                            );
+                            if (line != null) {
                               context.read<CartBloc>().add(
-                                CartIncrementProduct(product.id),
+                                CartDecrementProduct(
+                                  product.id,
+                                  modificatorIds: line.modificatorIds,
+                                ),
                               );
-                            },
-                            onProductDecremented: (product) {
-                              final line = cartState
-                                  .firstLineForProduct(product.id);
-                              if (line != null) {
-                                context.read<CartBloc>().add(
-                                  CartDecrementProduct(
-                                    product.id,
-                                    modificatorIds: line.modificatorIds,
-                                  ),
-                                );
-                              }
-                            },
-                          ),
+                            }
+                          },
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
-                ],
-              );
+                ),
+              ],
+            );
           },
         );
       },

@@ -77,8 +77,9 @@ class DishRowState extends State<DishRow> {
 
   Set<int> _categoryIdsForProduct() {
     if (widget.product == null) return {widget.categoryId};
-    final dishUuid =
-        MenuIdRegistry.instance.productIds.uuidFor(widget.product!.id);
+    final dishUuid = MenuIdRegistry.instance.productIds.uuidFor(
+      widget.product!.id,
+    );
     if (dishUuid == null) return {widget.categoryId};
 
     final dishes = context.read<MenuControlBloc>().state.dishes;
@@ -340,15 +341,14 @@ class DishRowState extends State<DishRow> {
                 ),
                 const SizedBox(height: 16),
                 if (!widget.isCreating) ...[
-                  Text(
-                    l10nOf(context).categories,
-                    style: AppStyle.b2Medium,
-                  ),
+                  Text(l10nOf(context).categories, style: AppStyle.b2Medium),
                   const SizedBox(height: 8),
                   Builder(
                     builder: (context) {
-                      final categories =
-                          context.watch<MenuControlBloc>().state.categories;
+                      final categories = context
+                          .watch<MenuControlBloc>()
+                          .state
+                          .categories;
                       return Wrap(
                         spacing: 8,
                         runSpacing: 8,
@@ -356,8 +356,9 @@ class DishRowState extends State<DishRow> {
                           if (category.id == kNewCategoryId) {
                             return const SizedBox.shrink();
                           }
-                          final selected =
-                              _selectedCategoryIds.contains(category.id);
+                          final selected = _selectedCategoryIds.contains(
+                            category.id,
+                          );
                           return FilterChip(
                             label: Text(
                               category.getNameForLang(
@@ -427,7 +428,9 @@ class DishRowState extends State<DishRow> {
                       Padding(
                         padding: const EdgeInsets.only(right: 12),
                         child: BistroButton(
-                          onPressed: _isSaving ? () {} : _handleRemoveFromCategory,
+                          onPressed: _isSaving
+                              ? () {}
+                              : _handleRemoveFromCategory,
                           text: 'Remove from category',
                           style: AppStyle.b2Semibold.copyWith(
                             color: AppColors.textError,
@@ -776,7 +779,9 @@ class DishRowState extends State<DishRow> {
                 BistroButton(
                   onPressed: _handleDelete,
                   text: l10nOf(context).delete,
-                  style: AppStyle.b2Semibold.copyWith(color: AppColors.textError),
+                  style: AppStyle.b2Semibold.copyWith(
+                    color: AppColors.textError,
+                  ),
                   color: AppColors.backgroundErrorSoft,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 21,
@@ -785,8 +790,7 @@ class DishRowState extends State<DishRow> {
                 ),
                 const SizedBox(width: 10),
               ],
-              if (context.watch<AuthProvider>().user?.canSetActive ??
-                  false)
+              if (context.watch<AuthProvider>().user?.canSetActive ?? false)
                 Switch(
                   value: widget.product?.isAvailable ?? true,
                   trackOutlineColor: MaterialStateProperty.all(
@@ -999,11 +1003,9 @@ class DishRowState extends State<DishRow> {
     if (remaining.isEmpty) return;
 
     String categoryName = '';
-    for (final category
-        in context.read<MenuControlBloc>().state.categories) {
+    for (final category in context.read<MenuControlBloc>().state.categories) {
       if (category.id == widget.categoryId) {
-        categoryName =
-            category.getNameForLang(LanguageProvider.instance.lang);
+        categoryName = category.getNameForLang(LanguageProvider.instance.lang);
         break;
       }
     }
@@ -1039,9 +1041,9 @@ class DishRowState extends State<DishRow> {
           }
         });
         if (bloc.state.error != null) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(bloc.state.error!)),
-          );
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(bloc.state.error!)));
         }
       },
     );

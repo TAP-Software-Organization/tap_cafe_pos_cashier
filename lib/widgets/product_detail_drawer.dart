@@ -12,7 +12,8 @@ class ProductDetailDrawer extends StatelessWidget {
     int quantity,
     List<int> modificatorIds,
     List<CartComboSlotSelection> comboSlotSelections,
-  ) onAddToCart;
+  )
+  onAddToCart;
 
   const ProductDetailDrawer({
     super.key,
@@ -74,10 +75,7 @@ class ProductDetailDrawer extends StatelessWidget {
               ),
             ),
             Expanded(
-              child: ItemDetails(
-                product: product,
-                onAddToCart: onAddToCart,
-              ),
+              child: ItemDetails(product: product, onAddToCart: onAddToCart),
             ),
           ],
         ),

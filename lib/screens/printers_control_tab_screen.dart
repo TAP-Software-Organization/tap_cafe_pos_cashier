@@ -104,7 +104,10 @@ class _PrintersControlTabScreenState extends State<PrintersControlTabScreen> {
                     ),
                     child: Row(
                       children: [
-                        Text(l10nOf(context).printers, style: AppStyle.h3Semibold),
+                        Text(
+                          l10nOf(context).printers,
+                          style: AppStyle.h3Semibold,
+                        ),
                         const SizedBox(width: 20),
                         Container(
                           width: 1,
@@ -120,7 +123,10 @@ class _PrintersControlTabScreenState extends State<PrintersControlTabScreen> {
                           color: AppColors.borderDefault,
                         ),
                         const SizedBox(width: 20),
-                        Text(l10nOf(context).activePrinter, style: AppStyle.b1Medium),
+                        Text(
+                          l10nOf(context).activePrinter,
+                          style: AppStyle.b1Medium,
+                        ),
                         const SizedBox(width: 20),
                         Container(
                           padding: const EdgeInsets.symmetric(
@@ -361,7 +367,9 @@ class _PrinterRowState extends State<_PrinterRow> {
         Container(width: 1, height: 24, color: AppColors.borderDefault),
         const SizedBox(width: 16),
         Text(
-          widget.printer?.isKitchen == true ? l10nOf(context).kitchen : l10nOf(context).receipt,
+          widget.printer?.isKitchen == true
+              ? l10nOf(context).kitchen
+              : l10nOf(context).receipt,
           style: AppStyle.h5Medium,
         ),
         const SizedBox(width: 16),
@@ -475,7 +483,9 @@ class _PrinterRowState extends State<_PrinterRow> {
             Spacer(),
             BistroButton.primary(
               onPressed: _handleSave,
-              text: widget.isCreating ? l10nOf(context).addPrinter : l10nOf(context).save,
+              text: widget.isCreating
+                  ? l10nOf(context).addPrinter
+                  : l10nOf(context).save,
               style: AppStyle.b1Semibold,
               boxShadow: [],
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),

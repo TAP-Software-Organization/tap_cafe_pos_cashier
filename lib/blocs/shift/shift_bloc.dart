@@ -38,10 +38,7 @@ class ShiftBloc extends Bloc<ShiftEvent, ShiftState> {
     }
   }
 
-  Future<void> _onOpen(
-    ShiftOpen event,
-    Emitter<ShiftState> emit,
-  ) async {
+  Future<void> _onOpen(ShiftOpen event, Emitter<ShiftState> emit) async {
     if (state.isSaving) return;
 
     emit(state.copyWith(isSaving: true, clearError: true));
@@ -49,21 +46,14 @@ class ShiftBloc extends Bloc<ShiftEvent, ShiftState> {
     try {
       final shift = await _apiService.openShift(openingCash: event.openingCash);
       emit(
-        state.copyWith(
-          currentShift: shift,
-          isSaving: false,
-          clearError: true,
-        ),
+        state.copyWith(currentShift: shift, isSaving: false, clearError: true),
       );
     } catch (e) {
       emit(state.copyWith(isSaving: false, error: apiErrorMessage(e)));
     }
   }
 
-  Future<void> _onClose(
-    ShiftClose event,
-    Emitter<ShiftState> emit,
-  ) async {
+  Future<void> _onClose(ShiftClose event, Emitter<ShiftState> emit) async {
     if (state.isSaving) return;
 
     emit(state.copyWith(isSaving: true, clearError: true));
@@ -73,13 +63,7 @@ class ShiftBloc extends Bloc<ShiftEvent, ShiftState> {
         closingCash: event.closingCash,
         notes: event.notes,
       );
-      emit(
-        state.copyWith(
-          clearShift: true,
-          isSaving: false,
-          clearError: true,
-        ),
-      );
+      emit(state.copyWith(clearShift: true, isSaving: false, clearError: true));
     } catch (e) {
       emit(state.copyWith(isSaving: false, error: apiErrorMessage(e)));
     }

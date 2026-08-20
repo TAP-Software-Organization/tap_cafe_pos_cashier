@@ -111,28 +111,49 @@ class PosOrderCard extends StatelessWidget {
   }
 
   Widget _buildHeader(BuildContext context) {
+    // The leading facts, joined by dividers rather than each carrying one, so
+    // a takeaway order — which has no table — does not leave a dangling
+    // separator behind.
+    final facts = <Widget>[
+      // Per-shift sequence, not the id — this is the number the kitchen and the
+      // receipt call the order by, so it stays even though the table now says
+      // which order this is.
+      Text('#${order.orderNumber}', style: AppStyle.b1Semibold),
+      if (order.tableName != null)
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.table_restaurant_outlined,
+              size: 18,
+              color: AppColors.textSecondary,
+            ),
+            const SizedBox(width: 6),
+            Text(order.tableName!, style: AppStyle.b1Semibold),
+          ],
+        ),
+      Text(
+        _orderTypeLabel(context),
+        style: AppStyle.b1Medium.copyWith(color: AppColors.textTertiary),
+      ),
+      Text(
+        '${order.total.toStringAsFixed(2)} man',
+        style: AppStyle.b1Semibold.copyWith(color: AppColors.textBrand),
+      ),
+    ];
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
       child: Row(
         children: [
-          Text(
-            '#${order.orderNumber}',
-            style: AppStyle.b1Semibold,
-          ),
-          const SizedBox(width: 20),
-          _headerDivider(),
-          const SizedBox(width: 20),
-          Text(
-            _orderTypeLabel(context),
-            style: AppStyle.b1Medium.copyWith(color: AppColors.textTertiary),
-          ),
-          const SizedBox(width: 20),
-          _headerDivider(),
-          const SizedBox(width: 20),
-          Text(
-            '${order.total.toStringAsFixed(2)} man',
-            style: AppStyle.b1Semibold.copyWith(color: AppColors.textBrand),
-          ),
+          for (var i = 0; i < facts.length; i++) ...[
+            if (i > 0) ...[
+              const SizedBox(width: 20),
+              _headerDivider(),
+              const SizedBox(width: 20),
+            ],
+            facts[i],
+          ],
           const Spacer(),
           Text(
             _formatOrderDateTime(
@@ -171,11 +192,7 @@ class PosOrderCard extends StatelessWidget {
   }
 
   Widget _headerDivider() {
-    return Container(
-      height: 24,
-      width: 1,
-      color: AppColors.backgroundDefault,
-    );
+    return Container(height: 24, width: 1, color: AppColors.backgroundDefault);
   }
 
   Widget _buildContent(BuildContext context) {
@@ -190,7 +207,9 @@ class PosOrderCard extends StatelessWidget {
               child: Wrap(
                 spacing: 12,
                 runSpacing: 20,
-                children: order.items.map((item) => _buildItemCard(item)).toList(),
+                children: order.items
+                    .map((item) => _buildItemCard(item))
+                    .toList(),
               ),
             ),
             Container(
@@ -243,6 +262,27 @@ class PosOrderCard extends StatelessWidget {
     return status != 'CANCELLED' && status != 'CLOSED';
   }
 
+  Widget _moneyRow(
+    BuildContext context,
+    String label,
+    String value, {
+    Color? color,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            label,
+            style: AppStyle.b2Regular.copyWith(color: AppColors.textSecondary),
+          ),
+          Text('$value man', style: AppStyle.b2Semibold.copyWith(color: color)),
+        ],
+      ),
+    );
+  }
+
   Widget _buildActionButtons(BuildContext context) {
     final user = context.watch<AuthProvider>().user;
     final canPay = user?.canCapturePayments ?? false;
@@ -255,25 +295,71 @@ class PosOrderCard extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        // A total bigger than the food needs saying why: the discount that came
+        // off and the service charge that went on, before the pay button.
+        if (order.hasMoneyBreakdown) ...[
+          _moneyRow(
+            context,
+            l10nOf(context).subtotal,
+            order.subtotal.toStringAsFixed(2),
+          ),
+          if (order.discountTotal > 0)
+            _moneyRow(
+              context,
+              l10nOf(context).discount,
+              '-${order.discountTotal.toStringAsFixed(2)}',
+              color: AppColors.textSuccess,
+            ),
+          if (order.serviceCharge > 0)
+            _moneyRow(
+              context,
+              order.serviceChargePercent != null
+                  ? '${l10nOf(context).serviceCharge} ${order.serviceChargePercent!.toStringAsFixed(0)}%'
+                  : l10nOf(context).serviceCharge,
+              order.serviceCharge.toStringAsFixed(2),
+            ),
+          const SizedBox(height: 10),
+        ],
         if (canPay)
+          // Closing is two moves: the bill prints, the guest checks it, then
+          // they pay. Paying stays out of reach until the bill has been out,
+          // so the order of events at the counter is the order on screen.
           Row(
             children: [
               Expanded(
                 child: BistroButton(
-                  onPressed: () {},
-                  text: l10nOf(context).requestBill,
-                  color: AppColors.backgroundDefault,
-                  style: AppStyle.b2Semibold,
+                  onPressed: order.billRequested
+                      ? () {}
+                      : () => _requestBill(context),
+                  text: order.billRequested
+                      ? l10nOf(context).billPrinted
+                      : l10nOf(context).requestBill,
+                  color: order.billRequested
+                      ? AppColors.backgroundSuccessSoft
+                      : AppColors.backgroundDefault,
+                  style: AppStyle.b2Semibold.copyWith(
+                    color: order.billRequested
+                        ? AppColors.textSuccess
+                        : AppColors.textPrimary,
+                  ),
                   padding: const EdgeInsets.symmetric(vertical: 10),
                 ),
               ),
               const SizedBox(width: 10),
               Expanded(
                 child: BistroButton(
-                  onPressed: () => _payOrder(context),
+                  onPressed: order.billRequested
+                      ? () => _payOrder(context)
+                      : () {},
                   text: l10nOf(context).payOrder,
-                  color: AppColors.foregroundSuccess,
-                  style: AppStyle.b2Semibold.copyWith(color: AppColors.white),
+                  color: order.billRequested
+                      ? AppColors.foregroundSuccess
+                      : AppColors.grayscale300,
+                  style: AppStyle.b2Semibold.copyWith(
+                    color: order.billRequested
+                        ? AppColors.white
+                        : AppColors.textTertiary,
+                  ),
                   padding: const EdgeInsets.symmetric(vertical: 10),
                 ),
               ),
@@ -292,11 +378,27 @@ class PosOrderCard extends StatelessWidget {
     );
   }
 
+  Future<void> _requestBill(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final provider = context.read<OrderProvider>();
+    try {
+      await provider.requestBill(order.id);
+      messenger.showSnackBar(
+        SnackBar(content: Text('Bill printed for order #${order.orderNumber}')),
+      );
+    } catch (error) {
+      messenger.showSnackBar(SnackBar(content: Text('$error')));
+    }
+  }
+
   Future<void> _payOrder(BuildContext context) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 24,
+          vertical: 16,
+        ),
         backgroundColor: AppColors.backgroundTertiary,
         content: SizedBox(
           width: 280,
@@ -319,10 +421,7 @@ class PosOrderCard extends StatelessWidget {
                   color: AppColors.textSuccess,
                 ),
               ),
-              Text(
-                l10nOf(dialogContext).payOrder,
-                style: AppStyle.h4Semibold,
-              ),
+              Text(l10nOf(dialogContext).payOrder, style: AppStyle.h4Semibold),
               const SizedBox(height: 2),
               Text(
                 'Close order #${order.orderNumber}?',
@@ -377,7 +476,7 @@ class PosOrderCard extends StatelessWidget {
     if (confirmed != true || !context.mounted) return;
 
     try {
-      await context.read<OrderProvider>().closeOrder(order.id);
+      await context.read<OrderProvider>().payOrder(order.id, order.total);
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -400,18 +499,14 @@ class PosOrderCard extends StatelessWidget {
   Future<void> _cancelOrder(BuildContext context) async {
     final reason = await showDialog<String>(
       context: context,
-      builder: (dialogContext) => _CancelOrderDialog(
-        orderNumber: order.orderNumber,
-      ),
+      builder: (dialogContext) =>
+          _CancelOrderDialog(orderNumber: order.orderNumber),
     );
 
     if (reason == null || !context.mounted) return;
 
     try {
-      await context.read<OrderProvider>().cancelOrder(
-        order.id,
-        reason: reason,
-      );
+      await context.read<OrderProvider>().cancelOrder(order.id, reason: reason);
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -639,10 +734,7 @@ class _CancelOrderDialogState extends State<_CancelOrderDialog> {
                 color: AppColors.textError,
               ),
             ),
-            Text(
-              l10nOf(context).cancelOrderTitle,
-              style: AppStyle.h4Semibold,
-            ),
+            Text(l10nOf(context).cancelOrderTitle, style: AppStyle.h4Semibold),
             const SizedBox(height: 2),
             Text(
               l10nOf(context).cancelOrderConfirm('#${widget.orderNumber}'),
@@ -686,10 +778,7 @@ class _CancelOrderDialogState extends State<_CancelOrderDialog> {
                         color: AppColors.backgroundDefault,
                       ),
                     ],
-                    child: Text(
-                      l10nOf(context).no,
-                      style: AppStyle.b2Semibold,
-                    ),
+                    child: Text(l10nOf(context).no, style: AppStyle.b2Semibold),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -699,9 +788,9 @@ class _CancelOrderDialogState extends State<_CancelOrderDialog> {
                       horizontal: 24,
                       vertical: 8,
                     ),
-                    onPressed: () => Navigator.of(context).pop(
-                      _reasonController.text.trim(),
-                    ),
+                    onPressed: () => Navigator.of(
+                      context,
+                    ).pop(_reasonController.text.trim()),
                     child: Text(
                       l10nOf(context).yes,
                       style: AppStyle.b2Semibold,

@@ -9,7 +9,7 @@ class AppLocalizationsRu extends AppLocalizations {
   AppLocalizationsRu([String locale = 'ru']) : super(locale);
 
   @override
-  String get appTitle => 'Bistro';
+  String get appTitle => 'Лого';
 
   @override
   String get menu => 'Меню';
@@ -849,4 +849,190 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get promoMaxTag => 'макс';
+
+  @override
+  String get back => 'Назад';
+
+  @override
+  String get promoSectionBasics => 'Акция';
+
+  @override
+  String get promoSectionType => 'Тип скидки';
+
+  @override
+  String get promoSectionTargets => 'На что действует';
+
+  @override
+  String get promoSectionTargetsBuyGet => 'Условие и награда';
+
+  @override
+  String get promoSectionSchedule => 'Когда действует';
+
+  @override
+  String get promoSectionAdvanced => 'Дополнительно';
+
+  @override
+  String get promoTypePercentHint => 'Снимает процент от цены';
+
+  @override
+  String get promoTypeFixedOffHint => 'Снимает фиксированную сумму';
+
+  @override
+  String get promoTypeFixedPriceHint => 'Ставит новую цену позиции';
+
+  @override
+  String get promoTypeBuyGetHint => 'Покупает N штук — получает ещё со скидкой';
+
+  @override
+  String get promoActiveOnHint => 'Сразу применяется к новым заказам';
+
+  @override
+  String get promoActiveOffHint => 'Сохранена, но не применяется';
+
+  @override
+  String get promoScopeItemsHint => 'Скидка на выбранные позиции';
+
+  @override
+  String get promoScopeOrderHint => 'Скидка на сумму заказа';
+
+  @override
+  String get promoSelectItems => 'Выбрать';
+
+  @override
+  String promoSelectedCount(int count) {
+    return 'Выбрано: $count';
+  }
+
+  @override
+  String get promoTargetsEmpty => 'Пока ничего не выбрано';
+
+  @override
+  String get promoBuyGroup => 'Гость покупает';
+
+  @override
+  String get promoGetGroup => 'Гость получает';
+
+  @override
+  String get promoTargetMissing => 'нет в меню';
+
+  @override
+  String get promoTargetMissingHint => 'Удалите или выберите замену';
+
+  @override
+  String get promoResolveMissingTargets =>
+      'Некоторых позиций больше нет в меню — удалите их или замените';
+
+  @override
+  String get promoNeedBuyTarget => 'Укажите, что гость должен купить';
+
+  @override
+  String get promoNeedGetTarget => 'Укажите, что гость получает';
+
+  @override
+  String get promoPickerTitle => 'Выбор позиций';
+
+  @override
+  String get promoPickerSearch => 'Поиск по названию';
+
+  @override
+  String get promoTabCategories => 'Категории';
+
+  @override
+  String get promoTabDishes => 'Блюда';
+
+  @override
+  String get promoTabCombos => 'Комбо';
+
+  @override
+  String get promoPickerNothing => 'Ничего не найдено';
+
+  @override
+  String get promoPickerDone => 'Готово';
+
+  @override
+  String get promoPickerClear => 'Сбросить';
+
+  @override
+  String get promoTimeField => 'Время суток (обе границы или ни одной)';
+
+  @override
+  String get promoOvernightHint =>
+      'Интервал переходит через полночь — это допустимо';
+
+  @override
+  String get promoTimeBothRequired =>
+      'Укажите и начало, и конец времени, либо очистите оба';
+
+  @override
+  String get promoDateRangeField => 'Период кампании';
+
+  @override
+  String promoDateFromBtn(Object date) {
+    return 'С $date';
+  }
+
+  @override
+  String promoDateToBtn(Object date) {
+    return 'По $date';
+  }
+
+  @override
+  String get promoResetDates => 'Сбросить период';
+
+  @override
+  String get promoDateRangeInvalid => 'Дата окончания раньше даты начала';
+
+  @override
+  String get promoPriorityHint =>
+      'При совпадении нескольких акций выигрывает большее число';
+
+  @override
+  String get promoExclusiveHint => 'Блокирует все остальные акции в заказе';
+
+  @override
+  String get promoSummaryNoValue => 'значение не задано';
+
+  @override
+  String get billPrinted => 'Счёт распечатан';
+
+  @override
+  String get hallsAndTables => 'Залы и столы';
+
+  @override
+  String get serviceCharge => 'Плата за сервис';
+
+  @override
+  String get serviceChargeHint =>
+      'Добавляется к каждому счёту сверх заказанного, после скидки.';
+
+  @override
+  String get serviceChargePercentField => 'Процент';
+
+  @override
+  String get serviceChargeInvalid => 'Введите число от 0 до 100';
+
+  @override
+  String get serviceChargeSaved => 'Плата за сервис сохранена';
+
+  @override
+  String get serviceChargeOff => 'При 0% к счёту ничего не добавляется.';
+
+  @override
+  String serviceChargeCurrent(Object percent) {
+    return 'Сейчас действует: $percent%';
+  }
+
+  @override
+  String serviceChargeExample(Object order, Object charge, Object total) {
+    return 'С заказа на $order возьмётся $charge за сервис — итого $total';
+  }
+
+  @override
+  String get subtotal => 'Подытог';
+
+  @override
+  String get discount => 'Скидка';
+
+  @override
+  String get serviceChargeTab => 'Сервис';
 }

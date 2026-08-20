@@ -80,84 +80,87 @@ class MenuProductCard extends StatelessWidget {
           child: GestureDetector(
             onTap: onCardTap != null ? () => onCardTap!(product) : null,
             child: Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: AppColors.white,
-              borderRadius: BorderRadius.circular(24),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // Product Image
-                Expanded(child: _buildProductImage()),
-                // Product Info
-                Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    // Product Name
-                    Text(
-                      product.getNameForLang(LanguageProvider.instance.lang),
-                      style: AppStyle.h4Semibold,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 2),
-                    // Price (with promo discount when active)
-                    if (product.promoPrice != null)
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          Flexible(
-                            child: Text(
-                              product.price.toStringAsFixed(2),
-                              overflow: TextOverflow.ellipsis,
-                              style: AppStyle.b2Semibold.copyWith(
-                                color: Colors.grey.shade500,
-                                decoration: TextDecoration.lineThrough,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          Flexible(
-                            child: Text(
-                              '${product.promoPrice!.toStringAsFixed(2)} man',
-                              overflow: TextOverflow.ellipsis,
-                              style: AppStyle.h4Semibold.copyWith(
-                                color: AppColors.primary,
-                              ),
-                            ),
-                          ),
-                          if (product.promoDiscountPercent != null) ...[
-                            const SizedBox(width: 6),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 6, vertical: 2),
-                              decoration: BoxDecoration(
-                                color: AppColors.primary,
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: Text(
-                                '-${product.promoDiscountPercent}%',
-                                style: AppStyle.b2Semibold
-                                    .copyWith(color: AppColors.white),
-                              ),
-                            ),
-                          ],
-                        ],
-                      )
-                    else
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: AppColors.white,
+                borderRadius: BorderRadius.circular(24),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // Product Image
+                  Expanded(child: _buildProductImage()),
+                  // Product Info
+                  Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      // Product Name
                       Text(
-                        '${product.price.toStringAsFixed(2)} man',
-                        style: AppStyle.h4Semibold.copyWith(
-                          color: AppColors.primary,
-                        ),
+                        product.getNameForLang(LanguageProvider.instance.lang),
+                        style: AppStyle.h4Semibold,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                       ),
-                  ],
-                ),
-              ],
+                      const SizedBox(height: 2),
+                      // Price (with promo discount when active)
+                      if (product.promoPrice != null)
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            Flexible(
+                              child: Text(
+                                product.price.toStringAsFixed(2),
+                                overflow: TextOverflow.ellipsis,
+                                style: AppStyle.b2Semibold.copyWith(
+                                  color: Colors.grey.shade500,
+                                  decoration: TextDecoration.lineThrough,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: Text(
+                                '${product.promoPrice!.toStringAsFixed(2)} man',
+                                overflow: TextOverflow.ellipsis,
+                                style: AppStyle.h4Semibold.copyWith(
+                                  color: AppColors.primary,
+                                ),
+                              ),
+                            ),
+                            if (product.promoDiscountPercent != null) ...[
+                              const SizedBox(width: 6),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppColors.primary,
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Text(
+                                  '-${product.promoDiscountPercent}%',
+                                  style: AppStyle.b2Semibold.copyWith(
+                                    color: AppColors.white,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
+                        )
+                      else
+                        Text(
+                          '${product.price.toStringAsFixed(2)} man',
+                          style: AppStyle.h4Semibold.copyWith(
+                            color: AppColors.primary,
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
             ),
-          ),
           ),
         ),
         SizedBox(height: 8),
