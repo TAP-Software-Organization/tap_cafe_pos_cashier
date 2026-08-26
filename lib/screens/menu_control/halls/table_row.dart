@@ -10,6 +10,7 @@ import '../../../utils/colors.dart';
 import '../../../utils/style.dart';
 import '../../../widgets/buttons.dart';
 import '../../../widgets/confirm_dialog.dart';
+import '../../../utils/tokens.dart';
 
 class TableRowCard extends StatefulWidget {
   const TableRowCard({
@@ -317,12 +318,12 @@ class _TableRowCardState extends State<TableRowCard> {
           onTap: state.isSaving
               ? null
               : () => widget.onAssignWaiters?.call(table),
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(AppRadius.r12),
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
             decoration: BoxDecoration(
               color: AppColors.backgroundDefault,
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(AppRadius.r12),
               border: Border.all(color: AppColors.borderSubtle),
             ),
             child: Row(
@@ -351,7 +352,7 @@ class _WaiterChip extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
         color: AppColors.primary50,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppRadius.r12),
         border: Border.all(color: AppColors.primary200),
       ),
       child: Text(label, style: AppStyle.b2Semibold),

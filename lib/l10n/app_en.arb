@@ -506,5 +506,147 @@
   },
   "subtotal": "Subtotal",
   "discount": "Discount",
-  "serviceChargeTab": "Service"
+  "serviceChargeTab": "Service",
+  "navSectionConsole": "Console",
+  "navSubMenu": "Take an order from the counter",
+  "navSubOrders": "Live tickets, payment and refunds",
+  "navSubSettings": "Categories, extras, combos and service charge",
+  "navSubPrinters": "Kitchen stations on the cafe LAN",
+  "navSubStaff": "People, roles, halls and tables",
+  "navSubPromotions": "Discounts applied at every recalculation",
+  "signInTitle": "Sign in",
+  "signInSubtitle": "Phone and PIN · offline LAN",
+  "signInAction": "Log in",
+  "signingIn": "Signing in…",
+  "pinFourDigits": "Enter your PIN — 4 to 6 digits.",
+  "usePasswordInstead": "Use a password",
+  "usePinInstead": "Use a PIN",
+  "clearEntry": "Clear",
+  "deleteDigit": "Delete digit",
+  "chooseOptions": "Choose options",
+  "comboLabel": "Combo",
+  "offersSection": "Offers",
+  "dishesCount": "{count} dishes",
+  "@dishesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "inCartTimes": "{count}×",
+  "@inCartTimes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "promoBuy": "Buy",
+  "promoGet": "Get",
+  "promoFree": "free",
+  "searchOrders": "Number, table, dish, guest",
+  "salesStats": "Sales statistics",
+  "dateRange": "Date range",
+  "newItemsFromGuest": "{count} new dishes from the guest",
+  "acceptNewItems": "Accept and send to the kitchen",
+  "awaitingAcceptance": "Waiting to be accepted",
+  "@newItemsFromGuest": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "printerOnline": "Configured",
+  "printerNoIp": "No printer",
+  "printerDisabled": "Disabled",
+  "stationName": "Station name",
+  "printerPort": "Port",
+  "stationActive": "Active",
+  "deliveryAddressLabel": "Delivery address",
+  "noTablesConfigured": "No tables configured",
+  "chooseTable": "Select a table",
+  "refusedDish": "Refused dish",
+  "refusedByWaiter": "The waiter asks to remove it",
+  "writeOff": "Take off the bill",
+  "keepCharge": "Keep on the bill",
+  "rejectRequest": "Turn down",
+  "cancelledLabel": "Removed",
+  "stillCharged": "Billed",
+  "reasonLabel": "Reason",
+  "cancelReasonGuestChangedMind": "Changed their mind",
+  "cancelReasonTooSlow": "Took too long",
+  "cancelReasonWrongItem": "Wrong dish brought",
+  "cancelReasonQuality": "Did not like it",
+  "cancelReasonOutOfStock": "Ran out of ingredients",
+  "cancelReasonOther": "Other",
+  "editLineSubtitle": "The kitchen already has this — changes go straight there",
+  "morePortionsAsNewLine": "More portions go on a separate line from the menu",
+  "comboSlotsEditFromMenu": "Change a combo by refusing it and adding a new line",
+  "editLine": "Change",
+  "comboNotInCatalog": "This combo is not in the catalogue — its contents cannot be changed",
+  "collapseMenu": "Collapse the menu",
+  "tablesTitle": "Tables",
+  "searchTable": "Search table",
+  "filterBusy": "Busy",
+  "filterFree": "Free",
+  "tablesBusySummary": "{busy} of {total} tables busy",
+  "hallBusySummary": "{busy} of {total} busy",
+  "seatsCount": "{count} seats",
+  "noWaiterAssigned": "No waiter",
+  "tapToOpen": "Tap to open",
+  "tableFree": "Free",
+  "noTablesMatch": "No tables match",
+  "noTablesMatchHint": "Clear the search or switch the filter",
+  "backToTables": "Tables",
+  "noOpenTicket": "no open ticket",
+  "openOrdersDue": "{count} open · {due} due",
+  "noOrdersForTable": "No orders on this table for this filter",
+  "searchTableOrOrder": "Table or order number",
+  "@tablesBusySummary": {
+    "placeholders": {
+      "busy": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "@hallBusySummary": {
+    "placeholders": {
+      "busy": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "@seatsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@openOrdersDue": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "due": {
+        "type": "String"
+      }
+    }
+  },
+  "assignedWaitersCount": "{count} waiters",
+  "@assignedWaitersCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

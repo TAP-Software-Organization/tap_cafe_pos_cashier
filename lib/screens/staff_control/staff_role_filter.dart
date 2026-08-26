@@ -2,10 +2,11 @@ import 'package:flutter/material.dart';
 
 import '../../l10n/app_l10n.dart';
 import '../../models/iam_role.dart';
-import '../../utils/colors.dart';
-import '../../utils/style.dart';
+import '../../widgets/ds/ds.dart';
 import 'invite_staff_card.dart';
 
+/// Narrows the staff list to one role. The same segment control the orders
+/// filter and the section switcher use, so all three read as one family.
 class StaffRoleFilter extends StatelessWidget {
   const StaffRoleFilter({
     super.key,
@@ -20,49 +21,17 @@ class StaffRoleFilter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      height: 40,
-      padding: const EdgeInsets.all(2),
-      decoration: BoxDecoration(
-        color: AppColors.white,
-        borderRadius: BorderRadius.circular(40),
-      ),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            _chip(context, label: l10nOf(context).all, roleId: null),
-            for (final role in roles)
-              _chip(
-                context,
-                label: localizedRoleName(context, role.name),
-                roleId: role.id,
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _chip(
-    BuildContext context, {
-    required String label,
-    required String? roleId,
-  }) {
-    final isSelected = selectedRoleId == roleId;
-    return InkWell(
-      onTap: () => onSelected(roleId),
-      borderRadius: BorderRadius.circular(40),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 20),
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: isSelected ? AppColors.backgroundDefault : Colors.transparent,
-          borderRadius: BorderRadius.circular(40),
-        ),
-        child: Text(label, style: AppStyle.b1Semibold),
-      ),
+    return DsSegment<String?>(
+      value: selectedRoleId,
+      onChanged: onSelected,
+      items: [
+        DsSegmentItem(value: null, label: l10nOf(context).all),
+        for (final role in roles)
+          DsSegmentItem(
+            value: role.id,
+            label: localizedRoleName(context, role.name),
+          ),
+      ],
     );
   }
 }

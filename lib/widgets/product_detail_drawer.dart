@@ -1,10 +1,11 @@
 import 'package:baytown_admin/l10n/app_l10n.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/svg.dart';
 import '../models/models.dart';
 import '../utils/colors.dart';
 import '../utils/style.dart';
 import 'item_details.dart';
+import '../utils/tokens.dart';
+import 'ds/ds.dart';
 
 class ProductDetailDrawer extends StatelessWidget {
   final Product product;
@@ -24,61 +25,45 @@ class ProductDetailDrawer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Drawer(
-      width: 420,
-      child: Container(
-        color: AppColors.white,
-        child: Column(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(20),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Expanded(
-                    child: Container(
-                      height: 40,
-                      decoration: BoxDecoration(
-                        color: AppColors.backgroundDefault,
-                        borderRadius: BorderRadius.circular(50),
-                      ),
-                      alignment: Alignment.centerLeft,
-                      padding: const EdgeInsets.symmetric(horizontal: 20),
-                      child: Text(
-                        l10nOf(context).dishView,
-                        style: AppStyle.b1Semibold,
-                      ),
-                    ),
-                  ),
-                  SizedBox(width: 10),
-                  GestureDetector(
-                    onTap: () => Navigator.pop(context),
-                    child: Container(
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(
-                        color: AppColors.backgroundDefault,
-                        borderRadius: BorderRadius.circular(50),
-                      ),
-                      alignment: Alignment.center,
-                      child: SvgPicture.asset(
-                        'assets/icons/X.svg',
-                        width: 20,
-                        height: 20,
-                        colorFilter: const ColorFilter.mode(
-                          AppColors.textSecondary,
-                          BlendMode.srcIn,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
+      width: AppLayout.drawerWideWidth,
+      backgroundColor: AppColors.backgroundTertiary,
+      shape: const RoundedRectangleBorder(),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpace.s5,
+              AppSpace.s4,
+              AppSpace.s3,
+              AppSpace.s4,
+            ),
+            decoration: const BoxDecoration(
+              border: Border(
+                bottom: BorderSide(color: AppColors.borderDefault),
               ),
             ),
-            Expanded(
-              child: ItemDetails(product: product, onAddToCart: onAddToCart),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    l10nOf(context).dishView,
+                    style: AppStyle.labelMd.copyWith(
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                ),
+                DsIconButton(
+                  icon: Icons.close,
+                  onPressed: () => Navigator.pop(context),
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+          Expanded(
+            child: ItemDetails(product: product, onAddToCart: onAddToCart),
+          ),
+        ],
       ),
     );
   }

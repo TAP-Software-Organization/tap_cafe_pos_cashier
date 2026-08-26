@@ -155,10 +155,13 @@ class CartUpdateNote extends CartEvent {
 class CartUpdateTableNumber extends CartEvent {
   final String? tableNumber;
 
-  const CartUpdateTableNumber(this.tableNumber);
+  /// The table's UUID. Null clears the selection.
+  final String? tableId;
+
+  const CartUpdateTableNumber(this.tableNumber, {this.tableId});
 
   @override
-  List<Object?> get props => [tableNumber];
+  List<Object?> get props => [tableNumber, tableId];
 }
 
 /// Update customer name (for delivery orders)

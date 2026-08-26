@@ -14,6 +14,8 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:provider/provider.dart';
+import '../utils/money.dart';
+import '../utils/tokens.dart';
 
 class CartItemCard extends StatelessWidget {
   final CartItem item;
@@ -137,7 +139,7 @@ class CartItemCard extends StatelessWidget {
                                 ],
                               ),
                               Text(
-                                '${item.unitPrice.toStringAsFixed(2)} TMT',
+                                Money.format(item.unitPrice),
                                 style: AppStyle.b1Semibold.copyWith(
                                   color: AppColors.primary,
                                 ),
@@ -183,7 +185,9 @@ class CartItemCard extends StatelessWidget {
                                       ),
                                       decoration: BoxDecoration(
                                         color: AppColors.backgroundDefault,
-                                        borderRadius: BorderRadius.circular(40),
+                                        borderRadius: BorderRadius.circular(
+                                          AppRadius.r12,
+                                        ),
                                       ),
                                       child: Center(
                                         child: Text(
@@ -250,7 +254,7 @@ class CartItemCard extends StatelessWidget {
                           padding: EdgeInsets.fromLTRB(10, 4, 6, 4),
                           decoration: BoxDecoration(
                             color: AppColors.backgroundDefault,
-                            borderRadius: BorderRadius.circular(40),
+                            borderRadius: BorderRadius.circular(AppRadius.r12),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
@@ -269,7 +273,7 @@ class CartItemCard extends StatelessWidget {
                               ),
                               SizedBox(width: 6),
                               Text(
-                                '${mod.price.toStringAsFixed(2)} man',
+                                Money.format(mod.price),
                                 style: AppStyle.b3Medium.copyWith(
                                   color: AppColors.textTertiary,
                                 ),
@@ -393,7 +397,7 @@ class CartItemCard extends StatelessWidget {
       padding: EdgeInsets.fromLTRB(10, 4, 10, 4),
       decoration: BoxDecoration(
         color: AppColors.backgroundDefault,
-        borderRadius: BorderRadius.circular(40),
+        borderRadius: BorderRadius.circular(AppRadius.r12),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -404,7 +408,7 @@ class CartItemCard extends StatelessWidget {
             Container(width: 1, height: 12, color: AppColors.borderStrong),
             SizedBox(width: 6),
             Text(
-              '+${delta.toStringAsFixed(2)} man',
+              Money.addition(delta),
               style: AppStyle.b3Medium.copyWith(color: AppColors.textTertiary),
             ),
           ],

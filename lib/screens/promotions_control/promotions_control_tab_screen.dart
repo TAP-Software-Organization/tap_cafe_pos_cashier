@@ -8,6 +8,9 @@ import '../../services/promotions_api_service.dart';
 import '../../utils/colors.dart';
 import 'promotion_editor_drawer.dart';
 import 'promotion_pick_entity.dart';
+import '../../utils/tokens.dart';
+import '../../widgets/ds/ds.dart';
+import '../../utils/style.dart';
 
 /// Admin tab for managing the promotion catalog (`/promotions`). The backend
 /// order engine auto-applies eligible promotions; here they are created,
@@ -188,15 +191,41 @@ class _PromotionsControlTabScreenState
     final l10n = l10nOf(context);
     return Stack(
       children: [
-        Scaffold(
-          floatingActionButton: _editorOpen
-              ? null
-              : FloatingActionButton.extended(
-                  onPressed: () => _openEditor(),
-                  icon: const Icon(Icons.add),
-                  label: Text(l10n.newPromotion),
-                ),
-          body: RefreshIndicator(onRefresh: _load, child: _buildBody(l10n)),
+        Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpace.s6,
+                AppSpace.s4,
+                AppSpace.s6,
+                0,
+              ),
+              child: Row(
+                children: [
+                  Text(
+                    l10n.promotions,
+                    style: AppStyle.labelMd.copyWith(
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                  const SizedBox(width: AppSpace.s2),
+                  DsPill(label: '${_promotions.length}', tone: DsTone.neutral),
+                  const Spacer(),
+                  DsButton.primary(
+                    label: l10n.newPromotion,
+                    icon: Icons.add,
+                    onPressed: () => _openEditor(),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: RefreshIndicator(
+                onRefresh: _load,
+                child: _buildBody(l10n),
+              ),
+            ),
+          ],
         ),
         // Scrim + editor drawer, both in this tab's tree — no overlay route.
         // Positioned.fill, because a bare Container in a Stack is given loose
@@ -246,57 +275,102 @@ class _PromotionsControlTabScreenState
     }
     if (_error != null) {
       return ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
         children: [
-          const SizedBox(height: 120),
-          Center(child: Text('$_error', textAlign: TextAlign.center)),
-          const SizedBox(height: 16),
-          Center(
-            child: FilledButton(onPressed: _load, child: Text(l10n.retry)),
+          SizedBox(
+            height: 320,
+            child: DsEmptyState(
+              icon: Icons.cloud_off_outlined,
+              title: '$_error',
+              action: DsButton(label: l10n.retry, onPressed: _load),
+            ),
           ),
         ],
       );
     }
     if (_promotions.isEmpty) {
       return ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
         children: [
-          const SizedBox(height: 160),
-          Center(child: Text(l10n.noPromotions)),
+          SizedBox(
+            height: 320,
+            child: DsEmptyState(
+              icon: Icons.sell_outlined,
+              title: l10n.noPromotions,
+              action: DsButton.primary(
+                label: l10n.newPromotion,
+                icon: Icons.add,
+                onPressed: () => _openEditor(),
+              ),
+            ),
+          ),
         ],
       );
     }
+
     return ListView.separated(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(AppSpace.s6),
+      physics: const AlwaysScrollableScrollPhysics(),
       itemCount: _promotions.length,
-      separatorBuilder: (_, __) => const SizedBox(height: 8),
+      separatorBuilder: (_, _) => const SizedBox(height: AppSpace.s2),
       itemBuilder: (_, i) {
-        final p = _promotions[i];
-        return Card(
-          child: ListTile(
-            title: Text(
-              p.displayName,
-              style: const TextStyle(fontWeight: FontWeight.w600),
+        final promo = _promotions[i];
+        return DsRow(
+          onTap: () => _openEditor(promo),
+          children: [
+            _TypeMark(type: promo.type, label: _typeShort(promo.type)),
+            const SizedBox(width: AppSpace.s3),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    promo.displayName,
+                    style: AppStyle.labelSm.copyWith(
+                      color: AppColors.textPrimary,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    promotionSummary(l10n, promo),
+                    style: AppStyle.paraXs.copyWith(
+                      color: AppColors.textTertiary,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
             ),
-            subtitle: Text(promotionSummary(l10n, p)),
-            leading: CircleAvatar(child: Text(_typeShort(p.type))),
-            onTap: () => _openEditor(p),
-            trailing: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Switch(
-                  value: p.isActive,
-                  onChanged: (v) => _toggleActive(p, v),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.edit),
-                  onPressed: () => _openEditor(p),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.delete_outline),
-                  onPressed: () => _delete(p),
-                ),
-              ],
+            const SizedBox(width: AppSpace.s3),
+            DsBadge(
+              label: promo.scope == 'ORDER'
+                  ? l10n.promoOnOrder
+                  : l10n.promoOnItems,
+              tone: promo.scope == 'ORDER' ? DsTone.info : DsTone.neutral,
             ),
-          ),
+            const SizedBox(width: AppSpace.s3),
+            DsSwitch(
+              value: promo.isActive,
+              semanticLabel: promo.displayName,
+              onChanged: (v) => _toggleActive(promo, v),
+            ),
+            const SizedBox(width: AppSpace.s2),
+            DsIconButton(
+              icon: Icons.edit_outlined,
+              tooltip: l10n.edit,
+              onPressed: () => _openEditor(promo),
+            ),
+            DsIconButton(
+              icon: Icons.delete_outline,
+              tooltip: l10n.delete,
+              color: AppColors.textError,
+              onPressed: () => _delete(promo),
+            ),
+          ],
         );
       },
     );
@@ -315,6 +389,39 @@ class _PromotionsControlTabScreenState
       default:
         return '?';
     }
+  }
+}
+
+/// The short mark that stands in for a promotion type in a list.
+class _TypeMark extends StatelessWidget {
+  const _TypeMark({required this.type, required this.label});
+
+  final String type;
+  final String label;
+
+  DsTone get _tone => switch (type) {
+    'PERCENT_OFF' => DsTone.brand,
+    'FIXED_OFF' => DsTone.warning,
+    'FIXED_PRICE' => DsTone.info,
+    'BUY_X_GET_Y' => DsTone.feature,
+    _ => DsTone.neutral,
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 40,
+      height: 40,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: _tone.fill,
+        borderRadius: BorderRadius.circular(AppRadius.r10),
+      ),
+      child: Text(
+        label,
+        style: AppStyle.labelSm.copyWith(color: _tone.foreground),
+      ),
+    );
   }
 }
 

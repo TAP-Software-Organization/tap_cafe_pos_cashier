@@ -67,7 +67,6 @@ class BayTownAdminApp extends StatelessWidget {
       providers: [
         ChangeNotifierProvider.value(value: LanguageProvider.instance),
         ChangeNotifierProvider(create: (_) => OrderProvider()),
-        ChangeNotifierProvider(create: (_) => SelectedPrinterProvider()),
         ChangeNotifierProvider(create: (_) => AuthProvider()),
       ],
       child: MultiBlocProvider(

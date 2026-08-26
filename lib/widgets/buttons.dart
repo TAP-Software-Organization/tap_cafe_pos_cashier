@@ -1,5 +1,7 @@
 import 'package:baytown_admin/utils/colors.dart';
 import 'package:flutter/material.dart';
+import '../utils/style.dart';
+import '../utils/tokens.dart';
 
 class AppPressable extends StatefulWidget {
   const AppPressable({
@@ -71,14 +73,15 @@ class BistroButton extends StatelessWidget {
     this.width,
     this.height,
     this.style,
-    this.radius = 50,
+    this.radius = AppRadius.r10,
     this.textAlign = TextAlign.center,
-    this.color = AppColors.primary,
-    this.textColor = AppColors.textBlack,
-    this.fontSize = 24,
-    this.fontWeight = FontWeight.w600,
+    this.color = AppColors.backgroundBrand,
+    this.textColor = AppColors.textOnBrand,
+    this.fontSize = 14,
+    this.fontWeight = FontWeight.w500,
     this.padding = EdgeInsets.zero,
     this.boxShadow,
+    this.bordered = false,
   });
 
   const BistroButton.primary({
@@ -88,21 +91,16 @@ class BistroButton extends StatelessWidget {
     this.child,
     this.width,
     this.height,
-    this.radius = 50,
-    this.fontSize = 24,
+    this.radius = AppRadius.r10,
+    this.fontSize = 14,
     this.style,
     this.textAlign = TextAlign.center,
-    this.color = AppColors.primary,
-    this.textColor = AppColors.textBlack,
-    this.fontWeight = FontWeight.w600,
-    this.padding = const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-    this.boxShadow = const [
-      BoxShadow(
-        color: AppColors.primaryShadow,
-        blurRadius: 0,
-        offset: Offset(0, 3),
-      ),
-    ],
+    this.color = AppColors.backgroundBrand,
+    this.textColor = AppColors.textOnBrand,
+    this.fontWeight = FontWeight.w500,
+    this.padding = const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+    this.boxShadow = AppShadow.xs,
+    this.bordered = false,
   });
 
   const BistroButton.secondary({
@@ -112,21 +110,16 @@ class BistroButton extends StatelessWidget {
     this.child,
     this.width,
     this.height,
-    this.radius = 50,
-    this.fontSize = 24,
+    this.radius = AppRadius.r10,
+    this.fontSize = 14,
     this.textAlign = TextAlign.center,
-    this.color = AppColors.white,
-    this.textColor = AppColors.textBlack,
-    this.fontWeight = FontWeight.w600,
-    this.padding = const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+    this.color = AppColors.backgroundTertiary,
+    this.textColor = AppColors.textPrimary,
+    this.fontWeight = FontWeight.w500,
+    this.padding = const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
     this.style,
-    this.boxShadow = const [
-      BoxShadow(
-        color: AppColors.secondaryShadow,
-        blurRadius: 0,
-        offset: Offset(0, 3),
-      ),
-    ],
+    this.boxShadow = AppShadow.xs,
+    this.bordered = true,
   });
 
   final String? text;
@@ -144,6 +137,9 @@ class BistroButton extends StatelessWidget {
   final List<BoxShadow>? boxShadow;
   final TextStyle? style;
 
+  /// Draws the hairline ring the design gives white-filled buttons.
+  final bool bordered;
+
   @override
   Widget build(BuildContext context) {
     return AppPressable(
@@ -156,6 +152,7 @@ class BistroButton extends StatelessWidget {
         decoration: BoxDecoration(
           color: color,
           borderRadius: BorderRadius.circular(radius),
+          border: bordered ? Border.all(color: AppColors.borderDefault) : null,
           boxShadow: boxShadow,
         ),
         child: Center(
@@ -166,7 +163,7 @@ class BistroButton extends StatelessWidget {
                 textAlign: textAlign,
                 style:
                     style ??
-                    TextStyle(
+                    AppStyle.labelSm.copyWith(
                       color: textColor,
                       fontSize: fontSize,
                       fontWeight: fontWeight,

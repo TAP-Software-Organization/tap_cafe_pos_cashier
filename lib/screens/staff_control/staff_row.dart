@@ -7,9 +7,10 @@ import '../../models/staff_member.dart';
 import '../../providers/auth_provider.dart';
 import '../../utils/colors.dart';
 import '../../utils/style.dart';
-import '../../widgets/buttons.dart';
 import '../../widgets/confirm_dialog.dart';
 import 'invite_staff_card.dart';
+import '../../utils/tokens.dart';
+import '../../widgets/ds/ds.dart';
 
 class StaffRowCard extends StatelessWidget {
   const StaffRowCard({
@@ -21,77 +22,85 @@ class StaffRowCard extends StatelessWidget {
   final StaffMember member;
   final bool isCurrentUser;
 
+  String get _initials {
+    final parts = member.displayName
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((p) => p.isNotEmpty);
+    if (parts.isEmpty) return '—';
+    return parts.take(2).map((p) => p.characters.first.toUpperCase()).join();
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-      decoration: BoxDecoration(
-        color: AppColors.backgroundSecondary,
-        borderRadius: BorderRadius.circular(30),
-        border: Border.all(color: AppColors.borderDefault),
-      ),
-      child: Row(
+    final l10n = l10nOf(context);
+    final isWaiter = member.roleName.toUpperCase() == 'WAITER';
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpace.s2),
+      child: DsRow(
         children: [
+          DsAvatar(initials: _initials, size: 40),
+          const SizedBox(width: AppSpace.s3),
           Expanded(
-            flex: 2,
+            flex: 3,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Text(member.displayName, style: AppStyle.h4Semibold),
-                const SizedBox(height: 4),
-                Text(member.phone, style: AppStyle.b2Regular),
+                Text(
+                  member.displayName,
+                  style: AppStyle.labelSm.copyWith(
+                    color: AppColors.textPrimary,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                Text(
+                  member.phone,
+                  style: AppStyle.paraXs.copyWith(
+                    color: AppColors.textTertiary,
+                  ),
+                ),
               ],
             ),
           ),
           Expanded(
-            child: Text(
-              localizedRoleName(context, member.roleName),
-              style: AppStyle.b1Medium,
+            flex: 2,
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: DsBadge(
+                label: localizedRoleName(context, member.roleName),
+                tone: isWaiter ? DsTone.brand : DsTone.neutral,
+              ),
             ),
           ),
-          if (member.mustChangePin)
-            Container(
-              margin: const EdgeInsets.only(right: 12),
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(
-                color: AppColors.backgroundWarningSoft,
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Text(
-                l10nOf(context).mustChangePin,
-                style: AppStyle.b3Medium.copyWith(color: AppColors.warning700),
-              ),
-            ),
-          if (member.roleName.toUpperCase() == 'WAITER') ...[
-            BistroButton.secondary(
+          if (member.mustChangePin) ...[
+            DsPill(label: l10n.mustChangePin, tone: DsTone.warning),
+            const SizedBox(width: AppSpace.s2),
+          ],
+          if (isWaiter) ...[
+            DsButton(
+              label: l10n.assignTables,
+              size: DsButtonSize.sm,
               onPressed: () => context.read<StaffControlBloc>().add(
                 StaffControlOpenAssignTables(member.id),
               ),
-              text: l10nOf(context).assignTables,
-              style: AppStyle.b2Semibold,
-              color: AppColors.backgroundDefault,
-              boxShadow: [],
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: AppSpace.s2),
           ],
-          BistroButton.secondary(
+          DsButton(
+            label: l10n.permissions,
+            size: DsButtonSize.sm,
             onPressed: () => context.read<StaffControlBloc>().add(
               StaffControlOpenOverrides(member.id),
             ),
-            text: l10nOf(context).permissions,
-            style: AppStyle.b2Semibold,
-            color: AppColors.backgroundDefault,
-            boxShadow: [],
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           ),
-          const SizedBox(width: 12),
-          Switch(
+          const SizedBox(width: AppSpace.s3),
+          DsSwitch(
             value: member.isActive,
-            inactiveTrackColor: AppColors.backgroundDefault,
-            inactiveThumbColor: AppColors.backgroundDefault,
-            activeTrackColor: AppColors.success500,
+            semanticLabel: member.displayName,
+            // You cannot switch yourself off and lock yourself out.
             onChanged: isCurrentUser
                 ? null
                 : (value) => _onToggleActive(context, value),

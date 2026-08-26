@@ -10,6 +10,7 @@ import '../../../utils/style.dart';
 import '../../../widgets/buttons.dart';
 import '../../../widgets/confirm_dialog.dart';
 import 'table_row.dart';
+import '../../../utils/tokens.dart';
 
 class HallSection extends StatefulWidget {
   const HallSection({
@@ -103,11 +104,11 @@ class _HallSectionState extends State<HallSection> {
       margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
         color: AppColors.backgroundSecondary,
-        borderRadius: BorderRadius.circular(30),
+        borderRadius: BorderRadius.circular(AppRadius.r14),
         border: Border.all(color: AppColors.borderDefault),
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(30),
+        borderRadius: BorderRadius.circular(AppRadius.r14),
         child: Column(
           children: [
             widget.isEditing ? _buildEditHeader() : _buildNormalHeader(),

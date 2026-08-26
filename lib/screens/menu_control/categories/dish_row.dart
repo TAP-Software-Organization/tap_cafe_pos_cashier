@@ -19,6 +19,7 @@ import '../../../utils/style.dart';
 import '../../../widgets/buttons.dart';
 import '../../../widgets/confirm_dialog.dart';
 import 'add_extra_drawer.dart';
+import '../../../utils/money.dart';
 
 class DishRow extends StatefulWidget {
   final Product? product;
@@ -415,7 +416,10 @@ class DishRowState extends State<DishRow> {
                           ),
                           suffixIcon: Padding(
                             padding: const EdgeInsets.only(right: 16, top: 12),
-                            child: Text('.man', style: AppStyle.b2Medium),
+                            child: Text(
+                              Money.currency,
+                              style: AppStyle.b2Medium,
+                            ),
                           ),
                         ),
                         style: AppStyle.b2Medium,
@@ -696,7 +700,7 @@ class DishRowState extends State<DishRow> {
                     ),
                     const SizedBox(width: 16),
                     Text(
-                      '${widget.product?.price.toStringAsFixed(2) ?? ''} TMT',
+                      '${widget.product?.price.toStringAsFixed(2) ?? ''} ${Money.currency}',
                       style: AppStyle.h5Semibold,
                     ),
                     const SizedBox(width: 16),

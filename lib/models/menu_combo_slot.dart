@@ -32,6 +32,20 @@ class MenuComboSlot {
   final bool isRequired;
   final List<MenuComboOption> options;
 
+  /// Slot label in the given lang, falling back to whatever the catalog has.
+  String nameForLang(String lang) {
+    switch (lang) {
+      case 'tm':
+        return (nameTm?.trim().isNotEmpty == true) ? nameTm! : name;
+      case 'ru':
+        return (nameRu?.trim().isNotEmpty == true) ? nameRu! : name;
+      case 'en':
+        return (nameEn?.trim().isNotEmpty == true) ? nameEn! : name;
+      default:
+        return name;
+    }
+  }
+
   factory MenuComboSlot.fromJson(Map<String, dynamic> json) {
     final localized = LocalizedStrings.fromJson(json);
     final optionsJson = json['options'] as List<dynamic>? ?? const [];

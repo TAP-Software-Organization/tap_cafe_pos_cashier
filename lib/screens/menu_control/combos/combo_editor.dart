@@ -13,6 +13,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:provider/provider.dart';
 
 import 'slot_draft.dart';
+import '../../../utils/money.dart';
 
 class ComboEditor extends StatefulWidget {
   const ComboEditor({
@@ -328,9 +329,7 @@ class ComboEditorState extends State<ComboEditor> {
                           return CheckboxListTile(
                             value: checked,
                             title: Text(_dishName(dish.id)),
-                            subtitle: Text(
-                              '${dish.price.toStringAsFixed(2)} TMT',
-                            ),
+                            subtitle: Text(Money.format(dish.price)),
                             onChanged: (value) {
                               setDialogState(() {
                                 if (value == true) {
@@ -413,7 +412,7 @@ class ComboEditorState extends State<ComboEditor> {
               Text(_comboDisplayName(), style: AppStyle.h5Medium),
               const SizedBox(height: 6),
               Text(
-                '${combo.basePrice.toStringAsFixed(2)} TMT',
+                Money.format(combo.basePrice),
                 style: AppStyle.b2Medium.copyWith(
                   color: AppColors.textSecondary,
                 ),
@@ -507,7 +506,7 @@ class ComboEditorState extends State<ComboEditor> {
                 decoration: _inputDecoration('0.00').copyWith(
                   suffixIcon: Padding(
                     padding: const EdgeInsets.only(right: 12, top: 12),
-                    child: Text('.man', style: AppStyle.b2Medium),
+                    child: Text(Money.currency, style: AppStyle.b2Medium),
                   ),
                 ),
               ),

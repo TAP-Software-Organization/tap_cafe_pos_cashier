@@ -328,7 +328,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get trackOrder => 'Track Order';
 
   @override
-  String get addToBasket => 'Add to basket';
+  String get addToBasket => 'В корзину';
 
   @override
   String get addOnsOptional => 'Add-ons (optional)';
@@ -1035,4 +1035,255 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get serviceChargeTab => 'Сервис';
+
+  @override
+  String get navSectionConsole => 'Консоль';
+
+  @override
+  String get navSubMenu => 'Приём заказа за стойкой';
+
+  @override
+  String get navSubOrders => 'Живые тикеты, оплата и возвраты';
+
+  @override
+  String get navSubSettings => 'Категории, экстра, комбо и плата за сервис';
+
+  @override
+  String get navSubPrinters => 'Кухонные станции в сети кафе';
+
+  @override
+  String get navSubStaff => 'Люди, роли, залы и столы';
+
+  @override
+  String get navSubPromotions => 'Скидки, применяемые при каждом пересчёте';
+
+  @override
+  String get signInTitle => 'Вход в систему';
+
+  @override
+  String get signInSubtitle => 'Телефон и PIN · локальная сеть';
+
+  @override
+  String get signInAction => 'Войти';
+
+  @override
+  String get signingIn => 'Входим…';
+
+  @override
+  String get pinFourDigits => 'Введите PIN — от 4 до 6 цифр.';
+
+  @override
+  String get usePasswordInstead => 'Войти по паролю';
+
+  @override
+  String get usePinInstead => 'Войти по PIN';
+
+  @override
+  String get clearEntry => 'Стереть';
+
+  @override
+  String get deleteDigit => 'Удалить цифру';
+
+  @override
+  String get chooseOptions => 'Выбрать состав';
+
+  @override
+  String get comboLabel => 'Комбо';
+
+  @override
+  String get offersSection => 'Акции';
+
+  @override
+  String dishesCount(int count) {
+    return '$count блюд';
+  }
+
+  @override
+  String inCartTimes(int count) {
+    return '$count×';
+  }
+
+  @override
+  String get promoBuy => 'Купите';
+
+  @override
+  String get promoGet => 'Получите';
+
+  @override
+  String get promoFree => 'бесплатно';
+
+  @override
+  String get searchOrders => 'Номер, стол, блюдо, гость';
+
+  @override
+  String get salesStats => 'Статистика продаж';
+
+  @override
+  String get dateRange => 'Период';
+
+  @override
+  String newItemsFromGuest(int count) {
+    return '$count новых блюд от гостя';
+  }
+
+  @override
+  String get acceptNewItems => 'Принять и отправить на кухню';
+
+  @override
+  String get awaitingAcceptance => 'Ожидает принятия';
+
+  @override
+  String get printerOnline => 'Настроен';
+
+  @override
+  String get printerNoIp => 'Без принтера';
+
+  @override
+  String get printerDisabled => 'Отключена';
+
+  @override
+  String get stationName => 'Название станции';
+
+  @override
+  String get printerPort => 'Порт';
+
+  @override
+  String get stationActive => 'Активна';
+
+  @override
+  String get deliveryAddressLabel => 'Адрес доставки';
+
+  @override
+  String get noTablesConfigured => 'Столы не настроены';
+
+  @override
+  String get chooseTable => 'Выберите стол';
+
+  @override
+  String get refusedDish => 'Отказ от блюда';
+
+  @override
+  String get refusedByWaiter => 'Официант просит снять';
+
+  @override
+  String get writeOff => 'Снять со счёта';
+
+  @override
+  String get keepCharge => 'Оставить в счёте';
+
+  @override
+  String get rejectRequest => 'Отклонить';
+
+  @override
+  String get cancelledLabel => 'Снято';
+
+  @override
+  String get stillCharged => 'В счёте';
+
+  @override
+  String get reasonLabel => 'Причина';
+
+  @override
+  String get cancelReasonGuestChangedMind => 'Передумал';
+
+  @override
+  String get cancelReasonTooSlow => 'Долго ждал';
+
+  @override
+  String get cancelReasonWrongItem => 'Принесли не то';
+
+  @override
+  String get cancelReasonQuality => 'Не понравилось';
+
+  @override
+  String get cancelReasonOutOfStock => 'Закончились продукты';
+
+  @override
+  String get cancelReasonOther => 'Другое';
+
+  @override
+  String get editLineSubtitle =>
+      'Заказ уже на кухне — изменения уйдут туда сразу';
+
+  @override
+  String get morePortionsAsNewLine =>
+      'Больше порций — отдельной строкой из меню';
+
+  @override
+  String get comboSlotsEditFromMenu =>
+      'Состав комбо меняется через отказ и новую строку';
+
+  @override
+  String get editLine => 'Изменить';
+
+  @override
+  String get comboNotInCatalog =>
+      'Это комбо не найдено в каталоге — состав менять нельзя';
+
+  @override
+  String get collapseMenu => 'Свернуть меню';
+
+  @override
+  String get tablesTitle => 'Столы';
+
+  @override
+  String get searchTable => 'Поиск стола';
+
+  @override
+  String get filterBusy => 'Занятые';
+
+  @override
+  String get filterFree => 'Свободные';
+
+  @override
+  String tablesBusySummary(int busy, int total) {
+    return '$busy из $total столов заняты';
+  }
+
+  @override
+  String hallBusySummary(int busy, int total) {
+    return '$busy из $total заняты';
+  }
+
+  @override
+  String seatsCount(int count) {
+    return '$count мест';
+  }
+
+  @override
+  String get noWaiterAssigned => 'Без официанта';
+
+  @override
+  String get tapToOpen => 'Открыть';
+
+  @override
+  String get tableFree => 'Свободен';
+
+  @override
+  String get noTablesMatch => 'Столы не найдены';
+
+  @override
+  String get noTablesMatchHint => 'Очистите поиск или смените фильтр';
+
+  @override
+  String get backToTables => 'Столы';
+
+  @override
+  String get noOpenTicket => 'нет открытого счёта';
+
+  @override
+  String openOrdersDue(int count, String due) {
+    return '$count открыт · $due к оплате';
+  }
+
+  @override
+  String get noOrdersForTable => 'Нет заказов на этом столе с таким фильтром';
+
+  @override
+  String get searchTableOrOrder => 'Стол или номер заказа';
+
+  @override
+  String assignedWaitersCount(int count) {
+    return '$count официантов';
+  }
 }

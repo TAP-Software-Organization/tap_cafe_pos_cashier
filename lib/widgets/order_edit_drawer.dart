@@ -14,6 +14,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:provider/provider.dart';
 import '../blocs/cart/cart_state.dart';
+import '../utils/money.dart';
 
 class OrderEditDrawer extends StatefulWidget {
   final Order order;
@@ -480,7 +481,10 @@ class _OrderEditDrawerState extends State<OrderEditDrawer>
                                 ),
                                 suffixIcon: Padding(
                                   padding: const EdgeInsets.only(top: 10),
-                                  child: Text('.man', style: AppStyle.b2Medium),
+                                  child: Text(
+                                    Money.currency,
+                                    style: AppStyle.b2Medium,
+                                  ),
                                 ),
                               ),
                               style: AppStyle.b2Medium,
@@ -603,7 +607,7 @@ class _OrderEditDrawerState extends State<OrderEditDrawer>
                                         ),
                                         Spacer(),
                                         Text(
-                                          '${_totalAmount.toStringAsFixed(2)} man',
+                                          Money.format(_totalAmount),
                                           style: AppStyle.b1Semibold,
                                         ),
                                       ],

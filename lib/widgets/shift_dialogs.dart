@@ -7,6 +7,7 @@ import '../l10n/app_l10n.dart';
 import '../utils/colors.dart';
 import '../utils/style.dart';
 import 'buttons.dart';
+import '../utils/tokens.dart';
 
 Future<void> showOpenShiftDialog(BuildContext context) async {
   final cashController = TextEditingController(text: '0');
@@ -21,7 +22,7 @@ Future<void> showOpenShiftDialog(BuildContext context) async {
           padding: const EdgeInsets.all(24),
           decoration: BoxDecoration(
             color: AppColors.white,
-            borderRadius: BorderRadius.circular(40),
+            borderRadius: BorderRadius.circular(AppRadius.r16),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -115,7 +116,7 @@ Future<void> showCloseShiftDialog(BuildContext context) async {
           padding: const EdgeInsets.all(24),
           decoration: BoxDecoration(
             color: AppColors.white,
-            borderRadius: BorderRadius.circular(40),
+            borderRadius: BorderRadius.circular(AppRadius.r16),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,

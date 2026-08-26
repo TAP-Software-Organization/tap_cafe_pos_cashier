@@ -12,6 +12,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../models/menu_promotion.dart';
 import '../models/models.dart';
 import 'menu_product_card.dart';
+import '../utils/money.dart';
+import '../utils/tokens.dart';
+import 'ds/ds.dart';
 
 /// Callback: (product, optional selected modificator IDs when product has add-ons).
 typedef OnProductAdded =
@@ -218,17 +221,21 @@ class _MenuProductGridState extends State<MenuProductGrid> {
                 child: _CategorySectionHeader(
                   key: _categoryKeys[category.id],
                   name: category.getNameForLang(LanguageProvider.instance.lang),
+                  count: category.products.length,
                 ),
               ),
               if (category.products.isNotEmpty)
                 SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 40),
+                  padding: const EdgeInsets.fromLTRB(24, 12, 24, 32),
                   sliver: SliverGrid(
                     gridDelegate:
                         const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 3,
-                          childAspectRatio: 326 / 350,
-                          crossAxisSpacing: 10,
+                          crossAxisCount: 4,
+                          // 104 thumbnail + two lines of name + price + a
+                          // touch-sized button, at the width four columns
+                          // leave inside the console's content area.
+                          childAspectRatio: 229 / 252,
+                          crossAxisSpacing: 16,
                           mainAxisSpacing: 16,
                         ),
                     delegate: SliverChildBuilderDelegate((context, index) {
@@ -276,26 +283,33 @@ class _MenuProductGridState extends State<MenuProductGrid> {
 
 class _CategorySectionHeader extends StatelessWidget {
   final String name;
+  final int count;
 
-  const _CategorySectionHeader({super.key, required this.name});
+  const _CategorySectionHeader({
+    super.key,
+    required this.name,
+    required this.count,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+      padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
       child: Row(
         children: [
-          Expanded(child: Container(height: 1, color: AppColors.borderStrong)),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: Text(
-              name,
-              style: AppStyle.h4Semibold.copyWith(
-                color: AppColors.textTertiary,
-              ),
-            ),
+          Text(
+            name,
+            style: AppStyle.labelMd.copyWith(color: AppColors.textPrimary),
           ),
-          Expanded(child: Container(height: 1, color: AppColors.borderStrong)),
+          const SizedBox(width: 12),
+          const Expanded(
+            child: Divider(height: 1, color: AppColors.borderDefault),
+          ),
+          const SizedBox(width: 12),
+          Text(
+            l10nOf(context).dishesCount(count),
+            style: AppStyle.b4Regular.copyWith(color: AppColors.textTertiary),
+          ),
         ],
       ),
     );
@@ -305,94 +319,118 @@ class _CategorySectionHeader extends StatelessWidget {
 /// buy_x_get_y offer cards for the virtual "Promotions" category, showing what
 /// to buy and what you get.
 class _CategoryPromotions extends StatelessWidget {
-  final List<MenuPromotion> promotions;
-
   const _CategoryPromotions({required this.promotions});
+
+  final List<MenuPromotion> promotions;
 
   @override
   Widget build(BuildContext context) {
+    final l10n = l10nOf(context);
     final lang = LanguageProvider.instance.lang;
-    final buyLabel = lang == 'ru'
-        ? 'Купите'
-        : lang == 'tm'
-        ? 'Alyň'
-        : 'Buy';
-    final getLabel = lang == 'ru'
-        ? 'Получите'
-        : lang == 'tm'
-        ? 'Sowgat'
-        : 'Get';
-    final freeLabel = lang == 'ru'
-        ? 'бесплатно'
-        : lang == 'tm'
-        ? 'mugt'
-        : 'free';
 
     String buyText(MenuPromotion p) =>
         p.buy.map((l) => '${l.quantity} × ${l.nameForLang(lang)}').join(', ');
+
     String getText(MenuPromotion p) => p.get
         .map((l) {
           final tag = (l.discountPercent ?? 100) >= 100
-              ? freeLabel
-              : '-${l.discountPercent}%';
+              ? l10n.promoFree
+              : '−${l.discountPercent}%';
           return '${l.quantity} × ${l.nameForLang(lang)} — $tag';
         })
         .join(', ');
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        ...promotions.map(
-          (p) => Container(
-            margin: const EdgeInsets.only(bottom: 12),
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
-            decoration: BoxDecoration(
-              color: AppColors.white,
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: AppColors.primary, width: 1.5),
-            ),
-            child: Row(
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // Two across on the console, one on anything narrower.
+        final columns = constraints.maxWidth >= 720 ? 2 : 1;
+        const gap = 16.0;
+        final width = (constraints.maxWidth - gap * (columns - 1)) / columns;
+
+        return Wrap(
+          spacing: gap,
+          runSpacing: gap,
+          children: [
+            for (final promo in promotions)
+              SizedBox(
+                width: width,
+                child: _OfferCard(
+                  title: promo.getNameForLang(lang),
+                  buy: promo.buy.isEmpty
+                      ? null
+                      : '${l10n.promoBuy}: ${buyText(promo)}',
+                  get: promo.get.isEmpty
+                      ? null
+                      : '${l10n.promoGet}: ${getText(promo)}',
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _OfferCard extends StatelessWidget {
+  const _OfferCard({required this.title, this.buy, this.get});
+
+  final String title;
+  final String? buy;
+  final String? get;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(AppSpace.s4),
+      decoration: BoxDecoration(
+        color: AppColors.backgroundTertiary,
+        borderRadius: BorderRadius.circular(AppRadius.r12),
+        border: Border.all(color: AppColors.borderDefault),
+        boxShadow: AppShadow.xs,
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const DsIconTile(
+            icon: Icons.card_giftcard,
+            tone: DsTone.brand,
+            size: 40,
+          ),
+          const SizedBox(width: AppSpace.s3),
+          Expanded(
+            child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Container(
-                  width: 48,
-                  height: 48,
-                  decoration: BoxDecoration(
-                    color: AppColors.primary,
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: const Icon(Icons.card_giftcard, color: Colors.white),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(p.getNameForLang(lang), style: AppStyle.h4Semibold),
-                      if (p.buy.isNotEmpty) ...[
-                        const SizedBox(height: 8),
-                        Text(
-                          '$buyLabel: ${buyText(p)}',
-                          style: AppStyle.b1Semibold,
-                        ),
-                      ],
-                      if (p.get.isNotEmpty) ...[
-                        const SizedBox(height: 4),
-                        Text(
-                          '$getLabel: ${getText(p)}',
-                          style: AppStyle.b1Semibold.copyWith(
-                            color: AppColors.primary,
-                          ),
-                        ),
-                      ],
-                    ],
+                Text(
+                  title,
+                  style: AppStyle.labelSm.copyWith(
+                    color: AppColors.textPrimary,
                   ),
                 ),
+                if (buy != null) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    buy!,
+                    style: AppStyle.paraXs.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ],
+                if (get != null) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    get!,
+                    style: AppStyle.labelXs.copyWith(
+                      color: AppColors.textBrand,
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -478,7 +516,7 @@ class _ModificatorPickerSheetState extends State<_ModificatorPickerSheet> {
                       ),
                     ),
                     Text(
-                      '+${m.price.toStringAsFixed(2)} TMT',
+                      Money.addition(m.price),
                       style: AppStyle.b1Semibold.copyWith(
                         color: AppColors.primary,
                       ),

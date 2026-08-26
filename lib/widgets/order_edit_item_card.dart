@@ -12,6 +12,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:provider/provider.dart';
+import '../utils/money.dart';
 
 class OrderEditItemCard extends StatelessWidget {
   final CartItem item;
@@ -97,7 +98,11 @@ class OrderEditItemCard extends StatelessWidget {
                           ],
                         ),
                         Text(
-                          '${item.product.unitPriceWithModificators(item.modificatorIds).toStringAsFixed(2)} TMT',
+                          Money.format(
+                            item.product.unitPriceWithModificators(
+                              item.modificatorIds,
+                            ),
+                          ),
                           style: AppStyle.b1Semibold.copyWith(
                             color: AppColors.primary,
                           ),
@@ -211,7 +216,7 @@ class OrderEditItemCard extends StatelessWidget {
                         ),
                         SizedBox(width: 6),
                         Text(
-                          '${mod.price.toStringAsFixed(2)} man',
+                          Money.format(mod.price),
                           style: AppStyle.b3Medium.copyWith(
                             color: AppColors.textTertiary,
                           ),

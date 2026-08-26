@@ -6,7 +6,13 @@ class CartState extends Equatable {
   final List<CartItem> items;
   final OrderType orderType;
   final String? orderNote;
+
+  /// Display label for the chosen table.
   final String? tableNumber;
+
+  /// The table's UUID, which is what POST /orders wants. The label alone was
+  /// never enough to open a dine-in order from the counter.
+  final String? tableId;
   final String? customerName;
   final String? customerPhone;
   final String? deliveryAddress;
@@ -19,6 +25,7 @@ class CartState extends Equatable {
     this.orderType = OrderType.dineIn,
     this.orderNote,
     this.tableNumber,
+    this.tableId,
     this.customerName,
     this.customerPhone,
     this.deliveryAddress,
@@ -45,6 +52,8 @@ class CartState extends Equatable {
     OrderType? orderType,
     String? orderNote,
     String? tableNumber,
+    String? tableId,
+    bool clearTable = false,
     String? customerName,
     String? customerPhone,
     String? deliveryAddress,
@@ -58,7 +67,8 @@ class CartState extends Equatable {
       items: newItems,
       orderType: orderType ?? this.orderType,
       orderNote: orderNote ?? this.orderNote,
-      tableNumber: tableNumber ?? this.tableNumber,
+      tableNumber: clearTable ? null : (tableNumber ?? this.tableNumber),
+      tableId: clearTable ? null : (tableId ?? this.tableId),
       customerName: customerName ?? this.customerName,
       customerPhone: customerPhone ?? this.customerPhone,
       deliveryAddress: deliveryAddress ?? this.deliveryAddress,
@@ -93,7 +103,7 @@ class CartState extends Equatable {
   /// Check if cart is valid for order creation
   bool get isValid {
     if (isEmpty) return false;
-    if (orderType == OrderType.dineIn && tableNumber == null) return false;
+    if (orderType == OrderType.dineIn && tableId == null) return false;
     if (orderType == OrderType.delivery &&
         (deliveryAddress == null || deliveryAddress!.isEmpty)) {
       return false;
@@ -107,6 +117,7 @@ class CartState extends Equatable {
     orderType,
     orderNote,
     tableNumber,
+    tableId,
     customerName,
     customerPhone,
     deliveryAddress,

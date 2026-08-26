@@ -10,6 +10,11 @@ import 'package:provider/provider.dart';
 import '../models/order_stats.dart';
 import '../providers/providers.dart';
 import '../widgets/pos_order_card.dart';
+import '../utils/money.dart';
+import '../utils/tokens.dart';
+import '../widgets/ds/ds.dart';
+import 'orders_table_grid.dart';
+import '../models/models.dart';
 
 class OrdersControlTabScreen extends StatefulWidget {
   const OrdersControlTabScreen({super.key});
@@ -20,6 +25,12 @@ class OrdersControlTabScreen extends StatefulWidget {
 
 class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
   String _selectedFilter = 'all';
+
+  /// Null shows the floor; a table shows that table's bills. The Orders tab is
+  /// two levels because a cashier is asked for "the bill on table 4", never
+  /// for an order number.
+  RestaurantTable? _table;
+  RestaurantHall? _hall;
   final TextEditingController _searchController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
   DateTime? _dateFrom;
@@ -62,10 +73,40 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
   }
 
   @override
+  void _openTable(RestaurantTable table, RestaurantHall hall) {
+    setState(() {
+      _table = table;
+      _hall = hall;
+      _selectedFilter = 'all';
+      _searchController.clear();
+    });
+    final orders = context.read<OrderProvider>();
+    orders.setStatusFilter(null);
+    orders.setTableFilter(table.id);
+  }
+
+  void _backToTables() {
+    setState(() {
+      _table = null;
+      _hall = null;
+      _selectedFilter = 'all';
+      _searchController.clear();
+    });
+    final orders = context.read<OrderProvider>();
+    orders.setStatusFilter(null);
+    orders.setTableFilter(null);
+  }
+
+  @override
   Widget build(BuildContext context) {
+    if (_table == null) {
+      return OrdersTableGrid(onTableSelected: _openTable);
+    }
+
     return Column(
       children: [
-        _buildFilters(),
+        _buildTableHeader(),
+        _buildToolbar(),
         Expanded(
           child: Consumer<OrderProvider>(
             builder: (context, provider, _) {
@@ -143,178 +184,123 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
     );
   }
 
-  Widget _buildFilters() {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        SizedBox(width: 20),
-        Container(
-          height: 40,
-          margin: EdgeInsets.only(bottom: 20, top: 20),
-          padding: const EdgeInsets.fromLTRB(4, 4, 4, 6),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(40),
+  /// Which table's bills are on screen, and the way back to the floor.
+  Widget _buildTableHeader() {
+    final l10n = l10nOf(context);
+    final table = _table!;
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpace.s6,
+        AppSpace.s4,
+        AppSpace.s6,
+        0,
+      ),
+      child: Row(
+        children: [
+          DsButton(
+            label: l10n.backToTables,
+            icon: Icons.arrow_back,
+            onPressed: _backToTables,
           ),
-          child: Row(
+          const SizedBox(width: AppSpace.s4),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
             children: [
-              _buildFilterButton('all', l10nOf(context).all, AppColors.black),
-              _buildFilterButton('PENDING', 'PENDING', AppColors.textBrand),
-              _buildFilterButton('OPEN', 'OPEN', AppColors.textSuccess),
-              _buildFilterButton('CLOSED', 'CLOSED', AppColors.textSecondary),
-              _buildFilterButton('CANCELLED', 'CANCELLED', AppColors.textError),
+              Text(
+                table.name,
+                style: AppStyle.labelMd.copyWith(color: AppColors.textPrimary),
+              ),
+              Text(
+                [
+                  if (_hall != null) _hall!.name,
+                  l10n.seatsCount(table.maxPeople),
+                  if (table.isBusy)
+                    l10n.openOrdersDue(
+                      table.openOrdersCount,
+                      Money.format(table.dueTotal),
+                    )
+                  else
+                    l10n.noOpenTicket,
+                ].join(' · '),
+                style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
+              ),
             ],
           ),
-        ),
-        Spacer(),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          mainAxisAlignment: MainAxisAlignment.end,
-          children: [
-            SizedBox(
-              width: 160,
-              height: 40,
-              child: TextFormField(
-                controller: _searchController,
-                onChanged: _onSearchChanged,
-                style: AppStyle.b2Medium,
-                decoration: InputDecoration(
-                  contentPadding: EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 4,
-                  ),
-                  hintText: l10nOf(context).searchById,
-                  hintStyle: AppStyle.b2Medium.copyWith(
-                    color: AppColors.textTertiary,
-                  ),
-                  fillColor: AppColors.white,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(40),
-                    borderSide: BorderSide.none,
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(40),
-                    borderSide: BorderSide.none,
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(40),
-                    borderSide: BorderSide.none,
-                  ),
-                  hoverColor: AppColors.white,
-                  focusColor: AppColors.white,
-                ),
-              ),
-            ),
-            SizedBox(width: 10),
-            InkWell(
-              onTap: _pickDateRange,
-              borderRadius: BorderRadius.circular(40),
-              child: Container(
-                height: 38,
-                padding: EdgeInsets.only(
-                  left: 20,
-                  right: _dateFrom != null && _dateTo != null ? 10 : 20,
-                ),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(40),
-                  color: AppColors.white,
-                  boxShadow: const [
-                    BoxShadow(
-                      color: AppColors.secondaryShadow,
-                      blurRadius: 0,
-                      offset: Offset(0, 3),
-                    ),
-                  ],
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    SvgPicture.asset(
-                      'assets/icons/CalendarBlank.svg',
-                      height: 20,
-                    ),
-                    SizedBox(width: 6),
-                    Text(
-                      _dateFrom != null && _dateTo != null
-                          ? '${_dateFrom!.day}/${_dateFrom!.month}/${_dateFrom!.year} – ${_dateTo!.day}/${_dateTo!.month}/${_dateTo!.year}'
-                          : l10nOf(context).sortByDate,
-                      style: AppStyle.b2Semibold,
-                    ),
-                    if (_dateFrom != null || _dateTo != null) ...[
-                      SizedBox(width: 8),
-                      Container(
-                        width: 1,
-                        height: 12,
-                        color: AppColors.borderDefault,
-                      ),
-                      SizedBox(width: 4),
-                      GestureDetector(
-                        onTap: () {
-                          _clearDateRange();
-                        },
-                        child: Container(
-                          padding: EdgeInsets.all(4),
-                          color: Colors.transparent,
-                          child: Icon(
-                            Icons.close,
-                            size: 18,
-                            color: AppColors.black,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ),
-            SizedBox(width: 10),
-            GestureDetector(
-              onTap: () => _openStatsDialog(),
-              child: Container(
-                padding: EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(100),
-                  color: AppColors.backgroundTertiary,
-                ),
-                child: SvgPicture.asset(
-                  'assets/icons/ChartPieSlice.svg',
-                  height: 24,
-                  width: 24,
-                ),
-              ),
-            ),
-            SizedBox(width: 20),
-          ],
-        ),
-      ],
+        ],
+      ),
     );
   }
 
-  Widget _buildFilterButton(String key, String label, Color color) {
-    final isSelected = _selectedFilter == key;
-    return isSelected
-        ? BistroButton.primary(
-            onPressed: () {},
-            text: label,
-            padding: EdgeInsets.symmetric(vertical: 4, horizontal: 34),
-            style: AppStyle.b2Semibold,
-          )
-        : InkWell(
-            onTap: () => _onFilterChanged(key),
-            borderRadius: BorderRadius.circular(12),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 34, vertical: 4),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    label,
-                    style: AppStyle.b2Semibold.copyWith(color: color),
-                  ),
-                ],
-              ),
+  /// Filters, search, date range and the stats dialog.
+  Widget _buildToolbar() {
+    final l10n = l10nOf(context);
+    final hasRange = _dateFrom != null && _dateTo != null;
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpace.s6,
+        AppSpace.s4,
+        AppSpace.s6,
+        AppSpace.s4,
+      ),
+      child: Row(
+        children: [
+          Flexible(
+            child: DsSegment<String>(
+              value: _selectedFilter,
+              onChanged: _onFilterChanged,
+              items: [
+                DsSegmentItem(value: 'all', label: l10n.all),
+                const DsSegmentItem(
+                  value: 'PENDING',
+                  label: 'PENDING',
+                  color: AppColors.textWarning,
+                ),
+                const DsSegmentItem(
+                  value: 'OPEN',
+                  label: 'OPEN',
+                  color: AppColors.textSuccess,
+                ),
+                const DsSegmentItem(value: 'CLOSED', label: 'CLOSED'),
+                const DsSegmentItem(
+                  value: 'CANCELLED',
+                  label: 'CANCELLED',
+                  color: AppColors.textError,
+                ),
+              ],
             ),
-          );
+          ),
+          const Spacer(),
+          DsSearchField(
+            controller: _searchController,
+            hintText: l10n.searchTableOrOrder,
+            width: 240,
+            onChanged: _onSearchChanged,
+          ),
+          const SizedBox(width: AppSpace.s2),
+          DsButton(
+            label: hasRange ? _rangeLabel() : l10n.dateRange,
+            icon: Icons.calendar_today_outlined,
+            trailingIcon: hasRange ? Icons.close : null,
+            onPressed: hasRange ? _clearDateRange : _pickDateRange,
+          ),
+          const SizedBox(width: AppSpace.s2),
+          DsIconButton(
+            icon: Icons.pie_chart_outline,
+            tooltip: l10n.salesStats,
+            onPressed: _openStatsDialog,
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _rangeLabel() {
+    String d(DateTime v) =>
+        '${v.day.toString().padLeft(2, '0')}.${v.month.toString().padLeft(2, '0')}';
+    return '${d(_dateFrom!)} – ${d(_dateTo!)}';
   }
 
   void _openStatsDialog() {
@@ -493,51 +479,17 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
   }
 
   Widget _buildEmptyState() {
-    String message;
-    IconData icon;
-    Color color;
+    final l10n = l10nOf(context);
+    final (message, icon) = switch (_selectedFilter) {
+      'PENDING' => (l10n.noPendingOrders, Icons.pending_actions_outlined),
+      'OPEN' => (l10n.noAcceptedOrders, Icons.check_circle_outline),
+      'CANCELLED' => (l10n.noCancelledOrders, Icons.cancel_outlined),
+      _ => (l10n.noOrders, Icons.inbox_outlined),
+    };
 
-    switch (_selectedFilter) {
-      case 'PENDING':
-        message = l10nOf(context).noPendingOrders;
-        icon = Icons.pending_actions;
-        color = Colors.yellow.shade700;
-        break;
-      case 'OPEN':
-        message = l10nOf(context).noAcceptedOrders;
-        icon = Icons.check_circle;
-        color = Colors.green;
-        break;
-      case 'CANCELLED':
-        message = l10nOf(context).noCancelledOrders;
-        icon = Icons.cancel;
-        color = Colors.red;
-        break;
-      case 'CLOSED':
-        message = l10nOf(context).noOrders;
-        icon = Icons.inbox;
-        color = AppColors.textSecondary;
-        break;
-      default:
-        message = l10nOf(context).noOrders;
-        icon = Icons.inbox;
-        color = Theme.of(context).colorScheme.onSurface.withOpacity(0.5);
-    }
-
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(icon, size: 80, color: color.withOpacity(0.5)),
-          const SizedBox(height: 16),
-          Text(
-            message,
-            style: Theme.of(
-              context,
-            ).textTheme.titleLarge?.copyWith(color: color.withOpacity(0.7)),
-          ),
-        ],
-      ),
+    return DsEmptyState(
+      icon: icon,
+      title: _table == null ? message : l10n.noOrdersForTable,
     );
   }
 }
@@ -895,7 +847,7 @@ class _OrderStatsDialogState extends State<_OrderStatsDialog> {
               const SizedBox(width: 10),
               _summaryCard(
                 l10n.allSales,
-                '${stats.netSalesInRange.toStringAsFixed(2)} ${l10n.man}',
+                Money.format(stats.netSalesInRange),
                 AppColors.textBrand,
               ),
               const SizedBox(width: 10),
@@ -917,7 +869,7 @@ class _OrderStatsDialogState extends State<_OrderStatsDialog> {
               const SizedBox(width: 10),
               _summaryCard(
                 l10n.todaysSales,
-                '${stats.netSalesToday.toStringAsFixed(2)} ${l10n.man}',
+                Money.format(stats.netSalesToday),
                 AppColors.textBrand,
               ),
               const SizedBox(width: 10),
@@ -1036,7 +988,7 @@ class _OrderStatsDialogState extends State<_OrderStatsDialog> {
                               Expanded(
                                 flex: 2,
                                 child: Text(
-                                  '${p.totalRevenue.toStringAsFixed(2)} ${l10nOf(context).man}',
+                                  Money.format(p.totalRevenue),
                                   style: AppStyle.b2Medium,
                                   textAlign: TextAlign.right,
                                 ),

@@ -13,6 +13,7 @@ import '../../../widgets/confirm_dialog.dart';
 import '../shared/menu_control_section.dart';
 import '../shared/menu_control_section_switcher.dart';
 import 'modificator_row.dart';
+import '../../../utils/tokens.dart';
 
 class ExtrasTab extends StatefulWidget {
   final ValueChanged<MenuControlSection> onSectionSelected;
@@ -109,7 +110,7 @@ class ExtrasTabState extends State<ExtrasTab> {
                     Container(
                       margin: const EdgeInsets.symmetric(horizontal: 20),
                       decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(24),
+                        borderRadius: BorderRadius.circular(AppRadius.r14),
                         color: AppColors.white,
                       ),
                       child: Column(

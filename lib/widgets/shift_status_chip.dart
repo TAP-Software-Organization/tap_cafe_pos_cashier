@@ -8,7 +8,8 @@ import '../models/models.dart';
 import '../providers/auth_provider.dart';
 import '../utils/colors.dart';
 import '../utils/style.dart';
-import 'buttons.dart';
+import '../utils/tokens.dart';
+import 'ds/ds.dart';
 import 'shift_dialogs.dart';
 
 class ShiftStatusChip extends StatelessWidget {
@@ -24,64 +25,37 @@ class ShiftStatusChip extends StatelessWidget {
       builder: (context, state) {
         final isOpen = state.isOpen;
 
-        return Container(
-          height: 44,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          decoration: BoxDecoration(
-            color: AppColors.white,
-            borderRadius: BorderRadius.circular(40),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 8,
-                height: 8,
-                decoration: BoxDecoration(
-                  color: isOpen ? AppColors.success500 : AppColors.textError,
-                  shape: BoxShape.circle,
-                ),
-              ),
+        return Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            DsBadge(
+              label: isOpen
+                  ? l10nOf(context).shiftOpen
+                  : l10nOf(context).shiftClosed,
+              tone: isOpen ? DsTone.success : DsTone.neutral,
+              showDot: true,
+            ),
+            if (isOpen && canClose) ...[
               const SizedBox(width: 8),
-              Text(
-                isOpen
-                    ? l10nOf(context).shiftOpen
-                    : l10nOf(context).shiftClosed,
-                style: AppStyle.b2Semibold,
+              DsButton(
+                label: l10nOf(context).closeShift,
+                variant: DsButtonVariant.danger,
+                size: DsButtonSize.sm,
+                onPressed: state.isSaving
+                    ? null
+                    : () => showCloseShiftDialog(context),
               ),
-              if (isOpen && canClose) ...[
-                const SizedBox(width: 10),
-                BistroButton(
-                  onPressed: state.isSaving
-                      ? () {}
-                      : () => showCloseShiftDialog(context),
-                  text: l10nOf(context).closeShift,
-                  style: AppStyle.b3Semibold.copyWith(
-                    color: AppColors.textError,
-                  ),
-                  color: AppColors.backgroundErrorSoft,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 6,
-                  ),
-                ),
-              ] else if (!isOpen && canOpen) ...[
-                const SizedBox(width: 10),
-                BistroButton.primary(
-                  onPressed: state.isSaving
-                      ? () {}
-                      : () => showOpenShiftDialog(context),
-                  text: l10nOf(context).openShift,
-                  style: AppStyle.b3Semibold,
-                  boxShadow: const [],
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 6,
-                  ),
-                ),
-              ],
+            ] else if (!isOpen && canOpen) ...[
+              const SizedBox(width: 8),
+              DsButton.primary(
+                label: l10nOf(context).openShift,
+                size: DsButtonSize.sm,
+                onPressed: state.isSaving
+                    ? null
+                    : () => showOpenShiftDialog(context),
+              ),
             ],
-          ),
+          ],
         );
       },
     );
@@ -107,37 +81,36 @@ class ShiftClosedBanner extends StatelessWidget {
 
         return Container(
           width: double.infinity,
-          margin: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+          margin: const EdgeInsets.fromLTRB(24, 16, 24, 0),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           decoration: BoxDecoration(
             color: AppColors.backgroundWarningSoft,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppColors.warning300),
+            borderRadius: BorderRadius.circular(AppRadius.r12),
+            border: Border.all(color: AppColors.warning200),
           ),
           child: Row(
             children: [
-              Icon(Icons.info_outline, color: AppColors.warning700),
+              const Icon(
+                Icons.info_outline,
+                size: 20,
+                color: AppColors.textWarning,
+              ),
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
                   l10nOf(context).shiftClosedBanner,
-                  style: AppStyle.b2Medium.copyWith(
-                    color: AppColors.warning700,
+                  style: AppStyle.labelSm.copyWith(
+                    color: AppColors.textWarning,
                   ),
                 ),
               ),
               if (canOpen)
-                BistroButton.primary(
+                DsButton.primary(
+                  label: l10nOf(context).openShift,
+                  size: DsButtonSize.sm,
                   onPressed: state.isSaving
-                      ? () {}
+                      ? null
                       : () => showOpenShiftDialog(context),
-                  text: l10nOf(context).openShift,
-                  style: AppStyle.b2Semibold,
-                  boxShadow: const [],
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 8,
-                  ),
                 ),
             ],
           ),

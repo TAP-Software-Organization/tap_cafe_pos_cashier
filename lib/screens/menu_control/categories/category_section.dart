@@ -12,6 +12,7 @@ import '../../../utils/style.dart';
 import '../../../widgets/buttons.dart';
 import '../../../widgets/confirm_dialog.dart';
 import 'dish_row.dart';
+import '../../../utils/tokens.dart';
 
 class CategorySection extends StatefulWidget {
   final Category category;
@@ -342,11 +343,11 @@ class CategorySectionState extends State<CategorySection> {
       margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
         color: AppColors.backgroundSecondary,
-        borderRadius: BorderRadius.circular(30),
+        borderRadius: BorderRadius.circular(AppRadius.r14),
         border: Border.all(color: AppColors.borderDefault, width: 1),
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(30),
+        borderRadius: BorderRadius.circular(AppRadius.r14),
         child: Column(
           children: [
             _isEditing

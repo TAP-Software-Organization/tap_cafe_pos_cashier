@@ -19,6 +19,8 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:provider/provider.dart';
+import '../utils/money.dart';
+import '../utils/tokens.dart';
 
 class ItemDetails extends StatefulWidget {
   final Product product;
@@ -257,7 +259,7 @@ class _ItemDetailsState extends State<ItemDetails> {
           children: [
             Expanded(child: Text(name, style: AppStyle.b2Medium)),
             Text(
-              '+${price.toStringAsFixed(2)} TMT',
+              Money.addition(price),
               style: AppStyle.b2Medium.copyWith(color: AppColors.textTertiary),
             ),
             const SizedBox(width: 14),
@@ -338,7 +340,7 @@ class _ItemDetailsState extends State<ItemDetails> {
                                     style: AppStyle.b1Semibold,
                                   ),
                                   Text(
-                                    '${widget.product.price.toStringAsFixed(2)} TMT',
+                                    Money.format(widget.product.price),
                                     style: AppStyle.b1Semibold.copyWith(
                                       color: AppColors.primary,
                                     ),
@@ -442,7 +444,7 @@ class _ItemDetailsState extends State<ItemDetails> {
                           final dishName = _optionDishName(option, lang);
                           final deltaLabel = option.priceDelta == 0
                               ? null
-                              : '+${option.priceDelta.toStringAsFixed(2)} TMT';
+                              : Money.addition(option.priceDelta);
                           widgets.add(
                             InkWell(
                               onTap: () =>
@@ -550,7 +552,7 @@ class _ItemDetailsState extends State<ItemDetails> {
                     height: 48,
                     decoration: BoxDecoration(
                       color: AppColors.backgroundDefault,
-                      borderRadius: BorderRadius.circular(50),
+                      borderRadius: BorderRadius.circular(AppRadius.r12),
                     ),
                     padding: const EdgeInsets.symmetric(
                       horizontal: 20,
@@ -561,7 +563,7 @@ class _ItemDetailsState extends State<ItemDetails> {
                       children: [
                         Text(l10nOf(context).total, style: AppStyle.b1Medium),
                         Text(
-                          '${_totalPrice.toStringAsFixed(2)} TMT',
+                          Money.format(_totalPrice),
                           style: AppStyle.b1Semibold,
                         ),
                       ],

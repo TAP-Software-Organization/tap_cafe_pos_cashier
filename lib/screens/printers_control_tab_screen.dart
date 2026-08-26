@@ -1,13 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+
 import '../l10n/app_l10n.dart';
-import '../models/models.dart';
 import '../providers/providers.dart';
+import '../models/models.dart';
+import '../services/printers_api_service.dart';
 import '../utils/colors.dart';
 import '../utils/style.dart';
-import '../widgets/buttons.dart';
 import '../widgets/confirm_dialog.dart';
+import '../utils/tokens.dart';
+import '../widgets/ds/ds.dart';
 
 class PrintersControlTabScreen extends StatefulWidget {
   const PrintersControlTabScreen({super.key});
@@ -18,9 +21,12 @@ class PrintersControlTabScreen extends StatefulWidget {
 }
 
 class _PrintersControlTabScreenState extends State<PrintersControlTabScreen> {
+  final PrintersApiService _api = PrintersApiService();
+
   List<Printer> _printers = [];
   bool _isLoading = true;
   bool _isCreatingNew = false;
+  String? _error;
 
   @override
   void initState() {
@@ -29,240 +35,162 @@ class _PrintersControlTabScreenState extends State<PrintersControlTabScreen> {
   }
 
   Future<void> _loadPrinters() async {
-    if (!mounted) return;
     setState(() {
-      _printers = [];
-      _isLoading = false;
+      _isLoading = true;
+      _error = null;
     });
+    try {
+      final printers = await _api.fetchAll();
+      if (!mounted) return;
+      setState(() {
+        _printers = printers;
+        _isLoading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = e.toString();
+        _isLoading = false;
+      });
+    }
   }
 
-  void _addNew() {
-    setState(() => _isCreatingNew = true);
+  void _addNew() => setState(() => _isCreatingNew = true);
+
+  void _cancelCreate() => setState(() => _isCreatingNew = false);
+
+  Future<void> _save(Printer printer) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      if (printer.id == null) {
+        await _api.create(printer);
+      } else {
+        await _api.update(printer.id!, printer);
+      }
+      if (!mounted) return;
+      setState(() => _isCreatingNew = false);
+      await _loadPrinters();
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(e.toString())));
+    }
   }
 
-  void _cancelCreate() {
-    setState(() => _isCreatingNew = false);
-  }
-
-  void _onSaved() {
-    _loadPrinters();
-    setState(() => _isCreatingNew = false);
-  }
-
-  void _onDelete(int id) async {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Printers API is not connected yet.')),
-    );
-  }
-
-  Future<void> _onDeleteAll() async {
-    if (_printers.isEmpty) return;
+  Future<void> _onDelete(Printer printer) async {
+    final l10n = l10nOfRead(context);
     final confirmed = await showConfirmDialog(
       context: context,
-      title: l10nOfRead(context).deletePrinter,
-      message: l10nOfRead(context).deleteAllPrintersConfirm(_printers.length),
-      cancelLabel: l10nOfRead(context).cancel,
-      confirmLabel: l10nOfRead(context).delete,
+      title: l10n.deletePrinter,
+      message: l10n.deletePrinterConfirm(printer.name),
+      cancelLabel: l10n.cancel,
+      confirmLabel: l10n.delete,
       confirmIsDestructive: true,
     );
     if (confirmed != true || !mounted) return;
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Printers API is not connected yet.')),
-    );
+
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await _api.delete(printer.id!);
+      await _loadPrinters();
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(e.toString())));
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = l10nOf(context);
     final itemCount = _printers.length + (_isCreatingNew ? 1 : 0);
-    final selectedPrinter = context.watch<SelectedPrinterProvider>();
-    return SingleChildScrollView(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
-            child: Container(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(24),
-                color: AppColors.white,
-              ),
-              child: Column(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 20,
-                      vertical: 17,
-                    ),
-                    decoration: BoxDecoration(
-                      borderRadius: const BorderRadius.only(
-                        topLeft: Radius.circular(24),
-                        topRight: Radius.circular(24),
-                      ),
-                      color: AppColors.backgroundSecondary,
-                    ),
-                    child: Row(
-                      children: [
-                        Text(
-                          l10nOf(context).printers,
-                          style: AppStyle.h3Semibold,
-                        ),
-                        const SizedBox(width: 20),
-                        Container(
-                          width: 1,
-                          height: 24,
-                          color: AppColors.borderDefault,
-                        ),
-                        const SizedBox(width: 20),
-                        Text('$itemCount devices', style: AppStyle.b1Medium),
-                        const SizedBox(width: 20),
-                        Container(
-                          width: 1,
-                          height: 24,
-                          color: AppColors.borderDefault,
-                        ),
-                        const SizedBox(width: 20),
-                        Text(
-                          l10nOf(context).activePrinter,
-                          style: AppStyle.b1Medium,
-                        ),
-                        const SizedBox(width: 20),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 0,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppColors.white,
-                            borderRadius: BorderRadius.circular(14),
-                            border: Border.all(color: AppColors.borderSubtle),
-                          ),
-                          child: DropdownButtonHideUnderline(
-                            child: DropdownButton<int?>(
-                              value: _printers.isEmpty
-                                  ? null
-                                  : selectedPrinter.selectedPrinterId,
-                              isExpanded: false,
-                              hint: Text(l10nOf(context).none),
-                              borderRadius: BorderRadius.circular(14),
-                              elevation: 3,
+    // Listing needs menu.view, changing needs menu.manage. Without it the
+    // buttons would be there only to return 403.
+    final canManage =
+        context.watch<AuthProvider>().user?.canManageMenu ?? false;
 
-                              items: [
-                                DropdownMenuItem<int?>(
-                                  value: null,
-                                  child: Text(l10nOf(context).none),
-                                ),
-                                ..._printers
-                                    .where((p) => p.id != null)
-                                    .map(
-                                      (p) => DropdownMenuItem<int?>(
-                                        value: p.id,
-                                        child: Text('${p.name}  ${p.ip}'),
-                                      ),
-                                    ),
-                              ],
-                              onChanged: (int? id) {
-                                selectedPrinter.setSelectedPrinterId(id);
-                              },
-                            ),
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(AppSpace.s6),
+      child: DsPanel(
+        title: l10n.printers,
+        subtitle: l10n.navSubPrinters,
+        trailing: canManage
+            ? DsButton.primary(
+                label: l10n.addPrinter,
+                icon: Icons.add,
+                onPressed: _addNew,
+              )
+            : null,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (_isLoading)
+              const Padding(
+                padding: EdgeInsets.all(AppSpace.s8),
+                child: Center(child: CircularProgressIndicator()),
+              )
+            else if (_error != null)
+              DsEmptyState(
+                icon: Icons.cloud_off_outlined,
+                title: l10n.errorLabel(_error!),
+                action: DsButton(label: l10n.retry, onPressed: _loadPrinters),
+              )
+            else if (_printers.isEmpty && !_isCreatingNew)
+              DsEmptyState(
+                icon: Icons.print_disabled_outlined,
+                title: l10n.noPrintersYet,
+                action: canManage
+                    ? DsButton.primary(
+                        label: l10n.addPrinter,
+                        icon: Icons.add,
+                        onPressed: _addNew,
+                      )
+                    : null,
+              )
+            else
+              for (var index = 0; index < itemCount; index++)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: AppSpace.s2),
+                  child: index == 0 && _isCreatingNew
+                      ? _PrinterRow(
+                          key: const ValueKey('new'),
+                          isCreating: true,
+                          canManage: canManage,
+                          onSave: _save,
+                          onCancel: _cancelCreate,
+                        )
+                      : _PrinterRow(
+                          key: ValueKey(
+                            _printers[index - (_isCreatingNew ? 1 : 0)].id,
+                          ),
+                          printer: _printers[index - (_isCreatingNew ? 1 : 0)],
+                          canManage: canManage,
+                          onSave: _save,
+                          onDelete: () => _onDelete(
+                            _printers[index - (_isCreatingNew ? 1 : 0)],
                           ),
                         ),
-                        const Spacer(),
-                        BistroButton.primary(
-                          onPressed: _addNew,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 8,
-                          ),
-                          boxShadow: [],
-                          text: l10nOf(context).addPrinter,
-                          style: AppStyle.b2Semibold,
-                        ),
-                        // const SizedBox(width: 12),
-                        // BistroButton(
-                        //   onPressed: _printers.isEmpty ? () {} : _onDeleteAll,
-                        //   color: _printers.isEmpty
-                        //       ? AppColors.backgroundDefault
-                        //       : AppColors.backgroundErrorSoft,
-                        //   text: 'Delete All',
-                        //   padding: const EdgeInsets.symmetric(
-                        //     vertical: 8,
-                        //     horizontal: 16,
-                        //   ),
-                        //   style: AppStyle.b2Semibold.copyWith(
-                        //     color: _printers.isEmpty
-                        //         ? AppColors.textTertiary
-                        //         : AppColors.textError,
-                        //   ),
-                        // ),
-                      ],
-                    ),
-                  ),
-                  if (_isLoading)
-                    const Padding(
-                      padding: EdgeInsets.all(24),
-                      child: Center(child: CircularProgressIndicator()),
-                    )
-                  else if (_printers.isEmpty && !_isCreatingNew)
-                    Padding(
-                      padding: const EdgeInsets.all(20),
-                      child: Center(
-                        child: Text(
-                          l10nOf(context).noPrintersYet,
-                          style: AppStyle.h5Regular.copyWith(
-                            color: AppColors.textTertiary,
-                          ),
-                        ),
-                      ),
-                    )
-                  else
-                    ...List.generate(
-                      _printers.length + (_isCreatingNew ? 1 : 0),
-                      (index) => index == 0 && _isCreatingNew
-                          ? _PrinterRow(
-                              key: const ValueKey('new'),
-                              isCreating: true,
-                              onSaved: _onSaved,
-                              onCancel: _cancelCreate,
-                            )
-                          : _PrinterRow(
-                              key: ValueKey(
-                                _printers[index - (_isCreatingNew ? 1 : 0)].id,
-                              ),
-                              printer:
-                                  _printers[index - (_isCreatingNew ? 1 : 0)],
-                              onSaved: _onSaved,
-                              onDelete: () => _onDelete(
-                                _printers[index - (_isCreatingNew ? 1 : 0)].id!,
-                              ),
-                            ),
-                    ),
-                ],
-              ),
-            ),
-          ),
-        ],
+                ),
+          ],
+        ),
       ),
     );
   }
 }
 
 class _PrinterRow extends StatefulWidget {
-  final Printer? printer;
-  final bool isCreating;
-  final VoidCallback? onSaved;
-  final VoidCallback? onCancel;
-  final VoidCallback? onDelete;
-
   const _PrinterRow({
     super.key,
     this.printer,
     this.isCreating = false,
-    this.onSaved,
+    this.canManage = true,
+    required this.onSave,
     this.onCancel,
     this.onDelete,
   });
+
+  final Printer? printer;
+  final bool isCreating;
+  final bool canManage;
+  final ValueChanged<Printer> onSave;
+  final VoidCallback? onCancel;
+  final VoidCallback? onDelete;
 
   @override
   State<_PrinterRow> createState() => _PrinterRowState();
@@ -272,79 +200,84 @@ class _PrinterRowState extends State<_PrinterRow> {
   bool _isEditing = false;
   late TextEditingController _nameController;
   late TextEditingController _ipController;
-  late bool _isKitchen;
+  late TextEditingController _portController;
+  late bool _isActive;
 
   @override
   void initState() {
     super.initState();
     _isEditing = widget.isCreating;
     _nameController = TextEditingController(text: widget.printer?.name ?? '');
-    _ipController = TextEditingController(text: widget.printer?.ip ?? '');
-    _isKitchen = widget.printer?.isKitchen ?? true;
+    _ipController = TextEditingController(
+      text: widget.printer?.printerIp ?? '',
+    );
+    _portController = TextEditingController(
+      text: '${widget.printer?.printerPort ?? Printer.defaultPort}',
+    );
+    _isActive = widget.printer?.isActive ?? true;
   }
 
   @override
   void dispose() {
     _nameController.dispose();
     _ipController.dispose();
+    _portController.dispose();
     super.dispose();
   }
 
-  Future<void> _handleSave() async {
+  void _handleSave() {
+    final messenger = ScaffoldMessenger.of(context);
+    final l10n = l10nOfRead(context);
     final name = _nameController.text.trim();
-    final ip = _ipController.text.trim();
     if (name.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10nOf(context).pleaseEnterPrinterName)),
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.pleaseEnterPrinterName)),
       );
       return;
     }
-    if (ip.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10nOf(context).pleaseEnterIpAddress)),
-      );
-      return;
-    }
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Printers API is not connected yet.')),
+
+    // A station with no printer is allowed — it just has nowhere to send
+    // tickets yet, and the row says so.
+    final port =
+        int.tryParse(_portController.text.trim()) ?? Printer.defaultPort;
+
+    widget.onSave(
+      Printer(
+        id: widget.printer?.id,
+        name: name,
+        printerIp: _ipController.text.trim(),
+        printerPort: port,
+        isActive: _isActive,
+      ),
     );
+    if (!widget.isCreating) setState(() => _isEditing = false);
   }
 
   void _handleCancel() {
     if (widget.isCreating) {
       widget.onCancel?.call();
-    } else {
-      setState(() {
-        _isEditing = false;
-        _nameController.text = widget.printer?.name ?? '';
-        _ipController.text = widget.printer?.ip ?? '';
-        _isKitchen = widget.printer?.isKitchen ?? true;
-      });
+      return;
     }
+    setState(() {
+      _isEditing = false;
+      _nameController.text = widget.printer?.name ?? '';
+      _ipController.text = widget.printer?.printerIp ?? '';
+      _portController.text =
+          '${widget.printer?.printerPort ?? Printer.defaultPort}';
+      _isActive = widget.printer?.isActive ?? true;
+    });
   }
 
-  void _handleDelete() {
-    if (widget.printer == null || widget.printer!.id == null) return;
-    showConfirmDialog(
-      context: context,
-      title: l10nOfRead(context).deletePrinter,
-      message: l10nOfRead(context).deletePrinterConfirm(widget.printer!.name),
-      cancelLabel: l10nOfRead(context).cancel,
-      confirmLabel: l10nOfRead(context).delete,
-      confirmIsDestructive: true,
-      onConfirm: () => widget.onDelete?.call(),
-    );
-  }
+  void _handleDelete() => widget.onDelete?.call();
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(AppSpace.s4),
       decoration: BoxDecoration(
-        border: Border(
-          top: BorderSide(color: AppColors.borderDefault, width: 1),
-        ),
+        color: AppColors.backgroundTertiary,
+        borderRadius: BorderRadius.circular(AppRadius.r12),
+        border: Border.all(color: AppColors.borderDefault),
       ),
       child: _isEditing
           ? _buildExpandedForm(context)
@@ -353,151 +286,134 @@ class _PrinterRowState extends State<_PrinterRow> {
   }
 
   Widget _buildCollapsedRow(BuildContext context) {
+    final l10n = l10nOf(context);
+    final printer = widget.printer!;
+
+    // Three states worth telling apart: ready, no printer wired up yet, and
+    // switched off. "Switched off" wins — a disabled station will not print
+    // whatever its address says.
+    final (label, tone) = !printer.isActive
+        ? (l10n.printerDisabled, DsTone.neutral)
+        : printer.hasPrinter
+        ? (l10n.printerOnline, DsTone.success)
+        : (l10n.printerNoIp, DsTone.warning);
+
     return Row(
       children: [
-        Text(widget.printer?.name ?? '', style: AppStyle.h5Medium),
-        const SizedBox(width: 16),
-        Container(width: 1, height: 24, color: AppColors.borderDefault),
-        const SizedBox(width: 16),
-        Text(
-          widget.printer?.ip ?? '',
-          style: AppStyle.h5Medium.copyWith(color: AppColors.textTertiary),
+        DsIconTile(
+          icon: Icons.print_outlined,
+          tone: printer.isActive ? DsTone.brand : DsTone.neutral,
         ),
-        const SizedBox(width: 16),
-        Container(width: 1, height: 24, color: AppColors.borderDefault),
-        const SizedBox(width: 16),
-        Text(
-          widget.printer?.isKitchen == true
-              ? l10nOf(context).kitchen
-              : l10nOf(context).receipt,
-          style: AppStyle.h5Medium,
+        const SizedBox(width: AppSpace.s3),
+        Expanded(
+          flex: 3,
+          child: Text(
+            printer.name,
+            style: AppStyle.labelSm.copyWith(color: AppColors.textPrimary),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
         ),
-        const SizedBox(width: 16),
-        Spacer(),
-        BistroButton(
-          onPressed: () => setState(() => _isEditing = true),
-          text: l10nOf(context).edit,
-          style: AppStyle.b1Semibold,
-          color: AppColors.backgroundDefault,
-          boxShadow: [],
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+        Expanded(
+          flex: 3,
+          child: Text(
+            printer.address.isEmpty ? '—' : printer.address,
+            style: AppStyle.paraSm.copyWith(
+              color: AppColors.textSecondary,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
         ),
-        const SizedBox(width: 12),
-        BistroButton(
-          onPressed: _handleDelete,
-          text: l10nOf(context).delete,
-          color: AppColors.backgroundErrorSoft,
-          padding: EdgeInsets.symmetric(horizontal: 24, vertical: 8),
-          style: AppStyle.b1Semibold.copyWith(color: AppColors.textError),
-        ),
+        DsBadge(label: label, tone: tone, showDot: true),
+        if (widget.canManage) ...[
+          const SizedBox(width: AppSpace.s3),
+          DsButton(
+            label: l10n.edit,
+            size: DsButtonSize.sm,
+            onPressed: () => setState(() => _isEditing = true),
+          ),
+          const SizedBox(width: AppSpace.s2),
+          DsIconButton(
+            icon: Icons.delete_outline,
+            tooltip: l10n.delete,
+            color: AppColors.textError,
+            onPressed: _handleDelete,
+          ),
+        ],
       ],
     );
   }
 
   Widget _buildExpandedForm(BuildContext context) {
+    final l10n = l10nOf(context);
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
         Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            SizedBox(
-              width: 222,
-              child: TextField(
+            Expanded(
+              flex: 4,
+              child: DsField(
+                label: l10n.stationName,
                 controller: _nameController,
-                autofocus: widget.isCreating,
-                decoration: InputDecoration(
-                  hintText: l10nOf(context).name,
-                  hintStyle: AppStyle.b2Medium.copyWith(
-                    color: AppColors.textDisabled,
-                  ),
-                  fillColor: AppColors.backgroundSecondary,
-                  filled: true,
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 10,
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: BorderSide(color: AppColors.borderSubtle),
-                  ),
-                ),
-                style: AppStyle.b2Medium,
+                hintText: l10n.name,
               ),
             ),
-            const SizedBox(width: 16),
-            Container(width: 1, height: 24, color: AppColors.borderDefault),
-            const SizedBox(width: 16),
-            SizedBox(
-              width: 222,
-
-              child: TextField(
+            const SizedBox(width: AppSpace.s3),
+            Expanded(
+              flex: 4,
+              child: DsField(
+                label: l10n.ipAddress,
                 controller: _ipController,
-                decoration: InputDecoration(
-                  hintText: l10nOf(context).ipAddress,
-                  hintStyle: AppStyle.b2Medium.copyWith(
-                    color: AppColors.textDisabled,
-                  ),
-                  fillColor: AppColors.backgroundSecondary,
-                  filled: true,
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 10,
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: BorderSide(color: AppColors.borderSubtle),
-                  ),
-                ),
-                style: AppStyle.b2Medium,
+                hintText: '192.168.0.100',
                 keyboardType: TextInputType.number,
-                inputFormatters: [
-                  FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+              ),
+            ),
+            const SizedBox(width: AppSpace.s3),
+            Expanded(
+              flex: 2,
+              child: DsField(
+                label: l10n.printerPort,
+                controller: _portController,
+                hintText: '${Printer.defaultPort}',
+                keyboardType: TextInputType.number,
+              ),
+            ),
+            const SizedBox(width: AppSpace.s4),
+            Padding(
+              padding: const EdgeInsets.only(top: 22),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  DsSwitch(
+                    value: _isActive,
+                    semanticLabel: l10n.stationActive,
+                    onChanged: (v) => setState(() => _isActive = v),
+                  ),
+                  const SizedBox(width: AppSpace.s2),
+                  Text(
+                    l10n.stationActive,
+                    style: AppStyle.labelSm.copyWith(
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
                 ],
               ),
             ),
-            const SizedBox(width: 16),
-            Container(width: 1, height: 24, color: AppColors.borderDefault),
-            const SizedBox(width: 16),
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Switch(
-                  value: _isKitchen,
-                  trackOutlineColor: MaterialStateProperty.all(
-                    Colors.transparent,
-                  ),
-                  thumbIcon: MaterialStateProperty.all(
-                    Icon(Icons.circle, color: AppColors.white),
-                  ),
-                  inactiveTrackColor: AppColors.backgroundDefault,
-                  inactiveThumbColor: AppColors.white,
-                  onChanged: (v) => setState(() => _isKitchen = v),
-                  activeTrackColor: AppColors.success500,
-                ),
-                const SizedBox(width: 8),
-
-                Text(l10nOf(context).kitchen, style: AppStyle.b2Medium),
-              ],
-            ),
-            Spacer(),
-            BistroButton.primary(
+          ],
+        ),
+        const SizedBox(height: AppSpace.s4),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.end,
+          children: [
+            DsButton(label: l10n.cancel, onPressed: _handleCancel),
+            const SizedBox(width: AppSpace.s2),
+            DsButton.primary(
+              label: widget.isCreating ? l10n.addPrinter : l10n.save,
               onPressed: _handleSave,
-              text: widget.isCreating
-                  ? l10nOf(context).addPrinter
-                  : l10nOf(context).save,
-              style: AppStyle.b1Semibold,
-              boxShadow: [],
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-            ),
-            const SizedBox(width: 10),
-            BistroButton(
-              onPressed: _handleCancel,
-              text: l10nOf(context).cancel,
-              style: AppStyle.b1Semibold,
-              color: AppColors.backgroundDefault,
-              boxShadow: [],
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
             ),
           ],
         ),

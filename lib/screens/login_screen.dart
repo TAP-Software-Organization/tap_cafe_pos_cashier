@@ -1,11 +1,23 @@
-import 'package:baytown_admin/providers/auth_provider.dart';
-import 'package:baytown_admin/utils/colors.dart';
-import 'package:baytown_admin/utils/phone_input_formatter.dart';
-import 'package:baytown_admin/utils/style.dart';
-import 'package:baytown_admin/widgets/buttons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+
+import '../l10n/app_l10n.dart';
+import '../providers/auth_provider.dart';
+import '../utils/colors.dart';
+import '../utils/phone_input_formatter.dart';
+import '../utils/style.dart';
+import '../utils/tokens.dart';
+import '../widgets/ds/ds.dart';
+
+/// Shortest PIN the server accepts, and the number of dots the keypad shows
+/// when nothing longer has been typed. The design draws four.
+const int _kPinMinLength = 4;
+
+/// Longest PIN the server accepts (`@Length(4, 6)` on the login DTO). The dot
+/// row grows past four rather than silently swallowing the fifth digit, which
+/// would lock out anyone whose PIN is longer than the mock's.
+const int _kPinMaxLength = 6;
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -16,21 +28,24 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> {
   final _phoneController = TextEditingController();
-  final _pinController = TextEditingController();
   final _passwordController = TextEditingController();
   final _phoneFocusNode = FocusNode();
-  final _credentialFocusNode = FocusNode();
+  final _passwordFocusNode = FocusNode();
+
+  /// Digits entered on the keypad. Held here rather than in a controller
+  /// because there is no text field for them — the dots are the display.
+  String _pin = '';
 
   LoginMethod _loginMethod = LoginMethod.pin;
   bool _obscurePassword = true;
+  bool _pinTooShort = false;
 
   @override
   void dispose() {
     _phoneController.dispose();
-    _pinController.dispose();
     _passwordController.dispose();
     _phoneFocusNode.dispose();
-    _credentialFocusNode.dispose();
+    _passwordFocusNode.dispose();
     super.dispose();
   }
 
@@ -39,43 +54,57 @@ class _LoginScreenState extends State<LoginScreen> {
     setState(() {
       _loginMethod = method;
       _obscurePassword = true;
+      _pin = '';
+      _pinTooShort = false;
+    });
+    context.read<AuthProvider>().clearError();
+  }
+
+  void _pressKey(String key) {
+    setState(() {
+      _pinTooShort = false;
+      switch (key) {
+        case 'clear':
+          _pin = '';
+        case 'back':
+          if (_pin.isNotEmpty) _pin = _pin.substring(0, _pin.length - 1);
+        default:
+          if (_pin.length < _kPinMaxLength) _pin += key;
+      }
     });
     context.read<AuthProvider>().clearError();
   }
 
   Future<void> _submit() async {
+    // Read, not watch: this runs from a tap handler, outside a build.
+    final l10n = l10nOfRead(context);
+    final messenger = ScaffoldMessenger.of(context);
     final authProvider = context.read<AuthProvider>();
-
     authProvider.clearError();
 
     final localDigits = _phoneController.text.replaceAll(RegExp(r'\D'), '');
     if (localDigits.length != TurkmenLocalPhoneFormatter.localDigitsLength) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Enter phone number as +993 ## ######')),
-      );
+      messenger.showSnackBar(SnackBar(content: Text(l10n.enterPhoneNumber)));
       return;
     }
 
-    final credential = _loginMethod == LoginMethod.pin
-        ? _pinController.text.trim()
-        : _passwordController.text;
-
-    if (credential.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            _loginMethod == LoginMethod.pin
-                ? 'Enter your PIN'
-                : 'Enter your password',
-          ),
-        ),
-      );
-      return;
+    final String credential;
+    if (_loginMethod == LoginMethod.pin) {
+      if (_pin.length < _kPinMinLength) {
+        setState(() => _pinTooShort = true);
+        return;
+      }
+      credential = _pin;
+    } else {
+      credential = _passwordController.text;
+      if (credential.isEmpty) {
+        messenger.showSnackBar(SnackBar(content: Text(l10n.enterPassword)));
+        return;
+      }
     }
 
-    final phone = normalizeTurkmenPhone(localDigits);
     final success = await authProvider.login(
-      phone: phone,
+      phone: normalizeTurkmenPhone(localDigits),
       credential: credential,
       method: _loginMethod,
     );
@@ -87,139 +116,185 @@ class _LoginScreenState extends State<LoginScreen> {
       return;
     }
 
-    if (authProvider.errorMessage != null) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(authProvider.errorMessage!)));
+    // A rejected PIN must not stay on screen for the next attempt.
+    setState(() => _pin = '');
+    final error = authProvider.errorMessage;
+    if (error != null) {
+      messenger.showSnackBar(SnackBar(content: Text(error)));
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = l10nOf(context);
     final authProvider = context.watch<AuthProvider>();
     final isPinLogin = _loginMethod == LoginMethod.pin;
 
     return Scaffold(
-      backgroundColor: AppColors.lightBackground,
+      backgroundColor: AppColors.backgroundTertiary,
       body: Center(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 420),
-            child: Container(
-              padding: const EdgeInsets.all(32),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(24),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.06),
-                    blurRadius: 24,
-                    offset: const Offset(0, 8),
-                  ),
-                ],
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Center(
-                    // Placeholder until there is real branding.
-                    child: Text(
-                      'Лого',
-                      style: AppStyle.h3Semibold.copyWith(
-                        color: AppColors.textSecondary,
+          padding: const EdgeInsets.symmetric(vertical: AppSpace.s8),
+          child: SizedBox(
+            width: 340,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Column(
+                  children: [
+                    Container(
+                      width: 44,
+                      height: 44,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: AppColors.accentBrand,
+                        borderRadius: BorderRadius.circular(AppRadius.r12),
+                      ),
+                      child: const Icon(
+                        Icons.local_cafe,
+                        size: 22,
+                        color: AppColors.white,
                       ),
                     ),
+                    const SizedBox(height: AppSpace.s3),
+                    Text(
+                      l10n.signInTitle,
+                      style: AppStyle.h4Semibold.copyWith(
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpace.s1),
+                    Text(
+                      l10n.signInSubtitle,
+                      style: AppStyle.paraSm.copyWith(
+                        color: AppColors.textTertiary,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpace.s5),
+                TextField(
+                  controller: _phoneController,
+                  focusNode: _phoneFocusNode,
+                  keyboardType: TextInputType.phone,
+                  inputFormatters: [
+                    FilteringTextInputFormatter.digitsOnly,
+                    TurkmenLocalPhoneFormatter(),
+                  ],
+                  textInputAction: TextInputAction.next,
+                  style: AppStyle.paraMd.copyWith(color: AppColors.textPrimary),
+                  cursorColor: AppColors.accentBrand,
+                  onSubmitted: (_) {
+                    if (!isPinLogin) _passwordFocusNode.requestFocus();
+                  },
+                  decoration: InputDecoration(
+                    isDense: true,
+                    filled: true,
+                    fillColor: AppColors.backgroundTertiary,
+                    prefixText: '+993 ',
+                    prefixStyle: AppStyle.paraMd.copyWith(
+                      color: AppColors.textTertiary,
+                    ),
+                    hintText: '## ######',
+                    hintStyle: AppStyle.paraMd.copyWith(
+                      color: AppColors.textFaint,
+                    ),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 15,
+                    ),
+                    border: _inputBorder(AppColors.borderDefault),
+                    enabledBorder: _inputBorder(AppColors.borderDefault),
+                    focusedBorder: _inputBorder(AppColors.accentBrand),
                   ),
-                  const SizedBox(height: 32),
-                  Text(
-                    'Sign in',
-                    style: AppStyle.h3Semibold.copyWith(
+                ),
+                const SizedBox(height: AppSpace.s4),
+                if (isPinLogin) ...[
+                  _PinDots(filled: _pin.length),
+                  if (_pinTooShort) ...[
+                    const SizedBox(height: AppSpace.s2),
+                    Text(
+                      l10n.pinFourDigits,
+                      style: AppStyle.paraXs.copyWith(
+                        color: AppColors.textError,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
+                  const SizedBox(height: AppSpace.s4),
+                  _Keypad(
+                    onKey: _pressKey,
+                    clearLabel: l10n.clearEntry,
+                    deleteLabel: l10n.deleteDigit,
+                  ),
+                ] else
+                  TextField(
+                    controller: _passwordController,
+                    focusNode: _passwordFocusNode,
+                    obscureText: _obscurePassword,
+                    textInputAction: TextInputAction.done,
+                    onSubmitted: (_) => _submit(),
+                    style: AppStyle.paraMd.copyWith(
                       color: AppColors.textPrimary,
                     ),
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    isPinLogin
-                        ? 'Enter your phone number and PIN'
-                        : 'Enter your phone number and password',
-                    style: AppStyle.b2Regular.copyWith(
-                      color: AppColors.textSecondary,
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 24),
-                  Center(child: _buildLoginMethodSwitcher()),
-                  const SizedBox(height: 24),
-                  Text('Phone', style: AppStyle.b2Medium),
-                  const SizedBox(height: 8),
-                  TextField(
-                    controller: _phoneController,
-                    focusNode: _phoneFocusNode,
-                    keyboardType: TextInputType.phone,
-                    inputFormatters: [
-                      FilteringTextInputFormatter.digitsOnly,
-                      TurkmenLocalPhoneFormatter(),
-                    ],
-                    textInputAction: TextInputAction.next,
-                    onSubmitted: (_) => _credentialFocusNode.requestFocus(),
+                    cursorColor: AppColors.accentBrand,
                     decoration: InputDecoration(
-                      prefixText: '+993 ',
-                      hintText: '## ######',
-                      errorText: authProvider.errorMessage,
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  Text(
-                    isPinLogin ? 'PIN' : 'Password',
-                    style: AppStyle.b2Medium,
-                  ),
-                  const SizedBox(height: 8),
-                  if (isPinLogin)
-                    TextField(
-                      controller: _pinController,
-                      focusNode: _credentialFocusNode,
-                      keyboardType: TextInputType.number,
-                      obscureText: true,
-                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                      textInputAction: TextInputAction.done,
-                      onSubmitted: (_) => _submit(),
-                      decoration: const InputDecoration(hintText: 'Enter PIN'),
-                    )
-                  else
-                    TextField(
-                      controller: _passwordController,
-                      focusNode: _credentialFocusNode,
-                      obscureText: _obscurePassword,
-                      textInputAction: TextInputAction.done,
-                      onSubmitted: (_) => _submit(),
-                      decoration: InputDecoration(
-                        hintText: 'Enter password',
-                        suffixIcon: IconButton(
-                          onPressed: () {
-                            setState(
-                              () => _obscurePassword = !_obscurePassword,
-                            );
-                          },
-                          icon: Icon(
-                            _obscurePassword
-                                ? Icons.visibility_off_outlined
-                                : Icons.visibility_outlined,
-                            color: AppColors.textTertiary,
-                          ),
+                      isDense: true,
+                      filled: true,
+                      fillColor: AppColors.backgroundTertiary,
+                      hintText: l10n.enterPassword,
+                      hintStyle: AppStyle.paraMd.copyWith(
+                        color: AppColors.textFaint,
+                      ),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 15,
+                      ),
+                      border: _inputBorder(AppColors.borderDefault),
+                      enabledBorder: _inputBorder(AppColors.borderDefault),
+                      focusedBorder: _inputBorder(AppColors.accentBrand),
+                      suffixIcon: IconButton(
+                        onPressed: () => setState(
+                          () => _obscurePassword = !_obscurePassword,
+                        ),
+                        icon: Icon(
+                          _obscurePassword
+                              ? Icons.visibility_off_outlined
+                              : Icons.visibility_outlined,
+                          size: 20,
+                          color: AppColors.textFaint,
                         ),
                       ),
                     ),
-                  const SizedBox(height: 32),
-                  BistroButton.primary(
-                    onPressed: authProvider.isLoading ? () {} : _submit,
-                    text: authProvider.isLoading ? 'Signing in...' : 'Sign in',
-                    style: AppStyle.b1Semibold,
                   ),
-                ],
-              ),
+                const SizedBox(height: AppSpace.s4),
+                DsButton.primary(
+                  label: authProvider.isLoading
+                      ? l10n.signingIn
+                      : l10n.signInAction,
+                  busy: authProvider.isLoading,
+                  expand: true,
+                  onPressed: _submit,
+                ),
+                const SizedBox(height: AppSpace.s3),
+                // The design only draws the PIN path. Password sign-in stays
+                // reachable because accounts that have no PIN would otherwise
+                // be locked out.
+                Center(
+                  child: DsButton(
+                    label: isPinLogin
+                        ? l10n.usePasswordInstead
+                        : l10n.usePinInstead,
+                    variant: DsButtonVariant.ghost,
+                    size: DsButtonSize.sm,
+                    onPressed: () => _switchLoginMethod(
+                      isPinLogin ? LoginMethod.password : LoginMethod.pin,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ),
@@ -227,50 +302,143 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  Widget _buildLoginMethodSwitcher() {
-    return Container(
-      height: 40,
-      padding: const EdgeInsets.all(2),
-      decoration: BoxDecoration(
-        color: AppColors.white,
-        borderRadius: BorderRadius.circular(40),
-        border: Border.all(color: AppColors.borderDefault),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          _buildLoginMethodTab(
-            label: 'PIN',
-            selected: _loginMethod == LoginMethod.pin,
-            onTap: () => _switchLoginMethod(LoginMethod.pin),
+  OutlineInputBorder _inputBorder(Color color) => OutlineInputBorder(
+    borderRadius: BorderRadius.circular(AppRadius.r10),
+    borderSide: BorderSide(color: color),
+  );
+}
+
+class _PinDots extends StatelessWidget {
+  const _PinDots({required this.filled});
+
+  final int filled;
+
+  /// Four slots until a longer PIN needs them, so the common case matches the
+  /// design instead of always showing six mostly-empty dots.
+  int get length => filled > _kPinMinLength ? filled : _kPinMinLength;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        for (var i = 0; i < length; i++)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 150),
+              width: 14,
+              height: 14,
+              decoration: BoxDecoration(
+                color: i < filled
+                    ? AppColors.accentBrand
+                    : AppColors.backgroundSub,
+                shape: BoxShape.circle,
+              ),
+            ),
           ),
-          _buildLoginMethodTab(
-            label: 'Password',
-            selected: _loginMethod == LoginMethod.password,
-            onTap: () => _switchLoginMethod(LoginMethod.password),
-          ),
-        ],
-      ),
+      ],
     );
   }
+}
 
-  Widget _buildLoginMethodTab({
-    required String label,
-    required bool selected,
-    required VoidCallback onTap,
-  }) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(40),
-      child: Container(
-        width: 124,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: selected ? AppColors.backgroundDefault : Colors.transparent,
-          borderRadius: BorderRadius.circular(40),
+class _Keypad extends StatelessWidget {
+  const _Keypad({
+    required this.onKey,
+    required this.clearLabel,
+    required this.deleteLabel,
+  });
+
+  final ValueChanged<String> onKey;
+  final String clearLabel;
+  final String deleteLabel;
+
+  static const List<String> _keys = [
+    '1',
+    '2',
+    '3',
+    '4',
+    '5',
+    '6',
+    '7',
+    '8',
+    '9',
+    'clear',
+    '0',
+    'back',
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return GridView.count(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      crossAxisCount: 3,
+      crossAxisSpacing: AppSpace.s2,
+      mainAxisSpacing: AppSpace.s2,
+      childAspectRatio: 108 / 54,
+      children: [
+        for (final key in _keys)
+          _KeypadKey(
+            value: key,
+            onTap: () => onKey(key),
+            semanticLabel: key == 'clear'
+                ? clearLabel
+                : key == 'back'
+                ? deleteLabel
+                : null,
+          ),
+      ],
+    );
+  }
+}
+
+class _KeypadKey extends StatelessWidget {
+  const _KeypadKey({
+    required this.value,
+    required this.onTap,
+    this.semanticLabel,
+  });
+
+  final String value;
+  final VoidCallback onTap;
+  final String? semanticLabel;
+
+  bool get _isDigit => value != 'clear' && value != 'back';
+
+  @override
+  Widget build(BuildContext context) {
+    final child = Material(
+      color: AppColors.backgroundTertiary,
+      borderRadius: BorderRadius.circular(AppRadius.r12),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppRadius.r12),
+        child: Ink(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(AppRadius.r12),
+            border: Border.all(color: AppColors.borderDefault),
+          ),
+          child: Center(
+            child: _isDigit
+                ? Text(
+                    value,
+                    style: AppStyle.h5Semibold.copyWith(
+                      color: AppColors.textPrimary,
+                    ),
+                  )
+                : Icon(
+                    value == 'clear' ? Icons.clear : Icons.backspace_outlined,
+                    size: 20,
+                    color: AppColors.textTertiary,
+                  ),
+          ),
         ),
-        child: Text(label, style: AppStyle.b1Semibold),
       ),
     );
+
+    return semanticLabel == null
+        ? child
+        : Semantics(button: true, label: semanticLabel, child: child);
   }
 }

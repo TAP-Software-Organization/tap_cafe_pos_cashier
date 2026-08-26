@@ -1,0 +1,115 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../models/dashboard_tab.dart';
+import '../providers/language_provider.dart';
+import '../utils/colors.dart';
+import '../utils/style.dart';
+import '../utils/tokens.dart';
+import 'console_sidebar.dart';
+import 'ds/ds.dart';
+import 'shift_status_chip.dart';
+
+/// The console's page header: which section you are in, the shift state, the
+/// interface language and the basket.
+///
+/// This is what the old top bar becomes once navigation moves to the sidebar.
+class ConsoleHeader extends StatelessWidget {
+  const ConsoleHeader({
+    super.key,
+    required this.tab,
+    this.onLanguageChanged,
+    this.basketCount,
+    this.onBasketPressed,
+  });
+
+  final DashboardTab tab;
+  final VoidCallback? onLanguageChanged;
+
+  /// Null hides the basket button entirely — cashiers who cannot create orders
+  /// have nothing to put in it.
+  final int? basketCount;
+  final VoidCallback? onBasketPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: AppLayout.headerHeight,
+      padding: const EdgeInsets.symmetric(horizontal: AppSpace.s6),
+      decoration: const BoxDecoration(
+        color: AppColors.backgroundTertiary,
+        border: Border(bottom: BorderSide(color: AppColors.borderDefault)),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  ConsoleTabInfo.labelFor(context, tab),
+                  style: AppStyle.h4Semibold.copyWith(
+                    color: AppColors.textPrimary,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                Text(
+                  ConsoleTabInfo.subtitleFor(context, tab),
+                  style: AppStyle.paraXs.copyWith(
+                    color: AppColors.textTertiary,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: AppSpace.s4),
+          const ShiftStatusChip(),
+          const SizedBox(width: AppSpace.s3),
+          _LanguageSegment(onChanged: onLanguageChanged),
+          if (basketCount != null) ...[
+            const SizedBox(width: AppSpace.s2),
+            DsIconButton(
+              icon: Icons.shopping_basket_outlined,
+              onPressed: onBasketPressed,
+              badgeCount: basketCount,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// EN · RU · TK as a segment rather than the old cycle-through-languages
+/// button, so the current language is visible without tapping.
+class _LanguageSegment extends StatelessWidget {
+  const _LanguageSegment({this.onChanged});
+
+  final VoidCallback? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Consumer<LanguageProvider>(
+      builder: (context, provider, _) {
+        return DsSegment<String>(
+          compact: true,
+          value: provider.lang,
+          items: const [
+            DsSegmentItem(value: 'en', label: 'EN'),
+            DsSegmentItem(value: 'ru', label: 'RU'),
+            DsSegmentItem(value: 'tk', label: 'TK'),
+          ],
+          onChanged: (code) {
+            if (code == provider.lang) return;
+            provider.setLanguage(code);
+            onChanged?.call();
+          },
+        );
+      },
+    );
+  }
+}

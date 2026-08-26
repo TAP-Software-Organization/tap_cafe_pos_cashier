@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../utils/colors.dart';
 import '../utils/style.dart';
 import 'buttons.dart';
+import '../utils/tokens.dart';
 
 /// A confirm dialog styled like the order-created dialog:
 /// fixed width, rounded container, icon, title, message, two buttons.
@@ -23,7 +24,7 @@ Future<bool?> showConfirmDialog({
         padding: const EdgeInsets.all(24),
         decoration: BoxDecoration(
           color: AppColors.white,
-          borderRadius: BorderRadius.circular(40),
+          borderRadius: BorderRadius.circular(AppRadius.r16),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,

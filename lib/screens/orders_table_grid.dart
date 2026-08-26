@@ -1,0 +1,396 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../blocs/staff_control/staff_control.dart';
+import '../blocs/tables_control/tables_control.dart';
+import '../l10n/app_l10n.dart';
+import '../models/models.dart';
+import '../utils/colors.dart';
+import '../utils/money.dart';
+import '../utils/style.dart';
+import '../utils/tokens.dart';
+import '../widgets/ds/ds.dart';
+
+/// Which tables the grid shows.
+enum TableFilter { all, busy, free }
+
+/// The floor, as the first level of the Orders tab.
+///
+/// A cashier works by table, not by a flat list of order numbers — they are
+/// asked for "the bill on table 4", never for "order #37". Picking a table
+/// opens its orders.
+class OrdersTableGrid extends StatefulWidget {
+  const OrdersTableGrid({super.key, required this.onTableSelected});
+
+  final void Function(RestaurantTable table, RestaurantHall hall)
+  onTableSelected;
+
+  @override
+  State<OrdersTableGrid> createState() => _OrdersTableGridState();
+}
+
+class _OrdersTableGridState extends State<OrdersTableGrid> {
+  final TextEditingController _search = TextEditingController();
+  TableFilter _filter = TableFilter.all;
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  bool _matches(RestaurantTable table) {
+    switch (_filter) {
+      case TableFilter.busy:
+        if (!table.isBusy) return false;
+      case TableFilter.free:
+        if (table.isBusy) return false;
+      case TableFilter.all:
+        break;
+    }
+    final query = _search.text.trim().toLowerCase();
+    if (query.isEmpty) return true;
+    return table.name.toLowerCase().contains(query);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = l10nOf(context);
+
+    return BlocBuilder<TablesControlBloc, TablesControlState>(
+      builder: (context, state) {
+        if (state.isLoading && state.halls.isEmpty) {
+          return const Center(child: CircularProgressIndicator());
+        }
+
+        // Merged child tables are served through their parent, so they are not
+        // somewhere a bill can be opened.
+        List<RestaurantTable> tablesOf(RestaurantHall hall) => state
+            .tablesForHall(hall.id)
+            .where((t) => t.parentTableId == null)
+            .toList();
+
+        final allTables = [for (final h in state.halls) ...tablesOf(h)];
+        final busy = allTables.where((t) => t.isBusy).length;
+        final visible = {
+          for (final hall in state.halls)
+            hall: tablesOf(hall).where(_matches).toList(),
+        }..removeWhere((_, tables) => tables.isEmpty);
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _Toolbar(
+              filter: _filter,
+              onFilter: (f) => setState(() => _filter = f),
+              search: _search,
+              onSearchChanged: (_) => setState(() {}),
+              summary: l10n.tablesBusySummary(busy, allTables.length),
+            ),
+            Expanded(
+              child: visible.isEmpty
+                  ? DsEmptyState(
+                      icon: Icons.search_off,
+                      title: l10n.noTablesMatch,
+                      message: l10n.noTablesMatchHint,
+                    )
+                  : ListView(
+                      padding: const EdgeInsets.all(AppSpace.s5),
+                      children: [
+                        for (final entry in visible.entries) ...[
+                          _HallHeader(
+                            name: entry.key.name,
+                            summary: l10n.hallBusySummary(
+                              tablesOf(entry.key).where((t) => t.isBusy).length,
+                              tablesOf(entry.key).length,
+                            ),
+                          ),
+                          const SizedBox(height: AppSpace.s3),
+                          _TableCards(
+                            tables: entry.value,
+                            onTap: (table) =>
+                                widget.onTableSelected(table, entry.key),
+                          ),
+                          const SizedBox(height: AppSpace.s6),
+                        ],
+                      ],
+                    ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _Toolbar extends StatelessWidget {
+  const _Toolbar({
+    required this.filter,
+    required this.onFilter,
+    required this.search,
+    required this.onSearchChanged,
+    required this.summary,
+  });
+
+  final TableFilter filter;
+  final ValueChanged<TableFilter> onFilter;
+  final TextEditingController search;
+  final ValueChanged<String> onSearchChanged;
+  final String summary;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = l10nOf(context);
+
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpace.s4,
+        vertical: AppSpace.s3,
+      ),
+      decoration: const BoxDecoration(
+        color: AppColors.backgroundTertiary,
+        border: Border(bottom: BorderSide(color: AppColors.borderDefault)),
+      ),
+      child: Row(
+        children: [
+          Flexible(
+            child: DsSegment<TableFilter>(
+              value: filter,
+              onChanged: onFilter,
+              items: [
+                DsSegmentItem(value: TableFilter.all, label: l10n.all),
+                DsSegmentItem(value: TableFilter.busy, label: l10n.filterBusy),
+                DsSegmentItem(value: TableFilter.free, label: l10n.filterFree),
+              ],
+            ),
+          ),
+          const Spacer(),
+          Text(
+            summary,
+            style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
+          ),
+          const SizedBox(width: AppSpace.s3),
+          DsSearchField(
+            controller: search,
+            hintText: l10n.searchTable,
+            width: 220,
+            onChanged: onSearchChanged,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HallHeader extends StatelessWidget {
+  const _HallHeader({required this.name, required this.summary});
+
+  final String name;
+  final String summary;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Text(
+          name.toUpperCase(),
+          style: AppStyle.sub2xs.copyWith(color: AppColors.textTertiary),
+        ),
+        const SizedBox(width: AppSpace.s2),
+        Text(
+          summary,
+          style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
+        ),
+        const SizedBox(width: AppSpace.s3),
+        const Expanded(
+          child: Divider(height: 1, color: AppColors.borderDefault),
+        ),
+      ],
+    );
+  }
+}
+
+class _TableCards extends StatelessWidget {
+  const _TableCards({required this.tables, required this.onTap});
+
+  final List<RestaurantTable> tables;
+  final ValueChanged<RestaurantTable> onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // Cards keep a readable width and the row takes as many as fit,
+        // rather than stretching four across a wide floor.
+        const min = 200.0;
+        const gap = AppSpace.s3;
+        final columns = ((constraints.maxWidth + gap) / (min + gap))
+            .floor()
+            .clamp(1, 8);
+        final width = (constraints.maxWidth - gap * (columns - 1)) / columns;
+
+        return Wrap(
+          spacing: gap,
+          runSpacing: gap,
+          children: [
+            for (final table in tables)
+              SizedBox(
+                width: width,
+                child: _TableCard(table: table, onTap: () => onTap(table)),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _TableCard extends StatelessWidget {
+  const _TableCard({required this.table, required this.onTap});
+
+  final RestaurantTable table;
+  final VoidCallback onTap;
+
+  /// Names of the waiters this table is assigned to, from the staff list the
+  /// Staff tab loads. Falls back to a count when that list is not in hand.
+  String _waiterLabel(BuildContext context, StaffControlState staff) {
+    final l10n = l10nOf(context);
+    if (table.assignedWaiterIds.isEmpty) return l10n.noWaiterAssigned;
+
+    final names = [
+      for (final id in table.assignedWaiterIds)
+        for (final member in staff.staff)
+          if (member.id == id) member.displayName,
+    ];
+    if (names.isEmpty)
+      return l10n.assignedWaitersCount(table.assignedWaiterIds.length);
+    return names.join(', ');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = l10nOf(context);
+    final busy = table.isBusy;
+
+    return Material(
+      color: AppColors.backgroundTertiary,
+      borderRadius: BorderRadius.circular(AppRadius.r12),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppRadius.r12),
+        child: Ink(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(AppRadius.r12),
+            // A busy table carries the brand edge; a free one stays quiet.
+            border: Border.all(
+              color: busy ? AppColors.accentBrand : AppColors.borderDefault,
+            ),
+            boxShadow: AppShadow.xs,
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpace.s3),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 9,
+                      height: 9,
+                      decoration: BoxDecoration(
+                        color: busy
+                            ? AppColors.accentBrand
+                            : AppColors.borderStrong,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: AppSpace.s2),
+                    Expanded(
+                      child: Text(
+                        table.name,
+                        style: AppStyle.labelMd.copyWith(
+                          color: AppColors.textPrimary,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    if (busy)
+                      DsPill(
+                        label: '${table.openOrdersCount}',
+                        tone: DsTone.brand,
+                      ),
+                  ],
+                ),
+                const SizedBox(height: AppSpace.s2),
+                BlocBuilder<StaffControlBloc, StaffControlState>(
+                  builder: (context, staff) => Row(
+                    children: [
+                      const Icon(
+                        Icons.person_outline,
+                        size: 14,
+                        color: AppColors.textTertiary,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        l10n.seatsCount(table.maxPeople),
+                        style: AppStyle.paraXs.copyWith(
+                          color: AppColors.textTertiary,
+                        ),
+                      ),
+                      const SizedBox(width: AppSpace.s2),
+                      Container(
+                        width: 1,
+                        height: 12,
+                        color: AppColors.borderDefault,
+                      ),
+                      const SizedBox(width: AppSpace.s2),
+                      Expanded(
+                        child: Text(
+                          _waiterLabel(context, staff),
+                          style: AppStyle.paraXs.copyWith(
+                            color: AppColors.textTertiary,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: AppSpace.s2),
+                const Divider(height: 1, color: AppColors.borderDefault),
+                const SizedBox(height: AppSpace.s2),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  children: [
+                    Text(
+                      busy ? Money.format(table.dueTotal) : '—',
+                      style: AppStyle.labelMd.copyWith(
+                        color: busy
+                            ? AppColors.textPrimary
+                            : AppColors.textDisabled,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                    const Spacer(),
+                    Text(
+                      busy ? l10n.tapToOpen : l10n.tableFree,
+                      style: AppStyle.paraXs.copyWith(
+                        color: busy
+                            ? AppColors.textBrand
+                            : AppColors.textTertiary,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

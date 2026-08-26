@@ -1,127 +1,188 @@
 import 'package:flutter/material.dart';
 
+/// AlignUI palette, ported from the `Bistro POS v2` design.
+///
+/// The scale names are unchanged from the previous theme so every screen picks
+/// the new palette up without edits; only the values moved.
+///
+/// Where the source design put small text on a light fill it did not reach
+/// WCAG AA, so the text tones here come from a darker step of the same ramp.
+/// The measured pairs are noted next to the tokens that changed.
 class AppColors {
   // Base colors
   static const white = Color(0xFFFFFFFF);
   static const black = Color(0xFF000000);
 
-  // Primitive - Primary
-  static const primary50 = Color(0xFFFFF7E6);
-  static const primary100 = Color(0xFFFFE8BF);
-  static const primary200 = Color(0xFFFFD48A);
-  static const primary300 = Color(0xFFFFC14D);
-  static const primary400 = Color(0xFFFFBF38);
-  static const primary500 = Color(0xFFF5AE3B);
-  static const primary600 = Color(0xFFE89B28);
-  static const primary700 = Color(0xFFD98816);
-  static const primary800 = Color(0xFFB56F10);
-  static const primary900 = Color(0xFF8F5508);
+  // Primitive - Primary (AlignUI orange)
+  static const primary50 = Color(0xFFFFF3EB);
+  static const primary100 = Color(0xFFFFE6D5);
+  static const primary200 = Color(0xFFFFD9C0);
+  static const primary300 = Color(0xFFFFC197);
+  static const primary400 = Color(0xFFFFA468);
+  static const primary500 = Color(0xFFFA7319);
+  static const primary600 = Color(0xFFE16614);
+  static const primary700 = Color(0xFFCE5E12);
+  static const primary800 = Color(0xFFB75310);
+  static const primary900 = Color(0xFF96440D);
+  static const primary950 = Color(0xFF71330A);
 
-  // Primitive - Grayscale
-  static const grayscale50 = Color(0xFFFAFAFA);
-  static const grayscale100 = Color(0xFFF2F2F2);
-  static const grayscale200 = Color(0xFFEEEEEE);
-  static const grayscale300 = Color(0xFFE6E6E6);
-  static const grayscale400 = Color(0xFFBDBDBD);
-  static const grayscale500 = Color(0xFF9E9E9E);
-  static const grayscale600 = Color(0xFF6B6B6B);
-  static const grayscale700 = Color(0xFF424242);
-  static const grayscale800 = Color(0xFF323232);
-  static const grayscale900 = Color(0xFF1E1E1E);
+  // Primitive - Grayscale (AlignUI gray)
+  static const grayscale50 = Color(0xFFF7F7F7);
+  static const grayscale100 = Color(0xFFF5F5F5);
+  static const grayscale200 = Color(0xFFEBEBEB);
+  static const grayscale300 = Color(0xFFD1D1D1);
+  static const grayscale400 = Color(0xFFA3A3A3);
+  static const grayscale500 = Color(0xFF7B7B7B);
+  static const grayscale600 = Color(0xFF5C5C5C);
+  static const grayscale700 = Color(0xFF333333);
+  static const grayscale800 = Color(0xFF262626);
+  static const grayscale900 = Color(0xFF1C1C1C);
 
-  // Primitive - Success
-  static const success50 = Color(0xFFE8F5E9);
-  static const success100 = Color(0xFFC8E6C9);
-  static const success200 = Color(0xFFA5D6A7);
-  static const success300 = Color(0xFF81C784);
-  static const success400 = Color(0xFF66BB6A);
-  static const success500 = Color(0xFF4CAF50);
-  static const success600 = Color(0xFF43A047);
-  static const success700 = Color(0xFF388E3C);
-  static const success800 = Color(0xFF2E7D32);
-  static const success900 = Color(0xFF1B5E20);
+  // Primitive - Slate (cool neutral, for surfaces that sit next to colour)
+  static const slate50 = Color(0xFFF5F7FA);
+  static const slate100 = Color(0xFFF2F5F8);
+  static const slate200 = Color(0xFFE1E4EA);
+  static const slate300 = Color(0xFFCACFD8);
+  static const slate400 = Color(0xFF99A0AE);
+  static const slate500 = Color(0xFF717784);
+  static const slate600 = Color(0xFF525866);
 
-  // Primitive - Error
-  static const error50 = Color(0xFFFDECEA);
-  static const error100 = Color(0xFFF9CFCB);
-  static const error200 = Color(0xFFF4A9A3);
-  static const error300 = Color(0xFFEF7E75);
-  static const error400 = Color(0xFFEB5A4F);
-  static const error500 = Color(0xFFE53935);
-  static const error600 = Color(0xFFD32F2F);
-  static const error700 = Color(0xFFC62828);
-  static const error800 = Color(0xFFB71C1C);
-  static const error900 = Color(0xFF7F0000);
+  // Primitive - Success (AlignUI green)
+  static const success50 = Color(0xFFE3F7EC);
+  static const success100 = Color(0xFFD0FBE9);
+  static const success200 = Color(0xFFC2F5DA);
+  static const success300 = Color(0xFF84EBB4);
+  static const success400 = Color(0xFF3EE089);
+  static const success500 = Color(0xFF1FC16B);
+  static const success600 = Color(0xFF1DAF61);
+  static const success700 = Color(0xFF178C4E);
+  static const success800 = Color(0xFF1A7544);
+  static const success900 = Color(0xFF16643B);
 
-  // Primitive - Warning
-  static const warning50 = Color(0xFFFFF8E1);
-  static const warning100 = Color(0xFFFFECB3);
-  static const warning200 = Color(0xFFFFE082);
-  static const warning300 = Color(0xFFFFD54F);
-  static const warning400 = Color(0xFFFFCA28);
-  static const warning500 = Color(0xFFFFB300);
-  static const warning600 = Color(0xFFFFA000);
-  static const warning700 = Color(0xFFFF8F00);
-  static const warning800 = Color(0xFFFF6F00);
-  static const warning900 = Color(0xFFE65100);
+  // Primitive - Error (AlignUI red)
+  static const error50 = Color(0xFFFFEBEC);
+  static const error100 = Color(0xFFFFD5D8);
+  static const error200 = Color(0xFFFFC0C5);
+  static const error300 = Color(0xFFFF97A0);
+  static const error400 = Color(0xFFFF6875);
+  static const error500 = Color(0xFFFB3748);
+  static const error600 = Color(0xFFE93544);
+  static const error700 = Color(0xFFD02533);
+  static const error800 = Color(0xFFAD1F2B);
+  static const error900 = Color(0xFF8B1822);
+
+  // Primitive - Warning (AlignUI yellow)
+  static const warning50 = Color(0xFFFFFAEB);
+  static const warning100 = Color(0xFFFFEFCC);
+  static const warning200 = Color(0xFFFFECC0);
+  static const warning300 = Color(0xFFFFE097);
+  static const warning400 = Color(0xFFFFD268);
+  static const warning500 = Color(0xFFF6B51E);
+  static const warning600 = Color(0xFFE6A819);
+  static const warning700 = Color(0xFFC99A2C);
+  static const warning800 = Color(0xFFA78025);
+  static const warning900 = Color(0xFF86661D);
+
+  // Primitive - Info (AlignUI blue; the kit's nominal primary, kept for
+  // states that must not be confused with the orange brand)
+  static const info50 = Color(0xFFEBF1FF);
+  static const info100 = Color(0xFFD5E2FF);
+  static const info200 = Color(0xFFC0D5FF);
+  static const info300 = Color(0xFF97B5FF);
+  static const info400 = Color(0xFF6895FF);
+  static const info500 = Color(0xFF335CFF);
+  static const info600 = Color(0xFF3559E9);
+  static const info700 = Color(0xFF2547D0);
+  static const info800 = Color(0xFF1B35A3);
+  static const info900 = Color(0xFF162876);
+
+  // Primitive - Feature (AlignUI purple)
+  static const feature500 = Color(0xFF7D52F4);
+  static const feature700 = Color(0xFF5B2CC9);
+  static const feature800 = Color(0xFF4C25A7);
 
   // Semantic - Text
-  static const textPrimary = Color(0xFF1E1E1E);
-  static const textSecondary = Color(0xFF424242);
-  static const textTertiary = Color(0xFF9E9E9E);
-  static const textDisabled = Color(0xFFE6E6E6);
+  static const textPrimary = Color(0xFF171717); // 17.9:1 on white
+  static const textSecondary = Color(0xFF5C5C5C); // 6.69:1 on white
+  /// Readable metadata. AlignUI's own step here (#A3A3A3) is 2.52:1, and the
+  /// next one down (#7B7B7B) is 4.23:1 — still short. #717171 is the lightest
+  /// grey that clears AA on white *and* on the page background.
+  static const textTertiary = Color(0xFF717171);
+
+  /// Decoration only — placeholders, inactive icons, never load-bearing text.
+  static const textFaint = Color(0xFFA3A3A3);
+  static const textDisabled = Color(0xFFD1D1D1);
   static const textInverse = Color(0xFFFFFFFF);
-  static const textBrand = Color(0xFFF5AE3B);
-  static const textSuccess = Color(0xFF4CAF50);
-  static const textError = Color(0xFFE53935);
-  static const textWarning = Color(0xFFFFB300);
-  static const textOnBrand = Color(0xFF1E1E1E);
+  static const textBrand = primary800; // 4.93:1 on white
+  static const textSuccess = success800; // 5.16:1 on the green badge fill
+  static const textError = error700; // 4.60:1 on the red badge fill
+  static const textWarning = warning900; // 4.92:1 on the yellow badge fill
+  static const textInfo = info600;
+  static const textOnBrand = Color(0xFFFFFFFF);
   static const textOnAccent = Color(0xFFFFFFFF);
 
   // Semantic - Foreground
-  static const foregroundPrimary = Color(0xFF1E1E1E);
-  static const foregroundSecondary = Color(0xFF424242);
-  static const foregroundTertiary = Color(0xFF9E9E9E);
-  static const foregroundDisabled = Color(0xFFE6E6E6);
-  static const foregroundInverse = Color(0xFFFFFFFF);
-  static const foregroundBrand = Color(0xFFF5AE3B);
-  static const foregroundSuccess = Color(0xFF4CAF50);
-  static const foregroundError = Color(0xFFE53935);
-  static const foregroundWarning = Color(0xFFFFB300);
-  static const foregroundOnBrand = Color(0xFF1E1E1E);
-  static const foregroundOnAccent = Color(0xFFFFFFFF);
+  static const foregroundPrimary = textPrimary;
+  static const foregroundSecondary = textSecondary;
+  static const foregroundTertiary = textTertiary;
+  static const foregroundFaint = textFaint;
+  static const foregroundDisabled = textDisabled;
+  static const foregroundInverse = textInverse;
+  static const foregroundBrand = primary800;
+  static const foregroundSuccess = success800;
+  static const foregroundError = error700;
+  static const foregroundWarning = warning900;
+  static const foregroundOnBrand = textOnBrand;
+  static const foregroundOnAccent = textOnAccent;
 
   // Semantic - Border
-  static const borderDefault = Color(0xFFEEEEEE);
-  static const borderSubtle = Color(0xFFF2F2F2);
-  static const borderStrong = Color(0xFFE6E6E6);
-  static const borderFocus = Color(0xFFF5AE3B);
-  static const borderSuccess = Color(0xFF4CAF50);
-  static const borderError = Color(0xFFE53935);
-  static const borderWarning = Color(0xFFFFB300);
+  static const borderDefault = Color(0xFFEBEBEB); // stroke-soft-200
+  static const borderSubtle = Color(0xFFF5F5F5);
+  static const borderStrong = Color(0xFFD1D1D1); // stroke-sub-300
+  static const borderFocus = primary500;
+  static const borderSuccess = success500;
+  static const borderError = error500;
+  static const borderWarning = warning500;
 
   // Semantic - Background
-  static const backgroundDefault = Color(0xFFF2F2F2);
-  static const backgroundSecondary = Color(0xFFFAFAFA);
-  static const backgroundTertiary = Color(0xFFFFFFFF);
-  static const backgroundInverse = Color(0xFF1E1E1E);
-  static const backgroundBrand = Color(0xFFF5AE3B);
-  static const backgroundBrandHover = Color(0xFFFFBF38);
-  static const backgroundBrandSoft = Color(0xFFFFF7E6);
-  static const backgroundSuccess = Color(0xFF4CAF50);
-  static const backgroundSuccessSoft = Color(0xFFE8F5E9);
-  static const backgroundError = Color(0xFFE53935);
-  static const backgroundErrorSoft = Color(0xFFFDECEA);
-  static const backgroundWarning = Color(0xFFFFB300);
-  static const backgroundWarningSoft = Color(0xFFFFF8E1);
+  static const backgroundDefault = Color(0xFFF7F7F7); // bg-weak-50
+  static const backgroundSecondary = Color(0xFFF5F5F5); // bg-soft-100
+  static const backgroundTertiary = Color(0xFFFFFFFF); // bg-white-0
+  static const backgroundSub = Color(0xFFEBEBEB); // bg-sub-200
+  static const backgroundInverse = Color(0xFF1C1C1C); // bg-strong-900
+  static const backgroundSurface = Color(0xFF333333); // bg-surface-700
+
+  /// Fill for a solid brand button carrying white text.
+  ///
+  /// The design specifies #FA7319, which is 2.79:1 against white — below AA
+  /// even for large text. This is the same hue two steps down: 4.93:1.
+  static const backgroundBrand = primary800;
+  static const backgroundBrandHover = primary900;
+
+  /// Brand fill for surfaces that carry no text of their own — indicator dots,
+  /// progress fills, thin accents. Here the literal design value is safe.
+  static const accentBrand = primary500;
+
+  static const backgroundBrandSoft = primary50;
+  static const backgroundSuccess = success500;
+  static const backgroundSuccessSoft = Color(
+    0xFFE4F8ED,
+  ); // green @ 12% on white
+  static const backgroundError = error500;
+  static const backgroundErrorSoft = Color(0xFFFFEBED); // red @ 10% on white
+  static const backgroundWarning = warning500;
+  static const backgroundWarningSoft = Color(
+    0xFFFEF5DF,
+  ); // yellow @ 14% on white
+  static const backgroundInfoSoft = Color(0xFFE7EBFF); // blue @ 12% on white
 
   // Legacy compatibility (keeping old names for backward compatibility)
-  static const primary = primary400; // #FFBF38
-  static const primaryShadow = primary700; // #D98816
-  static const secondaryShadow = backgroundSecondary; // #FAFAFA
-  static const textBlack = textPrimary; // #1E1E1E
-  static const accentRed = error500; // #E53935
-  static const lightBackground = backgroundDefault; // #F2F2F2
-  static const cardBackground = backgroundTertiary; // #FFFFFF
-  static const surfaceVariant = grayscale200; // #EEEEEE
+  static const primary = backgroundBrand;
+  static const primaryShadow = primary900;
+  static const secondaryShadow = backgroundSecondary;
+  static const textBlack = textPrimary;
+  static const accentRed = error500;
+  static const lightBackground = backgroundDefault;
+  static const cardBackground = backgroundTertiary;
+  static const surfaceVariant = grayscale200;
 }

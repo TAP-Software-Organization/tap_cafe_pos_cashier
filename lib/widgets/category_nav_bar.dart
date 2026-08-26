@@ -1,15 +1,12 @@
-import 'package:baytown_admin/providers/language_provider.dart';
-import 'package:baytown_admin/utils/colors.dart';
-import 'package:baytown_admin/utils/style.dart';
-import 'package:baytown_admin/widgets/buttons.dart';
 import 'package:flutter/material.dart';
+
 import '../models/models.dart';
+import '../providers/language_provider.dart';
+import '../utils/tokens.dart';
+import 'ds/ds.dart';
 
+/// The row of category pills above the menu grid.
 class CategoryNavBar extends StatelessWidget {
-  final int? selectedCategoryId;
-  final List<Category> categories;
-  final Function(int?) onCategorySelected;
-
   const CategoryNavBar({
     super.key,
     this.selectedCategoryId,
@@ -17,84 +14,38 @@ class CategoryNavBar extends StatelessWidget {
     required this.onCategorySelected,
   });
 
+  final int? selectedCategoryId;
+  final List<Category> categories;
+  final ValueChanged<int?> onCategorySelected;
+
   @override
   Widget build(BuildContext context) {
-    final allCategories = [...categories];
-
-    return ColoredBox(
-      color: AppColors.lightBackground,
-      child: SizedBox(
-        width: double.infinity,
-        child: SizedBox(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(20, 10, 0, 10),
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: allCategories.asMap().entries.map((entry) {
-                final index = entry.key;
-                final category = entry.value;
-                final isSelected =
-                    selectedCategoryId == category.id ||
-                    (selectedCategoryId == null && index == 0);
-
-                return Padding(
-                  padding: EdgeInsets.only(
-                    right: index < allCategories.length - 1 ? 10 : 0,
-                  ),
-                  child: _CategoryButton(
-                    label: category.getNameForLang(
-                      LanguageProvider.instance.lang,
-                    ),
-                    isSelected: isSelected,
-                    onTap: () => onCategorySelected(category.id),
-                  ),
-                );
-              }).toList(),
-            ),
-          ),
-        ),
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpace.s6,
+        vertical: AppSpace.s4,
       ),
-    );
-  }
-}
-
-class _CategoryButton extends StatelessWidget {
-  final String label;
-  final bool isSelected;
-  final VoidCallback onTap;
-
-  const _CategoryButton({
-    required this.label,
-    required this.isSelected,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(30),
-        child: BistroButton(
-          onPressed: onTap,
-          padding: const EdgeInsets.symmetric(horizontal: 36, vertical: 10),
-          color: isSelected ? AppColors.primary : AppColors.white,
-          textColor: AppColors.textBlack,
-          style: AppStyle.b1Semibold,
-          fontWeight: FontWeight.w600,
-          boxShadow: [
-            BoxShadow(
-              color: isSelected
-                  ? AppColors.primaryShadow
-                  : AppColors.secondaryShadow,
-              blurRadius: 0,
-              spreadRadius: 0,
-              offset: const Offset(0, 3),
+      child: Row(
+        children: [
+          for (var i = 0; i < categories.length; i++)
+            Padding(
+              padding: EdgeInsets.only(
+                right: i < categories.length - 1 ? AppSpace.s2 : 0,
+              ),
+              child: DsChoiceChip(
+                label: categories[i].getNameForLang(
+                  LanguageProvider.instance.lang,
+                ),
+                // Nothing picked yet means the first category is showing.
+                selected:
+                    selectedCategoryId == categories[i].id ||
+                    (selectedCategoryId == null && i == 0),
+                count: categories[i].products.length,
+                onTap: () => onCategorySelected(categories[i].id),
+              ),
             ),
-          ],
-          text: label,
-        ),
+        ],
       ),
     );
   }

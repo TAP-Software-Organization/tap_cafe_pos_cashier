@@ -14,6 +14,7 @@ import 'package:baytown_admin/blocs/tables_control/tables_control_bloc.dart';
 import 'package:baytown_admin/blocs/tables_control/tables_control_event.dart';
 import 'package:baytown_admin/models/models.dart';
 import 'package:baytown_admin/utils/colors.dart';
+import 'package:baytown_admin/utils/tokens.dart';
 import 'package:baytown_admin/widgets/menu_cart_sidebar.dart';
 import 'package:baytown_admin/widgets/product_detail_drawer.dart';
 import 'package:flutter/material.dart';
@@ -21,8 +22,10 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:provider/provider.dart';
 import '../providers/providers.dart';
 import '../widgets/order_edit_drawer.dart';
+import '../widgets/console_header.dart';
+import '../widgets/logout_button.dart';
+import '../widgets/console_sidebar.dart';
 import '../widgets/shift_status_chip.dart';
-import '../widgets/top_bar.dart';
 import 'menu_tab_screen.dart';
 import 'orders_control_tab_screen.dart';
 import 'menu_control/menu_control_tab_screen.dart';
@@ -39,6 +42,10 @@ class DashboardScreen extends StatefulWidget {
 
 class _DashboardScreenState extends State<DashboardScreen> {
   DashboardTab? _selectedTab;
+
+  /// The rail starts open; a cashier working the orders grid collapses it for
+  /// another column of tables.
+  bool _navExpanded = true;
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   Product? _selectedProduct;
   Order? _orderBeingEdited;
@@ -65,6 +72,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
     orders.connectRealtime();
     context.read<MenuBloc>().add(MenuLoadCategories());
     context.read<ShiftBloc>().add(const ShiftFetchCurrent());
+    // The basket's table picker needs the floor plan, and the basket lives on
+    // the Menu tab — waiting for Settings to be opened was too late.
+    if (user?.canCreateOrders ?? false) {
+      context.read<TablesControlBloc>().add(const TablesControlFetchAll());
+    }
     if (user?.canViewOrders ?? false) {
       orders.ensureInitialized();
     }
@@ -91,7 +103,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
       if (user?.canViewMenu ?? false) DashboardTab.menu,
       if (user?.canViewOrders ?? false) DashboardTab.orders,
       if (user?.canOpenSettings ?? false) DashboardTab.settings,
-      DashboardTab.printers,
+      // Kitchen stations come from /kitchen/stations, which needs menu.view;
+      // without it the tab could only ever show a permission error.
+      if (user?.canViewMenu ?? false) DashboardTab.printers,
       if (user?.canManageStaff ?? false) DashboardTab.staff,
       if (user?.hasPermission('promotions.manage') ?? false)
         DashboardTab.promotions,
@@ -133,6 +147,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
       case DashboardTab.staff:
         context.read<StaffControlBloc>().add(const StaffControlFetchAll());
       case DashboardTab.orders:
+        // The floor grid is the first level of this tab, and the table cards
+        // name their waiters — both need loading before the tab is drawn.
+        context.read<TablesControlBloc>().add(const TablesControlFetchAll());
+        if (user?.canManageStaff ?? false) {
+          context.read<StaffControlBloc>().add(const StaffControlFetchAll());
+        }
       case DashboardTab.printers:
       case DashboardTab.promotions:
         break;
@@ -236,33 +256,57 @@ class _DashboardScreenState extends State<DashboardScreen> {
             body: Stack(
               children: [
                 Positioned.fill(
-                  right: showCart ? 103 : 0,
-                  child: Column(
+                  child: Row(
                     children: [
-                      TopBar(
+                      ConsoleSidebar(
+                        expanded: _navExpanded,
+                        onToggleExpanded: () =>
+                            setState(() => _navExpanded = !_navExpanded),
                         selectedTab: selectedTab,
                         visibleTabs: visibleTabs,
                         onTabSelected: _onTabSelected,
-                        onLanguageChanged: _refreshDataForLanguage,
                         ordersBadge: orderProvider.ordersBadge,
+                        onLogout: () => confirmLogout(context),
                       ),
-                      const ShiftClosedBanner(),
-                      Expanded(child: _buildTabContent(selectedTab)),
+                      Expanded(
+                        child: Column(
+                          children: [
+                            ConsoleHeader(
+                              tab: selectedTab,
+                              onLanguageChanged: _refreshDataForLanguage,
+                              // The basket is a drawer now rather than a
+                              // permanent rail, so it only exists for people
+                              // who can actually place an order.
+                              basketCount: showCart
+                                  ? cartState.items.length
+                                  : null,
+                              onBasketPressed: showCart
+                                  ? () => context.read<CartBloc>().add(
+                                      CartUpdateIsExpanded(true),
+                                    )
+                                  : null,
+                            ),
+                            const ShiftClosedBanner(),
+                            Expanded(child: _buildTabContent(selectedTab)),
+                          ],
+                        ),
+                      ),
                     ],
                   ),
                 ),
-                if (showCart && (cartState.isExpanded ?? false))
+                if (showCart && (cartState.isExpanded ?? false)) ...[
                   Positioned.fill(
                     child: GestureDetector(
                       onTap: () => context.read<CartBloc>().add(
                         CartUpdateIsExpanded(false),
                       ),
-                      child: Container(color: AppColors.black.withAlpha(50)),
+                      child: const ColoredBox(color: AppLayout.scrim),
                     ),
                   ),
-                if (showCart)
                   Positioned(
+                    top: 0,
                     right: 0,
+                    bottom: 0,
                     child: MenuCartSidebar(
                       onTrackOrderPressed: () {
                         if (user?.canViewOrders ?? false) {
@@ -272,6 +316,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       },
                     ),
                   ),
+                ],
               ],
             ),
           ),

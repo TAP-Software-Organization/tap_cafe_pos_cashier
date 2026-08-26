@@ -34,6 +34,7 @@ class OrderProvider extends ChangeNotifier {
   bool _isConnected = false;
   String? _error;
   String? _statusFilter;
+  String? _tableFilter;
   String? _searchQuery;
   DateTime? _dateFrom;
   DateTime? _dateTo;
@@ -129,6 +130,13 @@ class OrderProvider extends ChangeNotifier {
     await fetchOrders();
   }
 
+  /// Narrows the list to one table. Null shows the whole branch again.
+  Future<void> setTableFilter(String? tableId) async {
+    _tableFilter = tableId;
+    _page = 1;
+    await fetchOrders();
+  }
+
   Future<void> setStatusFilter(String? status) async {
     _statusFilter = status;
     _page = 1;
@@ -199,6 +207,7 @@ class OrderProvider extends ChangeNotifier {
     page: _page,
     limit: _limit,
     status: _statusFilter,
+    tableId: _tableFilter,
     search: _searchQuery,
     dateFrom: _dateFrom,
     dateTo: _dateTo,
@@ -213,6 +222,53 @@ class OrderProvider extends ChangeNotifier {
       orderId: orderId,
       reason: reason.trim().isEmpty ? 'Cancelled by staff' : reason.trim(),
     );
+    await fetchOrders();
+  }
+
+  Future<void> updateItem({
+    required String orderId,
+    required String itemId,
+    int? quantity,
+    List<String>? extraIds,
+    List<Map<String, dynamic>>? comboSlotSelections,
+  }) async {
+    await _ordersApiService.updateItem(
+      orderId: orderId,
+      itemId: itemId,
+      quantity: quantity,
+      extraIds: extraIds,
+      comboSlotSelections: comboSlotSelections,
+    );
+    await fetchOrders();
+  }
+
+  Future<void> settleItemCancel({
+    required String orderId,
+    required String itemId,
+    required bool chargeGuest,
+    String? reason,
+    String? note,
+  }) async {
+    await _ordersApiService.settleItemCancel(
+      orderId: orderId,
+      itemId: itemId,
+      chargeGuest: chargeGuest,
+      reason: reason,
+      note: note,
+    );
+    await fetchOrders();
+  }
+
+  Future<void> rejectItemCancel({
+    required String orderId,
+    required String itemId,
+  }) async {
+    await _ordersApiService.rejectItemCancel(orderId: orderId, itemId: itemId);
+    await fetchOrders();
+  }
+
+  Future<void> acceptPendingItems(String orderId) async {
+    await _ordersApiService.acceptPendingItems(orderId: orderId);
     await fetchOrders();
   }
 

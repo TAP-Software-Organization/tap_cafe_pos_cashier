@@ -43,6 +43,14 @@ enum OrderType {
 
   String toJson() => value;
 
+  /// What the API's OrderType enum calls this. `value` is the older display
+  /// form ("DineIn"); the server wants SCREAMING_SNAKE.
+  String get apiValue => switch (this) {
+    OrderType.dineIn => 'DINE_IN',
+    OrderType.takeaway => 'TAKEAWAY',
+    OrderType.delivery => 'DELIVERY',
+  };
+
   @override
   String toString() => value;
 }

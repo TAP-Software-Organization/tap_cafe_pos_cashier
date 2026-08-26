@@ -9,12 +9,13 @@ import '../../l10n/app_l10n.dart';
 import '../../providers/auth_provider.dart';
 import '../../utils/colors.dart';
 import '../../utils/style.dart';
-import '../../widgets/buttons.dart';
 import 'invite_staff_card.dart';
 import 'assign_tables_drawer.dart';
 import 'permission_overrides_drawer.dart';
 import 'staff_role_filter.dart';
 import 'staff_row.dart';
+import '../../utils/tokens.dart';
+import '../../widgets/ds/ds.dart';
 
 class StaffControlTabScreen extends StatefulWidget {
   const StaffControlTabScreen({super.key});
@@ -82,7 +83,12 @@ class _StaffControlTabScreenState extends State<StaffControlTabScreen> {
               // Same padded, left-pinned Row the people list uses — on its own
               // the switcher stretches and the chips drift to the middle.
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpace.s6,
+                  AppSpace.s4,
+                  AppSpace.s6,
+                  AppSpace.s4,
+                ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [_sectionSwitcher(context)],
@@ -106,29 +112,34 @@ class _StaffControlTabScreenState extends State<StaffControlTabScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpace.s6,
+                    AppSpace.s4,
+                    AppSpace.s6,
+                    AppSpace.s4,
+                  ),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       _sectionSwitcher(context),
-                      BistroButton.primary(
+                      DsButton.primary(
+                        label: l10nOf(context).addStaff,
+                        icon: Icons.person_add_alt,
                         onPressed: () => context.read<StaffControlBloc>().add(
                           const StaffControlShowInviteForm(),
                         ),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 8,
-                        ),
-                        boxShadow: [],
-                        text: l10nOf(context).addStaff,
-                        style: AppStyle.b1Semibold,
                       ),
                     ],
                   ),
                 ),
                 if (state.roles.isNotEmpty)
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpace.s6,
+                      0,
+                      AppSpace.s6,
+                      AppSpace.s4,
+                    ),
                     child: StaffRoleFilter(
                       roles: state.roles,
                       selectedRoleId: _selectedRoleId,

@@ -5,12 +5,16 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../models/models.dart';
 import 'cart_event.dart';
 import 'cart_state.dart';
+import '../../services/orders_api_service.dart';
+import '../../models/cart_combo_slot_selection.dart';
 
 class CartBloc extends Bloc<CartEvent, CartState> {
   final MenuIdRegistry _ids;
+  final OrdersApiService _ordersApiService;
 
-  CartBloc({MenuIdRegistry? idRegistry})
+  CartBloc({MenuIdRegistry? idRegistry, OrdersApiService? ordersApiService})
     : _ids = idRegistry ?? MenuIdRegistry.instance,
+      _ordersApiService = ordersApiService ?? OrdersApiService(),
       super(const CartState()) {
     on<CartAddProduct>(_onAddProduct);
     on<CartRemoveProduct>(_onRemoveProduct);
@@ -20,6 +24,8 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     on<CartRemoveModificator>(_onRemoveModificator);
     on<CartClear>(_onClear);
     on<CartUpdateOrderType>(_onUpdateOrderType);
+    on<CartUpdateTableNumber>(_onUpdateTableNumber);
+    on<CartUpdateDeliveryAddress>(_onUpdateDeliveryAddress);
     on<CartUpdateNote>(_onUpdateNote);
     on<CartUpdateDeliveryPrice>(_onUpdateDeliveryPrice);
     on<CartUpdateIsExpanded>(_onUpdateIsExpanded);
@@ -355,12 +361,136 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     emit(event.state);
   }
 
-  void _onCreateOrder(CartCreateOrder event, Emitter<CartState> emit) async {
+  /// Turns a cart line into the shape POST /orders expects.
+  ///
+  /// The UI carries int product ids (see [MenuIdRegistry]); the server speaks
+  /// UUIDs, so every line is resolved back before it is sent.
+  Map<String, dynamic>? _lineToJson(CartItem item) {
+    final registry = MenuIdRegistry.instance;
+    final uuid = registry.productUuidFor(item.product.id);
+    if (uuid == null) return null;
+
+    final isCombo = registry.isComboProduct(item.product.id);
+    if (isCombo) {
+      final bySlot = <String, List<CartComboSlotSelection>>{};
+      for (final pick in item.comboSlotSelections) {
+        bySlot.putIfAbsent(pick.comboSlotId, () => []).add(pick);
+      }
+      return {
+        'itemType': 'COMBO',
+        'comboId': uuid,
+        'quantity': item.quantity,
+        if (bySlot.isNotEmpty)
+          'comboSlotSelections': [
+            for (final entry in bySlot.entries)
+              {
+                'comboSlotId': entry.key,
+                'picks': [
+                  for (final pick in entry.value)
+                    {
+                      'dishId': pick.dishId,
+                      if (pick.extraIds.isNotEmpty) 'extraIds': pick.extraIds,
+                    },
+                ],
+              },
+          ],
+      };
+    }
+
+    final extraIds = item.modificatorIds
+        .map(registry.extraIds.uuidFor)
+        .whereType<String>()
+        .toList();
+
+    return {
+      'itemType': 'DISH',
+      'dishId': uuid,
+      'quantity': item.quantity,
+      if (extraIds.isNotEmpty) 'extraIds': extraIds,
+    };
+  }
+
+  void _onUpdateTableNumber(
+    CartUpdateTableNumber event,
+    Emitter<CartState> emit,
+  ) {
     emit(
       state.copyWith(
-        isCreatingOrder: false,
-        orderError: 'Order API is not connected yet.',
+        tableNumber: event.tableNumber,
+        tableId: event.tableId,
+        // Clearing the table has to clear both halves, and copyWith's
+        // null-coalescing would keep the old ones.
+        clearTable: event.tableId == null,
       ),
     );
+  }
+
+  void _onUpdateDeliveryAddress(
+    CartUpdateDeliveryAddress event,
+    Emitter<CartState> emit,
+  ) {
+    emit(state.copyWith(deliveryAddress: event.deliveryAddress));
+  }
+
+  void _onCreateOrder(CartCreateOrder event, Emitter<CartState> emit) async {
+    if (state.items.isEmpty) {
+      emit(state.copyWith(orderError: 'The basket is empty'));
+      return;
+    }
+
+    final type = state.orderType;
+    if (type == OrderType.dineIn && state.tableId == null) {
+      emit(state.copyWith(orderError: 'Pick a table first'));
+      return;
+    }
+    if (type == OrderType.delivery &&
+        (state.deliveryAddress?.trim().isEmpty ?? true)) {
+      emit(state.copyWith(orderError: 'Enter a delivery address'));
+      return;
+    }
+
+    final lines = state.items
+        .map(_lineToJson)
+        .whereType<Map<String, dynamic>>();
+    if (lines.length != state.items.length) {
+      // A line whose dish is no longer in the catalog cannot be priced by the
+      // server either; better to say so than to send a short order.
+      emit(
+        state.copyWith(
+          isCreatingOrder: false,
+          orderError: 'Some dishes are no longer on the menu — clear and retry',
+        ),
+      );
+      return;
+    }
+
+    emit(state.copyWith(isCreatingOrder: true, orderError: null));
+
+    try {
+      await _ordersApiService.createOrder({
+        'items': lines.toList(),
+        'orderType': type.apiValue,
+        if (type == OrderType.dineIn) 'tableId': state.tableId,
+        if (type == OrderType.delivery)
+          'deliveryAddress': state.deliveryAddress!.trim(),
+        if (type == OrderType.delivery && state.deliveryPrice != null)
+          'deliveryFee': state.deliveryPrice,
+        if (state.customerName?.trim().isNotEmpty ?? false)
+          'customerName': state.customerName!.trim(),
+        if (state.customerPhone?.trim().isNotEmpty ?? false)
+          'customerPhone': state.customerPhone!.trim(),
+        if (state.orderNote?.trim().isNotEmpty ?? false)
+          'note': state.orderNote!.trim(),
+      });
+      emit(state.copyWith(isCreatingOrder: false, orderError: null));
+      add(const CartClear());
+    } catch (e) {
+      emit(
+        state.copyWith(
+          isCreatingOrder: false,
+          orderError: e.toString().replaceFirst('Exception: ', ''),
+        ),
+      );
+    }
   }
 }

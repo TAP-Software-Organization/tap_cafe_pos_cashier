@@ -10,6 +10,7 @@ import '../../../utils/colors.dart';
 import '../../../utils/style.dart';
 import '../../../widgets/buttons.dart';
 import '../../../widgets/confirm_dialog.dart';
+import '../../../utils/money.dart';
 
 class ModificatorRow extends StatefulWidget {
   final Modificator? modificator;
@@ -204,10 +205,7 @@ class ModificatorRowState extends State<ModificatorRow> {
         SizedBox(width: 16),
         Container(width: 1, height: 24, color: AppColors.borderDefault),
         SizedBox(width: 16),
-        Text(
-          '${widget.modificator!.price.toStringAsFixed(2)} TMT',
-          style: AppStyle.h5Medium,
-        ),
+        Text(Money.format(widget.modificator!.price), style: AppStyle.h5Medium),
         SizedBox(width: 16),
         Container(width: 1, height: 24, color: AppColors.borderDefault),
         Spacer(),
@@ -344,7 +342,7 @@ class ModificatorRowState extends State<ModificatorRow> {
                       suffixIcon: Padding(
                         padding: const EdgeInsets.only(right: 12, top: 10),
                         child: Text(
-                          '.man',
+                          Money.currency,
                           style: AppStyle.b2Medium.copyWith(
                             color: AppColors.textTertiary,
                           ),

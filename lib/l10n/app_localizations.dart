@@ -1977,6 +1977,468 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Service'**
   String get serviceChargeTab;
+
+  /// No description provided for @navSectionConsole.
+  ///
+  /// In en, this message translates to:
+  /// **'Console'**
+  String get navSectionConsole;
+
+  /// No description provided for @navSubMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Take an order from the counter'**
+  String get navSubMenu;
+
+  /// No description provided for @navSubOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'Live tickets, payment and refunds'**
+  String get navSubOrders;
+
+  /// No description provided for @navSubSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Categories, extras, combos and service charge'**
+  String get navSubSettings;
+
+  /// No description provided for @navSubPrinters.
+  ///
+  /// In en, this message translates to:
+  /// **'Kitchen stations on the cafe LAN'**
+  String get navSubPrinters;
+
+  /// No description provided for @navSubStaff.
+  ///
+  /// In en, this message translates to:
+  /// **'People, roles, halls and tables'**
+  String get navSubStaff;
+
+  /// No description provided for @navSubPromotions.
+  ///
+  /// In en, this message translates to:
+  /// **'Discounts applied at every recalculation'**
+  String get navSubPromotions;
+
+  /// No description provided for @signInTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in'**
+  String get signInTitle;
+
+  /// No description provided for @signInSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone and PIN · offline LAN'**
+  String get signInSubtitle;
+
+  /// No description provided for @signInAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Log in'**
+  String get signInAction;
+
+  /// No description provided for @signingIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Signing in…'**
+  String get signingIn;
+
+  /// No description provided for @pinFourDigits.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your PIN — 4 to 6 digits.'**
+  String get pinFourDigits;
+
+  /// No description provided for @usePasswordInstead.
+  ///
+  /// In en, this message translates to:
+  /// **'Use a password'**
+  String get usePasswordInstead;
+
+  /// No description provided for @usePinInstead.
+  ///
+  /// In en, this message translates to:
+  /// **'Use a PIN'**
+  String get usePinInstead;
+
+  /// No description provided for @clearEntry.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get clearEntry;
+
+  /// No description provided for @deleteDigit.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete digit'**
+  String get deleteDigit;
+
+  /// No description provided for @chooseOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose options'**
+  String get chooseOptions;
+
+  /// No description provided for @comboLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Combo'**
+  String get comboLabel;
+
+  /// No description provided for @offersSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Offers'**
+  String get offersSection;
+
+  /// No description provided for @dishesCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} dishes'**
+  String dishesCount(int count);
+
+  /// No description provided for @inCartTimes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count}×'**
+  String inCartTimes(int count);
+
+  /// No description provided for @promoBuy.
+  ///
+  /// In en, this message translates to:
+  /// **'Buy'**
+  String get promoBuy;
+
+  /// No description provided for @promoGet.
+  ///
+  /// In en, this message translates to:
+  /// **'Get'**
+  String get promoGet;
+
+  /// No description provided for @promoFree.
+  ///
+  /// In en, this message translates to:
+  /// **'free'**
+  String get promoFree;
+
+  /// No description provided for @searchOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'Number, table, dish, guest'**
+  String get searchOrders;
+
+  /// No description provided for @salesStats.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales statistics'**
+  String get salesStats;
+
+  /// No description provided for @dateRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Date range'**
+  String get dateRange;
+
+  /// No description provided for @newItemsFromGuest.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} new dishes from the guest'**
+  String newItemsFromGuest(int count);
+
+  /// No description provided for @acceptNewItems.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept and send to the kitchen'**
+  String get acceptNewItems;
+
+  /// No description provided for @awaitingAcceptance.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting to be accepted'**
+  String get awaitingAcceptance;
+
+  /// No description provided for @printerOnline.
+  ///
+  /// In en, this message translates to:
+  /// **'Configured'**
+  String get printerOnline;
+
+  /// No description provided for @printerNoIp.
+  ///
+  /// In en, this message translates to:
+  /// **'No printer'**
+  String get printerNoIp;
+
+  /// No description provided for @printerDisabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Disabled'**
+  String get printerDisabled;
+
+  /// No description provided for @stationName.
+  ///
+  /// In en, this message translates to:
+  /// **'Station name'**
+  String get stationName;
+
+  /// No description provided for @printerPort.
+  ///
+  /// In en, this message translates to:
+  /// **'Port'**
+  String get printerPort;
+
+  /// No description provided for @stationActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get stationActive;
+
+  /// No description provided for @deliveryAddressLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery address'**
+  String get deliveryAddressLabel;
+
+  /// No description provided for @noTablesConfigured.
+  ///
+  /// In en, this message translates to:
+  /// **'No tables configured'**
+  String get noTablesConfigured;
+
+  /// No description provided for @chooseTable.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a table'**
+  String get chooseTable;
+
+  /// No description provided for @refusedDish.
+  ///
+  /// In en, this message translates to:
+  /// **'Refused dish'**
+  String get refusedDish;
+
+  /// No description provided for @refusedByWaiter.
+  ///
+  /// In en, this message translates to:
+  /// **'The waiter asks to remove it'**
+  String get refusedByWaiter;
+
+  /// No description provided for @writeOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Take off the bill'**
+  String get writeOff;
+
+  /// No description provided for @keepCharge.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep on the bill'**
+  String get keepCharge;
+
+  /// No description provided for @rejectRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn down'**
+  String get rejectRequest;
+
+  /// No description provided for @cancelledLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed'**
+  String get cancelledLabel;
+
+  /// No description provided for @stillCharged.
+  ///
+  /// In en, this message translates to:
+  /// **'Billed'**
+  String get stillCharged;
+
+  /// No description provided for @reasonLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason'**
+  String get reasonLabel;
+
+  /// No description provided for @cancelReasonGuestChangedMind.
+  ///
+  /// In en, this message translates to:
+  /// **'Changed their mind'**
+  String get cancelReasonGuestChangedMind;
+
+  /// No description provided for @cancelReasonTooSlow.
+  ///
+  /// In en, this message translates to:
+  /// **'Took too long'**
+  String get cancelReasonTooSlow;
+
+  /// No description provided for @cancelReasonWrongItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong dish brought'**
+  String get cancelReasonWrongItem;
+
+  /// No description provided for @cancelReasonQuality.
+  ///
+  /// In en, this message translates to:
+  /// **'Did not like it'**
+  String get cancelReasonQuality;
+
+  /// No description provided for @cancelReasonOutOfStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Ran out of ingredients'**
+  String get cancelReasonOutOfStock;
+
+  /// No description provided for @cancelReasonOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get cancelReasonOther;
+
+  /// No description provided for @editLineSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The kitchen already has this — changes go straight there'**
+  String get editLineSubtitle;
+
+  /// No description provided for @morePortionsAsNewLine.
+  ///
+  /// In en, this message translates to:
+  /// **'More portions go on a separate line from the menu'**
+  String get morePortionsAsNewLine;
+
+  /// No description provided for @comboSlotsEditFromMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Change a combo by refusing it and adding a new line'**
+  String get comboSlotsEditFromMenu;
+
+  /// No description provided for @editLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get editLine;
+
+  /// No description provided for @comboNotInCatalog.
+  ///
+  /// In en, this message translates to:
+  /// **'This combo is not in the catalogue — its contents cannot be changed'**
+  String get comboNotInCatalog;
+
+  /// No description provided for @collapseMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Collapse the menu'**
+  String get collapseMenu;
+
+  /// No description provided for @tablesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Tables'**
+  String get tablesTitle;
+
+  /// No description provided for @searchTable.
+  ///
+  /// In en, this message translates to:
+  /// **'Search table'**
+  String get searchTable;
+
+  /// No description provided for @filterBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'Busy'**
+  String get filterBusy;
+
+  /// No description provided for @filterFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Free'**
+  String get filterFree;
+
+  /// No description provided for @tablesBusySummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{busy} of {total} tables busy'**
+  String tablesBusySummary(int busy, int total);
+
+  /// No description provided for @hallBusySummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{busy} of {total} busy'**
+  String hallBusySummary(int busy, int total);
+
+  /// No description provided for @seatsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} seats'**
+  String seatsCount(int count);
+
+  /// No description provided for @noWaiterAssigned.
+  ///
+  /// In en, this message translates to:
+  /// **'No waiter'**
+  String get noWaiterAssigned;
+
+  /// No description provided for @tapToOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to open'**
+  String get tapToOpen;
+
+  /// No description provided for @tableFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Free'**
+  String get tableFree;
+
+  /// No description provided for @noTablesMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'No tables match'**
+  String get noTablesMatch;
+
+  /// No description provided for @noTablesMatchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear the search or switch the filter'**
+  String get noTablesMatchHint;
+
+  /// No description provided for @backToTables.
+  ///
+  /// In en, this message translates to:
+  /// **'Tables'**
+  String get backToTables;
+
+  /// No description provided for @noOpenTicket.
+  ///
+  /// In en, this message translates to:
+  /// **'no open ticket'**
+  String get noOpenTicket;
+
+  /// No description provided for @openOrdersDue.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} open · {due} due'**
+  String openOrdersDue(int count, String due);
+
+  /// No description provided for @noOrdersForTable.
+  ///
+  /// In en, this message translates to:
+  /// **'No orders on this table for this filter'**
+  String get noOrdersForTable;
+
+  /// No description provided for @searchTableOrOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Table or order number'**
+  String get searchTableOrOrder;
+
+  /// No description provided for @assignedWaitersCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} waiters'**
+  String assignedWaitersCount(int count);
 }
 
 class _AppLocalizationsDelegate

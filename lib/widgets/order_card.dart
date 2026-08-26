@@ -12,6 +12,7 @@ import '../models/models.dart';
 import '../providers/providers.dart';
 import 'package:baytown_admin/config/api_config.dart';
 import '../services/printer_service.dart';
+import '../utils/money.dart';
 
 class OrderCard extends StatelessWidget {
   final Order order;
@@ -105,7 +106,7 @@ class OrderCard extends StatelessWidget {
             order.type == OrderType.delivery &&
                     order.deliveryPrice != null &&
                     order.deliveryPrice! > 0
-                ? '${_orderTypeDisplay(context, order.type)} - ${order.deliveryPrice!.toStringAsFixed(0)} ${l10nOf(context).man}'
+                ? '${_orderTypeDisplay(context, order.type)} — ${Money.format(order.deliveryPrice!)}'
                 : _orderTypeDisplay(context, order.type),
             style: AppStyle.b1Medium.copyWith(color: AppColors.textTertiary),
           ),
@@ -120,12 +121,12 @@ class OrderCard extends StatelessWidget {
           Container(height: 24, width: 1, color: AppColors.backgroundDefault),
           SizedBox(width: 20),
           Text(
-            '${order.calculateTotal().toStringAsFixed(2)} man',
+            Money.format(order.calculateTotal()),
             style: AppStyle.b1Semibold.copyWith(color: AppColors.textBrand),
           ),
           Spacer(),
           Text(
-            _formatOrderDateTime(order.updatedAt?.add(Duration(hours: 5))),
+            _formatOrderDateTime(order.updatedAt?.toLocal()),
             style: AppStyle.b1Medium.copyWith(color: AppColors.textTertiary),
           ),
           SizedBox(width: 32),
@@ -284,7 +285,7 @@ class OrderCard extends StatelessWidget {
                 ),
                 SizedBox(height: 2),
                 Text(
-                  '${(item.totalPrice ?? item.product!.price).toStringAsFixed(2)} TMT',
+                  Money.format((item.totalPrice ?? item.product!.price)),
                   style: AppStyle.b3Semibold.copyWith(
                     color: AppColors.textBrand,
                   ),

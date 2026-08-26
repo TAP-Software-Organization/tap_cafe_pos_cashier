@@ -1035,4 +1035,255 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get serviceChargeTab => 'Service';
+
+  @override
+  String get navSectionConsole => 'Console';
+
+  @override
+  String get navSubMenu => 'Take an order from the counter';
+
+  @override
+  String get navSubOrders => 'Live tickets, payment and refunds';
+
+  @override
+  String get navSubSettings => 'Categories, extras, combos and service charge';
+
+  @override
+  String get navSubPrinters => 'Kitchen stations on the cafe LAN';
+
+  @override
+  String get navSubStaff => 'People, roles, halls and tables';
+
+  @override
+  String get navSubPromotions => 'Discounts applied at every recalculation';
+
+  @override
+  String get signInTitle => 'Sign in';
+
+  @override
+  String get signInSubtitle => 'Phone and PIN · offline LAN';
+
+  @override
+  String get signInAction => 'Log in';
+
+  @override
+  String get signingIn => 'Signing in…';
+
+  @override
+  String get pinFourDigits => 'Enter your PIN — 4 to 6 digits.';
+
+  @override
+  String get usePasswordInstead => 'Use a password';
+
+  @override
+  String get usePinInstead => 'Use a PIN';
+
+  @override
+  String get clearEntry => 'Clear';
+
+  @override
+  String get deleteDigit => 'Delete digit';
+
+  @override
+  String get chooseOptions => 'Choose options';
+
+  @override
+  String get comboLabel => 'Combo';
+
+  @override
+  String get offersSection => 'Offers';
+
+  @override
+  String dishesCount(int count) {
+    return '$count dishes';
+  }
+
+  @override
+  String inCartTimes(int count) {
+    return '$count×';
+  }
+
+  @override
+  String get promoBuy => 'Buy';
+
+  @override
+  String get promoGet => 'Get';
+
+  @override
+  String get promoFree => 'free';
+
+  @override
+  String get searchOrders => 'Number, table, dish, guest';
+
+  @override
+  String get salesStats => 'Sales statistics';
+
+  @override
+  String get dateRange => 'Date range';
+
+  @override
+  String newItemsFromGuest(int count) {
+    return '$count new dishes from the guest';
+  }
+
+  @override
+  String get acceptNewItems => 'Accept and send to the kitchen';
+
+  @override
+  String get awaitingAcceptance => 'Waiting to be accepted';
+
+  @override
+  String get printerOnline => 'Configured';
+
+  @override
+  String get printerNoIp => 'No printer';
+
+  @override
+  String get printerDisabled => 'Disabled';
+
+  @override
+  String get stationName => 'Station name';
+
+  @override
+  String get printerPort => 'Port';
+
+  @override
+  String get stationActive => 'Active';
+
+  @override
+  String get deliveryAddressLabel => 'Delivery address';
+
+  @override
+  String get noTablesConfigured => 'No tables configured';
+
+  @override
+  String get chooseTable => 'Select a table';
+
+  @override
+  String get refusedDish => 'Refused dish';
+
+  @override
+  String get refusedByWaiter => 'The waiter asks to remove it';
+
+  @override
+  String get writeOff => 'Take off the bill';
+
+  @override
+  String get keepCharge => 'Keep on the bill';
+
+  @override
+  String get rejectRequest => 'Turn down';
+
+  @override
+  String get cancelledLabel => 'Removed';
+
+  @override
+  String get stillCharged => 'Billed';
+
+  @override
+  String get reasonLabel => 'Reason';
+
+  @override
+  String get cancelReasonGuestChangedMind => 'Changed their mind';
+
+  @override
+  String get cancelReasonTooSlow => 'Took too long';
+
+  @override
+  String get cancelReasonWrongItem => 'Wrong dish brought';
+
+  @override
+  String get cancelReasonQuality => 'Did not like it';
+
+  @override
+  String get cancelReasonOutOfStock => 'Ran out of ingredients';
+
+  @override
+  String get cancelReasonOther => 'Other';
+
+  @override
+  String get editLineSubtitle =>
+      'The kitchen already has this — changes go straight there';
+
+  @override
+  String get morePortionsAsNewLine =>
+      'More portions go on a separate line from the menu';
+
+  @override
+  String get comboSlotsEditFromMenu =>
+      'Change a combo by refusing it and adding a new line';
+
+  @override
+  String get editLine => 'Change';
+
+  @override
+  String get comboNotInCatalog =>
+      'This combo is not in the catalogue — its contents cannot be changed';
+
+  @override
+  String get collapseMenu => 'Collapse the menu';
+
+  @override
+  String get tablesTitle => 'Tables';
+
+  @override
+  String get searchTable => 'Search table';
+
+  @override
+  String get filterBusy => 'Busy';
+
+  @override
+  String get filterFree => 'Free';
+
+  @override
+  String tablesBusySummary(int busy, int total) {
+    return '$busy of $total tables busy';
+  }
+
+  @override
+  String hallBusySummary(int busy, int total) {
+    return '$busy of $total busy';
+  }
+
+  @override
+  String seatsCount(int count) {
+    return '$count seats';
+  }
+
+  @override
+  String get noWaiterAssigned => 'No waiter';
+
+  @override
+  String get tapToOpen => 'Tap to open';
+
+  @override
+  String get tableFree => 'Free';
+
+  @override
+  String get noTablesMatch => 'No tables match';
+
+  @override
+  String get noTablesMatchHint => 'Clear the search or switch the filter';
+
+  @override
+  String get backToTables => 'Tables';
+
+  @override
+  String get noOpenTicket => 'no open ticket';
+
+  @override
+  String openOrdersDue(int count, String due) {
+    return '$count open · $due due';
+  }
+
+  @override
+  String get noOrdersForTable => 'No orders on this table for this filter';
+
+  @override
+  String get searchTableOrOrder => 'Table or order number';
+
+  @override
+  String assignedWaitersCount(int count) {
+    return '$count waiters';
+  }
 }

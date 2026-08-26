@@ -9,6 +9,7 @@ import '../../../providers/language_provider.dart';
 import '../../../utils/colors.dart';
 import '../../../utils/style.dart';
 import '../../../widgets/buttons.dart';
+import '../../../utils/money.dart';
 
 class AddExtraDrawer extends StatefulWidget {
   final String productName;
@@ -194,7 +195,7 @@ class AddExtraDrawerState extends State<AddExtraDrawer> {
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
-                                  '${widget.productPrice} man',
+                                  '${widget.productPrice} ${Money.currency}',
                                   style: AppStyle.b1Semibold.copyWith(
                                     color: AppColors.textBrand,
                                   ),
@@ -321,7 +322,7 @@ class AddExtraDrawerState extends State<AddExtraDrawer> {
                                         top: 10,
                                       ),
                                       child: Text(
-                                        '.man',
+                                        Money.currency,
                                         style: AppStyle.b2Medium,
                                       ),
                                     ),
@@ -431,7 +432,7 @@ class AddExtraDrawerState extends State<AddExtraDrawer> {
                                 ),
                               ),
                               Text(
-                                '+${mod.price.toStringAsFixed(2)} man',
+                                Money.addition(mod.price),
                                 style: AppStyle.b2Medium.copyWith(
                                   color: AppColors.textTertiary,
                                 ),

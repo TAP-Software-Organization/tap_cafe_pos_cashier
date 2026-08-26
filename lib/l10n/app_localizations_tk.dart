@@ -329,7 +329,7 @@ class AppLocalizationsTk extends AppLocalizations {
   String get trackOrder => 'Track Order';
 
   @override
-  String get addToBasket => 'Add to basket';
+  String get addToBasket => 'Sebede goş';
 
   @override
   String get addOnsOptional => 'Add-ons (optional)';
@@ -1038,4 +1038,255 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get serviceChargeTab => 'Hyzmat';
+
+  @override
+  String get navSectionConsole => 'Konsol';
+
+  @override
+  String get navSubMenu => 'Kassadan sargyt kabul etmek';
+
+  @override
+  String get navSubOrders => 'Janly tiketler, töleg we yzyna gaýtarmak';
+
+  @override
+  String get navSubSettings =>
+      'Kategoriýalar, goşmaçalar, kombolar we hyzmat tölegi';
+
+  @override
+  String get navSubPrinters => 'Kafeniň ýerli ulgamyndaky aşhana printerleri';
+
+  @override
+  String get navSubStaff => 'Adamlar, rollar, zallar we stollar';
+
+  @override
+  String get navSubPromotions => 'Her hasaplamada ulanylýan arzanladyşlar';
+
+  @override
+  String get signInTitle => 'Ulgama girmek';
+
+  @override
+  String get signInSubtitle => 'Telefon we PIN · ýerli ulgam';
+
+  @override
+  String get signInAction => 'Gir';
+
+  @override
+  String get signingIn => 'Girilýär…';
+
+  @override
+  String get pinFourDigits => 'PIN giriziň — 4-den 6 sana çenli.';
+
+  @override
+  String get usePasswordInstead => 'Parol bilen girmek';
+
+  @override
+  String get usePinInstead => 'PIN bilen girmek';
+
+  @override
+  String get clearEntry => 'Arassala';
+
+  @override
+  String get deleteDigit => 'Sany poz';
+
+  @override
+  String get chooseOptions => 'Düzümi saýla';
+
+  @override
+  String get comboLabel => 'Kombo';
+
+  @override
+  String get offersSection => 'Aksiýalar';
+
+  @override
+  String dishesCount(int count) {
+    return '$count tagam';
+  }
+
+  @override
+  String inCartTimes(int count) {
+    return '$count×';
+  }
+
+  @override
+  String get promoBuy => 'Alyň';
+
+  @override
+  String get promoGet => 'Sowgat';
+
+  @override
+  String get promoFree => 'mugt';
+
+  @override
+  String get searchOrders => 'Belgi, stol, tagam, myhman';
+
+  @override
+  String get salesStats => 'Satuw statistikasy';
+
+  @override
+  String get dateRange => 'Döwür';
+
+  @override
+  String newItemsFromGuest(int count) {
+    return 'Myhmandan $count täze tagam';
+  }
+
+  @override
+  String get acceptNewItems => 'Kabul et we aşhana iber';
+
+  @override
+  String get awaitingAcceptance => 'Kabul edilmegine garaşýar';
+
+  @override
+  String get printerOnline => 'Sazlanan';
+
+  @override
+  String get printerNoIp => 'Printersiz';
+
+  @override
+  String get printerDisabled => 'Öçürilen';
+
+  @override
+  String get stationName => 'Stansiýanyň ady';
+
+  @override
+  String get printerPort => 'Port';
+
+  @override
+  String get stationActive => 'Işjeň';
+
+  @override
+  String get deliveryAddressLabel => 'Eltip bermek salgysy';
+
+  @override
+  String get noTablesConfigured => 'Stollar sazlanmadyk';
+
+  @override
+  String get chooseTable => 'Stol saýlaň';
+
+  @override
+  String get refusedDish => 'Ýüz öwrülen tagam';
+
+  @override
+  String get refusedByWaiter => 'Ofisiant aýyrmagy soraýar';
+
+  @override
+  String get writeOff => 'Hasapdan aýyr';
+
+  @override
+  String get keepCharge => 'Hasapda galdyr';
+
+  @override
+  String get rejectRequest => 'Ret et';
+
+  @override
+  String get cancelledLabel => 'Aýryldy';
+
+  @override
+  String get stillCharged => 'Hasapda';
+
+  @override
+  String get reasonLabel => 'Sebäbi';
+
+  @override
+  String get cancelReasonGuestChangedMind => 'Pikirini üýtgetdi';
+
+  @override
+  String get cancelReasonTooSlow => 'Uzak garaşdy';
+
+  @override
+  String get cancelReasonWrongItem => 'Başga zat getirildi';
+
+  @override
+  String get cancelReasonQuality => 'Halamady';
+
+  @override
+  String get cancelReasonOutOfStock => 'Önümler gutardy';
+
+  @override
+  String get cancelReasonOther => 'Beýleki';
+
+  @override
+  String get editLineSubtitle =>
+      'Aşhanada eýýäm bar — üýtgeşmeler şol bada gider';
+
+  @override
+  String get morePortionsAsNewLine => 'Köpräk porsiýa — menýudan aýratyn setir';
+
+  @override
+  String get comboSlotsEditFromMenu =>
+      'Kombonyň düzümi ýüz öwürmek we täze setir arkaly üýtgeýär';
+
+  @override
+  String get editLine => 'Üýtget';
+
+  @override
+  String get comboNotInCatalog =>
+      'Bu kombo katalogda ýok — düzümini üýtgedip bolmaýar';
+
+  @override
+  String get collapseMenu => 'Menýuny ýygnamak';
+
+  @override
+  String get tablesTitle => 'Stollar';
+
+  @override
+  String get searchTable => 'Stol gözle';
+
+  @override
+  String get filterBusy => 'Band';
+
+  @override
+  String get filterFree => 'Boş';
+
+  @override
+  String tablesBusySummary(int busy, int total) {
+    return '$total stoldan $busy band';
+  }
+
+  @override
+  String hallBusySummary(int busy, int total) {
+    return '$total stoldan $busy band';
+  }
+
+  @override
+  String seatsCount(int count) {
+    return '$count orun';
+  }
+
+  @override
+  String get noWaiterAssigned => 'Ofisiantsyz';
+
+  @override
+  String get tapToOpen => 'Aç';
+
+  @override
+  String get tableFree => 'Boş';
+
+  @override
+  String get noTablesMatch => 'Stol tapylmady';
+
+  @override
+  String get noTablesMatchHint => 'Gözlegi arassalaň ýa-da filtri çalşyň';
+
+  @override
+  String get backToTables => 'Stollar';
+
+  @override
+  String get noOpenTicket => 'açyk hasap ýok';
+
+  @override
+  String openOrdersDue(int count, String due) {
+    return '$count açyk · $due tölenmeli';
+  }
+
+  @override
+  String get noOrdersForTable => 'Bu stolda şeýle filtr bilen sargyt ýok';
+
+  @override
+  String get searchTableOrOrder => 'Stol ýa-da sargyt belgisi';
+
+  @override
+  String assignedWaitersCount(int count) {
+    return '$count ofisiant';
+  }
 }

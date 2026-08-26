@@ -9,6 +9,7 @@ import '../../../utils/colors.dart';
 import '../../../utils/menu_id_registry.dart';
 import '../../../utils/style.dart';
 import '../../../widgets/buttons.dart';
+import '../../../utils/money.dart';
 
 class AddExistingDishesDrawer extends StatefulWidget {
   const AddExistingDishesDrawer({
@@ -175,7 +176,7 @@ class _AddExistingDishesDrawerState extends State<AddExistingDishesDrawer> {
                                           ),
                                           const SizedBox(height: 2),
                                           Text(
-                                            '${dish.price.toStringAsFixed(2)} TMT',
+                                            Money.format(dish.price),
                                             style: AppStyle.b3Medium.copyWith(
                                               color: AppColors.textTertiary,
                                             ),

@@ -12,6 +12,10 @@ import 'package:flutter_svg/svg.dart';
 import 'package:provider/provider.dart';
 import '../blocs/blocs.dart';
 import '../blocs/cart/cart_state.dart';
+import '../utils/money.dart';
+import '../utils/tokens.dart';
+import 'ds/ds.dart';
+import '../blocs/tables_control/tables_control_bloc.dart';
 
 class MenuCartSidebar extends StatefulWidget {
   final Function() onTrackOrderPressed;
@@ -69,6 +73,7 @@ class _MenuCartSidebarState extends State<MenuCartSidebar>
     WidgetsBinding.instance.removeObserver(this);
     textController.dispose();
     deliveryPriceController.dispose();
+    _addressController.dispose();
     notesFocusNode.dispose();
     deliveryPriceFocusNode.dispose();
     super.dispose();
@@ -102,6 +107,8 @@ class _MenuCartSidebarState extends State<MenuCartSidebar>
   toggleCartSize() {
     context.read<CartBloc>().add(CartUpdateIsExpanded(!isExpanded));
   }
+
+  final TextEditingController _addressController = TextEditingController();
 
   createOrder() {
     final user = context.read<AuthProvider>().user;
@@ -147,7 +154,7 @@ class _MenuCartSidebarState extends State<MenuCartSidebar>
               Text(l10nOf(context).orderCreated, style: AppStyle.h3Semibold),
               SizedBox(height: 8),
               Text(
-                '${totalAmount.toStringAsFixed(2)} ${l10nOf(context).man}',
+                Money.format(totalAmount),
                 style: AppStyle.h2Semibold.copyWith(color: AppColors.textBrand),
               ),
               SizedBox(height: 8),
@@ -427,7 +434,7 @@ class _MenuCartSidebarState extends State<MenuCartSidebar>
                                       suffixIcon: Padding(
                                         padding: const EdgeInsets.only(top: 10),
                                         child: Text(
-                                          '.man',
+                                          Money.currency,
                                           style: AppStyle.b2Medium,
                                         ),
                                       ),
@@ -475,40 +482,44 @@ class _MenuCartSidebarState extends State<MenuCartSidebar>
                                 ),
                               ),
                               SizedBox(height: 10),
-                              Container(
-                                height: 44,
-                                width: double.infinity,
-                                padding: const EdgeInsets.fromLTRB(4, 5, 4, 7),
-                                decoration: BoxDecoration(
-                                  color: AppColors.backgroundDefault,
-                                  borderRadius: BorderRadius.circular(40),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.max,
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    _buildOrderTypeButton(
-                                      context,
-                                      0,
-                                      l10nOf(context).orderTypeDineIn,
-                                    ),
-                                    Spacer(),
-                                    _buildOrderTypeButton(
-                                      context,
-                                      1,
-                                      l10nOf(context).orderTypeTakeaway,
-                                    ),
-                                    Spacer(),
-                                    _buildOrderTypeButton(
-                                      context,
-                                      2,
-                                      l10nOf(context).orderTypeDelivery,
-                                    ),
-                                  ],
-                                ),
+                              DsSegment<OrderType>(
+                                value: cartState.orderType,
+                                onChanged: (type) => context
+                                    .read<CartBloc>()
+                                    .add(CartUpdateOrderType(type)),
+                                items: [
+                                  DsSegmentItem(
+                                    value: OrderType.dineIn,
+                                    label: l10nOf(context).orderTypeDineIn,
+                                  ),
+                                  DsSegmentItem(
+                                    value: OrderType.takeaway,
+                                    label: l10nOf(context).orderTypeTakeaway,
+                                  ),
+                                  DsSegmentItem(
+                                    value: OrderType.delivery,
+                                    label: l10nOf(context).orderTypeDelivery,
+                                  ),
+                                ],
                               ),
-                              SizedBox(height: 10),
+                              const SizedBox(height: AppSpace.s2),
+                              // Dine-in needs a table, delivery needs an
+                              // address; the server refuses either without it,
+                              // so ask here rather than after the tap.
+                              if (cartState.orderType == OrderType.dineIn)
+                                _TablePicker(selectedId: cartState.tableId),
+                              if (cartState.orderType == OrderType.delivery)
+                                DsField(
+                                  label: l10nOf(context).deliveryAddressLabel,
+                                  controller: _addressController,
+                                  hintText: l10nOf(
+                                    context,
+                                  ).deliveryAddressLabel,
+                                  onChanged: (v) => context
+                                      .read<CartBloc>()
+                                      .add(CartUpdateDeliveryAddress(v)),
+                                ),
+                              const SizedBox(height: AppSpace.s2),
                             ],
                             // Expand/Collapse button at bottom
                             SizedBox(
@@ -563,7 +574,9 @@ class _MenuCartSidebarState extends State<MenuCartSidebar>
                                               ),
                                               Spacer(),
                                               Text(
-                                                '${cartState.totalAmount.toStringAsFixed(2)} man',
+                                                Money.format(
+                                                  cartState.totalAmount,
+                                                ),
                                                 style: AppStyle.b1Semibold,
                                               ),
                                               SizedBox(width: 10),
@@ -616,32 +629,72 @@ class _MenuCartSidebarState extends State<MenuCartSidebar>
   void onOrderTypeSelected(int index) {
     context.read<CartBloc>().add(CartUpdateOrderType(OrderType.values[index]));
   }
+}
 
-  Widget _buildOrderTypeButton(BuildContext context, int index, String label) {
-    final isSelected =
-        context.read<CartBloc>().state.orderType == OrderType.values[index];
-    return GestureDetector(
-      onTap: () => onOrderTypeSelected(index),
-      child: AnimatedContainer(
-        height: 34,
-        duration: const Duration(milliseconds: 100),
-        decoration: BoxDecoration(
-          color: isSelected ? AppColors.primary : Colors.transparent,
-          borderRadius: BorderRadius.circular(40),
-          boxShadow: isSelected
-              ? [
-                  BoxShadow(
-                    color: AppColors.primaryShadow,
-                    blurRadius: 0,
-                    offset: Offset(0, 3),
+/// Picks the table a counter order belongs to.
+class _TablePicker extends StatelessWidget {
+  const _TablePicker({this.selectedId});
+
+  final String? selectedId;
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocBuilder<TablesControlBloc, TablesControlState>(
+      builder: (context, state) {
+        // Merged child tables are served through their parent, so they are
+        // not somewhere an order can be opened.
+        final tables = [
+          for (final hall in state.halls)
+            for (final table in state.tablesForHall(hall.id))
+              if (table.parentTableId == null) (hall: hall, table: table),
+        ];
+
+        if (tables.isEmpty) {
+          return Text(
+            l10nOf(context).noTablesConfigured,
+            style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
+          );
+        }
+
+        return Container(
+          height: AppLayout.touchTarget,
+          padding: const EdgeInsets.symmetric(horizontal: AppSpace.s3),
+          decoration: BoxDecoration(
+            color: AppColors.backgroundTertiary,
+            borderRadius: BorderRadius.circular(AppRadius.r10),
+            border: Border.all(color: AppColors.borderDefault),
+          ),
+          child: DropdownButtonHideUnderline(
+            child: DropdownButton<String?>(
+              value: tables.any((t) => t.table.id == selectedId)
+                  ? selectedId
+                  : null,
+              isExpanded: true,
+              hint: Text(
+                l10nOf(context).chooseTable,
+                style: AppStyle.paraSm.copyWith(color: AppColors.textFaint),
+              ),
+              style: AppStyle.labelSm.copyWith(color: AppColors.textPrimary),
+              borderRadius: BorderRadius.circular(AppRadius.r10),
+              items: [
+                for (final entry in tables)
+                  DropdownMenuItem<String?>(
+                    value: entry.table.id,
+                    child: Text('${entry.hall.name} · ${entry.table.name}'),
                   ),
-                ]
-              : null,
-        ),
-        alignment: Alignment.center,
-        padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 26),
-        child: Text(label, style: AppStyle.b2Semibold),
-      ),
+              ],
+              onChanged: (id) {
+                final picked = tables
+                    .where((t) => t.table.id == id)
+                    .firstOrNull;
+                context.read<CartBloc>().add(
+                  CartUpdateTableNumber(picked?.table.name, tableId: id),
+                );
+              },
+            ),
+          ),
+        );
+      },
     );
   }
 }

@@ -11,6 +11,7 @@ import 'package:provider/provider.dart';
 import '../shared/menu_control_section.dart';
 import '../shared/menu_control_section_switcher.dart';
 import 'combo_editor.dart';
+import '../../../utils/tokens.dart';
 
 class MenuControlCombosTab extends StatefulWidget {
   const MenuControlCombosTab({
@@ -80,7 +81,7 @@ class _MenuControlCombosTabState extends State<MenuControlCombosTab> {
                 padding: const EdgeInsets.symmetric(horizontal: 20),
                 child: Container(
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(24),
+                    borderRadius: BorderRadius.circular(AppRadius.r14),
                     color: AppColors.white,
                   ),
                   child: Column(
