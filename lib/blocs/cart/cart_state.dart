@@ -20,6 +20,11 @@ class CartState extends Equatable {
   final bool? isExpanded;
   final bool isCreatingOrder;
   final String? orderError;
+
+  /// The per-shift number of the order just sent, for the receipt on screen.
+  /// It is what the guest and the kitchen call the order by, and the basket is
+  /// cleared by then and cannot be asked.
+  final int? lastOrderNumber;
   const CartState({
     this.items = const [],
     this.orderType = OrderType.dineIn,
@@ -32,6 +37,7 @@ class CartState extends Equatable {
     this.deliveryPrice,
     this.isExpanded,
     this.isCreatingOrder = false,
+    this.lastOrderNumber,
     this.orderError,
   });
 
@@ -60,6 +66,7 @@ class CartState extends Equatable {
     double? deliveryPrice,
     bool? isExpanded,
     bool? isCreatingOrder,
+    int? lastOrderNumber,
     String? orderError,
   }) {
     final newItems = items ?? this.items;
@@ -75,6 +82,7 @@ class CartState extends Equatable {
       deliveryPrice: deliveryPrice ?? this.deliveryPrice,
       isExpanded: isExpanded ?? this.isExpanded,
       isCreatingOrder: isCreatingOrder ?? this.isCreatingOrder,
+      lastOrderNumber: lastOrderNumber ?? this.lastOrderNumber,
       orderError: orderError,
     );
   }
@@ -126,6 +134,7 @@ class CartState extends Equatable {
     itemCount,
     isExpanded,
     isCreatingOrder,
+    lastOrderNumber,
     orderError,
   ];
 }

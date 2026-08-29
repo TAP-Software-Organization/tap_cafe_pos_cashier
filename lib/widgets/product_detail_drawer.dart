@@ -1,13 +1,23 @@
-import 'package:baytown_admin/l10n/app_l10n.dart';
+import 'package:baytown_admin/widgets/item_details.dart';
 import 'package:flutter/material.dart';
+
 import '../models/models.dart';
 import '../utils/colors.dart';
-import '../utils/style.dart';
-import 'item_details.dart';
 import '../utils/tokens.dart';
-import 'ds/ds.dart';
 
+/// The dish sheet at the till, on the left edge of the console.
+///
+/// No chrome of its own: the sheet opens on the food, so the photo runs to all
+/// four edges of the top and carries the name, the price and the close button
+/// on itself. A title bar above it only said "dish view" to someone who had
+/// just tapped a dish.
 class ProductDetailDrawer extends StatelessWidget {
+  const ProductDetailDrawer({
+    super.key,
+    required this.product,
+    required this.onAddToCart,
+  });
+
   final Product product;
   final void Function(
     int quantity,
@@ -16,55 +26,13 @@ class ProductDetailDrawer extends StatelessWidget {
   )
   onAddToCart;
 
-  const ProductDetailDrawer({
-    super.key,
-    required this.product,
-    required this.onAddToCart,
-  });
-
   @override
   Widget build(BuildContext context) {
     return Drawer(
       width: AppLayout.drawerWideWidth,
-      backgroundColor: AppColors.backgroundTertiary,
+      backgroundColor: AppColors.white,
       shape: const RoundedRectangleBorder(),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Container(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpace.s5,
-              AppSpace.s4,
-              AppSpace.s3,
-              AppSpace.s4,
-            ),
-            decoration: const BoxDecoration(
-              border: Border(
-                bottom: BorderSide(color: AppColors.borderDefault),
-              ),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    l10nOf(context).dishView,
-                    style: AppStyle.labelMd.copyWith(
-                      color: AppColors.textPrimary,
-                    ),
-                  ),
-                ),
-                DsIconButton(
-                  icon: Icons.close,
-                  onPressed: () => Navigator.pop(context),
-                ),
-              ],
-            ),
-          ),
-          Expanded(
-            child: ItemDetails(product: product, onAddToCart: onAddToCart),
-          ),
-        ],
-      ),
+      child: ItemDetails(product: product, onAddToCart: onAddToCart),
     );
   }
 }

@@ -110,8 +110,10 @@ class ConsoleSidebar extends StatelessWidget {
         color: AppColors.backgroundTertiary,
         border: Border(right: BorderSide(color: AppColors.borderDefault)),
       ),
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpace.s3,
+      padding: EdgeInsets.symmetric(
+        // Collapsed, the 36px brand tile plus two 12px pads plus the right
+        // border came to one pixel more than the rail.
+        horizontal: expanded ? AppSpace.s3 : AppSpace.s2,
         vertical: AppSpace.s4,
       ),
       child: Column(
@@ -180,7 +182,7 @@ class _SidebarBrand extends StatelessWidget {
     // signed-in role, not a branch label, so that is what goes here.
     final role = context.watch<AuthProvider>().user?.roleName;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 6),
+      padding: EdgeInsets.symmetric(horizontal: expanded ? 6 : 0),
       child: Row(
         children: [
           Container(

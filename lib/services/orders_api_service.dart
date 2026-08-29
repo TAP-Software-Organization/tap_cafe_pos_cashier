@@ -200,12 +200,29 @@ class OrdersApiService {
     }
   }
 
-  Future<void> requestBill({required String orderId}) async {
+  /// Prints a bill.
+  ///
+  /// [lines] picks which dishes go on this one — a table splitting the bill
+  /// pays for its own half now and the rest stays on the order. Null bills the
+  /// whole order, which is what most bills are.
+  Future<void> requestBill({
+    required String orderId,
+    List<({String itemId, int quantity})>? lines,
+  }) async {
     if (_authService.accessToken == null) {
       throw StateError('Not authenticated');
     }
     try {
-      await _authService.authenticatedDio.post('/orders/$orderId/bill');
+      await _authService.authenticatedDio.post(
+        '/orders/$orderId/bill',
+        data: {
+          if (lines != null)
+            'lines': [
+              for (final line in lines)
+                {'itemId': line.itemId, 'quantity': line.quantity},
+            ],
+        },
+      );
     } on DioException catch (error) {
       final message = error.response?.data is Map
           ? ((error.response?.data as Map)['message'] ?? error.message)
@@ -217,10 +234,75 @@ class OrdersApiService {
   /// Takes the money and finishes the order in one step: capturing a payment
   /// that covers the total closes the order and frees the table. There is no
   /// separate "paid" state to close afterwards.
+  /// What has already been taken against a bill, newest first.
+  ///
+  /// The order itself only carries a running `amountPaid`; the cashier needs
+  /// the parts — 20 in cash and 20 on a card is a different conversation with
+  /// the guest than 40 on a card.
+  Future<List<Map<String, dynamic>>> listPayments(String orderId) async {
+    if (_authService.accessToken == null) {
+      throw StateError('Not authenticated');
+    }
+    try {
+      final res = await _authService.authenticatedDio.get(
+        '/orders/$orderId/payments',
+      );
+      final data = res.data;
+      if (data is List) {
+        return [
+          for (final row in data)
+            if (row is Map) Map<String, dynamic>.from(row),
+        ];
+      }
+      return const [];
+    } on DioException catch (error) {
+      throw Exception('Failed to load payments: ${_message(error)}');
+    }
+  }
+
+  /// Closes a bill.
+  ///
+  /// [writeOffReason] is required by the server when the bill is short, and
+  /// refused when it is not — the difference is recorded against the order as
+  /// a write-off rather than quietly disappearing.
+  Future<void> closeOrder({
+    required String orderId,
+    String? writeOffReason,
+  }) async {
+    if (_authService.accessToken == null) {
+      throw StateError('Not authenticated');
+    }
+    try {
+      await _authService.authenticatedDio.post(
+        '/orders/$orderId/close',
+        data: {
+          if (writeOffReason != null && writeOffReason.trim().isNotEmpty)
+            'writeOffReason': writeOffReason.trim(),
+        },
+      );
+    } on DioException catch (error) {
+      throw Exception('Failed to close order: ${_message(error)}');
+    }
+  }
+
+  static String _message(DioException error) {
+    final data = error.response?.data;
+    if (data is Map && data['message'] != null) {
+      final m = data['message'];
+      return m is List ? m.join(', ') : m.toString();
+    }
+    return error.message ?? 'unknown error';
+  }
+
+  /// Takes one payment against a bill. A bill can need more than one — half
+  /// cash, half card — so this applies [amount], not the whole total, and the
+  /// server closes the order once the parts add up.
   Future<void> payOrder({
     required String orderId,
     required double amount,
     String type = 'CASH',
+    double? givenAmount,
+    String? cardLastFour,
   }) async {
     if (_authService.accessToken == null) {
       throw StateError('Not authenticated');
@@ -228,7 +310,13 @@ class OrdersApiService {
     try {
       await _authService.authenticatedDio.post(
         '/orders/$orderId/payments',
-        data: {'type': type, 'amount': amount},
+        data: {
+          'type': type,
+          'amount': amount,
+          if (givenAmount != null) 'givenAmount': givenAmount,
+          if (cardLastFour != null && cardLastFour.isNotEmpty)
+            'cardLastFour': cardLastFour,
+        },
       );
     } on DioException catch (error) {
       final message = error.response?.data is Map

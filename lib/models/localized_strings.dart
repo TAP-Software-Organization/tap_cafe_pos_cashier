@@ -10,6 +10,9 @@ class LocalizedStrings {
     this.descriptionTm,
     this.descriptionRu,
     this.descriptionEn,
+    this.ingredientsTm,
+    this.ingredientsRu,
+    this.ingredientsEn,
   });
 
   final String name;
@@ -20,6 +23,11 @@ class LocalizedStrings {
   final String? descriptionTm;
   final String? descriptionRu;
   final String? descriptionEn;
+
+  /// Free-text ingredient list, per language like the rest of the copy.
+  final String? ingredientsTm;
+  final String? ingredientsRu;
+  final String? ingredientsEn;
 
   /// Prefers a single `name` when present; otherwise Ru → En → Tm.
   factory LocalizedStrings.fromJson(Map<String, dynamic> json) {
@@ -38,6 +46,10 @@ class LocalizedStrings {
     final description =
         legacyDescription ?? descriptionRu ?? descriptionEn ?? descriptionTm;
 
+    final ingredientsTm = _stringOrNull(json['ingredientsTm']);
+    final ingredientsRu = _stringOrNull(json['ingredientsRu']);
+    final ingredientsEn = _stringOrNull(json['ingredientsEn']);
+
     return LocalizedStrings(
       name: name,
       nameTm: nameTm,
@@ -47,6 +59,9 @@ class LocalizedStrings {
       descriptionTm: descriptionTm,
       descriptionRu: descriptionRu,
       descriptionEn: descriptionEn,
+      ingredientsTm: ingredientsTm,
+      ingredientsRu: ingredientsRu,
+      ingredientsEn: ingredientsEn,
     );
   }
 
@@ -54,5 +69,18 @@ class LocalizedStrings {
     if (value is! String) return null;
     final trimmed = value.trim();
     return trimmed.isEmpty ? null : trimmed;
+  }
+}
+
+extension LocalizedIngredients on LocalizedStrings {
+  /// Ingredients in [lang], falling back through the languages that are
+  /// filled in. Empty when the dish has none — the caller hides the line.
+  String? ingredientsFor(String lang) {
+    final first = switch (lang) {
+      'tm' => ingredientsTm,
+      'en' => ingredientsEn,
+      _ => ingredientsRu,
+    };
+    return first ?? ingredientsRu ?? ingredientsEn ?? ingredientsTm;
   }
 }

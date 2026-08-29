@@ -1095,7 +1095,15 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String dishesCount(int count) {
-    return '$count блюд';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count блюда',
+      many: '$count блюд',
+      few: '$count блюда',
+      one: '$count блюдо',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -1286,4 +1294,233 @@ class AppLocalizationsRu extends AppLocalizations {
   String assignedWaitersCount(int count) {
     return '$count официантов';
   }
+
+  @override
+  String get billRest => 'Счёт на остальное';
+
+  @override
+  String get billAgain => 'Напечатать счёт ещё раз';
+
+  @override
+  String billPickerAlready(int count) {
+    return '$count уже в счёте';
+  }
+
+  @override
+  String get ingredientsHint => 'Ингредиенты (через запятую)';
+
+  @override
+  String get cancelRequestBannerTitle => 'Ожидает решения по отказу';
+
+  @override
+  String cancelRequestBannerBody(String dish, String table) {
+    return '$dish · $table';
+  }
+
+  @override
+  String cancelRequestBannerBodyNoTable(String dish) {
+    return '$dish';
+  }
+
+  @override
+  String comboOfDishes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Комбо · $count блюда',
+      many: 'Комбо · $count блюд',
+      few: 'Комбо · $count блюда',
+      one: 'Комбо · $count блюдо',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String comboSlotIncluded(int index, int total) {
+    return '$index из $total · включено';
+  }
+
+  @override
+  String comboSlotChoice(int index, int total, String slot) {
+    return '$index из $total · $slot на выбор';
+  }
+
+  @override
+  String get comboSwap => 'Заменить';
+
+  @override
+  String comboPrice(String price) {
+    return 'Комбо $price';
+  }
+
+  @override
+  String comboPriceWithExtras(String price, String extras) {
+    return 'Комбо $price + добавки $extras';
+  }
+
+  @override
+  String comboSaving(String amount) {
+    return 'выгода $amount';
+  }
+
+  @override
+  String get addToCartShort => 'В корзину';
+
+  @override
+  String get addOnsLabel => 'Добавки';
+
+  @override
+  String get basketEmpty => 'Корзина пуста';
+
+  @override
+  String get orderDetails => 'Детали заказа';
+
+  @override
+  String get orderDetailsUntouched => 'В зале · без комментария';
+
+  @override
+  String orderDetailsMissing(String what) {
+    return 'Укажите $what';
+  }
+
+  @override
+  String get change => 'Изменить';
+
+  @override
+  String get servingMethod => 'Способ подачи';
+
+  @override
+  String get fieldPhone => 'телефон';
+
+  @override
+  String get fieldAddress => 'адрес';
+
+  @override
+  String get done => 'Готово';
+
+  @override
+  String orderNumberSent(int number) {
+    return 'Заказ № $number отправлен';
+  }
+
+  @override
+  String get fieldTable => 'стол';
+
+  @override
+  String get writeOffOpen => 'Закрыть без оплаты';
+
+  @override
+  String writeOffExplain(String amount) {
+    return '$amount не будут получены. Это записывается к заказу, с вашим именем.';
+  }
+
+  @override
+  String get writeOffReason => 'Причина';
+
+  @override
+  String get writeOffReasonHint => 'например: админ ресторана поел в долг';
+
+  @override
+  String writeOffConfirm(String amount) {
+    return 'Списать $amount и закрыть';
+  }
+
+  @override
+  String get moneyDialogTitle => 'Деньги по заказу';
+
+  @override
+  String get moneyDialogHowMuch => 'Из чего сумма';
+
+  @override
+  String get moneyDialogHowPaid => 'Чем оплачено';
+
+  @override
+  String get moneyDialogNothingPaid => 'Оплат ещё не было';
+
+  @override
+  String get moneyDialogWrittenOff => 'Списано';
+
+  @override
+  String get moneyDialogOpen => 'Подробнее';
+
+  @override
+  String get billPickerTitle => 'Что войдёт в счёт';
+
+  @override
+  String get billPickerHint =>
+      'По умолчанию всё. Снимите то, за что платит другая компания — эти блюда останутся в заказе и попадут в свой счёт.';
+
+  @override
+  String get billPickerAll => 'Всё';
+
+  @override
+  String get billPickerNone => 'Ничего';
+
+  @override
+  String billPickerPrint(String amount) {
+    return 'Напечатать счёт · $amount';
+  }
+
+  @override
+  String billPickerRest(String amount) {
+    return '$amount останется в заказе';
+  }
+
+  @override
+  String roundLabel(int number) {
+    return 'ЗАКАЗ $number';
+  }
+
+  @override
+  String get paymentReceived => 'Сколько получено';
+
+  @override
+  String get paymentReceivedHintCash => 'Больше суммы — посчитаем сдачу';
+
+  @override
+  String get paymentReceivedHintCard => 'Не больше остатка';
+
+  @override
+  String get paymentCardTooBig => 'Картой нельзя взять больше остатка';
+
+  @override
+  String get paymentApplied => 'Пойдёт в счёт';
+
+  @override
+  String get paymentTitle => 'Оплата';
+
+  @override
+  String get paymentCash => 'Наличные';
+
+  @override
+  String get paymentCard => 'Карта';
+
+  @override
+  String get paymentTotal => 'Итого';
+
+  @override
+  String get paymentPaid => 'Оплачено';
+
+  @override
+  String get paymentDue => 'К оплате';
+
+  @override
+  String get paymentChange => 'Сдача';
+
+  @override
+  String get paymentCardLastFour => 'Последние 4 цифры';
+
+  @override
+  String paymentTake(String amount) {
+    return 'Принять $amount';
+  }
+
+  @override
+  String get paymentHalf => 'Половина';
+
+  @override
+  String get paymentAll => 'Всё';
+
+  @override
+  String get statusServed => 'Подано';
 }

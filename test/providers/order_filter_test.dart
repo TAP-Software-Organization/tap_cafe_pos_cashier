@@ -1,0 +1,95 @@
+import 'package:baytown_admin/models/paginated_orders.dart';
+import 'package:baytown_admin/models/pos_order.dart';
+import 'package:baytown_admin/providers/order_provider.dart';
+import 'package:baytown_admin/services/orders_api_service.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+/// Answers on a delay of the test's choosing, so a second request can overtake
+/// the first — which is exactly how the bug showed up on the till.
+class _SlowOrdersApi implements OrdersApiService {
+  final List<String?> askedFor = [];
+  final Map<String?, Duration> delays = {};
+
+  @override
+  Future<PaginatedOrders> fetchOrders({
+    int page = 1,
+    int limit = 25,
+    String? status,
+    String? tableId,
+    String? search,
+    DateTime? dateFrom,
+    DateTime? dateTo,
+  }) async {
+    askedFor.add(tableId);
+    await Future<void>.delayed(delays[tableId] ?? Duration.zero);
+    return PaginatedOrders(
+      items: [
+        PosOrder.fromJson({
+          'id': 'order-for-${tableId ?? 'all'}',
+          'orderNumber': 1,
+          'orderType': 'DINE_IN',
+          'orderStatus': 'OPEN',
+          'total': '10.00',
+          'items': <Map<String, dynamic>>[],
+        }),
+      ],
+      total: 1,
+      page: page,
+      limit: limit,
+      totalPages: 1,
+    );
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+void main() {
+  test('opening a table asks the server once, for that table', () async {
+    // It used to call setStatusFilter(null) and setTableFilter(id) back to
+    // back, firing two requests.
+    final api = _SlowOrdersApi();
+    final provider = OrderProvider(ordersApiService: api);
+
+    await provider.showTable('table-2');
+
+    expect(api.askedFor, ['table-2']);
+    expect(provider.orders.single.id, 'order-for-table-2');
+  });
+
+  test('a slow answer for the table just left cannot overwrite the new one', () async {
+    // The first of the two requests still carried the *previous* table's id,
+    // and whichever answer landed last won — so the screen could say
+    // "Table 2" over Table 1's bills.
+    final api = _SlowOrdersApi()
+      ..delays['table-1'] = const Duration(milliseconds: 80);
+    final provider = OrderProvider(ordersApiService: api);
+
+    final leaving = provider.showTable('table-1');
+    final arriving = provider.showTable('table-2');
+    await Future.wait([leaving, arriving]);
+
+    expect(provider.orders.single.id, 'order-for-table-2');
+  });
+
+  test('going back to the floor clears the table', () async {
+    final api = _SlowOrdersApi();
+    final provider = OrderProvider(ordersApiService: api);
+
+    await provider.showTable('table-2');
+    await provider.showTable(null);
+
+    expect(api.askedFor, ['table-2', null]);
+  });
+
+  test('opening a table drops the search and status left over from the last one', () async {
+    final api = _SlowOrdersApi();
+    final provider = OrderProvider(ordersApiService: api);
+
+    await provider.setSearch('cappuccino');
+    await provider.showTable('table-2');
+
+    expect(provider.searchQuery, isNull);
+    expect(provider.statusFilter, isNull);
+  });
+}

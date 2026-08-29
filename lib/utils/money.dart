@@ -1,20 +1,7 @@
-/// Money formatting for the console.
+/// Moved to `package:pos_ui`, re-exported here so the hundred imports that
+/// name this path keep working.
 ///
-/// Prices used to be printed inline with either `TMT` or `man` depending on the
-/// screen. The design labels the whole console TMT, so that is the one form.
-class Money {
-  const Money._();
-
-  /// ISO code shown after an amount.
-  static const String currency = 'TMT';
-
-  /// `12.00 TMT`.
-  static String format(num amount) => '${amount.toStringAsFixed(2)} $currency';
-
-  /// `12.00` — for places that render the currency separately, such as a
-  /// text field with a suffix.
-  static String amount(num value) => value.toStringAsFixed(2);
-
-  /// `+3.00 TMT`, for an extra or a modifier that adds to the line.
-  static String addition(num value) => '+${format(value)}';
-}
+/// Both apps kept their own copy of the design layer and drifted apart — the
+/// brand fill ended up #B75310 in one and #FA7319 in the other. There is one
+/// copy now; add new tokens to the package, not here.
+export 'package:pos_ui/pos_ui.dart' show Money;

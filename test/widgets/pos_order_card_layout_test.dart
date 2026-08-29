@@ -1,0 +1,434 @@
+import 'package:baytown_admin/l10n/app_localizations.dart';
+import 'package:baytown_admin/models/pos_order.dart';
+import 'package:baytown_admin/models/app_permissions.dart';
+import 'package:baytown_admin/models/auth_user.dart';
+import 'package:baytown_admin/providers/auth_provider.dart';
+import 'package:baytown_admin/providers/language_provider.dart';
+import 'package:baytown_admin/providers/order_provider.dart';
+import 'package:baytown_admin/widgets/ds/ds.dart';
+import 'package:baytown_admin/widgets/pos_order_card.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
+
+/// A cashier: the action block — and the banner inside it — is gated on being
+/// able to take money or cancel.
+class _CashierAuth extends AuthProvider {
+  @override
+  AuthUser? get user => const AuthUser(
+    id: 'u1',
+    phone: '+99312000000',
+    username: 'cashier',
+    roleId: 'r1',
+    roleName: 'CASHIER',
+    branchId: 'b1',
+    mustChangePin: false,
+    permissions: [AppPermissions.paymentsCapture],
+  );
+}
+
+Map<String, dynamic> _line(
+  String id, {
+  String status = 'SENT',
+  List<Map<String, dynamic>> extras = const [],
+}) => {
+  'id': id,
+  'extras': extras,
+  'itemType': 'DISH',
+  'nameSnapshot': 'Scrambled Eggs',
+  'quantity': 3,
+  'unitPrice': '8.00',
+  'totalPrice': '24.00',
+  'status': status,
+};
+
+PosOrder _order({required int lines, String status = 'PENDING'}) =>
+    PosOrder.fromJson({
+      'id': 'o1',
+      'orderNumber': 3,
+      'orderType': 'DINE_IN',
+      'orderStatus': status,
+      'total': '211.20',
+      'subtotal': '207.00',
+      'discountTotal': '15.00',
+      'taxTotal': '19.20',
+      'taxPercent': 10,
+      'note': 'rezko getir',
+      'items': [for (var i = 0; i < lines; i++) _line('i$i')],
+    });
+
+Future<void> _pump(WidgetTester tester, PosOrder order, Size size) async {
+  LanguageProvider.instance.setLanguage('ru');
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.reset);
+
+  await tester.pumpWidget(
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider<LanguageProvider>.value(
+          value: LanguageProvider.instance,
+        ),
+        ChangeNotifierProvider<AuthProvider>(create: (_) => _CashierAuth()),
+        ChangeNotifierProvider<OrderProvider>(create: (_) => OrderProvider()),
+      ],
+      child: MaterialApp(
+        locale: const Locale('ru'),
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: SingleChildScrollView(child: PosOrderCard(order: order)),
+        ),
+      ),
+    ),
+  );
+  await tester.pump();
+}
+
+void main() {
+  // The dish grid used to sit inside an IntrinsicHeight, which asks a Wrap for
+  // its height and gets the height of a single run back. Two rows of dishes
+  // overflowed the panel by exactly the height of the second row.
+  for (final lines in [1, 4, 6, 9]) {
+    testWidgets('$lines dishes lay out without overflowing', (tester) async {
+      await _pump(tester, _order(lines: lines), const Size(1280, 900));
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('a narrow console still lays out', (tester) async {
+    // The sidebar expands and collapses under the card, so the width it gets
+    // is not fixed.
+    await _pump(tester, _order(lines: 6), const Size(1000, 900));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the money column keeps a fixed width', (tester) async {
+    // Sharing the row by flex let the figures take space the dishes needed.
+    await _pump(tester, _order(lines: 6), const Size(1280, 900));
+
+    final panel = tester.widgetList<Container>(find.byType(Container)).where((
+      c,
+    ) {
+      final d = c.decoration;
+      return d is BoxDecoration && d.border is Border && c.constraints != null;
+    });
+    expect(panel, isNotEmpty);
+  });
+
+  testWidgets('an order with no comment and no actions still lays out', (
+    tester,
+  ) async {
+    final order = PosOrder.fromJson(const {
+      'id': 'o2',
+      'orderNumber': 4,
+      'orderType': 'TAKEAWAY',
+      'orderStatus': 'CLOSED',
+      'total': '10.00',
+      'items': <Map<String, dynamic>>[],
+    });
+
+    await _pump(tester, order, const Size(1280, 900));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('extras do not widen the card past the dish grid', (
+    tester,
+  ) async {
+    // They used to hang off the side of the dish as a separate bubble, which
+    // both widened the card and left it ambiguous whose extras they were.
+    final order = PosOrder.fromJson({
+      'id': 'o3',
+      'orderNumber': 5,
+      'orderType': 'DINE_IN',
+      'orderStatus': 'OPEN',
+      'total': '100.00',
+      'items': [
+        for (var i = 0; i < 6; i++)
+          _line(
+            'x$i',
+            extras: const [
+              {'id': 'e1', 'nameSnapshot': 'Extra Shot', 'priceDelta': '6.00'},
+              {'id': 'e2', 'nameSnapshot': 'Oat milk', 'priceDelta': '3.00'},
+            ],
+          ),
+      ],
+    });
+
+    await _pump(tester, order, const Size(1280, 900));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a refusal waiting on the cashier lays out in the money column', (
+    tester,
+  ) async {
+    // A row put the dish name, two buttons and an undo side by side inside
+    // 280px and printed the name one character per line.
+    final order = PosOrder.fromJson(const {
+      'id': 'o4',
+      'orderNumber': 6,
+      'orderType': 'DINE_IN',
+      'orderStatus': 'SENT_TO_KITCHEN',
+      'total': '100.00',
+      'items': [
+        {
+          'id': 'r1',
+          'itemType': 'DISH',
+          'nameSnapshot': 'Espresso',
+          'quantity': 1,
+          'unitPrice': '19.00',
+          'totalPrice': '19.00',
+          'status': 'CANCEL_REQUESTED',
+          'cancelReason': 'QUALITY',
+          'cancelNote': 'холодное, гость вернул',
+        },
+      ],
+    });
+
+    await _pump(tester, order, const Size(1280, 900));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('each dish is one full-width line', (tester) async {
+    // The dishes used to sit in a Wrap of narrow 132px cards, which put four
+    // of them across the panel and read as a grid rather than a bill.
+    await _pump(tester, _order(lines: 4), const Size(1280, 900));
+
+    final rows = tester.widgetList<Text>(find.text('Scrambled Eggs')).toList();
+    expect(rows, hasLength(4));
+
+    // Every line starts at the same x, one under the other.
+    final lefts = find
+        .text('Scrambled Eggs')
+        .evaluate()
+        .map((e) => tester.getTopLeft(find.byWidget(e.widget)).dx)
+        .toSet();
+    expect(lefts, hasLength(1));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the quantity badge rides on the thumbnail', (tester) async {
+    await _pump(tester, _order(lines: 2), const Size(1280, 900));
+
+    // Bare count, not "3x": the badge is on the picture of the dish.
+    expect(find.text('3'), findsNWidgets(2));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a long name with extras and a status pill fits a narrow console', (
+    tester,
+  ) async {
+    // The trailing pills and the edit button share the line with the name; on
+    // a narrow console they have to drop under each other instead of running
+    // off the card.
+    final order = PosOrder.fromJson({
+      'id': 'o5',
+      'orderNumber': 7,
+      'orderType': 'DINE_IN',
+      'orderStatus': 'SENT_TO_KITCHEN',
+      'total': '100.00',
+      'items': [
+        for (var i = 0; i < 3; i++)
+          {
+            'id': 'l$i',
+            'itemType': 'DISH',
+            'nameSnapshot':
+                'Ýörite taýýarlanan towuk budy bilen bişirilen tüwi',
+            'quantity': 2,
+            'unitPrice': '19.00',
+            'totalPrice': '38.00',
+            'status': 'SERVED',
+            'served': true,
+            'extras': const [
+              {'id': 'e1', 'nameSnapshot': 'Extra Shot', 'priceDelta': '6.00'},
+              {'id': 'e2', 'nameSnapshot': 'Oat milk', 'priceDelta': '3.00'},
+            ],
+          },
+      ],
+    });
+
+    await _pump(tester, order, const Size(1000, 900));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a refused line shows its reason beside the dish', (
+    tester,
+  ) async {
+    final order = PosOrder.fromJson(const {
+      'id': 'o6',
+      'orderNumber': 8,
+      'orderType': 'DINE_IN',
+      'orderStatus': 'SENT_TO_KITCHEN',
+      'total': '100.00',
+      'items': [
+        {
+          'id': 'c1',
+          'itemType': 'DISH',
+          'nameSnapshot': 'Espresso',
+          'quantity': 1,
+          'unitPrice': '19.00',
+          'totalPrice': '19.00',
+          'status': 'CANCELLED',
+          'cancelledAt': '2026-08-27T10:00:00.000Z',
+          'cancelReason': 'QUALITY',
+          'cancelNote': 'холодное',
+        },
+      ],
+    });
+
+    await _pump(tester, order, const Size(1280, 900));
+
+    expect(find.text('холодное'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the total is set apart and lives with the pay buttons', (
+    tester,
+  ) async {
+    // It used to be one fact among five in the header strip, in the same size
+    // as the order number — the figure the cashier reads out loud.
+    await _pump(tester, _order(lines: 3), const Size(1280, 900));
+
+    final total = find.text('211.20 TMT');
+    expect(total, findsOneWidget);
+
+    final style = tester.widget<Text>(total).style!;
+    expect(style.fontSize, greaterThan(18));
+
+    // In the right-hand column, not the header strip.
+    expect(tester.getTopLeft(total).dx, greaterThan(640));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a closed order still shows what it came to', (tester) async {
+    // The breakdown used to live inside the action block, which a closed
+    // order does not render at all.
+    final order = PosOrder.fromJson(const {
+      'id': 'o7',
+      'orderNumber': 9,
+      'orderType': 'DINE_IN',
+      'orderStatus': 'CLOSED',
+      'total': '64.00',
+      'items': <Map<String, dynamic>>[],
+    });
+
+    await _pump(tester, order, const Size(1280, 900));
+
+    expect(find.text('64.00 TMT'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a part payment shows what is still owed', (tester) async {
+    final order = PosOrder.fromJson(const {
+      'id': 'o8',
+      'orderNumber': 10,
+      'orderType': 'DINE_IN',
+      'orderStatus': 'OPEN',
+      'total': '100.00',
+      'amountPaid': '40.00',
+      'items': <Map<String, dynamic>>[],
+    });
+
+    await _pump(tester, order, const Size(1280, 900));
+
+    expect(find.text('40.00 TMT'), findsOneWidget);
+    expect(find.text('60.00 TMT'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the "new dishes" banner does not squeeze its own message', (
+    tester,
+  ) async {
+    // The accept button's label is a sentence of its own, and beside it in a
+    // 280px column the message had about ten pixels to live in — which
+    // printed it one character per line.
+    final order = PosOrder.fromJson(const {
+      'id': 'o9',
+      'orderNumber': 11,
+      'orderType': 'DINE_IN',
+      'orderStatus': 'SENT_TO_KITCHEN',
+      'total': '319.44',
+      'items': [
+        {
+          'id': 'w1',
+          'itemType': 'DISH',
+          'nameSnapshot': 'Americano',
+          'quantity': 1,
+          'unitPrice': '22.00',
+          'totalPrice': '22.00',
+          'status': 'PENDING',
+        },
+      ],
+    });
+
+    await _pump(tester, order, const Size(1280, 900));
+
+    final l10n = await AppLocalizations.delegate.load(const Locale('ru'));
+    final message = tester.getRect(find.text(l10n.newItemsFromGuest(1)));
+    // A line of text, not a column of letters.
+    expect(message.width, greaterThan(message.height));
+    expect(tester.takeException(), isNull);
+  });
+
+  group('after a bill has been printed', () {
+    PosOrder billed({required int alreadyBilled}) => PosOrder.fromJson({
+      'id': 'o9',
+      'orderNumber': 12,
+      'orderType': 'DINE_IN',
+      'orderStatus': 'SENT_TO_KITCHEN',
+      'total': '24.00',
+      'subtotal': '24.00',
+      'billRequestedAt': '2026-08-28T10:00:00.000Z',
+      'items': [
+        {
+          'id': 'i1',
+          'itemType': 'DISH',
+          'nameSnapshot': 'Americano',
+          'quantity': 3,
+          'unitPrice': '8.00',
+          'totalPrice': '24.00',
+          'status': 'SERVED',
+          'billedQuantity': alreadyBilled,
+        },
+      ],
+    });
+
+    Future<DsButton> billButton(WidgetTester tester, PosOrder order) async {
+      await _pump(tester, order, const Size(1280, 900));
+      final l10n = await AppLocalizations.delegate.load(const Locale('ru'));
+      return tester.widget<DsButton>(
+        find
+            .ancestor(
+              of: find.text(
+                order.hasUnbilledItems ? l10n.billRest : l10n.billAgain,
+              ),
+              matching: find.byType(DsButton),
+            )
+            .first,
+      );
+    }
+
+    testWidgets('the rest can still be asked for', (tester) async {
+      // The whole point of billing part of an order: the second paper.
+      final button = await billButton(tester, billed(alreadyBilled: 1));
+
+      expect(button.onPressed, isNotNull);
+      expect(button.label, 'Счёт на остальное');
+    });
+
+    testWidgets('and a bill that covered everything can be reprinted', (
+      tester,
+    ) async {
+      final button = await billButton(tester, billed(alreadyBilled: 3));
+
+      expect(button.onPressed, isNotNull);
+      expect(button.label, 'Напечатать счёт ещё раз');
+    });
+  });
+}

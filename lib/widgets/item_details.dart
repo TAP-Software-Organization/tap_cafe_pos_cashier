@@ -1,26 +1,27 @@
-import 'package:baytown_admin/config/api_config.dart';
+import 'dart:async';
+
 import 'package:baytown_admin/l10n/app_l10n.dart';
 import 'package:baytown_admin/models/cart_combo_slot_selection.dart';
 import 'package:baytown_admin/models/menu_combo.dart';
 import 'package:baytown_admin/models/menu_combo_option.dart';
 import 'package:baytown_admin/models/menu_combo_slot.dart';
+import 'package:baytown_admin/models/menu_dish.dart';
 import 'package:baytown_admin/models/menu_extra.dart';
-import 'package:baytown_admin/models/models.dart';
 import 'package:baytown_admin/models/modificator.dart';
 import 'package:baytown_admin/models/product.dart';
-import 'package:baytown_admin/providers/auth_provider.dart';
 import 'package:baytown_admin/providers/language_provider.dart';
 import 'package:baytown_admin/utils/colors.dart';
 import 'package:baytown_admin/utils/menu_id_registry.dart';
 import 'package:baytown_admin/utils/style.dart';
+import 'package:baytown_admin/utils/tokens.dart';
 import 'package:baytown_admin/widgets/buttons.dart';
-import 'package:baytown_admin/widgets/placeholder_image.dart';
+import 'package:baytown_admin/config/api_config.dart';
+import 'package:baytown_admin/models/app_permissions.dart';
+import 'package:baytown_admin/providers/auth_provider.dart';
+import 'package:provider/provider.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/svg.dart';
-import 'package:provider/provider.dart';
 import '../utils/money.dart';
-import '../utils/tokens.dart';
 
 class ItemDetails extends StatefulWidget {
   final Product product;
@@ -51,6 +52,10 @@ class _ItemDetailsState extends State<ItemDetails> {
   /// slotId → selected extra UUIDs for that slot's dish
   final Map<String, Set<String>> _selectedExtrasBySlot = {};
 
+  /// The one slot whose alternatives are on screen, if any. One at a time:
+  /// every slot expanded at once is the list of radio buttons this replaced.
+  String? _swapOpenSlotId;
+
   MenuCombo? get _combo =>
       MenuIdRegistry.instance.comboForProductId(widget.product.id);
 
@@ -64,15 +69,6 @@ class _ItemDetailsState extends State<ItemDetails> {
   void initState() {
     super.initState();
     _applyDefaultSlotSelections();
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    // Registry may populate after first frame; ensure defaults once slots exist.
-    if (_selectedDishBySlot.isEmpty && _slots.isNotEmpty) {
-      _applyDefaultSlotSelections();
-    }
   }
 
   void _applyDefaultSlotSelections() {
@@ -105,17 +101,22 @@ class _ItemDetailsState extends State<ItemDetails> {
   }
 
   double get _totalPrice {
-    final basePrice = widget.product.price;
+    // The discounted price when there is one — same rule as the basket.
+    final basePrice = widget.product.promoPrice ?? widget.product.price;
     final modificatorsPrice = widget.product
         .getSelectedModificators(_selectedModificatorIds.toList())
         .fold(0.0, (sum, m) => sum + m.price);
     return (basePrice + modificatorsPrice + _comboDeltas) * _quantity;
   }
 
-  void _incrementQuantity() => setState(() => _quantity++);
+  void _incrementQuantity() {
+    setState(() => _quantity++);
+  }
 
   void _decrementQuantity() {
-    if (_quantity > 1) setState(() => _quantity--);
+    if (_quantity > 1) {
+      setState(() => _quantity--);
+    }
   }
 
   void _toggleModificator(int id) {
@@ -185,6 +186,27 @@ class _ItemDetailsState extends State<ItemDetails> {
       _selectedModificatorIds.toList()..sort(),
       _buildComboSelections(),
     );
+    showToast();
+  }
+
+  bool _isToastVisible = false;
+  Timer? _toastTimer;
+
+  /// Held and cancelled rather than fired and forgotten: adding a dish closes
+  /// the sheet, and a live timer kept the disposed state object alive behind
+  /// it for another two seconds.
+  void showToast() {
+    _toastTimer?.cancel();
+    setState(() => _isToastVisible = true);
+    _toastTimer = Timer(const Duration(seconds: 2), () {
+      if (mounted) setState(() => _isToastVisible = false);
+    });
+  }
+
+  @override
+  void dispose() {
+    _toastTimer?.cancel();
+    super.dispose();
   }
 
   String _slotName(MenuComboSlot slot, String lang) {
@@ -225,365 +247,829 @@ class _ItemDetailsState extends State<ItemDetails> {
     }
   }
 
-  String _optionDishName(MenuComboOption option, String lang) {
-    final fromOption = option.displayName(lang);
-    if (fromOption != option.dishId) return fromOption;
-    return MenuIdRegistry.instance.dishDisplayName(option.dishId, lang);
-  }
-
-  /// Prefer nested catalog extras; fall back to the dish registry (category
-  /// payload) when the combo option dish omits extras.
-  List<MenuExtra> _extrasForOption(MenuComboOption option) {
-    final nested = option.activeExtras;
-    if (nested.isNotEmpty) return nested;
-    return MenuIdRegistry.instance.extrasForDish(option.dishId);
-  }
-
-  Widget _extraRow({
-    required String name,
-    required double price,
-    required bool isSelected,
-    required VoidCallback onTap,
-  }) {
-    return InkWell(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 20),
-        height: 56,
-        decoration: BoxDecoration(
-          border: Border(
-            top: BorderSide(color: AppColors.borderDefault, width: 1),
-          ),
-        ),
-        child: Row(
-          children: [
-            Expanded(child: Text(name, style: AppStyle.b2Medium)),
-            Text(
-              Money.addition(price),
-              style: AppStyle.b2Medium.copyWith(color: AppColors.textTertiary),
-            ),
-            const SizedBox(width: 14),
-            Container(
-              width: 24,
-              height: 24,
-              decoration: BoxDecoration(
-                color: isSelected
-                    ? AppColors.backgroundSuccess
-                    : AppColors.backgroundTertiary,
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: AppColors.borderDefault, width: 1),
-              ),
-              child: isSelected
-                  ? const Icon(Icons.check, size: 16, color: AppColors.white)
-                  : null,
-            ),
-          ],
-        ),
-      ),
+  /// What is in the dish, in the tablet's language.
+  ///
+  /// Read off the catalog rather than the cart product: `Product` is the
+  /// basket's shape and carries a price and modifiers, not the kitchen's copy.
+  String? _ingredients(String lang) {
+    final uuid = MenuIdRegistry.instance.productUuidFor(widget.product.id);
+    if (uuid == null) return null;
+    final text = MenuIdRegistry.instance.dishesById[uuid]?.ingredientsForLang(
+      lang,
     );
+    return (text == null || text.trim().isEmpty) ? null : text.trim();
+  }
+
+  /// A slot the guest may change, rather than one that simply comes with the
+  /// combo. Shown as "Заменить" instead of a list of radio buttons: a combo
+  /// with four slots of three options each filled the sheet with choices
+  /// nobody had asked to make.
+  bool _isSwappable(MenuComboSlot slot) => slot.options.length > 1;
+
+  MenuComboOption? _chosenOption(MenuComboSlot slot) {
+    final dishId = _selectedDishBySlot[slot.id];
+    if (dishId == null) return null;
+    for (final option in slot.options) {
+      if (option.dishId == dishId) return option;
+    }
+    return null;
   }
 
   @override
   Widget build(BuildContext context) {
     final lang = LanguageProvider.instance.lang;
     final slots = _slots;
+    final isCombo = slots.isNotEmpty;
+    final l10n = l10nOf(context);
+    final extras = widget.product.modificators;
+    // A waiter or a manager may open a dish to read what is in it without
+    // being able to put it on an order.
     final canAddToCart =
         context.watch<AuthProvider>().user?.canCreateOrders ?? false;
 
-    return SizedBox(
-      width: 420,
-      height: double.infinity,
-      child: Column(
-        children: [
-          Expanded(
-            child: SingleChildScrollView(
-              child: Column(
+    return Stack(
+      children: [
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _Hero(
+              product: widget.product,
+              ingredients: _ingredients(lang),
+              // A combo carries a slot per dish underneath, so its photo
+              // gives 100px back to the list.
+              height: isCombo ? 260 : 360,
+              comboSlots: isCombo ? slots.length : 0,
+              onClose: () => Navigator.of(context).maybePop(),
+            ),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.only(bottom: 12),
                 children: [
-                  SizedBox(
-                    height: 160,
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 10, 20, 20),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 120,
-                            height: 120,
-                            padding: const EdgeInsets.all(10),
-                            decoration: BoxDecoration(
-                              color: AppColors.backgroundDefault,
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            child: Center(
-                              child: CachedNetworkImage(
-                                imageUrl:
-                                    widget.product.imageUrl != null &&
-                                        widget.product.imageUrl!.isNotEmpty
-                                    ? '${ApiConfig.baseUrl}${widget.product.imageUrl}'
-                                    : '',
-                                fit: BoxFit.contain,
-                                placeholder: (context, url) =>
-                                    const PlaceholderImage(),
-                                errorWidget: (context, error, stackTrace) =>
-                                    const PlaceholderImage(),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 14),
-                          Expanded(
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 4),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    widget.product.getNameForLang(lang),
-                                    style: AppStyle.b1Semibold,
-                                  ),
-                                  Text(
-                                    Money.format(widget.product.price),
-                                    style: AppStyle.b1Semibold.copyWith(
-                                      color: AppColors.primary,
-                                    ),
-                                  ),
-                                  const Spacer(),
-                                  Row(
-                                    children: [
-                                      BistroButton(
-                                        width: 54,
-                                        height: 36,
-                                        onPressed: _decrementQuantity,
-                                        color: AppColors.backgroundSecondary,
-                                        textColor: AppColors.textBlack,
-                                        fontWeight: FontWeight.w600,
-                                        padding: EdgeInsets.zero,
-                                        child: SvgPicture.asset(
-                                          'assets/icons/Minus.svg',
-                                          width: 16,
-                                          height: 16,
-                                        ),
-                                      ),
-                                      Expanded(
-                                        child: Container(
-                                          height: 36,
-                                          margin: const EdgeInsets.symmetric(
-                                            horizontal: 6,
-                                          ),
-                                          decoration: BoxDecoration(
-                                            color:
-                                                AppColors.backgroundSecondary,
-                                            borderRadius: BorderRadius.circular(
-                                              40,
-                                            ),
-                                          ),
-                                          child: Center(
-                                            child: Text(
-                                              '$_quantity',
-                                              style: AppStyle.b2Semibold,
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                      BistroButton(
-                                        height: 36,
-                                        width: 54,
-                                        onPressed: _incrementQuantity,
-                                        color: AppColors.backgroundSecondary,
-                                        textColor: AppColors.textBlack,
-                                        fontWeight: FontWeight.w600,
-                                        padding: EdgeInsets.zero,
-                                        child: SvgPicture.asset(
-                                          'assets/icons/Plus.svg',
-                                          width: 16,
-                                          height: 16,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  if (widget.product.modificators.isNotEmpty)
-                    ...widget.product.modificators.map(
-                      (mod) => _extraRow(
+                  if (!isCombo && extras.isNotEmpty) ...[
+                    _SectionLabel(l10n.addOnsLabel),
+                    for (final mod in extras)
+                      _ExtraRow(
                         name: mod.getNameForLang(lang),
                         price: mod.price,
                         isSelected: _selectedModificatorIds.contains(mod.id),
                         onTap: () => _toggleModificator(mod.id),
                       ),
-                    ),
-                  if (slots.isNotEmpty)
-                    for (final slot in slots) ...[
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-                        decoration: BoxDecoration(
-                          border: Border(
-                            top: BorderSide(
-                              color: AppColors.borderDefault,
-                              width: 1,
-                            ),
-                          ),
-                        ),
-                        child: Text(
-                          _slotName(slot, lang),
-                          style: AppStyle.b2Semibold,
-                        ),
-                      ),
-                      ...(() {
-                        final options = [...slot.options]
-                          ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
-                        final widgets = <Widget>[];
-                        for (final option in options) {
-                          final isSelected =
-                              _selectedDishBySlot[slot.id] == option.dishId;
-                          final dishName = _optionDishName(option, lang);
-                          final deltaLabel = option.priceDelta == 0
-                              ? null
-                              : Money.addition(option.priceDelta);
-                          widgets.add(
-                            InkWell(
-                              onTap: () =>
-                                  _selectSlotOption(slot.id, option.dishId),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 20,
-                                ),
-                                height: 56,
-                                decoration: BoxDecoration(
-                                  border: Border(
-                                    top: BorderSide(
-                                      color: AppColors.borderDefault,
-                                      width: 1,
-                                    ),
-                                  ),
-                                ),
-                                child: Row(
-                                  children: [
-                                    Expanded(
-                                      child: Text(
-                                        dishName,
-                                        style: AppStyle.b2Medium,
-                                      ),
-                                    ),
-                                    if (deltaLabel != null)
-                                      Text(
-                                        deltaLabel,
-                                        style: AppStyle.b2Medium.copyWith(
-                                          color: AppColors.textTertiary,
-                                        ),
-                                      ),
-                                    const SizedBox(width: 14),
-                                    Container(
-                                      width: 24,
-                                      height: 24,
-                                      decoration: BoxDecoration(
-                                        shape: BoxShape.circle,
-                                        color: isSelected
-                                            ? AppColors.backgroundSuccess
-                                            : AppColors.backgroundTertiary,
-                                        border: Border.all(
-                                          color: AppColors.borderDefault,
-                                          width: 1,
-                                        ),
-                                      ),
-                                      child: isSelected
-                                          ? const Icon(
-                                              Icons.check,
-                                              size: 14,
-                                              color: AppColors.white,
-                                            )
-                                          : null,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          );
-                          // Extras for this dish option (from nested payload or registry).
-                          for (final extra in _extrasForOption(option)) {
-                            final extraSelected =
-                                isSelected &&
-                                (_selectedExtrasBySlot[slot.id] ??
-                                        const <String>{})
-                                    .contains(extra.id);
-                            widgets.add(
-                              Padding(
-                                padding: const EdgeInsets.only(left: 16),
-                                child: _extraRow(
-                                  name: _extraName(extra, lang),
-                                  price: extra.priceDelta,
-                                  isSelected: extraSelected,
-                                  onTap: () => _toggleSlotExtra(
-                                    slot.id,
-                                    extra.id,
-                                    dishId: option.dishId,
-                                  ),
-                                ),
-                              ),
-                            );
-                          }
-                        }
-                        return widgets;
-                      })(),
-                    ],
-                  Container(
-                    width: double.infinity,
-                    height: 1,
-                    color: AppColors.borderDefault,
+                  ],
+                  for (var i = 0; i < slots.length; i++)
+                    ..._buildSlot(context, slots[i], i, slots.length, lang),
+                ],
+              ),
+            ),
+            if (canAddToCart)
+              _Footer(
+                quantity: _quantity,
+                total: _totalPrice,
+                // Only a combo explains itself: its price is made of parts,
+                // and the saving against the same dishes bought singly is the
+                // whole reason to take it.
+                comboBase: isCombo
+                    ? (widget.product.promoPrice ?? widget.product.price)
+                    : null,
+                addOns: isCombo ? _comboExtrasTotal : 0,
+                saving: isCombo && widget.product.promoPrice != null
+                    ? widget.product.price - widget.product.promoPrice!
+                    : null,
+                onDecrement: _decrementQuantity,
+                onIncrement: _incrementQuantity,
+                onAdd: _handleAddToCart,
+              ),
+          ],
+        ),
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 110,
+          child: IgnorePointer(
+            child: AnimatedOpacity(
+              opacity: _isToastVisible ? 1 : 0,
+              duration: const Duration(milliseconds: 100),
+              child: Center(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 10,
                   ),
+                  decoration: BoxDecoration(
+                    color: AppColors.backgroundSuccessSoft,
+                    borderRadius: BorderRadius.circular(AppRadius.full),
+                  ),
+                  child: Text(
+                    l10n.addedToCart,
+                    style: AppStyle.b2Medium.copyWith(
+                      color: AppColors.textSuccess,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// What the chosen extras add across every slot of a combo.
+  double get _comboExtrasTotal {
+    final ids = MenuIdRegistry.instance;
+    var total = 0.0;
+    for (final slot in _slots) {
+      for (final extraId in _selectedExtrasBySlot[slot.id] ?? const <String>{}) {
+        total += ids.extraPriceDelta(extraId);
+      }
+    }
+    return total;
+  }
+
+  /// One dish of a combo: what it is, whether it can be swapped, and its own
+  /// extras indented underneath so a tick is never ambiguous.
+  List<Widget> _buildSlot(
+    BuildContext context,
+    MenuComboSlot slot,
+    int index,
+    int total,
+    String lang,
+  ) {
+    final l10n = l10nOf(context);
+    final chosen = _chosenOption(slot);
+    final swappable = _isSwappable(slot);
+    final expanded = _swapOpenSlotId == slot.id;
+    final picked = _selectedExtrasBySlot[slot.id] ?? const <String>{};
+
+    return [
+      Container(
+        padding: const EdgeInsets.fromLTRB(20, 14, 20, 10),
+        decoration: const BoxDecoration(
+          border: Border(top: BorderSide(color: AppColors.borderDefault)),
+        ),
+        child: Row(
+          children: [
+            _SlotThumb(option: chosen),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    chosen?.displayName(lang) ?? _slotName(slot, lang),
+                    style: AppStyle.b1Semibold.copyWith(
+                      color: AppColors.textPrimary,
+                      height: 22 / 16,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  Text(
+                    swappable
+                        ? l10n.comboSlotChoice(
+                            index + 1,
+                            total,
+                            _slotName(slot, lang),
+                          )
+                        : l10n.comboSlotIncluded(index + 1, total),
+                    style: AppStyle.b3Medium.copyWith(
+                      color: AppColors.textFaint,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
+            ),
+            if (swappable) ...[
+              const SizedBox(width: 10),
+              AppPressable(
+                onPressed: () => setState(
+                  () => _swapOpenSlotId = expanded ? null : slot.id,
+                ),
+                borderRadius: BorderRadius.circular(AppRadius.r10),
+                child: Container(
+                  height: 32,
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  decoration: BoxDecoration(
+                    color: expanded
+                        ? AppColors.backgroundSecondary
+                        : AppColors.white,
+                    borderRadius: BorderRadius.circular(AppRadius.r10),
+                    border: Border.all(color: AppColors.borderDefault),
+                  ),
+                  child: Center(
+                    widthFactor: 1,
+                    child: Text(
+                      l10n.comboSwap,
+                      style: AppStyle.b3Semibold.copyWith(
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+      // The alternatives, only while the guest asked for them.
+      if (expanded)
+        for (final option in _sortedOptions(slot))
+          _SwapRow(
+            name: option.displayName(lang),
+            priceDelta: option.priceDelta,
+            isSelected: option.dishId == _selectedDishBySlot[slot.id],
+            onTap: () {
+              _selectSlotOption(slot.id, option.dishId);
+              setState(() => _swapOpenSlotId = null);
+            },
+          ),
+      if (chosen != null)
+        for (final extra in chosen.activeExtras)
+          _ExtraRow(
+            name: _extraName(extra, lang),
+            price: extra.priceDelta,
+            isSelected: picked.contains(extra.id),
+            indented: true,
+            onTap: () => _toggleSlotExtra(
+              slot.id,
+              extra.id,
+              dishId: chosen.dishId,
+            ),
+          ),
+    ];
+  }
+
+  List<MenuComboOption> _sortedOptions(MenuComboSlot slot) {
+    final options = [...slot.options];
+    options.sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
+    return options;
+  }
+}
+
+/// The dish at the size it deserves: the photo fills the top of the sheet and
+/// the name, what is in it and the price ride on the photo itself.
+class _Hero extends StatelessWidget {
+  const _Hero({
+    required this.product,
+    required this.ingredients,
+    required this.height,
+    required this.comboSlots,
+    required this.onClose,
+  });
+
+  final Product product;
+  final String? ingredients;
+  final double height;
+
+  /// Above zero when this is a combo, and how many dishes are in it.
+  final int comboSlots;
+
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = l10nOf(context);
+    final url = product.imageUrl;
+    final promo = product.promoPrice;
+
+    return SizedBox(
+      height: height,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          if (url != null && url.isNotEmpty)
+            CachedNetworkImage(
+              imageUrl: '${ApiConfig.baseUrl}$url',
+              fit: BoxFit.cover,
+              placeholder: (_, _) => const _HeroFallback(),
+              errorWidget: (_, _, _) => const _HeroFallback(),
+            )
+          else
+            const _HeroFallback(),
+          // Without it white text on a pale dish is unreadable, and the
+          // gradient has to start well above the text to not look like a bar.
+          const DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.bottomCenter,
+                end: Alignment.topCenter,
+                stops: [0, 0.46, 0.7],
+                colors: [
+                  Color(0xB8000000),
+                  Color(0x1F000000),
+                  Color(0x00000000),
                 ],
               ),
             ),
           ),
-          if (canAddToCart)
-            Container(
-              height: 141,
-              padding: const EdgeInsets.all(20),
-              color: AppColors.white,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    height: 48,
-                    decoration: BoxDecoration(
-                      color: AppColors.backgroundDefault,
-                      borderRadius: BorderRadius.circular(AppRadius.r12),
-                    ),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 20,
-                      vertical: 12,
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(l10nOf(context).total, style: AppStyle.b1Medium),
-                        Text(
-                          Money.format(_totalPrice),
-                          style: AppStyle.b1Semibold,
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 9),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 44,
-                    child: BistroButton.primary(
-                      onPressed: _handleAddToCart,
-                      text: l10nOf(context).addToCart,
-                      style: AppStyle.b1Semibold,
-                    ),
-                  ),
-                ],
+          Positioned(
+            top: 16,
+            right: 16,
+            child: AppPressable(
+              onPressed: onClose,
+              borderRadius: BorderRadius.circular(AppRadius.full),
+              child: Container(
+                height: 44,
+                width: 44,
+                decoration: BoxDecoration(
+                  color: AppColors.white.withValues(alpha: 0.92),
+                  borderRadius: BorderRadius.circular(AppRadius.full),
+                ),
+                child: const Icon(
+                  Icons.close,
+                  size: 18,
+                  color: AppColors.textPrimary,
+                ),
               ),
             ),
+          ),
+          if (comboSlots > 0)
+            Positioned(
+              top: 16,
+              left: 20,
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 5,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.accentBrand,
+                  borderRadius: BorderRadius.circular(AppRadius.r8),
+                ),
+                child: Text(
+                  l10n.comboOfDishes(comboSlots),
+                  style: AppStyle.b3Semibold.copyWith(color: AppColors.white),
+                ),
+              ),
+            ),
+          Positioned(
+            left: 20,
+            right: 20,
+            bottom: 18,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        product.getNameForLang(
+                          LanguageProvider.instance.lang,
+                        ),
+                        style: AppStyle.h3Semibold.copyWith(
+                          color: AppColors.white,
+                        ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      if (ingredients != null)
+                        Text(
+                          ingredients!,
+                          style: AppStyle.b2Medium.copyWith(
+                            color: AppColors.white.withValues(alpha: 0.82),
+                          ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (promo != null)
+                      Text(
+                        Money.amount(product.price),
+                        style: AppStyle.b3Medium.copyWith(
+                          color: AppColors.white.withValues(alpha: 0.66),
+                          decoration: TextDecoration.lineThrough,
+                          decorationColor: AppColors.white.withValues(
+                            alpha: 0.66,
+                          ),
+                        ),
+                      ),
+                    Text(
+                      Money.format(promo ?? product.price),
+                      style: AppStyle.h4Semibold.copyWith(
+                        color: AppColors.white,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
         ],
       ),
     );
   }
+}
+
+class _HeroFallback extends StatelessWidget {
+  const _HeroFallback();
+
+  @override
+  Widget build(BuildContext context) => const ColoredBox(
+    color: AppColors.backgroundSecondary,
+    child: Center(
+      child: Icon(
+        Icons.restaurant_outlined,
+        size: 64,
+        color: AppColors.textDisabled,
+      ),
+    ),
+  );
+}
+
+/// A tracked-out uppercase label over a list of extras.
+class _SectionLabel extends StatelessWidget {
+  const _SectionLabel(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(20, 16, 20, 6),
+    child: Text(
+      text.toUpperCase(),
+      style: AppStyle.b3Semibold.copyWith(
+        color: AppColors.textFaint,
+        letterSpacing: 12 * 0.06,
+      ),
+    ),
+  );
+}
+
+/// One extra, on or off.
+class _ExtraRow extends StatelessWidget {
+  const _ExtraRow({
+    required this.name,
+    required this.price,
+    required this.isSelected,
+    required this.onTap,
+    this.indented = false,
+  });
+
+  final String name;
+  final double price;
+  final bool isSelected;
+  final VoidCallback onTap;
+
+  /// Combo extras sit past the thumbnail of the dish they belong to.
+  final bool indented;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppPressable(
+      onPressed: onTap,
+      borderRadius: BorderRadius.zero,
+      child: Container(
+        height: 52,
+        padding: EdgeInsets.only(left: indented ? 80 : 20, right: 20),
+        decoration: BoxDecoration(
+          // Tinting an indented row would fight the group it belongs to, and
+          // the tick is enough that close to its dish.
+          color: isSelected && !indented
+              ? AppColors.primary50
+              : Colors.transparent,
+          border: indented
+              ? null
+              : const Border(
+                  top: BorderSide(color: AppColors.borderDefault),
+                ),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                name,
+                style: AppStyle.b2Medium.copyWith(
+                  color: AppColors.textPrimary,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Text(
+              Money.addition(price),
+              style: AppStyle.b2Medium.copyWith(color: AppColors.textTertiary),
+            ),
+            const SizedBox(width: 12),
+            _Tick(on: isSelected),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// One alternative for a combo slot, while the swap list is open.
+class _SwapRow extends StatelessWidget {
+  const _SwapRow({
+    required this.name,
+    required this.priceDelta,
+    required this.isSelected,
+    required this.onTap,
+  });
+
+  final String name;
+  final double priceDelta;
+  final bool isSelected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppPressable(
+      onPressed: onTap,
+      borderRadius: BorderRadius.zero,
+      child: Container(
+        height: 52,
+        padding: const EdgeInsets.only(left: 80, right: 20),
+        color: isSelected ? AppColors.primary50 : Colors.transparent,
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                name,
+                style: AppStyle.b2Medium.copyWith(
+                  color: AppColors.textPrimary,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            if (priceDelta != 0) ...[
+              const SizedBox(width: 12),
+              Text(
+                Money.addition(priceDelta),
+                style: AppStyle.b2Medium.copyWith(
+                  color: AppColors.textTertiary,
+                ),
+              ),
+            ],
+            const SizedBox(width: 12),
+            Icon(
+              isSelected
+                  ? Icons.radio_button_checked
+                  : Icons.radio_button_unchecked,
+              size: 22,
+              color: isSelected
+                  ? AppColors.accentBrand
+                  : AppColors.borderStrong,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Tick extends StatelessWidget {
+  const _Tick({required this.on});
+
+  final bool on;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    height: 24,
+    width: 24,
+    decoration: BoxDecoration(
+      color: on ? AppColors.backgroundSuccess : AppColors.white,
+      borderRadius: BorderRadius.circular(AppRadius.r8),
+      border: Border.all(
+        color: on ? AppColors.backgroundSuccess : AppColors.borderStrong,
+      ),
+    ),
+    child: on
+        ? const Icon(Icons.check, size: 14, color: AppColors.white)
+        : null,
+  );
+}
+
+/// The thumbnail of whichever dish currently fills a combo slot.
+class _SlotThumb extends StatelessWidget {
+  const _SlotThumb({required this.option});
+
+  final MenuComboOption? option;
+
+  @override
+  Widget build(BuildContext context) {
+    final url = option?.dish?.imageUrl;
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(AppRadius.r12),
+      child: SizedBox(
+        height: 48,
+        width: 48,
+        child: url != null && url.isNotEmpty
+            ? CachedNetworkImage(
+                imageUrl: '${ApiConfig.baseUrl}$url',
+                fit: BoxFit.cover,
+                placeholder: (_, _) => const _ThumbFallback(),
+                errorWidget: (_, _, _) => const _ThumbFallback(),
+              )
+            : const _ThumbFallback(),
+      ),
+    );
+  }
+}
+
+class _ThumbFallback extends StatelessWidget {
+  const _ThumbFallback();
+
+  @override
+  Widget build(BuildContext context) => const ColoredBox(
+    color: AppColors.backgroundSecondary,
+    child: Center(
+      child: Icon(
+        Icons.restaurant_outlined,
+        size: 20,
+        color: AppColors.textDisabled,
+      ),
+    ),
+  );
+}
+
+/// Quantity and the running total, on the button that acts on them.
+///
+/// There is deliberately no separate "Итого" row: it only pushed the action
+/// off the fold on a combo with a long list of extras.
+class _Footer extends StatelessWidget {
+  const _Footer({
+    required this.quantity,
+    required this.total,
+    required this.comboBase,
+    required this.addOns,
+    required this.saving,
+    required this.onDecrement,
+    required this.onIncrement,
+    required this.onAdd,
+  });
+
+  final int quantity;
+  final double total;
+
+  /// Non-null only for a combo, whose price is worth breaking down.
+  final double? comboBase;
+  final double addOns;
+  final double? saving;
+
+  final VoidCallback onDecrement;
+  final VoidCallback onIncrement;
+  final VoidCallback onAdd;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = l10nOf(context);
+    final base = comboBase;
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+      decoration: const BoxDecoration(
+        color: AppColors.white,
+        border: Border(top: BorderSide(color: AppColors.borderDefault)),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (base != null) ...[
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: [
+                Flexible(
+                  child: Text(
+                    addOns > 0
+                        ? l10n.comboPriceWithExtras(
+                            Money.amount(base),
+                            Money.amount(addOns),
+                          )
+                        : l10n.comboPrice(Money.amount(base)),
+                    style: AppStyle.b3Medium.copyWith(
+                      color: AppColors.textTertiary,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                if (saving != null) ...[
+                  const SizedBox(width: 10),
+                  Text(
+                    l10n.comboSaving(Money.format(saving!)),
+                    style: AppStyle.b3Semibold.copyWith(
+                      color: AppColors.success800,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+            const SizedBox(height: 10),
+          ],
+          Row(
+            children: [
+              Container(
+                height: 56,
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                decoration: BoxDecoration(
+                  color: AppColors.backgroundSecondary,
+                  borderRadius: BorderRadius.circular(AppRadius.full),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _StepButton(icon: Icons.remove, onTap: onDecrement),
+                    // No `alignment:` — inside a Row that wraps the child in
+                    // an Align, which takes every pixel the row has and leaves
+                    // the button beside it nothing.
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(minWidth: 38),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        child: Text(
+                          '$quantity',
+                          textAlign: TextAlign.center,
+                          style: AppStyle.b1Semibold.copyWith(
+                            color: AppColors.textPrimary,
+                          ),
+                        ),
+                      ),
+                    ),
+                    _StepButton(icon: Icons.add, onTap: onIncrement),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: AppPressable(
+                  onPressed: onAdd,
+                  borderRadius: BorderRadius.circular(AppRadius.r14),
+                  child: Container(
+                    height: 56,
+                    padding: const EdgeInsets.symmetric(horizontal: 18),
+                    decoration: BoxDecoration(
+                      color: AppColors.accentBrand,
+                      borderRadius: BorderRadius.circular(AppRadius.r14),
+                    ),
+                    child: Row(
+                      children: [
+                        // The label gives way, never the figure — «Добавить в
+                        // корзину» next to a four-digit total is wider than
+                        // the button in Russian.
+                        Flexible(
+                          child: Text(
+                            l10n.addToCartShort,
+                            style: AppStyle.b1Semibold.copyWith(
+                              color: AppColors.textOnBrand,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Text(
+                          Money.format(total),
+                          style: AppStyle.b1Semibold.copyWith(
+                            color: AppColors.textOnBrand,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StepButton extends StatelessWidget {
+  const _StepButton({required this.icon, required this.onTap});
+
+  final IconData icon;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => AppPressable(
+    onPressed: onTap,
+    borderRadius: BorderRadius.circular(AppRadius.full),
+    child: Container(
+      height: 44,
+      width: 48,
+      decoration: BoxDecoration(
+        color: AppColors.white,
+        borderRadius: BorderRadius.circular(AppRadius.full),
+      ),
+      child: Icon(icon, size: 16, color: AppColors.textPrimary),
+    ),
+  );
 }

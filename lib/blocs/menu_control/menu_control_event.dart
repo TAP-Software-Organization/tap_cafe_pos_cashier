@@ -178,14 +178,30 @@ class MenuControlCreateProduct extends MenuControlEvent {
   final int categoryId;
   final String? imageId;
 
+  /// Free-text ingredient list per language. Kept off [Product] because that
+  /// model is the menu grid's, and the grid has no use for it.
+  final String? ingredientsTm;
+  final String? ingredientsRu;
+  final String? ingredientsEn;
+
   const MenuControlCreateProduct({
     required this.product,
     required this.categoryId,
     this.imageId,
+    this.ingredientsTm,
+    this.ingredientsRu,
+    this.ingredientsEn,
   });
 
   @override
-  List<Object?> get props => [product, categoryId, imageId];
+  List<Object?> get props => [
+    product,
+    categoryId,
+    imageId,
+    ingredientsTm,
+    ingredientsRu,
+    ingredientsEn,
+  ];
 }
 
 /// Update an existing dish.
@@ -198,12 +214,20 @@ class MenuControlUpdateProduct extends MenuControlEvent {
   /// Local category int ids. When null, existing dish categories are kept.
   final List<int>? categoryIds;
 
+  /// See [MenuControlCreateProduct.ingredientsRu].
+  final String? ingredientsTm;
+  final String? ingredientsRu;
+  final String? ingredientsEn;
+
   const MenuControlUpdateProduct({
     required this.productId,
     required this.product,
     required this.categoryId,
     this.imageId,
     this.categoryIds,
+    this.ingredientsTm,
+    this.ingredientsRu,
+    this.ingredientsEn,
   });
 
   @override

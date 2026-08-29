@@ -1099,7 +1099,12 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String dishesCount(int count) {
-    return '$count tagam';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count nahar',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -1289,4 +1294,231 @@ class AppLocalizationsTk extends AppLocalizations {
   String assignedWaitersCount(int count) {
     return '$count ofisiant';
   }
+
+  @override
+  String get billRest => 'Galanyna hasap';
+
+  @override
+  String get billAgain => 'Hasaby ýene çap etmek';
+
+  @override
+  String billPickerAlready(int count) {
+    return '$count eýýäm hasapda';
+  }
+
+  @override
+  String get ingredientsHint => 'Düzümi (otur bilen)';
+
+  @override
+  String get cancelRequestBannerTitle =>
+      'Tagamdan ýüz öwürmek çözgüde garaşýar';
+
+  @override
+  String cancelRequestBannerBody(String dish, String table) {
+    return '$dish · $table';
+  }
+
+  @override
+  String cancelRequestBannerBodyNoTable(String dish) {
+    return '$dish';
+  }
+
+  @override
+  String comboOfDishes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Kombo · $count nahar',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String comboSlotIncluded(int index, int total) {
+    return '$total sanydan $index · goşulan';
+  }
+
+  @override
+  String comboSlotChoice(int index, int total, String slot) {
+    return '$total sanydan $index · $slot saýlanýar';
+  }
+
+  @override
+  String get comboSwap => 'Çalyşmak';
+
+  @override
+  String comboPrice(String price) {
+    return 'Kombo $price';
+  }
+
+  @override
+  String comboPriceWithExtras(String price, String extras) {
+    return 'Kombo $price + goşundylar $extras';
+  }
+
+  @override
+  String comboSaving(String amount) {
+    return 'peýda $amount';
+  }
+
+  @override
+  String get addToCartShort => 'Sebede';
+
+  @override
+  String get addOnsLabel => 'Goşundylar';
+
+  @override
+  String get basketEmpty => 'Sebet boş';
+
+  @override
+  String get orderDetails => 'Sargydyň jikme-jigi';
+
+  @override
+  String get orderDetailsUntouched => 'Zalda · bellik ýok';
+
+  @override
+  String orderDetailsMissing(String what) {
+    return '$what görkeziň';
+  }
+
+  @override
+  String get change => 'Üýtgetmek';
+
+  @override
+  String get servingMethod => 'Hödürleýiş';
+
+  @override
+  String get fieldPhone => 'telefon';
+
+  @override
+  String get fieldAddress => 'salgy';
+
+  @override
+  String get done => 'Taýýar';
+
+  @override
+  String orderNumberSent(int number) {
+    return '№ $number sargyt iberildi';
+  }
+
+  @override
+  String get fieldTable => 'stol';
+
+  @override
+  String get writeOffOpen => 'Tölegsiz ýapmak';
+
+  @override
+  String writeOffExplain(String amount) {
+    return '$amount alynmaz. Bu sargyda siziň adyňyz bilen ýazylýar.';
+  }
+
+  @override
+  String get writeOffReason => 'Sebäbi';
+
+  @override
+  String get writeOffReasonHint => 'meselem: dolandyryjy karzyna naharlandy';
+
+  @override
+  String writeOffConfirm(String amount) {
+    return '$amount hasapdan aýyrmak we ýapmak';
+  }
+
+  @override
+  String get moneyDialogTitle => 'Sargydyň puly';
+
+  @override
+  String get moneyDialogHowMuch => 'Jemi nämeden';
+
+  @override
+  String get moneyDialogHowPaid => 'Näme bilen tölendi';
+
+  @override
+  String get moneyDialogNothingPaid => 'Heniz töleg ýok';
+
+  @override
+  String get moneyDialogWrittenOff => 'Hasapdan aýrylan';
+
+  @override
+  String get moneyDialogOpen => 'Giňişleýin';
+
+  @override
+  String get billPickerTitle => 'Hasaba näme girer';
+
+  @override
+  String get billPickerHint =>
+      'Deslapky ählisi. Başga topar töleýän tagamlary aýryň — olar sargytda galar.';
+
+  @override
+  String get billPickerAll => 'Ählisi';
+
+  @override
+  String get billPickerNone => 'Hiç zat';
+
+  @override
+  String billPickerPrint(String amount) {
+    return 'Hasaby çap etmek · $amount';
+  }
+
+  @override
+  String billPickerRest(String amount) {
+    return '$amount sargytda galar';
+  }
+
+  @override
+  String roundLabel(int number) {
+    return '$number-nji SARGYT';
+  }
+
+  @override
+  String get paymentReceived => 'Näçe alyndy';
+
+  @override
+  String get paymentReceivedHintCash => 'Galyndysyny hasaplarys';
+
+  @override
+  String get paymentReceivedHintCard => 'Galanyndan köp däl';
+
+  @override
+  String get paymentCardTooBig => 'Kartdan galanyndan köp alyp bolmaýar';
+
+  @override
+  String get paymentApplied => 'Hasaba geçýär';
+
+  @override
+  String get paymentTitle => 'Töleg';
+
+  @override
+  String get paymentCash => 'Nagt';
+
+  @override
+  String get paymentCard => 'Kart';
+
+  @override
+  String get paymentTotal => 'Jemi';
+
+  @override
+  String get paymentPaid => 'Tölenen';
+
+  @override
+  String get paymentDue => 'Tölenmeli';
+
+  @override
+  String get paymentChange => 'Gaýtargy';
+
+  @override
+  String get paymentCardLastFour => 'Soňky 4 san';
+
+  @override
+  String paymentTake(String amount) {
+    return '$amount kabul et';
+  }
+
+  @override
+  String get paymentHalf => 'Ýarysy';
+
+  @override
+  String get paymentAll => 'Hemmesi';
+
+  @override
+  String get statusServed => 'Getirildi';
 }

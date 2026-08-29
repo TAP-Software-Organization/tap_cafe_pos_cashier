@@ -4,14 +4,37 @@ import 'package:baytown_admin/models/pos_order.dart';
 import 'package:baytown_admin/providers/providers.dart';
 import 'package:baytown_admin/utils/colors.dart';
 import 'package:baytown_admin/utils/style.dart';
-import 'package:baytown_admin/widgets/placeholder_image.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../utils/money.dart';
 import '../utils/tokens.dart';
 import 'ds/ds.dart';
+import 'bill_picker_drawer.dart';
 import 'order_line_editor.dart';
+import 'order_money_dialog.dart';
+import 'payment_drawer.dart';
+import '../utils/menu_id_registry.dart';
+import '../providers/language_provider.dart';
+import '../l10n/app_localizations.dart';
+
+/// The reason a line was refused, in the console's language.
+String cancelReasonLabel(AppLocalizations l10n, String? reason) {
+  switch (reason) {
+    case 'GUEST_CHANGED_MIND':
+      return l10n.cancelReasonGuestChangedMind;
+    case 'TOO_SLOW':
+      return l10n.cancelReasonTooSlow;
+    case 'WRONG_ITEM':
+      return l10n.cancelReasonWrongItem;
+    case 'QUALITY':
+      return l10n.cancelReasonQuality;
+    case 'OUT_OF_STOCK':
+      return l10n.cancelReasonOutOfStock;
+    default:
+      return l10n.cancelReasonOther;
+  }
+}
 
 class _AddonRow {
   const _AddonRow(this.label, this.price);
@@ -153,10 +176,6 @@ class PosOrderCard extends StatelessWidget {
             ],
           ),
         ),
-      Text(
-        Money.format(order.total),
-        style: AppStyle.labelMd.copyWith(color: AppColors.textPrimary),
-      ),
     ];
 
     return Padding(
@@ -196,61 +215,93 @@ class PosOrderCard extends StatelessWidget {
   Widget _buildContent(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(20),
-      child: IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(
-              flex: 10,
-              child: Wrap(
-                spacing: 12,
-                runSpacing: 20,
-                children: order.items
-                    .map((item) => _buildItemCard(context, item))
-                    .toList(),
-              ),
-            ),
-            Container(
-              width: 1,
-              margin: const EdgeInsets.only(right: 20),
-              color: AppColors.backgroundDefault,
-            ),
-            Expanded(
-              flex: 5,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    l10nOf(context).comment,
-                    style: AppStyle.b2Medium.copyWith(
-                      color: AppColors.textTertiary,
+      child: Row(
+        // Not IntrinsicHeight: a Wrap reports the height of one run, so with
+        // two rows of dishes the panel was measured 49px short and overflowed.
+        // The separator is a border on the panel instead of a stretched rule.
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // Grouped by the trip to the table they came on. A guest who
+                // ordered a burger, ate, then ordered cake has two rounds, and
+                // the waiter and the guest both think of them separately.
+                // Below two rounds a heading is noise, so there is none.
+                for (final group in order.rounds) ...[
+                  if (order.hasSeveralRounds)
+                    _RoundHeader(
+                      round: group.round,
+                      items: group.items,
+                      isFirst: group.round == order.rounds.first.round,
                     ),
-                  ),
-                  Text(
-                    order.note?.trim().isNotEmpty == true
-                        ? order.note!
-                        : l10nOf(context).nothingInComments,
-                    style: AppStyle.b1Medium,
-                  ),
-                  if (order.customerName?.trim().isNotEmpty == true) ...[
-                    const SizedBox(height: 12),
-                    Text(
-                      order.customerName!,
-                      style: AppStyle.b2Medium.copyWith(
-                        color: AppColors.textSecondary,
+                  for (var i = 0; i < group.items.length; i++)
+                    Padding(
+                      // One dish per line, read top to bottom. No rules
+                      // between them: the thumbnails already break the rows
+                      // up, and a grid of lines on a card this dense reads as
+                      // a spreadsheet.
+                      padding: EdgeInsets.only(
+                        bottom: i == group.items.length - 1 ? 0 : 14,
                       ),
+                      child: _buildItemRow(context, group.items[i]),
                     ),
-                  ],
-                  if (_canShowActions) ...[
-                    const Spacer(),
-                    _buildActionButtons(context),
-                  ],
                 ],
-              ),
+              ],
             ),
-          ],
-        ),
+          ),
+          const SizedBox(width: AppSpace.s5),
+          Container(
+            // Fixed rather than a share of the row: the money column holds
+            // the same handful of figures whatever the order, and a flexible
+            // one stole space the dishes needed.
+            width: 280,
+            padding: const EdgeInsets.only(left: AppSpace.s5),
+            decoration: const BoxDecoration(
+              border: Border(left: BorderSide(color: AppColors.borderDefault)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  l10nOf(context).comment,
+                  style: AppStyle.b2Medium.copyWith(
+                    color: AppColors.textTertiary,
+                  ),
+                ),
+                Text(
+                  order.note?.trim().isNotEmpty == true
+                      ? order.note!
+                      : l10nOf(context).nothingInComments,
+                  style: AppStyle.b1Medium,
+                ),
+                if (order.customerName?.trim().isNotEmpty == true) ...[
+                  const SizedBox(height: 12),
+                  Text(
+                    order.customerName!,
+                    style: AppStyle.b2Medium.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ],
+                // A fixed gap, not a Spacer: without IntrinsicHeight the
+                // column is min-sized and has no free space to hand out.
+                const SizedBox(height: AppSpace.s5),
+                // Outside the action block on purpose: a closed or cancelled
+                // order has no buttons left, and what it came to is still the
+                // first thing anyone asks about it.
+                _buildMoneySummary(context),
+                if (_canShowActions) ...[
+                  const SizedBox(height: AppSpace.s4),
+                  _buildActionButtons(context),
+                ],
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -269,17 +320,145 @@ class PosOrderCard extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 4),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(
-            label,
-            style: AppStyle.b2Regular.copyWith(color: AppColors.textSecondary),
+          // The label gives way, never the figure: "Плата за сервис 10%" next
+          // to its amount is wider than the column, and a rigid Row overflowed
+          // rather than shortening the words.
+          Expanded(
+            child: Text(
+              label,
+              style: AppStyle.b2Regular.copyWith(
+                color: AppColors.textSecondary,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
           ),
+          const SizedBox(width: AppSpace.s2),
           Text(
             '$value ${Money.currency}',
             style: AppStyle.b2Semibold.copyWith(color: color),
           ),
         ],
+      ),
+    );
+  }
+
+  /// What the order comes to, at the head of the column that pays it.
+  ///
+  /// The breakdown explains a total bigger than the food — the discount that
+  /// came off, the service that went on — and then gets out of the way: the
+  /// figure the cashier reads out is set two sizes larger than anything else
+  /// on the card.
+  Widget _buildMoneySummary(BuildContext context) {
+    final l10n = l10nOf(context);
+    final partly = order.isPartlyPaid;
+
+    // Tappable: the card has room for the running figures, but where the
+    // money actually came from lives in the payments table, and until now
+    // nothing on the console showed it.
+    return InkWell(
+      onTap: () => showOrderMoneyDialog(context, order: order),
+      borderRadius: BorderRadius.circular(AppRadius.r12),
+      child: Container(
+        padding: const EdgeInsets.all(AppSpace.s4),
+        decoration: BoxDecoration(
+          color: AppColors.backgroundBrandSoft,
+          borderRadius: BorderRadius.circular(AppRadius.r12),
+        ),
+        child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (order.hasMoneyBreakdown) ...[
+            _moneyRow(context, l10n.subtotal, order.subtotal.toStringAsFixed(2)),
+            if (order.discountTotal > 0)
+              _moneyRow(
+                context,
+                l10n.discount,
+                '-${order.discountTotal.toStringAsFixed(2)}',
+                color: AppColors.textSuccess,
+              ),
+            if (order.deliveryFee > 0)
+              _moneyRow(
+                context,
+                l10n.orderTypeDelivery,
+                Money.amount(order.deliveryFee),
+              ),
+            if (order.serviceCharge > 0)
+              _moneyRow(
+                context,
+                order.serviceChargePercent != null
+                    ? '${l10n.serviceCharge} ${order.serviceChargePercent!.toStringAsFixed(0)}%'
+                    : l10n.serviceCharge,
+                order.serviceCharge.toStringAsFixed(2),
+              ),
+            const SizedBox(height: AppSpace.s2),
+            const Divider(height: 1, color: AppColors.primary200),
+            const SizedBox(height: AppSpace.s2),
+          ],
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                child: Text(
+                  l10n.paymentTotal,
+                  style: AppStyle.labelSm.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ),
+              const SizedBox(width: AppSpace.s2),
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
+                  child: Text(
+                    Money.format(order.total),
+                    style: AppStyle.h3Semibold.copyWith(
+                      color: AppColors.textBrand,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          // Only once a part payment has been taken — on everything else the
+          // total is the amount owed and repeating it reads as a second bill.
+          if (partly) ...[
+            const SizedBox(height: AppSpace.s2),
+            _moneyRow(
+              context,
+              l10n.paymentPaid,
+              Money.amount(order.amountPaid),
+              color: AppColors.textSuccess,
+            ),
+            _moneyRow(
+              context,
+              l10n.paymentDue,
+              Money.amount(order.amountDue),
+              color: AppColors.textWarning,
+            ),
+          ],
+          const SizedBox(height: AppSpace.s2),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              Text(
+                l10n.moneyDialogOpen,
+                style: AppStyle.b4Medium.copyWith(color: AppColors.textBrand),
+              ),
+              const SizedBox(width: 2),
+              const Icon(
+                Icons.chevron_right,
+                size: 14,
+                color: AppColors.textBrand,
+              ),
+            ],
+          ),
+          ],
+        ),
       ),
     );
   }
@@ -296,37 +475,6 @@ class PosOrderCard extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // A total bigger than the food needs saying why: the discount that came
-        // off and the service charge that went on, before the pay button.
-        if (order.hasMoneyBreakdown) ...[
-          _moneyRow(
-            context,
-            l10nOf(context).subtotal,
-            order.subtotal.toStringAsFixed(2),
-          ),
-          if (order.discountTotal > 0)
-            _moneyRow(
-              context,
-              l10nOf(context).discount,
-              '-${order.discountTotal.toStringAsFixed(2)}',
-              color: AppColors.textSuccess,
-            ),
-          if (order.deliveryFee > 0)
-            _moneyRow(
-              context,
-              l10nOf(context).orderTypeDelivery,
-              Money.amount(order.deliveryFee),
-            ),
-          if (order.serviceCharge > 0)
-            _moneyRow(
-              context,
-              order.serviceChargePercent != null
-                  ? '${l10nOf(context).serviceCharge} ${order.serviceChargePercent!.toStringAsFixed(0)}%'
-                  : l10nOf(context).serviceCharge,
-              order.serviceCharge.toStringAsFixed(2),
-            ),
-          const SizedBox(height: 10),
-        ],
         // A waiter has asked for a line to come off. The money decision is
         // the cashier's, and it sits above bill/pay for the same reason the
         // acceptance banner does — you would not close a bill mid-argument.
@@ -349,31 +497,43 @@ class PosOrderCard extends StatelessWidget {
               borderRadius: BorderRadius.circular(AppRadius.r10),
               border: Border.all(color: AppColors.warning200),
             ),
-            child: Row(
+            // Stacked, not side by side. The button's label is a sentence of
+            // its own ("Accept and send to the kitchen"), and in a 280px
+            // column it left the message beside it about ten pixels to live
+            // in — which printed it one character per line.
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(
-                  Icons.room_service_outlined,
-                  size: 18,
-                  color: AppColors.textWarning,
-                ),
-                const SizedBox(width: AppSpace.s2),
-                Expanded(
-                  child: Text(
-                    l10nOf(context).newItemsFromGuest(
-                      order.itemsAwaitingAcceptance.fold(
-                        0,
-                        (sum, item) => sum + item.quantity,
-                      ),
-                    ),
-                    style: AppStyle.labelSm.copyWith(
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Icon(
+                      Icons.room_service_outlined,
+                      size: 18,
                       color: AppColors.textWarning,
                     ),
-                  ),
+                    const SizedBox(width: AppSpace.s2),
+                    Expanded(
+                      child: Text(
+                        l10nOf(context).newItemsFromGuest(
+                          order.itemsAwaitingAcceptance.fold(
+                            0,
+                            (sum, item) => sum + item.quantity,
+                          ),
+                        ),
+                        style: AppStyle.labelSm.copyWith(
+                          color: AppColors.textWarning,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: AppSpace.s2),
+                const SizedBox(height: AppSpace.s2),
                 DsButton.primary(
                   label: l10nOf(context).acceptNewItems,
                   size: DsButtonSize.sm,
+                  expand: true,
                   onPressed: () => _acceptPendingItems(context),
                 ),
               ],
@@ -389,16 +549,19 @@ class PosOrderCard extends StatelessWidget {
             children: [
               Expanded(
                 child: DsButton(
-                  label: order.billRequested
-                      ? l10nOf(context).billPrinted
-                      : l10nOf(context).requestBill,
-                  icon: order.billRequested ? Icons.check : Icons.receipt_long,
+                  // A printed bill is not the end of it: a table that split
+                  // the bill asks for the rest next, and a guest who ordered
+                  // again needs a second paper. Only the wording changes.
+                  label: !order.billRequested
+                      ? l10nOf(context).requestBill
+                      : order.hasUnbilledItems
+                      ? l10nOf(context).billRest
+                      : l10nOf(context).billAgain,
+                  icon: order.billRequested && !order.hasUnbilledItems
+                      ? Icons.check
+                      : Icons.receipt_long,
                   expand: true,
-                  // Already printed: the state is the information, there is
-                  // nothing left to press.
-                  onPressed: order.billRequested
-                      ? null
-                      : () => _requestBill(context),
+                  onPressed: () => _requestBill(context),
                 ),
               ),
               const SizedBox(width: AppSpace.s2),
@@ -435,103 +598,16 @@ class PosOrderCard extends StatelessWidget {
     }
   }
 
-  Future<void> _requestBill(BuildContext context) async {
-    final messenger = ScaffoldMessenger.of(context);
-    final provider = context.read<OrderProvider>();
-    try {
-      await provider.requestBill(order.id);
-      messenger.showSnackBar(
-        SnackBar(content: Text('Bill printed for order #${order.orderNumber}')),
-      );
-    } catch (error) {
-      messenger.showSnackBar(SnackBar(content: Text('$error')));
-    }
-  }
+  /// Asks what goes on the paper before printing it.
+  ///
+  /// It used to print the whole order on the spot. A table splitting the bill
+  /// had no way to ask for half of it, and the cashier's only recourse was to
+  /// print everything and do the arithmetic by hand at the table.
+  Future<void> _requestBill(BuildContext context) =>
+      showBillPicker(context, order: order);
 
   Future<void> _payOrder(BuildContext context) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 24,
-          vertical: 16,
-        ),
-        backgroundColor: AppColors.backgroundTertiary,
-        content: SizedBox(
-          width: 280,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Container(
-                height: 72,
-                width: 72,
-                margin: const EdgeInsets.only(bottom: 16),
-                decoration: BoxDecoration(
-                  color: AppColors.backgroundSuccessSoft,
-                  borderRadius: BorderRadius.circular(100),
-                ),
-                alignment: Alignment.center,
-                child: const Icon(
-                  Icons.check_rounded,
-                  size: 48,
-                  color: AppColors.textSuccess,
-                ),
-              ),
-              Text(l10nOf(dialogContext).payOrder, style: AppStyle.h4Semibold),
-              const SizedBox(height: 2),
-              Text(
-                'Close order #${order.orderNumber}?',
-                textAlign: TextAlign.center,
-                style: AppStyle.b1Medium,
-              ),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  Expanded(
-                    child: DsButton(
-                      label: l10nOf(dialogContext).no,
-                      expand: true,
-                      onPressed: () => Navigator.of(dialogContext).pop(false),
-                    ),
-                  ),
-                  const SizedBox(width: AppSpace.s2),
-                  Expanded(
-                    child: DsButton.primary(
-                      label: l10nOf(dialogContext).yes,
-                      expand: true,
-                      onPressed: () => Navigator.of(dialogContext).pop(true),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-
-    if (confirmed != true || !context.mounted) return;
-
-    try {
-      await context.read<OrderProvider>().payOrder(order.id, order.total);
-      if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Order #${order.orderNumber} closed'),
-          backgroundColor: AppColors.foregroundSuccess,
-          duration: const Duration(seconds: 2),
-        ),
-      );
-    } catch (error) {
-      if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(error.toString()),
-          backgroundColor: AppColors.textError,
-        ),
-      );
-    }
+    await showPaymentDrawer(context, order: order);
   }
 
   Future<void> _cancelOrder(BuildContext context) async {
@@ -566,6 +642,15 @@ class PosOrderCard extends StatelessWidget {
     }
   }
 
+  /// An extra's name as the console is currently set, not the English one the
+  /// order snapshotted — otherwise the card and the picker disagree.
+  String _addonName(PosOrderItemExtra extra) =>
+      MenuIdRegistry.instance.extraNameOrSnapshot(
+        extra.extraId,
+        extra.nameSnapshot,
+        LanguageProvider.instance.lang,
+      );
+
   List<_AddonRow> _addonsForItem(PosOrderItem item) {
     if (item.isCombo) {
       final rows = <_AddonRow>[];
@@ -578,7 +663,7 @@ class PosOrderCard extends StatelessWidget {
             ),
           );
           for (final extra in option.extras) {
-            rows.add(_AddonRow(extra.nameSnapshot, extra.priceDelta));
+            rows.add(_AddonRow(_addonName(extra), extra.priceDelta));
           }
         }
       }
@@ -586,7 +671,7 @@ class PosOrderCard extends StatelessWidget {
     }
 
     return item.extras
-        .map((extra) => _AddonRow(extra.nameSnapshot, extra.priceDelta))
+        .map((extra) => _AddonRow(_addonName(extra), extra.priceDelta))
         .toList();
   }
 
@@ -600,174 +685,313 @@ class PosOrderCard extends StatelessWidget {
     'READY',
   ].contains(order.orderStatus.toUpperCase());
 
-  Widget _buildItemCard(BuildContext context, PosOrderItem item) {
+  /// One dish of the order, as a single full-width line.
+  ///
+  /// Reads like a bill line: how many and which dish on the left, what it
+  /// costs against the right edge of the name column, what was added to it
+  /// underneath. Everything that is a decision rather than a fact — where the
+  /// line stands, why it came off, whether it can still be changed — is
+  /// gathered at the far end.
+  Widget _buildItemRow(BuildContext context, PosOrderItem item) {
+    final l10n = l10nOf(context);
     final addons = _addonsForItem(item);
+    final struck = item.isCancelled;
+    final faded = item.isCancelled && !item.billed;
+    final showsReason = item.isCancelled || item.awaitsCancelDecision;
 
-    return Padding(
-      padding: const EdgeInsets.only(right: 30),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          SizedBox(
-            width: 80,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Container(
-                  height: 80,
-                  width: 80,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(16),
-                    color: AppColors.backgroundDefault,
-                  ),
-                  child: Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      const Positioned.fill(
-                        child: Center(child: PlaceholderImage()),
+    final trailing = <Widget>[
+      if (item.isCancelled)
+        DsPill(
+          label: item.billed ? l10n.stillCharged : l10n.cancelledLabel,
+          tone: item.billed ? DsTone.warning : DsTone.neutral,
+        )
+      else if (item.awaitsCancelDecision)
+        DsPill(label: l10n.refusedDish, tone: DsTone.error)
+      else if (item.served)
+        DsPill(
+          label: l10n.statusServed,
+          tone: DsTone.success,
+          icon: Icons.check,
+        ),
+      // Says which of these the kitchen does not have yet, so the banner
+      // above has something to point at.
+      if (item.awaitsAcceptance)
+        DsPill(label: l10n.awaitingAcceptance, tone: DsTone.warning),
+      if (_linesAreEditable && item.isEditable)
+        DsButton(
+          label: l10n.editLine,
+          size: DsButtonSize.sm,
+          onPressed: () =>
+              showOrderLineEditor(context, orderId: order.id, item: item),
+        ),
+    ];
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _ItemThumb(quantity: item.quantity, dimmed: faded),
+        const SizedBox(width: AppSpace.s3),
+        Expanded(
+          flex: 3,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Name and figure on one line, the way a bill is read: the eye
+              // runs along the dish and lands on what it costs.
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Text(
+                      item.nameSnapshot,
+                      style: AppStyle.labelSm.copyWith(
+                        color: faded
+                            ? AppColors.textTertiary
+                            : AppColors.textPrimary,
+                        fontWeight: FontWeight.w600,
+                        decoration: struck ? TextDecoration.lineThrough : null,
+                        decorationColor: AppColors.textTertiary,
                       ),
-                      Positioned(
-                        top: -10,
-                        left: -12,
-                        child: Container(
-                          height: 32,
-                          width: 32,
-                          decoration: BoxDecoration(
-                            color: AppColors.primary,
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          child: Center(
-                            child: Text(
-                              '${item.quantity}x',
-                              style: AppStyle.b2Semibold,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  item.nameSnapshot,
-                  textAlign: TextAlign.center,
-                  style: AppStyle.b3Semibold.copyWith(
-                    color: item.isCancelled && !item.billed
-                        ? AppColors.textTertiary
-                        : AppColors.textPrimary,
-                    decoration: item.isCancelled
-                        ? TextDecoration.lineThrough
-                        : null,
-                    decorationColor: AppColors.textTertiary,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  Money.format(item.totalPrice),
-                  style: AppStyle.b3Semibold.copyWith(
-                    color: AppColors.textBrand,
-                  ),
-                ),
-                if (_linesAreEditable && !item.isCancelled) ...[
-                  const SizedBox(height: 6),
-                  DsButton(
-                    label: l10nOf(context).editLine,
-                    size: DsButtonSize.sm,
-                    onPressed: () => showOrderLineEditor(
-                      context,
-                      orderId: order.id,
-                      item: item,
+                  const SizedBox(width: AppSpace.s3),
+                  Text(
+                    Money.format(item.totalPrice),
+                    style: AppStyle.b2Semibold.copyWith(
+                      color: faded
+                          ? AppColors.textTertiary
+                          : AppColors.textBrand,
+                      decoration: struck ? TextDecoration.lineThrough : null,
+                      decorationColor: AppColors.textTertiary,
+                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
                 ],
-                if (item.isCancelled) ...[
-                  const SizedBox(height: 6),
-                  DsPill(
-                    label: item.billed
-                        ? l10nOf(context).stillCharged
-                        : l10nOf(context).cancelledLabel,
-                    tone: item.billed ? DsTone.warning : DsTone.neutral,
+              ),
+              // Straight under the dish, in the space the price used to take.
+              // As sibling bubbles in the old wrap they floated between two
+              // dishes and read as belonging to whichever you looked at first.
+              if (addons.isNotEmpty) ...[
+                const SizedBox(height: 5),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  children: [
+                    for (final addon in addons) _AddonChip(addon: addon),
+                  ],
+                ),
+              ],
+            ],
+          ),
+        ),
+        if (trailing.isNotEmpty || showsReason) ...[
+          const SizedBox(width: AppSpace.s3),
+          Expanded(
+            flex: 2,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // A Wrap, not a Row: on a narrow console the pill and the
+                // button do not both fit on the line, and they drop under
+                // each other rather than running off the card.
+                if (trailing.isNotEmpty)
+                  Wrap(
+                    alignment: WrapAlignment.end,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: trailing,
                   ),
-                ] else if (item.awaitsCancelDecision) ...[
-                  const SizedBox(height: 6),
-                  DsPill(
-                    label: l10nOf(context).refusedDish,
-                    tone: DsTone.error,
-                  ),
-                ],
-                // Says which of these the kitchen does not have yet, so the
-                // banner above has something to point at.
-                if (item.awaitsAcceptance) ...[
-                  const SizedBox(height: 6),
-                  DsPill(
-                    label: l10nOf(context).awaitingAcceptance,
-                    tone: DsTone.warning,
-                  ),
-                ],
+                // Under the badge that says it came off, because the two are
+                // one thought. Anywhere else and the shift report is the only
+                // place to find out why — too late to ask the guest.
+                if (showsReason) _CancelReasonNote(item: item),
               ],
             ),
           ),
-          if (addons.isNotEmpty) ...[
+        ],
+      ],
+    );
+  }
+}
+
+/// The dish thumbnail with how many were ordered sitting on its corner.
+class _ItemThumb extends StatelessWidget {
+  const _ItemThumb({required this.quantity, this.dimmed = false});
+
+  final int quantity;
+  final bool dimmed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Opacity(
+      opacity: dimmed ? 0.5 : 1,
+      child: SizedBox(
+        height: 52,
+        width: 52,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
             Container(
-              margin: const EdgeInsets.only(top: 16),
-              width: 12,
-              height: 8,
-              color: AppColors.backgroundDefault,
-            ),
-            Container(
-              constraints: const BoxConstraints(maxWidth: 260),
+              height: 52,
+              width: 52,
               decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(AppRadius.r12),
                 color: AppColors.backgroundDefault,
-                borderRadius: BorderRadius.circular(16),
               ),
-              padding: const EdgeInsets.all(6),
-              child: IntrinsicWidth(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: List.generate(addons.length, (index) {
-                    final addon = addons[index];
-                    return Container(
-                      margin: EdgeInsets.only(top: index == 0 ? 0 : 7),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.white,
-                        borderRadius: BorderRadius.circular(40),
-                      ),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Padding(
-                              padding: const EdgeInsets.only(right: 8),
-                              child: Text(
-                                addon.label,
-                                style: AppStyle.b3Semibold,
-                              ),
-                            ),
-                          ),
-                          Container(
-                            width: 1,
-                            height: 12,
-                            color: AppColors.backgroundDefault,
-                          ),
-                          const SizedBox(width: 6),
-                          Text(
-                            addon.price > 0
-                                ? '${addon.price.toStringAsFixed(2)}m'
-                                : '0m',
-                            style: AppStyle.b3Medium.copyWith(
-                              color: AppColors.textTertiary,
-                            ),
-                          ),
-                        ],
-                      ),
-                    );
-                  }),
+              child: const Center(
+                child: Icon(
+                  Icons.restaurant_outlined,
+                  size: 22,
+                  color: AppColors.textDisabled,
                 ),
               ),
+            ),
+            Positioned(
+              top: -6,
+              left: -6,
+              child: Container(
+                height: 24,
+                width: 24,
+                decoration: BoxDecoration(
+                  color: AppColors.primary,
+                  borderRadius: BorderRadius.circular(AppRadius.full),
+                ),
+                child: Center(
+                  child: Text(
+                    '$quantity',
+                    style: AppStyle.b4Semibold.copyWith(
+                      color: AppColors.textOnBrand,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Names one trip to the table and what it came to.
+class _RoundHeader extends StatelessWidget {
+  const _RoundHeader({
+    required this.round,
+    required this.items,
+    required this.isFirst,
+  });
+
+  final int round;
+  final List<PosOrderItem> items;
+  final bool isFirst;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = l10nOf(context);
+    final sum = items
+        .where((i) => i.billed)
+        .fold<double>(0, (total, i) => total + i.totalPrice);
+
+    return Padding(
+      padding: EdgeInsets.only(top: isFirst ? 0 : 18, bottom: 10),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Text(
+            l10n.roundLabel(round),
+            style: AppStyle.b3Semibold.copyWith(
+              color: AppColors.textTertiary,
+              letterSpacing: 12 * 0.06,
+            ),
+          ),
+          const SizedBox(width: AppSpace.s3),
+          const Expanded(
+            child: Divider(height: 1, color: AppColors.borderDefault),
+          ),
+          const SizedBox(width: AppSpace.s3),
+          Text(
+            Money.format(sum),
+            style: AppStyle.b3Medium.copyWith(color: AppColors.textTertiary),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Why a dish came off the order, under the dish it came off.
+class _CancelReasonNote extends StatelessWidget {
+  const _CancelReasonNote({required this.item});
+
+  final PosOrderItem item;
+
+  @override
+  Widget build(BuildContext context) {
+    final reason = cancelReasonLabel(l10nOf(context), item.cancelReason);
+    final note = item.cancelNote?.trim();
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            reason,
+            textAlign: TextAlign.right,
+            style: AppStyle.b4Medium.copyWith(color: AppColors.textError),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+          if (note != null && note.isNotEmpty)
+            Text(
+              note,
+              textAlign: TextAlign.right,
+              style: AppStyle.b4Regular.copyWith(color: AppColors.textTertiary),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// One extra or combo pick, shown under the dish it belongs to.
+class _AddonChip extends StatelessWidget {
+  const _AddonChip({required this.addon});
+
+  final _AddonRow addon;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: AppColors.backgroundSecondary,
+        borderRadius: BorderRadius.circular(AppRadius.r6),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(
+            child: Text(
+              addon.label,
+              style: AppStyle.b4Medium.copyWith(color: AppColors.textSecondary),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          if (addon.price > 0) ...[
+            const SizedBox(width: 4),
+            Text(
+              Money.addition(addon.price),
+              style: AppStyle.b4Regular.copyWith(color: AppColors.textTertiary),
             ),
           ],
         ],
@@ -891,23 +1115,8 @@ class _CancelDecisionRow extends StatelessWidget {
   final PosOrder order;
   final PosOrderItem item;
 
-  String _reasonLabel(BuildContext context) {
-    final l10n = l10nOf(context);
-    switch (item.cancelReason) {
-      case 'GUEST_CHANGED_MIND':
-        return l10n.cancelReasonGuestChangedMind;
-      case 'TOO_SLOW':
-        return l10n.cancelReasonTooSlow;
-      case 'WRONG_ITEM':
-        return l10n.cancelReasonWrongItem;
-      case 'QUALITY':
-        return l10n.cancelReasonQuality;
-      case 'OUT_OF_STOCK':
-        return l10n.cancelReasonOutOfStock;
-      default:
-        return l10n.cancelReasonOther;
-    }
-  }
+  String _reasonLabel(BuildContext context) =>
+      cancelReasonLabel(l10nOf(context), item.cancelReason);
 
   Future<void> _run(
     BuildContext context,
@@ -934,72 +1143,108 @@ class _CancelDecisionRow extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppRadius.r10),
         border: Border.all(color: AppColors.error200),
       ),
-      child: Row(
+      // Stacked, not a row: this banner sits in the 280px money column, where
+      // a row put the dish name, two buttons and an undo side by side and
+      // squeezed the name down to one character per line.
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(
-            Icons.remove_circle_outline,
-            size: 18,
-            color: AppColors.textError,
-          ),
-          const SizedBox(width: AppSpace.s2),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  '${item.quantity} × ${item.nameSnapshot} · ${Money.format(item.totalPrice)}',
-                  style: AppStyle.labelSm.copyWith(color: AppColors.textError),
-                ),
-                Text(
-                  [
-                    l10n.refusedByWaiter,
-                    '${l10n.reasonLabel}: ${_reasonLabel(context)}',
-                    if (note != null && note.isNotEmpty) note,
-                  ].join(' · '),
-                  style: AppStyle.paraXs.copyWith(color: AppColors.textError),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: AppSpace.s2),
-          DsButton(
-            label: l10n.keepCharge,
-            size: DsButtonSize.sm,
-            onPressed: () => _run(
-              context,
-              () => provider.settleItemCancel(
-                orderId: order.id,
-                itemId: item.id,
-                chargeGuest: true,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(
+                Icons.remove_circle_outline,
+                size: 18,
+                color: AppColors.textError,
               ),
-            ),
-          ),
-          const SizedBox(width: AppSpace.s2),
-          DsButton(
-            label: l10n.writeOff,
-            variant: DsButtonVariant.danger,
-            size: DsButtonSize.sm,
-            onPressed: () => _run(
-              context,
-              () => provider.settleItemCancel(
-                orderId: order.id,
-                itemId: item.id,
-                chargeGuest: false,
+              const SizedBox(width: AppSpace.s2),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      '${item.quantity} × ${item.nameSnapshot}',
+                      style: AppStyle.labelSm.copyWith(
+                        color: AppColors.textError,
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    Text(
+                      Money.format(item.totalPrice),
+                      style: AppStyle.paraXs.copyWith(
+                        color: AppColors.textError,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      [
+                        l10n.refusedByWaiter,
+                        '${l10n.reasonLabel}: ${_reasonLabel(context)}',
+                        if (note != null && note.isNotEmpty) note,
+                      ].join(' · '),
+                      style: AppStyle.paraXs.copyWith(
+                        color: AppColors.textError,
+                      ),
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
               ),
-            ),
+              DsIconButton(
+                icon: Icons.undo,
+                tooltip: l10n.rejectRequest,
+                size: 32,
+                iconSize: 16,
+                onPressed: () => _run(
+                  context,
+                  () => provider.rejectItemCancel(
+                    orderId: order.id,
+                    itemId: item.id,
+                  ),
+                ),
+              ),
+            ],
           ),
-          const SizedBox(width: AppSpace.s2),
-          DsIconButton(
-            icon: Icons.undo,
-            tooltip: l10n.rejectRequest,
-            onPressed: () => _run(
-              context,
-              () =>
-                  provider.rejectItemCancel(orderId: order.id, itemId: item.id),
-            ),
+          const SizedBox(height: AppSpace.s2),
+          Row(
+            children: [
+              Expanded(
+                child: DsButton(
+                  label: l10n.keepCharge,
+                  size: DsButtonSize.sm,
+                  expand: true,
+                  onPressed: () => _run(
+                    context,
+                    () => provider.settleItemCancel(
+                      orderId: order.id,
+                      itemId: item.id,
+                      chargeGuest: true,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: AppSpace.s2),
+              Expanded(
+                child: DsButton(
+                  label: l10n.writeOff,
+                  variant: DsButtonVariant.danger,
+                  size: DsButtonSize.sm,
+                  expand: true,
+                  onPressed: () => _run(
+                    context,
+                    () => provider.settleItemCancel(
+                      orderId: order.id,
+                      itemId: item.id,
+                      chargeGuest: false,
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
         ],
       ),

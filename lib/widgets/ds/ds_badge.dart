@@ -131,7 +131,16 @@ class DsPill extends StatelessWidget {
             Icon(icon, size: 12, color: fg),
             const SizedBox(width: 4),
           ],
-          Text(label, style: AppStyle.b4Medium.copyWith(color: fg)),
+          // Shrinks instead of widening its row: a pill in a narrow column
+          // used to push the whole card past the panel it sat in.
+          Flexible(
+            child: Text(
+              label,
+              style: AppStyle.b4Medium.copyWith(color: fg),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
         ],
       ),
     );

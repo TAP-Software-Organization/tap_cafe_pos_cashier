@@ -1,4 +1,5 @@
 import 'package:baytown_admin/l10n/app_l10n.dart';
+import 'package:baytown_admin/l10n/app_localizations.dart';
 import 'package:baytown_admin/models/models.dart';
 import 'package:baytown_admin/models/order_type.dart';
 import 'package:baytown_admin/providers/auth_provider.dart';
@@ -6,15 +7,14 @@ import 'package:baytown_admin/utils/colors.dart';
 import 'package:baytown_admin/utils/style.dart';
 import 'package:baytown_admin/widgets/buttons.dart';
 import 'package:baytown_admin/widgets/cart_item_card.dart';
+import 'package:baytown_admin/widgets/order_sent_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_svg/svg.dart';
 import 'package:provider/provider.dart';
 import '../blocs/blocs.dart';
 import '../blocs/cart/cart_state.dart';
 import '../utils/money.dart';
 import '../utils/tokens.dart';
-import 'ds/ds.dart';
 import '../blocs/tables_control/tables_control_bloc.dart';
 
 class MenuCartSidebar extends StatefulWidget {
@@ -110,98 +110,87 @@ class _MenuCartSidebarState extends State<MenuCartSidebar>
 
   final TextEditingController _addressController = TextEditingController();
 
-  createOrder() {
+  /// Sends the basket, then says what happened.
+  ///
+  /// It used to open the "order created" dialog first and fire the event
+  /// after, so a failed order still congratulated the cashier and the queue
+  /// found out at the pass. Now it waits for the result: a receipt on success,
+  /// the reason on failure.
+  Future<void> createOrder() async {
     final user = context.read<AuthProvider>().user;
     if (!(user?.canCreateOrders ?? false)) return;
 
-    final shiftState = context.read<ShiftBloc>().state;
-    if (!shiftState.isOpen) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10nOfRead(context).shiftClosedBanner)),
-      );
+    final messenger = ScaffoldMessenger.of(context);
+    final l10n = l10nOfRead(context);
+
+    if (!context.read<ShiftBloc>().state.isOpen) {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.shiftClosedBanner)));
       return;
     }
 
-    context.read<CartBloc>().add(CartUpdateNote(textController.text));
+    final bloc = context.read<CartBloc>();
+    if (!bloc.state.isValid) {
+      // The button is live but the order is short of something — the details
+      // row already names it, so point at that rather than failing silently.
+      setState(() => _detailsOpen = true);
+      return;
+    }
 
+    bloc.add(CartUpdateNote(textController.text));
+
+    // Taken before the send: a successful order clears the basket, and the
+    // receipt is the cashier's one chance to check what went.
+    final sentLines = List.of(bloc.state.items);
+    final totalAmount = bloc.state.totalAmount;
+    final sentOrderType = bloc.state.orderType;
+    final tableName = bloc.state.tableNumber;
     final canTrackOrders = user?.canViewOrders ?? false;
-    final totalAmount = context.read<CartBloc>().state.totalAmount;
 
-    showDialog(
+    // Either the send starts, or it is turned down before it starts — a line
+    // whose dish left the catalog is refused without ever setting
+    // `isCreatingOrder`, and waiting only for that left the button spinning
+    // for good.
+    final resultFuture = bloc.stream
+        .firstWhere((s) => s.isCreatingOrder || s.orderError != null)
+        .then(
+          (s) => s.isCreatingOrder
+              ? bloc.stream.firstWhere((s) => !s.isCreatingOrder)
+              : Future.value(s),
+        );
+    bloc.add(const CartCreateOrder(source: 'Admin'));
+    final result = await resultFuture;
+    if (!mounted) return;
+
+    if (result.orderError != null) {
+      messenger.showSnackBar(SnackBar(content: Text(result.orderError!)));
+      return;
+    }
+
+    await showDialog<void>(
       context: context,
-      builder: (context) => Center(
-        child: Container(
-          width: 423,
-          padding: EdgeInsets.all(24),
-          decoration: BoxDecoration(
-            color: AppColors.white,
-            borderRadius: BorderRadius.circular(40),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              SizedBox(height: 8),
-              Container(
-                height: 88,
-                width: 88,
-                decoration: BoxDecoration(
-                  color: AppColors.backgroundSuccess,
-                  borderRadius: BorderRadius.circular(100),
-                ),
-                child: Icon(Icons.check, color: AppColors.white, size: 44),
-              ),
-              SizedBox(height: 32),
-              Text(l10nOf(context).orderCreated, style: AppStyle.h3Semibold),
-              SizedBox(height: 8),
-              Text(
-                Money.format(totalAmount),
-                style: AppStyle.h2Semibold.copyWith(color: AppColors.textBrand),
-              ),
-              SizedBox(height: 8),
-              Text(
-                canTrackOrders
-                    ? l10nOf(context).checkOrderInOrdersPage
-                    : l10nOf(context).orderSubmitted,
-                style: AppStyle.h5Regular.copyWith(
-                  color: AppColors.textTertiary,
-                ),
-              ),
-              SizedBox(height: 32),
-              if (canTrackOrders) ...[
-                BistroButton.primary(
-                  padding: EdgeInsets.symmetric(vertical: 10, horizontal: 16),
-                  onPressed: () {
-                    Navigator.of(context).pop();
-                    widget.onTrackOrderPressed();
-                  },
-                  text: l10nOf(context).trackOrder,
-                  style: AppStyle.b1Semibold,
-                ),
-                SizedBox(height: 12),
-              ] else
-                SizedBox(height: 16),
-              BistroButton.secondary(
-                padding: EdgeInsets.symmetric(vertical: 10, horizontal: 16),
-                color: AppColors.backgroundSecondary,
-                onPressed: () => Navigator.of(context).pop(),
-                text: l10nOf(context).close,
-                style: AppStyle.b1Semibold,
-                boxShadow: [
-                  BoxShadow(
-                    color: AppColors.backgroundDefault,
-                    blurRadius: 0,
-                    offset: Offset(0, 3),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
+      barrierColor: AppColors.black.withValues(alpha: 0.32),
+      builder: (dialogContext) => OrderSentDialog(
+        lines: sentLines,
+        total: totalAmount,
+        orderNumber: result.lastOrderNumber,
+        tableName: tableName,
+        orderType: sentOrderType,
+        footnote: canTrackOrders
+            ? l10n.checkOrderInOrdersPage
+            : l10n.orderSubmitted,
+        onClose: () => Navigator.of(dialogContext).pop(),
+        onSecondary: canTrackOrders
+            ? () {
+                Navigator.of(dialogContext).pop();
+                widget.onTrackOrderPressed();
+              }
+            : null,
+        secondaryLabel: canTrackOrders ? l10n.trackOrder : null,
       ),
     );
-
-    context.read<CartBloc>().add(const CartCreateOrder(source: 'Admin'));
   }
+
+  bool _detailsOpen = false;
 
   @override
   Widget build(BuildContext context) {
@@ -209,429 +198,840 @@ class _MenuCartSidebarState extends State<MenuCartSidebar>
       builder: (context, cartState) {
         isExpanded = cartState.isExpanded ?? false;
         final bottomInset = MediaQuery.of(context).viewInsets.bottom;
-        return GestureDetector(
-          onTap: !isExpanded
-              ? () => context.read<CartBloc>().add(CartUpdateIsExpanded(true))
-              : () => FocusScope.of(context).unfocus(),
-          child: FocusScope(
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              width: isExpanded ? 374 : 103,
-              padding: EdgeInsets.fromLTRB(
-                0,
-                20,
-                0,
-                0 + bottomInset + keyboardHeight,
-              ),
-              height: MediaQuery.of(context).size.height,
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.only(
-                  topLeft: Radius.circular(20),
-                  bottomLeft: Radius.circular(20),
-                ),
-              ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.only(
-                  topLeft: Radius.circular(20),
-                  bottomLeft: Radius.circular(20),
-                ),
-                child: Column(
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Container(
-                              width: double.infinity,
-                              height: 40,
-                              padding: EdgeInsets.symmetric(horizontal: 20),
-                              decoration: BoxDecoration(
-                                color: AppColors.backgroundDefault,
-                                borderRadius: BorderRadius.circular(50),
-                              ),
-                              child: !isExpanded
-                                  ? Center(
-                                      child: SvgPicture.asset(
-                                        'assets/icons/Basket.svg',
-                                        width: 24,
-                                        height: 24,
-                                        color: AppColors.grayscale500,
-                                      ),
-                                    )
-                                  : Row(
-                                      children: [
-                                        SvgPicture.asset(
-                                          'assets/icons/Basket.svg',
-                                          width: 24,
-                                          height: 24,
-                                          color: AppColors.grayscale500,
-                                        ),
-                                        SizedBox(width: 10),
-                                        Text(
-                                          l10nOf(context).basket,
-                                          style: AppStyle.b1Semibold,
-                                        ),
-                                        Spacer(),
-                                        Text(
-                                          l10nOf(
-                                            context,
-                                          ).items(cartState.items.length),
-                                          style: AppStyle.b2Medium.copyWith(
-                                            color: AppColors.textTertiary,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                            ),
-                          ),
-                          if (isExpanded && cartState.items.isNotEmpty)
-                            GestureDetector(
-                              onTap: () {
-                                context.read<CartBloc>().add(CartClear());
-                              },
-                              child: Container(
-                                width: 40,
-                                height: 40,
-                                margin: EdgeInsets.only(left: 10),
-                                decoration: BoxDecoration(
-                                  color: AppColors.backgroundErrorSoft,
-                                  borderRadius: BorderRadius.circular(100),
-                                ),
-                                child: Center(
-                                  child: SvgPicture.asset(
-                                    'assets/icons/Trash.svg',
-                                    width: 20,
-                                    height: 20,
-                                    color: AppColors.accentRed,
-                                  ),
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                    // Cart thumbnails
-                    Expanded(
-                      child: cartState.items.isEmpty
-                          ? Center(
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  SvgPicture.asset(
-                                    'assets/icons/Hamburger.svg',
-                                    width: 24,
-                                    height: 24,
-                                    color: AppColors.grayscale500,
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    l10nOf(context).noDishes,
-                                    style: AppStyle.b3Medium.copyWith(
-                                      color: AppColors.textTertiary,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            )
-                          : SingleChildScrollView(
-                              padding: const EdgeInsets.fromLTRB(0, 0, 0, 20),
-                              child: Column(
-                                children: List.generate(
-                                  cartState.items.length,
-                                  (index) {
-                                    final item = cartState.items[index];
-                                    return CartItemCard(
-                                      item: item,
-                                      isSmall: !isExpanded,
-                                    );
-                                  },
-                                ),
-                              ),
-                            ),
-                    ),
-                    if (isExpanded)
-                      Container(
-                        padding: EdgeInsets.fromLTRB(
-                          20,
-                          cartState.orderType == OrderType.delivery ? 0 : 6,
-                          20,
-                          20,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.white,
-                          borderRadius: BorderRadius.only(
-                            topLeft: Radius.circular(16),
-                            topRight: Radius.circular(16),
-                          ),
-                          border: Border(
-                            top: BorderSide(
-                              color: AppColors.borderDefault,
-                              width: 0.5,
-                            ),
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: AppColors.grayscale200.withOpacity(0.4),
-                              blurRadius: 10,
-                              offset: Offset(0, -10),
-                            ),
-                          ],
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            //here
-                            if (cartState.items.isNotEmpty) ...[
-                              SizedBox(height: 10),
-                              if (cartState.orderType ==
-                                  OrderType.delivery) ...[
-                                Padding(
-                                  padding: const EdgeInsets.only(left: 4),
-                                  child: Text(
-                                    'Delivery price',
-                                    style: AppStyle.b3Medium.copyWith(
-                                      height: 20 / 12,
-                                    ),
-                                  ),
-                                ),
-                                SizedBox(height: 2),
-                                SizedBox(
-                                  height: 42,
-                                  child: TextField(
-                                    controller: deliveryPriceController,
-                                    focusNode: deliveryPriceFocusNode,
-                                    keyboardType: TextInputType.number,
-                                    onChanged: (value) {
-                                      final p = double.tryParse(value) ?? 0;
-                                      context.read<CartBloc>().add(
-                                        CartUpdateDeliveryPrice(p),
-                                      );
-                                    },
-                                    decoration: InputDecoration(
-                                      contentPadding: EdgeInsets.symmetric(
-                                        horizontal: 10,
-                                        vertical: 10,
-                                      ),
-                                      hintText: l10nOf(context).deliveryPrice,
-                                      fillColor: AppColors.backgroundSecondary,
-                                      hintStyle: AppStyle.b2Medium.copyWith(
-                                        color: AppColors.textTertiary,
-                                      ),
-                                      border: OutlineInputBorder(
-                                        borderSide: BorderSide(
-                                          color: AppColors.borderSubtle,
-                                        ),
-                                        borderRadius: BorderRadius.circular(14),
-                                      ),
-                                      enabledBorder: OutlineInputBorder(
-                                        borderSide: BorderSide(
-                                          color: AppColors.borderSubtle,
-                                        ),
-                                        borderRadius: BorderRadius.circular(14),
-                                      ),
-                                      suffixIcon: Padding(
-                                        padding: const EdgeInsets.only(top: 10),
-                                        child: Text(
-                                          Money.currency,
-                                          style: AppStyle.b2Medium,
-                                        ),
-                                      ),
-                                    ),
-                                    style: AppStyle.b2Medium,
-                                  ),
-                                ),
-                                SizedBox(height: 10),
-                              ],
 
-                              SizedBox(
-                                height: 42,
-                                child: TextField(
-                                  controller: textController,
-                                  focusNode: notesFocusNode,
-                                  onChanged: (value) {
-                                    context.read<CartBloc>().add(
-                                      CartUpdateNote(value),
-                                    );
-                                  },
-                                  decoration: InputDecoration(
-                                    contentPadding: EdgeInsets.symmetric(
-                                      horizontal: 10,
-                                      vertical: 10,
-                                    ),
-                                    hintText: l10nOf(context).notesPlaceholder,
-                                    fillColor: AppColors.backgroundSecondary,
-                                    hintStyle: AppStyle.b2Medium.copyWith(
-                                      color: AppColors.textTertiary,
-                                    ),
-                                    border: OutlineInputBorder(
-                                      borderSide: BorderSide(
-                                        color: AppColors.borderSubtle,
-                                      ),
-                                      borderRadius: BorderRadius.circular(14),
-                                    ),
-                                    enabledBorder: OutlineInputBorder(
-                                      borderSide: BorderSide(
-                                        color: AppColors.borderSubtle,
-                                      ),
-                                      borderRadius: BorderRadius.circular(14),
-                                    ),
-                                  ),
-                                  style: AppStyle.b2Medium,
-                                ),
-                              ),
-                              SizedBox(height: 10),
-                              DsSegment<OrderType>(
-                                value: cartState.orderType,
-                                onChanged: (type) => context
-                                    .read<CartBloc>()
-                                    .add(CartUpdateOrderType(type)),
-                                items: [
-                                  DsSegmentItem(
-                                    value: OrderType.dineIn,
-                                    label: l10nOf(context).orderTypeDineIn,
-                                  ),
-                                  DsSegmentItem(
-                                    value: OrderType.takeaway,
-                                    label: l10nOf(context).orderTypeTakeaway,
-                                  ),
-                                  DsSegmentItem(
-                                    value: OrderType.delivery,
-                                    label: l10nOf(context).orderTypeDelivery,
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: AppSpace.s2),
-                              // Dine-in needs a table, delivery needs an
-                              // address; the server refuses either without it,
-                              // so ask here rather than after the tap.
-                              if (cartState.orderType == OrderType.dineIn)
-                                _TablePicker(selectedId: cartState.tableId),
-                              if (cartState.orderType == OrderType.delivery)
-                                DsField(
-                                  label: l10nOf(context).deliveryAddressLabel,
-                                  controller: _addressController,
-                                  hintText: l10nOf(
-                                    context,
-                                  ).deliveryAddressLabel,
-                                  onChanged: (v) => context
-                                      .read<CartBloc>()
-                                      .add(CartUpdateDeliveryAddress(v)),
-                                ),
-                              const SizedBox(height: AppSpace.s2),
-                            ],
-                            // Expand/Collapse button at bottom
-                            SizedBox(
-                              width: double.infinity,
-                              height: cartState.items.isNotEmpty ? 40 : 50,
-                              child: Row(
-                                children: [
-                                  Padding(
-                                    padding: EdgeInsets.only(
-                                      top: cartState.items.isNotEmpty ? 0 : 10,
-                                    ),
-                                    child: BistroButton(
-                                      onPressed: toggleCartSize,
-                                      boxShadow: [],
-                                      height: 40,
-                                      width: cartState.items.isEmpty
-                                          ? 334
-                                          : null,
-                                      color: AppColors.backgroundDefault,
-                                      textColor: AppColors.textBlack,
-                                      fontWeight: FontWeight.w600,
-                                      padding: EdgeInsets.symmetric(
-                                        horizontal: 20,
-                                        vertical: 8,
-                                      ),
-                                      child: SvgPicture.asset(
-                                        'assets/icons/CaretDoubleRight.svg',
-                                        width: 16,
-                                        height: 16,
-                                      ),
-                                    ),
-                                  ),
-                                  if (cartState.items.isNotEmpty)
-                                    Expanded(
-                                      child: Padding(
-                                        padding: const EdgeInsets.only(
-                                          left: 10,
-                                        ),
-                                        child: BistroButton.primary(
-                                          onPressed: createOrder,
-                                          boxShadow: [],
-                                          padding: EdgeInsets.symmetric(
-                                            vertical: 8,
-                                            horizontal: 16,
-                                          ),
-                                          height: 60,
-                                          child: Row(
-                                            children: [
-                                              Text(
-                                                l10nOf(context).total,
-                                                style: AppStyle.b1Medium,
-                                              ),
-                                              Spacer(),
-                                              Text(
-                                                Money.format(
-                                                  cartState.totalAmount,
-                                                ),
-                                                style: AppStyle.b1Semibold,
-                                              ),
-                                              SizedBox(width: 10),
-                                              SvgPicture.asset(
-                                                'assets/icons/ArrowRight.svg',
-                                                width: 16,
-                                                height: 16,
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      )
-                    else
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 20,
-                          vertical: 20,
-                        ),
-                        child: BistroButton.primary(
-                          onPressed: toggleCartSize,
-                          boxShadow: [],
-                          height: 40,
-                          padding: EdgeInsets.symmetric(vertical: 8),
-                          child: Center(
-                            child: SvgPicture.asset(
-                              'assets/icons/CaretDoubleLeft.svg',
-                              height: 20,
-                              width: 20,
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
+        final rail = FocusScope(
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            width: isExpanded ? 374 : 103,
+            height: MediaQuery.of(context).size.height,
+            padding: EdgeInsets.only(bottom: bottomInset + keyboardHeight),
+            decoration: const BoxDecoration(
+              color: AppColors.white,
+              borderRadius: BorderRadius.only(
+                topLeft: Radius.circular(20),
+                bottomLeft: Radius.circular(20),
+              ),
+            ),
+            child: ClipRRect(
+              borderRadius: const BorderRadius.only(
+                topLeft: Radius.circular(20),
+                bottomLeft: Radius.circular(20),
+              ),
+              child: Stack(
+                children: [
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const SizedBox(height: 20),
+                      _header(context, cartState),
+                      Expanded(child: _list(context, cartState)),
+                      if (isExpanded)
+                        _expandedFooter(context, cartState)
+                      else
+                        _collapsedFooter(context, cartState),
+                    ],
+                  ),
+                  if (_detailsOpen && isExpanded)
+                    _OrderDetailsSheet(
+                      cart: cartState,
+                      noteController: textController,
+                      deliveryPriceController: deliveryPriceController,
+                      addressController: _addressController,
+                      onClose: () => setState(() => _detailsOpen = false),
+                    ),
+                ],
               ),
             ),
           ),
+        );
+
+        if (!isExpanded) {
+          return AppPressable(
+            onPressed: () =>
+                context.read<CartBloc>().add(CartUpdateIsExpanded(true)),
+            borderRadius: const BorderRadius.only(
+              topLeft: Radius.circular(20),
+              bottomLeft: Radius.circular(20),
+            ),
+            child: rail,
+          );
+        }
+
+        return GestureDetector(
+          onTap: () => FocusScope.of(context).unfocus(),
+          child: rail,
         );
       },
     );
   }
 
-  void onOrderTypeSelected(int index) {
-    context.read<CartBloc>().add(CartUpdateOrderType(OrderType.values[index]));
+  int _dishCount(CartState cart) =>
+      cart.items.fold(0, (sum, item) => sum + item.quantity);
+
+  Widget _header(BuildContext context, CartState cart) {
+    final l10n = l10nOf(context);
+    final dishes = _dishCount(cart);
+
+    if (!isExpanded) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(10, 0, 10, 12),
+        child: Column(
+          children: [
+            Icon(
+              Icons.shopping_basket_outlined,
+              size: 24,
+              color: cart.items.isEmpty
+                  ? AppColors.borderStrong
+                  : AppColors.grayscale500,
+            ),
+            if (cart.items.isNotEmpty) ...[
+              const SizedBox(height: 2),
+              Text(
+                l10n.dishesCount(dishes),
+                style: AppStyle.b3Semibold.copyWith(
+                  color: AppColors.textPrimary,
+                ),
+              ),
+            ],
+          ],
+        ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+      child: Row(
+        children: [
+          const Icon(
+            Icons.shopping_basket_outlined,
+            size: 22,
+            color: AppColors.grayscale500,
+          ),
+          const SizedBox(width: 10),
+          Text(
+            l10n.basket,
+            style: AppStyle.h4Semibold.copyWith(color: AppColors.textPrimary),
+          ),
+          const Spacer(),
+          Text(
+            l10n.dishesCount(dishes),
+            style: AppStyle.b2Medium.copyWith(color: AppColors.textTertiary),
+          ),
+          if (cart.items.isNotEmpty) ...[
+            const SizedBox(width: 10),
+            AppPressable(
+              onPressed: () => context.read<CartBloc>().add(CartClear()),
+              borderRadius: BorderRadius.circular(AppRadius.r10),
+              child: Container(
+                height: 32,
+                width: 32,
+                decoration: BoxDecoration(
+                  color: AppColors.backgroundErrorSoft,
+                  borderRadius: BorderRadius.circular(AppRadius.r10),
+                ),
+                child: const Icon(
+                  Icons.delete_outline,
+                  size: 18,
+                  color: AppColors.accentRed,
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _list(BuildContext context, CartState cart) {
+    final l10n = l10nOf(context);
+
+    if (cart.items.isEmpty) {
+      return Center(
+        child: isExpanded
+            ? Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(
+                    Icons.lunch_dining_outlined,
+                    size: 24,
+                    color: AppColors.grayscale500,
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    l10n.noDishes,
+                    style: AppStyle.b3Medium.copyWith(
+                      color: AppColors.textTertiary,
+                    ),
+                  ),
+                ],
+              )
+            // Sideways in the 103px rail: there is no width for a sentence,
+            // and an empty basket has no reason to shout in orange.
+            : RotatedBox(
+                quarterTurns: 3,
+                child: Text(
+                  l10n.basketEmpty,
+                  style: AppStyle.b3Medium.copyWith(
+                    color: AppColors.textFaint,
+                  ),
+                ),
+              ),
+      );
+    }
+
+    return SingleChildScrollView(
+      padding: EdgeInsets.only(bottom: 20, top: isExpanded ? 0 : 4),
+      child: Column(
+        children: [
+          for (final item in cart.items)
+            CartItemCard(item: item, isSmall: !isExpanded),
+        ],
+      ),
+    );
+  }
+
+  /// Collapsed: the running total and the way in. Rounded on purpose — the
+  /// exact figure is one tap away and 103px is not the place for decimals.
+  Widget _collapsedFooter(BuildContext context, CartState cart) {
+    final hasItems = cart.items.isNotEmpty;
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(10, 12, 10, 16),
+      decoration: BoxDecoration(
+        border: Border(
+          top: BorderSide(
+            color: hasItems ? AppColors.grayscale100 : Colors.transparent,
+          ),
+        ),
+      ),
+      child: Column(
+        children: [
+          if (hasItems) ...[
+            Text(
+              cart.totalAmount.round().toString(),
+              style: AppStyle.b1Semibold.copyWith(
+                color: AppColors.textPrimary,
+                fontWeight: FontWeight.w700,
+                height: 22 / 16,
+              ),
+            ),
+            Text(
+              Money.currency,
+              style: AppStyle.b4Regular.copyWith(color: AppColors.textFaint),
+            ),
+            const SizedBox(height: 10),
+          ],
+          AppPressable(
+            onPressed: toggleCartSize,
+            borderRadius: BorderRadius.circular(AppRadius.r14),
+            child: Container(
+              height: 52,
+              width: 64,
+              decoration: BoxDecoration(
+                color: hasItems ? AppColors.accentBrand : AppColors.white,
+                borderRadius: BorderRadius.circular(AppRadius.r14),
+                border: hasItems
+                    ? null
+                    : Border.all(color: AppColors.borderDefault),
+              ),
+              child: Icon(
+                Icons.keyboard_double_arrow_left,
+                size: 20,
+                color: hasItems ? AppColors.textOnBrand : AppColors.textFaint,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Expanded: everything the cashier sets about the order folds into one row.
+  ///
+  /// It used to be a stack of six — delivery price, note, three order-type
+  /// buttons, a table dropdown and an address field — all of it on screen at
+  /// once whether the order was a delivery or not, and the dish list got
+  /// whatever was left.
+  Widget _expandedFooter(BuildContext context, CartState cart) {
+    final hasItems = cart.items.isNotEmpty;
+    final canCreate =
+        context.watch<AuthProvider>().user?.canCreateOrders ?? false;
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+      decoration: const BoxDecoration(
+        color: AppColors.white,
+        border: Border(top: BorderSide(color: AppColors.borderDefault)),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (hasItems) ...[
+            _DetailsRow(
+              cart: cart,
+              onOpen: () => setState(() => _detailsOpen = true),
+            ),
+            const SizedBox(height: 10),
+          ],
+          Row(
+            children: [
+              // Alone in the row when there is nothing to send, so it takes
+              // the width rather than leaving a stub beside dead space.
+              _flexIf(
+                !(hasItems && canCreate),
+                AppPressable(
+                  onPressed: toggleCartSize,
+                  borderRadius: BorderRadius.circular(AppRadius.r12),
+                  child: Container(
+                    height: 56,
+                    width: hasItems && canCreate ? 48 : null,
+                    decoration: BoxDecoration(
+                      color: AppColors.backgroundDefault,
+                      borderRadius: BorderRadius.circular(AppRadius.r12),
+                    ),
+                    child: const Icon(
+                      Icons.keyboard_double_arrow_right,
+                      size: 18,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                ),
+              ),
+              if (hasItems && canCreate) ...[
+                const SizedBox(width: 10),
+                Expanded(
+                  child: AppPressable(
+                    onPressed: cart.isCreatingOrder ? null : createOrder,
+                    borderRadius: BorderRadius.circular(AppRadius.r12),
+                    child: Container(
+                      height: 56,
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      decoration: BoxDecoration(
+                        color: cart.isValid
+                            ? AppColors.accentBrand
+                            : AppColors.grayscale300,
+                        borderRadius: BorderRadius.circular(AppRadius.r12),
+                      ),
+                      child: Row(
+                        children: [
+                          if (cart.isCreatingOrder) ...[
+                            const SizedBox(
+                              height: 16,
+                              width: 16,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: AppColors.white,
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                          ],
+                          Flexible(
+                            child: Text(
+                              l10nOf(context).total,
+                              style: AppStyle.b1Medium.copyWith(
+                                color: AppColors.textOnBrand,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          const Spacer(),
+                          Text(
+                            Money.format(cart.totalAmount),
+                            style: AppStyle.b1Semibold.copyWith(
+                              color: AppColors.textOnBrand,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// [child], stretched across the row when [expand] — a Row child cannot ask
+  /// for infinite width, only for a share of what is there.
+  Widget _flexIf(bool expand, Widget child) =>
+      expand ? Expanded(child: child) : child;
+}
+
+/// The one row the order details collapse into, and what it says once the
+/// cashier has set something.
+class _DetailsRow extends StatelessWidget {
+  const _DetailsRow({required this.cart, required this.onOpen});
+
+  final CartState cart;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = l10nOf(context);
+    final note = cart.orderNote?.trim() ?? '';
+    final phone = cart.customerPhone?.trim() ?? '';
+    final address = cart.deliveryAddress?.trim() ?? '';
+    final touched =
+        cart.orderType != OrderType.dineIn ||
+        cart.tableId != null ||
+        note.isNotEmpty ||
+        phone.isNotEmpty ||
+        address.isNotEmpty;
+
+    if (!touched) {
+      return AppPressable(
+        onPressed: onOpen,
+        borderRadius: BorderRadius.circular(AppRadius.r12),
+        child: Container(
+          height: 44,
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          decoration: BoxDecoration(
+            color: AppColors.white,
+            borderRadius: BorderRadius.circular(AppRadius.r12),
+            border: Border.all(color: AppColors.borderDefault),
+          ),
+          child: Row(
+            children: [
+              Text(
+                l10n.orderDetails,
+                style: AppStyle.b2Semibold.copyWith(
+                  color: AppColors.textPrimary,
+                ),
+              ),
+              const Spacer(),
+              Flexible(
+                child: Text(
+                  l10n.orderDetailsUntouched,
+                  style: AppStyle.b3Medium.copyWith(
+                    color: AppColors.textTertiary,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              const SizedBox(width: 6),
+              const Icon(
+                Icons.chevron_right,
+                size: 18,
+                color: AppColors.textFaint,
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    // What the order cannot go without. `isValid` on the state decides the
+    // same thing for the button; this names it, so the cashier is not left
+    // pressing a dead button and guessing.
+    final missing = <String>[
+      if (cart.orderType == OrderType.dineIn && cart.tableId == null)
+        l10n.fieldTable,
+      if (cart.orderType == OrderType.delivery && address.isEmpty)
+        l10n.fieldAddress,
+      if (cart.orderType == OrderType.delivery && phone.isEmpty)
+        l10n.fieldPhone,
+    ];
+
+    return AppPressable(
+      onPressed: onOpen,
+      borderRadius: BorderRadius.circular(AppRadius.r12),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        decoration: BoxDecoration(
+          color: AppColors.primary50,
+          borderRadius: BorderRadius.circular(AppRadius.r12),
+          border: Border.all(color: AppColors.accentBrand),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    [
+                      orderTypeLabel(l10n, cart.orderType),
+                      if (cart.tableNumber != null) cart.tableNumber!,
+                      if (phone.isNotEmpty) phone,
+                    ].join(' · '),
+                    style: AppStyle.b2Semibold.copyWith(
+                      color: AppColors.textPrimary,
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  if (address.isNotEmpty)
+                    Text(
+                      address,
+                      style: AppStyle.b3Medium.copyWith(
+                        color: AppColors.textSecondary,
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  if (note.isNotEmpty)
+                    Text(
+                      '«$note»',
+                      style: AppStyle.b3Medium.copyWith(
+                        color: AppColors.textSecondary,
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  if (missing.isNotEmpty)
+                    Text(
+                      l10n.orderDetailsMissing(missing.join(' и ')),
+                      style: AppStyle.b3Semibold.copyWith(
+                        color: AppColors.textError,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 10),
+            Text(
+              l10n.change,
+              style: AppStyle.b3Semibold.copyWith(
+                color: AppColors.accentBrand,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
 
-/// Picks the table a counter order belongs to.
+/// How the order is served, where it goes, and anything the guest said — as a
+/// sheet over the basket rather than a permanent stack under it.
+///
+/// Only the fields the chosen serving method actually needs are on screen: a
+/// dine-in order has no address, a delivery has no table.
+class _OrderDetailsSheet extends StatelessWidget {
+  const _OrderDetailsSheet({
+    required this.cart,
+    required this.noteController,
+    required this.deliveryPriceController,
+    required this.addressController,
+    required this.onClose,
+  });
+
+  final CartState cart;
+  final TextEditingController noteController;
+  final TextEditingController deliveryPriceController;
+  final TextEditingController addressController;
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = l10nOf(context);
+    final isDelivery = cart.orderType == OrderType.delivery;
+    final isDineIn = cart.orderType == OrderType.dineIn;
+
+    return Positioned.fill(
+      child: Stack(
+        children: [
+          GestureDetector(
+            onTap: onClose,
+            child: ColoredBox(
+              color: AppColors.black.withValues(alpha: 0.28),
+              child: const SizedBox.expand(),
+            ),
+          ),
+          Align(
+            alignment: Alignment.bottomCenter,
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+              decoration: const BoxDecoration(
+                color: AppColors.white,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+                boxShadow: [
+                  BoxShadow(
+                    color: Color(0x240E121B),
+                    blurRadius: 32,
+                    offset: Offset(0, -12),
+                  ),
+                ],
+              ),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            l10n.orderDetails,
+                            style: AppStyle.b1Semibold.copyWith(
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
+                        ),
+                        AppPressable(
+                          onPressed: onClose,
+                          borderRadius: BorderRadius.circular(AppRadius.r10),
+                          child: Container(
+                            height: 32,
+                            width: 32,
+                            decoration: BoxDecoration(
+                              color: AppColors.backgroundDefault,
+                              borderRadius: BorderRadius.circular(
+                                AppRadius.r10,
+                              ),
+                            ),
+                            child: const Icon(
+                              Icons.close,
+                              size: 16,
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    _FieldLabel(l10n.servingMethod),
+                    const SizedBox(height: 6),
+                    _OrderTypeSegments(selected: cart.orderType),
+                    if (isDineIn) ...[
+                      const SizedBox(height: 12),
+                      _FieldLabel(l10n.chooseTable),
+                      const SizedBox(height: 6),
+                      _TablePicker(selectedId: cart.tableId),
+                    ],
+                    if (cart.orderType != OrderType.dineIn) ...[
+                      const SizedBox(height: 12),
+                      _FieldLabel(l10n.fieldPhone),
+                      const SizedBox(height: 6),
+                      _SheetField(
+                        initial: cart.customerPhone ?? '',
+                        hint: '+993 __ ______',
+                        keyboardType: TextInputType.phone,
+                        onChanged: (v) => context.read<CartBloc>().add(
+                          CartUpdateCustomerPhone(v),
+                        ),
+                      ),
+                    ],
+                    if (isDelivery) ...[
+                      const SizedBox(height: 12),
+                      _FieldLabel(l10n.deliveryAddressLabel),
+                      const SizedBox(height: 6),
+                      _SheetField(
+                        controller: addressController,
+                        hint: l10n.deliveryAddressLabel,
+                        onChanged: (v) => context.read<CartBloc>().add(
+                          CartUpdateDeliveryAddress(v),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      _FieldLabel(l10n.deliveryPrice),
+                      const SizedBox(height: 6),
+                      _SheetField(
+                        controller: deliveryPriceController,
+                        hint: l10n.deliveryPrice,
+                        keyboardType: TextInputType.number,
+                        onChanged: (v) => context.read<CartBloc>().add(
+                          CartUpdateDeliveryPrice(
+                            double.tryParse(v.replaceAll(',', '.')) ?? 0,
+                          ),
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 12),
+                    _FieldLabel(l10n.comment),
+                    const SizedBox(height: 6),
+                    _SheetField(
+                      controller: noteController,
+                      hint: l10n.notesPlaceholder,
+                      height: 76,
+                      maxLines: 3,
+                      onChanged: (v) =>
+                          context.read<CartBloc>().add(CartUpdateNote(v)),
+                    ),
+                    const SizedBox(height: 12),
+                    AppPressable(
+                      onPressed: onClose,
+                      borderRadius: BorderRadius.circular(AppRadius.r14),
+                      child: Container(
+                        height: 52,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: AppColors.textPrimary,
+                          borderRadius: BorderRadius.circular(AppRadius.r14),
+                        ),
+                        child: Text(
+                          l10n.done,
+                          style: AppStyle.b1Semibold.copyWith(
+                            color: AppColors.white,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _OrderTypeSegments extends StatelessWidget {
+  const _OrderTypeSegments({required this.selected});
+
+  final OrderType selected;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = l10nOf(context);
+
+    return Container(
+      height: 44,
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: AppColors.backgroundDefault,
+        borderRadius: BorderRadius.circular(AppRadius.full),
+      ),
+      child: Row(
+        children: [
+          for (final type in OrderType.values)
+            Expanded(
+              child: AppPressable(
+                onPressed: () =>
+                    context.read<CartBloc>().add(CartUpdateOrderType(type)),
+                borderRadius: BorderRadius.circular(AppRadius.full),
+                child: Container(
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: type == selected
+                        ? AppColors.white
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(AppRadius.full),
+                  ),
+                  child: Text(
+                    orderTypeLabel(l10n, type),
+                    style: AppStyle.b2Semibold.copyWith(
+                      color: type == selected
+                          ? AppColors.textPrimary
+                          : AppColors.textTertiary,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FieldLabel extends StatelessWidget {
+  const _FieldLabel(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Text(
+    text.toUpperCase(),
+    style: AppStyle.b3Semibold.copyWith(
+      color: AppColors.textFaint,
+      letterSpacing: 12 * 0.06,
+    ),
+  );
+}
+
+class _SheetField extends StatefulWidget {
+  const _SheetField({
+    this.initial,
+    this.controller,
+    required this.hint,
+    required this.onChanged,
+    this.keyboardType,
+    this.height = 44,
+    this.maxLines = 1,
+  });
+
+  final String? initial;
+  final TextEditingController? controller;
+  final String hint;
+  final ValueChanged<String> onChanged;
+  final TextInputType? keyboardType;
+  final double height;
+  final int maxLines;
+
+  @override
+  State<_SheetField> createState() => _SheetFieldState();
+}
+
+class _SheetFieldState extends State<_SheetField> {
+  TextEditingController? _own;
+
+  TextEditingController get _controller =>
+      widget.controller ??
+      (_own ??= TextEditingController(text: widget.initial));
+
+  @override
+  void dispose() {
+    _own?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: widget.height,
+      child: TextField(
+        controller: _controller,
+        onChanged: widget.onChanged,
+        keyboardType: widget.keyboardType,
+        maxLines: widget.maxLines,
+        style: AppStyle.b2Medium.copyWith(color: AppColors.textPrimary),
+        decoration: InputDecoration(
+          hintText: widget.hint,
+          hintStyle: AppStyle.b2Medium.copyWith(color: AppColors.textTertiary),
+          filled: true,
+          fillColor: AppColors.backgroundSecondary,
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 12,
+            vertical: 10,
+          ),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(AppRadius.r14),
+            borderSide: const BorderSide(color: AppColors.borderDefault),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(AppRadius.r14),
+            borderSide: const BorderSide(color: AppColors.borderDefault),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(AppRadius.r14),
+            borderSide: const BorderSide(color: AppColors.accentBrand),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// How an order type is written on this screen.
+String orderTypeLabel(AppLocalizations l10n, OrderType type) => switch (type) {
+  OrderType.dineIn => l10n.orderTypeDineIn,
+  OrderType.takeaway => l10n.orderTypeTakeaway,
+  OrderType.delivery => l10n.orderTypeDelivery,
+};
+
 class _TablePicker extends StatelessWidget {
   const _TablePicker({this.selectedId});
 

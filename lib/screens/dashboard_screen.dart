@@ -12,9 +12,11 @@ import 'package:baytown_admin/blocs/staff_control/staff_control_bloc.dart';
 import 'package:baytown_admin/blocs/staff_control/staff_control_event.dart';
 import 'package:baytown_admin/blocs/tables_control/tables_control_bloc.dart';
 import 'package:baytown_admin/blocs/tables_control/tables_control_event.dart';
+import 'package:baytown_admin/l10n/app_l10n.dart';
 import 'package:baytown_admin/models/models.dart';
 import 'package:baytown_admin/utils/colors.dart';
 import 'package:baytown_admin/utils/tokens.dart';
+import 'package:baytown_admin/widgets/ds/ds.dart';
 import 'package:baytown_admin/widgets/menu_cart_sidebar.dart';
 import 'package:baytown_admin/widgets/product_detail_drawer.dart';
 import 'package:flutter/material.dart';
@@ -167,6 +169,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final type = orders.staffEventType;
     orders.consumeStaffEventUi();
 
+    // The orders tab now opens on the floor grid, and the grid is drawn from
+    // the tables bloc — which hears nothing about orders. Without this a new
+    // order left every table looking free until someone refreshed by hand.
+    context.read<TablesControlBloc>().add(const TablesControlFetchAll());
+
     final canViewOrders =
         context.read<AuthProvider>().user?.canViewOrders ?? false;
     final shouldOpenOrders =
@@ -178,6 +185,34 @@ class _DashboardScreenState extends State<DashboardScreen> {
     if (shouldOpenOrders && _selectedTab != DashboardTab.orders) {
       setState(() => _selectedTab = DashboardTab.orders);
       orders.clearOrdersBadge();
+    }
+
+    // A refusal is a decision waiting on this desk, not a status change — it
+    // gets a banner over the top of whatever is on screen rather than a
+    // snackbar in the bottom corner of a wall-mounted 1280px panel.
+    if (type == 'ORDER_ITEM_CANCEL_REQUESTED' && mounted) {
+      final l10n = l10nOfRead(context);
+      final dish = orders.staffEventDish;
+      final table = orders.staffEventTable;
+
+      DsAlertBanner.show(
+        context,
+        title: l10n.cancelRequestBannerTitle,
+        message: dish == null
+            ? null
+            : (table == null
+                  ? l10n.cancelRequestBannerBodyNoTable(dish)
+                  : l10n.cancelRequestBannerBody(dish, table)),
+        icon: Icons.remove_shopping_cart_outlined,
+        tone: DsTone.error,
+        onTap: canViewOrders
+            ? () {
+                if (!mounted) return;
+                setState(() => _selectedTab = DashboardTab.orders);
+              }
+            : null,
+      );
+      return;
     }
 
     if (message != null && message.isNotEmpty && mounted) {

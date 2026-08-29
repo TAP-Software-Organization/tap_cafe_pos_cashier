@@ -44,7 +44,13 @@ class _OrderLineEditorState extends State<OrderLineEditor> {
   void initState() {
     super.initState();
     _quantity = widget.item.quantity;
-    _extraIds = widget.item.extras.map((e) => e.id).toSet();
+    // The catalog id, not the order line's own row id. Matching on the row id
+    // left every box unchecked and made Save send ids the server had never
+    // heard of — "one or more extras are not offered on this dish".
+    _extraIds = widget.item.extras
+        .map((e) => e.extraId)
+        .whereType<String>()
+        .toSet();
     _slotPicks = {
       for (final slot in widget.item.comboSlots)
         if (slot.comboSlotId != null)
@@ -72,13 +78,25 @@ class _OrderLineEditorState extends State<OrderLineEditor> {
     return MenuIdRegistry.instance
         .extrasForDish(dishId)
         .where((extra) => extra.isActive)
-        .map((extra) => MenuExtraOption(extra.id, extra.name, extra.priceDelta))
+        .map(
+          (extra) => MenuExtraOption(
+            extra.id,
+            MenuIdRegistry.instance.extraDisplayName(
+              extra.id,
+              LanguageProvider.instance.lang,
+            ),
+            extra.priceDelta,
+          ),
+        )
         .toList();
   }
 
   bool get _changed =>
       _quantity != widget.item.quantity ||
-      !_setEquals(_extraIds, widget.item.extras.map((e) => e.id).toSet()) ||
+      !_setEquals(
+        _extraIds,
+        widget.item.extras.map((e) => e.extraId).whereType<String>().toSet(),
+      ) ||
       _slotsChanged;
 
   bool get _slotsChanged {
@@ -145,6 +163,80 @@ class _OrderLineEditorState extends State<OrderLineEditor> {
       setState(() => _saving = false);
       messenger.showSnackBar(SnackBar(content: Text(e.toString())));
     }
+  }
+
+  List<Widget> _buildSlots(BuildContext context) {
+    final l10n = l10nOf(context);
+    final combo = _combo;
+
+    // The combo is not in the catalog this device loaded — an old line, or a
+    // combo since deleted. Say so rather than showing an empty picker that
+    // would silently send nothing.
+    if (combo == null) {
+      return [
+        const SizedBox(height: AppSpace.s5),
+        Text(
+          l10n.comboNotInCatalog,
+          style: AppStyle.paraSm.copyWith(color: AppColors.textTertiary),
+        ),
+      ];
+    }
+
+    final lang = LanguageProvider.instance.lang;
+
+    return [
+      for (final slot in combo.slots) ...[
+        const SizedBox(height: AppSpace.s5),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                slot.nameForLang(lang),
+                style: AppStyle.labelXs.copyWith(
+                  color: AppColors.textSecondary,
+                ),
+              ),
+            ),
+            DsPill(
+              label: '${_slotPicks[slot.id]?.length ?? 0} / ${slot.quantity}',
+              tone: (_slotPicks[slot.id]?.length ?? 0) == slot.quantity
+                  ? DsTone.success
+                  : DsTone.warning,
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        for (final option in slot.options)
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppSpace.s2),
+            child: _SlotOptionRow(
+              label: option.displayName(lang),
+              priceDelta: option.priceDelta,
+              count: (_slotPicks[slot.id] ?? const [])
+                  .where((id) => id == option.dishId)
+                  .length,
+              // A slot of one behaves like a radio: picking another dish
+              // replaces what was there instead of refusing the tap.
+              canAdd:
+                  (_slotPicks[slot.id]?.length ?? 0) < slot.quantity ||
+                  slot.quantity == 1,
+              onAdd: () => setState(() {
+                final picks = _slotPicks.putIfAbsent(slot.id, () => []);
+                if (slot.quantity == 1) {
+                  picks
+                    ..clear()
+                    ..add(option.dishId);
+                } else if (picks.length < slot.quantity) {
+                  picks.add(option.dishId);
+                }
+              }),
+              onRemove: () => setState(() {
+                _slotPicks[slot.id]?.remove(option.dishId);
+              }),
+            ),
+          ),
+      ],
+    ];
   }
 
   @override
@@ -268,82 +360,6 @@ class _OrderLineEditorState extends State<OrderLineEditor> {
         ],
       ),
     );
-  }
-}
-
-extension _Slots on _OrderLineEditorState {
-  List<Widget> _buildSlots(BuildContext context) {
-    final l10n = l10nOf(context);
-    final combo = _combo;
-
-    // The combo is not in the catalog this device loaded — an old line, or a
-    // combo since deleted. Say so rather than showing an empty picker that
-    // would silently send nothing.
-    if (combo == null) {
-      return [
-        const SizedBox(height: AppSpace.s5),
-        Text(
-          l10n.comboNotInCatalog,
-          style: AppStyle.paraSm.copyWith(color: AppColors.textTertiary),
-        ),
-      ];
-    }
-
-    final lang = LanguageProvider.instance.lang;
-
-    return [
-      for (final slot in combo.slots) ...[
-        const SizedBox(height: AppSpace.s5),
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                slot.nameForLang(lang),
-                style: AppStyle.labelXs.copyWith(
-                  color: AppColors.textSecondary,
-                ),
-              ),
-            ),
-            DsPill(
-              label: '${_slotPicks[slot.id]?.length ?? 0} / ${slot.quantity}',
-              tone: (_slotPicks[slot.id]?.length ?? 0) == slot.quantity
-                  ? DsTone.success
-                  : DsTone.warning,
-            ),
-          ],
-        ),
-        const SizedBox(height: 6),
-        for (final option in slot.options)
-          Padding(
-            padding: const EdgeInsets.only(bottom: AppSpace.s2),
-            child: _SlotOptionRow(
-              label: option.displayName(lang),
-              priceDelta: option.priceDelta,
-              count: (_slotPicks[slot.id] ?? const [])
-                  .where((id) => id == option.dishId)
-                  .length,
-              // A slot of one behaves like a radio: picking another dish
-              // replaces what was there instead of refusing the tap.
-              canAdd:
-                  (_slotPicks[slot.id]?.length ?? 0) < slot.quantity ||
-                  slot.quantity == 1,
-              onAdd: () => setState(() {
-                final picks = _slotPicks.putIfAbsent(slot.id, () => []);
-                if (slot.quantity == 1) {
-                  picks
-                    ..clear()
-                    ..add(option.dishId);
-                } else if (picks.length < slot.quantity) {
-                  picks.add(option.dishId);
-                }
-              }),
-              onRemove: () => setState(() {
-                _slotPicks[slot.id]?.remove(option.dishId);
-              }),
-            ),
-          ),
-      ],
-    ];
   }
 }
 

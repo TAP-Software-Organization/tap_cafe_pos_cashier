@@ -1,0 +1,338 @@
+import 'package:baytown_admin/blocs/blocs.dart';
+import 'package:baytown_admin/blocs/shift/shift_bloc.dart';
+import 'package:baytown_admin/blocs/shift/shift_state.dart';
+import 'package:baytown_admin/models/shift.dart';
+import 'package:baytown_admin/blocs/tables_control/tables_control_bloc.dart';
+import 'package:baytown_admin/l10n/app_localizations.dart';
+import 'package:baytown_admin/models/app_permissions.dart';
+import 'package:baytown_admin/models/auth_user.dart';
+import 'package:baytown_admin/models/menu_dish.dart';
+import 'package:baytown_admin/models/models.dart';
+import 'package:baytown_admin/utils/menu_id_registry.dart';
+import 'package:baytown_admin/providers/auth_provider.dart';
+import 'package:baytown_admin/providers/language_provider.dart';
+import 'package:baytown_admin/services/orders_api_service.dart';
+import 'package:baytown_admin/widgets/menu_cart_sidebar.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
+
+const _latteUuid = '11111111-1111-4111-8111-111111111111';
+const _tableId = '99999999-9999-4999-8999-999999999999';
+
+/// The bloc prices a line by looking its dish up in the catalog, so a product
+/// the registry has never heard of is refused before anything is sent.
+Product _latte() {
+  final registry = MenuIdRegistry.instance;
+  registry.registerDishes([
+    const MenuDish(
+      id: _latteUuid,
+      branchId: 'b1',
+      categoryIds: [],
+      name: 'Латте',
+      nameRu: 'Латте',
+      price: 28,
+    ),
+  ]);
+  return Product(
+    id: registry.productIds.idFor(_latteUuid),
+    name: 'Латте',
+    nameRu: 'Латте',
+    price: 28,
+  );
+}
+
+/// Stands in for the server, and records what actually went out.
+class _FakeOrdersApi implements OrdersApiService {
+  _FakeOrdersApi({this.fails = false});
+
+  final bool fails;
+  Map<String, dynamic>? sent;
+
+  @override
+  Future<Map<String, dynamic>> createOrder(Map<String, dynamic> body) async {
+    if (fails) throw Exception('Стол уже занят другим заказом');
+    sent = body;
+    return {'orderNumber': 12, 'orderStatus': 'OPEN'};
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _CashierAuth extends AuthProvider {
+  _CashierAuth({this.canView = true});
+
+  final bool canView;
+
+  @override
+  AuthUser? get user => AuthUser(
+    id: 'u1',
+    phone: '+99312000000',
+    username: 'cashier',
+    roleId: 'r1',
+    roleName: 'CASHIER',
+    branchId: 'b1',
+    mustChangePin: false,
+    permissions: [
+      AppPermissions.ordersCreate,
+      if (canView) AppPermissions.ordersView,
+    ],
+  );
+}
+
+/// A shift that is open, so the till will take an order at all.
+class _OpenShift extends ShiftBloc {
+  @override
+  bool get isClosed => false;
+
+  @override
+  ShiftState get state => _open;
+
+  static final _open = ShiftState(
+    currentShift: Shift(
+      id: 's1',
+      branchId: 'b1',
+      openedBy: 'u1',
+      openedAt: DateTime(2026, 8, 28, 9),
+      openingCash: 0,
+      status: 'OPEN',
+    ),
+  );
+}
+
+Future<CartBloc> _pump(
+  WidgetTester tester, {
+  bool expanded = false,
+  int lines = 0,
+  bool withTable = false,
+  AuthProvider? auth,
+  OrdersApiService? api,
+}) async {
+  LanguageProvider.instance.setLanguage('ru');
+  tester.view.physicalSize = const Size(1280, 900);
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.reset);
+
+  final cart = CartBloc(ordersApiService: api ?? _FakeOrdersApi());
+  for (var i = 0; i < lines; i++) {
+    cart.add(CartAddProduct(product: _latte(), quantity: 1));
+  }
+  if (withTable) {
+    cart.add(const CartUpdateTableNumber('Стол 4', tableId: _tableId));
+  }
+  cart.add(CartUpdateIsExpanded(expanded));
+
+  await tester.pumpWidget(
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider<LanguageProvider>.value(
+          value: LanguageProvider.instance,
+        ),
+        ChangeNotifierProvider<AuthProvider>.value(
+          value: auth ?? _CashierAuth(),
+        ),
+      ],
+      child: MultiBlocProvider(
+        providers: [
+          BlocProvider<CartBloc>.value(value: cart),
+          BlocProvider<ShiftBloc>(create: (_) => _OpenShift()),
+          BlocProvider<TablesControlBloc>(create: (_) => TablesControlBloc()),
+        ],
+        child: MaterialApp(
+          locale: const Locale('ru'),
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: Stack(
+              children: [
+                Positioned(
+                  right: 0,
+                  child: MenuCartSidebar(onTrackOrderPressed: () {}),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+  return cart;
+}
+
+void main() {
+  group('collapsed', () {
+    testWidgets('an empty basket says so sideways and shows no orange', (
+      tester,
+    ) async {
+      await _pump(tester);
+
+      expect(find.text('Корзина пуста'), findsOneWidget);
+      expect(find.byType(RotatedBox), findsOneWidget);
+    });
+
+    testWidgets('with dishes it counts them and rounds the total', (
+      tester,
+    ) async {
+      await _pump(tester, lines: 2);
+
+      expect(find.text('2 блюда'), findsOneWidget);
+      expect(find.text('56'), findsOneWidget);
+      expect(find.text('TMT'), findsOneWidget);
+    });
+  });
+
+  group('expanded', () {
+    testWidgets('the order details collapse into one row', (tester) async {
+      // They used to be a permanent stack of six under the list: delivery
+      // price, note, three order-type buttons, a table dropdown and an
+      // address — on screen whether the order was a delivery or not.
+      await _pump(tester, expanded: true, lines: 1);
+
+      expect(find.text('Детали заказа'), findsOneWidget);
+      expect(find.text('СПОСОБ ПОДАЧИ'), findsNothing);
+      expect(find.text('Адрес доставки'), findsNothing);
+    });
+
+    testWidgets('the total sits on the button that sends it', (tester) async {
+      await _pump(tester, expanded: true, lines: 2);
+
+      expect(find.text('Итого'), findsOneWidget);
+      expect(find.text('56.00 TMT'), findsOneWidget);
+    });
+
+    testWidgets('someone who cannot take orders gets no send button', (
+      tester,
+    ) async {
+      final auth = AuthProvider();
+      await _pump(tester, expanded: true, lines: 1, auth: auth);
+
+      expect(find.text('Итого'), findsNothing);
+    });
+  });
+
+  group('the details sheet', () {
+    testWidgets('a dine-in order asks for a table, not an address', (
+      tester,
+    ) async {
+      await _pump(tester, expanded: true, lines: 1);
+      await tester.tap(find.text('Детали заказа'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('ВЫБЕРИТЕ СТОЛ'), findsOneWidget);
+      expect(find.text('АДРЕС ДОСТАВКИ'), findsNothing);
+    });
+
+    testWidgets('a delivery asks for a phone, an address and a fee', (
+      tester,
+    ) async {
+      await _pump(tester, expanded: true, lines: 1);
+      await tester.tap(find.text('Детали заказа'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Доставка'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('ТЕЛЕФОН'), findsOneWidget);
+      expect(find.text('АДРЕС ДОСТАВКИ'), findsOneWidget);
+      expect(find.text('ВЫБЕРИТЕ СТОЛ'), findsNothing);
+    });
+
+    testWidgets('the row names what the order is still missing', (
+      tester,
+    ) async {
+      // The send button goes grey on an incomplete order; without this the
+      // cashier is left pressing a dead button and guessing.
+      await _pump(tester, expanded: true, lines: 1);
+      await tester.tap(find.text('Детали заказа'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Доставка'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Готово'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Укажите адрес и телефон'), findsOneWidget);
+    });
+  });
+
+  group('sending', () {
+    testWidgets('a receipt names the order by its number', (tester) async {
+      final cart = await _pump(
+        tester,
+        expanded: true,
+        lines: 2,
+        withTable: true,
+      );
+
+      expect(cart.state.isValid, isTrue, reason: 'basket should be sendable');
+
+      await tester.tap(find.text('Итого'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Заказ № 12 отправлен'), findsOneWidget);
+      expect(find.text('Стол 4 · В зале'), findsOneWidget);
+      // Two of the same dish are one line, not two.
+      expect(find.text('Латте'), findsOneWidget);
+      expect(find.text('2×'), findsOneWidget);
+      expect(find.text('56.00'), findsOneWidget);
+      expect(find.text('56.00 TMT'), findsOneWidget);
+    });
+
+    testWidgets('a failure says why instead of congratulating', (tester) async {
+      // It used to open the "order created" dialog first and fire the request
+      // after, so a rejected order still told the cashier it had worked.
+      await _pump(
+        tester,
+        expanded: true,
+        lines: 1,
+        withTable: true,
+        api: _FakeOrdersApi(fails: true),
+      );
+
+      await tester.tap(find.text('Итого'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Заказ № 12 отправлен'), findsNothing);
+      expect(find.textContaining('Стол уже занят'), findsOneWidget);
+    });
+
+    testWidgets('an incomplete order opens the details instead of sending', (
+      tester,
+    ) async {
+      final api = _FakeOrdersApi();
+      await _pump(tester, expanded: true, lines: 1, api: api);
+
+      await tester.tap(find.text('Итого'));
+      await tester.pumpAndSettle();
+
+      expect(api.sent, isNull);
+      expect(find.text('СПОСОБ ПОДАЧИ'), findsOneWidget);
+    });
+
+    testWidgets('whoever cannot see orders is not offered a way to them', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        expanded: true,
+        lines: 1,
+        withTable: true,
+        auth: _CashierAuth(canView: false),
+      );
+
+      await tester.tap(find.text('Итого'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Заказ № 12 отправлен'), findsOneWidget);
+      expect(find.text('Закрыть'), findsOneWidget);
+    });
+  });
+}

@@ -7,7 +7,6 @@ import 'package:baytown_admin/widgets/buttons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:provider/provider.dart';
-import '../models/order_stats.dart';
 import '../providers/providers.dart';
 import '../widgets/pos_order_card.dart';
 import '../utils/money.dart';
@@ -24,8 +23,6 @@ class OrdersControlTabScreen extends StatefulWidget {
 }
 
 class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
-  String _selectedFilter = 'all';
-
   /// Null shows the floor; a table shows that table's bills. The Orders tab is
   /// two levels because a cashier is asked for "the bill on table 4", never
   /// for an order number.
@@ -67,34 +64,22 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
     });
   }
 
-  void _onFilterChanged(String key) {
-    setState(() => _selectedFilter = key);
-    context.read<OrderProvider>().setStatusFilter(key == 'all' ? null : key);
-  }
-
-  @override
   void _openTable(RestaurantTable table, RestaurantHall hall) {
     setState(() {
       _table = table;
       _hall = hall;
-      _selectedFilter = 'all';
       _searchController.clear();
     });
-    final orders = context.read<OrderProvider>();
-    orders.setStatusFilter(null);
-    orders.setTableFilter(table.id);
+    context.read<OrderProvider>().showTable(table.id);
   }
 
   void _backToTables() {
     setState(() {
       _table = null;
       _hall = null;
-      _selectedFilter = 'all';
       _searchController.clear();
     });
-    final orders = context.read<OrderProvider>();
-    orders.setStatusFilter(null);
-    orders.setTableFilter(null);
+    context.read<OrderProvider>().showTable(null);
   }
 
   @override
@@ -106,7 +91,6 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
     return Column(
       children: [
         _buildTableHeader(),
-        _buildToolbar(),
         Expanded(
           child: Consumer<OrderProvider>(
             builder: (context, provider, _) {
@@ -189,53 +173,6 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
     final l10n = l10nOf(context);
     final table = _table!;
 
-    return Container(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpace.s6,
-        AppSpace.s4,
-        AppSpace.s6,
-        0,
-      ),
-      child: Row(
-        children: [
-          DsButton(
-            label: l10n.backToTables,
-            icon: Icons.arrow_back,
-            onPressed: _backToTables,
-          ),
-          const SizedBox(width: AppSpace.s4),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                table.name,
-                style: AppStyle.labelMd.copyWith(color: AppColors.textPrimary),
-              ),
-              Text(
-                [
-                  if (_hall != null) _hall!.name,
-                  l10n.seatsCount(table.maxPeople),
-                  if (table.isBusy)
-                    l10n.openOrdersDue(
-                      table.openOrdersCount,
-                      Money.format(table.dueTotal),
-                    )
-                  else
-                    l10n.noOpenTicket,
-                ].join(' · '),
-                style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// Filters, search, date range and the stats dialog.
-  Widget _buildToolbar() {
-    final l10n = l10nOf(context);
     final hasRange = _dateFrom != null && _dateTo != null;
 
     return Container(
@@ -247,32 +184,53 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
       ),
       child: Row(
         children: [
-          Flexible(
-            child: DsSegment<String>(
-              value: _selectedFilter,
-              onChanged: _onFilterChanged,
-              items: [
-                DsSegmentItem(value: 'all', label: l10n.all),
-                const DsSegmentItem(
-                  value: 'PENDING',
-                  label: 'PENDING',
-                  color: AppColors.textWarning,
+          DsButton(
+            label: l10n.backToTables,
+            icon: Icons.arrow_back,
+            onPressed: _backToTables,
+          ),
+          const SizedBox(width: AppSpace.s4),
+          // Expanded, not Flexible with a Spacer: sharing the slack with a
+          // spacer left the title half the room it could have had, and on a
+          // narrow console there is no slack to share at all.
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  table.name,
+                  style: AppStyle.labelMd.copyWith(
+                    color: AppColors.textPrimary,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
-                const DsSegmentItem(
-                  value: 'OPEN',
-                  label: 'OPEN',
-                  color: AppColors.textSuccess,
-                ),
-                const DsSegmentItem(value: 'CLOSED', label: 'CLOSED'),
-                const DsSegmentItem(
-                  value: 'CANCELLED',
-                  label: 'CANCELLED',
-                  color: AppColors.textError,
+                Text(
+                  [
+                    if (_hall != null) _hall!.name,
+                    l10n.seatsCount(table.maxPeople),
+                    if (table.isBusy)
+                      l10n.openOrdersDue(
+                        table.openOrdersCount,
+                        Money.format(table.dueTotal),
+                      )
+                    else
+                      l10n.noOpenTicket,
+                  ].join(' · '),
+                  style: AppStyle.paraXs.copyWith(
+                    color: AppColors.textTertiary,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
               ],
             ),
           ),
-          const Spacer(),
+          const SizedBox(width: AppSpace.s4),
+          // Up here with the table rather than on a strip of their own: one
+          // table's bills are few enough that a whole toolbar under the title
+          // was a band of empty space above the first order.
           DsSearchField(
             controller: _searchController,
             hintText: l10n.searchTableOrOrder,
@@ -286,12 +244,6 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
             trailingIcon: hasRange ? Icons.close : null,
             onPressed: hasRange ? _clearDateRange : _pickDateRange,
           ),
-          const SizedBox(width: AppSpace.s2),
-          DsIconButton(
-            icon: Icons.pie_chart_outline,
-            tooltip: l10n.salesStats,
-            onPressed: _openStatsDialog,
-          ),
         ],
       ),
     );
@@ -301,13 +253,6 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
     String d(DateTime v) =>
         '${v.day.toString().padLeft(2, '0')}.${v.month.toString().padLeft(2, '0')}';
     return '${d(_dateFrom!)} – ${d(_dateTo!)}';
-  }
-
-  void _openStatsDialog() {
-    showDialog(
-      context: context,
-      builder: (ctx) => _OrderStatsDialog(dateFrom: _dateFrom, dateTo: _dateTo),
-    );
   }
 
   Future<void> _pickDateRange() async {
@@ -479,555 +424,11 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
   }
 
   Widget _buildEmptyState() {
-    final l10n = l10nOf(context);
-    final (message, icon) = switch (_selectedFilter) {
-      'PENDING' => (l10n.noPendingOrders, Icons.pending_actions_outlined),
-      'OPEN' => (l10n.noAcceptedOrders, Icons.check_circle_outline),
-      'CANCELLED' => (l10n.noCancelledOrders, Icons.cancel_outlined),
-      _ => (l10n.noOrders, Icons.inbox_outlined),
-    };
-
+    // This screen only ever shows one table's bills now, so there is a single
+    // thing it can be empty of.
     return DsEmptyState(
-      icon: icon,
-      title: _table == null ? message : l10n.noOrdersForTable,
-    );
-  }
-}
-
-class _OrderStatsDialog extends StatefulWidget {
-  final DateTime? dateFrom;
-  final DateTime? dateTo;
-  const _OrderStatsDialog({this.dateFrom, this.dateTo});
-
-  @override
-  State<_OrderStatsDialog> createState() => _OrderStatsDialogState();
-}
-
-class _OrderStatsDialogState extends State<_OrderStatsDialog> {
-  OrderStats? _stats;
-  bool _loading = true;
-  String? _error;
-  late DateTime? _dateFrom = widget.dateFrom;
-  late DateTime? _dateTo = widget.dateTo;
-
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
-
-  Future<void> _load() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
-    if (mounted) {
-      setState(() {
-        _stats = null;
-        _loading = false;
-        _error = 'Orders API is not connected yet.';
-      });
-    }
-  }
-
-  Future<void> _pickRange() async {
-    final now = DateTime.now();
-    DateTime? from = _dateFrom ?? now.subtract(const Duration(days: 7));
-    DateTime? to = _dateTo ?? now;
-
-    await showDialog<void>(
-      context: context,
-      builder: (ctx) {
-        return StatefulBuilder(
-          builder: (context, setDialogState) {
-            return AlertDialog(
-              titlePadding: EdgeInsets.only(top: 16),
-              contentPadding: EdgeInsets.all(16),
-              title: Center(child: Text(l10nOf(context).sortByDate)),
-              content: SizedBox(
-                width: 220,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    SizedBox(height: 10),
-                    Row(
-                      children: [
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            Text(
-                              l10nOf(context).dateFrom,
-                              style: AppStyle.b2Semibold,
-                            ),
-                            SizedBox(height: 24),
-                            Text(
-                              l10nOf(context).dateTo,
-                              style: AppStyle.b2Semibold,
-                            ),
-                          ],
-                        ),
-                        SizedBox(width: 16),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              BistroButton(
-                                onPressed: () async {
-                                  final picked = await showDatePicker(
-                                    context: ctx,
-                                    firstDate: DateTime(now.year - 2),
-                                    lastDate: now,
-                                    initialDate:
-                                        (from != null && from!.isAfter(now))
-                                        ? now
-                                        : (from ?? now),
-                                  );
-                                  if (picked != null) {
-                                    from = picked;
-                                    if (to != null &&
-                                        from != null &&
-                                        from!.isAfter(to!))
-                                      to = from;
-                                    setDialogState(() {});
-                                  }
-                                },
-                                color: AppColors.backgroundDefault,
-                                padding: EdgeInsets.symmetric(
-                                  vertical: 6,
-                                  horizontal: 12,
-                                ),
-                                child: Text(
-                                  from != null
-                                      ? '${from!.day}/${from!.month}/${from!.year}'
-                                      : l10nOf(context).select,
-                                  style: AppStyle.b1Semibold,
-                                ),
-                              ),
-                              SizedBox(height: 12),
-                              BistroButton(
-                                onPressed: () async {
-                                  final picked = await showDatePicker(
-                                    context: ctx,
-                                    firstDate: from ?? DateTime(now.year - 2),
-                                    lastDate: now,
-                                    initialDate:
-                                        (to != null && !to!.isAfter(now))
-                                        ? to!
-                                        : now,
-                                  );
-                                  if (picked != null) {
-                                    to = picked;
-                                    if (from != null &&
-                                        to != null &&
-                                        to!.isBefore(from!))
-                                      from = to;
-                                    setDialogState(() {});
-                                  }
-                                },
-                                color: AppColors.backgroundDefault,
-                                padding: EdgeInsets.symmetric(
-                                  vertical: 6,
-                                  horizontal: 12,
-                                ),
-                                child: Text(
-                                  to != null
-                                      ? '${to!.day}/${to!.month}/${to!.year}'
-                                      : l10nOf(context).select,
-                                  style: AppStyle.b1Semibold,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    SizedBox(height: 20),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: BistroButton.secondary(
-                            onPressed: () => Navigator.pop(ctx),
-                            text: l10nOf(context).cancel,
-                            style: AppStyle.b1Semibold,
-                            color: AppColors.backgroundDefault,
-                            boxShadow: [],
-                          ),
-                        ),
-                        SizedBox(width: 10),
-                        Expanded(
-                          child: BistroButton.primary(
-                            onPressed: () {
-                              if (from != null && to != null) {
-                                Navigator.pop(ctx);
-                                setState(() {
-                                  _dateFrom = from;
-                                  _dateTo = to;
-                                });
-                                _load();
-                              }
-                            },
-                            boxShadow: [],
-                            text: l10nOf(context).accept,
-                            style: AppStyle.b1Semibold,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            );
-          },
-        );
-      },
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = l10nOf(context);
-    return Dialog(
-      backgroundColor: AppColors.backgroundSecondary,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 40, vertical: 40),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
-      child: SizedBox(
-        width: 700,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // Header
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
-              child: Row(
-                children: [
-                  Text(l10n.allOrders, style: AppStyle.h4Semibold),
-                  const Spacer(),
-                  _dateChip(),
-                  const SizedBox(width: 8),
-                  GestureDetector(
-                    onTap: () => Navigator.pop(context),
-                    child: Container(
-                      padding: const EdgeInsets.all(6),
-                      decoration: BoxDecoration(
-                        color: AppColors.backgroundDefault,
-                        borderRadius: BorderRadius.circular(100),
-                      ),
-                      child: Icon(
-                        Icons.close,
-                        size: 20,
-                        color: AppColors.textPrimary,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-
-            const SizedBox(height: 16),
-
-            if (_loading)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 60),
-                child: CircularProgressIndicator(),
-              )
-            else if (_error != null)
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  vertical: 40,
-                  horizontal: 24,
-                ),
-                child: Column(
-                  children: [
-                    Icon(
-                      Icons.error_outline,
-                      size: 48,
-                      color: AppColors.textError,
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      _error!,
-                      style: AppStyle.b2Medium.copyWith(
-                        color: AppColors.textError,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    BistroButton.primary(
-                      onPressed: _load,
-                      text: l10n.retry,
-                      style: AppStyle.b2Semibold,
-                      padding: EdgeInsets.symmetric(
-                        vertical: 8,
-                        horizontal: 20,
-                      ),
-                    ),
-                  ],
-                ),
-              )
-            else
-              _buildContent(_stats!),
-
-            const SizedBox(height: 20),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _dateChip() {
-    return GestureDetector(
-      onTap: _pickRange,
-      child: Container(
-        height: 34,
-        padding: EdgeInsets.symmetric(horizontal: 14),
-        decoration: BoxDecoration(
-          color: AppColors.white,
-          borderRadius: BorderRadius.circular(40),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            SvgPicture.asset('assets/icons/CalendarBlank.svg', height: 18),
-            const SizedBox(width: 6),
-            Text(
-              _dateFrom != null && _dateTo != null
-                  ? '${_dateFrom!.day}/${_dateFrom!.month}/${_dateFrom!.year} – ${_dateTo!.day}/${_dateTo!.month}/${_dateTo!.year}'
-                  : l10nOf(context).sortByDate,
-              style: AppStyle.b3Semibold,
-            ),
-            if (_dateFrom != null || _dateTo != null) ...[
-              const SizedBox(width: 6),
-              GestureDetector(
-                onTap: () {
-                  setState(() {
-                    _dateFrom = null;
-                    _dateTo = null;
-                  });
-                  _load();
-                },
-                child: Icon(
-                  Icons.close,
-                  size: 16,
-                  color: AppColors.textTertiary,
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildContent(OrderStats stats) {
-    final l10n = l10nOf(context);
-    final counts = stats.orderCountByStatus;
-    final todayCounts = stats.todayOrderCountByStatus;
-
-    final pending = counts['pending'] ?? 0;
-    final accepted = counts['accepted'] ?? 0;
-    final cancelled = counts['cancelled'] ?? 0;
-    final completed = counts['completed'] ?? 0;
-    final total = pending + accepted + cancelled + completed;
-
-    final todayPending = todayCounts['pending'] ?? 0;
-    final todayAccepted = todayCounts['accepted'] ?? 0;
-    final todayCancelled = todayCounts['cancelled'] ?? 0;
-    final todayCompleted = todayCounts['completed'] ?? 0;
-    final todayTotal =
-        todayPending + todayAccepted + todayCancelled + todayCompleted;
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Summary cards row
-          Row(
-            children: [
-              _summaryCard(l10n.allOrders, '$total', AppColors.textPrimary),
-              const SizedBox(width: 10),
-              _summaryCard(
-                l10n.allSales,
-                Money.format(stats.netSalesInRange),
-                AppColors.textBrand,
-              ),
-              const SizedBox(width: 10),
-              _summaryCard(
-                l10n.allCancelled,
-                '$cancelled',
-                AppColors.textError,
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              _summaryCard(
-                l10n.todaysOrders,
-                '$todayTotal',
-                AppColors.textPrimary,
-              ),
-              const SizedBox(width: 10),
-              _summaryCard(
-                l10n.todaysSales,
-                Money.format(stats.netSalesToday),
-                AppColors.textBrand,
-              ),
-              const SizedBox(width: 10),
-              _summaryCard(
-                l10n.todaysCancelled,
-                '$todayCancelled',
-                AppColors.textError,
-              ),
-            ],
-          ),
-
-          if (stats.mostSoldProducts.isNotEmpty) ...[
-            const SizedBox(height: 20),
-            Text(l10n.mostSold, style: AppStyle.h5Semibold),
-            const SizedBox(height: 10),
-            Container(
-              decoration: BoxDecoration(
-                color: AppColors.white,
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Column(
-                children: [
-                  // Table header
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 12,
-                    ),
-                    child: Row(
-                      children: [
-                        SizedBox(
-                          width: 36,
-                          child: Text(
-                            '#',
-                            style: AppStyle.b3Semibold.copyWith(
-                              color: AppColors.textTertiary,
-                            ),
-                          ),
-                        ),
-                        Expanded(
-                          flex: 3,
-                          child: Text(
-                            l10n.productName,
-                            style: AppStyle.b3Semibold.copyWith(
-                              color: AppColors.textTertiary,
-                            ),
-                          ),
-                        ),
-                        Expanded(
-                          child: Text(
-                            l10n.quantity,
-                            style: AppStyle.b3Semibold.copyWith(
-                              color: AppColors.textTertiary,
-                            ),
-                            textAlign: TextAlign.center,
-                          ),
-                        ),
-                        Expanded(
-                          flex: 2,
-                          child: Text(
-                            l10n.total,
-                            style: AppStyle.b3Semibold.copyWith(
-                              color: AppColors.textTertiary,
-                            ),
-                            textAlign: TextAlign.right,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Divider(height: 1, color: AppColors.borderDefault),
-                  // Table rows
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(maxHeight: 280),
-                    child: ListView.separated(
-                      shrinkWrap: true,
-                      padding: EdgeInsets.zero,
-                      itemCount: stats.mostSoldProducts.length,
-                      separatorBuilder: (_, __) =>
-                          Divider(height: 1, color: AppColors.borderDefault),
-                      itemBuilder: (_, i) {
-                        final p = stats.mostSoldProducts[i];
-                        return Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 10,
-                          ),
-                          child: Row(
-                            children: [
-                              SizedBox(
-                                width: 36,
-                                child: Text(
-                                  '${i + 1}',
-                                  style: AppStyle.b2Medium.copyWith(
-                                    color: AppColors.textTertiary,
-                                  ),
-                                ),
-                              ),
-                              Expanded(
-                                flex: 3,
-                                child: Text(
-                                  p.name,
-                                  style: AppStyle.b2Medium,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                              Expanded(
-                                child: Text(
-                                  '×${p.quantitySold}',
-                                  style: AppStyle.b2Semibold.copyWith(
-                                    color: AppColors.textBrand,
-                                  ),
-                                  textAlign: TextAlign.center,
-                                ),
-                              ),
-                              Expanded(
-                                flex: 2,
-                                child: Text(
-                                  Money.format(p.totalRevenue),
-                                  style: AppStyle.b2Medium,
-                                  textAlign: TextAlign.right,
-                                ),
-                              ),
-                            ],
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  Widget _summaryCard(String label, String value, Color valueColor) {
-    return Expanded(
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        decoration: BoxDecoration(
-          color: AppColors.white,
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              label,
-              style: AppStyle.b3Medium.copyWith(color: AppColors.textTertiary),
-            ),
-            const SizedBox(height: 4),
-            Text(value, style: AppStyle.h5Semibold.copyWith(color: valueColor)),
-          ],
-        ),
-      ),
+      icon: Icons.inbox_outlined,
+      title: l10nOf(context).noOrdersForTable,
     );
   }
 }

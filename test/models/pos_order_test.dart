@@ -424,4 +424,111 @@ void main() {
       expect(o.items.single.comboSlots.single.options.single.dishId, isNull);
     });
   });
+
+  group('paying in parts', () {
+    PosOrder bill({required String total, String? paid}) => PosOrder.fromJson({
+      'id': 'p1',
+      'orderNumber': 20,
+      'orderType': 'DINE_IN',
+      'orderStatus': 'SENT_TO_KITCHEN',
+      'total': total,
+      if (paid != null) 'amountPaid': paid,
+      'items': <Map<String, dynamic>>[],
+    });
+
+    test('nothing taken yet means the whole bill is due', () {
+      final o = bill(total: '100.00');
+      expect(o.amountPaid, 0);
+      expect(o.amountDue, 100);
+      expect(o.isPartlyPaid, isFalse);
+    });
+
+    test('half taken leaves half due', () {
+      final o = bill(total: '100.00', paid: '50.00');
+      expect(o.amountDue, 50);
+      expect(o.isPartlyPaid, isTrue);
+    });
+
+    test('a settled bill owes nothing and is not "partly" paid', () {
+      final o = bill(total: '100.00', paid: '100.00');
+      expect(o.amountDue, 0);
+      expect(o.isPartlyPaid, isFalse);
+    });
+
+    test('due never goes negative', () {
+      // The server refuses an overpayment, but a rounding drift must not turn
+      // the due figure into a negative number on screen.
+      final o = bill(total: '100.00', paid: '100.01');
+      expect(o.amountDue, 0);
+    });
+
+    test('an older payload without amountPaid reads as unpaid', () {
+      final o = bill(total: '100.00');
+      expect(o.amountDue, 100);
+    });
+  });
+
+  group('an order line\'s extras', () {
+    PosOrder withExtra(Map<String, dynamic> extra) => PosOrder.fromJson({
+      'id': 'x1',
+      'orderNumber': 30,
+      'orderType': 'DINE_IN',
+      'orderStatus': 'OPEN',
+      'total': '42.00',
+      'items': [
+        {
+          'id': 'line',
+          'itemType': 'DISH',
+          'dishId': 'dish-1',
+          'nameSnapshot': 'Flat White',
+          'quantity': 1,
+          'unitPrice': '36.00',
+          'totalPrice': '36.00',
+          'extras': [extra],
+        },
+      ],
+    });
+
+    test('keeps the catalog id apart from the line\'s own row id', () {
+      // Sending the row id back is what made the server answer "one or more
+      // extras are not offered on this dish", and what left every checkbox
+      // in the picker unticked.
+      final o = withExtra(const {
+        'id': 'order-item-extra-row-id',
+        'extraId': 'catalog-extra-id',
+        'nameSnapshot': 'Extra Shot',
+        'priceDelta': '6.00',
+      });
+
+      final extra = o.items.single.extras.single;
+      expect(extra.id, 'order-item-extra-row-id');
+      expect(extra.extraId, 'catalog-extra-id');
+      expect(extra.extraId, isNot(extra.id));
+    });
+
+    test('an extra deleted from the menu keeps its snapshot and no id', () {
+      // The server nulls extraId on delete; the line still has to render.
+      final o = withExtra(const {
+        'id': 'row',
+        'extraId': null,
+        'nameSnapshot': 'Discontinued syrup',
+        'priceDelta': '4.00',
+      });
+
+      final extra = o.items.single.extras.single;
+      expect(extra.extraId, isNull);
+      expect(extra.nameSnapshot, 'Discontinued syrup');
+    });
+
+    test('an older payload without extraId still parses', () {
+      final o = withExtra(const {
+        'id': 'row',
+        'nameSnapshot': 'Bacon',
+        'priceDelta': '12.00',
+      });
+
+      expect(o.items.single.extras.single.extraId, isNull);
+      expect(o.items.single.extras.single.priceDelta, 12);
+    });
+  });
 }

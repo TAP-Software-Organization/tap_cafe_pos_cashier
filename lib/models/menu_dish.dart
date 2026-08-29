@@ -19,6 +19,9 @@ class MenuDish {
     this.descriptionTm,
     this.descriptionRu,
     this.descriptionEn,
+    this.ingredientsTm,
+    this.ingredientsRu,
+    this.ingredientsEn,
     this.isActive = true,
     this.isNew = false,
     this.isComboOnly = false,
@@ -43,6 +46,11 @@ class MenuDish {
   final String? descriptionTm;
   final String? descriptionRu;
   final String? descriptionEn;
+
+  /// What is in the dish, as the kitchen typed it. Null when not filled in.
+  final String? ingredientsTm;
+  final String? ingredientsRu;
+  final String? ingredientsEn;
   final double price;
   final bool isActive;
   final bool isNew;
@@ -81,6 +89,9 @@ class MenuDish {
       descriptionTm: localized.descriptionTm,
       descriptionRu: localized.descriptionRu,
       descriptionEn: localized.descriptionEn,
+      ingredientsTm: localized.ingredientsTm,
+      ingredientsRu: localized.ingredientsRu,
+      ingredientsEn: localized.ingredientsEn,
       price: _parsePrice(json['price']),
       isActive: (json['isActive'] as bool?) ?? true,
       isNew: (json['isNew'] as bool?) ?? false,
@@ -105,5 +116,17 @@ class MenuDish {
     if (value is num) return value.toDouble();
     if (value is String) return double.tryParse(value) ?? 0.0;
     return 0.0;
+  }
+}
+
+extension MenuDishIngredients on MenuDish {
+  /// Ingredients in [lang], or null when the dish has none.
+  String? ingredientsForLang(String lang) {
+    final first = switch (lang) {
+      'tm' => ingredientsTm,
+      'en' => ingredientsEn,
+      _ => ingredientsRu,
+    };
+    return first ?? ingredientsRu ?? ingredientsEn ?? ingredientsTm;
   }
 }

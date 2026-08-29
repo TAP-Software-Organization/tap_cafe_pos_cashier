@@ -467,7 +467,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     emit(state.copyWith(isCreatingOrder: true, orderError: null));
 
     try {
-      await _ordersApiService.createOrder({
+      final created = await _ordersApiService.createOrder({
         'items': lines.toList(),
         'orderType': type.apiValue,
         if (type == OrderType.dineIn) 'tableId': state.tableId,
@@ -482,7 +482,14 @@ class CartBloc extends Bloc<CartEvent, CartState> {
         if (state.orderNote?.trim().isNotEmpty ?? false)
           'note': state.orderNote!.trim(),
       });
-      emit(state.copyWith(isCreatingOrder: false, orderError: null));
+      emit(
+        state.copyWith(
+          isCreatingOrder: false,
+          orderError: null,
+          // Kept for the receipt: the basket is about to be cleared.
+          lastOrderNumber: (created['orderNumber'] as num?)?.toInt(),
+        ),
+      );
       add(const CartClear());
     } catch (e) {
       emit(

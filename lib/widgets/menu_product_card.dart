@@ -1,22 +1,29 @@
+import 'package:baytown_admin/l10n/app_l10n.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:pos_ui/pos_ui.dart' show MenuGrid;
 
 import '../config/api_config.dart';
-import '../l10n/app_l10n.dart';
 import '../models/models.dart';
 import '../providers/language_provider.dart';
 import '../utils/colors.dart';
+import '../utils/menu_id_registry.dart';
 import '../utils/money.dart';
 import '../utils/style.dart';
 import '../utils/tokens.dart';
 import 'ds/ds.dart';
 
-/// One dish in the counter menu grid.
+/// One dish at the till — the guest tablet's card, 268 tall and photo first.
 ///
-/// The whole thumbnail is the "open details" target; the button below is the
-/// quick add. Dishes with modifiers have no meaningful quick add, so their
-/// button opens the same drawer under a different label rather than silently
-/// adding a half-configured line.
+/// The look is shared on purpose: a cashier taking an order over the phone and
+/// a guest at the table are reading the same menu, and two different-looking
+/// menus is how a price ends up quoted wrong.
+///
+/// The *behaviour* is not shared. On the tablet «+» always opens the sheet,
+/// because a guest has extras to choose and nothing is urgent. At the till a
+/// plain dish adds on one tap — the cashier is holding a queue, and a dish
+/// with nothing to configure has nothing to confirm. Only a dish with extras
+/// or a combo opens the sheet.
 class MenuProductCard extends StatelessWidget {
   const MenuProductCard({
     super.key,
@@ -40,8 +47,12 @@ class MenuProductCard extends StatelessWidget {
   final VoidCallback? onIncrement;
   final void Function(Product)? onCardTap;
 
-  bool get _needsOptions => product.modificators.isNotEmpty;
-  bool get _hasDiscount => product.promoPrice != null;
+  bool get _needsOptions => product.modificators.isNotEmpty || _isCombo;
+
+  /// Combos are their own catalog entries with slots to fill. Extras are a
+  /// different thing entirely — reading them as "combo" put the badge on
+  /// every coffee that offered oat milk.
+  bool get _isCombo => MenuIdRegistry.instance.isComboProduct(product.id);
 
   void _open() {
     final tap = onCardTap;
@@ -52,158 +63,119 @@ class MenuProductCard extends StatelessWidget {
     }
   }
 
+  /// What is in the dish, off the catalog — `Product` is the basket's shape
+  /// and carries a price and modifiers, not the kitchen's copy.
+  String? _ingredients(String lang) {
+    final uuid = MenuIdRegistry.instance.productUuidFor(product.id);
+    if (uuid == null) return null;
+    final text = MenuIdRegistry.instance.dishesById[uuid]?.ingredientsForLang(
+      lang,
+    );
+    return (text == null || text.trim().isEmpty) ? null : text.trim();
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = l10nOf(context);
+    final lang = LanguageProvider.instance.lang;
+    final ingredients = _ingredients(lang);
     final available = product.isAvailable;
 
     return Opacity(
       opacity: available ? 1 : 0.55,
-      child: Container(
-        decoration: BoxDecoration(
-          color: AppColors.backgroundTertiary,
-          borderRadius: BorderRadius.circular(AppRadius.r12),
-          border: Border.all(color: AppColors.borderDefault),
-          boxShadow: AppShadow.xs,
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _Thumbnail(
-              product: product,
-              quantity: quantity,
-              hasDiscount: _hasDiscount,
-              comboLabel: l10n.comboLabel,
-              onTap: available ? _open : null,
-            ),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.all(14),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        product.getNameForLang(LanguageProvider.instance.lang),
-                        style: AppStyle.labelSm.copyWith(
+      child: GestureDetector(
+        onTap: available ? _open : null,
+        child: Container(
+          decoration: BoxDecoration(
+            color: AppColors.white,
+            borderRadius: BorderRadius.circular(18),
+            // A ring, not a border: a border sits inside the radius and fights
+            // the photo's own corners, which reads as a double edge.
+            boxShadow: const [
+              BoxShadow(
+                color: AppColors.borderDefault,
+                blurRadius: 0,
+                spreadRadius: 1,
+              ),
+            ],
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _Photo(product: product, isCombo: _isCombo, comboLabel: l10n.comboLabel),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        product.getNameForLang(lang),
+                        style: AppStyle.b1Semibold.copyWith(
                           color: AppColors.textPrimary,
-                          fontWeight: FontWeight.w600,
+                          height: 22 / 16,
                         ),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),
-                    ),
-                    const SizedBox(height: AppSpace.s2),
-                    _PriceRow(product: product),
-                    const SizedBox(height: AppSpace.s2),
-                    DsButton.primary(
-                      label: _needsOptions
-                          ? l10n.chooseOptions
-                          : l10n.addToBasket,
-                      expand: true,
-                      onPressed: available
-                          ? (_needsOptions ? _open : onAdd)
-                          : null,
-                    ),
-                  ],
+                      if (ingredients != null) ...[
+                        const SizedBox(height: 2),
+                        // Gives way first: a two-line dish name is rarer than
+                        // a long list of what is in it.
+                        Flexible(
+                          child: Text(
+                            ingredients,
+                            style: AppStyle.b3Medium.copyWith(
+                              color: AppColors.textTertiary,
+                            ),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
                 ),
               ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _Thumbnail extends StatelessWidget {
-  const _Thumbnail({
-    required this.product,
-    required this.quantity,
-    required this.hasDiscount,
-    required this.comboLabel,
-    this.onTap,
-  });
-
-  final Product product;
-  final int quantity;
-  final bool hasDiscount;
-  final String comboLabel;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final url = product.imageUrl;
-    final discount = product.promoDiscountPercent;
-
-    return SizedBox(
-      height: 104,
-      child: Material(
-        color: AppColors.backgroundSecondary,
-        child: InkWell(
-          onTap: onTap,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              if (url != null && url.isNotEmpty)
-                CachedNetworkImage(
-                  imageUrl: '${ApiConfig.baseUrl}$url',
-                  fit: BoxFit.cover,
-                  placeholder: (_, _) => const _ThumbFallback(),
-                  errorWidget: (_, _, _) => const _ThumbFallback(),
+              if (quantity == 0)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+                  child: Row(
+                    children: [
+                      // Expanded, not Flexible: Flexible gives the text its
+                      // own width and the button lands beside the label, not
+                      // at the edge of the card. Expanded fills the row, so
+                      // the button is pushed right and the label still
+                      // ellipsises — «Выбрать состав» is wider than a narrow
+                      // cell has to spare.
+                      Expanded(
+                        child: Text(
+                          _needsOptions ? l10n.chooseOptions : l10n.addToBasket,
+                          style: AppStyle.b3Medium.copyWith(
+                            color: AppColors.textFaint,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      _AddButton(
+                        onTap: available
+                            ? (_needsOptions ? _open : onAdd)
+                            : null,
+                      ),
+                    ],
+                  ),
                 )
               else
-                const _ThumbFallback(),
-              if (hasDiscount && discount != null)
-                Positioned(
-                  top: 8,
-                  left: 8,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 7,
-                      vertical: 2,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.error700,
-                      borderRadius: BorderRadius.circular(AppRadius.r6),
-                    ),
-                    child: Text(
-                      '−$discount%',
-                      style: AppStyle.b4Semibold.copyWith(
-                        color: AppColors.white,
-                      ),
-                    ),
-                  ),
-                ),
-              if (product.modificators.isNotEmpty)
-                Positioned(
-                  top: 8,
-                  right: 8,
-                  child: DsPill(label: comboLabel, tone: DsTone.brand),
-                ),
-              if (quantity > 0)
-                Positioned(
-                  bottom: 8,
-                  right: 8,
-                  child: Container(
-                    constraints: const BoxConstraints(minWidth: 28),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 3,
-                    ),
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: AppColors.backgroundBrand,
-                      borderRadius: BorderRadius.circular(AppRadius.full),
-                    ),
-                    child: Text(
-                      '$quantity×',
-                      style: AppStyle.b4Semibold.copyWith(
-                        color: AppColors.textOnBrand,
-                      ),
-                    ),
-                  ),
+                // Full-bleed rather than a button inside the padding: the
+                // added state has to be legible across a grid of six without
+                // drawing a frame around every photo.
+                _QuantityStrip(
+                  quantity: quantity,
+                  onDecrement: onDecrement ?? onRemove,
+                  onIncrement: onIncrement,
                 ),
             ],
           ),
@@ -213,8 +185,97 @@ class _Thumbnail extends StatelessWidget {
   }
 }
 
-class _ThumbFallback extends StatelessWidget {
-  const _ThumbFallback();
+class _AddButton extends StatelessWidget {
+  const _AddButton({this.onTap});
+
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    // Swallows the tap so the card underneath does not also fire.
+    behavior: HitTestBehavior.opaque,
+    onTap: onTap,
+    child: Container(
+      height: 32,
+      width: 32,
+      decoration: BoxDecoration(
+        color: AppColors.primary50,
+        borderRadius: BorderRadius.circular(AppRadius.r10),
+      ),
+      child: const Icon(Icons.add, size: 18, color: AppColors.accentBrand),
+    ),
+  );
+}
+
+/// The dish photo, cropped to fill, carrying the price.
+class _Photo extends StatelessWidget {
+  const _Photo({
+    required this.product,
+    required this.isCombo,
+    required this.comboLabel,
+  });
+
+  final Product product;
+  final bool isCombo;
+  final String comboLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final url = product.imageUrl;
+    final discount = product.promoDiscountPercent;
+
+    return AspectRatio(
+      // Keeps its share of the card at any column width — 150 of
+      // the mock's 268 — rather than staying 150 while the card
+      // grows around it.
+      aspectRatio: MenuGrid.photoAspectRatio,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          if (url != null && url.isNotEmpty)
+            CachedNetworkImage(
+              imageUrl: '${ApiConfig.baseUrl}$url',
+              fit: BoxFit.cover,
+              placeholder: (_, _) => const _PhotoFallback(),
+              errorWidget: (_, _, _) => const _PhotoFallback(),
+            )
+          else
+            const _PhotoFallback(),
+          if (product.promoPrice != null && discount != null)
+            Positioned(
+              top: 10,
+              left: 10,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: AppColors.accentBrand,
+                  borderRadius: BorderRadius.circular(AppRadius.r8),
+                ),
+                child: Text(
+                  '-$discount%',
+                  style: AppStyle.b3Semibold.copyWith(color: AppColors.white),
+                ),
+              ),
+            ),
+          if (isCombo)
+            Positioned(
+              top: 10,
+              right: 10,
+              child: DsPill(label: comboLabel, tone: DsTone.brand),
+            ),
+          Positioned(
+            bottom: 10,
+            right: 10,
+            child: _PriceChip(product: product),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PhotoFallback extends StatelessWidget {
+  const _PhotoFallback();
 
   @override
   Widget build(BuildContext context) => const ColoredBox(
@@ -222,15 +283,17 @@ class _ThumbFallback extends StatelessWidget {
     child: Center(
       child: Icon(
         Icons.restaurant_outlined,
-        size: 26,
+        size: 34,
         color: AppColors.textDisabled,
       ),
     ),
   );
 }
 
-class _PriceRow extends StatelessWidget {
-  const _PriceRow({required this.product});
+/// The price, on the photo rather than under it — it belongs to the dish in
+/// the picture, and the body below is for words.
+class _PriceChip extends StatelessWidget {
+  const _PriceChip({required this.product});
 
   final Product product;
 
@@ -238,30 +301,96 @@ class _PriceRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final promo = product.promoPrice;
 
-    return Wrap(
-      crossAxisAlignment: WrapCrossAlignment.end,
-      spacing: 6,
-      runSpacing: 2,
-      children: [
-        Text(
-          Money.format(promo ?? product.price),
-          style: AppStyle.labelSm.copyWith(
-            color: AppColors.textPrimary,
-            fontWeight: FontWeight.w600,
-            fontFeatures: const [FontFeature.tabularFigures()],
-          ),
-        ),
-        if (promo != null)
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        // Not solid white: the photo underneath should still read through it.
+        color: AppColors.white.withValues(alpha: 0.94),
+        borderRadius: BorderRadius.circular(AppRadius.full),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.baseline,
+        textBaseline: TextBaseline.alphabetic,
+        children: [
           Text(
-            Money.amount(product.price),
-            style: AppStyle.paraXs.copyWith(
-              color: AppColors.textTertiary,
-              decoration: TextDecoration.lineThrough,
-              decorationColor: AppColors.textTertiary,
-              fontFeatures: const [FontFeature.tabularFigures()],
+            Money.format(promo ?? product.price),
+            style: AppStyle.b2Semibold.copyWith(
+              color: promo != null
+                  ? AppColors.accentBrand
+                  : AppColors.textPrimary,
             ),
           ),
-      ],
+          if (promo != null) ...[
+            const SizedBox(width: 6),
+            Text(
+              Money.amount(product.price),
+              style: AppStyle.b4Regular.copyWith(
+                color: AppColors.grayscale500,
+                decoration: TextDecoration.lineThrough,
+                decorationColor: AppColors.grayscale500,
+              ),
+            ),
+          ],
+        ],
+      ),
     );
   }
+}
+
+/// The added state: an orange strip across the foot of the card.
+class _QuantityStrip extends StatelessWidget {
+  const _QuantityStrip({
+    required this.quantity,
+    this.onDecrement,
+    this.onIncrement,
+  });
+
+  final int quantity;
+  final VoidCallback? onDecrement;
+  final VoidCallback? onIncrement;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 44,
+      color: AppColors.accentBrand,
+      child: Row(
+        children: [
+          _StripButton(icon: Icons.remove, onTap: onDecrement),
+          Expanded(
+            child: Center(
+              child: Text(
+                '$quantity',
+                style: AppStyle.b2Semibold.copyWith(
+                  color: AppColors.white,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ),
+          _StripButton(icon: Icons.add, onTap: onIncrement),
+        ],
+      ),
+    );
+  }
+}
+
+class _StripButton extends StatelessWidget {
+  const _StripButton({required this.icon, this.onTap});
+
+  final IconData icon;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    behavior: HitTestBehavior.opaque,
+    onTap: onTap,
+    child: SizedBox(
+      height: 44,
+      width: 52,
+      child: Icon(icon, size: 18, color: AppColors.white),
+    ),
+  );
 }

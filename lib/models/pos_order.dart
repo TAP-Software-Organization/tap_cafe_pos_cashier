@@ -14,6 +14,10 @@ class PosOrder {
     required this.total,
     this.subtotal = 0,
     this.discountTotal = 0,
+    this.amountPaid = 0,
+    this.billAmount,
+    this.writeOffAmount = 0,
+    this.writeOffReason,
     this.serviceCharge = 0,
     this.serviceChargePercent,
     this.deliveryAddress,
@@ -45,6 +49,11 @@ class PosOrder {
 
   /// True once the bill has been printed for this order.
   bool get billRequested => billRequestedAt != null;
+
+  /// Something on this order has never been on a bill — the guest ordered
+  /// again after the first paper, or the first paper was only part of the
+  /// order.
+  bool get hasUnbilledItems => items.any((i) => i.unbilledQuantity > 0);
   final String? note;
   final String? customerName;
   final String? customerPhone;
@@ -55,6 +64,29 @@ class PosOrder {
   final double discountTotal;
 
   /// Charged on top of the order, after any discount — `taxTotal` on the wire.
+  /// What has already been taken. A bill can be settled in several goes, so
+  /// this is not simply 0 or [total].
+  final double amountPaid;
+
+  /// What the last printed bill asked for. Usually the whole remaining sum,
+  /// but a split bill asks for part of it — the payment screen offers this
+  /// rather than the whole remainder.
+  final double? billAmount;
+
+  /// What the branch decided not to collect on this bill, and why. Zero on
+  /// every ordinary order.
+  final double writeOffAmount;
+  final String? writeOffReason;
+
+  /// What is still owed. Never negative — the server refuses a payment that
+  /// would overshoot.
+  double get amountDue {
+    final left = total - amountPaid;
+    return left < 0 ? 0 : left;
+  }
+
+  bool get isPartlyPaid => amountPaid > 0 && amountDue > 0;
+
   final double serviceCharge;
   final double? serviceChargePercent;
 
@@ -67,6 +99,29 @@ class PosOrder {
   final DateTime? createdAt;
   final DateTime? updatedAt;
   final List<PosOrderItem> items;
+
+  /// The order's lines, grouped by the trip to the table they came on and in
+  /// the order those trips happened.
+  ///
+  /// A guest who orders a burger and a mojito, eats, then orders cake and tea
+  /// has two rounds. The waiter carried them separately and the guest thinks
+  /// of them separately, so every screen that lists the order shows them that
+  /// way — and a bill is split along them more often than along anything else.
+  List<({int round, List<PosOrderItem> items})> get rounds {
+    final byRound = <int, List<PosOrderItem>>{};
+    for (final item in items) {
+      byRound.putIfAbsent(item.roundNumber, () => []).add(item);
+    }
+    final numbers = byRound.keys.toList()..sort();
+    return [
+      for (final number in numbers)
+        (round: number, items: byRound[number]!),
+    ];
+  }
+
+  /// True once the guest has been back for more — below that a single group
+  /// is just the order, and heading it "round 1" is noise.
+  bool get hasSeveralRounds => rounds.length > 1;
 
   /// Lines a guest added after this order was accepted. They are on the bill
   /// but not with the kitchen until someone accepts them.
@@ -104,6 +159,12 @@ class PosOrder {
       total: parseApiDecimal(json['total']),
       subtotal: parseApiDecimal(json['subtotal']),
       discountTotal: parseApiDecimal(json['discountTotal']),
+      amountPaid: parseApiDecimal(json['amountPaid']),
+      billAmount: json['billAmount'] == null
+          ? null
+          : parseApiDecimal(json['billAmount']),
+      writeOffAmount: parseApiDecimal(json['writeOffAmount']),
+      writeOffReason: json['writeOffReason'] as String?,
       serviceCharge: parseApiDecimal(json['taxTotal']),
       serviceChargePercent: (json['taxPercent'] as num?)?.toDouble(),
       deliveryAddress: json['deliveryAddress'] as String?,
@@ -133,8 +194,11 @@ class PosOrderItem {
     required this.totalPrice,
     this.imageIdSnapshot,
     this.lockedAt,
+    this.served = false,
     this.status = 'PENDING',
     this.billed = true,
+    this.roundNumber = 1,
+    this.billedQuantity = 0,
     this.cancelReason,
     this.cancelNote,
     this.extras = const [],
@@ -165,11 +229,31 @@ class PosOrderItem {
   /// charge for is cancelled but billed.
   final bool billed;
 
+  /// Which trip to the table this line came on. A guest who orders a burger,
+  /// eats, then orders cake has two rounds, and the screens group by it.
+  final int roundNumber;
+
+  /// How many of this line have already been printed on a bill. A table
+  /// splitting the bill pays for the first round, then asks for the rest —
+  /// this is what the picker leaves ticked the second time.
+  final int billedQuantity;
+
+  /// What is left to put on a bill.
+  int get unbilledQuantity =>
+      billed ? (quantity - billedQuantity).clamp(0, quantity) : 0;
+
   final String? cancelReason;
   final String? cancelNote;
 
+  /// The waiter has carried this out to the guest.
+  final bool served;
+
   bool get isCancelled => status == 'CANCELLED';
   bool get awaitsCancelDecision => status == 'CANCEL_REQUESTED';
+
+  /// A plate in front of the guest has nothing left to change about it. They
+  /// can still refuse it, which goes through the cancellation flow instead.
+  bool get isEditable => !served && !isCancelled && !awaitsCancelDecision;
 
   final List<PosOrderItemExtra> extras;
   final List<PosOrderComboSlot> comboSlots;
@@ -191,8 +275,11 @@ class PosOrderItem {
       unitPrice: parseApiDecimal(json['unitPrice']),
       totalPrice: parseApiDecimal(json['totalPrice']),
       imageIdSnapshot: json['imageIdSnapshot'] as String?,
+      served: json['served'] as bool? ?? false,
       status: json['status'] as String? ?? 'PENDING',
       billed: json['billed'] as bool? ?? true,
+      roundNumber: (json['roundNumber'] as num?)?.toInt() ?? 1,
+      billedQuantity: (json['billedQuantity'] as num?)?.toInt() ?? 0,
       cancelReason: json['cancelReason'] as String?,
       cancelNote: json['cancelNote'] as String?,
       lockedAt: json['lockedAt'] is String
@@ -213,15 +300,28 @@ class PosOrderItemExtra {
     required this.id,
     required this.nameSnapshot,
     required this.priceDelta,
+    this.extraId,
   });
 
+  /// Id of this line's own extra row — not the catalog's.
   final String id;
+
+  /// The catalog extra this came from. What the API wants back when the set
+  /// is changed, and what the current-language name is looked up by. Null
+  /// once the extra has been deleted from the menu.
+  final String? extraId;
+
+  /// The name as it was when the order was taken. Always English: the server
+  /// snapshots `nameEn`. Used as a fallback when the extra is no longer in
+  /// the catalog.
   final String nameSnapshot;
+
   final double priceDelta;
 
   factory PosOrderItemExtra.fromJson(Map<String, dynamic> json) {
     return PosOrderItemExtra(
       id: json['id'] as String,
+      extraId: json['extraId'] as String?,
       nameSnapshot: json['nameSnapshot'] as String,
       priceDelta: parseApiDecimal(json['priceDelta']),
     );

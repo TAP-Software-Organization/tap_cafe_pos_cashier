@@ -43,6 +43,12 @@ class OrderProvider extends ChangeNotifier {
   int _staffEventSeq = 0;
   String? _staffEventMessage;
   String? _staffEventType;
+
+  /// The dish and the table an event is about, when it is about one. Kept as
+  /// raw values rather than a sentence: the console speaks three languages and
+  /// this provider has no l10n, so whoever draws the banner writes the words.
+  String? _staffEventDish;
+  String? _staffEventTable;
   int _ordersBadge = 0;
 
   List<PosOrder> get orders => List.unmodifiable(_orders);
@@ -64,6 +70,8 @@ class OrderProvider extends ChangeNotifier {
   DateTime? get dateTo => _dateTo;
   String? get staffEventMessage => _staffEventMessage;
   String? get staffEventType => _staffEventType;
+  String? get staffEventDish => _staffEventDish;
+  String? get staffEventTable => _staffEventTable;
   int get staffEventSeq => _staffEventSeq;
   int get ordersBadge => _ordersBadge;
 
@@ -101,6 +109,8 @@ class OrderProvider extends ChangeNotifier {
     _ordersBadge = 0;
     _staffEventMessage = null;
     _staffEventType = null;
+    _staffEventDish = null;
+    _staffEventTable = null;
     notifyListeners();
   }
 
@@ -126,6 +136,21 @@ class OrderProvider extends ChangeNotifier {
     _searchQuery = search;
     _dateFrom = dateFrom;
     _dateTo = dateTo;
+    _page = 1;
+    await fetchOrders();
+  }
+
+  /// Narrows the list to one table, or back to the whole branch.
+  ///
+  /// One method rather than a filter setter per field, because each of those
+  /// fetches: opening a table used to call `setStatusFilter(null)` and
+  /// `setTableFilter(id)` back to back, firing two requests. The first still
+  /// carried the *previous* table's id, and whichever answer landed last won —
+  /// so the screen could say "Table 2" over Table 1's bills.
+  Future<void> showTable(String? tableId) async {
+    _tableFilter = tableId;
+    _statusFilter = null;
+    _searchQuery = null;
     _page = 1;
     await fetchOrders();
   }
@@ -166,13 +191,23 @@ class OrderProvider extends ChangeNotifier {
 
   Future<void> loadPreviousPage() => goToPage(_page - 1);
 
+  /// Counts the fetches, so a slow answer to a question nobody is asking any
+  /// more can be dropped.
+  ///
+  /// Tapping table 1 and then table 2 leaves two requests in the air. Without
+  /// this the slower one wins whichever it is, and the screen ends up showing
+  /// the table the cashier just left under the heading of the one they opened.
+  int _fetchSeq = 0;
+
   Future<void> fetchOrders() async {
+    final seq = ++_fetchSeq;
     _isLoading = true;
     _error = null;
     notifyListeners();
 
     try {
       final result = await _fetchCurrentPage();
+      if (seq != _fetchSeq) return;
       _orders = result.items;
       _total = result.total;
       _page = result.page;
@@ -180,10 +215,14 @@ class OrderProvider extends ChangeNotifier {
       _totalPages = result.totalPages;
       _error = null;
     } catch (error) {
+      if (seq != _fetchSeq) return;
       _error = error.toString();
     } finally {
-      _isLoading = false;
-      notifyListeners();
+      // The newer request owns the spinner and will turn it off itself.
+      if (seq == _fetchSeq) {
+        _isLoading = false;
+        notifyListeners();
+      }
     }
   }
 
@@ -191,8 +230,10 @@ class OrderProvider extends ChangeNotifier {
 
   /// Quiet refresh used by socket events (no full-screen loading flash).
   Future<void> softRefresh() async {
+    final seq = ++_fetchSeq;
     try {
       final result = await _fetchCurrentPage();
+      if (seq != _fetchSeq) return;
       _orders = result.items;
       _total = result.total;
       _totalPages = result.totalPages;
@@ -272,13 +313,41 @@ class OrderProvider extends ChangeNotifier {
     await fetchOrders();
   }
 
-  Future<void> requestBill(String orderId) async {
-    await _ordersApiService.requestBill(orderId: orderId);
+  Future<void> requestBill(
+    String orderId, {
+    List<({String itemId, int quantity})>? lines,
+  }) async {
+    await _ordersApiService.requestBill(orderId: orderId, lines: lines);
     await fetchOrders();
   }
 
-  Future<void> payOrder(String orderId, double amount) async {
-    await _ordersApiService.payOrder(orderId: orderId, amount: amount);
+  Future<void> payOrder(
+    String orderId,
+    double amount, {
+    String type = 'CASH',
+    double? givenAmount,
+    String? cardLastFour,
+  }) async {
+    await _ordersApiService.payOrder(
+      orderId: orderId,
+      amount: amount,
+      type: type,
+      givenAmount: givenAmount,
+      cardLastFour: cardLastFour,
+    );
+    await fetchOrders();
+  }
+
+  Future<List<Map<String, dynamic>>> paymentsFor(String orderId) =>
+      _ordersApiService.listPayments(orderId);
+
+  /// Closes a bill. [writeOffReason] is what the branch is giving up and why,
+  /// and the server insists on it whenever the bill is short.
+  Future<void> closeOrder(String orderId, {String? writeOffReason}) async {
+    await _ordersApiService.closeOrder(
+      orderId: orderId,
+      writeOffReason: writeOffReason,
+    );
     await fetchOrders();
   }
 
@@ -297,6 +366,12 @@ class OrderProvider extends ChangeNotifier {
       if (rawOrder is Map) {
         try {
           final order = PosOrder.fromJson(Map<String, dynamic>.from(rawOrder));
+          // Only if the cashier is looking at a list this order belongs in.
+          // Splicing it in regardless put another table's bill on screen
+          // until the refresh below caught up.
+          if (_tableFilter != null && order.tableId != _tableFilter) {
+            return;
+          }
           _orders = [
             order,
             ..._orders.where((existing) => existing.id != order.id),
@@ -326,6 +401,11 @@ class OrderProvider extends ChangeNotifier {
 
     _staffEventType = type;
     _staffEventMessage = _messageForEvent(type, payload);
+    final order = payload['order'];
+    final orderMap = order is Map ? order : const {};
+    final table = orderMap['table'];
+    _staffEventDish = orderMap['changedItemName'] as String?;
+    _staffEventTable = table is Map ? table['name'] as String? : null;
     _staffEventSeq++;
 
     if (type == 'NEW_ORDER_PENDING') {
@@ -353,6 +433,12 @@ class OrderProvider extends ChangeNotifier {
         return number != null
             ? 'Kitchen ticket for order #$number did not print'
             : 'Kitchen ticket did not print';
+      case 'ORDER_ITEM_CANCEL_REQUESTED':
+        // Drawn as a banner, which writes its own words — this is only the
+        // fallback for anything that still reads the message.
+        final order = payload['order'];
+        final dish = order is Map ? order['changedItemName'] : null;
+        return dish != null ? 'Refusal: $dish' : 'A dish refusal is waiting';
       case 'TABLE_CALL_CREATED':
         return 'Table call';
       case 'TABLE_CALL_RESOLVED':

@@ -1095,7 +1095,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String dishesCount(int count) {
-    return '$count dishes';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count dishes',
+      one: '$count dish',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -1286,4 +1292,232 @@ class AppLocalizationsEn extends AppLocalizations {
   String assignedWaitersCount(int count) {
     return '$count waiters';
   }
+
+  @override
+  String get billRest => 'Bill the rest';
+
+  @override
+  String get billAgain => 'Print the bill again';
+
+  @override
+  String billPickerAlready(int count) {
+    return '$count already billed';
+  }
+
+  @override
+  String get ingredientsHint => 'Ingredients (comma separated)';
+
+  @override
+  String get cancelRequestBannerTitle => 'A dish refusal is waiting';
+
+  @override
+  String cancelRequestBannerBody(String dish, String table) {
+    return '$dish · $table';
+  }
+
+  @override
+  String cancelRequestBannerBodyNoTable(String dish) {
+    return '$dish';
+  }
+
+  @override
+  String comboOfDishes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Combo · $count dishes',
+      one: 'Combo · $count dish',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String comboSlotIncluded(int index, int total) {
+    return '$index of $total · included';
+  }
+
+  @override
+  String comboSlotChoice(int index, int total, String slot) {
+    return '$index of $total · $slot to choose';
+  }
+
+  @override
+  String get comboSwap => 'Change';
+
+  @override
+  String comboPrice(String price) {
+    return 'Combo $price';
+  }
+
+  @override
+  String comboPriceWithExtras(String price, String extras) {
+    return 'Combo $price + extras $extras';
+  }
+
+  @override
+  String comboSaving(String amount) {
+    return 'you save $amount';
+  }
+
+  @override
+  String get addToCartShort => 'Add';
+
+  @override
+  String get addOnsLabel => 'Add-ons';
+
+  @override
+  String get basketEmpty => 'Basket is empty';
+
+  @override
+  String get orderDetails => 'Order details';
+
+  @override
+  String get orderDetailsUntouched => 'Dine in · no comment';
+
+  @override
+  String orderDetailsMissing(String what) {
+    return 'Please add $what';
+  }
+
+  @override
+  String get change => 'Change';
+
+  @override
+  String get servingMethod => 'Serving';
+
+  @override
+  String get fieldPhone => 'Phone';
+
+  @override
+  String get fieldAddress => 'address';
+
+  @override
+  String get done => 'Done';
+
+  @override
+  String orderNumberSent(int number) {
+    return 'Order № $number sent';
+  }
+
+  @override
+  String get fieldTable => 'Table';
+
+  @override
+  String get writeOffOpen => 'Close without paying';
+
+  @override
+  String writeOffExplain(String amount) {
+    return '$amount will not be collected. It is recorded against this order, with your name on it.';
+  }
+
+  @override
+  String get writeOffReason => 'Why';
+
+  @override
+  String get writeOffReasonHint => 'e.g. the manager ate on the house';
+
+  @override
+  String writeOffConfirm(String amount) {
+    return 'Write off $amount and close';
+  }
+
+  @override
+  String get moneyDialogTitle => 'Money on this bill';
+
+  @override
+  String get moneyDialogHowMuch => 'How it adds up';
+
+  @override
+  String get moneyDialogHowPaid => 'How it was paid';
+
+  @override
+  String get moneyDialogNothingPaid => 'Nothing has been taken yet';
+
+  @override
+  String get moneyDialogWrittenOff => 'Written off';
+
+  @override
+  String get moneyDialogOpen => 'Details';
+
+  @override
+  String get billPickerTitle => 'What goes on this bill';
+
+  @override
+  String get billPickerHint =>
+      'Everything is on it by default. Untick what another party is paying for — it stays on the order for its own bill.';
+
+  @override
+  String get billPickerAll => 'Everything';
+
+  @override
+  String get billPickerNone => 'Nothing';
+
+  @override
+  String billPickerPrint(String amount) {
+    return 'Print the bill · $amount';
+  }
+
+  @override
+  String billPickerRest(String amount) {
+    return '$amount stays on the order';
+  }
+
+  @override
+  String roundLabel(int number) {
+    return 'ROUND $number';
+  }
+
+  @override
+  String get paymentReceived => 'Amount received';
+
+  @override
+  String get paymentReceivedHintCash =>
+      'More than owed — we work out the change';
+
+  @override
+  String get paymentReceivedHintCard => 'No more than the remainder';
+
+  @override
+  String get paymentCardTooBig => 'A card cannot be charged more than is owed';
+
+  @override
+  String get paymentApplied => 'Goes to the bill';
+
+  @override
+  String get paymentTitle => 'Payment';
+
+  @override
+  String get paymentCash => 'Cash';
+
+  @override
+  String get paymentCard => 'Card';
+
+  @override
+  String get paymentTotal => 'Total';
+
+  @override
+  String get paymentPaid => 'Paid';
+
+  @override
+  String get paymentDue => 'Due';
+
+  @override
+  String get paymentChange => 'Change';
+
+  @override
+  String get paymentCardLastFour => 'Last 4 digits';
+
+  @override
+  String paymentTake(String amount) {
+    return 'Take $amount';
+  }
+
+  @override
+  String get paymentHalf => 'Half';
+
+  @override
+  String get paymentAll => 'All';
+
+  @override
+  String get statusServed => 'Served';
 }

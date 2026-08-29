@@ -20,6 +20,7 @@ import '../../../widgets/buttons.dart';
 import '../../../widgets/confirm_dialog.dart';
 import 'add_extra_drawer.dart';
 import '../../../utils/money.dart';
+import '../../../models/menu_dish.dart';
 
 class DishRow extends StatefulWidget {
   final Product? product;
@@ -47,6 +48,11 @@ class DishRowState extends State<DishRow> {
   late TextEditingController _nameRuController;
   late TextEditingController _nameEnController;
   late TextEditingController _priceController;
+
+  /// One line of free text per language — what is in the dish.
+  late TextEditingController _ingredientsTmController;
+  late TextEditingController _ingredientsRuController;
+  late TextEditingController _ingredientsEnController;
   List<Modificator> _editingModificators = [];
   late Set<int> _selectedCategoryIds;
   String? _pendingImageUrl;
@@ -105,6 +111,15 @@ class DishRowState extends State<DishRow> {
     _initNameControllers();
     _syncModificatorsFromProduct();
     _selectedCategoryIds = {widget.categoryId};
+    _ingredientsTmController = TextEditingController(
+      text: _dish?.ingredientsTm ?? '',
+    );
+    _ingredientsRuController = TextEditingController(
+      text: _dish?.ingredientsRu ?? '',
+    );
+    _ingredientsEnController = TextEditingController(
+      text: _dish?.ingredientsEn ?? '',
+    );
     _priceController = TextEditingController(
       text: widget.product?.price.toStringAsFixed(2) ?? '',
     );
@@ -123,6 +138,9 @@ class DishRowState extends State<DishRow> {
     _nameTmController.dispose();
     _nameRuController.dispose();
     _nameEnController.dispose();
+    _ingredientsTmController.dispose();
+    _ingredientsRuController.dispose();
+    _ingredientsEnController.dispose();
     _priceController.dispose();
     super.dispose();
   }
@@ -291,6 +309,34 @@ class DishRowState extends State<DishRow> {
                       ),
                     ),
                   ],
+                ),
+                const SizedBox(height: 12),
+                // Ingredients, in the language the console is set to. The
+                // other two languages keep whatever they had — a cook filling
+                // in the Russian list should not blank the Turkmen one.
+                TextField(
+                  controller: _ingredientsControllerForLang(),
+                  minLines: 1,
+                  maxLines: 3,
+                  maxLength: 500,
+                  decoration: InputDecoration(
+                    counterText: '',
+                    hintText: l10nOf(context).ingredientsHint,
+                    hintStyle: AppStyle.b2Medium.copyWith(
+                      color: AppColors.textDisabled,
+                    ),
+                    fillColor: AppColors.backgroundSecondary,
+                    filled: true,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 12,
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: BorderSide(color: AppColors.borderSubtle),
+                    ),
+                  ),
+                  style: AppStyle.b2Medium,
                 ),
                 const SizedBox(height: 16),
                 Row(
@@ -866,6 +912,30 @@ class DishRowState extends State<DishRow> {
     }
   }
 
+  /// The dish behind this row, when it is an existing one.
+  MenuDish? get _dish {
+    final uuid = MenuIdRegistry.instance.productUuidFor(
+      widget.product?.id ?? -1,
+    );
+    return uuid == null ? null : MenuIdRegistry.instance.dishesById[uuid];
+  }
+
+  TextEditingController _ingredientsControllerForLang() {
+    switch (LanguageProvider.instance.lang) {
+      case 'tm':
+        return _ingredientsTmController;
+      case 'en':
+        return _ingredientsEnController;
+      default:
+        return _ingredientsRuController;
+    }
+  }
+
+  String? _trimmedOrNull(TextEditingController c) {
+    final v = c.text.trim();
+    return v.isEmpty ? null : v;
+  }
+
   Future<void> _handleSave() async {
     if (_isSaving) return;
 
@@ -906,6 +976,9 @@ class DishRowState extends State<DishRow> {
           product: newProduct,
           categoryId: widget.categoryId,
           imageId: _pendingImageId,
+          ingredientsTm: _trimmedOrNull(_ingredientsTmController),
+          ingredientsRu: _trimmedOrNull(_ingredientsRuController),
+          ingredientsEn: _trimmedOrNull(_ingredientsEnController),
         ),
       );
 
@@ -950,6 +1023,9 @@ class DishRowState extends State<DishRow> {
         categoryId: widget.categoryId,
         imageId: _pendingImageId,
         categoryIds: _selectedCategoryIds.toList(),
+        ingredientsTm: _trimmedOrNull(_ingredientsTmController),
+        ingredientsRu: _trimmedOrNull(_ingredientsRuController),
+        ingredientsEn: _trimmedOrNull(_ingredientsEnController),
       ),
     );
 

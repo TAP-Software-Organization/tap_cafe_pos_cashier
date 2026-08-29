@@ -54,6 +54,26 @@ class MenuIdRegistry {
 
   String? productUuidFor(int productId) => productIds.uuidFor(productId);
 
+  /// The catalog extra behind an order line's extra, so it can be shown in the
+  /// language the console is in. Order lines snapshot the English name.
+  MenuExtra? extraById(String extraId) {
+    for (final dish in dishesById.values) {
+      for (final extra in dish.extras) {
+        if (extra.id == extraId) return extra;
+      }
+    }
+    return null;
+  }
+
+  /// An order line's extra in [lang], falling back to the English name the
+  /// order recorded when the extra has since left the menu.
+  String extraNameOrSnapshot(String? extraId, String snapshot, String lang) {
+    if (extraId == null) return snapshot;
+    return extraById(extraId) == null
+        ? snapshot
+        : extraDisplayName(extraId, lang);
+  }
+
   MenuCombo? comboForProductId(int productId) {
     final uuid = productIds.uuidFor(productId);
     if (uuid == null) return null;

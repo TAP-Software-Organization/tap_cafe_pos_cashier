@@ -7,6 +7,7 @@ import 'package:baytown_admin/utils/colors.dart';
 import 'package:baytown_admin/utils/style.dart';
 import 'package:baytown_admin/widgets/buttons.dart';
 import 'package:flutter/material.dart';
+import 'package:pos_ui/pos_ui.dart' show MenuGrid;
 import 'package:flutter/rendering.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../models/menu_promotion.dart';
@@ -229,14 +230,14 @@ class _MenuProductGridState extends State<MenuProductGrid> {
                   padding: const EdgeInsets.fromLTRB(24, 12, 24, 32),
                   sliver: SliverGrid(
                     gridDelegate:
-                        const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 4,
-                          // 104 thumbnail + two lines of name + price + a
-                          // touch-sized button, at the width four columns
-                          // leave inside the console's content area.
-                          childAspectRatio: 229 / 252,
-                          crossAxisSpacing: 16,
-                          mainAxisSpacing: 16,
+                        const SliverGridDelegateWithMaxCrossAxisExtent(
+                          // Shape, not height: the two apps hand the grid
+                          // different widths, and pinning the height made the
+                          // console's cards squatter than the tablet's.
+                          maxCrossAxisExtent: MenuGrid.maxCrossAxisExtent,
+                          childAspectRatio: MenuGrid.cardAspectRatio,
+                          crossAxisSpacing: MenuGrid.spacing,
+                          mainAxisSpacing: MenuGrid.spacing,
                         ),
                     delegate: SliverChildBuilderDelegate((context, index) {
                       final product = category.products[index];
@@ -294,21 +295,29 @@ class _CategorySectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
+      padding: const EdgeInsets.fromLTRB(24, 14, 24, 0),
       child: Row(
+        // Left-aligned with its count, no rules either side — the same header
+        // the guest tablet uses, so a cashier and a guest are reading one menu.
+        crossAxisAlignment: CrossAxisAlignment.baseline,
+        textBaseline: TextBaseline.alphabetic,
         children: [
-          Text(
-            name,
-            style: AppStyle.labelMd.copyWith(color: AppColors.textPrimary),
+          Flexible(
+            child: Text(
+              name,
+              style: AppStyle.h4Semibold.copyWith(
+                fontSize: 22,
+                height: 30 / 22,
+                color: AppColors.textPrimary,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
           ),
-          const SizedBox(width: 12),
-          const Expanded(
-            child: Divider(height: 1, color: AppColors.borderDefault),
-          ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 10),
           Text(
             l10nOf(context).dishesCount(count),
-            style: AppStyle.b4Regular.copyWith(color: AppColors.textTertiary),
+            style: AppStyle.b2Medium.copyWith(color: AppColors.textFaint),
           ),
         ],
       ),

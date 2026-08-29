@@ -17,7 +17,6 @@ export 'order.dart';
 export 'order_item.dart';
 export 'order_status.dart';
 export 'order_type.dart';
-export 'order_stats.dart';
 export 'paginated_orders.dart';
 export 'pos_order.dart';
 export 'printer.dart';

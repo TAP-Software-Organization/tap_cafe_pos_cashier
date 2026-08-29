@@ -2095,7 +2095,7 @@ abstract class AppLocalizations {
   /// No description provided for @dishesCount.
   ///
   /// In en, this message translates to:
-  /// **'{count} dishes'**
+  /// **'{count, plural, one{{count} dish} other{{count} dishes}}'**
   String dishesCount(int count);
 
   /// No description provided for @inCartTimes.
@@ -2439,6 +2439,378 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count} waiters'**
   String assignedWaitersCount(int count);
+
+  /// No description provided for @billRest.
+  ///
+  /// In en, this message translates to:
+  /// **'Bill the rest'**
+  String get billRest;
+
+  /// No description provided for @billAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Print the bill again'**
+  String get billAgain;
+
+  /// No description provided for @billPickerAlready.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} already billed'**
+  String billPickerAlready(int count);
+
+  /// No description provided for @ingredientsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Ingredients (comma separated)'**
+  String get ingredientsHint;
+
+  /// No description provided for @cancelRequestBannerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A dish refusal is waiting'**
+  String get cancelRequestBannerTitle;
+
+  /// No description provided for @cancelRequestBannerBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{dish} · {table}'**
+  String cancelRequestBannerBody(String dish, String table);
+
+  /// No description provided for @cancelRequestBannerBodyNoTable.
+  ///
+  /// In en, this message translates to:
+  /// **'{dish}'**
+  String cancelRequestBannerBodyNoTable(String dish);
+
+  /// No description provided for @comboOfDishes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{Combo · {count} dish} other{Combo · {count} dishes}}'**
+  String comboOfDishes(int count);
+
+  /// No description provided for @comboSlotIncluded.
+  ///
+  /// In en, this message translates to:
+  /// **'{index} of {total} · included'**
+  String comboSlotIncluded(int index, int total);
+
+  /// No description provided for @comboSlotChoice.
+  ///
+  /// In en, this message translates to:
+  /// **'{index} of {total} · {slot} to choose'**
+  String comboSlotChoice(int index, int total, String slot);
+
+  /// No description provided for @comboSwap.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get comboSwap;
+
+  /// No description provided for @comboPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Combo {price}'**
+  String comboPrice(String price);
+
+  /// No description provided for @comboPriceWithExtras.
+  ///
+  /// In en, this message translates to:
+  /// **'Combo {price} + extras {extras}'**
+  String comboPriceWithExtras(String price, String extras);
+
+  /// No description provided for @comboSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'you save {amount}'**
+  String comboSaving(String amount);
+
+  /// No description provided for @addToCartShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get addToCartShort;
+
+  /// No description provided for @addOnsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Add-ons'**
+  String get addOnsLabel;
+
+  /// No description provided for @basketEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Basket is empty'**
+  String get basketEmpty;
+
+  /// No description provided for @orderDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Order details'**
+  String get orderDetails;
+
+  /// No description provided for @orderDetailsUntouched.
+  ///
+  /// In en, this message translates to:
+  /// **'Dine in · no comment'**
+  String get orderDetailsUntouched;
+
+  /// No description provided for @orderDetailsMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Please add {what}'**
+  String orderDetailsMissing(String what);
+
+  /// No description provided for @change.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get change;
+
+  /// No description provided for @servingMethod.
+  ///
+  /// In en, this message translates to:
+  /// **'Serving'**
+  String get servingMethod;
+
+  /// No description provided for @fieldPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone'**
+  String get fieldPhone;
+
+  /// No description provided for @fieldAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'address'**
+  String get fieldAddress;
+
+  /// No description provided for @done.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get done;
+
+  /// No description provided for @orderNumberSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Order № {number} sent'**
+  String orderNumberSent(int number);
+
+  /// No description provided for @fieldTable.
+  ///
+  /// In en, this message translates to:
+  /// **'Table'**
+  String get fieldTable;
+
+  /// No description provided for @writeOffOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Close without paying'**
+  String get writeOffOpen;
+
+  /// No description provided for @writeOffExplain.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} will not be collected. It is recorded against this order, with your name on it.'**
+  String writeOffExplain(String amount);
+
+  /// No description provided for @writeOffReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Why'**
+  String get writeOffReason;
+
+  /// No description provided for @writeOffReasonHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. the manager ate on the house'**
+  String get writeOffReasonHint;
+
+  /// No description provided for @writeOffConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Write off {amount} and close'**
+  String writeOffConfirm(String amount);
+
+  /// No description provided for @moneyDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Money on this bill'**
+  String get moneyDialogTitle;
+
+  /// No description provided for @moneyDialogHowMuch.
+  ///
+  /// In en, this message translates to:
+  /// **'How it adds up'**
+  String get moneyDialogHowMuch;
+
+  /// No description provided for @moneyDialogHowPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'How it was paid'**
+  String get moneyDialogHowPaid;
+
+  /// No description provided for @moneyDialogNothingPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing has been taken yet'**
+  String get moneyDialogNothingPaid;
+
+  /// No description provided for @moneyDialogWrittenOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Written off'**
+  String get moneyDialogWrittenOff;
+
+  /// No description provided for @moneyDialogOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Details'**
+  String get moneyDialogOpen;
+
+  /// No description provided for @billPickerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What goes on this bill'**
+  String get billPickerTitle;
+
+  /// No description provided for @billPickerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything is on it by default. Untick what another party is paying for — it stays on the order for its own bill.'**
+  String get billPickerHint;
+
+  /// No description provided for @billPickerAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything'**
+  String get billPickerAll;
+
+  /// No description provided for @billPickerNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing'**
+  String get billPickerNone;
+
+  /// No description provided for @billPickerPrint.
+  ///
+  /// In en, this message translates to:
+  /// **'Print the bill · {amount}'**
+  String billPickerPrint(String amount);
+
+  /// No description provided for @billPickerRest.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} stays on the order'**
+  String billPickerRest(String amount);
+
+  /// No description provided for @roundLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'ROUND {number}'**
+  String roundLabel(int number);
+
+  /// No description provided for @paymentReceived.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount received'**
+  String get paymentReceived;
+
+  /// No description provided for @paymentReceivedHintCash.
+  ///
+  /// In en, this message translates to:
+  /// **'More than owed — we work out the change'**
+  String get paymentReceivedHintCash;
+
+  /// No description provided for @paymentReceivedHintCard.
+  ///
+  /// In en, this message translates to:
+  /// **'No more than the remainder'**
+  String get paymentReceivedHintCard;
+
+  /// No description provided for @paymentCardTooBig.
+  ///
+  /// In en, this message translates to:
+  /// **'A card cannot be charged more than is owed'**
+  String get paymentCardTooBig;
+
+  /// No description provided for @paymentApplied.
+  ///
+  /// In en, this message translates to:
+  /// **'Goes to the bill'**
+  String get paymentApplied;
+
+  /// No description provided for @paymentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment'**
+  String get paymentTitle;
+
+  /// No description provided for @paymentCash.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash'**
+  String get paymentCash;
+
+  /// No description provided for @paymentCard.
+  ///
+  /// In en, this message translates to:
+  /// **'Card'**
+  String get paymentCard;
+
+  /// No description provided for @paymentTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total'**
+  String get paymentTotal;
+
+  /// No description provided for @paymentPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid'**
+  String get paymentPaid;
+
+  /// No description provided for @paymentDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Due'**
+  String get paymentDue;
+
+  /// No description provided for @paymentChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get paymentChange;
+
+  /// No description provided for @paymentCardLastFour.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 4 digits'**
+  String get paymentCardLastFour;
+
+  /// No description provided for @paymentTake.
+  ///
+  /// In en, this message translates to:
+  /// **'Take {amount}'**
+  String paymentTake(String amount);
+
+  /// No description provided for @paymentHalf.
+  ///
+  /// In en, this message translates to:
+  /// **'Half'**
+  String get paymentHalf;
+
+  /// No description provided for @paymentAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get paymentAll;
+
+  /// No description provided for @statusServed.
+  ///
+  /// In en, this message translates to:
+  /// **'Served'**
+  String get statusServed;
 }
 
 class _AppLocalizationsDelegate

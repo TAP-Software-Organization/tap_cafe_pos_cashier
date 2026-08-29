@@ -4,6 +4,7 @@ import 'package:baytown_admin/providers/language_provider.dart';
 import 'package:baytown_admin/widgets/ds/ds.dart';
 import 'package:baytown_admin/widgets/menu_product_card.dart';
 import 'package:flutter/material.dart';
+import 'package:pos_ui/pos_ui.dart' show MenuGrid;
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -74,8 +75,10 @@ void main() {
       ),
     );
 
+    // At the till a dish with nothing to configure adds on one tap — the
+    // cashier is holding a queue. The guest tablet opens the sheet instead.
     expect(find.text('В корзину'), findsOneWidget);
-    await tester.tap(find.byType(DsButton));
+    await tester.tap(find.byIcon(Icons.add));
     await tester.pump();
     expect(added, 1);
     expect(opened, 0);
@@ -108,7 +111,7 @@ void main() {
     );
 
     expect(find.text('Выбрать состав'), findsOneWidget);
-    await tester.tap(find.byType(DsButton));
+    await tester.tap(find.byIcon(Icons.add));
     await tester.pump();
     expect(added, 0);
     expect(opened, 1);
@@ -121,7 +124,7 @@ void main() {
       MenuProductCard(product: _dish(available: false), onAdd: () => added++),
     );
 
-    await tester.tap(find.byType(DsButton));
+    await tester.tap(find.byIcon(Icons.add), warnIfMissed: false);
     await tester.pump();
     expect(added, 0);
   });
@@ -138,7 +141,7 @@ void main() {
     );
 
     expect(find.text('12.00 TMT'), findsOneWidget);
-    expect(find.text('−52%'), findsOneWidget);
+    expect(find.text('-52%'), findsOneWidget);
 
     final was = tester.widget<Text>(find.text('25.00'));
     expect(was.style?.decoration, TextDecoration.lineThrough);
@@ -151,7 +154,7 @@ void main() {
     expect(find.text('25.00'), findsNothing);
   });
 
-  testWidgets('the basket count appears once the dish is in the basket', (
+  testWidgets('the added state replaces the footer with a stepper', (
     tester,
   ) async {
     await _pump(
@@ -159,24 +162,101 @@ void main() {
       MenuProductCard(product: _dish(), quantity: 3, onAdd: () {}),
     );
 
-    expect(find.text('3×'), findsOneWidget);
+        // The added state is a strip across the foot of the card, not a badge on
+    // the photo.
+    expect(find.text('3'), findsOneWidget);
+    expect(find.byIcon(Icons.remove), findsOneWidget);
   });
 
-  testWidgets('a long name does not overflow the card', (tester) async {
+  // The grid keeps the card's shape and hands out whatever width a row
+  // divides into, so it has to hold at the narrowest it can be dealt.
+  for (final width in [260.0, 200.0]) {
+    testWidgets('a long name does not overflow a ${width.toInt()}px card', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        MenuProductCard(
+          product: Product(
+            id: 2,
+            name: 'x',
+            nameRu: 'Капучино на овсяном молоке с двойным эспрессо и корицей',
+            price: 25,
+          ),
+          onAdd: () {},
+        ),
+        size: Size(width, width / MenuGrid.cardAspectRatio),
+      );
+
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('a discounted long name still fits the small card', (
+    tester,
+  ) async {
+    // Two prices and a strike-through are the widest the price row gets.
     await _pump(
       tester,
       MenuProductCard(
         product: Product(
-          id: 2,
+          id: 3,
           name: 'x',
-          nameRu: 'Капучино на овсяном молоке с двойным эспрессо и корицей',
-          price: 25,
+          nameRu: 'Капучино на овсяном молоке с двойным эспрессо',
+          price: 125,
+          promoPrice: 99.5,
+          promoDiscountPercent: 20,
         ),
         onAdd: () {},
       ),
-      size: const Size(229, 252),
+      size: const Size(200, 200 / MenuGrid.cardAspectRatio),
     );
 
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a dish that only offers extras is not badged a combo', (
+    tester,
+  ) async {
+    // The badge used to key off `modificators`, which put "Combo" on every
+    // coffee that offered oat milk.
+    await _pump(
+      tester,
+      MenuProductCard(
+        product: _dish(
+          modificators: const [
+            Modificator(
+              id: 7,
+              nameTm: 'Süýt',
+              nameRu: 'Овсяное молоко',
+              nameEn: 'Oat milk',
+              price: 3,
+            ),
+          ],
+        ),
+        onAdd: () {},
+      ),
+    );
+
+    expect(find.text('Комбо'), findsNothing);
+    // It still needs the picker, because the extras have to be chosen.
+    expect(find.text('Выбрать состав'), findsOneWidget);
+  });
+
+  testWidgets('a plain dish is not badged either', (tester) async {
+    await _pump(tester, MenuProductCard(product: _dish(), onAdd: () {}));
+    expect(find.text('Комбо'), findsNothing);
+  });
+
+  testWidgets('the add button sits at the card\'s right edge', (tester) async {
+    // A Flexible around the label gives the text its own width and leaves the
+    // button parked next to it, halfway across the card.
+    await _pump(tester, MenuProductCard(product: _dish(), onAdd: () {}));
+
+    final card = tester.getRect(find.byType(MenuProductCard));
+    final button = tester.getRect(find.byIcon(Icons.add));
+
+    expect(card.right - button.right, closeTo(14, 1));
+    expect(button.left, greaterThan(card.center.dx));
   });
 }
