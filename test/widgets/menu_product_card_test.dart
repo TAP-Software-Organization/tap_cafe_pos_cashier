@@ -4,7 +4,7 @@ import 'package:baytown_admin/providers/language_provider.dart';
 import 'package:baytown_admin/widgets/ds/ds.dart';
 import 'package:baytown_admin/widgets/menu_product_card.dart';
 import 'package:flutter/material.dart';
-import 'package:pos_ui/pos_ui.dart' show MenuGrid;
+import 'package:baytown_admin/utils/menu_grid.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';

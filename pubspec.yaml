@@ -33,8 +33,6 @@ dependencies:
 
   # The design layer both POS apps share: palette, type scale, radii,
   # money formatting and the base buttons.
-  pos_ui:
-    path: ../pos_ui
   flutter_localizations:
     sdk: flutter
 

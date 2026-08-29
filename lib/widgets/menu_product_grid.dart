@@ -7,7 +7,7 @@ import 'package:baytown_admin/utils/colors.dart';
 import 'package:baytown_admin/utils/style.dart';
 import 'package:baytown_admin/widgets/buttons.dart';
 import 'package:flutter/material.dart';
-import 'package:pos_ui/pos_ui.dart' show MenuGrid;
+import '../utils/menu_grid.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../models/menu_promotion.dart';
