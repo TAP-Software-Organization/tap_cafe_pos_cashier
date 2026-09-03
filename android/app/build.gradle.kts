@@ -21,7 +21,10 @@ android {
 
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.example.baytown_admin"
+        // Its own id, so the console and the guest menu can sit on one
+        // tablet: Android tells apps apart by this, and the two shared it —
+        // installing one replaced the other.
+        applicationId = "com.example.baytown_console"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
