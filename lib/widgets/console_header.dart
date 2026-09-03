@@ -89,7 +89,7 @@ class ConsoleHeader extends StatelessWidget {
           const SizedBox(width: AppSpace.s4),
           const ShiftStatusChip(),
           const SizedBox(width: AppSpace.s3),
-          _LanguageSegment(onChanged: onLanguageChanged),
+          _LanguageButton(onChanged: onLanguageChanged),
           if (basketCount != null) ...[
             const SizedBox(width: AppSpace.s2),
             DsIconButton(
@@ -104,28 +104,30 @@ class ConsoleHeader extends StatelessWidget {
   }
 }
 
-/// EN · RU · TK as a segment rather than the old cycle-through-languages
-/// button, so the current language is visible without tapping.
-class _LanguageSegment extends StatelessWidget {
-  const _LanguageSegment({this.onChanged});
+/// One button that says which language the console is in, and steps to the
+/// next one when pressed: TK → RU → EN → TK.
+///
+/// It was a three-way segment. Three fixed targets cost the width of two
+/// labels that are never the answer, and the segment's Turkmen item sent a
+/// code the provider does not use — pressing TK did nothing at all.
+class _LanguageButton extends StatelessWidget {
+  const _LanguageButton({this.onChanged});
 
   final VoidCallback? onChanged;
+
+  /// The provider speaks `tm`; every locale file and every other app says
+  /// `TK`, so that is what the button shows.
+  static String _label(String lang) => lang == 'tm' ? 'TK' : lang.toUpperCase();
 
   @override
   Widget build(BuildContext context) {
     return Consumer<LanguageProvider>(
       builder: (context, provider, _) {
-        return DsSegment<String>(
-          compact: true,
-          value: provider.lang,
-          items: const [
-            DsSegmentItem(value: 'en', label: 'EN'),
-            DsSegmentItem(value: 'ru', label: 'RU'),
-            DsSegmentItem(value: 'tk', label: 'TK'),
-          ],
-          onChanged: (code) {
-            if (code == provider.lang) return;
-            provider.setLanguage(code);
+        return DsButton(
+          label: _label(provider.lang),
+          icon: Icons.language,
+          onPressed: () {
+            provider.cycleLanguage();
             onChanged?.call();
           },
         );

@@ -367,96 +367,100 @@ class PosOrderCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(AppRadius.r12),
         ),
         child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (order.hasMoneyBreakdown) ...[
-            _moneyRow(context, l10n.subtotal, order.subtotal.toStringAsFixed(2)),
-            if (order.discountTotal > 0)
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (order.hasMoneyBreakdown) ...[
               _moneyRow(
                 context,
-                l10n.discount,
-                '-${order.discountTotal.toStringAsFixed(2)}',
-                color: AppColors.textSuccess,
+                l10n.subtotal,
+                order.subtotal.toStringAsFixed(2),
               ),
-            if (order.deliveryFee > 0)
-              _moneyRow(
-                context,
-                l10n.orderTypeDelivery,
-                Money.amount(order.deliveryFee),
-              ),
-            if (order.serviceCharge > 0)
-              _moneyRow(
-                context,
-                order.serviceChargePercent != null
-                    ? '${l10n.serviceCharge} ${order.serviceChargePercent!.toStringAsFixed(0)}%'
-                    : l10n.serviceCharge,
-                order.serviceCharge.toStringAsFixed(2),
-              ),
-            const SizedBox(height: AppSpace.s2),
-            const Divider(height: 1, color: AppColors.primary200),
-            const SizedBox(height: AppSpace.s2),
-          ],
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Expanded(
-                child: Text(
-                  l10n.paymentTotal,
-                  style: AppStyle.labelSm.copyWith(
-                    color: AppColors.textSecondary,
-                  ),
+              if (order.discountTotal > 0)
+                _moneyRow(
+                  context,
+                  l10n.discount,
+                  '-${order.discountTotal.toStringAsFixed(2)}',
+                  color: AppColors.textSuccess,
                 ),
-              ),
-              const SizedBox(width: AppSpace.s2),
-              Flexible(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerRight,
+              if (order.deliveryFee > 0)
+                _moneyRow(
+                  context,
+                  l10n.orderTypeDelivery,
+                  Money.amount(order.deliveryFee),
+                ),
+              if (order.serviceCharge > 0)
+                _moneyRow(
+                  context,
+                  order.serviceChargePercent != null
+                      ? '${l10n.serviceCharge} ${order.serviceChargePercent!.toStringAsFixed(0)}%'
+                      : l10n.serviceCharge,
+                  order.serviceCharge.toStringAsFixed(2),
+                ),
+              const SizedBox(height: AppSpace.s2),
+              const Divider(height: 1, color: AppColors.primary200),
+              const SizedBox(height: AppSpace.s2),
+            ],
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Expanded(
                   child: Text(
-                    Money.format(order.total),
-                    style: AppStyle.h3Semibold.copyWith(
-                      color: AppColors.textBrand,
-                      fontFeatures: const [FontFeature.tabularFigures()],
+                    l10n.paymentTotal,
+                    style: AppStyle.labelSm.copyWith(
+                      color: AppColors.textSecondary,
                     ),
                   ),
                 ),
+                const SizedBox(width: AppSpace.s2),
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerRight,
+                    child: Text(
+                      Money.format(order.total),
+                      style: AppStyle.h3Semibold.copyWith(
+                        color: AppColors.textBrand,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            // Only once a part payment has been taken — on everything else the
+            // total is the amount owed and repeating it reads as a second bill.
+            if (partly) ...[
+              const SizedBox(height: AppSpace.s2),
+              _moneyRow(
+                context,
+                l10n.paymentPaid,
+                Money.amount(order.amountPaid),
+                color: AppColors.textSuccess,
+              ),
+              _moneyRow(
+                context,
+                l10n.paymentDue,
+                Money.amount(order.amountDue),
+                color: AppColors.textWarning,
               ),
             ],
-          ),
-          // Only once a part payment has been taken — on everything else the
-          // total is the amount owed and repeating it reads as a second bill.
-          if (partly) ...[
             const SizedBox(height: AppSpace.s2),
-            _moneyRow(
-              context,
-              l10n.paymentPaid,
-              Money.amount(order.amountPaid),
-              color: AppColors.textSuccess,
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                Text(
+                  l10n.moneyDialogOpen,
+                  style: AppStyle.b4Medium.copyWith(color: AppColors.textBrand),
+                ),
+                const SizedBox(width: 2),
+                const Icon(
+                  Icons.chevron_right,
+                  size: 14,
+                  color: AppColors.textBrand,
+                ),
+              ],
             ),
-            _moneyRow(
-              context,
-              l10n.paymentDue,
-              Money.amount(order.amountDue),
-              color: AppColors.textWarning,
-            ),
-          ],
-          const SizedBox(height: AppSpace.s2),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: [
-              Text(
-                l10n.moneyDialogOpen,
-                style: AppStyle.b4Medium.copyWith(color: AppColors.textBrand),
-              ),
-              const SizedBox(width: 2),
-              const Icon(
-                Icons.chevron_right,
-                size: 14,
-                color: AppColors.textBrand,
-              ),
-            ],
-          ),
           ],
         ),
       ),
@@ -545,34 +549,34 @@ class PosOrderCard extends StatelessWidget {
           // Closing is two moves: the bill prints, the guest checks it, then
           // they pay. Paying stays out of reach until the bill has been out,
           // so the order of events at the counter is the order on screen.
-          Row(
+          // Stacked, not side by side: the two labels share a 280px column,
+          // and half of it truncated the bill button to "Запросить …" — the
+          // button that has to be pressed first.
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Expanded(
-                child: DsButton(
-                  // A printed bill is not the end of it: a table that split
-                  // the bill asks for the rest next, and a guest who ordered
-                  // again needs a second paper. Only the wording changes.
-                  label: !order.billRequested
-                      ? l10nOf(context).requestBill
-                      : order.hasUnbilledItems
-                      ? l10nOf(context).billRest
-                      : l10nOf(context).billAgain,
-                  icon: order.billRequested && !order.hasUnbilledItems
-                      ? Icons.check
-                      : Icons.receipt_long,
-                  expand: true,
-                  onPressed: () => _requestBill(context),
-                ),
+              DsButton(
+                // A printed bill is not the end of it: a table that split the
+                // bill asks for the rest next, and a guest who ordered again
+                // needs a second paper. Only the wording changes.
+                label: !order.billRequested
+                    ? l10nOf(context).requestBill
+                    : order.hasUnbilledItems
+                    ? l10nOf(context).billRest
+                    : l10nOf(context).billAgain,
+                icon: order.billRequested && !order.hasUnbilledItems
+                    ? Icons.check
+                    : Icons.receipt_long,
+                expand: true,
+                onPressed: () => _requestBill(context),
               ),
-              const SizedBox(width: AppSpace.s2),
-              Expanded(
-                child: DsButton.primary(
-                  label: l10nOf(context).payOrder,
-                  expand: true,
-                  onPressed: order.billRequested
-                      ? () => _payOrder(context)
-                      : null,
-                ),
+              const SizedBox(height: AppSpace.s2),
+              DsButton.primary(
+                label: l10nOf(context).payOrder,
+                expand: true,
+                onPressed: order.billRequested
+                    ? () => _payOrder(context)
+                    : null,
               ),
             ],
           ),
@@ -717,16 +721,15 @@ class PosOrderCard extends StatelessWidget {
       // above has something to point at.
       if (item.awaitsAcceptance)
         DsPill(label: l10n.awaitingAcceptance, tone: DsTone.warning),
-      if (_linesAreEditable && item.isEditable)
-        DsButton(
-          label: l10n.editLine,
-          size: DsButtonSize.sm,
-          onPressed: () =>
-              showOrderLineEditor(context, orderId: order.id, item: item),
-        ),
     ];
 
-    return Row(
+    // Changing a line opens by tapping the line itself. The row carried an
+    // "Изменить" button on every editable dish, which put a control on most
+    // rows of a card that is already dense, to say what the row's own tap
+    // could.
+    final canEdit = _linesAreEditable && item.isEditable;
+
+    final row = Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _ItemThumb(quantity: item.quantity, dimmed: faded),
@@ -815,6 +818,17 @@ class PosOrderCard extends StatelessWidget {
           ),
         ],
       ],
+    );
+
+    if (!canEdit) return row;
+
+    return InkWell(
+      onTap: () => showOrderLineEditor(context, orderId: order.id, item: item),
+      borderRadius: BorderRadius.circular(AppRadius.r10),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 2),
+        child: row,
+      ),
     );
   }
 }

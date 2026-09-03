@@ -273,17 +273,29 @@ class _TableCard extends StatelessWidget {
     final busy = table.isBusy;
 
     return Material(
-      color: AppColors.backgroundTertiary,
+      color: Colors.transparent,
+      // Material 3 tints a surface by its elevation, which quietly pulled the
+      // white card toward the page grey — so the fill is set on the box below
+      // and the tint switched off here.
+      surfaceTintColor: Colors.transparent,
       borderRadius: BorderRadius.circular(AppRadius.r12),
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(AppRadius.r12),
         child: Ink(
           decoration: BoxDecoration(
+            // White for a free table, a soft brand wash for a busy one — a
+            // real fill, so the card is a card and not a bare outline on a
+            // same-coloured page.
+            // White for every card; the orange lives on the edge, not in the
+            // body. The brand-wash fill made a busy card glow, which was
+            // louder than it needed to be.
+            color: AppColors.white,
             borderRadius: BorderRadius.circular(AppRadius.r12),
-            // A busy table carries the brand edge; a free one stays quiet.
+            // The brand edge marks a busy table; a free one keeps the hairline.
             border: Border.all(
               color: busy ? AppColors.accentBrand : AppColors.borderDefault,
+              width: busy ? 1.5 : 1,
             ),
             boxShadow: AppShadow.xs,
           ),

@@ -664,7 +664,7 @@ class DishRowState extends State<DishRow> {
   /// Compact row when not editing: drag, image, name, divider, price, edit/delete/switch.
   Widget _buildCompactRow(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
       decoration: BoxDecoration(
         color: AppColors.white,
         border: Border(
@@ -696,22 +696,22 @@ class DishRowState extends State<DishRow> {
             const SizedBox(width: 8),
           const SizedBox(width: 8),
           Container(
-            width: 74,
-            height: 74,
+            width: 48,
+            height: 48,
             decoration: BoxDecoration(
               color: AppColors.backgroundDefault,
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(12),
             ),
             child: widget.product?.imageUrl != null
                 ? Padding(
-                    padding: const EdgeInsets.all(8.0),
+                    padding: const EdgeInsets.all(6.0),
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(8),
                       child: CachedNetworkImage(
                         imageUrl:
                             '${ApiConfig.baseUrl}${widget.product!.imageUrl!}',
-                        width: 74,
-                        height: 74,
+                        width: 48,
+                        height: 48,
                         fit: BoxFit.contain,
                         placeholder: (_, __) => _buildImagePlaceholder(),
                         errorWidget: (_, __, ___) => _buildImagePlaceholder(),
@@ -720,7 +720,7 @@ class DishRowState extends State<DishRow> {
                   )
                 : _buildImagePlaceholder(),
           ),
-          const SizedBox(width: 20),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -734,42 +734,35 @@ class DishRowState extends State<DishRow> {
                               LanguageProvider.instance.lang,
                             ) ??
                             '',
-                        style: AppStyle.h5Semibold,
+                        style: AppStyle.b1Semibold,
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                    const SizedBox(width: 16),
+                    const SizedBox(width: 10),
                     Container(
-                      height: 24,
+                      height: 16,
                       width: 1,
                       color: AppColors.borderDefault,
                     ),
-                    const SizedBox(width: 16),
+                    const SizedBox(width: 10),
                     Text(
                       '${widget.product?.price.toStringAsFixed(2) ?? ''} ${Money.currency}',
-                      style: AppStyle.h5Semibold,
+                      style: AppStyle.b1Semibold,
                     ),
-                    const SizedBox(width: 16),
-                    Container(
-                      height: 24,
-                      width: 1,
-                      color: AppColors.borderDefault,
-                    ),
-                    const SizedBox(width: 16),
                   ],
                 ),
-                SizedBox(height: 12),
+                SizedBox(height: 8),
                 Wrap(
-                  spacing: 14,
-                  runSpacing: 8,
+                  spacing: 8,
+                  runSpacing: 6,
                   children:
                       widget.product?.modificators
                           .map(
                             (e) => Container(
-                              padding: const EdgeInsets.fromLTRB(10, 6, 6, 6),
+                              padding: const EdgeInsets.fromLTRB(8, 4, 6, 4),
                               decoration: BoxDecoration(
                                 color: AppColors.backgroundDefault,
-                                borderRadius: BorderRadius.circular(16),
+                                borderRadius: BorderRadius.circular(999),
                               ),
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
@@ -817,28 +810,28 @@ class DishRowState extends State<DishRow> {
                     });
                   },
                   text: l10nOf(context).edit,
-                  style: AppStyle.b2Semibold,
+                  style: AppStyle.b3Semibold,
                   color: AppColors.backgroundDefault,
                   boxShadow: [],
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 28,
-                    vertical: 8,
+                    horizontal: 16,
+                    vertical: 7,
                   ),
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: 8),
                 BistroButton(
                   onPressed: _handleDelete,
                   text: l10nOf(context).delete,
-                  style: AppStyle.b2Semibold.copyWith(
+                  style: AppStyle.b3Semibold.copyWith(
                     color: AppColors.textError,
                   ),
                   color: AppColors.backgroundErrorSoft,
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 21,
-                    vertical: 8,
+                    horizontal: 14,
+                    vertical: 7,
                   ),
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: 8),
               ],
               if (context.watch<AuthProvider>().user?.canSetActive ?? false)
                 Switch(

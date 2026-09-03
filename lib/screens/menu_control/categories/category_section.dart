@@ -204,7 +204,7 @@ class CategorySectionState extends State<CategorySection> {
         });
       },
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 17),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
@@ -221,45 +221,45 @@ class CategorySectionState extends State<CategorySection> {
             if (canManageMenu) const SizedBox(width: 14),
             Text(
               widget.category.getNameForLang(LanguageProvider.instance.lang),
-              style: AppStyle.h3Semibold,
+              style: AppStyle.b1Semibold,
             ),
-            const SizedBox(width: 20),
-            Container(height: 24, width: 1, color: AppColors.borderDefault),
-            const SizedBox(width: 20),
-            Text(l10nOf(context).items(itemCount), style: AppStyle.b1Medium),
+            const SizedBox(width: 12),
+            Container(height: 18, width: 1, color: AppColors.borderDefault),
+            const SizedBox(width: 12),
+            Text(l10nOf(context).items(itemCount), style: AppStyle.b2Medium),
             SizedBox(width: 4),
             Icon(
               _isExpanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
               color: AppColors.textSecondary,
             ),
-            const SizedBox(width: 20),
-            Container(height: 24, width: 1, color: AppColors.borderDefault),
+            const SizedBox(width: 12),
+            Container(height: 18, width: 1, color: AppColors.borderDefault),
             Spacer(),
             if (canManageMenu) ...[
               BistroButton.primary(
                 onPressed: _showAddDishDialog,
                 text: l10nOf(context).addDish,
-                style: AppStyle.b2Semibold,
+                style: AppStyle.b3Semibold,
                 boxShadow: [],
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 8,
+                  horizontal: 10,
+                  vertical: 7,
                 ),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 8),
               if (widget.onAddExisting != null) ...[
                 BistroButton.secondary(
                   onPressed: widget.onAddExisting!,
                   text: 'Add existing',
-                  style: AppStyle.b2Semibold,
+                  style: AppStyle.b3Semibold,
                   color: AppColors.backgroundDefault,
                   boxShadow: [],
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 8,
+                    horizontal: 10,
+                    vertical: 7,
                   ),
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: 8),
               ],
               BistroButton.secondary(
                 onPressed: () {
@@ -268,15 +268,15 @@ class CategorySectionState extends State<CategorySection> {
                   );
                 },
                 text: l10nOf(context).edit,
-                style: AppStyle.b2Semibold,
+                style: AppStyle.b3Semibold,
                 color: AppColors.backgroundDefault,
                 boxShadow: [],
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 28,
-                  vertical: 8,
+                  horizontal: 16,
+                  vertical: 7,
                 ),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 8),
               BistroButton(
                 onPressed: () {
                   if (widget.category.id == kNewCategoryId) {
@@ -304,11 +304,11 @@ class CategorySectionState extends State<CategorySection> {
                   );
                 },
                 text: l10nOf(context).delete,
-                style: AppStyle.b2Semibold.copyWith(color: AppColors.textError),
+                style: AppStyle.b3Semibold.copyWith(color: AppColors.textError),
                 color: AppColors.backgroundErrorSoft,
-                padding: EdgeInsets.symmetric(horizontal: 21, vertical: 8),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 8),
             ],
             if (canSetActive)
               Switch(

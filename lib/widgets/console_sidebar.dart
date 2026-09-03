@@ -102,10 +102,21 @@ class ConsoleSidebar extends StatelessWidget {
     final l10n = l10nOf(context);
     final user = context.watch<AuthProvider>().user;
 
+    // The content is laid out at its target width (244 expanded, 56 collapsed)
+    // and the container clips it, so the rows never see the in-between widths
+    // the animation passes through. Without this a nav item's icon and its
+    // unread badge did not fit the narrowing rail for a frame or two, and the
+    // overflow stripes flashed on every expand.
+    final hPad = expanded ? AppSpace.s3 : AppSpace.s2;
+    final contentWidth =
+        (expanded ? AppLayout.sidebarWidth : AppLayout.sidebarRailWidth) -
+        hPad * 2;
+
     return AnimatedContainer(
       duration: const Duration(milliseconds: 180),
       curve: Curves.easeOut,
       width: expanded ? AppLayout.sidebarWidth : AppLayout.sidebarRailWidth,
+      clipBehavior: Clip.hardEdge,
       decoration: const BoxDecoration(
         color: AppColors.backgroundTertiary,
         border: Border(right: BorderSide(color: AppColors.borderDefault)),
@@ -113,59 +124,70 @@ class ConsoleSidebar extends StatelessWidget {
       padding: EdgeInsets.symmetric(
         // Collapsed, the 36px brand tile plus two 12px pads plus the right
         // border came to one pixel more than the rail.
-        horizontal: expanded ? AppSpace.s3 : AppSpace.s2,
+        horizontal: hPad,
         vertical: AppSpace.s4,
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _SidebarBrand(expanded: expanded),
-          const SizedBox(height: AppSpace.s5),
-          if (expanded)
-            Padding(
-              padding: const EdgeInsets.only(left: AppSpace.s3, bottom: 6),
-              child: Text(
-                l10n.navSectionConsole.toUpperCase(),
-                style: AppStyle.sub2xs.copyWith(color: AppColors.textFaint),
-              ),
-            ),
-          Expanded(
-            child: ListView(
-              padding: EdgeInsets.zero,
-              children: [
-                for (final tab in visibleTabs)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 2),
-                    child: _NavItem(
-                      icon: ConsoleTabInfo.iconFor(tab),
-                      label: ConsoleTabInfo.labelFor(context, tab),
-                      expanded: expanded,
-                      selected: tab == selectedTab,
-                      badge: tab == DashboardTab.orders && ordersBadge > 0
-                          ? ordersBadge
-                          : null,
-                      onTap: () => onTabSelected(tab),
-                    ),
+      child: OverflowBox(
+        alignment: Alignment.topLeft,
+        minWidth: contentWidth,
+        maxWidth: contentWidth,
+        child: SizedBox(
+          width: contentWidth,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _SidebarBrand(expanded: expanded),
+              const SizedBox(height: AppSpace.s5),
+              if (expanded)
+                Padding(
+                  padding: const EdgeInsets.only(left: AppSpace.s3, bottom: 6),
+                  child: Text(
+                    l10n.navSectionConsole.toUpperCase(),
+                    style: AppStyle.sub2xs.copyWith(color: AppColors.textFaint),
                   ),
-              ],
-            ),
+                ),
+              Expanded(
+                child: ListView(
+                  padding: EdgeInsets.zero,
+                  children: [
+                    for (final tab in visibleTabs)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 2),
+                        child: _NavItem(
+                          icon: ConsoleTabInfo.iconFor(tab),
+                          label: ConsoleTabInfo.labelFor(context, tab),
+                          expanded: expanded,
+                          selected: tab == selectedTab,
+                          badge: tab == DashboardTab.orders && ordersBadge > 0
+                              ? ordersBadge
+                              : null,
+                          onTap: () => onTabSelected(tab),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              _NavItem(
+                icon: expanded ? Icons.chevron_left : Icons.chevron_right,
+                label: l10n.collapseMenu,
+                expanded: expanded,
+                selected: false,
+                onTap: onToggleExpanded,
+              ),
+              const Divider(
+                height: AppSpace.s5,
+                color: AppColors.borderDefault,
+              ),
+              _SidebarUser(
+                name: user?.username ?? '—',
+                phone: user?.phone ?? '',
+                expanded: expanded,
+                onLogout: onLogout,
+                logoutLabel: l10n.logout,
+              ),
+            ],
           ),
-          _NavItem(
-            icon: expanded ? Icons.chevron_left : Icons.chevron_right,
-            label: l10n.collapseMenu,
-            expanded: expanded,
-            selected: false,
-            onTap: onToggleExpanded,
-          ),
-          const Divider(height: AppSpace.s5, color: AppColors.borderDefault),
-          _SidebarUser(
-            name: user?.username ?? '—',
-            phone: user?.phone ?? '',
-            expanded: expanded,
-            onLogout: onLogout,
-            logoutLabel: l10n.logout,
-          ),
-        ],
+        ),
       ),
     );
   }

@@ -32,6 +32,10 @@ class MenuControlCreateCombo extends MenuControlEvent {
   final List<String> categoryIds;
   final List<Map<String, dynamic>> slots;
 
+  /// The photo, already uploaded. A combo is sold from a card like any dish,
+  /// and a card with no picture reads as a missing dish.
+  final String? imageId;
+
   const MenuControlCreateCombo({
     required this.nameTm,
     required this.nameRu,
@@ -39,6 +43,7 @@ class MenuControlCreateCombo extends MenuControlEvent {
     required this.basePrice,
     required this.categoryIds,
     required this.slots,
+    this.imageId,
   });
 
   @override
@@ -49,6 +54,7 @@ class MenuControlCreateCombo extends MenuControlEvent {
     basePrice,
     categoryIds,
     slots,
+    imageId,
   ];
 }
 
@@ -62,6 +68,9 @@ class MenuControlUpdateCombo extends MenuControlEvent {
   final bool isActive;
   final List<String> categoryIds;
 
+  /// A freshly uploaded photo. Null leaves whatever the combo already has.
+  final String? imageId;
+
   const MenuControlUpdateCombo({
     required this.comboId,
     required this.nameTm,
@@ -70,6 +79,7 @@ class MenuControlUpdateCombo extends MenuControlEvent {
     required this.basePrice,
     required this.isActive,
     required this.categoryIds,
+    this.imageId,
   });
 
   @override
@@ -97,6 +107,9 @@ class MenuControlSaveComboEdit extends MenuControlEvent {
   final List<({String slotId, Map<String, dynamic> data})> slotsToUpdate;
   final List<String> slotIdsToDelete;
 
+  /// A freshly uploaded photo. Null leaves the combo's current one.
+  final String? imageId;
+
   const MenuControlSaveComboEdit({
     required this.comboId,
     required this.nameTm,
@@ -108,6 +121,7 @@ class MenuControlSaveComboEdit extends MenuControlEvent {
     required this.slotsToCreate,
     required this.slotsToUpdate,
     required this.slotIdsToDelete,
+    this.imageId,
   });
 
   @override
@@ -122,6 +136,7 @@ class MenuControlSaveComboEdit extends MenuControlEvent {
     slotsToCreate,
     slotsToUpdate,
     slotIdsToDelete,
+    imageId,
   ];
 }
 

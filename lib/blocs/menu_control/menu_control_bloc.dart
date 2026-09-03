@@ -156,6 +156,7 @@ class MenuControlBloc extends Bloc<MenuControlEvent, MenuControlState> {
         basePrice: event.basePrice,
         categoryIds: event.categoryIds,
         slots: event.slots,
+        imageId: event.imageId,
       );
 
       final combos = await _apiService.fetchCombos();
@@ -180,6 +181,7 @@ class MenuControlBloc extends Bloc<MenuControlEvent, MenuControlState> {
         basePrice: event.basePrice,
         isActive: event.isActive,
         categoryIds: event.categoryIds,
+        imageId: event.imageId,
       );
 
       final combos = await _apiService.fetchCombos();
@@ -224,6 +226,7 @@ class MenuControlBloc extends Bloc<MenuControlEvent, MenuControlState> {
         basePrice: event.basePrice,
         isActive: event.isActive,
         categoryIds: event.categoryIds,
+        imageId: event.imageId,
       );
 
       for (final slotId in event.slotIdsToDelete) {

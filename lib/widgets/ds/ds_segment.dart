@@ -52,8 +52,9 @@ class DsSegment<T> extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(3),
         decoration: BoxDecoration(
-          color: AppColors.backgroundSecondary,
+          color: AppColors.backgroundTertiary,
           borderRadius: BorderRadius.circular(AppRadius.r12),
+          border: Border.all(color: AppColors.borderDefault),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -88,13 +89,13 @@ class _SegmentButton<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final fg = selected
-        ? AppColors.textPrimary
+        ? AppColors.textOnBrand
         : (item.color ?? AppColors.textSecondary);
 
     return Padding(
       padding: const EdgeInsets.only(right: 2),
       child: Material(
-        color: selected ? AppColors.backgroundTertiary : Colors.transparent,
+        color: selected ? AppColors.backgroundBrand : Colors.transparent,
         borderRadius: BorderRadius.circular(AppRadius.r10),
         elevation: 0,
         child: InkWell(
@@ -107,7 +108,6 @@ class _SegmentButton<T> extends StatelessWidget {
             alignment: Alignment.center,
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(AppRadius.r10),
-              boxShadow: selected ? AppShadow.xs : null,
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -124,7 +124,7 @@ class _SegmentButton<T> extends StatelessWidget {
                     '${item.badge}',
                     style: AppStyle.b4Medium.copyWith(
                       color: selected
-                          ? AppColors.textTertiary
+                          ? AppColors.textOnBrand
                           : AppColors.textFaint,
                     ),
                   ),

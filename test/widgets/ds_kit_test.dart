@@ -112,6 +112,29 @@ void main() {
       expect(picked, 'open');
     });
 
+    testWidgets('the selected item carries the brand fill', (tester) async {
+      // It used to be a white pill on a grey track; the track blended into the
+      // page and the selection did not read as chosen.
+      await tester.pumpWidget(
+        _host(
+          DsSegment<String>(
+            value: 'all',
+            items: const [
+              DsSegmentItem(value: 'all', label: 'All'),
+              DsSegmentItem(value: 'open', label: 'OPEN'),
+            ],
+            onChanged: (_) {},
+          ),
+        ),
+      );
+
+      final materials = tester
+          .widgetList<Material>(find.byType(Material))
+          .map((m) => m.color)
+          .toList();
+      expect(materials, contains(AppColors.backgroundBrand));
+    });
+
     testWidgets('an unselected item keeps its own tint', (tester) async {
       await tester.pumpWidget(
         _host(
@@ -134,10 +157,11 @@ void main() {
         tester.widget<Text>(find.text('CANCELLED')).style?.color,
         AppColors.textError,
       );
-      // The selected one drops the tint so it reads as "current", not "red".
+      // The selected one drops the tint and goes white on the brand fill, so
+      // it reads as "current", not "red".
       expect(
         tester.widget<Text>(find.text('All')).style?.color,
-        AppColors.textPrimary,
+        AppColors.textOnBrand,
       );
     });
 

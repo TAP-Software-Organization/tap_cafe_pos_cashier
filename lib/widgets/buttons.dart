@@ -164,13 +164,17 @@ class BistroButton extends StatelessWidget {
               Text(
                 text ?? '',
                 textAlign: textAlign,
+                // The label's colour is the button's to decide: a caller
+                // passing a style wants its size and weight, not the near-black
+                // that style carries for text on a page. On a brand fill that
+                // black was unreadable and, worse, looked deliberate.
                 style:
-                    style ??
-                    AppStyle.labelSm.copyWith(
-                      color: textColor,
-                      fontSize: fontSize,
-                      fontWeight: fontWeight,
-                    ),
+                    (style ??
+                            AppStyle.labelSm.copyWith(
+                              fontSize: fontSize,
+                              fontWeight: fontWeight,
+                            ))
+                        .copyWith(color: textColor),
               ),
         ),
       ),

@@ -7,6 +7,9 @@ import 'package:baytown_admin/utils/colors.dart';
 import 'package:baytown_admin/utils/menu_id_registry.dart';
 import 'package:baytown_admin/utils/style.dart';
 import 'package:baytown_admin/widgets/buttons.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:baytown_admin/services/menu_control_api_service.dart';
+import 'package:baytown_admin/utils/tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -46,6 +49,12 @@ class ComboEditorState extends State<ComboEditor> {
   late bool _isActive;
   late bool _isEditing;
   bool _isSaving = false;
+
+  /// A photo picked in this session, waiting to be saved with the combo.
+  String? _pendingImageId;
+  String? _pendingImageUrl;
+  bool _isUploadingImage = false;
+
   final List<SlotDraft> _slots = [];
   final List<String> _deletedSlotIds = [];
 
@@ -227,6 +236,7 @@ class ComboEditorState extends State<ComboEditor> {
           basePrice: price,
           categoryIds: _selectedCategoryIds.toList(),
           slots: slotsPayload,
+          imageId: _pendingImageId,
         ),
       );
 
@@ -284,6 +294,7 @@ class ComboEditorState extends State<ComboEditor> {
         basePrice: price,
         isActive: _isActive,
         categoryIds: _selectedCategoryIds.toList(),
+        imageId: _pendingImageId,
         slotsToCreate: slotsToCreate,
         slotsToUpdate: slotsToUpdate,
         slotIdsToDelete: List<String>.from(_deletedSlotIds),
@@ -368,7 +379,7 @@ class ComboEditorState extends State<ComboEditor> {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(16),
       decoration: const BoxDecoration(
         border: Border(
           top: BorderSide(color: AppColors.borderDefault, width: 1),
@@ -464,30 +475,129 @@ class ComboEditorState extends State<ComboEditor> {
     );
   }
 
+  /// The combo's picture, and the way to replace it.
+  ///
+  /// A combo is sold from a card exactly like a dish, so a combo without a
+  /// photo reads as a broken dish on the guest's tablet.
+  Widget _buildPhotoPicker() {
+    final url = _pendingImageUrl ?? widget.combo?.imageUrl;
+
+    return GestureDetector(
+      onTap: _isUploadingImage ? null : _pickAndUploadImage,
+      child: Container(
+        width: 64,
+        height: 64,
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          color: AppColors.backgroundDefault,
+          borderRadius: BorderRadius.circular(AppRadius.r12),
+          border: Border.all(color: AppColors.borderDefault),
+        ),
+        child: _isUploadingImage
+            ? const Center(
+                child: SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+              )
+            : url == null
+            ? const Center(
+                child: Icon(
+                  Icons.add_a_photo_outlined,
+                  size: 24,
+                  color: AppColors.textFaint,
+                ),
+              )
+            : Image.network(
+                url,
+                fit: BoxFit.cover,
+                errorBuilder: (_, _, _) => const Center(
+                  child: Icon(
+                    Icons.broken_image_outlined,
+                    size: 24,
+                    color: AppColors.textFaint,
+                  ),
+                ),
+              ),
+      ),
+    );
+  }
+
+  Future<void> _pickAndUploadImage() async {
+    final picker = ImagePicker();
+    final xFile = await picker.pickImage(
+      source: ImageSource.gallery,
+      maxWidth: 1024,
+      imageQuality: 85,
+    );
+    if (xFile == null || !mounted) return;
+
+    setState(() => _isUploadingImage = true);
+    try {
+      final result = await MenuControlApiService().uploadImage(
+        folder: 'combos',
+        filePath: xFile.path,
+      );
+      if (!mounted) return;
+      setState(() {
+        _pendingImageId = result.id;
+        _pendingImageUrl = result.imageUrl;
+        _isUploadingImage = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isUploadingImage = false);
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(e.toString())));
+    }
+  }
+
   Widget _buildEditor() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            _buildPhotoPicker(),
+            const SizedBox(width: 12),
             Expanded(
-              child: TextField(
-                controller: _nameTmController,
-                decoration: _inputDecoration(l10nOf(context).turkmenName),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: TextField(
-                controller: _nameRuController,
-                decoration: _inputDecoration(l10nOf(context).russianName),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: TextField(
-                controller: _nameEnController,
-                decoration: _inputDecoration(l10nOf(context).englishName),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: _nameTmController,
+                          decoration: _inputDecoration(
+                            l10nOf(context).turkmenName,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: TextField(
+                          controller: _nameRuController,
+                          decoration: _inputDecoration(
+                            l10nOf(context).russianName,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: TextField(
+                          controller: _nameEnController,
+                          decoration: _inputDecoration(
+                            l10nOf(context).englishName,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ),
           ],

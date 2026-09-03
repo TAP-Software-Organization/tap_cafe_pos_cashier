@@ -235,52 +235,52 @@ class _TableRowCardState extends State<TableRowCard> {
         );
 
         return Container(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
           decoration: const BoxDecoration(
             color: AppColors.white,
             border: Border(top: BorderSide(color: AppColors.borderDefault)),
           ),
           child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               SizedBox(
-                width: 120,
-                child: Text(currentTable.name, style: AppStyle.h5Semibold),
+                width: 100,
+                child: Text(currentTable.name, style: AppStyle.b1Semibold),
               ),
-              const SizedBox(width: 16),
-              Container(width: 1, height: 24, color: AppColors.borderDefault),
-              const SizedBox(width: 16),
+              const SizedBox(width: 12),
+              Container(width: 1, height: 18, color: AppColors.borderDefault),
+              const SizedBox(width: 12),
               SizedBox(
-                width: 110,
+                width: 96,
                 child: Text(
                   '${l10nOf(context).maxPeople}: ${currentTable.maxPeople}',
-                  style: AppStyle.b1Medium,
+                  style: AppStyle.b2Medium,
                 ),
               ),
-              const SizedBox(width: 16),
+              const SizedBox(width: 12),
               Expanded(
                 child: _buildWaiterSection(context, state, currentTable),
               ),
               BistroButton.secondary(
                 onPressed: () => setState(() => _isEditing = true),
                 text: l10nOf(context).edit,
-                style: AppStyle.b2Semibold,
+                style: AppStyle.b3Semibold,
                 color: AppColors.backgroundDefault,
                 boxShadow: [],
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 20,
-                  vertical: 8,
+                  horizontal: 16,
+                  vertical: 7,
                 ),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 8),
               BistroButton(
                 onPressed: _handleDelete,
                 text: l10nOf(context).delete,
-                style: AppStyle.b2Semibold.copyWith(color: AppColors.textError),
+                style: AppStyle.b3Semibold.copyWith(color: AppColors.textError),
                 color: AppColors.backgroundErrorSoft,
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 18,
-                  vertical: 8,
+                  horizontal: 14,
+                  vertical: 7,
                 ),
               ),
             ],

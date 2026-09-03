@@ -195,16 +195,16 @@ class _HallSectionState extends State<HallSection> {
     return GestureDetector(
       onTap: () => setState(() => _isExpanded = !_isExpanded),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 17),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
         child: Row(
           children: [
-            Text(widget.hall.name, style: AppStyle.h3Semibold),
-            const SizedBox(width: 20),
-            Container(height: 24, width: 1, color: AppColors.borderDefault),
-            const SizedBox(width: 20),
+            Text(widget.hall.name, style: AppStyle.b1Semibold),
+            const SizedBox(width: 12),
+            Container(height: 18, width: 1, color: AppColors.borderDefault),
+            const SizedBox(width: 12),
             Text(
               l10nOf(context).items(widget.tables.length),
-              style: AppStyle.b1Medium,
+              style: AppStyle.b2Medium,
             ),
             const SizedBox(width: 4),
             Icon(
@@ -215,11 +215,11 @@ class _HallSectionState extends State<HallSection> {
             BistroButton.primary(
               onPressed: () => setState(() => _isAddingTable = true),
               text: l10nOf(context).addTable,
-              style: AppStyle.b2Semibold,
+              style: AppStyle.b3Semibold,
               boxShadow: [],
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: 8),
             BistroButton.secondary(
               onPressed: () {
                 context.read<TablesControlBloc>().add(
@@ -227,20 +227,20 @@ class _HallSectionState extends State<HallSection> {
                 );
               },
               text: l10nOf(context).edit,
-              style: AppStyle.b2Semibold,
+              style: AppStyle.b3Semibold,
               color: AppColors.backgroundDefault,
               boxShadow: [],
-              padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: 8),
             BistroButton(
               onPressed: _deleteHall,
               text: l10nOf(context).delete,
-              style: AppStyle.b2Semibold.copyWith(color: AppColors.textError),
+              style: AppStyle.b3Semibold.copyWith(color: AppColors.textError),
               color: AppColors.backgroundErrorSoft,
-              padding: const EdgeInsets.symmetric(horizontal: 21, vertical: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: 8),
             Switch(
               value: widget.hall.isActive,
               inactiveTrackColor: AppColors.backgroundDefault,
