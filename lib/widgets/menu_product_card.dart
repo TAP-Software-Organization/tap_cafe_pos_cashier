@@ -103,7 +103,27 @@ class MenuProductCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _Photo(product: product, isCombo: _isCombo, comboLabel: l10n.comboLabel),
+              Stack(
+                children: [
+                  _Photo(
+                    product: product,
+                    isCombo: _isCombo,
+                    comboLabel: l10n.comboLabel,
+                  ),
+                  // Says why the card is greyed. Without it a cashier reads a
+                  // dimmed dish as a broken screen and asks the kitchen.
+                  if (!available)
+                    Positioned(
+                      top: 10,
+                      left: 10,
+                      child: DsPill(
+                        label: l10n.stoplisted,
+                        tone: DsTone.error,
+                        icon: Icons.block,
+                      ),
+                    ),
+                ],
+              ),
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(14, 12, 14, 0),

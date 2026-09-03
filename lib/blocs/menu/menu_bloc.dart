@@ -133,7 +133,8 @@ class MenuBloc extends Bloc<MenuEvent, MenuState> {
       nameEn: dish.nameEn,
       price: dish.price,
       imageUrl: dish.imageUrl,
-      isAvailable: true,
+      // On the stop list: still on screen, no longer orderable.
+      isAvailable: !dish.isStoplisted,
       promoPrice: dish.promoPrice,
       promoDiscountPercent: dish.promoDiscountPercent,
       modificators: dish.extras

@@ -259,4 +259,44 @@ void main() {
     expect(card.right - button.right, closeTo(14, 1));
     expect(button.left, greaterThan(card.center.dx));
   });
+
+  group('on the stop list', () {
+    // The server carries `isStoplisted` and never filters on it — the kitchen
+    // ran out, and every app decides what to do. The till keeps the dish on
+    // screen and stops it being ordered.
+    testWidgets('says why the card is greyed', (tester) async {
+      await _pump(
+        tester,
+        MenuProductCard(product: _dish(available: false), onAdd: () {}),
+      );
+
+      expect(find.text('Стоп-лист'), findsOneWidget);
+    });
+
+    testWidgets('and cannot be added or opened', (tester) async {
+      var added = 0;
+      var opened = 0;
+      await _pump(
+        tester,
+        MenuProductCard(
+          product: _dish(available: false),
+          onAdd: () => added++,
+          onCardTap: (_) => opened++,
+        ),
+      );
+
+      await tester.tap(find.byIcon(Icons.add), warnIfMissed: false);
+      await tester.tap(find.text('Капучино'), warnIfMissed: false);
+      await tester.pump();
+
+      expect(added, 0);
+      expect(opened, 0);
+    });
+
+    testWidgets('a dish in stock says nothing of the sort', (tester) async {
+      await _pump(tester, MenuProductCard(product: _dish(), onAdd: () {}));
+
+      expect(find.text('Стоп-лист'), findsNothing);
+    });
+  });
 }

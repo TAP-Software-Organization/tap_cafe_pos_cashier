@@ -1520,4 +1520,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get statusServed => 'Served';
+
+  @override
+  String get stoplisted => 'Out of stock';
 }

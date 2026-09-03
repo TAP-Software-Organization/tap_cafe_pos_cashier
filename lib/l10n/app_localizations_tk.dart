@@ -1521,4 +1521,7 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get statusServed => 'Getirildi';
+
+  @override
+  String get stoplisted => 'Gutardy';
 }

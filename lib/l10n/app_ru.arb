@@ -453,5 +453,6 @@
   "paymentTake": "Принять {amount}",
   "paymentHalf": "Половина",
   "paymentAll": "Всё",
-  "statusServed": "Подано"
+  "statusServed": "Подано",
+  "stoplisted": "Стоп-лист"
 }

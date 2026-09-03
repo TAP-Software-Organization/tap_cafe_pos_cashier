@@ -1523,4 +1523,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get statusServed => 'Подано';
+
+  @override
+  String get stoplisted => 'Стоп-лист';
 }

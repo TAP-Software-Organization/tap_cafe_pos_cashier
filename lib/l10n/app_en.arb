@@ -727,5 +727,6 @@
   "paymentHalf": "Half",
   "paymentAll": "All",
   "@paymentTake": {"placeholders": {"amount": {"type": "String"}}},
-  "statusServed": "Served"
+  "statusServed": "Served",
+  "stoplisted": "Out of stock"
 }

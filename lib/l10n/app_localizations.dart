@@ -2811,6 +2811,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Served'**
   String get statusServed;
+
+  /// No description provided for @stoplisted.
+  ///
+  /// In en, this message translates to:
+  /// **'Out of stock'**
+  String get stoplisted;
 }
 
 class _AppLocalizationsDelegate

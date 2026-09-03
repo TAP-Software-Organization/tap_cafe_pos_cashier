@@ -453,5 +453,6 @@
   "paymentTake": "{amount} kabul et",
   "paymentHalf": "Ýarysy",
   "paymentAll": "Hemmesi",
-  "statusServed": "Getirildi"
+  "statusServed": "Getirildi",
+  "stoplisted": "Gutardy"
 }

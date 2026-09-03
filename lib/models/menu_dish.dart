@@ -25,6 +25,7 @@ class MenuDish {
     this.isActive = true,
     this.isNew = false,
     this.isComboOnly = false,
+    this.isStoplisted = false,
     this.deletedAt,
     this.extras = const [],
     this.extraIds = const [],
@@ -55,6 +56,13 @@ class MenuDish {
   final bool isActive;
   final bool isNew;
   final bool isComboOnly;
+
+  /// Off the menu today without being deleted — the kitchen ran out. The
+  /// server carries the flag and never filters on it, so every app decides
+  /// what to do with it; here the dish stays visible and stops being
+  /// orderable, because staff asked "why can't I add it" is worse than seeing
+  /// it greyed.
+  final bool isStoplisted;
   final DateTime? deletedAt;
   final List<MenuExtra> extras;
   final List<String> extraIds;
@@ -96,6 +104,7 @@ class MenuDish {
       isActive: (json['isActive'] as bool?) ?? true,
       isNew: (json['isNew'] as bool?) ?? false,
       isComboOnly: (json['isComboOnly'] as bool?) ?? false,
+      isStoplisted: (json['isStoplisted'] as bool?) ?? false,
       deletedAt: json['deletedAt'] != null
           ? DateTime.tryParse(json['deletedAt'] as String)
           : null,
