@@ -10,11 +10,15 @@ import 'l10n/app_localizations.dart';
 import 'providers/providers.dart';
 import 'screens/dashboard_screen.dart';
 import 'screens/login_screen.dart';
+import 'config/api_config.dart';
 import 'theme/app_theme.dart';
 
 void main() async {
   // Ensure Flutter bindings are initialized
   WidgetsFlutterBinding.ensureInitialized();
+
+  // The saved development address, before any service asks for one.
+  await ApiConfig.load();
 
   // Hide status bar and navigation bar (mobile devices)
   SystemChrome.setEnabledSystemUIMode(

@@ -9,6 +9,9 @@ import '../utils/tokens.dart';
 import 'console_sidebar.dart';
 import 'ds/ds.dart';
 import 'shift_status_chip.dart';
+import '../config/api_config.dart';
+import '../config/app_env.dart';
+import '../dev/dev_server_panel.dart';
 
 /// The console's page header: which section you are in, the shift state, the
 /// interface language and the basket.
@@ -66,6 +69,23 @@ class ConsoleHeader extends StatelessWidget {
               ],
             ),
           ),
+          // Only on a development build: which backend the console is
+          // talking to, and a way to point it at another one.
+          if (AppEnv.isDev) ...[
+            const SizedBox(width: AppSpace.s3),
+            ValueListenableBuilder<String>(
+              valueListenable: ApiConfig.changes,
+              builder: (context, host, _) => DevServerChip(
+                host: host,
+                onTap: () => showDevServerPanel(
+                  context,
+                  current: host,
+                  source: ApiConfig.source,
+                  onSave: ApiConfig.setDevBaseUrl,
+                ),
+              ),
+            ),
+          ],
           const SizedBox(width: AppSpace.s4),
           const ShiftStatusChip(),
           const SizedBox(width: AppSpace.s3),

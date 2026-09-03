@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import '../config/api_config.dart';
 import '../models/menu_catalog.dart';
 import '../utils/api_logging_interceptor.dart';
+import 'api_rebase.dart';
 
 /// Client for the public menu catalog
 /// (`GET /public/menu/catalog`). No authentication, no parameters.
@@ -28,6 +29,9 @@ class MenuApiService {
     );
 
     _dio.interceptors.add(buildApiLoggingInterceptor(tag: '[Menu]'));
+    if (customBaseUrl == null) {
+      _dio.interceptors.add(rebaseOn(() => baseUrl));
+    }
   }
 
   /// Fetch the full public menu catalog (categories with nested dishes

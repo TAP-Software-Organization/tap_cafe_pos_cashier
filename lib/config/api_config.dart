@@ -1,21 +1,97 @@
-import 'dart:io' show Platform;
-
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
+import '../dev/dev_server_panel.dart' show normalizeBaseUrl;
+import 'app_env.dart';
+
+/// Where the backend is, for every service in the console.
+///
+/// A production build talks to one address and cannot be moved. A development
+/// build starts on the address it was built with and can be pointed elsewhere
+/// from the DEV badge in the header.
 class ApiConfig {
-  /// Cafe LAN IP (physical tablet / desktop on the same Wi‑Fi).
-  static const String lanBaseUrl = 'http://192.168.2.103:3000';
+  const ApiConfig._();
 
-  /// Android emulator → host machine loopback.
-  /// WebSocket to a LAN IP often times out on the emulator even when Dio/HTTP works.
-  static const String androidEmulatorBaseUrl = 'http://10.0.2.2:3000';
+  /// What a development build starts on: the Android emulator's route to the
+  /// machine it runs on. A console on a desktop or a physical tablet is
+  /// pointed at the LAN address from the DEV badge.
+  static const String _devDefault = 'http://10.0.2.2:3000';
 
-  /// Override: `flutter run --dart-define=API_BASE_URL=http://192.168.2.103:3000`
+  static const String _prefsKey = 'dev_api_base_url';
+
+  /// The production backend, baked in when the build is made:
+  ///
+  ///   flutter build apk --dart-define=APP_ENV=prod \
+  ///                     --dart-define=PROD_API_BASE_URL=http://10.0.0.5:3000
+  ///
+  /// The default below is a placeholder for the cafe's own machine — put the
+  /// real one here, or pass it at build time. A production build never lets
+  /// this be typed over from inside the app.
+  static const String prodBaseUrl = String.fromEnvironment(
+    'PROD_API_BASE_URL',
+    defaultValue: 'http://192.168.2.103:3000',
+  );
+
+  /// Passed on the command line, in either environment:
+  ///   flutter run --dart-define=API_BASE_URL=http://192.168.1.50:3000
   static const String _fromEnv = String.fromEnvironment('API_BASE_URL');
 
-  static String get baseUrl {
+  /// Typed into the app on a development build and kept on the device. Null
+  /// until someone changes it; ignored entirely in production.
+  static String? _devOverride;
+
+  /// So the badge in the corner redraws when the address moves.
+  static final ValueNotifier<String> changes = ValueNotifier<String>(_resolve());
+
+  static String _resolve() {
+    final saved = _devOverride;
+    if (AppEnv.isDev && saved != null && saved.isNotEmpty) return saved;
     if (_fromEnv.isNotEmpty) return _fromEnv;
-    if (!kIsWeb && Platform.isAndroid) return androidEmulatorBaseUrl;
-    return lanBaseUrl;
+    return AppEnv.isProd ? prodBaseUrl : _devDefault;
   }
+
+  /// Where the address in use came from — the panel says this out loud so a
+  /// forgotten override is not mistaken for a broken build.
+  static String get source {
+    final saved = _devOverride;
+    if (AppEnv.isDev && saved != null && saved.isNotEmpty) {
+      return 'сохранён на устройстве';
+    }
+    if (_fromEnv.isNotEmpty) return 'ключ сборки --dart-define=API_BASE_URL';
+    return AppEnv.isProd ? 'продакшен-адрес сборки' : 'адрес разработки по умолчанию';
+  }
+
+  /// Reads the saved address. Call before the first request — from `main()`.
+  static Future<void> load() async {
+    if (!AppEnv.isDev) return;
+    final prefs = await SharedPreferences.getInstance();
+    _devOverride = prefs.getString(_prefsKey);
+    changes.value = _resolve();
+  }
+
+  /// Points the app at [url], or back at the build's own address when null.
+  /// Does nothing in production.
+  static Future<void> setDevBaseUrl(String? url) async {
+    if (!AppEnv.isDev) return;
+    final prefs = await SharedPreferences.getInstance();
+    final clean = (url ?? '').trim();
+
+    if (clean.isEmpty) {
+      _devOverride = null;
+      await prefs.remove(_prefsKey);
+    } else {
+      _devOverride = normalizeBaseUrl(clean);
+      await prefs.setString(_prefsKey, _devOverride!);
+    }
+    changes.value = _resolve();
+  }
+
+  /// For tests, which have no shared preferences to talk to.
+  @visibleForTesting
+  static void setOverrideForTest(String? url) {
+    _devOverride = url;
+    changes.value = _resolve();
+  }
+
+  static String get baseUrl => _resolve();
 }

@@ -5,6 +5,7 @@ import '../config/api_config.dart';
 import '../models/auth_user.dart';
 import '../utils/api_logging_interceptor.dart';
 import 'auth_interceptor.dart';
+import 'api_rebase.dart';
 
 class AuthService {
   AuthService._internal();
@@ -24,7 +25,10 @@ class AuthService {
         'Accept': 'application/json',
       },
     ),
-  )..interceptors.add(buildApiLoggingInterceptor(tag: '[Auth]'));
+  )
+    ..interceptors.add(buildApiLoggingInterceptor(tag: '[Auth]'))
+    // The address can move while a development build is running.
+    ..interceptors.add(rebaseOn(() => ApiConfig.baseUrl));
 
   Dio? _authenticatedDio;
   Future<void>? _refreshInFlight;
@@ -54,6 +58,7 @@ class AuthService {
 
     dio.interceptors.add(AuthInterceptor(dio, this));
     dio.interceptors.add(buildApiLoggingInterceptor(tag: '[API]'));
+    dio.interceptors.add(rebaseOn(() => ApiConfig.baseUrl));
     return dio;
   }
 
