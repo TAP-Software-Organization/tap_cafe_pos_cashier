@@ -1589,4 +1589,37 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get testPrinter => 'Test';
+
+  @override
+  String get printerReady => 'Ready';
+
+  @override
+  String get printerPaperLow => 'Paper low';
+
+  @override
+  String get printerFaultPaperOut => 'Out of paper';
+
+  @override
+  String get printerFaultCoverOpen => 'Cover open';
+
+  @override
+  String get printerFaultOffline => 'Offline';
+
+  @override
+  String get printerFaultUnreachable => 'Not answering';
+
+  @override
+  String get printerStatusUnknown => 'Answered, but reports no status';
+
+  @override
+  String get pleaseSelectStation => 'Choose where this dish is made';
+
+  @override
+  String get kitchenStationRequired => 'Every dish prints somewhere';
+
+  @override
+  String get stationHasDishes => 'Move its dishes to another station first';
 }

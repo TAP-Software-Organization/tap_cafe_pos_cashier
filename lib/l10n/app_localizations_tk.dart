@@ -1589,4 +1589,38 @@ class AppLocalizationsTk extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get testPrinter => 'Barla';
+
+  @override
+  String get printerReady => 'Taýýar';
+
+  @override
+  String get printerPaperLow => 'Kagyz gutarýar';
+
+  @override
+  String get printerFaultPaperOut => 'Kagyz ýok';
+
+  @override
+  String get printerFaultCoverOpen => 'Gapak açyk';
+
+  @override
+  String get printerFaultOffline => 'Ulgamda ýok';
+
+  @override
+  String get printerFaultUnreachable => 'Jogap bermeýär';
+
+  @override
+  String get printerStatusUnknown => 'Jogap berýär, ýöne ýagdaýyny aýtmaýar';
+
+  @override
+  String get pleaseSelectStation =>
+      'Bu naharyň nirede taýýarlanýandygyny saýlaň';
+
+  @override
+  String get kitchenStationRequired => 'Her nahar bir ýerde çap edilýär';
+
+  @override
+  String get stationHasDishes => 'Ilki onuň naharlaryny başga stansiýa geçiriň';
 }

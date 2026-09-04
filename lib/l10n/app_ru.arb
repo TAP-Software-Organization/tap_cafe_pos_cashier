@@ -470,5 +470,16 @@
   "kitchenStationHint": "Куда печатается тикет на это блюдо",
   "noKitchenStation": "Без станции",
   "noStationsConfigured": "Станций пока нет — добавьте в разделе «Принтеры»",
-  "stationDishesNotPrinting": "{count, plural, one{{count} блюдо привязано сюда и не печатается} few{{count} блюда привязаны сюда и не печатаются} many{{count} блюд привязаны сюда и не печатаются} other{{count} блюда привязаны сюда и не печатаются}}"
+  "stationDishesNotPrinting": "{count, plural, one{{count} блюдо привязано сюда и не печатается} few{{count} блюда привязаны сюда и не печатаются} many{{count} блюд привязаны сюда и не печатаются} other{{count} блюда привязаны сюда и не печатаются}}",
+  "testPrinter": "Проверить",
+  "printerReady": "Готов",
+  "printerPaperLow": "Бумага заканчивается",
+  "printerFaultPaperOut": "Нет бумаги",
+  "printerFaultCoverOpen": "Открыта крышка",
+  "printerFaultOffline": "Не в сети",
+  "printerFaultUnreachable": "Не отвечает",
+  "printerStatusUnknown": "Отвечает, но статус не сообщает",
+  "pleaseSelectStation": "Выберите, где готовится блюдо",
+  "kitchenStationRequired": "Каждое блюдо где-то печатается",
+  "stationHasDishes": "Сначала переведите её блюда на другую станцию"
 }

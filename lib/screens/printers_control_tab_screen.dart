@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../l10n/app_l10n.dart';
+import '../l10n/app_localizations.dart';
 import '../providers/providers.dart';
 import '../models/models.dart';
 import '../services/printers_api_service.dart';
@@ -116,11 +117,21 @@ class _PrintersControlTabScreenState extends State<PrintersControlTabScreen> {
 
   Future<void> _deleteStation(Printer printer) async {
     final l10n = l10nOfRead(context);
-    // A station's dishes lose their routing when it goes; say so up front
-    // rather than letting the menu quietly stop printing.
-    final message = printer.dishCount > 0
-        ? '${l10n.deletePrinterConfirm(printer.name)}\n\n${l10n.deleteStationDetach(printer.dishCount)}'
-        : l10n.deletePrinterConfirm(printer.name);
+    // Every dish prints somewhere, so the server refuses to delete a station
+    // its dishes still point at. Say that here instead of walking the user
+    // through a confirmation that can only end in a 409.
+    if (printer.dishCount > 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            '${l10n.dishesCount(printer.dishCount)} · ${l10n.stationHasDishes}',
+          ),
+        ),
+      );
+      return;
+    }
+
+    final message = l10n.deletePrinterConfirm(printer.name);
     final confirmed = await showConfirmDialog(
       context: context,
       title: l10n.deletePrinter,
@@ -331,6 +342,13 @@ class _PrinterRow extends StatefulWidget {
 class _PrinterRowState extends State<_PrinterRow> {
   bool _isEditing = false;
   bool _isSaving = false;
+  bool _isTesting = false;
+
+  /// The last answer the printer gave, or null before anyone asked. The row
+  /// shows what is stored until then — an address on file is not a printer
+  /// that works, and only asking tells them apart.
+  PrinterStatus? _status;
+  String? _testError;
   String? _nameError;
   String? _ipError;
   String? _portError;
@@ -422,12 +440,61 @@ class _PrinterRowState extends State<_PrinterRow> {
       }
       // Only a save that landed closes the form. On a create the row is torn
       // down by the parent, so there is nothing left to close.
-      if (mounted && !widget.isCreating) setState(() => _isEditing = false);
+      if (mounted && !widget.isCreating) {
+        setState(() {
+          _isEditing = false;
+          // The address may have changed; the old answer is about the old one.
+          _status = null;
+          _testError = null;
+        });
+      }
     } catch (_) {
       // The parent has already shown the reason; keep the typed values.
     } finally {
       if (mounted) setState(() => _isSaving = false);
     }
+  }
+
+  Future<void> _handleTest() async {
+    if (_isTesting) return;
+    setState(() {
+      _isTesting = true;
+      _testError = null;
+    });
+    try {
+      final status = widget.role == PrinterRole.receipt
+          ? await SettingsApiService().testReceiptPrinter()
+          : await PrintersApiService().test(widget.printer!.id!);
+      if (mounted) setState(() => _status = status);
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _status = null;
+          _testError = e.toString().replaceFirst(RegExp(r'^Exception:\s*'), '');
+        });
+      }
+    } finally {
+      if (mounted) setState(() => _isTesting = false);
+    }
+  }
+
+  /// The printer's own words, once it has been asked.
+  (String, DsTone)? _liveState(AppLocalizations l10n) {
+    if (_testError != null) return (_testError!, DsTone.error);
+    final status = _status;
+    if (status == null) return null;
+    if (!status.reachable) return (l10n.printerFaultUnreachable, DsTone.error);
+    switch (status.fault) {
+      case 'out of paper':
+        return (l10n.printerFaultPaperOut, DsTone.error);
+      case 'cover open':
+        return (l10n.printerFaultCoverOpen, DsTone.error);
+      case 'offline':
+        return (l10n.printerFaultOffline, DsTone.error);
+    }
+    if (!status.statusKnown) return (l10n.printerStatusUnknown, DsTone.neutral);
+    if (status.paperLow) return (l10n.printerPaperLow, DsTone.warning);
+    return (l10n.printerReady, DsTone.success);
   }
 
   /// True when both destinations are open to this user, so there is something
@@ -486,11 +553,12 @@ class _PrinterRowState extends State<_PrinterRow> {
     // Three states worth telling apart: ready, no printer wired up yet, and
     // switched off. "Switched off" wins — a disabled station will not print
     // whatever its address says.
-    final (label, tone) = !active
-        ? (l10n.printerDisabled, DsTone.neutral)
-        : hasIp
-        ? (l10n.printerOnline, DsTone.success)
-        : (l10n.printerNoIp, DsTone.warning);
+    final (label, tone) = _liveState(l10n) ??
+        (!active
+            ? (l10n.printerDisabled, DsTone.neutral)
+            : hasIp
+            ? (l10n.printerOnline, DsTone.success)
+            : (l10n.printerNoIp, DsTone.warning));
 
     return Row(
       children: [
@@ -544,6 +612,14 @@ class _PrinterRowState extends State<_PrinterRow> {
             ),
           ),
         DsBadge(label: label, tone: tone, showDot: true),
+        if (hasIp) ...[
+          const SizedBox(width: AppSpace.s3),
+          DsButton(
+            label: l10n.testPrinter,
+            size: DsButtonSize.sm,
+            onPressed: _isTesting ? null : _handleTest,
+          ),
+        ],
         if (widget.canManage) ...[
           const SizedBox(width: AppSpace.s3),
           DsButton(

@@ -875,5 +875,16 @@
         "type": "int"
       }
     }
-  }
+  },
+  "testPrinter": "Test",
+  "printerReady": "Ready",
+  "printerPaperLow": "Paper low",
+  "printerFaultPaperOut": "Out of paper",
+  "printerFaultCoverOpen": "Cover open",
+  "printerFaultOffline": "Offline",
+  "printerFaultUnreachable": "Not answering",
+  "printerStatusUnknown": "Answered, but reports no status",
+  "pleaseSelectStation": "Choose where this dish is made",
+  "kitchenStationRequired": "Every dish prints somewhere",
+  "stationHasDishes": "Move its dishes to another station first"
 }

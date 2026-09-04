@@ -2913,6 +2913,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, one{{count} dish routes here and is not printing} other{{count} dishes route here and are not printing}}'**
   String stationDishesNotPrinting(int count);
+
+  /// No description provided for @testPrinter.
+  ///
+  /// In en, this message translates to:
+  /// **'Test'**
+  String get testPrinter;
+
+  /// No description provided for @printerReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready'**
+  String get printerReady;
+
+  /// No description provided for @printerPaperLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Paper low'**
+  String get printerPaperLow;
+
+  /// No description provided for @printerFaultPaperOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Out of paper'**
+  String get printerFaultPaperOut;
+
+  /// No description provided for @printerFaultCoverOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Cover open'**
+  String get printerFaultCoverOpen;
+
+  /// No description provided for @printerFaultOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline'**
+  String get printerFaultOffline;
+
+  /// No description provided for @printerFaultUnreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'Not answering'**
+  String get printerFaultUnreachable;
+
+  /// No description provided for @printerStatusUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Answered, but reports no status'**
+  String get printerStatusUnknown;
+
+  /// No description provided for @pleaseSelectStation.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose where this dish is made'**
+  String get pleaseSelectStation;
+
+  /// No description provided for @kitchenStationRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Every dish prints somewhere'**
+  String get kitchenStationRequired;
+
+  /// No description provided for @stationHasDishes.
+  ///
+  /// In en, this message translates to:
+  /// **'Move its dishes to another station first'**
+  String get stationHasDishes;
 }
 
 class _AppLocalizationsDelegate

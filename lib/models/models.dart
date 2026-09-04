@@ -20,6 +20,7 @@ export 'order_type.dart';
 export 'paginated_orders.dart';
 export 'pos_order.dart';
 export 'printer.dart';
+export 'printer_status.dart';
 export 'product.dart';
 export 'restaurant_hall.dart';
 export 'restaurant_table.dart';

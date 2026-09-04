@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 
 import '../models/printer.dart';
+import '../models/printer_status.dart';
 import 'auth_service.dart';
 
 /// Kitchen stations and their printers, from `/kitchen/stations`.
@@ -54,6 +55,16 @@ class PrintersApiService {
       return Printer.fromJson(response.data as Map<String, dynamic>);
     } on DioException catch (error) {
       throw Exception('Failed to save the printer: ${_message(error)}');
+    }
+  }
+
+  /// Asks the station's printer how it is, right now.
+  Future<PrinterStatus> test(String id) async {
+    try {
+      final response = await _dio.post('/kitchen/stations/$id/test');
+      return PrinterStatus.fromJson(response.data as Map<String, dynamic>);
+    } on DioException catch (error) {
+      throw Exception('Could not reach the printer: ${_message(error)}');
     }
   }
 

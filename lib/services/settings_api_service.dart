@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 
+import '../models/printer_status.dart';
 import 'auth_service.dart';
 
 /// Branch-level knobs the manager owns. The service charge was already wired
@@ -32,6 +33,18 @@ class SettingsApiService {
     : _authService = authService ?? AuthService.instance;
 
   final AuthService _authService;
+
+  /// Asks the branch's receipt printer how it is, right now.
+  Future<PrinterStatus> testReceiptPrinter() async {
+    try {
+      final response = await _authService.authenticatedDio.post(
+        '/settings/receipt-printer/test',
+      );
+      return PrinterStatus.fromJson(response.data as Map<String, dynamic>);
+    } on DioException catch (error) {
+      throw Exception('Could not reach the printer: ${_message(error)}');
+    }
+  }
 
   Future<BranchSettings> fetch() async {
     try {

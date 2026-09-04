@@ -470,5 +470,16 @@
   "kitchenStationHint": "Bu naharyň biledi nirede çap edilýär",
   "noKitchenStation": "Stansiýasyz",
   "noStationsConfigured": "Stansiýa ýok — «Printerler» bölüminde goşuň",
-  "stationDishesNotPrinting": "{count, plural, other{Bu ýere {count} nahar birikdirilen we çap edilmeýär}}"
+  "stationDishesNotPrinting": "{count, plural, other{Bu ýere {count} nahar birikdirilen we çap edilmeýär}}",
+  "testPrinter": "Barla",
+  "printerReady": "Taýýar",
+  "printerPaperLow": "Kagyz gutarýar",
+  "printerFaultPaperOut": "Kagyz ýok",
+  "printerFaultCoverOpen": "Gapak açyk",
+  "printerFaultOffline": "Ulgamda ýok",
+  "printerFaultUnreachable": "Jogap bermeýär",
+  "printerStatusUnknown": "Jogap berýär, ýöne ýagdaýyny aýtmaýar",
+  "pleaseSelectStation": "Bu naharyň nirede taýýarlanýandygyny saýlaň",
+  "kitchenStationRequired": "Her nahar bir ýerde çap edilýär",
+  "stationHasDishes": "Ilki onuň naharlaryny başga stansiýa geçiriň"
 }

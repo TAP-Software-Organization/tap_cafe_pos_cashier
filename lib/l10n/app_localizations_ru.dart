@@ -1597,4 +1597,38 @@ class AppLocalizationsRu extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get testPrinter => 'Проверить';
+
+  @override
+  String get printerReady => 'Готов';
+
+  @override
+  String get printerPaperLow => 'Бумага заканчивается';
+
+  @override
+  String get printerFaultPaperOut => 'Нет бумаги';
+
+  @override
+  String get printerFaultCoverOpen => 'Открыта крышка';
+
+  @override
+  String get printerFaultOffline => 'Не в сети';
+
+  @override
+  String get printerFaultUnreachable => 'Не отвечает';
+
+  @override
+  String get printerStatusUnknown => 'Отвечает, но статус не сообщает';
+
+  @override
+  String get pleaseSelectStation => 'Выберите, где готовится блюдо';
+
+  @override
+  String get kitchenStationRequired => 'Каждое блюдо где-то печатается';
+
+  @override
+  String get stationHasDishes =>
+      'Сначала переведите её блюда на другую станцию';
 }
