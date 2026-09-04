@@ -79,7 +79,7 @@ class BistroButton extends StatelessWidget {
     this.radius = AppRadius.r10,
     this.textAlign = TextAlign.center,
     this.color = AppColors.backgroundBrand,
-    this.textColor = AppColors.textOnBrand,
+    this.textColor,
     this.fontSize = 14,
     this.fontWeight = FontWeight.w500,
     this.padding = EdgeInsets.zero,
@@ -129,7 +129,12 @@ class BistroButton extends StatelessWidget {
   final Widget? child;
   final VoidCallback onPressed;
   final Color color;
-  final Color textColor;
+
+  /// The label's colour. Null on the plain constructor, where it is worked
+  /// out from the fill — that constructor exists to be handed an arbitrary
+  /// `color`, and a fixed default is how a white label ended up on a white
+  /// button.
+  final Color? textColor;
   final double? width;
   final double? height;
   final double radius;
@@ -142,6 +147,17 @@ class BistroButton extends StatelessWidget {
 
   /// Draws the hairline ring the design gives white-filled buttons.
   final bool bordered;
+
+  /// What the label is painted in, in order of who gets to decide: the caller
+  /// naming a colour outright, then a colour carried by the style it passed
+  /// (the red on a delete), and failing both, whatever the fill can carry.
+  Color get _labelColor {
+    if (textColor != null) return textColor!;
+    if (style?.color != null) return style!.color!;
+    return color.computeLuminance() > 0.5
+        ? AppColors.textPrimary
+        : AppColors.textOnBrand;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -164,17 +180,17 @@ class BistroButton extends StatelessWidget {
               Text(
                 text ?? '',
                 textAlign: textAlign,
-                // The label's colour is the button's to decide: a caller
-                // passing a style wants its size and weight, not the near-black
-                // that style carries for text on a page. On a brand fill that
-                // black was unreadable and, worse, looked deliberate.
+                // A style passed in is for size and weight; without an
+                // explicit colour it would otherwise inherit the near-black
+                // Flutter gives page text, which is unreadable on a brand
+                // fill and looks deliberate.
                 style:
                     (style ??
                             AppStyle.labelSm.copyWith(
                               fontSize: fontSize,
                               fontWeight: fontWeight,
                             ))
-                        .copyWith(color: textColor),
+                        .copyWith(color: _labelColor),
               ),
         ),
       ),
