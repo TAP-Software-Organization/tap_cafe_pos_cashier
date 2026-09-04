@@ -9,6 +9,11 @@ class MenuControlState extends Equatable {
   final List<Modificator> extras;
   final List<MenuCombo> combos;
   final List<MenuDish> dishes;
+
+  /// Kitchen stations, so the dish editor can say where a dish prints.
+  /// Empty when the branch has none configured, or when they failed to load —
+  /// either way the editor simply offers no routing.
+  final List<Printer> stations;
   final bool isLoading;
   final bool isLoadingExtras;
   final bool isLoadingCombos;
@@ -26,6 +31,7 @@ class MenuControlState extends Equatable {
     this.extras = const [],
     this.combos = const [],
     this.dishes = const [],
+    this.stations = const [],
     this.isLoading = false,
     this.isLoadingExtras = false,
     this.isLoadingCombos = false,
@@ -42,6 +48,7 @@ class MenuControlState extends Equatable {
     List<Modificator>? extras,
     List<MenuCombo>? combos,
     List<MenuDish>? dishes,
+    List<Printer>? stations,
     bool? isLoading,
     bool? isLoadingExtras,
     bool? isLoadingCombos,
@@ -59,6 +66,7 @@ class MenuControlState extends Equatable {
       extras: extras ?? this.extras,
       combos: combos ?? this.combos,
       dishes: dishes ?? this.dishes,
+      stations: stations ?? this.stations,
       isLoading: isLoading ?? this.isLoading,
       isLoadingExtras: isLoadingExtras ?? this.isLoadingExtras,
       isLoadingCombos: isLoadingCombos ?? this.isLoadingCombos,
@@ -79,6 +87,7 @@ class MenuControlState extends Equatable {
     extras,
     combos,
     dishes,
+    stations,
     isLoading,
     isLoadingExtras,
     isLoadingCombos,

@@ -7,12 +7,15 @@ import 'menu_control_state.dart';
 
 class MenuControlBloc extends Bloc<MenuControlEvent, MenuControlState> {
   final MenuControlApiService _apiService;
+  final PrintersApiService _printersApiService;
   final MenuIdRegistry _ids;
 
   MenuControlBloc({
     MenuControlApiService? apiService,
+    PrintersApiService? printersApiService,
     MenuIdRegistry? idRegistry,
   }) : _apiService = apiService ?? MenuControlApiService(),
+       _printersApiService = printersApiService ?? PrintersApiService(),
        _ids = idRegistry ?? MenuIdRegistry.instance,
        super(const MenuControlState()) {
     on<MenuControlFetchCategories>(_onFetchCategories);
@@ -45,11 +48,22 @@ class MenuControlBloc extends Bloc<MenuControlEvent, MenuControlState> {
     return nameTm.trim();
   }
 
+  /// Stations are for one field of the dish editor, so a branch that has none
+  /// — or a read that fails — must not take the whole menu down with it.
+  Future<List<Printer>> _loadStations() async {
+    try {
+      return await _printersApiService.fetchAll();
+    } catch (_) {
+      return const [];
+    }
+  }
+
   Future<
     ({
       List<Category> categories,
       List<MenuDish> dishes,
       List<Modificator> extras,
+      List<Printer> stations,
     })
   >
   _loadMenuData() async {
@@ -57,11 +71,13 @@ class MenuControlBloc extends Bloc<MenuControlEvent, MenuControlState> {
       _apiService.fetchCategories(),
       _apiService.fetchDishes(),
       _apiService.fetchExtras(),
+      _loadStations(),
     ]);
 
     final apiCategories = results[0] as List<MenuCategory>;
     final apiDishes = results[1] as List<MenuDish>;
     final apiExtras = results[2] as List<MenuExtra>;
+    final stations = results[3] as List<Printer>;
 
     final extras = apiExtras.map(_toModificator).toList();
     final extrasByUuid = _extrasByUuid(extras);
@@ -80,7 +96,12 @@ class MenuControlBloc extends Bloc<MenuControlEvent, MenuControlState> {
         )
         .toList();
 
-    return (categories: categories, dishes: apiDishes, extras: extras);
+    return (
+      categories: categories,
+      dishes: apiDishes,
+      extras: extras,
+      stations: stations,
+    );
   }
 
   Future<void> _onFetchCategories(
@@ -97,6 +118,7 @@ class MenuControlBloc extends Bloc<MenuControlEvent, MenuControlState> {
           categories: data.categories,
           extras: data.extras,
           dishes: data.dishes,
+          stations: data.stations,
           isLoading: false,
           error: null,
         ),
@@ -336,6 +358,8 @@ class MenuControlBloc extends Bloc<MenuControlEvent, MenuControlState> {
         ingredientsRu: event.ingredientsRu,
         ingredientsEn: event.ingredientsEn,
         categoryIds: [categoryUuid],
+        kitchenStationId: event.kitchenStationId,
+        setKitchenStation: event.setKitchenStation,
         imageId: event.imageId,
         extraIds: extraUuids,
       );
@@ -423,6 +447,8 @@ class MenuControlBloc extends Bloc<MenuControlEvent, MenuControlState> {
         ingredientsEn: event.ingredientsEn,
         categoryIds: categoryIds,
         isActive: event.product.isAvailable,
+        kitchenStationId: event.kitchenStationId,
+        setKitchenStation: event.setKitchenStation,
         imageId: event.imageId,
         extraIds: extraUuids,
       );

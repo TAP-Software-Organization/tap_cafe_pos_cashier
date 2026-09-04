@@ -199,6 +199,12 @@ class MenuControlCreateProduct extends MenuControlEvent {
   final String? ingredientsRu;
   final String? ingredientsEn;
 
+  /// Where the dish prints. Null means it is not routed anywhere, which is a
+  /// real choice — so [setKitchenStation] says whether the field was decided
+  /// at all, and null is only applied when it was.
+  final String? kitchenStationId;
+  final bool setKitchenStation;
+
   const MenuControlCreateProduct({
     required this.product,
     required this.categoryId,
@@ -206,6 +212,8 @@ class MenuControlCreateProduct extends MenuControlEvent {
     this.ingredientsTm,
     this.ingredientsRu,
     this.ingredientsEn,
+    this.kitchenStationId,
+    this.setKitchenStation = false,
   });
 
   @override
@@ -216,6 +224,8 @@ class MenuControlCreateProduct extends MenuControlEvent {
     ingredientsTm,
     ingredientsRu,
     ingredientsEn,
+    kitchenStationId,
+    setKitchenStation,
   ];
 }
 
@@ -234,6 +244,10 @@ class MenuControlUpdateProduct extends MenuControlEvent {
   final String? ingredientsRu;
   final String? ingredientsEn;
 
+  /// See [MenuControlCreateProduct.kitchenStationId].
+  final String? kitchenStationId;
+  final bool setKitchenStation;
+
   const MenuControlUpdateProduct({
     required this.productId,
     required this.product,
@@ -243,6 +257,8 @@ class MenuControlUpdateProduct extends MenuControlEvent {
     this.ingredientsTm,
     this.ingredientsRu,
     this.ingredientsEn,
+    this.kitchenStationId,
+    this.setKitchenStation = false,
   });
 
   @override
@@ -252,6 +268,8 @@ class MenuControlUpdateProduct extends MenuControlEvent {
     categoryId,
     imageId,
     categoryIds,
+    kitchenStationId,
+    setKitchenStation,
   ];
 }
 

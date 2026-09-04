@@ -444,6 +444,10 @@ class MenuControlApiService {
     String? ingredientsRu,
     String? ingredientsTm,
     String? kitchenStationId,
+
+    /// Whether `kitchenStationId` is being set at all — false leaves the
+    /// dish's routing untouched, true writes it, null included.
+    bool setKitchenStation = false,
     String? imageId,
     bool isNew = false,
     bool isComboOnly = false,
@@ -470,7 +474,9 @@ class MenuControlApiService {
       'extraIds': extraIds,
     };
 
-    if (kitchenStationId != null) {
+    // Null is a value here, not an omission: it unroutes the dish. Only
+    // `setKitchenStation` decides whether the field is sent at all.
+    if (setKitchenStation) {
       data['kitchenStationId'] = kitchenStationId;
     }
     if (imageId != null) {
@@ -512,6 +518,10 @@ class MenuControlApiService {
     String? ingredientsRu,
     String? ingredientsTm,
     String? kitchenStationId,
+
+    /// Whether `kitchenStationId` is being set at all — false leaves the
+    /// dish's routing untouched, true writes it, null included.
+    bool setKitchenStation = false,
     String? imageId,
     bool isNew = false,
     bool isComboOnly = false,
@@ -539,7 +549,9 @@ class MenuControlApiService {
       'extraIds': extraIds,
     };
 
-    if (kitchenStationId != null) {
+    // Null is a value here, not an omission: it unroutes the dish. Only
+    // `setKitchenStation` decides whether the field is sent at all.
+    if (setKitchenStation) {
       data['kitchenStationId'] = kitchenStationId;
     }
     if (imageId != null) {

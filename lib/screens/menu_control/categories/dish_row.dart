@@ -57,6 +57,11 @@ class DishRowState extends State<DishRow> {
   late Set<int> _selectedCategoryIds;
   String? _pendingImageUrl;
   String? _pendingImageId;
+
+  /// Which station this dish prints at. Null is a real value — the dish is
+  /// simply not routed — so it cannot double as "unset".
+  String? _selectedStationId;
+  bool _stationSynced = false;
   bool _isUploadingImage = false;
   bool _isSaving = false;
 
@@ -104,6 +109,21 @@ class DishRowState extends State<DishRow> {
     _selectedCategoryIds = _categoryIdsForProduct();
   }
 
+  MenuDish? _dishFromBloc() {
+    final uuid = MenuIdRegistry.instance.productUuidFor(
+      widget.product?.id ?? -1,
+    );
+    if (uuid == null) return null;
+    for (final dish in context.read<MenuControlBloc>().state.dishes) {
+      if (dish.id == uuid) return dish;
+    }
+    return null;
+  }
+
+  void _syncStationFromProduct() {
+    _selectedStationId = _dishFromBloc()?.kitchenStationId;
+  }
+
   @override
   void initState() {
     super.initState();
@@ -126,10 +146,20 @@ class DishRowState extends State<DishRow> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_stationSynced) {
+      _stationSynced = true;
+      _syncStationFromProduct();
+    }
+  }
+
+  @override
   void didUpdateWidget(covariant DishRow oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.product?.id != oldWidget.product?.id) {
       _syncModificatorsFromProduct();
+      _syncStationFromProduct();
     }
   }
 
@@ -429,6 +459,7 @@ class DishRowState extends State<DishRow> {
                   ),
                   const SizedBox(height: 16),
                 ],
+                _buildStationPicker(context),
                 Row(
                   children: [
                     SizedBox(
@@ -540,6 +571,58 @@ class DishRowState extends State<DishRow> {
           ),
         ],
       ),
+    );
+  }
+
+  /// Which station this dish prints at — one choice, or none.
+  ///
+  /// Unrouted is deliberately offered: a dish that needs no ticket (a bottle
+  /// of water handed over at the counter) should not be forced onto a
+  /// printer. It is also the only honest option for a branch that has not
+  /// configured any station yet.
+  Widget _buildStationPicker(BuildContext context) {
+    final l10n = l10nOf(context);
+    final stations = context.watch<MenuControlBloc>().state.stations;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(l10n.kitchenStation, style: AppStyle.b2Medium),
+        const SizedBox(height: 4),
+        Text(
+          stations.isEmpty ? l10n.noStationsConfigured : l10n.kitchenStationHint,
+          style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
+        ),
+        if (stations.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              ChoiceChip(
+                label: Text(l10n.noKitchenStation),
+                selected: _selectedStationId == null,
+                onSelected: (_) => setState(() => _selectedStationId = null),
+              ),
+              for (final station in stations)
+                ChoiceChip(
+                  // A station that is switched off keeps its dishes but prints
+                  // nothing, so say so rather than looking identical.
+                  label: Text(
+                    station.isActive
+                        ? station.name
+                        : '${station.name} · ${l10n.printerDisabled}',
+                  ),
+                  selected: _selectedStationId == station.id,
+                  onSelected: (_) =>
+                      setState(() => _selectedStationId = station.id),
+                ),
+            ],
+          ),
+        ],
+        const SizedBox(height: 16),
+      ],
     );
   }
 
@@ -807,6 +890,7 @@ class DishRowState extends State<DishRow> {
                       _isEditing = true;
                       _syncModificatorsFromProduct();
                       _syncCategoriesFromProduct();
+                      _syncStationFromProduct();
                     });
                   },
                   text: l10nOf(context).edit,
@@ -972,6 +1056,8 @@ class DishRowState extends State<DishRow> {
           ingredientsTm: _trimmedOrNull(_ingredientsTmController),
           ingredientsRu: _trimmedOrNull(_ingredientsRuController),
           ingredientsEn: _trimmedOrNull(_ingredientsEnController),
+          kitchenStationId: _selectedStationId,
+          setKitchenStation: true,
         ),
       );
 
@@ -1019,6 +1105,8 @@ class DishRowState extends State<DishRow> {
         ingredientsTm: _trimmedOrNull(_ingredientsTmController),
         ingredientsRu: _trimmedOrNull(_ingredientsRuController),
         ingredientsEn: _trimmedOrNull(_ingredientsEnController),
+        kitchenStationId: _selectedStationId,
+        setKitchenStation: true,
       ),
     );
 
@@ -1052,6 +1140,7 @@ class DishRowState extends State<DishRow> {
       _pendingImageId = null;
       _syncModificatorsFromProduct();
       _syncCategoriesFromProduct();
+      _syncStationFromProduct();
       _nameTmController.text = widget.product?.nameTm ?? '';
       _nameRuController.text = widget.product?.nameRu ?? '';
       _nameEnController.text = widget.product?.nameEn ?? '';
