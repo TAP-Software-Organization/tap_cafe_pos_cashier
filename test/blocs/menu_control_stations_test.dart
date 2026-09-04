@@ -177,21 +177,18 @@ void main() {
       expect(menuApi.lastStationId, 'station-grill');
     });
 
-    test('picking "no station" is written, not skipped', () async {
-      // Null has to reach the server: it is how a dish stops printing, and
-      // treating it as "unset" would make unrouting impossible.
+    test('moves a dish between stations', () async {
       bloc.add(
         MenuControlCreateProduct(
           product: product(),
           categoryId: categoryId(),
-          kitchenStationId: null,
+          kitchenStationId: 'station-bar',
           setKitchenStation: true,
         ),
       );
 
       await bloc.stream.firstWhere((s) => !s.isCreating);
-      expect(menuApi.lastSetStation, isTrue);
-      expect(menuApi.lastStationId, isNull);
+      expect(menuApi.lastStationId, 'station-bar');
     });
 
     test('a caller that says nothing about routing leaves it alone', () async {
