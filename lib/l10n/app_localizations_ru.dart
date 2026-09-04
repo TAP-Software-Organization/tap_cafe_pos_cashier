@@ -1631,4 +1631,7 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get stationHasDishes =>
       'Сначала переведите её блюда на другую станцию';
+
+  @override
+  String get printerLanguage => 'Печатает на';
 }

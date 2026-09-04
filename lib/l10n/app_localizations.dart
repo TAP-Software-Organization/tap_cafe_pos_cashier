@@ -2979,6 +2979,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Move its dishes to another station first'**
   String get stationHasDishes;
+
+  /// No description provided for @printerLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Prints in'**
+  String get printerLanguage;
 }
 
 class _AppLocalizationsDelegate

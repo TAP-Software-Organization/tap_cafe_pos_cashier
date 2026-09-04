@@ -12,6 +12,7 @@ class Printer {
     this.printerPort = defaultPort,
     this.isActive = true,
     this.dishCount = 0,
+    this.language = 'en',
   });
 
   /// The ESC/POS default. Stations are created on this unless told otherwise.
@@ -28,6 +29,10 @@ class Printer {
 
   final int printerPort;
   final bool isActive;
+
+  /// What this station's tickets print in. Per station rather than per
+  /// branch: the bar and the kitchen can be staffed by different people.
+  final String language;
 
   /// How many dishes route here. Deleting the station unroutes all of them,
   /// so the count is worth showing before someone does.
@@ -46,6 +51,7 @@ class Printer {
       printerPort: (json['printerPort'] as num?)?.toInt() ?? defaultPort,
       isActive: (json['isActive'] as bool?) ?? true,
       dishCount: (json['dishCount'] as num?)?.toInt() ?? 0,
+      language: (json['language'] as String?) ?? 'en',
     );
   }
 
@@ -54,6 +60,7 @@ class Printer {
     if (hasPrinter) 'printerIp': printerIp.trim(),
     if (hasPrinter) 'printerPort': printerPort,
     'isActive': isActive,
+    'language': language,
   };
 
   /// An empty address is sent as null, not '' — "this station has no printer"
@@ -63,6 +70,7 @@ class Printer {
     'printerIp': hasPrinter ? printerIp.trim() : null,
     'printerPort': printerPort,
     'isActive': isActive,
+    'language': language,
   };
 
   Printer copyWith({
@@ -70,6 +78,7 @@ class Printer {
     String? printerIp,
     int? printerPort,
     bool? isActive,
+    String? language,
   }) => Printer(
     id: id,
     name: name ?? this.name,
@@ -77,6 +86,7 @@ class Printer {
     printerPort: printerPort ?? this.printerPort,
     isActive: isActive ?? this.isActive,
     dishCount: dishCount,
+    language: language ?? this.language,
   );
 }
 

@@ -11,6 +11,7 @@ class BranchSettings {
     required this.maxOrderDiscountPercent,
     this.receiptPrinterIp,
     required this.receiptPrinterPort,
+    this.receiptPrinterLanguage = 'en',
   });
 
   /// Added on top of the order, after any discount: 200 at 10% is charged 220.
@@ -19,12 +20,18 @@ class BranchSettings {
   final String? receiptPrinterIp;
   final int receiptPrinterPort;
 
+  /// What the guest's bill prints in — the counter's language, which need not
+  /// be whatever the console is set to.
+  final String receiptPrinterLanguage;
+
   factory BranchSettings.fromJson(Map<String, dynamic> json) => BranchSettings(
     serviceTaxPercent: (json['serviceTaxPercent'] as num?)?.toDouble() ?? 0,
     maxOrderDiscountPercent:
         (json['maxOrderDiscountPercent'] as num?)?.toInt() ?? 100,
     receiptPrinterIp: json['receiptPrinterIp'] as String?,
     receiptPrinterPort: (json['receiptPrinterPort'] as num?)?.toInt() ?? 9100,
+    receiptPrinterLanguage:
+        (json['receiptPrinterLanguage'] as String?) ?? 'en',
   );
 }
 
@@ -65,6 +72,7 @@ class SettingsApiService {
     bool setReceiptPrinter = false,
     String? receiptPrinterIp,
     int? receiptPrinterPort,
+    String? receiptPrinterLanguage,
   }) async {
     try {
       final response = await _authService.authenticatedDio.patch(
@@ -76,6 +84,8 @@ class SettingsApiService {
           if (setReceiptPrinter) 'receiptPrinterIp': receiptPrinterIp ?? '',
           if (setReceiptPrinter && receiptPrinterPort != null)
             'receiptPrinterPort': receiptPrinterPort,
+          if (receiptPrinterLanguage != null)
+            'receiptPrinterLanguage': receiptPrinterLanguage,
         },
       );
       return BranchSettings.fromJson(response.data as Map<String, dynamic>);

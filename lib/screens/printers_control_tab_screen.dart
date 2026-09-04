@@ -98,13 +98,14 @@ class _PrintersControlTabScreenState extends State<PrintersControlTabScreen> {
   static String _reason(Object error) =>
       error.toString().replaceFirst(RegExp(r'^Exception:\s*'), '');
 
-  Future<void> _saveReceipt(String ip, int port) async {
+  Future<void> _saveReceipt(String ip, int port, String language) async {
     final messenger = ScaffoldMessenger.of(context);
     try {
       await _settingsApi.update(
         setReceiptPrinter: true,
         receiptPrinterIp: ip,
         receiptPrinterPort: port,
+        receiptPrinterLanguage: language,
       );
       if (!mounted) return;
       setState(() => _isCreatingNew = false);
@@ -259,6 +260,7 @@ class _PrintersControlTabScreenState extends State<PrintersControlTabScreen> {
                     receiptExists: true,
                     receiptIp: _settings!.receiptPrinterIp,
                     receiptPort: _settings!.receiptPrinterPort,
+                    receiptLanguage: _settings!.receiptPrinterLanguage,
                     onSaveKitchen: _saveKitchen,
                     onSaveReceipt: _saveReceipt,
                     onDelete: _deleteReceipt,
@@ -295,6 +297,7 @@ class _PrinterRow extends StatefulWidget {
     this.printer,
     this.receiptIp,
     this.receiptPort = 9100,
+    this.receiptLanguage = 'en',
     this.isCreating = false,
     this.canManage = true,
     this.canManageStations = true,
@@ -315,6 +318,7 @@ class _PrinterRow extends StatefulWidget {
   /// Set for the receipt printer row.
   final String? receiptIp;
   final int receiptPort;
+  final String receiptLanguage;
 
   final bool isCreating;
 
@@ -331,7 +335,7 @@ class _PrinterRow extends StatefulWidget {
   final bool receiptExists;
 
   final Future<void> Function(Printer) onSaveKitchen;
-  final Future<void> Function(String ip, int port) onSaveReceipt;
+  final Future<void> Function(String ip, int port, String language) onSaveReceipt;
   final VoidCallback? onCancel;
   final VoidCallback? onDelete;
 
@@ -358,6 +362,10 @@ class _PrinterRowState extends State<_PrinterRow> {
   late TextEditingController _portController;
   late bool _isActive;
 
+  /// What this printer prints in. A station's crew and the counter's need not
+  /// read the same language, so each printer carries its own.
+  late String _language;
+
   @override
   void initState() {
     super.initState();
@@ -372,6 +380,7 @@ class _PrinterRowState extends State<_PrinterRow> {
           '${widget.printer?.printerPort ?? (widget.role == PrinterRole.receipt ? widget.receiptPort : Printer.defaultPort)}',
     );
     _isActive = widget.printer?.isActive ?? true;
+    _language = widget.printer?.language ?? widget.receiptLanguage;
   }
 
   @override
@@ -424,7 +433,7 @@ class _PrinterRowState extends State<_PrinterRow> {
     setState(() => _isSaving = true);
     try {
       if (_role == PrinterRole.receipt) {
-        await widget.onSaveReceipt(ip, port);
+        await widget.onSaveReceipt(ip, port, _language);
       } else {
         // A station with no printer is allowed — it just has nowhere to send
         // tickets yet, and the row says so.
@@ -435,6 +444,7 @@ class _PrinterRowState extends State<_PrinterRow> {
             printerIp: ip,
             printerPort: port,
             isActive: _isActive,
+            language: _language,
           ),
         );
       }
@@ -497,6 +507,11 @@ class _PrinterRowState extends State<_PrinterRow> {
     return (l10n.printerReady, DsTone.success);
   }
 
+  /// 'tm' is Turkmen, which the apps label TK — the same pair the console's
+  /// own language button uses.
+  static String _languageLabel(String code) =>
+      code == 'tm' ? 'TK' : code.toUpperCase();
+
   /// True when both destinations are open to this user, so there is something
   /// to choose between.
   bool get _canChooseRole =>
@@ -519,6 +534,7 @@ class _PrinterRowState extends State<_PrinterRow> {
       _portController.text =
           '${widget.printer?.printerPort ?? (widget.role == PrinterRole.receipt ? widget.receiptPort : Printer.defaultPort)}';
       _isActive = widget.printer?.isActive ?? true;
+      _language = widget.printer?.language ?? widget.receiptLanguage;
     });
   }
 
@@ -580,9 +596,14 @@ class _PrinterRowState extends State<_PrinterRow> {
                 overflow: TextOverflow.ellipsis,
               ),
               Text(
-                receipt
-                    ? l10n.printerRoleReceipt
-                    : '${l10n.printerRoleKitchen} · ${l10n.dishesCount(widget.printer!.dishCount)}',
+                [
+                  receipt
+                      ? l10n.printerRoleReceipt
+                      : '${l10n.printerRoleKitchen} · ${l10n.dishesCount(widget.printer!.dishCount)}',
+                  _languageLabel(
+                    receipt ? widget.receiptLanguage : widget.printer!.language,
+                  ),
+                ].join(' · '),
                 style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
               ),
             ],
@@ -761,6 +782,24 @@ class _PrinterRowState extends State<_PrinterRow> {
                 ),
               ),
             ],
+          ],
+        ),
+        const SizedBox(height: AppSpace.s4),
+        Text(
+          l10n.printerLanguage,
+          style: AppStyle.paraXs.copyWith(color: AppColors.textSecondary),
+        ),
+        const SizedBox(height: 6),
+        DsSegment<String>(
+          value: _language,
+          onChanged: (v) {
+            if (_isSaving) return;
+            setState(() => _language = v);
+          },
+          items: const [
+            DsSegmentItem(value: 'tm', label: 'TK'),
+            DsSegmentItem(value: 'ru', label: 'RU'),
+            DsSegmentItem(value: 'en', label: 'EN'),
           ],
         ),
         const SizedBox(height: AppSpace.s4),

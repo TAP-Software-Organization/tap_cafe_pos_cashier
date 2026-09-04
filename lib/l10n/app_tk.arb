@@ -481,5 +481,6 @@
   "printerStatusUnknown": "Jogap berýär, ýöne ýagdaýyny aýtmaýar",
   "pleaseSelectStation": "Bu naharyň nirede taýýarlanýandygyny saýlaň",
   "kitchenStationRequired": "Her nahar bir ýerde çap edilýär",
-  "stationHasDishes": "Ilki onuň naharlaryny başga stansiýa geçiriň"
+  "stationHasDishes": "Ilki onuň naharlaryny başga stansiýa geçiriň",
+  "printerLanguage": "Çap edýär"
 }

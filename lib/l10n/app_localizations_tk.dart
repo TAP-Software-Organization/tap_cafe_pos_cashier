@@ -1623,4 +1623,7 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get stationHasDishes => 'Ilki onuň naharlaryny başga stansiýa geçiriň';
+
+  @override
+  String get printerLanguage => 'Çap edýär';
 }

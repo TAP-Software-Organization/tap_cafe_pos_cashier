@@ -61,7 +61,11 @@ void main() {
       // The create DTO validates printerIp when present, so an empty string
       // would be rejected where omitting the field is fine.
       const printer = Printer(name: 'Bar', printerIp: '');
-      expect(printer.toCreateJson(), {'name': 'Bar', 'isActive': true});
+      expect(printer.toCreateJson(), {
+        'name': 'Bar',
+        'isActive': true,
+        'language': 'en',
+      });
     });
 
     test('creating carries isActive so the form switch is not ignored', () {
@@ -89,6 +93,7 @@ void main() {
         'printerIp': null,
         'printerPort': Printer.defaultPort,
         'isActive': false,
+        'language': 'en',
       });
     });
   });
@@ -145,6 +150,34 @@ void main() {
       expect(PrinterAddress.isValidPort('65536'), isFalse);
       expect(PrinterAddress.isValidPort('порт'), isFalse);
       expect(PrinterAddress.isValidPort(''), isFalse);
+    });
+  });
+
+  group('language', () {
+    test('is read off the station listing', () {
+      final printer = Printer.fromJson(const {
+        'id': 's1',
+        'name': 'Bar',
+        'language': 'ru',
+      });
+      expect(printer.language, 'ru');
+    });
+
+    test('defaults to English where the server does not say', () {
+      final printer = Printer.fromJson(const {'id': 's1', 'name': 'Bar'});
+      expect(printer.language, 'en');
+    });
+
+    test('travels on both create and update', () {
+      const printer = Printer(name: 'Bar', printerIp: '', language: 'tm');
+      expect(printer.toCreateJson()['language'], 'tm');
+      expect(printer.toUpdateJson()['language'], 'tm');
+    });
+
+    test('survives copyWith, and can be changed by it', () {
+      const printer = Printer(name: 'Bar', printerIp: '', language: 'ru');
+      expect(printer.copyWith(name: 'Bar 2').language, 'ru');
+      expect(printer.copyWith(language: 'en').language, 'en');
     });
   });
 }

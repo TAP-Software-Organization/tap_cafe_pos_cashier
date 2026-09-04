@@ -886,5 +886,6 @@
   "printerStatusUnknown": "Answered, but reports no status",
   "pleaseSelectStation": "Choose where this dish is made",
   "kitchenStationRequired": "Every dish prints somewhere",
-  "stationHasDishes": "Move its dishes to another station first"
+  "stationHasDishes": "Move its dishes to another station first",
+  "printerLanguage": "Prints in"
 }

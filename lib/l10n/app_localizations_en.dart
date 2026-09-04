@@ -1622,4 +1622,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get stationHasDishes => 'Move its dishes to another station first';
+
+  @override
+  String get printerLanguage => 'Prints in';
 }
