@@ -65,9 +65,14 @@ class PrintersApiService {
     }
   }
 
+  /// Validation failures come back as a list of strings; printing the list
+  /// verbatim puts brackets in front of the user, so join it.
   String _message(DioException error) {
-    final data = error.response?.data;
-    if (data is Map && data['message'] != null) return '${data['message']}';
+    final message = error.response?.data is Map
+        ? (error.response!.data as Map)['message']
+        : null;
+    if (message is List) return message.join('. ');
+    if (message != null) return '$message';
     return error.message ?? 'unknown error';
   }
 }

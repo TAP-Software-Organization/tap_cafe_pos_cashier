@@ -1526,4 +1526,75 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get stoplisted => 'Стоп-лист';
+
+  @override
+  String get printerRoleLabel => 'Роль';
+
+  @override
+  String get printerRoleKitchen => 'Кухонная станция';
+
+  @override
+  String get printerRoleReceipt => 'Чек-принтер';
+
+  @override
+  String get receiptPrinter => 'Чек-принтер';
+
+  @override
+  String get oneReceiptPerBranch =>
+      'Чек-принтер один на филиал — сохранение заменит текущий.';
+
+  @override
+  String get deleteReceiptPrinter => 'Убрать чек-принтер';
+
+  @override
+  String get deleteReceiptPrinterConfirm =>
+      'Счета перестанут печататься, пока не задан другой. Убрать?';
+
+  @override
+  String get pleaseEnterPrinterIp => 'Введите IP-адрес принтера';
+
+  @override
+  String get invalidIpAddress => 'Введите корректный IPv4-адрес';
+
+  @override
+  String get invalidPort => 'Порт должен быть от 1 до 65535';
+
+  @override
+  String deleteStationDetach(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'К станции привязано $count блюда — они останутся без принтера.',
+      many: 'К станции привязано $count блюд — они останутся без принтера.',
+      few: 'К станции привязано $count блюда — они останутся без принтера.',
+      one: 'К станции привязано $count блюдо — оно останется без принтера.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get kitchenStation => 'Станция';
+
+  @override
+  String get kitchenStationHint => 'Куда печатается тикет на это блюдо';
+
+  @override
+  String get noKitchenStation => 'Без станции';
+
+  @override
+  String get noStationsConfigured =>
+      'Станций пока нет — добавьте в разделе «Принтеры»';
+
+  @override
+  String stationDishesNotPrinting(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count блюда привязаны сюда и не печатаются',
+      many: '$count блюд привязаны сюда и не печатаются',
+      few: '$count блюда привязаны сюда и не печатаются',
+      one: '$count блюдо привязано сюда и не печатается',
+    );
+    return '$_temp0';
+  }
 }

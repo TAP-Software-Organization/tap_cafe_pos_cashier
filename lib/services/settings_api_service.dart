@@ -42,9 +42,16 @@ class SettingsApiService {
     }
   }
 
+  /// [setReceiptPrinter] toggles whether the receipt printer is touched at
+  /// all, so editing the service charge cannot blank the printer and setting
+  /// the printer cannot blank the charge. An empty [receiptPrinterIp] clears
+  /// the printer — the backend reads "" as "no receipt printer".
   Future<BranchSettings> update({
     double? serviceTaxPercent,
     int? maxOrderDiscountPercent,
+    bool setReceiptPrinter = false,
+    String? receiptPrinterIp,
+    int? receiptPrinterPort,
   }) async {
     try {
       final response = await _authService.authenticatedDio.patch(
@@ -53,6 +60,9 @@ class SettingsApiService {
           if (serviceTaxPercent != null) 'serviceTaxPercent': serviceTaxPercent,
           if (maxOrderDiscountPercent != null)
             'maxOrderDiscountPercent': maxOrderDiscountPercent,
+          if (setReceiptPrinter) 'receiptPrinterIp': receiptPrinterIp ?? '',
+          if (setReceiptPrinter && receiptPrinterPort != null)
+            'receiptPrinterPort': receiptPrinterPort,
         },
       );
       return BranchSettings.fromJson(response.data as Map<String, dynamic>);

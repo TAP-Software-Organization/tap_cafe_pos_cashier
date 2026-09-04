@@ -1523,4 +1523,70 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get stoplisted => 'Out of stock';
+
+  @override
+  String get printerRoleLabel => 'Role';
+
+  @override
+  String get printerRoleKitchen => 'Kitchen station';
+
+  @override
+  String get printerRoleReceipt => 'Receipt printer';
+
+  @override
+  String get receiptPrinter => 'Receipt printer';
+
+  @override
+  String get oneReceiptPerBranch =>
+      'One receipt printer per branch — saving replaces the current one.';
+
+  @override
+  String get deleteReceiptPrinter => 'Remove the receipt printer';
+
+  @override
+  String get deleteReceiptPrinterConfirm =>
+      'Receipts will stop printing until another is set. Remove it?';
+
+  @override
+  String get pleaseEnterPrinterIp => 'Enter the printer IP address';
+
+  @override
+  String get invalidIpAddress => 'Enter a valid IPv4 address';
+
+  @override
+  String get invalidPort => 'Port must be between 1 and 65535';
+
+  @override
+  String deleteStationDetach(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count dishes route here and will be left without a printer.',
+      one: '$count dish routes here and will be left without a printer.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get kitchenStation => 'Kitchen station';
+
+  @override
+  String get kitchenStationHint => 'Where this dish\'s ticket prints';
+
+  @override
+  String get noKitchenStation => 'Not routed';
+
+  @override
+  String get noStationsConfigured => 'No stations yet — add one under Printers';
+
+  @override
+  String stationDishesNotPrinting(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count dishes route here and are not printing',
+      one: '$count dish routes here and is not printing',
+    );
+    return '$_temp0';
+  }
 }

@@ -1524,4 +1524,69 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get stoplisted => 'Gutardy';
+
+  @override
+  String get printerRoleLabel => 'Wezipe';
+
+  @override
+  String get printerRoleKitchen => 'Aşhana printeri';
+
+  @override
+  String get printerRoleReceipt => 'Çek printeri';
+
+  @override
+  String get receiptPrinter => 'Çek printeri';
+
+  @override
+  String get oneReceiptPerBranch =>
+      'Şahamça bir çek printeri — ýatda saklamak häzirkini çalşar.';
+
+  @override
+  String get deleteReceiptPrinter => 'Çek printerini aýyr';
+
+  @override
+  String get deleteReceiptPrinterConfirm =>
+      'Başgasy bellenýänçä çekler çap edilmez. Aýyrmalymy?';
+
+  @override
+  String get pleaseEnterPrinterIp => 'Printeriň IP salgysyny giriziň';
+
+  @override
+  String get invalidIpAddress => 'Dogry IPv4 salgysyny giriziň';
+
+  @override
+  String get invalidPort => 'Port 1 bilen 65535 aralygynda bolmaly';
+
+  @override
+  String deleteStationDetach(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Bu stansiýa $count nahar birikdirilen — olar printersiz galar.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get kitchenStation => 'Stansiýa';
+
+  @override
+  String get kitchenStationHint => 'Bu naharyň biledi nirede çap edilýär';
+
+  @override
+  String get noKitchenStation => 'Stansiýasyz';
+
+  @override
+  String get noStationsConfigured =>
+      'Stansiýa ýok — «Printerler» bölüminde goşuň';
+
+  @override
+  String stationDishesNotPrinting(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Bu ýere $count nahar birikdirilen we çap edilmeýär',
+    );
+    return '$_temp0';
+  }
 }

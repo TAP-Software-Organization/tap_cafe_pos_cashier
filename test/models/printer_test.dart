@@ -61,7 +61,12 @@ void main() {
       // The create DTO validates printerIp when present, so an empty string
       // would be rejected where omitting the field is fine.
       const printer = Printer(name: 'Bar', printerIp: '');
-      expect(printer.toCreateJson(), {'name': 'Bar'});
+      expect(printer.toCreateJson(), {'name': 'Bar', 'isActive': true});
+    });
+
+    test('creating carries isActive so the form switch is not ignored', () {
+      const printer = Printer(name: 'Bar', printerIp: '', isActive: false);
+      expect(printer.toCreateJson()['isActive'], isFalse);
     });
 
     test('creating trims the address', () {
@@ -77,9 +82,11 @@ void main() {
         isActive: false,
       );
 
+      // An empty address goes as null, the one value the server stores for
+      // "no printer" — '' would be a third state nothing else understands.
       expect(printer.toUpdateJson(), {
         'name': 'Bar',
-        'printerIp': '',
+        'printerIp': null,
         'printerPort': Printer.defaultPort,
         'isActive': false,
       });
@@ -90,5 +97,54 @@ void main() {
     const printer = Printer(id: 's1', name: 'Bar', printerIp: '10.0.0.5');
     expect(printer.copyWith(name: 'Bar 2').id, 's1');
     expect(printer.copyWith(name: 'Bar 2').printerIp, '10.0.0.5');
+  });
+
+  group('dishCount', () {
+    test('is read off the station listing', () {
+      final printer = Printer.fromJson(const {
+        'id': 's1',
+        'name': 'Grill',
+        'dishCount': 7,
+      });
+      expect(printer.dishCount, 7);
+    });
+
+    test('defaults to zero when the server does not send it', () {
+      final printer = Printer.fromJson(const {'id': 's1', 'name': 'Grill'});
+      expect(printer.dishCount, 0);
+    });
+
+    test('survives copyWith, which never edits it', () {
+      final printer = Printer.fromJson(const {
+        'id': 's1',
+        'name': 'Grill',
+        'dishCount': 3,
+      });
+      expect(printer.copyWith(name: 'Grill 2').dishCount, 3);
+    });
+  });
+
+  group('PrinterAddress', () {
+    test('accepts a LAN address', () {
+      expect(PrinterAddress.isValidIp('192.168.2.111'), isTrue);
+      expect(PrinterAddress.isValidIp('  10.0.0.5  '), isTrue);
+    });
+
+    test('rejects what the server would reject', () {
+      expect(PrinterAddress.isValidIp('999.999.1.1'), isFalse);
+      expect(PrinterAddress.isValidIp('192.168.2'), isFalse);
+      expect(PrinterAddress.isValidIp('не-ip'), isFalse);
+      expect(PrinterAddress.isValidIp(''), isFalse);
+    });
+
+    test('holds the port to the TCP range', () {
+      expect(PrinterAddress.isValidPort('9100'), isTrue);
+      expect(PrinterAddress.isValidPort('1'), isTrue);
+      expect(PrinterAddress.isValidPort('65535'), isTrue);
+      expect(PrinterAddress.isValidPort('0'), isFalse);
+      expect(PrinterAddress.isValidPort('65536'), isFalse);
+      expect(PrinterAddress.isValidPort('порт'), isFalse);
+      expect(PrinterAddress.isValidPort(''), isFalse);
+    });
   });
 }

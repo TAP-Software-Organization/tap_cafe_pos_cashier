@@ -652,48 +652,141 @@
   "billRest": "Bill the rest",
   "billAgain": "Print the bill again",
   "billPickerAlready": "{count} already billed",
-  "@billPickerAlready": { "placeholders": { "count": { "type": "int" } } },
+  "@billPickerAlready": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "ingredientsHint": "Ingredients (comma separated)",
   "cancelRequestBannerTitle": "A dish refusal is waiting",
   "cancelRequestBannerBody": "{dish} · {table}",
-  "@cancelRequestBannerBody": {"placeholders": {"dish": {"type": "String"}, "table": {"type": "String"}}},
+  "@cancelRequestBannerBody": {
+    "placeholders": {
+      "dish": {
+        "type": "String"
+      },
+      "table": {
+        "type": "String"
+      }
+    }
+  },
   "cancelRequestBannerBodyNoTable": "{dish}",
-  "@cancelRequestBannerBodyNoTable": {"placeholders": {"dish": {"type": "String"}}},
+  "@cancelRequestBannerBodyNoTable": {
+    "placeholders": {
+      "dish": {
+        "type": "String"
+      }
+    }
+  },
   "comboOfDishes": "{count, plural, one{Combo · {count} dish} other{Combo · {count} dishes}}",
-  "@comboOfDishes": {"placeholders": {"count": {"type": "int"}}},
+  "@comboOfDishes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "comboSlotIncluded": "{index} of {total} · included",
-  "@comboSlotIncluded": {"placeholders": {"index": {"type": "int"}, "total": {"type": "int"}}},
+  "@comboSlotIncluded": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
   "comboSlotChoice": "{index} of {total} · {slot} to choose",
-  "@comboSlotChoice": {"placeholders": {"index": {"type": "int"}, "total": {"type": "int"}, "slot": {"type": "String"}}},
+  "@comboSlotChoice": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "slot": {
+        "type": "String"
+      }
+    }
+  },
   "comboSwap": "Change",
   "comboPrice": "Combo {price}",
-  "@comboPrice": {"placeholders": {"price": {"type": "String"}}},
+  "@comboPrice": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
   "comboPriceWithExtras": "Combo {price} + extras {extras}",
-  "@comboPriceWithExtras": {"placeholders": {"price": {"type": "String"}, "extras": {"type": "String"}}},
+  "@comboPriceWithExtras": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      },
+      "extras": {
+        "type": "String"
+      }
+    }
+  },
   "comboSaving": "you save {amount}",
-  "@comboSaving": {"placeholders": {"amount": {"type": "String"}}},
+  "@comboSaving": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "addToCartShort": "Add",
   "addOnsLabel": "Add-ons",
   "basketEmpty": "Basket is empty",
   "orderDetails": "Order details",
   "orderDetailsUntouched": "Dine in · no comment",
   "orderDetailsMissing": "Please add {what}",
-  "@orderDetailsMissing": {"placeholders": {"what": {"type": "String"}}},
+  "@orderDetailsMissing": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
   "change": "Change",
   "servingMethod": "Serving",
   "fieldPhone": "Phone",
   "fieldAddress": "address",
   "done": "Done",
   "orderNumberSent": "Order № {number} sent",
-  "@orderNumberSent": {"placeholders": {"number": {"type": "int"}}},
+  "@orderNumberSent": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
   "fieldTable": "Table",
   "writeOffOpen": "Close without paying",
   "writeOffExplain": "{amount} will not be collected. It is recorded against this order, with your name on it.",
-  "@writeOffExplain": {"placeholders": {"amount": {"type": "String"}}},
+  "@writeOffExplain": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "writeOffReason": "Why",
   "writeOffReasonHint": "e.g. the manager ate on the house",
   "writeOffConfirm": "Write off {amount} and close",
-  "@writeOffConfirm": {"placeholders": {"amount": {"type": "String"}}},
+  "@writeOffConfirm": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "moneyDialogTitle": "Money on this bill",
   "moneyDialogHowMuch": "How it adds up",
   "moneyDialogHowPaid": "How it was paid",
@@ -705,11 +798,29 @@
   "billPickerAll": "Everything",
   "billPickerNone": "Nothing",
   "billPickerPrint": "Print the bill · {amount}",
-  "@billPickerPrint": {"placeholders": {"amount": {"type": "String"}}},
+  "@billPickerPrint": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "billPickerRest": "{amount} stays on the order",
-  "@billPickerRest": {"placeholders": {"amount": {"type": "String"}}},
+  "@billPickerRest": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "roundLabel": "ROUND {number}",
-  "@roundLabel": {"placeholders": {"number": {"type": "int"}}},
+  "@roundLabel": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
   "paymentReceived": "Amount received",
   "paymentReceivedHintCash": "More than owed — we work out the change",
   "paymentReceivedHintCard": "No more than the remainder",
@@ -726,7 +837,43 @@
   "paymentTake": "Take {amount}",
   "paymentHalf": "Half",
   "paymentAll": "All",
-  "@paymentTake": {"placeholders": {"amount": {"type": "String"}}},
+  "@paymentTake": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "statusServed": "Served",
-  "stoplisted": "Out of stock"
+  "stoplisted": "Out of stock",
+  "printerRoleLabel": "Role",
+  "printerRoleKitchen": "Kitchen station",
+  "printerRoleReceipt": "Receipt printer",
+  "receiptPrinter": "Receipt printer",
+  "oneReceiptPerBranch": "One receipt printer per branch — saving replaces the current one.",
+  "deleteReceiptPrinter": "Remove the receipt printer",
+  "deleteReceiptPrinterConfirm": "Receipts will stop printing until another is set. Remove it?",
+  "pleaseEnterPrinterIp": "Enter the printer IP address",
+  "invalidIpAddress": "Enter a valid IPv4 address",
+  "invalidPort": "Port must be between 1 and 65535",
+  "deleteStationDetach": "{count, plural, one{{count} dish routes here and will be left without a printer.} other{{count} dishes route here and will be left without a printer.}}",
+  "@deleteStationDetach": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "kitchenStation": "Kitchen station",
+  "kitchenStationHint": "Where this dish's ticket prints",
+  "noKitchenStation": "Not routed",
+  "noStationsConfigured": "No stations yet — add one under Printers",
+  "stationDishesNotPrinting": "{count, plural, one{{count} dish routes here and is not printing} other{{count} dishes route here and are not printing}}",
+  "@stationDishesNotPrinting": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

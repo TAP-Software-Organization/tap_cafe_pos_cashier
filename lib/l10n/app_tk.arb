@@ -454,5 +454,21 @@
   "paymentHalf": "Ýarysy",
   "paymentAll": "Hemmesi",
   "statusServed": "Getirildi",
-  "stoplisted": "Gutardy"
+  "stoplisted": "Gutardy",
+  "printerRoleLabel": "Wezipe",
+  "printerRoleKitchen": "Aşhana printeri",
+  "printerRoleReceipt": "Çek printeri",
+  "receiptPrinter": "Çek printeri",
+  "oneReceiptPerBranch": "Şahamça bir çek printeri — ýatda saklamak häzirkini çalşar.",
+  "deleteReceiptPrinter": "Çek printerini aýyr",
+  "deleteReceiptPrinterConfirm": "Başgasy bellenýänçä çekler çap edilmez. Aýyrmalymy?",
+  "pleaseEnterPrinterIp": "Printeriň IP salgysyny giriziň",
+  "invalidIpAddress": "Dogry IPv4 salgysyny giriziň",
+  "invalidPort": "Port 1 bilen 65535 aralygynda bolmaly",
+  "deleteStationDetach": "{count, plural, other{Bu stansiýa {count} nahar birikdirilen — olar printersiz galar.}}",
+  "kitchenStation": "Stansiýa",
+  "kitchenStationHint": "Bu naharyň biledi nirede çap edilýär",
+  "noKitchenStation": "Stansiýasyz",
+  "noStationsConfigured": "Stansiýa ýok — «Printerler» bölüminde goşuň",
+  "stationDishesNotPrinting": "{count, plural, other{Bu ýere {count} nahar birikdirilen we çap edilmeýär}}"
 }

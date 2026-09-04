@@ -2817,6 +2817,102 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Out of stock'**
   String get stoplisted;
+
+  /// No description provided for @printerRoleLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Role'**
+  String get printerRoleLabel;
+
+  /// No description provided for @printerRoleKitchen.
+  ///
+  /// In en, this message translates to:
+  /// **'Kitchen station'**
+  String get printerRoleKitchen;
+
+  /// No description provided for @printerRoleReceipt.
+  ///
+  /// In en, this message translates to:
+  /// **'Receipt printer'**
+  String get printerRoleReceipt;
+
+  /// No description provided for @receiptPrinter.
+  ///
+  /// In en, this message translates to:
+  /// **'Receipt printer'**
+  String get receiptPrinter;
+
+  /// No description provided for @oneReceiptPerBranch.
+  ///
+  /// In en, this message translates to:
+  /// **'One receipt printer per branch — saving replaces the current one.'**
+  String get oneReceiptPerBranch;
+
+  /// No description provided for @deleteReceiptPrinter.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the receipt printer'**
+  String get deleteReceiptPrinter;
+
+  /// No description provided for @deleteReceiptPrinterConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Receipts will stop printing until another is set. Remove it?'**
+  String get deleteReceiptPrinterConfirm;
+
+  /// No description provided for @pleaseEnterPrinterIp.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the printer IP address'**
+  String get pleaseEnterPrinterIp;
+
+  /// No description provided for @invalidIpAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid IPv4 address'**
+  String get invalidIpAddress;
+
+  /// No description provided for @invalidPort.
+  ///
+  /// In en, this message translates to:
+  /// **'Port must be between 1 and 65535'**
+  String get invalidPort;
+
+  /// No description provided for @deleteStationDetach.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} dish routes here and will be left without a printer.} other{{count} dishes route here and will be left without a printer.}}'**
+  String deleteStationDetach(int count);
+
+  /// No description provided for @kitchenStation.
+  ///
+  /// In en, this message translates to:
+  /// **'Kitchen station'**
+  String get kitchenStation;
+
+  /// No description provided for @kitchenStationHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Where this dish\'s ticket prints'**
+  String get kitchenStationHint;
+
+  /// No description provided for @noKitchenStation.
+  ///
+  /// In en, this message translates to:
+  /// **'Not routed'**
+  String get noKitchenStation;
+
+  /// No description provided for @noStationsConfigured.
+  ///
+  /// In en, this message translates to:
+  /// **'No stations yet — add one under Printers'**
+  String get noStationsConfigured;
+
+  /// No description provided for @stationDishesNotPrinting.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} dish routes here and is not printing} other{{count} dishes route here and are not printing}}'**
+  String stationDishesNotPrinting(int count);
 }
 
 class _AppLocalizationsDelegate

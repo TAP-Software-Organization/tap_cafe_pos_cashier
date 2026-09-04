@@ -454,5 +454,21 @@
   "paymentHalf": "Половина",
   "paymentAll": "Всё",
   "statusServed": "Подано",
-  "stoplisted": "Стоп-лист"
+  "stoplisted": "Стоп-лист",
+  "printerRoleLabel": "Роль",
+  "printerRoleKitchen": "Кухонная станция",
+  "printerRoleReceipt": "Чек-принтер",
+  "receiptPrinter": "Чек-принтер",
+  "oneReceiptPerBranch": "Чек-принтер один на филиал — сохранение заменит текущий.",
+  "deleteReceiptPrinter": "Убрать чек-принтер",
+  "deleteReceiptPrinterConfirm": "Счета перестанут печататься, пока не задан другой. Убрать?",
+  "pleaseEnterPrinterIp": "Введите IP-адрес принтера",
+  "invalidIpAddress": "Введите корректный IPv4-адрес",
+  "invalidPort": "Порт должен быть от 1 до 65535",
+  "deleteStationDetach": "{count, plural, one{К станции привязано {count} блюдо — оно останется без принтера.} few{К станции привязано {count} блюда — они останутся без принтера.} many{К станции привязано {count} блюд — они останутся без принтера.} other{К станции привязано {count} блюда — они останутся без принтера.}}",
+  "kitchenStation": "Станция",
+  "kitchenStationHint": "Куда печатается тикет на это блюдо",
+  "noKitchenStation": "Без станции",
+  "noStationsConfigured": "Станций пока нет — добавьте в разделе «Принтеры»",
+  "stationDishesNotPrinting": "{count, plural, one{{count} блюдо привязано сюда и не печатается} few{{count} блюда привязаны сюда и не печатаются} many{{count} блюд привязаны сюда и не печатаются} other{{count} блюда привязаны сюда и не печатаются}}"
 }

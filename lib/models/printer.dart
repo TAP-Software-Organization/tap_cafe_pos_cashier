@@ -11,6 +11,7 @@ class Printer {
     required this.printerIp,
     this.printerPort = defaultPort,
     this.isActive = true,
+    this.dishCount = 0,
   });
 
   /// The ESC/POS default. Stations are created on this unless told otherwise.
@@ -28,6 +29,10 @@ class Printer {
   final int printerPort;
   final bool isActive;
 
+  /// How many dishes route here. Deleting the station unroutes all of them,
+  /// so the count is worth showing before someone does.
+  final int dishCount;
+
   bool get hasPrinter => printerIp.trim().isNotEmpty;
 
   /// `192.168.2.50:9100`, or empty when there is no printer.
@@ -40,18 +45,22 @@ class Printer {
       printerIp: (json['printerIp'] as String?) ?? '',
       printerPort: (json['printerPort'] as num?)?.toInt() ?? defaultPort,
       isActive: (json['isActive'] as bool?) ?? true,
+      dishCount: (json['dishCount'] as num?)?.toInt() ?? 0,
     );
   }
 
   Map<String, dynamic> toCreateJson() => {
-    'name': name,
+    'name': name.trim(),
     if (hasPrinter) 'printerIp': printerIp.trim(),
     if (hasPrinter) 'printerPort': printerPort,
+    'isActive': isActive,
   };
 
+  /// An empty address is sent as null, not '' — "this station has no printer"
+  /// is one state, and the server stores it as null.
   Map<String, dynamic> toUpdateJson() => {
-    'name': name,
-    'printerIp': printerIp.trim(),
+    'name': name.trim(),
+    'printerIp': hasPrinter ? printerIp.trim() : null,
     'printerPort': printerPort,
     'isActive': isActive,
   };
@@ -67,5 +76,23 @@ class Printer {
     printerIp: printerIp ?? this.printerIp,
     printerPort: printerPort ?? this.printerPort,
     isActive: isActive ?? this.isActive,
+    dishCount: dishCount,
   );
+}
+
+/// Address checks shared by the printer form — the server enforces the same
+/// rules, but a message under the field beats a 400 in a snackbar.
+class PrinterAddress {
+  const PrinterAddress._();
+
+  static final RegExp _ipv4 = RegExp(
+    r'^(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$',
+  );
+
+  static bool isValidIp(String value) => _ipv4.hasMatch(value.trim());
+
+  static bool isValidPort(String value) {
+    final port = int.tryParse(value.trim());
+    return port != null && port >= 1 && port <= 65535;
+  }
 }
