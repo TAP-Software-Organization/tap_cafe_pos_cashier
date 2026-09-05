@@ -24,12 +24,12 @@ class OrdersTableGrid extends StatefulWidget {
   const OrdersTableGrid({
     super.key,
     required this.onTableSelected,
-    required this.onDeliverySelected,
+    required this.onOrderTypeSelected,
   });
 
-  /// Delivery has no table, so the floor plan is no way to reach it. Its own
-  /// card is.
-  final VoidCallback onDeliverySelected;
+  /// Delivery and takeaway have no table, so the floor plan is no way to
+  /// reach them. Their own cards are.
+  final ValueChanged<String> onOrderTypeSelected;
 
   final void Function(RestaurantTable table, RestaurantHall hall)
   onTableSelected;
@@ -42,28 +42,30 @@ class _OrdersTableGridState extends State<OrdersTableGrid> {
   final TextEditingController _search = TextEditingController();
   TableFilter _filter = TableFilter.all;
 
-  /// How many delivery orders are still being worked on. Null until the count
-  /// arrives, and left null if it fails — the card still opens, it just
-  /// cannot say how much is waiting.
-  int? _activeDeliveries;
+  /// How many orders of each table-less kind are still being worked on.
+  /// Missing until the count arrives, and left missing if it fails — the card
+  /// still opens, it just cannot say how much is waiting.
+  final Map<String, int> _activeByType = {};
 
   @override
   void initState() {
     super.initState();
-    _countDeliveries();
+    for (final type in _kNoTableTypes.keys) {
+      _countActive(type);
+    }
   }
 
-  Future<void> _countDeliveries() async {
+  Future<void> _countActive(String orderType) async {
     try {
       // The API filters by one status at a time and "in progress" is several,
       // so the counting happens here.
       final page = await OrdersApiService().fetchOrders(
         limit: 100,
-        orderType: 'DELIVERY',
+        orderType: orderType,
       );
       if (!mounted) return;
       setState(() {
-        _activeDeliveries = page.items
+        _activeByType[orderType] = page.items
             .where((o) => !const {
                   'CLOSED',
                   'CANCELLED',
@@ -139,9 +141,22 @@ class _OrdersTableGridState extends State<OrdersTableGrid> {
                   : ListView(
                       padding: const EdgeInsets.all(AppSpace.s5),
                       children: [
-                        _DeliveryCard(
-                          activeOrders: _activeDeliveries,
-                          onTap: widget.onDeliverySelected,
+                        Row(
+                          children: [
+                            for (final entry in _kNoTableTypes.entries) ...[
+                              if (entry.key != _kNoTableTypes.keys.first)
+                                const SizedBox(width: AppSpace.s3),
+                              Expanded(
+                                child: _NoTableCard(
+                                  icon: entry.value,
+                                  label: _noTableLabel(context, entry.key),
+                                  activeOrders: _activeByType[entry.key],
+                                  onTap: () =>
+                                      widget.onOrderTypeSelected(entry.key),
+                                ),
+                              ),
+                            ],
+                          ],
                         ),
                         const SizedBox(height: AppSpace.s6),
                         for (final entry in visible.entries) ...[
@@ -292,12 +307,30 @@ class _TableCards extends StatelessWidget {
   }
 }
 
+/// The kinds of order that sit on no table, and the icon each is known by.
+const Map<String, IconData> _kNoTableTypes = {
+  'DELIVERY': Icons.delivery_dining_outlined,
+  'TAKEAWAY': Icons.shopping_bag_outlined,
+};
+
+String _noTableLabel(BuildContext context, String orderType) {
+  final l10n = l10nOf(context);
+  return orderType == 'DELIVERY' ? l10n.orderTypeDelivery : l10n.orderTypeTakeaway;
+}
+
 /// The way into orders that sit on no table. It keeps the shape of a table
 /// card so the eye reads it as one more place an order can live, and the
 /// brand edge marks work in progress the same way a busy table does.
-class _DeliveryCard extends StatelessWidget {
-  const _DeliveryCard({required this.activeOrders, required this.onTap});
+class _NoTableCard extends StatelessWidget {
+  const _NoTableCard({
+    required this.icon,
+    required this.label,
+    required this.activeOrders,
+    required this.onTap,
+  });
 
+  final IconData icon;
+  final String label;
   final int? activeOrders;
   final VoidCallback onTap;
 
@@ -326,10 +359,7 @@ class _DeliveryCard extends StatelessWidget {
           padding: const EdgeInsets.all(AppSpace.s4),
           child: Row(
             children: [
-              DsIconTile(
-                icon: Icons.delivery_dining_outlined,
-                tone: busy ? DsTone.brand : DsTone.neutral,
-              ),
+              DsIconTile(icon: icon, tone: busy ? DsTone.brand : DsTone.neutral),
               const SizedBox(width: AppSpace.s3),
               Expanded(
                 child: Column(
@@ -337,7 +367,7 @@ class _DeliveryCard extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      l10n.orderTypeDelivery,
+                      label,
                       style: AppStyle.labelSm.copyWith(
                         color: AppColors.textPrimary,
                       ),

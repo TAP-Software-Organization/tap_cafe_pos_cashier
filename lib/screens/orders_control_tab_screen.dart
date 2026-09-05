@@ -28,9 +28,10 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
   /// for an order number.
   RestaurantTable? _table;
 
-  /// The list is showing delivery rather than a table's bills. Mutually
-  /// exclusive with [_table]: an order with a table is never one without.
-  bool _showingDelivery = false;
+  /// The list is showing one kind of table-less order rather than a table's
+  /// bills. Mutually exclusive with [_table]: an order with a table is never
+  /// one without.
+  String? _showingType;
   RestaurantHall? _hall;
   final TextEditingController _searchController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
@@ -72,28 +73,28 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
     setState(() {
       _table = table;
       _hall = hall;
-      _showingDelivery = false;
+      _showingType = null;
       _searchController.clear();
     });
     context.read<OrderProvider>().showTable(table.id);
   }
 
-  /// Delivery orders sit on no table, so they are opened by type instead.
-  void _openDelivery() {
+  /// Delivery and takeaway sit on no table, so they are opened by type.
+  void _openOrderType(String orderType) {
     setState(() {
       _table = null;
       _hall = null;
-      _showingDelivery = true;
+      _showingType = orderType;
       _searchController.clear();
     });
-    context.read<OrderProvider>().showOrderType('DELIVERY');
+    context.read<OrderProvider>().showOrderType(orderType);
   }
 
   void _backToTables() {
     setState(() {
       _table = null;
       _hall = null;
-      _showingDelivery = false;
+      _showingType = null;
       _searchController.clear();
     });
     context.read<OrderProvider>().showTable(null);
@@ -101,16 +102,16 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
 
   @override
   Widget build(BuildContext context) {
-    if (_table == null && !_showingDelivery) {
+    if (_table == null && _showingType == null) {
       return OrdersTableGrid(
         onTableSelected: _openTable,
-        onDeliverySelected: _openDelivery,
+        onOrderTypeSelected: _openOrderType,
       );
     }
 
     return Column(
       children: [
-        _showingDelivery ? _buildDeliveryHeader() : _buildTableHeader(),
+        _showingType != null ? _buildTypeHeader() : _buildTableHeader(),
         Expanded(
           child: Consumer<OrderProvider>(
             builder: (context, provider, _) {
@@ -190,8 +191,8 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
 
   /// Which table's bills are on screen, and the way back to the floor.
   /// The same header the floor uses, with what a table would say about seats
-  /// and open bills replaced by what a delivery list has: how many are on it.
-  Widget _buildDeliveryHeader() {
+  /// and open bills replaced by what a type's list has: how many are on it.
+  Widget _buildTypeHeader() {
     final l10n = l10nOf(context);
     final orders = context.watch<OrderProvider>().orders;
     final active = orders
@@ -220,7 +221,9 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  l10n.orderTypeDelivery,
+                  _showingType == 'DELIVERY'
+                      ? l10n.orderTypeDelivery
+                      : l10n.orderTypeTakeaway,
                   style: AppStyle.labelMd.copyWith(
                     color: AppColors.textPrimary,
                   ),
