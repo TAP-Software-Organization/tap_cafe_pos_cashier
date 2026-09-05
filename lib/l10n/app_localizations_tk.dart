@@ -1626,4 +1626,18 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get printerLanguage => 'Çap edýär';
+
+  @override
+  String deliveryOrdersSummary(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'işde $count sargyt',
+      zero: 'işde sargyt ýok',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get noDeliveryOrders => 'Eltip bermek sargytlary entek ýok';
 }

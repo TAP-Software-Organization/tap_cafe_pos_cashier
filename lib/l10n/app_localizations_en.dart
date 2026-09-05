@@ -1625,4 +1625,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get printerLanguage => 'Prints in';
+
+  @override
+  String deliveryOrdersSummary(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count orders in progress',
+      one: '$count order in progress',
+      zero: 'no orders in progress',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get noDeliveryOrders => 'No delivery orders yet';
 }

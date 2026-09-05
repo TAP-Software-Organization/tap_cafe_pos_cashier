@@ -887,5 +887,14 @@
   "pleaseSelectStation": "Choose where this dish is made",
   "kitchenStationRequired": "Every dish prints somewhere",
   "stationHasDishes": "Move its dishes to another station first",
-  "printerLanguage": "Prints in"
+  "printerLanguage": "Prints in",
+  "deliveryOrdersSummary": "{count, plural, =0{no orders in progress} one{{count} order in progress} other{{count} orders in progress}}",
+  "@deliveryOrdersSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "noDeliveryOrders": "No delivery orders yet"
 }

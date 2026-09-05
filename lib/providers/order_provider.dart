@@ -35,6 +35,10 @@ class OrderProvider extends ChangeNotifier {
   String? _error;
   String? _statusFilter;
   String? _tableFilter;
+
+  /// 'DELIVERY', 'TAKEAWAY' or null for every kind. Mutually exclusive with
+  /// [_tableFilter]: an order with a table is never one without.
+  String? _orderTypeFilter;
   String? _searchQuery;
   DateTime? _dateFrom;
   DateTime? _dateTo;
@@ -140,6 +144,19 @@ class OrderProvider extends ChangeNotifier {
     await fetchOrders();
   }
 
+  /// Narrows the list to one kind of order, or back to every kind.
+  ///
+  /// A delivery has no table, so it cannot be opened the way every other
+  /// order is — through the table grid. This is the way in.
+  Future<void> showOrderType(String? orderType) async {
+    _orderTypeFilter = orderType;
+    _tableFilter = null;
+    _statusFilter = null;
+    _searchQuery = null;
+    _page = 1;
+    await fetchOrders();
+  }
+
   /// Narrows the list to one table, or back to the whole branch.
   ///
   /// One method rather than a filter setter per field, because each of those
@@ -149,6 +166,7 @@ class OrderProvider extends ChangeNotifier {
   /// so the screen could say "Table 2" over Table 1's bills.
   Future<void> showTable(String? tableId) async {
     _tableFilter = tableId;
+    _orderTypeFilter = null;
     _statusFilter = null;
     _searchQuery = null;
     _page = 1;
@@ -249,6 +267,7 @@ class OrderProvider extends ChangeNotifier {
     limit: _limit,
     status: _statusFilter,
     tableId: _tableFilter,
+    orderType: _orderTypeFilter,
     search: _searchQuery,
     dateFrom: _dateFrom,
     dateTo: _dateTo,
@@ -370,6 +389,9 @@ class OrderProvider extends ChangeNotifier {
           // Splicing it in regardless put another table's bill on screen
           // until the refresh below caught up.
           if (_tableFilter != null && order.tableId != _tableFilter) {
+            return;
+          }
+          if (_orderTypeFilter != null && order.orderType != _orderTypeFilter) {
             return;
           }
           _orders = [

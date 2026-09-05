@@ -1634,4 +1634,21 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get printerLanguage => 'Печатает на';
+
+  @override
+  String deliveryOrdersSummary(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count заказа в работе',
+      many: '$count заказов в работе',
+      few: '$count заказа в работе',
+      one: '$count заказ в работе',
+      zero: 'нет заказов в работе',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get noDeliveryOrders => 'Заказов на доставку пока нет';
 }

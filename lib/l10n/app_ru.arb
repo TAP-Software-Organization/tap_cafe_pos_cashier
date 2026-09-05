@@ -482,5 +482,7 @@
   "pleaseSelectStation": "Выберите, где готовится блюдо",
   "kitchenStationRequired": "Каждое блюдо где-то печатается",
   "stationHasDishes": "Сначала переведите её блюда на другую станцию",
-  "printerLanguage": "Печатает на"
+  "printerLanguage": "Печатает на",
+  "deliveryOrdersSummary": "{count, plural, =0{нет заказов в работе} one{{count} заказ в работе} few{{count} заказа в работе} many{{count} заказов в работе} other{{count} заказа в работе}}",
+  "noDeliveryOrders": "Заказов на доставку пока нет"
 }

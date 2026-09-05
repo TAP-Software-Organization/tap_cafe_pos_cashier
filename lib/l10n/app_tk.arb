@@ -482,5 +482,7 @@
   "pleaseSelectStation": "Bu naharyň nirede taýýarlanýandygyny saýlaň",
   "kitchenStationRequired": "Her nahar bir ýerde çap edilýär",
   "stationHasDishes": "Ilki onuň naharlaryny başga stansiýa geçiriň",
-  "printerLanguage": "Çap edýär"
+  "printerLanguage": "Çap edýär",
+  "deliveryOrdersSummary": "{count, plural, =0{işde sargyt ýok} other{işde {count} sargyt}}",
+  "noDeliveryOrders": "Eltip bermek sargytlary entek ýok"
 }

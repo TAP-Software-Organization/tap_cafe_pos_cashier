@@ -2985,6 +2985,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Prints in'**
   String get printerLanguage;
+
+  /// No description provided for @deliveryOrdersSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{no orders in progress} one{{count} order in progress} other{{count} orders in progress}}'**
+  String deliveryOrdersSummary(int count);
+
+  /// No description provided for @noDeliveryOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'No delivery orders yet'**
+  String get noDeliveryOrders;
 }
 
 class _AppLocalizationsDelegate

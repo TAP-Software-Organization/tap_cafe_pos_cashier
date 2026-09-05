@@ -8,6 +8,7 @@ import '../models/models.dart';
 import '../utils/colors.dart';
 import '../utils/money.dart';
 import '../utils/style.dart';
+import '../services/orders_api_service.dart';
 import '../utils/tokens.dart';
 import '../widgets/ds/ds.dart';
 
@@ -20,7 +21,15 @@ enum TableFilter { all, busy, free }
 /// asked for "the bill on table 4", never for "order #37". Picking a table
 /// opens its orders.
 class OrdersTableGrid extends StatefulWidget {
-  const OrdersTableGrid({super.key, required this.onTableSelected});
+  const OrdersTableGrid({
+    super.key,
+    required this.onTableSelected,
+    required this.onDeliverySelected,
+  });
+
+  /// Delivery has no table, so the floor plan is no way to reach it. Its own
+  /// card is.
+  final VoidCallback onDeliverySelected;
 
   final void Function(RestaurantTable table, RestaurantHall hall)
   onTableSelected;
@@ -32,6 +41,39 @@ class OrdersTableGrid extends StatefulWidget {
 class _OrdersTableGridState extends State<OrdersTableGrid> {
   final TextEditingController _search = TextEditingController();
   TableFilter _filter = TableFilter.all;
+
+  /// How many delivery orders are still being worked on. Null until the count
+  /// arrives, and left null if it fails — the card still opens, it just
+  /// cannot say how much is waiting.
+  int? _activeDeliveries;
+
+  @override
+  void initState() {
+    super.initState();
+    _countDeliveries();
+  }
+
+  Future<void> _countDeliveries() async {
+    try {
+      // The API filters by one status at a time and "in progress" is several,
+      // so the counting happens here.
+      final page = await OrdersApiService().fetchOrders(
+        limit: 100,
+        orderType: 'DELIVERY',
+      );
+      if (!mounted) return;
+      setState(() {
+        _activeDeliveries = page.items
+            .where((o) => !const {
+                  'CLOSED',
+                  'CANCELLED',
+                }.contains(o.orderStatus.toUpperCase()))
+            .length;
+      });
+    } catch (_) {
+      // Counting is a nicety; the way in is the card itself.
+    }
+  }
 
   @override
   void dispose() {
@@ -97,6 +139,11 @@ class _OrdersTableGridState extends State<OrdersTableGrid> {
                   : ListView(
                       padding: const EdgeInsets.all(AppSpace.s5),
                       children: [
+                        _DeliveryCard(
+                          activeOrders: _activeDeliveries,
+                          onTap: widget.onDeliverySelected,
+                        ),
+                        const SizedBox(height: AppSpace.s6),
                         for (final entry in visible.entries) ...[
                           _HallHeader(
                             name: entry.key.name,
@@ -241,6 +288,81 @@ class _TableCards extends StatelessWidget {
           ],
         );
       },
+    );
+  }
+}
+
+/// The way into orders that sit on no table. It keeps the shape of a table
+/// card so the eye reads it as one more place an order can live, and the
+/// brand edge marks work in progress the same way a busy table does.
+class _DeliveryCard extends StatelessWidget {
+  const _DeliveryCard({required this.activeOrders, required this.onTap});
+
+  final int? activeOrders;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = l10nOf(context);
+    final busy = (activeOrders ?? 0) > 0;
+
+    return Material(
+      color: Colors.transparent,
+      surfaceTintColor: Colors.transparent,
+      borderRadius: BorderRadius.circular(AppRadius.r12),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppRadius.r12),
+        child: Ink(
+          decoration: BoxDecoration(
+            color: AppColors.white,
+            borderRadius: BorderRadius.circular(AppRadius.r12),
+            border: Border.all(
+              color: busy ? AppColors.accentBrand : AppColors.borderDefault,
+              width: busy ? 1.5 : 1,
+            ),
+            boxShadow: AppShadow.xs,
+          ),
+          padding: const EdgeInsets.all(AppSpace.s4),
+          child: Row(
+            children: [
+              DsIconTile(
+                icon: Icons.delivery_dining_outlined,
+                tone: busy ? DsTone.brand : DsTone.neutral,
+              ),
+              const SizedBox(width: AppSpace.s3),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      l10n.orderTypeDelivery,
+                      style: AppStyle.labelSm.copyWith(
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                    Text(
+                      // A dash while the count is still on its way — better
+                      // than a number that might be wrong.
+                      activeOrders == null
+                          ? '—'
+                          : l10n.deliveryOrdersSummary(activeOrders!),
+                      style: AppStyle.paraXs.copyWith(
+                        color: AppColors.textTertiary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(
+                Icons.chevron_right,
+                color: AppColors.textTertiary,
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

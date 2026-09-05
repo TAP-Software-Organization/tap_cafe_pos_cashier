@@ -18,6 +18,7 @@ class OrdersApiService {
     String? status,
     String? tableId,
     String? search,
+    String? orderType,
     DateTime? dateFrom,
     DateTime? dateTo,
   }) async {
@@ -32,6 +33,9 @@ class OrdersApiService {
           'limit': limit,
           if (status != null && status.isNotEmpty) 'status': status,
           if (tableId != null && tableId.isNotEmpty) 'tableId': tableId,
+          // A delivery or a takeaway sits on no table, so a tableId is not a
+          // way to reach one — the type is.
+          if (orderType != null && orderType.isNotEmpty) 'orderType': orderType,
           if (search != null && search.trim().isNotEmpty)
             'search': search.trim(),
           if (dateFrom != null)
