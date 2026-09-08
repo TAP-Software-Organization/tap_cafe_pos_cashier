@@ -1640,6 +1640,26 @@ class AppLocalizationsTk extends AppLocalizations {
   String get stationOnScreen => 'Ekranda';
 
   @override
+  String get joinTables => 'Stollary birleşdir';
+
+  @override
+  String get joinedTables => 'Birleşdirilen stollar';
+
+  @override
+  String joinTablesHint(String name) {
+    return 'Şu zalyň boş stollary. Hasap «$name» stolunda galýar.';
+  }
+
+  @override
+  String get noFreeTablesToJoin => 'Bu zalda boş stol ýok';
+
+  @override
+  String get splitTables => 'Aýyr';
+
+  @override
+  String get joinAction => 'Birleşdir';
+
+  @override
   String get printerLanguage => 'Çap edýär';
 
   @override

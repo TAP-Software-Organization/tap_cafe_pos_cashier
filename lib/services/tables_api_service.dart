@@ -206,6 +206,47 @@ class TablesApiService {
     }
   }
 
+  /// Push tables together for one party. The head keeps the bill; the rest
+  /// are served through it.
+  Future<RestaurantTable> joinTables({
+    required String headTableId,
+    required List<String> tableIds,
+  }) async {
+    if (_authService.accessToken == null) {
+      throw StateError('Not authenticated');
+    }
+
+    try {
+      final response = await _authService.authenticatedDio.post(
+        '/tables/tables/$headTableId/join',
+        data: {'tableIds': tableIds},
+      );
+      return RestaurantTable.fromJson(response.data as Map<String, dynamic>);
+    } on DioException catch (error) {
+      throw _wrapError('Failed to join tables', error);
+    }
+  }
+
+  /// Take the party apart — all of it, or just the tables named.
+  Future<RestaurantTable> splitTables({
+    required String headTableId,
+    List<String>? tableIds,
+  }) async {
+    if (_authService.accessToken == null) {
+      throw StateError('Not authenticated');
+    }
+
+    try {
+      final response = await _authService.authenticatedDio.post(
+        '/tables/tables/$headTableId/split',
+        data: {if (tableIds != null) 'tableIds': tableIds},
+      );
+      return RestaurantTable.fromJson(response.data as Map<String, dynamic>);
+    } on DioException catch (error) {
+      throw _wrapError('Failed to split tables', error);
+    }
+  }
+
   Future<void> unassignWaiter({
     required String tableId,
     required String waiterId,

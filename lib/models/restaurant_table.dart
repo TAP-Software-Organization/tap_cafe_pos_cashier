@@ -11,7 +11,9 @@ class RestaurantTable {
     this.pendingOrdersCount = 0,
     this.openOrdersCount = 0,
     this.dueTotal = 0,
-  });
+    this.joinedTables = const [],
+    int? seats,
+  }) : _seats = seats;
 
   final String id;
   final String hallId;
@@ -30,6 +32,24 @@ class RestaurantTable {
   /// What those orders come to. Zero on a free table.
   final double dueTotal;
 
+  /// The tables pushed together with this one for a party. Empty for all but
+  /// the head of a banquet.
+  final List<JoinedTable> joinedTables;
+
+  final int? _seats;
+
+  /// How many people the party seats: this table's own places plus every
+  /// table joined to it. Falls back to [maxPeople] when talking to a server
+  /// that does not know about joining.
+  int get seats => _seats ?? maxPeople;
+
+  /// The head of a party of tables.
+  bool get hasJoinedTables => joinedTables.isNotEmpty;
+
+  /// Pushed into someone else's party — served, billed and shown through the
+  /// head table, so the floor plan leaves it out.
+  bool get isJoinedToAnother => parentTableId != null;
+
   bool get isBusy => openOrdersCount > 0;
 
   factory RestaurantTable.fromJson(Map<String, dynamic> json) {
@@ -45,6 +65,10 @@ class RestaurantTable {
       pendingOrdersCount: (json['pendingOrdersCount'] as num?)?.toInt() ?? 0,
       openOrdersCount: (json['openOrdersCount'] as num?)?.toInt() ?? 0,
       dueTotal: parseApiDecimal(json['dueTotal']),
+      joinedTables: (json['joinedTables'] as List<dynamic>? ?? const [])
+          .map((e) => JoinedTable.fromJson(Map<String, dynamic>.from(e as Map)))
+          .toList(),
+      seats: (json['seats'] as num?)?.toInt(),
     );
   }
 
@@ -63,6 +87,28 @@ class RestaurantTable {
       pendingOrdersCount: pendingOrdersCount,
       openOrdersCount: openOrdersCount,
       dueTotal: dueTotal,
+      joinedTables: joinedTables,
+      seats: _seats,
     );
   }
+}
+
+/// A table sitting with another one for a party. Just enough to name it on the
+/// head's card and add up the seats.
+class JoinedTable {
+  const JoinedTable({
+    required this.id,
+    required this.name,
+    required this.maxPeople,
+  });
+
+  final String id;
+  final String name;
+  final int maxPeople;
+
+  factory JoinedTable.fromJson(Map<String, dynamic> json) => JoinedTable(
+    id: json['id'] as String,
+    name: (json['name'] as String?) ?? '',
+    maxPeople: (json['maxPeople'] as num?)?.toInt() ?? 0,
+  );
 }

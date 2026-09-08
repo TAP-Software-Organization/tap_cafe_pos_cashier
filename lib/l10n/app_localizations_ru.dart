@@ -1648,6 +1648,26 @@ class AppLocalizationsRu extends AppLocalizations {
   String get stationOnScreen => 'На экране';
 
   @override
+  String get joinTables => 'Соединить столы';
+
+  @override
+  String get joinedTables => 'Соединённые столы';
+
+  @override
+  String joinTablesHint(String name) {
+    return 'Свободные столы этого зала. Счёт останется на «$name».';
+  }
+
+  @override
+  String get noFreeTablesToJoin => 'В этом зале нет свободных столов';
+
+  @override
+  String get splitTables => 'Разъединить';
+
+  @override
+  String get joinAction => 'Соединить';
+
+  @override
   String get printerLanguage => 'Печатает на';
 
   @override

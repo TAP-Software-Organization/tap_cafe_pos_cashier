@@ -28,6 +28,8 @@ class TablesControlBloc extends Bloc<TablesControlEvent, TablesControlState> {
     on<TablesControlAssignWaiter>(_onAssignWaiter);
     on<TablesControlUnassignWaiter>(_onUnassignWaiter);
     on<TablesControlSyncWaiters>(_onSyncWaiters);
+    on<TablesControlJoinTables>(_onJoinTables);
+    on<TablesControlSplitTables>(_onSplitTables);
   }
 
   final TablesApiService _apiService;
@@ -322,6 +324,45 @@ class TablesControlBloc extends Bloc<TablesControlEvent, TablesControlState> {
         );
       }).toList();
 
+      emit(state.copyWith(tables: tables, isSaving: false, clearError: true));
+    } catch (e) {
+      emit(state.copyWith(isSaving: false, error: e.toString()));
+    }
+  }
+
+  /// Joining moves more than the head table: the tables that were pushed into
+  /// it change their own state too, so the floor is re-read rather than
+  /// patched in place from the one row the server hands back.
+  Future<void> _onJoinTables(
+    TablesControlJoinTables event,
+    Emitter<TablesControlState> emit,
+  ) async {
+    emit(state.copyWith(isSaving: true, clearError: true));
+
+    try {
+      await _apiService.joinTables(
+        headTableId: event.headTableId,
+        tableIds: event.tableIds,
+      );
+      final tables = await _apiService.fetchTables();
+      emit(state.copyWith(tables: tables, isSaving: false, clearError: true));
+    } catch (e) {
+      emit(state.copyWith(isSaving: false, error: e.toString()));
+    }
+  }
+
+  Future<void> _onSplitTables(
+    TablesControlSplitTables event,
+    Emitter<TablesControlState> emit,
+  ) async {
+    emit(state.copyWith(isSaving: true, clearError: true));
+
+    try {
+      await _apiService.splitTables(
+        headTableId: event.headTableId,
+        tableIds: event.tableIds,
+      );
+      final tables = await _apiService.fetchTables();
       emit(state.copyWith(tables: tables, isSaving: false, clearError: true));
     } catch (e) {
       emit(state.copyWith(isSaving: false, error: e.toString()));

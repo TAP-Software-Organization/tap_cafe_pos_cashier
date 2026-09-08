@@ -142,3 +142,29 @@ class TablesControlSyncWaiters extends TablesControlEvent {
   @override
   List<Object?> get props => [tableId, waiterIds];
 }
+
+/// Push tables together for one party — a banquet across four tables is one
+/// bill, not four.
+class TablesControlJoinTables extends TablesControlEvent {
+  const TablesControlJoinTables({
+    required this.headTableId,
+    required this.tableIds,
+  });
+
+  final String headTableId;
+  final List<String> tableIds;
+
+  @override
+  List<Object?> get props => [headTableId, tableIds];
+}
+
+/// Take the party apart. Naming no tables takes all of them apart.
+class TablesControlSplitTables extends TablesControlEvent {
+  const TablesControlSplitTables({required this.headTableId, this.tableIds});
+
+  final String headTableId;
+  final List<String>? tableIds;
+
+  @override
+  List<Object?> get props => [headTableId, tableIds];
+}

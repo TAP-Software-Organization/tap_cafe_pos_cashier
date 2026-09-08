@@ -487,6 +487,19 @@
   "ticketModeScreen": "Экран",
   "ticketModeBoth": "Оба",
   "stationOnScreen": "На экране",
+  "joinTables": "Соединить столы",
+  "joinedTables": "Соединённые столы",
+  "joinTablesHint": "Свободные столы этого зала. Счёт останется на «{name}».",
+  "noFreeTablesToJoin": "В этом зале нет свободных столов",
+  "splitTables": "Разъединить",
+  "joinAction": "Соединить",
+  "@joinTablesHint": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "printerLanguage": "Печатает на",
   "deliveryOrdersSummary": "{count, plural, =0{нет заказов в работе} one{{count} заказ в работе} few{{count} заказа в работе} many{{count} заказов в работе} other{{count} заказа в работе}}",
   "noDeliveryOrders": "Заказов на доставку пока нет",

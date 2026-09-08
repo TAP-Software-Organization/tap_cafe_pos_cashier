@@ -892,6 +892,19 @@
   "ticketModeScreen": "Screen",
   "ticketModeBoth": "Both",
   "stationOnScreen": "On screen",
+  "joinTables": "Join tables",
+  "joinedTables": "Joined tables",
+  "joinTablesHint": "Free tables in this hall. The bill stays on {name}.",
+  "noFreeTablesToJoin": "No free tables left in this hall",
+  "splitTables": "Split them apart",
+  "joinAction": "Join",
+  "@joinTablesHint": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "printerLanguage": "Prints in",
   "deliveryOrdersSummary": "{count, plural, =0{no orders in progress} one{{count} order in progress} other{{count} orders in progress}}",
   "@deliveryOrdersSummary": {

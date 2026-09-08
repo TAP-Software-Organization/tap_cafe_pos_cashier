@@ -3010,6 +3010,42 @@ abstract class AppLocalizations {
   /// **'On screen'**
   String get stationOnScreen;
 
+  /// No description provided for @joinTables.
+  ///
+  /// In en, this message translates to:
+  /// **'Join tables'**
+  String get joinTables;
+
+  /// No description provided for @joinedTables.
+  ///
+  /// In en, this message translates to:
+  /// **'Joined tables'**
+  String get joinedTables;
+
+  /// No description provided for @joinTablesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Free tables in this hall. The bill stays on {name}.'**
+  String joinTablesHint(String name);
+
+  /// No description provided for @noFreeTablesToJoin.
+  ///
+  /// In en, this message translates to:
+  /// **'No free tables left in this hall'**
+  String get noFreeTablesToJoin;
+
+  /// No description provided for @splitTables.
+  ///
+  /// In en, this message translates to:
+  /// **'Split them apart'**
+  String get splitTables;
+
+  /// No description provided for @joinAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Join'**
+  String get joinAction;
+
   /// No description provided for @printerLanguage.
   ///
   /// In en, this message translates to:

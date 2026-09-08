@@ -1639,6 +1639,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get stationOnScreen => 'On screen';
 
   @override
+  String get joinTables => 'Join tables';
+
+  @override
+  String get joinedTables => 'Joined tables';
+
+  @override
+  String joinTablesHint(String name) {
+    return 'Free tables in this hall. The bill stays on $name.';
+  }
+
+  @override
+  String get noFreeTablesToJoin => 'No free tables left in this hall';
+
+  @override
+  String get splitTables => 'Split them apart';
+
+  @override
+  String get joinAction => 'Join';
+
+  @override
   String get printerLanguage => 'Prints in';
 
   @override

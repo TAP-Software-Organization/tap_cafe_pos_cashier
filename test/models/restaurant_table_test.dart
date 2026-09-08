@@ -77,4 +77,75 @@ void main() {
       expect(renamed.dueTotal, 30);
     });
   });
+
+  /// Tables pushed together for a banquet: one bill on the head, the rest
+  /// named on its card.
+  group('joined tables', () {
+    RestaurantTable head() => RestaurantTable.fromJson(const {
+      'id': 't1',
+      'hallId': 'h1',
+      'name': 'Table 1',
+      'maxPeople': 4,
+      'seats': 10,
+      'joinedTables': [
+        {'id': 't2', 'name': 'Table 2', 'maxPeople': 2},
+        {'id': 't3', 'name': 'Table 3', 'maxPeople': 4},
+      ],
+    });
+
+    test('reads the party and what it seats', () {
+      final table = head();
+
+      expect(table.hasJoinedTables, isTrue);
+      expect(table.joinedTables.map((t) => t.name), ['Table 2', 'Table 3']);
+      // Its own four places plus the six it was pushed against.
+      expect(table.seats, 10);
+      expect(table.maxPeople, 4);
+    });
+
+    test('a table on its own seats what it always did', () {
+      final table = RestaurantTable.fromJson(const {
+        'id': 't9',
+        'hallId': 'h1',
+        'name': 'Table 9',
+        'maxPeople': 6,
+      });
+
+      expect(table.hasJoinedTables, isFalse);
+      expect(table.isJoinedToAnother, isFalse);
+      expect(table.seats, 6);
+    });
+
+    test('a server that knows nothing about joining still seats a table', () {
+      // No `seats` in the payload: fall back to the table's own places rather
+      // than to zero, which would read as a table nobody can sit at.
+      final table = RestaurantTable.fromJson(const {
+        'id': 't9',
+        'hallId': 'h1',
+        'name': 'Table 9',
+        'maxPeople': 6,
+      });
+
+      expect(table.seats, 6);
+    });
+
+    test('a table pushed into someone else\'s party says so', () {
+      final table = RestaurantTable.fromJson(const {
+        'id': 't2',
+        'hallId': 'h1',
+        'name': 'Table 2',
+        'parentTableId': 't1',
+      });
+
+      expect(table.isJoinedToAnother, isTrue);
+      expect(table.hasJoinedTables, isFalse);
+    });
+
+    test('copyWith keeps the party together', () {
+      final renamed = head().copyWith(name: 'Head');
+
+      expect(renamed.joinedTables, hasLength(2));
+      expect(renamed.seats, 10);
+    });
+  });
 }

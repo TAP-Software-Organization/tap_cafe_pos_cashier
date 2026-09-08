@@ -12,6 +12,7 @@ import '../providers/order_provider.dart';
 import '../services/orders_api_service.dart';
 import '../utils/tokens.dart';
 import '../widgets/ds/ds.dart';
+import '../widgets/join_tables_drawer.dart';
 
 /// Which tables the grid shows.
 enum TableFilter { all, busy, free }
@@ -175,6 +176,11 @@ class _OrdersTableGridState extends State<OrdersTableGrid> {
                             tables: entry.value,
                             onTap: (table) =>
                                 widget.onTableSelected(table, entry.key),
+                            // Held rather than tapped: a tap opens the bill,
+                            // which is what this screen is for a hundred times
+                            // an evening. Pushing tables together happens once.
+                            onHold: (table) =>
+                                showJoinTablesDrawer(context, table: table),
                           ),
                           const SizedBox(height: AppSpace.s6),
                         ],
@@ -277,10 +283,15 @@ class _HallHeader extends StatelessWidget {
 }
 
 class _TableCards extends StatelessWidget {
-  const _TableCards({required this.tables, required this.onTap});
+  const _TableCards({
+    required this.tables,
+    required this.onTap,
+    required this.onHold,
+  });
 
   final List<RestaurantTable> tables;
   final ValueChanged<RestaurantTable> onTap;
+  final ValueChanged<RestaurantTable> onHold;
 
   @override
   Widget build(BuildContext context) {
@@ -302,7 +313,11 @@ class _TableCards extends StatelessWidget {
             for (final table in tables)
               SizedBox(
                 width: width,
-                child: _TableCard(table: table, onTap: () => onTap(table)),
+                child: _TableCard(
+                  table: table,
+                  onTap: () => onTap(table),
+                  onHold: () => onHold(table),
+                ),
               ),
           ],
         );
@@ -410,10 +425,15 @@ class _NoTableCard extends StatelessWidget {
 }
 
 class _TableCard extends StatelessWidget {
-  const _TableCard({required this.table, required this.onTap});
+  const _TableCard({
+    required this.table,
+    required this.onTap,
+    required this.onHold,
+  });
 
   final RestaurantTable table;
   final VoidCallback onTap;
+  final VoidCallback onHold;
 
   /// Names of the waiters this table is assigned to, from the staff list the
   /// Staff tab loads. Falls back to a count when that list is not in hand.
@@ -445,6 +465,7 @@ class _TableCard extends StatelessWidget {
       borderRadius: BorderRadius.circular(AppRadius.r12),
       child: InkWell(
         onTap: onTap,
+        onLongPress: onHold,
         borderRadius: BorderRadius.circular(AppRadius.r12),
         child: Ink(
           decoration: BoxDecoration(
@@ -484,7 +505,12 @@ class _TableCard extends StatelessWidget {
                     const SizedBox(width: AppSpace.s2),
                     Expanded(
                       child: Text(
-                        table.name,
+                        // A banquet is drawn once, under the head table's
+                        // name, with the tables it swallowed named after it.
+                        table.hasJoinedTables
+                            ? '${table.name} + '
+                                  '${table.joinedTables.map((t) => t.name).join(', ')}'
+                            : table.name,
                         style: AppStyle.labelMd.copyWith(
                           color: AppColors.textPrimary,
                         ),
@@ -492,6 +518,10 @@ class _TableCard extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
+                    if (table.hasJoinedTables) ...[
+                      const DsBadge(label: '⛓', tone: DsTone.brand),
+                      const SizedBox(width: AppSpace.s2),
+                    ],
                     if (busy)
                       DsPill(
                         label: '${table.openOrdersCount}',
@@ -510,7 +540,7 @@ class _TableCard extends StatelessWidget {
                       ),
                       const SizedBox(width: 4),
                       Text(
-                        l10n.seatsCount(table.maxPeople),
+                        l10n.seatsCount(table.seats),
                         style: AppStyle.paraXs.copyWith(
                           color: AppColors.textTertiary,
                         ),
