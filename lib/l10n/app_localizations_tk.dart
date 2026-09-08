@@ -1753,6 +1753,36 @@ class AppLocalizationsTk extends AppLocalizations {
   String get bookingNotes => 'Bellik';
 
   @override
+  String get orderStatusPending => 'Kabul edilmedi';
+
+  @override
+  String get orderStatusAwaitingAcceptance => 'Kabul edilmegine garaşýar';
+
+  @override
+  String get orderStatusOpen => 'Açyk';
+
+  @override
+  String get orderStatusSentToKitchen => 'Aşhanada';
+
+  @override
+  String get orderStatusCooking => 'Taýýarlanýar';
+
+  @override
+  String get orderStatusReady => 'Taýýar';
+
+  @override
+  String get orderStatusOutForDelivery => 'Eltip berilýär';
+
+  @override
+  String get orderStatusDelivered => 'Eltildi';
+
+  @override
+  String get orderStatusClosed => 'Ýapyk';
+
+  @override
+  String get orderStatusCancelled => 'Ýatyryldy';
+
+  @override
   String get printerLanguage => 'Çap edýär';
 
   @override

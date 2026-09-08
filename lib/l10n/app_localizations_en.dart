@@ -1752,6 +1752,36 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bookingNotes => 'Notes';
 
   @override
+  String get orderStatusPending => 'Not accepted';
+
+  @override
+  String get orderStatusAwaitingAcceptance => 'Waiting to be accepted';
+
+  @override
+  String get orderStatusOpen => 'Open';
+
+  @override
+  String get orderStatusSentToKitchen => 'With the kitchen';
+
+  @override
+  String get orderStatusCooking => 'Cooking';
+
+  @override
+  String get orderStatusReady => 'Ready';
+
+  @override
+  String get orderStatusOutForDelivery => 'Out for delivery';
+
+  @override
+  String get orderStatusDelivered => 'Delivered';
+
+  @override
+  String get orderStatusClosed => 'Closed';
+
+  @override
+  String get orderStatusCancelled => 'Cancelled';
+
+  @override
   String get printerLanguage => 'Prints in';
 
   @override

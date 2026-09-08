@@ -48,8 +48,10 @@ PosOrder _order({
   String status = 'PENDING',
   String orderType = 'DINE_IN',
   String? tableId = '10000000-0000-4000-8000-000000000001',
+  bool? awaitingAcceptance,
 }) =>
     PosOrder.fromJson({
+      'awaitingAcceptance': awaitingAcceptance,
       'id': 'o1',
       'orderNumber': 3,
       'tableId': tableId,
@@ -488,5 +490,34 @@ void main() {
     );
 
     expect(find.text('Пересадить'), findsNothing);
+  });
+
+  /// "OPEN" is a database word, and on an order that arrived over sync it read
+  /// as "dealt with" while every line underneath said "waiting".
+  testWidgets('an order nobody here has taken says so, whatever its status', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      _order(lines: 2, status: 'OPEN', awaitingAcceptance: true),
+      const Size(1280, 900),
+      auth: _FullCashierAuth(),
+    );
+
+    expect(find.text('Ждёт приёма'), findsOneWidget);
+    expect(find.text('OPEN'), findsNothing);
+  });
+
+  testWidgets('an order the floor has taken reads as open, in words', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      _order(lines: 2, status: 'OPEN', awaitingAcceptance: false),
+      const Size(1280, 900),
+      auth: _FullCashierAuth(),
+    );
+
+    expect(find.text('Открыт'), findsOneWidget);
   });
 }

@@ -3214,6 +3214,66 @@ abstract class AppLocalizations {
   /// **'Notes'**
   String get bookingNotes;
 
+  /// No description provided for @orderStatusPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Not accepted'**
+  String get orderStatusPending;
+
+  /// No description provided for @orderStatusAwaitingAcceptance.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting to be accepted'**
+  String get orderStatusAwaitingAcceptance;
+
+  /// No description provided for @orderStatusOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get orderStatusOpen;
+
+  /// No description provided for @orderStatusSentToKitchen.
+  ///
+  /// In en, this message translates to:
+  /// **'With the kitchen'**
+  String get orderStatusSentToKitchen;
+
+  /// No description provided for @orderStatusCooking.
+  ///
+  /// In en, this message translates to:
+  /// **'Cooking'**
+  String get orderStatusCooking;
+
+  /// No description provided for @orderStatusReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready'**
+  String get orderStatusReady;
+
+  /// No description provided for @orderStatusOutForDelivery.
+  ///
+  /// In en, this message translates to:
+  /// **'Out for delivery'**
+  String get orderStatusOutForDelivery;
+
+  /// No description provided for @orderStatusDelivered.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivered'**
+  String get orderStatusDelivered;
+
+  /// No description provided for @orderStatusClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed'**
+  String get orderStatusClosed;
+
+  /// No description provided for @orderStatusCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get orderStatusCancelled;
+
   /// No description provided for @printerLanguage.
   ///
   /// In en, this message translates to:

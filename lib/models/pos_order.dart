@@ -52,9 +52,10 @@ class PosOrder {
     this.note,
     this.customerName,
     this.customerPhone,
+    bool? awaitingAcceptance,
     this.createdAt,
     this.updatedAt,
-  });
+  }) : _awaitingAcceptance = awaitingAcceptance;
 
   final String id;
   final int orderNumber;
@@ -164,6 +165,18 @@ class PosOrder {
       orderStatus.toUpperCase() != 'PENDING' &&
       itemsAwaitingAcceptance.isNotEmpty;
 
+  final bool? _awaitingAcceptance;
+
+  /// Whether anyone here has taken this order at all.
+  ///
+  /// Answered by the server, which works it out from the same columns this app
+  /// receives — one right answer instead of three apps each deciding. An order
+  /// that arrived over sync is OPEN with nothing accepted: live on the server
+  /// that took it, untouched on this floor. Falls back to counting the lines
+  /// when talking to a server that does not send it.
+  bool get awaitingAcceptance =>
+      _awaitingAcceptance ?? itemsAwaitingAcceptance.isNotEmpty;
+
   factory PosOrder.fromJson(Map<String, dynamic> json) {
     final itemsJson = json['items'] as List<dynamic>? ?? const [];
     return PosOrder(
@@ -179,6 +192,7 @@ class PosOrder {
       note: json['note'] as String?,
       customerName: json['customerName'] as String?,
       customerPhone: json['customerPhone'] as String?,
+      awaitingAcceptance: json['awaitingAcceptance'] as bool?,
       total: parseApiDecimal(json['total']),
       subtotal: parseApiDecimal(json['subtotal']),
       discountTotal: parseApiDecimal(json['discountTotal']),

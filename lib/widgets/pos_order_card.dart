@@ -72,7 +72,31 @@ class PosOrderCard extends StatelessWidget {
 
   /// Tone for the status badge. CLOSED stays neutral: a closed order is a
   /// finished one, not a good or bad one.
+  /// What the badge says. Not the raw status: "OPEN" is a database word, and
+  /// on an order that arrived over sync it read as "dealt with" while every
+  /// line underneath said "waiting".
+  String _statusLabel(BuildContext context) {
+    final l10n = l10nOf(context);
+    final status = order.orderStatus.toUpperCase();
+    if (status == 'PENDING') return l10n.orderStatusPending;
+    // An order can be live and still be waiting for this floor to take it.
+    if (order.awaitingAcceptance) return l10n.orderStatusAwaitingAcceptance;
+    return switch (status) {
+      'OPEN' => l10n.orderStatusOpen,
+      'SENT_TO_KITCHEN' => l10n.orderStatusSentToKitchen,
+      'COOKING' => l10n.orderStatusCooking,
+      'READY' => l10n.orderStatusReady,
+      'OUT_FOR_DELIVERY' => l10n.orderStatusOutForDelivery,
+      'DELIVERED' => l10n.orderStatusDelivered,
+      'CLOSED' => l10n.orderStatusClosed,
+      'CANCELLED' => l10n.orderStatusCancelled,
+      _ => order.orderStatus,
+    };
+  }
+
   DsTone _statusTone(String status) {
+    // Waiting to be taken is the cashier's business whatever the status says.
+    if (order.awaitingAcceptance) return DsTone.warning;
     switch (status.toUpperCase()) {
       case 'PENDING':
         return DsTone.warning;
@@ -89,6 +113,7 @@ class PosOrderCard extends StatelessWidget {
   }
 
   IconData _statusIcon(String status) {
+    if (order.awaitingAcceptance) return Icons.schedule;
     switch (status.toUpperCase()) {
       case 'PENDING':
         return Icons.schedule;
@@ -200,7 +225,7 @@ class PosOrderCard extends StatelessWidget {
           ),
           const SizedBox(width: AppSpace.s4),
           DsBadge(
-            label: order.orderStatus,
+            label: _statusLabel(context),
             tone: _statusTone(order.orderStatus),
             icon: _statusIcon(order.orderStatus),
           ),

@@ -1761,6 +1761,36 @@ class AppLocalizationsRu extends AppLocalizations {
   String get bookingNotes => 'Комментарий';
 
   @override
+  String get orderStatusPending => 'Не принят';
+
+  @override
+  String get orderStatusAwaitingAcceptance => 'Ждёт приёма';
+
+  @override
+  String get orderStatusOpen => 'Открыт';
+
+  @override
+  String get orderStatusSentToKitchen => 'На кухне';
+
+  @override
+  String get orderStatusCooking => 'Готовится';
+
+  @override
+  String get orderStatusReady => 'Готов';
+
+  @override
+  String get orderStatusOutForDelivery => 'В доставке';
+
+  @override
+  String get orderStatusDelivered => 'Доставлен';
+
+  @override
+  String get orderStatusClosed => 'Закрыт';
+
+  @override
+  String get orderStatusCancelled => 'Отменён';
+
+  @override
   String get printerLanguage => 'Печатает на';
 
   @override
