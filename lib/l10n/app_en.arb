@@ -905,6 +905,18 @@
       }
     }
   },
+  "moveOrder": "Move to another table",
+  "moveOrderHint": "Free tables. The order keeps its number and everything on it.",
+  "noFreeTablesToMove": "No free tables right now",
+  "moveAction": "Move",
+  "orderMoved": "Order moved to {name}",
+  "@orderMoved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "printerLanguage": "Prints in",
   "deliveryOrdersSummary": "{count, plural, =0{no orders in progress} one{{count} order in progress} other{{count} orders in progress}}",
   "@deliveryOrdersSummary": {

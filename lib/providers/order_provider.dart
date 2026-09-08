@@ -394,6 +394,14 @@ class OrderProvider extends ChangeNotifier {
     await fetchOrders();
   }
 
+  Future<void> moveOrderToTable(String orderId, String tableId) async {
+    await _ordersApiService.moveOrderToTable(
+      orderId: orderId,
+      tableId: tableId,
+    );
+    await fetchOrders();
+  }
+
   Future<void> requestBill(
     String orderId, {
     List<({String itemId, int quantity})>? lines,

@@ -1659,6 +1659,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get joinAction => 'Join';
 
   @override
+  String get moveOrder => 'Move to another table';
+
+  @override
+  String get moveOrderHint =>
+      'Free tables. The order keeps its number and everything on it.';
+
+  @override
+  String get noFreeTablesToMove => 'No free tables right now';
+
+  @override
+  String get moveAction => 'Move';
+
+  @override
+  String orderMoved(String name) {
+    return 'Order moved to $name';
+  }
+
+  @override
   String get printerLanguage => 'Prints in';
 
   @override

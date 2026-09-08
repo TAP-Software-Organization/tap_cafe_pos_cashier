@@ -3046,6 +3046,36 @@ abstract class AppLocalizations {
   /// **'Join'**
   String get joinAction;
 
+  /// No description provided for @moveOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to another table'**
+  String get moveOrder;
+
+  /// No description provided for @moveOrderHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Free tables. The order keeps its number and everything on it.'**
+  String get moveOrderHint;
+
+  /// No description provided for @noFreeTablesToMove.
+  ///
+  /// In en, this message translates to:
+  /// **'No free tables right now'**
+  String get noFreeTablesToMove;
+
+  /// No description provided for @moveAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Move'**
+  String get moveAction;
+
+  /// No description provided for @orderMoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Order moved to {name}'**
+  String orderMoved(String name);
+
   /// No description provided for @printerLanguage.
   ///
   /// In en, this message translates to:

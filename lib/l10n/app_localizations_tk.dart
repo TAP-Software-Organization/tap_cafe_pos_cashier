@@ -1660,6 +1660,24 @@ class AppLocalizationsTk extends AppLocalizations {
   String get joinAction => 'Birleşdir';
 
   @override
+  String get moveOrder => 'Başga stola geçir';
+
+  @override
+  String get moveOrderHint =>
+      'Boş stollar. Sargyt öz belgisini we ähli tagamyny saklaýar.';
+
+  @override
+  String get noFreeTablesToMove => 'Häzir boş stol ýok';
+
+  @override
+  String get moveAction => 'Geçir';
+
+  @override
+  String orderMoved(String name) {
+    return 'Sargyt «$name» stoluna geçirildi';
+  }
+
+  @override
   String get printerLanguage => 'Çap edýär';
 
   @override

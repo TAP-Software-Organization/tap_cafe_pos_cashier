@@ -10,6 +10,7 @@ import 'package:provider/provider.dart';
 import '../utils/money.dart';
 import '../utils/tokens.dart';
 import 'ds/ds.dart';
+import 'move_order_drawer.dart';
 import 'bill_picker_drawer.dart';
 import 'order_line_editor.dart';
 import 'order_money_dialog.dart';
@@ -579,6 +580,18 @@ class PosOrderCard extends StatelessWidget {
               ),
             ],
           ),
+        // Guests get up and sit somewhere else. Offered wherever the order
+        // can still be changed at all, and only for an order that sits at a
+        // table — delivery and takeaway have none to move between.
+        if (canCancel && order.tableId != null) ...[
+          const SizedBox(height: AppSpace.s2),
+          DsButton(
+            label: l10nOf(context).moveOrder,
+            icon: Icons.swap_horiz,
+            expand: true,
+            onPressed: () => showMoveOrderDrawer(context, order: order),
+          ),
+        ],
         if (canPay && canCancel) const SizedBox(height: AppSpace.s2),
         if (canCancel)
           DsButton(

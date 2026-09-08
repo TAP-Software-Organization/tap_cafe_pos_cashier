@@ -258,6 +258,28 @@ class OrdersApiService {
     }
   }
 
+  /// The guests moved to another table, so the bill moves with them — same
+  /// order, same number, different table.
+  Future<void> moveOrderToTable({
+    required String orderId,
+    required String tableId,
+  }) async {
+    if (_authService.accessToken == null) {
+      throw StateError('Not authenticated');
+    }
+    try {
+      await _authService.authenticatedDio.patch(
+        '/orders/$orderId/table',
+        data: {'tableId': tableId},
+      );
+    } on DioException catch (error) {
+      final message = error.response?.data is Map
+          ? ((error.response?.data as Map)['message'] ?? error.message)
+          : error.message;
+      throw Exception('Failed to move the order: $message');
+    }
+  }
+
   /// Prints a bill.
   ///
   /// [lines] picks which dishes go on this one — a table splitting the bill

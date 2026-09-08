@@ -43,11 +43,17 @@ Map<String, dynamic> _line(
   'status': status,
 };
 
-PosOrder _order({required int lines, String status = 'PENDING'}) =>
+PosOrder _order({
+  required int lines,
+  String status = 'PENDING',
+  String orderType = 'DINE_IN',
+  String? tableId = '10000000-0000-4000-8000-000000000001',
+}) =>
     PosOrder.fromJson({
       'id': 'o1',
       'orderNumber': 3,
-      'orderType': 'DINE_IN',
+      'tableId': tableId,
+      'orderType': orderType,
       'orderStatus': status,
       'total': '211.20',
       'subtotal': '207.00',
@@ -58,7 +64,31 @@ PosOrder _order({required int lines, String status = 'PENDING'}) =>
       'items': [for (var i = 0; i < lines; i++) _line('i$i')],
     });
 
-Future<void> _pump(WidgetTester tester, PosOrder order, Size size) async {
+/// A cashier who may also cancel — the action block that carries "move" is
+/// gated on that.
+class _FullCashierAuth extends AuthProvider {
+  @override
+  AuthUser? get user => const AuthUser(
+    id: 'u1',
+    phone: '+99312000000',
+    username: 'cashier',
+    roleId: 'r1',
+    roleName: 'CASHIER',
+    branchId: 'b1',
+    mustChangePin: false,
+    permissions: [
+      AppPermissions.paymentsCapture,
+      AppPermissions.ordersCancel,
+    ],
+  );
+}
+
+Future<void> _pump(
+  WidgetTester tester,
+  PosOrder order,
+  Size size, {
+  AuthProvider? auth,
+}) async {
   LanguageProvider.instance.setLanguage('ru');
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
@@ -70,7 +100,9 @@ Future<void> _pump(WidgetTester tester, PosOrder order, Size size) async {
         ChangeNotifierProvider<LanguageProvider>.value(
           value: LanguageProvider.instance,
         ),
-        ChangeNotifierProvider<AuthProvider>(create: (_) => _CashierAuth()),
+        ChangeNotifierProvider<AuthProvider>(
+          create: (_) => auth ?? _CashierAuth(),
+        ),
         ChangeNotifierProvider<OrderProvider>(create: (_) => OrderProvider()),
       ],
       child: MaterialApp(
@@ -430,5 +462,31 @@ void main() {
       expect(button.onPressed, isNotNull);
       expect(button.label, 'Напечатать счёт ещё раз');
     });
+  });
+
+  /// Guests get up and sit somewhere else — but only an order that sits at a
+  /// table has anywhere to move to.
+  testWidgets('an order at a table can be moved', (tester) async {
+    await _pump(
+      tester,
+      _order(lines: 2),
+      const Size(1280, 900),
+      auth: _FullCashierAuth(),
+    );
+
+    expect(find.text('Пересадить'), findsOneWidget);
+  });
+
+  testWidgets('a takeaway order is offered no table to move to', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      _order(lines: 2, orderType: 'TAKEAWAY', tableId: null),
+      const Size(1280, 900),
+      auth: _FullCashierAuth(),
+    );
+
+    expect(find.text('Пересадить'), findsNothing);
   });
 }

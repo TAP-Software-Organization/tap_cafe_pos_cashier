@@ -1668,6 +1668,24 @@ class AppLocalizationsRu extends AppLocalizations {
   String get joinAction => 'Соединить';
 
   @override
+  String get moveOrder => 'Пересадить';
+
+  @override
+  String get moveOrderHint =>
+      'Свободные столы. Заказ сохранит свой номер и всё, что в нём есть.';
+
+  @override
+  String get noFreeTablesToMove => 'Свободных столов сейчас нет';
+
+  @override
+  String get moveAction => 'Пересадить';
+
+  @override
+  String orderMoved(String name) {
+    return 'Заказ переведён на «$name»';
+  }
+
+  @override
   String get printerLanguage => 'Печатает на';
 
   @override
