@@ -13,6 +13,7 @@ class Printer {
     this.isActive = true,
     this.dishCount = 0,
     this.language = 'en',
+    this.ticketMode = TicketMode.printer,
   });
 
   /// The ESC/POS default. Stations are created on this unless told otherwise.
@@ -34,6 +35,17 @@ class Printer {
   /// branch: the bar and the kitchen can be staffed by different people.
   final String language;
 
+  /// Where this station's tickets go: paper, a tablet, or both. A screen
+  /// station needs no printer address — its tickets are read, not printed.
+  final TicketMode ticketMode;
+
+  /// Whether this station is worked off a tablet.
+  bool get onScreen => ticketMode != TicketMode.printer;
+
+  /// Whether tickets are expected to come out on paper. A station set to
+  /// screen only is not missing a printer — it does not want one.
+  bool get prints => ticketMode != TicketMode.screen;
+
   /// How many dishes route here. Deleting the station unroutes all of them,
   /// so the count is worth showing before someone does.
   final int dishCount;
@@ -52,6 +64,7 @@ class Printer {
       isActive: (json['isActive'] as bool?) ?? true,
       dishCount: (json['dishCount'] as num?)?.toInt() ?? 0,
       language: (json['language'] as String?) ?? 'en',
+      ticketMode: TicketMode.fromJson(json['ticketMode'] as String?),
     );
   }
 
@@ -61,6 +74,7 @@ class Printer {
     if (hasPrinter) 'printerPort': printerPort,
     'isActive': isActive,
     'language': language,
+    'ticketMode': ticketMode.wire,
   };
 
   /// An empty address is sent as null, not '' — "this station has no printer"
@@ -71,6 +85,7 @@ class Printer {
     'printerPort': printerPort,
     'isActive': isActive,
     'language': language,
+    'ticketMode': ticketMode.wire,
   };
 
   Printer copyWith({
@@ -79,6 +94,7 @@ class Printer {
     int? printerPort,
     bool? isActive,
     String? language,
+    TicketMode? ticketMode,
   }) => Printer(
     id: id,
     name: name ?? this.name,
@@ -87,6 +103,29 @@ class Printer {
     isActive: isActive ?? this.isActive,
     dishCount: dishCount,
     language: language ?? this.language,
+    ticketMode: ticketMode ?? this.ticketMode,
+  );
+}
+
+/// Where a station's tickets go.
+///
+/// A kitchen with a printer takes paper. A kitchen with a tablet reads them
+/// off the screen and answers back — accepted, cooking, ready. `both` is for
+/// a screen kitchen that keeps paper as well, so a tablet dying mid-service
+/// does not take the orders with it.
+enum TicketMode {
+  printer('PRINTER'),
+  screen('SCREEN'),
+  both('BOTH');
+
+  const TicketMode(this.wire);
+
+  /// What the server calls it.
+  final String wire;
+
+  static TicketMode fromJson(String? value) => TicketMode.values.firstWhere(
+    (mode) => mode.wire == value,
+    orElse: () => TicketMode.printer,
   );
 }
 

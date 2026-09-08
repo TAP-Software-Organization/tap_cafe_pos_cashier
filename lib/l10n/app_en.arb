@@ -887,6 +887,11 @@
   "pleaseSelectStation": "Choose where this dish is made",
   "kitchenStationRequired": "Every dish prints somewhere",
   "stationHasDishes": "Move its dishes to another station first",
+  "ticketDestination": "Tickets go to",
+  "ticketModePrinter": "Printer",
+  "ticketModeScreen": "Screen",
+  "ticketModeBoth": "Both",
+  "stationOnScreen": "On screen",
   "printerLanguage": "Prints in",
   "deliveryOrdersSummary": "{count, plural, =0{no orders in progress} one{{count} order in progress} other{{count} orders in progress}}",
   "@deliveryOrdersSummary": {

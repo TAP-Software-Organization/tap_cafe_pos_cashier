@@ -2980,6 +2980,36 @@ abstract class AppLocalizations {
   /// **'Move its dishes to another station first'**
   String get stationHasDishes;
 
+  /// No description provided for @ticketDestination.
+  ///
+  /// In en, this message translates to:
+  /// **'Tickets go to'**
+  String get ticketDestination;
+
+  /// No description provided for @ticketModePrinter.
+  ///
+  /// In en, this message translates to:
+  /// **'Printer'**
+  String get ticketModePrinter;
+
+  /// No description provided for @ticketModeScreen.
+  ///
+  /// In en, this message translates to:
+  /// **'Screen'**
+  String get ticketModeScreen;
+
+  /// No description provided for @ticketModeBoth.
+  ///
+  /// In en, this message translates to:
+  /// **'Both'**
+  String get ticketModeBoth;
+
+  /// No description provided for @stationOnScreen.
+  ///
+  /// In en, this message translates to:
+  /// **'On screen'**
+  String get stationOnScreen;
+
   /// No description provided for @printerLanguage.
   ///
   /// In en, this message translates to:

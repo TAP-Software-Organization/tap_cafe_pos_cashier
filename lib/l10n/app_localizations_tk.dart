@@ -1625,6 +1625,21 @@ class AppLocalizationsTk extends AppLocalizations {
   String get stationHasDishes => 'Ilki onuň naharlaryny başga stansiýa geçiriň';
 
   @override
+  String get ticketDestination => 'Biletler nirä gidýär';
+
+  @override
+  String get ticketModePrinter => 'Printer';
+
+  @override
+  String get ticketModeScreen => 'Ekran';
+
+  @override
+  String get ticketModeBoth => 'Ikisi-de';
+
+  @override
+  String get stationOnScreen => 'Ekranda';
+
+  @override
   String get printerLanguage => 'Çap edýär';
 
   @override

@@ -366,6 +366,10 @@ class _PrinterRowState extends State<_PrinterRow> {
   /// read the same language, so each printer carries its own.
   late String _language;
 
+  /// Where this station's tickets go. Only a kitchen station has the choice —
+  /// a receipt printer is a printer.
+  late TicketMode _ticketMode;
+
   @override
   void initState() {
     super.initState();
@@ -381,6 +385,7 @@ class _PrinterRowState extends State<_PrinterRow> {
     );
     _isActive = widget.printer?.isActive ?? true;
     _language = widget.printer?.language ?? widget.receiptLanguage;
+    _ticketMode = widget.printer?.ticketMode ?? TicketMode.printer;
   }
 
   @override
@@ -408,7 +413,7 @@ class _PrinterRowState extends State<_PrinterRow> {
     String? ipError;
     if (ip.isEmpty) {
       // The receipt printer has to reach something; a station may legitimately
-      // have no printer wired up yet.
+      // have no printer wired up yet, and one worked off a tablet never will.
       if (receipt) ipError = l10n.pleaseEnterPrinterIp;
     } else if (!PrinterAddress.isValidIp(ip)) {
       ipError = l10n.invalidIpAddress;
@@ -445,6 +450,7 @@ class _PrinterRowState extends State<_PrinterRow> {
             printerPort: port,
             isActive: _isActive,
             language: _language,
+            ticketMode: _ticketMode,
           ),
         );
       }
@@ -537,6 +543,7 @@ class _PrinterRowState extends State<_PrinterRow> {
           '${widget.printer?.printerPort ?? (widget.role == PrinterRole.receipt ? widget.receiptPort : Printer.defaultPort)}';
       _isActive = widget.printer?.isActive ?? true;
       _language = widget.printer?.language ?? widget.receiptLanguage;
+      _ticketMode = widget.printer?.ticketMode ?? TicketMode.printer;
     });
   }
 
@@ -571,9 +578,16 @@ class _PrinterRowState extends State<_PrinterRow> {
     // Three states worth telling apart: ready, no printer wired up yet, and
     // switched off. "Switched off" wins — a disabled station will not print
     // whatever its address says.
+    // A station worked off a tablet is not missing anything when it has no
+    // address — that is the whole point of it.
+    final onScreenOnly =
+        !receipt && widget.printer!.ticketMode == TicketMode.screen;
+
     final (label, tone) = _liveState(l10n) ??
         (!active
             ? (l10n.printerDisabled, DsTone.neutral)
+            : onScreenOnly
+            ? (l10n.stationOnScreen, DsTone.success)
             : hasIp
             ? (l10n.printerOnline, DsTone.success)
             : (l10n.printerNoIp, DsTone.warning));
@@ -605,6 +619,12 @@ class _PrinterRowState extends State<_PrinterRow> {
                   _languageLabel(
                     receipt ? widget.receiptLanguage : widget.printer!.language,
                   ),
+                  if (!receipt)
+                    switch (widget.printer!.ticketMode) {
+                      TicketMode.printer => l10n.ticketModePrinter,
+                      TicketMode.screen => l10n.ticketModeScreen,
+                      TicketMode.both => l10n.ticketModeBoth,
+                    },
                 ].join(' · '),
                 style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
               ),
@@ -625,7 +645,11 @@ class _PrinterRowState extends State<_PrinterRow> {
         // actively losing tickets during service — the runtime treats it as
         // "nothing to print" and moves on, so this screen is where it has to
         // be caught.
-        if (!receipt && !hasIp && active && widget.printer!.dishCount > 0)
+        if (!receipt &&
+            !hasIp &&
+            !onScreenOnly &&
+            active &&
+            widget.printer!.dishCount > 0)
           Padding(
             padding: const EdgeInsets.only(right: AppSpace.s3),
             child: Text(
@@ -796,6 +820,32 @@ class _PrinterRowState extends State<_PrinterRow> {
             ],
           ],
         ),
+        if (widget.role == PrinterRole.kitchen) ...[
+          const SizedBox(height: AppSpace.s4),
+          Text(
+            l10n.ticketDestination,
+            style: AppStyle.paraXs.copyWith(color: AppColors.textSecondary),
+          ),
+          const SizedBox(height: 6),
+          DsSegment<TicketMode>(
+            value: _ticketMode,
+            onChanged: (v) {
+              if (_isSaving) return;
+              setState(() => _ticketMode = v);
+            },
+            items: [
+              DsSegmentItem(
+                value: TicketMode.printer,
+                label: l10n.ticketModePrinter,
+              ),
+              DsSegmentItem(
+                value: TicketMode.screen,
+                label: l10n.ticketModeScreen,
+              ),
+              DsSegmentItem(value: TicketMode.both, label: l10n.ticketModeBoth),
+            ],
+          ),
+        ],
         const SizedBox(height: AppSpace.s4),
         Text(
           l10n.printerLanguage,

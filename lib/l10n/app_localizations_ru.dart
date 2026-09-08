@@ -1633,6 +1633,21 @@ class AppLocalizationsRu extends AppLocalizations {
       'Сначала переведите её блюда на другую станцию';
 
   @override
+  String get ticketDestination => 'Куда идут тикеты';
+
+  @override
+  String get ticketModePrinter => 'Принтер';
+
+  @override
+  String get ticketModeScreen => 'Экран';
+
+  @override
+  String get ticketModeBoth => 'Оба';
+
+  @override
+  String get stationOnScreen => 'На экране';
+
+  @override
   String get printerLanguage => 'Печатает на';
 
   @override

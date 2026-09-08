@@ -65,6 +65,7 @@ void main() {
         'name': 'Bar',
         'isActive': true,
         'language': 'en',
+        'ticketMode': 'PRINTER',
       });
     });
 
@@ -94,6 +95,7 @@ void main() {
         'printerPort': Printer.defaultPort,
         'isActive': false,
         'language': 'en',
+        'ticketMode': 'PRINTER',
       });
     });
   });
@@ -178,6 +180,63 @@ void main() {
       const printer = Printer(name: 'Bar', printerIp: '', language: 'ru');
       expect(printer.copyWith(name: 'Bar 2').language, 'ru');
       expect(printer.copyWith(language: 'en').language, 'en');
+    });
+  });
+
+  /// Where a station's tickets go. A kitchen worked off a tablet has no
+  /// printer to be missing.
+  group('ticket mode', () {
+    test('reads what the server sends', () {
+      final printer = Printer.fromJson(const {
+        'id': 's1',
+        'name': 'Grill',
+        'ticketMode': 'SCREEN',
+      });
+
+      expect(printer.ticketMode, TicketMode.screen);
+      expect(printer.onScreen, isTrue);
+      expect(printer.prints, isFalse);
+    });
+
+    test('a station from an older server prints, as it always did', () {
+      final printer = Printer.fromJson(const {'id': 's1', 'name': 'Bar'});
+
+      expect(printer.ticketMode, TicketMode.printer);
+      expect(printer.prints, isTrue);
+      expect(printer.onScreen, isFalse);
+    });
+
+    test('a station on both is read and printed', () {
+      final printer = Printer.fromJson(const {
+        'id': 's1',
+        'name': 'Bar',
+        'ticketMode': 'BOTH',
+      });
+
+      expect(printer.prints, isTrue);
+      expect(printer.onScreen, isTrue);
+    });
+
+    test('travels on both create and update', () {
+      const printer = Printer(
+        name: 'Grill',
+        printerIp: '',
+        ticketMode: TicketMode.screen,
+      );
+
+      expect(printer.toCreateJson()['ticketMode'], 'SCREEN');
+      expect(printer.toUpdateJson()['ticketMode'], 'SCREEN');
+    });
+
+    test('survives copyWith, and can be changed by it', () {
+      const printer = Printer(
+        name: 'Grill',
+        printerIp: '',
+        ticketMode: TicketMode.screen,
+      );
+
+      expect(printer.copyWith(name: 'Grill 2').ticketMode, TicketMode.screen);
+      expect(printer.copyWith(ticketMode: TicketMode.both).ticketMode, TicketMode.both);
     });
   });
 }

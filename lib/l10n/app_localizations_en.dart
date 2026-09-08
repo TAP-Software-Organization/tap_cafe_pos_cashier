@@ -1624,6 +1624,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get stationHasDishes => 'Move its dishes to another station first';
 
   @override
+  String get ticketDestination => 'Tickets go to';
+
+  @override
+  String get ticketModePrinter => 'Printer';
+
+  @override
+  String get ticketModeScreen => 'Screen';
+
+  @override
+  String get ticketModeBoth => 'Both';
+
+  @override
+  String get stationOnScreen => 'On screen';
+
+  @override
   String get printerLanguage => 'Prints in';
 
   @override
