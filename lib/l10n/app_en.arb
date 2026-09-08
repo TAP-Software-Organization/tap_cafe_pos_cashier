@@ -896,5 +896,23 @@
       }
     }
   },
-  "noDeliveryOrders": "No delivery orders yet"
+  "noDeliveryOrders": "No delivery orders yet",
+  "menuEmptyHint": "The catalog on this server has no active categories with dishes",
+  "needsSettingsRight": "Only a manager can change the receipt printer",
+  "newOrderBannerTitle": "New order #{number}",
+  "@newOrderBannerTitle": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "newOrderBannerBody": "Arrived at {where}",
+  "@newOrderBannerBody": {
+    "placeholders": {
+      "where": {
+        "type": "String"
+      }
+    }
+  }
 }

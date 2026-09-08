@@ -1,4 +1,5 @@
 import 'package:baytown_admin/blocs/menu/menu_bloc.dart';
+import 'package:baytown_admin/blocs/menu/menu_event.dart';
 import 'package:baytown_admin/blocs/menu/menu_state.dart';
 import 'package:baytown_admin/l10n/app_l10n.dart';
 import 'package:baytown_admin/models/modificator.dart';
@@ -200,7 +201,34 @@ class _MenuProductGridState extends State<MenuProductGrid> {
     return BlocBuilder<MenuBloc, MenuState>(
       builder: (context, state) {
         if (state.categories.isEmpty) {
-          return const Center(child: CircularProgressIndicator());
+          final l10n = l10nOf(context);
+          // Three different situations that used to share one spinner: still
+          // loading, the load failed, and the server answered with an empty
+          // catalog. Only the first is a wait.
+          if (state.isLoading) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (state.error != null) {
+            return DsEmptyState(
+              icon: Icons.cloud_off_outlined,
+              title: l10n.errorLabel(state.error!),
+              action: DsButton(
+                label: l10n.retry,
+                onPressed: () =>
+                    context.read<MenuBloc>().add(const MenuLoadCategories()),
+              ),
+            );
+          }
+          return DsEmptyState(
+            icon: Icons.restaurant_menu_outlined,
+            title: l10n.noDishes,
+            message: l10n.menuEmptyHint,
+            action: DsButton(
+              label: l10n.retry,
+              onPressed: () =>
+                  context.read<MenuBloc>().add(const MenuLoadCategories()),
+            ),
+          );
         }
 
         final categoriesWithProducts = state.categories

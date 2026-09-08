@@ -5,6 +5,10 @@ import 'menu_dish.dart';
 /// Category returned by the public menu catalog
 /// (`GET /public/menu/catalog`), with its dishes (and optionally combos)
 /// nested inline.
+/// The id given to dishes that belong to no category. The server sends this
+/// bucket as a category with no id of its own.
+const String uncategorizedCategoryId = 'uncategorized';
+
 class MenuCategory {
   const MenuCategory({
     required this.id,
@@ -41,7 +45,10 @@ class MenuCategory {
     final dishesJson = json['dishes'] as List<dynamic>? ?? const [];
     final combosJson = json['combos'] as List<dynamic>? ?? const [];
     return MenuCategory(
-      id: json['id'] as String,
+      // The server sends the "uncategorized" bucket without one. A hard cast
+      // here threw, and one throw lost the whole catalog — every category and
+      // every dish — rather than the single row that was odd.
+      id: (json['id'] as String?) ?? uncategorizedCategoryId,
       branchId: json['branchId'] as String,
       parentCategoryId: json['parentCategoryId'] as String?,
       imageId: json['imageId'] as String?,

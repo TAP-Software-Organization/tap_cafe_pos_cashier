@@ -1640,4 +1640,20 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get noDeliveryOrders => 'Eltip bermek sargytlary entek ýok';
+
+  @override
+  String get menuEmptyHint => 'Bu serwerde naharly işjeň kategoriýa ýok';
+
+  @override
+  String get needsSettingsRight => 'Çek printerini diňe menejer üýtgedip biler';
+
+  @override
+  String newOrderBannerTitle(String number) {
+    return 'Täze sargyt #$number';
+  }
+
+  @override
+  String newOrderBannerBody(String where) {
+    return 'Geldi: $where';
+  }
 }

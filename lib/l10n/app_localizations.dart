@@ -2997,6 +2997,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No delivery orders yet'**
   String get noDeliveryOrders;
+
+  /// No description provided for @menuEmptyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The catalog on this server has no active categories with dishes'**
+  String get menuEmptyHint;
+
+  /// No description provided for @needsSettingsRight.
+  ///
+  /// In en, this message translates to:
+  /// **'Only a manager can change the receipt printer'**
+  String get needsSettingsRight;
+
+  /// No description provided for @newOrderBannerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New order #{number}'**
+  String newOrderBannerTitle(String number);
+
+  /// No description provided for @newOrderBannerBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrived at {where}'**
+  String newOrderBannerBody(String where);
 }
 
 class _AppLocalizationsDelegate

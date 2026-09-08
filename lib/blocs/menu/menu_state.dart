@@ -9,6 +9,11 @@ class MenuState extends Equatable {
   final bool isLoading;
   final String? error;
 
+  /// Whether an answer has come back at all. Without it an empty catalog and
+  /// a catalog still on its way look the same, and the menu showed a spinner
+  /// for a server that had already said "nothing here".
+  bool get hasAnswer => !isLoading && error == null;
+
   const MenuState({
     this.categories = const [],
     this.combos = const [],
@@ -21,12 +26,13 @@ class MenuState extends Equatable {
     List<MenuCombo>? combos,
     bool? isLoading,
     String? error,
+    bool clearError = false,
   }) {
     return MenuState(
       categories: categories ?? this.categories,
       combos: combos ?? this.combos,
       isLoading: isLoading ?? this.isLoading,
-      error: error ?? this.error,
+      error: clearError ? null : (error ?? this.error),
     );
   }
 

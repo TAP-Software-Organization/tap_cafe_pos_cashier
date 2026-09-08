@@ -1651,4 +1651,22 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get noDeliveryOrders => 'Заказов на доставку пока нет';
+
+  @override
+  String get menuEmptyHint =>
+      'На этом сервере нет активных категорий с блюдами';
+
+  @override
+  String get needsSettingsRight =>
+      'Чековый принтер может менять только менеджер';
+
+  @override
+  String newOrderBannerTitle(String number) {
+    return 'Новый заказ #$number';
+  }
+
+  @override
+  String newOrderBannerBody(String where) {
+    return 'Поступил: $where';
+  }
 }

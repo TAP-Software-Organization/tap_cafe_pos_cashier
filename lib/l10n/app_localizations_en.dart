@@ -1640,4 +1640,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noDeliveryOrders => 'No delivery orders yet';
+
+  @override
+  String get menuEmptyHint =>
+      'The catalog on this server has no active categories with dishes';
+
+  @override
+  String get needsSettingsRight =>
+      'Only a manager can change the receipt printer';
+
+  @override
+  String newOrderBannerTitle(String number) {
+    return 'New order #$number';
+  }
+
+  @override
+  String newOrderBannerBody(String where) {
+    return 'Arrived at $where';
+  }
 }

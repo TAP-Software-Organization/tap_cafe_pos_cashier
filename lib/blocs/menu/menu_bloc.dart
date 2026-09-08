@@ -35,6 +35,7 @@ class MenuBloc extends Bloc<MenuEvent, MenuState> {
     MenuLoadCategories event,
     Emitter<MenuState> emit,
   ) async {
+    emit(state.copyWith(isLoading: true, clearError: true));
     try {
       final catalog = await _menuApiService.getCatalog();
 
@@ -72,9 +73,18 @@ class MenuBloc extends Bloc<MenuEvent, MenuState> {
         categories.add(_toPromotionsCategory(catalog.promotions));
       }
 
-      emit(state.copyWith(categories: categories, combos: allCombos));
+      emit(
+        state.copyWith(
+          categories: categories,
+          combos: allCombos,
+          isLoading: false,
+          clearError: true,
+        ),
+      );
     } catch (e) {
-      print(e);
+      // Swallowing this left the menu on a spinner for ever, which is how a
+      // failed load, an empty catalog and a slow one all came to look alike.
+      emit(state.copyWith(isLoading: false, error: e.toString()));
     }
   }
 
