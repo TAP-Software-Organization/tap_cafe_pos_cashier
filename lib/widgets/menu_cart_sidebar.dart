@@ -13,6 +13,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:provider/provider.dart';
 import '../blocs/blocs.dart';
 import '../blocs/cart/cart_state.dart';
+import '../providers/order_provider.dart';
 import '../utils/money.dart';
 import '../utils/tokens.dart';
 import '../blocs/tables_control/tables_control_bloc.dart';
@@ -164,6 +165,13 @@ class _MenuCartSidebarState extends State<MenuCartSidebar>
     if (result.orderError != null) {
       messenger.showSnackBar(SnackBar(content: Text(result.orderError!)));
       return;
+    }
+
+    // The order is on this screen already; the socket event about to arrive
+    // must not announce it back to the person who just made it.
+    final createdId = result.lastOrderId;
+    if (createdId != null && context.mounted) {
+      context.read<OrderProvider>().markSeen(createdId);
     }
 
     await showDialog<void>(

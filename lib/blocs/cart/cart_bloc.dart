@@ -488,6 +488,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
           orderError: null,
           // Kept for the receipt: the basket is about to be cleared.
           lastOrderNumber: (created['orderNumber'] as num?)?.toInt(),
+          lastOrderId: created['id'] as String?,
         ),
       );
       add(const CartClear());

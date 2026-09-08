@@ -55,6 +55,21 @@ class OrderProvider extends ChangeNotifier {
   String? _staffEventTable;
   int _ordersBadge = 0;
 
+  /// Every order id this console has already seen, so an order that turns up
+  /// can be told from one that merely changed. Whether it came from the guest
+  /// tablet, a waiter, this till or an outside system, the event that carries
+  /// it may say only ORDER_UPDATED — the id is what makes it new.
+  final Set<String> _knownOrderIds = {};
+
+  /// True once a list has come back. Until then everything looks new, and
+  /// announcing a shift's worth of standing orders is not what anyone wants.
+  bool _hasLoadedOnce = false;
+
+  /// The order that has just appeared, for the banner to show once.
+  String? _newOrderNumber;
+  String? _newOrderWhere;
+  int _newOrderSeq = 0;
+
   List<PosOrder> get orders => List.unmodifiable(_orders);
   bool get isLoading => _isLoading;
   bool get isLoadingMore => false;
@@ -78,6 +93,30 @@ class OrderProvider extends ChangeNotifier {
   String? get staffEventTable => _staffEventTable;
   int get staffEventSeq => _staffEventSeq;
   int get ordersBadge => _ordersBadge;
+
+  /// Number of the order that just appeared, or null when there is none to
+  /// announce. [newOrderSeq] changes with each one, so the same number
+  /// arriving twice is still two announcements.
+  String? get newOrderNumber => _newOrderNumber;
+  String? get newOrderWhere => _newOrderWhere;
+  int get newOrderSeq => _newOrderSeq;
+
+  /// Called once the banner has been shown.
+  void consumeNewOrder() {
+    _newOrderNumber = null;
+    _newOrderWhere = null;
+  }
+
+  /// An order this console opened itself. It is on screen already and needs no
+  /// announcement to the person who just made it.
+  void markSeen(String orderId) => _knownOrderIds.add(orderId);
+
+  void _remember(Iterable<PosOrder> orders) {
+    for (final order in orders) {
+      _knownOrderIds.add(order.id);
+    }
+    _hasLoadedOnce = true;
+  }
 
   Future<void> ensureInitialized() async {
     await fetchOrders();
@@ -227,6 +266,7 @@ class OrderProvider extends ChangeNotifier {
       final result = await _fetchCurrentPage();
       if (seq != _fetchSeq) return;
       _orders = result.items;
+      _remember(_orders);
       _total = result.total;
       _page = result.page;
       _limit = result.limit;
@@ -253,6 +293,7 @@ class OrderProvider extends ChangeNotifier {
       final result = await _fetchCurrentPage();
       if (seq != _fetchSeq) return;
       _orders = result.items;
+      _remember(_orders);
       _total = result.total;
       _totalPages = result.totalPages;
       _error = null;
@@ -375,9 +416,16 @@ class OrderProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// The socket handler, reachable from a test without a socket.
+  @visibleForTesting
+  Future<void> handleEventForTest(Map<String, dynamic> payload) =>
+      _onStaffEvent(payload);
+
   Future<void> _onStaffEvent(Map<String, dynamic> payload) async {
     final type = payload['type']?.toString() ?? '';
     debugPrint('[Orders] staff event: $type');
+
+    _noteIfNewOrder(payload);
 
     // Show immediately from payload, then reconcile with GET /orders.
     if (type == 'NEW_ORDER_PENDING') {
@@ -435,6 +483,28 @@ class OrderProvider extends ChangeNotifier {
     }
 
     notifyListeners();
+  }
+
+  /// Raises the announcement when the event carries an order this console has
+  /// not seen before.
+  ///
+  /// Deliberately not keyed on the event type: an order created through the
+  /// API — by an outside system, or by a waiter — arrives as ORDER_UPDATED,
+  /// which is indistinguishable from a status moving along. The id is not.
+  void _noteIfNewOrder(Map<String, dynamic> payload) {
+    if (!_hasLoadedOnce) return;
+
+    final raw = payload['order'];
+    if (raw is! Map) return;
+    final id = raw['id']?.toString();
+    if (id == null || id.isEmpty) return;
+    if (!_knownOrderIds.add(id)) return;
+
+    final table = raw['table'];
+    final tableName = table is Map ? table['name']?.toString() : null;
+    _newOrderNumber = raw['orderNumber']?.toString() ?? '—';
+    _newOrderWhere = tableName ?? raw['orderType']?.toString();
+    _newOrderSeq++;
   }
 
   String _messageForEvent(String type, Map<String, dynamic> payload) {

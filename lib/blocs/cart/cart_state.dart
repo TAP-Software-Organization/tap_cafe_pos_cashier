@@ -25,6 +25,11 @@ class CartState extends Equatable {
   /// It is what the guest and the kitchen call the order by, and the basket is
   /// cleared by then and cannot be asked.
   final int? lastOrderNumber;
+
+  /// Id of the order this till just opened. Handed to OrderProvider so the
+  /// socket event that follows does not announce, to the cashier who made it,
+  /// an order they are looking at.
+  final String? lastOrderId;
   const CartState({
     this.items = const [],
     this.orderType = OrderType.dineIn,
@@ -38,6 +43,7 @@ class CartState extends Equatable {
     this.isExpanded,
     this.isCreatingOrder = false,
     this.lastOrderNumber,
+    this.lastOrderId,
     this.orderError,
   });
 
@@ -67,6 +73,7 @@ class CartState extends Equatable {
     bool? isExpanded,
     bool? isCreatingOrder,
     int? lastOrderNumber,
+    String? lastOrderId,
     String? orderError,
   }) {
     final newItems = items ?? this.items;
@@ -83,6 +90,7 @@ class CartState extends Equatable {
       isExpanded: isExpanded ?? this.isExpanded,
       isCreatingOrder: isCreatingOrder ?? this.isCreatingOrder,
       lastOrderNumber: lastOrderNumber ?? this.lastOrderNumber,
+      lastOrderId: lastOrderId ?? this.lastOrderId,
       orderError: orderError,
     );
   }
@@ -135,6 +143,7 @@ class CartState extends Equatable {
     isExpanded,
     isCreatingOrder,
     lastOrderNumber,
+    lastOrderId,
     orderError,
   ];
 }

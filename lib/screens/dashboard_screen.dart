@@ -187,6 +187,29 @@ class _DashboardScreenState extends State<DashboardScreen> {
       orders.clearOrdersBadge();
     }
 
+    // An order that has just turned up, whoever made it. Announced from the
+    // id rather than the event type: an order created through the API — by an
+    // outside system, or by a waiter — arrives as a plain ORDER_UPDATED.
+    final newOrder = orders.newOrderNumber;
+    if (newOrder != null && mounted) {
+      final l10n = l10nOfRead(context);
+      final where = orders.newOrderWhere;
+      orders.consumeNewOrder();
+      DsAlertBanner.show(
+        context,
+        title: l10n.newOrderBannerTitle(newOrder),
+        message: where == null ? null : l10n.newOrderBannerBody(where),
+        icon: Icons.receipt_long_outlined,
+        onTap: canViewOrders
+            ? () {
+                if (!mounted) return;
+                setState(() => _selectedTab = DashboardTab.orders);
+                orders.clearOrdersBadge();
+              }
+            : null,
+      );
+    }
+
     // A refusal is a decision waiting on this desk, not a status change — it
     // gets a banner over the top of whatever is on screen rather than a
     // snackbar in the bottom corner of a wall-mounted 1280px panel.
