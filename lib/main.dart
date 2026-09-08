@@ -67,6 +67,24 @@ class BayTownAdminApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Everything below is keyed by the server it talks to. Point the console
+    // at a different address and the whole tree is rebuilt: providers and
+    // blocs are disposed and made again, so nothing is left holding rows
+    // fetched from the machine we are no longer talking to. It is the restart
+    // that used to be done by hand, without killing the process.
+    return ValueListenableBuilder<String>(
+      valueListenable: ApiConfig.changes,
+      builder: (context, baseUrl, _) => KeyedSubtree(
+        key: ValueKey(baseUrl),
+        child: _AppTree(),
+      ),
+    );
+  }
+}
+
+class _AppTree extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider.value(value: LanguageProvider.instance),

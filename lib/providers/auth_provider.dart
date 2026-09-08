@@ -23,6 +23,15 @@ class AuthProvider extends ChangeNotifier {
   AuthUser? get user => _user;
   String? get errorMessage => _errorMessage;
 
+  /// Runs [initialize] again from scratch.
+  ///
+  /// For when the thing that failed was the connection rather than the
+  /// session — a corrected server address, or a server that has come back.
+  Future<void> reinitialize() async {
+    _isInitialized = false;
+    await initialize();
+  }
+
   Future<void> initialize() async {
     if (_isInitialized) return;
 
@@ -35,8 +44,8 @@ class AuthProvider extends ChangeNotifier {
         _user = await _authService.fetchCurrentUser();
       }
     } on DioException catch (error) {
-      if (error.response?.statusCode == 401 &&
-          _authService.refreshToken != null) {
+      final status = error.response?.statusCode;
+      if (status == 401 && _authService.refreshToken != null) {
         try {
           await _authService.refreshTokens();
           _user = await _authService.fetchCurrentUser();
@@ -44,12 +53,21 @@ class AuthProvider extends ChangeNotifier {
           await _authService.clearSession();
           _user = null;
         }
-      } else {
+      } else if (status != null) {
+        // The server answered and would not have us — the saved session is
+        // genuinely no good.
         await _authService.clearSession();
         _user = null;
+      } else {
+        // No answer at all: the address is wrong, or the server is down.
+        // That says nothing about the credentials, and throwing them away is
+        // why the console asked for a PIN every time the network moved.
+        _user = null;
+        _errorMessage = error.message;
       }
     } catch (_) {
-      await _authService.clearSession();
+      // Something we could not read. Ambiguous, so keep the session: a retry
+      // costs a request, a wrong guess costs the cashier their login.
       _user = null;
     } finally {
       _isLoading = false;

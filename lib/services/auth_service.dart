@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../config/api_config.dart';
@@ -9,6 +10,13 @@ import 'api_rebase.dart';
 
 class AuthService {
   AuthService._internal();
+
+  /// A second way in, for tests that need to stand in for the real service.
+  /// The app itself always goes through [instance]; a private constructor
+  /// made the class impossible to subclass, and the session-restore rules
+  /// below are worth a test.
+  @visibleForTesting
+  AuthService.forTesting();
 
   static final AuthService instance = AuthService._internal();
 
