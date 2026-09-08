@@ -555,6 +555,12 @@ class OrderProvider extends ChangeNotifier {
         final order = payload['order'];
         final dish = order is Map ? order['changedItemName'] : null;
         return dish != null ? 'Refusal: $dish' : 'A dish refusal is waiting';
+      case 'ORDER_ITEM_READY':
+        // The kitchen has put a dish up. Nobody walks out of the kitchen to
+        // say so, which is the whole reason this event exists.
+        final order = payload['order'];
+        final dish = order is Map ? order['changedItemName'] : null;
+        return dish != null ? 'Ready: $dish' : 'A dish is ready';
       case 'TABLE_CALL_CREATED':
         return 'Table call';
       case 'TABLE_CALL_RESOLVED':
