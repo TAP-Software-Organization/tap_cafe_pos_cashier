@@ -50,6 +50,33 @@ class OrdersApiService {
       }
       return PaginatedOrders.fromJson(data);
     } on DioException catch (error) {
+      // A backend without the orderType filter rejects the whole request —
+      // its validation refuses parameters it does not know. Ask again without
+      // it and sort the answer here, so the delivery and takeaway lists work
+      // against an older server instead of failing outright.
+      if (orderType != null && _rejectedOrderType(error)) {
+        final all = await fetchOrders(
+          page: page,
+          limit: limit,
+          status: status,
+          tableId: tableId,
+          search: search,
+          dateFrom: dateFrom,
+          dateTo: dateTo,
+        );
+        final items = all.items
+            .where((order) => order.orderType == orderType)
+            .toList();
+        return PaginatedOrders(
+          items: items,
+          total: items.length,
+          page: all.page,
+          limit: all.limit,
+          // One page of what came back; the server counted every type, and
+          // saying otherwise would promise pages that do not exist.
+          totalPages: 1,
+        );
+      }
       final message = error.response?.data is Map
           ? ((error.response?.data as Map)['message'] ?? error.message)
           : error.message;
@@ -80,6 +107,16 @@ class OrdersApiService {
 
   /// The picker hands back bare dates; the API compares instants, so the range
   /// is widened to cover the whole of both days.
+  /// Whether the server turned the request down over the orderType parameter
+  /// specifically, rather than for any other reason.
+  static bool _rejectedOrderType(DioException error) {
+    if (error.response?.statusCode != 400) return false;
+    final data = error.response?.data;
+    final message = data is Map ? data['message'] : null;
+    final text = message is List ? message.join(' ') : '$message';
+    return text.contains('orderType');
+  }
+
   static DateTime _startOfDay(DateTime d) => DateTime(d.year, d.month, d.day);
 
   static DateTime _endOfDay(DateTime d) =>
