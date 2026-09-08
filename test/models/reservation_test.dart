@@ -1,0 +1,82 @@
+import 'package:baytown_admin/models/reservation.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+/// The shape `GET /reservations` returns, and the two the card counts.
+void main() {
+  group('reading a booking', () {
+    test('carries who is coming, when, and where they will sit', () {
+      final booking = Reservation.fromJson({
+        'id': 'r1',
+        'customerNameSnapshot': 'Aman',
+        'customerPhoneSnapshot': '+99365000000',
+        'guestsCount': 4,
+        'reservedFor': '2026-09-08T15:00:00.000Z',
+        'durationMinutes': 120,
+        'status': 'CONFIRMED',
+        'tableId': 't1',
+        'table': {'id': 't1', 'name': 'Table 1'},
+        'notes': 'у окна',
+      });
+
+      expect(booking.customerName, 'Aman');
+      expect(booking.customerPhone, '+99365000000');
+      expect(booking.guestsCount, 4);
+      expect(booking.tableName, 'Table 1');
+      expect(booking.hasTable, isTrue);
+      expect(booking.notes, 'у окна');
+      expect(booking.reservedFor.isUtc, isFalse, reason: 'shown in local time');
+    });
+
+    test('a booking from outside arrives unanswered and without a table', () {
+      final booking = Reservation.fromJson({
+        'id': 'r2',
+        'customerNameSnapshot': 'Maral',
+        'customerPhoneSnapshot': '+99365111111',
+        'guestsCount': 2,
+        'reservedFor': '2026-09-08T18:00:00.000Z',
+        'status': 'PENDING',
+        'tableId': null,
+        'table': null,
+      });
+
+      expect(booking.isUnanswered, isTrue);
+      expect(booking.isOpen, isTrue);
+      expect(booking.hasTable, isFalse);
+    });
+
+    test('a booking that is history is no longer worked on', () {
+      Reservation of(String status) => Reservation.fromJson({
+        'id': 'r3',
+        'customerNameSnapshot': 'X',
+        'customerPhoneSnapshot': '+993',
+        'guestsCount': 2,
+        'reservedFor': '2026-09-08T18:00:00.000Z',
+        'status': status,
+      });
+
+      expect(of('SEATED').isOpen, isFalse);
+      expect(of('CANCELLED').isOpen, isFalse);
+      expect(of('NO_SHOW').isOpen, isFalse);
+      expect(of('CONFIRMED').isOpen, isTrue);
+    });
+  });
+
+  group('counts', () {
+    test('reads what the card shows', () {
+      final counts = ReservationCounts.fromJson(const {
+        'today': 5,
+        'pending': 2,
+      });
+
+      expect(counts.today, 5);
+      expect(counts.pending, 2);
+    });
+
+    test('an answer with nothing in it counts nothing', () {
+      final counts = ReservationCounts.fromJson(const {});
+
+      expect(counts.today, 0);
+      expect(counts.pending, 0);
+    });
+  });
+}

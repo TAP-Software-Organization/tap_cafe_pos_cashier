@@ -6,5 +6,6 @@ import 'package:provider/provider.dart';
 /// pushing to a client that is about to forget its token, then clears auth.
 Future<void> confirmLogout(BuildContext context) async {
   context.read<OrderProvider>().disconnectRealtime();
+  context.read<ReservationProvider>().disconnectRealtime();
   await context.read<AuthProvider>().logout();
 }

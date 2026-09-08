@@ -1677,6 +1677,81 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get reservations => 'Bookings';
+
+  @override
+  String reservationsSummary(int count) {
+    return '$count today';
+  }
+
+  @override
+  String get bookingNew => 'New booking';
+
+  @override
+  String get bookingConfirm => 'Confirm';
+
+  @override
+  String get bookingDecline => 'Decline';
+
+  @override
+  String get bookingSeat => 'Seat them';
+
+  @override
+  String get bookingNoShow => 'No show';
+
+  @override
+  String get bookingAssignTable => 'Give it a table';
+
+  @override
+  String get bookingNoTable => 'no table yet';
+
+  @override
+  String bookingGuests(int count) {
+    return '$count guests';
+  }
+
+  @override
+  String get bookingsEmpty => 'Nothing booked yet';
+
+  @override
+  String bookingArrived(String name) {
+    return 'New booking: $name';
+  }
+
+  @override
+  String get bookingStatusPending => 'Not answered';
+
+  @override
+  String get bookingStatusConfirmed => 'Confirmed';
+
+  @override
+  String get bookingStatusSeated => 'Seated';
+
+  @override
+  String get bookingStatusCompleted => 'Done';
+
+  @override
+  String get bookingStatusCancelled => 'Cancelled';
+
+  @override
+  String get bookingStatusNoShow => 'Nobody came';
+
+  @override
+  String get bookingGuestName => 'Guest';
+
+  @override
+  String get bookingPhone => 'Phone';
+
+  @override
+  String get bookingWhen => 'When';
+
+  @override
+  String get bookingGuestsCount => 'Guests';
+
+  @override
+  String get bookingNotes => 'Notes';
+
+  @override
   String get printerLanguage => 'Prints in';
 
   @override

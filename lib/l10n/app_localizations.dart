@@ -3076,6 +3076,144 @@ abstract class AppLocalizations {
   /// **'Order moved to {name}'**
   String orderMoved(String name);
 
+  /// No description provided for @reservations.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookings'**
+  String get reservations;
+
+  /// No description provided for @reservationsSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} today'**
+  String reservationsSummary(int count);
+
+  /// No description provided for @bookingNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New booking'**
+  String get bookingNew;
+
+  /// No description provided for @bookingConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm'**
+  String get bookingConfirm;
+
+  /// No description provided for @bookingDecline.
+  ///
+  /// In en, this message translates to:
+  /// **'Decline'**
+  String get bookingDecline;
+
+  /// No description provided for @bookingSeat.
+  ///
+  /// In en, this message translates to:
+  /// **'Seat them'**
+  String get bookingSeat;
+
+  /// No description provided for @bookingNoShow.
+  ///
+  /// In en, this message translates to:
+  /// **'No show'**
+  String get bookingNoShow;
+
+  /// No description provided for @bookingAssignTable.
+  ///
+  /// In en, this message translates to:
+  /// **'Give it a table'**
+  String get bookingAssignTable;
+
+  /// No description provided for @bookingNoTable.
+  ///
+  /// In en, this message translates to:
+  /// **'no table yet'**
+  String get bookingNoTable;
+
+  /// No description provided for @bookingGuests.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} guests'**
+  String bookingGuests(int count);
+
+  /// No description provided for @bookingsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing booked yet'**
+  String get bookingsEmpty;
+
+  /// No description provided for @bookingArrived.
+  ///
+  /// In en, this message translates to:
+  /// **'New booking: {name}'**
+  String bookingArrived(String name);
+
+  /// No description provided for @bookingStatusPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Not answered'**
+  String get bookingStatusPending;
+
+  /// No description provided for @bookingStatusConfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirmed'**
+  String get bookingStatusConfirmed;
+
+  /// No description provided for @bookingStatusSeated.
+  ///
+  /// In en, this message translates to:
+  /// **'Seated'**
+  String get bookingStatusSeated;
+
+  /// No description provided for @bookingStatusCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get bookingStatusCompleted;
+
+  /// No description provided for @bookingStatusCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get bookingStatusCancelled;
+
+  /// No description provided for @bookingStatusNoShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody came'**
+  String get bookingStatusNoShow;
+
+  /// No description provided for @bookingGuestName.
+  ///
+  /// In en, this message translates to:
+  /// **'Guest'**
+  String get bookingGuestName;
+
+  /// No description provided for @bookingPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone'**
+  String get bookingPhone;
+
+  /// No description provided for @bookingWhen.
+  ///
+  /// In en, this message translates to:
+  /// **'When'**
+  String get bookingWhen;
+
+  /// No description provided for @bookingGuestsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Guests'**
+  String get bookingGuestsCount;
+
+  /// No description provided for @bookingNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes'**
+  String get bookingNotes;
+
   /// No description provided for @printerLanguage.
   ///
   /// In en, this message translates to:

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:baytown_admin/blocs/cart/cart_bloc.dart';
 import 'package:baytown_admin/blocs/cart/cart_event.dart';
 import 'package:baytown_admin/blocs/cart/cart_state.dart';
@@ -70,8 +71,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
     if (!mounted) return;
     final user = context.read<AuthProvider>().user;
     final orders = context.read<OrderProvider>();
+    final bookings = context.read<ReservationProvider>();
 
     orders.connectRealtime();
+    // Bookings arrive without anyone here doing anything — a guest books from
+    // home and the remote server sends it over — so the card has to be live
+    // from the moment the console is.
+    bookings.connectRealtime();
     context.read<MenuBloc>().add(MenuLoadCategories());
     context.read<ShiftBloc>().add(const ShiftFetchCurrent());
     // The basket's table picker needs the floor plan, and the basket lives on
@@ -81,6 +87,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
     }
     if (user?.canViewOrders ?? false) {
       orders.ensureInitialized();
+    }
+    if (user?.canCreateOrders ?? false) {
+      unawaited(bookings.loadCounts());
     }
   }
 

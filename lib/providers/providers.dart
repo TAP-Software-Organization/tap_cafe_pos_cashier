@@ -2,3 +2,4 @@
 export 'auth_provider.dart';
 export 'language_provider.dart';
 export 'order_provider.dart';
+export 'reservation_provider.dart';

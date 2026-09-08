@@ -9,10 +9,12 @@ import '../utils/colors.dart';
 import '../utils/money.dart';
 import '../utils/style.dart';
 import '../providers/order_provider.dart';
+import '../providers/reservation_provider.dart';
 import '../services/orders_api_service.dart';
 import '../utils/tokens.dart';
 import '../widgets/ds/ds.dart';
 import '../widgets/join_tables_drawer.dart';
+import '../widgets/reservations_drawer.dart';
 
 /// Which tables the grid shows.
 enum TableFilter { all, busy, free }
@@ -87,6 +89,7 @@ class _OrdersTableGridState extends State<OrdersTableGrid> {
     // The server counts these and sends the numbers with every staff event,
     // so the cards follow the floor without this screen asking.
     final counts = context.watch<OrderProvider>().tableLessCounts;
+    final bookings = context.watch<ReservationProvider>().counts;
 
     return BlocBuilder<TablesControlBloc, TablesControlState>(
       builder: (context, state) {
@@ -154,12 +157,32 @@ class _OrdersTableGridState extends State<OrdersTableGrid> {
                                 child: _NoTableCard(
                                   icon: entry.value,
                                   label: _noTableLabel(context, entry.key),
+                                  summary: l10n.deliveryOrdersSummary(
+                                    counts[entry.key]?.active ?? 0,
+                                  ),
                                   count: counts[entry.key],
                                   onTap: () =>
                                       widget.onOrderTypeSelected(entry.key),
                                 ),
                               ),
                             ],
+                            const SizedBox(width: AppSpace.s3),
+                            // Bookings sit on no table either — until the
+                            // floor gives them one.
+                            Expanded(
+                              child: _NoTableCard(
+                                icon: Icons.event_available_outlined,
+                                label: l10n.reservations,
+                                summary: l10n.reservationsSummary(
+                                  bookings.today,
+                                ),
+                                count: (
+                                  active: bookings.today,
+                                  pending: bookings.pending,
+                                ),
+                                onTap: () => showReservationsDrawer(context),
+                              ),
+                            ),
                           ],
                         ),
                         const SizedBox(height: AppSpace.s6),
@@ -344,18 +367,22 @@ class _NoTableCard extends StatelessWidget {
   const _NoTableCard({
     required this.icon,
     required this.label,
+    required this.summary,
     required this.count,
     required this.onTap,
   });
 
   final IconData icon;
   final String label;
+
+  /// What the number under the label means — orders in progress for the two
+  /// order kinds, guests expected today for the bookings.
+  final String summary;
   final ({int active, int pending})? count;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final l10n = l10nOf(context);
     final active = count?.active ?? 0;
     final pending = count?.pending ?? 0;
     final busy = active > 0;
@@ -396,9 +423,8 @@ class _NoTableCard extends StatelessWidget {
                     Text(
                       // A dash while the count is still on its way — better
                       // than a number that might be wrong.
-                      count == null
-                          ? '—'
-                          : l10n.deliveryOrdersSummary(active),
+                      // A dash while the count is still on its way.
+                      count == null ? '—' : summary,
                       style: AppStyle.paraXs.copyWith(
                         color: AppColors.textTertiary,
                       ),

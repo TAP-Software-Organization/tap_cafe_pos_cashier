@@ -1,0 +1,435 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:intl/intl.dart';
+import 'package:provider/provider.dart';
+
+import '../blocs/blocs.dart';
+import '../l10n/app_l10n.dart';
+import '../models/models.dart';
+import '../providers/reservation_provider.dart';
+import '../utils/colors.dart';
+import '../utils/style.dart';
+import '../utils/tokens.dart';
+import 'ds/ds.dart';
+
+/// The booking book: what is expected, and what nobody has answered yet.
+Future<void> showReservationsDrawer(BuildContext context) {
+  return showDsDrawer<void>(
+    context: context,
+    builder: (_) => const ReservationsDrawer(),
+  );
+}
+
+class ReservationsDrawer extends StatefulWidget {
+  const ReservationsDrawer({super.key});
+
+  @override
+  State<ReservationsDrawer> createState() => _ReservationsDrawerState();
+}
+
+class _ReservationsDrawerState extends State<ReservationsDrawer> {
+  @override
+  void initState() {
+    super.initState();
+    // The card carries counts, not the book itself.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) context.read<ReservationProvider>().load();
+    });
+  }
+
+  Future<void> _act(Future<void> Function() action) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await action();
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(e.toString())));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = l10nOf(context);
+    final provider = context.watch<ReservationProvider>();
+    final bookings = provider.reservations;
+
+    return DsDrawerSheet(
+      title: l10n.reservations,
+      subtitle: l10n.reservationsSummary(provider.counts.today),
+      onClose: () => Navigator.of(context).pop(),
+      footer: Row(
+        mainAxisAlignment: MainAxisAlignment.end,
+        children: [
+          DsButton.primary(
+            label: l10n.bookingNew,
+            icon: Icons.add,
+            onPressed: () => _takeBooking(context),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (provider.isLoading && bookings.isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: AppSpace.s6),
+              child: Center(child: CircularProgressIndicator()),
+            )
+          else if (bookings.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: AppSpace.s6),
+              child: Text(
+                l10n.bookingsEmpty,
+                style: AppStyle.paraSm.copyWith(color: AppColors.textTertiary),
+              ),
+            )
+          else
+            for (final booking in bookings)
+              _BookingRow(
+                booking: booking,
+                onConfirm: () =>
+                    _act(() => provider.confirm(booking.id)),
+                onDecline: () => _act(() => provider.cancel(booking.id)),
+                onSeat: () => _act(() => provider.seat(booking.id)),
+                onNoShow: () => _act(() => provider.noShow(booking.id)),
+                onPickTable: () => _pickTable(context, booking),
+              ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _pickTable(BuildContext context, Reservation booking) async {
+    final provider = context.read<ReservationProvider>();
+    final tables = context.read<TablesControlBloc>().state.tables
+        .where((t) => !t.isJoinedToAnother)
+        .toList();
+
+    final chosen = await showDialog<String>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        backgroundColor: AppColors.white,
+        title: Text(l10nOf(context).bookingAssignTable),
+        children: [
+          for (final table in tables)
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(context, table.id),
+              child: Text(
+                '${table.name} · ${l10nOf(context).seatsCount(table.seats)}',
+                style: AppStyle.labelSm.copyWith(color: AppColors.textPrimary),
+              ),
+            ),
+        ],
+      ),
+    );
+    if (chosen == null) return;
+    await _act(() => provider.setTable(booking.id, chosen));
+  }
+
+  Future<void> _takeBooking(BuildContext context) async {
+    final provider = context.read<ReservationProvider>();
+    final draft = await showDialog<_BookingDraft>(
+      context: context,
+      builder: (_) => const _NewBookingDialog(),
+    );
+    if (draft == null) return;
+    await _act(
+      () => provider.take(
+        customerName: draft.name,
+        customerPhone: draft.phone,
+        reservedFor: draft.when,
+        guestsCount: draft.guests,
+        notes: draft.notes,
+      ),
+    );
+  }
+}
+
+class _BookingRow extends StatelessWidget {
+  const _BookingRow({
+    required this.booking,
+    required this.onConfirm,
+    required this.onDecline,
+    required this.onSeat,
+    required this.onNoShow,
+    required this.onPickTable,
+  });
+
+  final Reservation booking;
+  final VoidCallback onConfirm;
+  final VoidCallback onDecline;
+  final VoidCallback onSeat;
+  final VoidCallback onNoShow;
+  final VoidCallback onPickTable;
+
+  (String, DsTone) _status(BuildContext context) {
+    final l10n = l10nOf(context);
+    return switch (booking.status) {
+      'PENDING' => (l10n.bookingStatusPending, DsTone.warning),
+      'CONFIRMED' => (l10n.bookingStatusConfirmed, DsTone.success),
+      'SEATED' => (l10n.bookingStatusSeated, DsTone.brand),
+      'COMPLETED' => (l10n.bookingStatusCompleted, DsTone.neutral),
+      'NO_SHOW' => (l10n.bookingStatusNoShow, DsTone.error),
+      _ => (l10n.bookingStatusCancelled, DsTone.neutral),
+    };
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = l10nOf(context);
+    final (label, tone) = _status(context);
+    final when = DateFormat('d MMM, HH:mm').format(booking.reservedFor);
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: AppSpace.s3),
+      padding: const EdgeInsets.all(AppSpace.s3),
+      decoration: BoxDecoration(
+        color: AppColors.white,
+        borderRadius: BorderRadius.circular(AppRadius.r12),
+        border: Border.all(
+          color: booking.isUnanswered
+              ? AppColors.accentBrand
+              : AppColors.borderDefault,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  booking.customerName,
+                  style: AppStyle.labelSm.copyWith(
+                    color: AppColors.textPrimary,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              DsBadge(label: label, tone: tone),
+            ],
+          ),
+          const SizedBox(height: 2),
+          Text(
+            [
+              when,
+              l10n.bookingGuests(booking.guestsCount),
+              booking.tableName ?? l10n.bookingNoTable,
+            ].join(' · '),
+            style: AppStyle.paraXs.copyWith(color: AppColors.textSecondary),
+          ),
+          Text(
+            booking.customerPhone,
+            style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
+          ),
+          if ((booking.notes ?? '').trim().isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                booking.notes!.trim(),
+                style: AppStyle.paraXs.copyWith(color: AppColors.textBrand),
+              ),
+            ),
+          if (booking.isOpen) ...[
+            const SizedBox(height: AppSpace.s2),
+            Wrap(
+              spacing: AppSpace.s2,
+              runSpacing: AppSpace.s2,
+              children: [
+                if (booking.isUnanswered)
+                  DsButton(
+                    label: l10n.bookingConfirm,
+                    size: DsButtonSize.sm,
+                    onPressed: onConfirm,
+                  ),
+                DsButton(
+                  label: booking.hasTable
+                      ? '${l10n.bookingAssignTable}…'
+                      : l10n.bookingAssignTable,
+                  size: DsButtonSize.sm,
+                  onPressed: onPickTable,
+                ),
+                // Seating needs somewhere to sit, which is the one thing a
+                // booking from outside never arrives with.
+                if (booking.hasTable)
+                  DsButton(
+                    label: l10n.bookingSeat,
+                    size: DsButtonSize.sm,
+                    onPressed: onSeat,
+                  ),
+                DsButton(
+                  label: l10n.bookingNoShow,
+                  size: DsButtonSize.sm,
+                  onPressed: onNoShow,
+                ),
+                DsButton(
+                  label: l10n.bookingDecline,
+                  size: DsButtonSize.sm,
+                  variant: DsButtonVariant.danger,
+                  onPressed: onDecline,
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _BookingDraft {
+  const _BookingDraft({
+    required this.name,
+    required this.phone,
+    required this.when,
+    required this.guests,
+    this.notes,
+  });
+
+  final String name;
+  final String phone;
+  final DateTime when;
+  final int guests;
+  final String? notes;
+}
+
+/// Someone rang the cafe.
+class _NewBookingDialog extends StatefulWidget {
+  const _NewBookingDialog();
+
+  @override
+  State<_NewBookingDialog> createState() => _NewBookingDialogState();
+}
+
+class _NewBookingDialogState extends State<_NewBookingDialog> {
+  final _name = TextEditingController();
+  final _phone = TextEditingController(text: '+993');
+  final _guests = TextEditingController(text: '2');
+  final _notes = TextEditingController();
+
+  /// Tonight, on the hour, is what most bookings are.
+  DateTime _when = DateTime(
+    DateTime.now().year,
+    DateTime.now().month,
+    DateTime.now().day,
+    DateTime.now().hour + 1,
+  );
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _phone.dispose();
+    _guests.dispose();
+    _notes.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pickWhen() async {
+    final date = await showDatePicker(
+      context: context,
+      initialDate: _when,
+      firstDate: DateTime.now().subtract(const Duration(days: 1)),
+      lastDate: DateTime.now().add(const Duration(days: 365)),
+    );
+    if (date == null || !mounted) return;
+    final time = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(_when),
+    );
+    if (time == null) return;
+    setState(() {
+      _when = DateTime(
+        date.year,
+        date.month,
+        date.day,
+        time.hour,
+        time.minute,
+      );
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = l10nOf(context);
+    final guests = int.tryParse(_guests.text.trim()) ?? 0;
+    final ready = _name.text.trim().isNotEmpty &&
+        _phone.text.trim().length > 4 &&
+        guests > 0;
+
+    return AlertDialog(
+      backgroundColor: AppColors.white,
+      title: Text(l10n.bookingNew, style: AppStyle.h4Semibold),
+      content: SizedBox(
+        width: 380,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: _name,
+              autofocus: true,
+              decoration: InputDecoration(labelText: l10n.bookingGuestName),
+              onChanged: (_) => setState(() {}),
+            ),
+            const SizedBox(height: AppSpace.s3),
+            TextField(
+              controller: _phone,
+              keyboardType: TextInputType.phone,
+              decoration: InputDecoration(labelText: l10n.bookingPhone),
+              onChanged: (_) => setState(() {}),
+            ),
+            const SizedBox(height: AppSpace.s3),
+            TextField(
+              controller: _guests,
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(labelText: l10n.bookingGuestsCount),
+              onChanged: (_) => setState(() {}),
+            ),
+            const SizedBox(height: AppSpace.s3),
+            InkWell(
+              onTap: _pickWhen,
+              child: InputDecorator(
+                decoration: InputDecoration(labelText: l10n.bookingWhen),
+                child: Text(
+                  DateFormat('d MMM, HH:mm').format(_when),
+                  style: AppStyle.labelSm.copyWith(
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: AppSpace.s3),
+            TextField(
+              controller: _notes,
+              decoration: InputDecoration(labelText: l10n.bookingNotes),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        DsButton(
+          label: l10n.cancel,
+          onPressed: () => Navigator.pop(context),
+        ),
+        DsButton.primary(
+          label: l10n.bookingNew,
+          onPressed: ready
+              ? () => Navigator.pop(
+                  context,
+                  _BookingDraft(
+                    name: _name.text.trim(),
+                    phone: _phone.text.trim(),
+                    when: _when,
+                    guests: guests,
+                    notes: _notes.text.trim().isEmpty
+                        ? null
+                        : _notes.text.trim(),
+                  ),
+                )
+              : null,
+        ),
+      ],
+    );
+  }
+}

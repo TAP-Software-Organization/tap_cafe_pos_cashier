@@ -1678,6 +1678,81 @@ class AppLocalizationsTk extends AppLocalizations {
   }
 
   @override
+  String get reservations => 'Bronlar';
+
+  @override
+  String reservationsSummary(int count) {
+    return 'şu gün $count';
+  }
+
+  @override
+  String get bookingNew => 'Täze bron';
+
+  @override
+  String get bookingConfirm => 'Tassykla';
+
+  @override
+  String get bookingDecline => 'Ret et';
+
+  @override
+  String get bookingSeat => 'Oturtdy';
+
+  @override
+  String get bookingNoShow => 'Gelmedi';
+
+  @override
+  String get bookingAssignTable => 'Stol belle';
+
+  @override
+  String get bookingNoTable => 'stol bellenmedi';
+
+  @override
+  String bookingGuests(int count) {
+    return '$count myhman';
+  }
+
+  @override
+  String get bookingsEmpty => 'Häzirlikçe bron ýok';
+
+  @override
+  String bookingArrived(String name) {
+    return 'Täze bron: $name';
+  }
+
+  @override
+  String get bookingStatusPending => 'Tassyklanmadyk';
+
+  @override
+  String get bookingStatusConfirmed => 'Tassyklandy';
+
+  @override
+  String get bookingStatusSeated => 'Myhmanlar stolda';
+
+  @override
+  String get bookingStatusCompleted => 'Tamamlandy';
+
+  @override
+  String get bookingStatusCancelled => 'Ýatyryldy';
+
+  @override
+  String get bookingStatusNoShow => 'Gelmedi';
+
+  @override
+  String get bookingGuestName => 'Myhman';
+
+  @override
+  String get bookingPhone => 'Telefon';
+
+  @override
+  String get bookingWhen => 'Haçan';
+
+  @override
+  String get bookingGuestsCount => 'Myhman sany';
+
+  @override
+  String get bookingNotes => 'Bellik';
+
+  @override
   String get printerLanguage => 'Çap edýär';
 
   @override

@@ -1686,6 +1686,81 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String get reservations => 'Брони';
+
+  @override
+  String reservationsSummary(int count) {
+    return '$count на сегодня';
+  }
+
+  @override
+  String get bookingNew => 'Новая бронь';
+
+  @override
+  String get bookingConfirm => 'Подтвердить';
+
+  @override
+  String get bookingDecline => 'Отказать';
+
+  @override
+  String get bookingSeat => 'Посадить';
+
+  @override
+  String get bookingNoShow => 'Не пришли';
+
+  @override
+  String get bookingAssignTable => 'Назначить стол';
+
+  @override
+  String get bookingNoTable => 'стол не назначен';
+
+  @override
+  String bookingGuests(int count) {
+    return '$count гостя';
+  }
+
+  @override
+  String get bookingsEmpty => 'Броней пока нет';
+
+  @override
+  String bookingArrived(String name) {
+    return 'Новая бронь: $name';
+  }
+
+  @override
+  String get bookingStatusPending => 'Не подтверждена';
+
+  @override
+  String get bookingStatusConfirmed => 'Подтверждена';
+
+  @override
+  String get bookingStatusSeated => 'Гости за столом';
+
+  @override
+  String get bookingStatusCompleted => 'Завершена';
+
+  @override
+  String get bookingStatusCancelled => 'Отменена';
+
+  @override
+  String get bookingStatusNoShow => 'Не пришли';
+
+  @override
+  String get bookingGuestName => 'Гость';
+
+  @override
+  String get bookingPhone => 'Телефон';
+
+  @override
+  String get bookingWhen => 'Когда';
+
+  @override
+  String get bookingGuestsCount => 'Гостей';
+
+  @override
+  String get bookingNotes => 'Комментарий';
+
+  @override
   String get printerLanguage => 'Печатает на';
 
   @override

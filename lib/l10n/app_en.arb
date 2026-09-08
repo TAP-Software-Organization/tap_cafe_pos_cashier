@@ -917,6 +917,50 @@
       }
     }
   },
+  "reservations": "Bookings",
+  "reservationsSummary": "{count} today",
+  "bookingNew": "New booking",
+  "bookingConfirm": "Confirm",
+  "bookingDecline": "Decline",
+  "bookingSeat": "Seat them",
+  "bookingNoShow": "No show",
+  "bookingAssignTable": "Give it a table",
+  "bookingNoTable": "no table yet",
+  "bookingGuests": "{count} guests",
+  "bookingsEmpty": "Nothing booked yet",
+  "bookingArrived": "New booking: {name}",
+  "bookingStatusPending": "Not answered",
+  "bookingStatusConfirmed": "Confirmed",
+  "bookingStatusSeated": "Seated",
+  "bookingStatusCompleted": "Done",
+  "bookingStatusCancelled": "Cancelled",
+  "bookingStatusNoShow": "Nobody came",
+  "bookingGuestName": "Guest",
+  "bookingPhone": "Phone",
+  "bookingWhen": "When",
+  "bookingGuestsCount": "Guests",
+  "bookingNotes": "Notes",
+  "@reservationsSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@bookingGuests": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@bookingArrived": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "printerLanguage": "Prints in",
   "deliveryOrdersSummary": "{count, plural, =0{no orders in progress} one{{count} order in progress} other{{count} orders in progress}}",
   "@deliveryOrdersSummary": {
