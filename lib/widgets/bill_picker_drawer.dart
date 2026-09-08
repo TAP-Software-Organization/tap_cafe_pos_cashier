@@ -387,7 +387,7 @@ class _BillLine extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  item.nameSnapshot,
+                  item.nameForLang(LanguageProvider.instance.lang),
                   style: AppStyle.labelSm.copyWith(
                     color: on ? AppColors.textPrimary : AppColors.textTertiary,
                   ),

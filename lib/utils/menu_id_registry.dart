@@ -109,6 +109,51 @@ class MenuIdRegistry {
     }
   }
 
+  /// A combo's name in [lang], or null when it is no longer in the catalog.
+  /// Order lines carry their own snapshot; this is what makes an older one —
+  /// or one that arrived over sync with only the English name — read in the
+  /// language the console is set to.
+  String? comboName(String comboId, String lang) {
+    final combo = combosById[comboId];
+    if (combo == null) return null;
+    return _pick(lang, combo.nameTm, combo.nameRu, combo.nameEn, combo.name);
+  }
+
+  /// A combo slot's name in [lang], or null when the combo or the slot is
+  /// gone from the catalog.
+  String? comboSlotName(String comboId, String slotId, String lang) {
+    final combo = combosById[comboId];
+    if (combo == null) return null;
+    for (final slot in combo.slots) {
+      if (slot.id == slotId) return slot.nameForLang(lang);
+    }
+    return null;
+  }
+
+  /// A dish's name in [lang], or null when the dish has left the menu — the
+  /// nullable counterpart of [dishDisplayName], which answers with the id.
+  String? dishName(String dishId, String lang) =>
+      dishesById.containsKey(dishId) ? dishDisplayName(dishId, lang) : null;
+
+  static String _pick(
+    String lang,
+    String? tm,
+    String? ru,
+    String? en,
+    String fallback,
+  ) {
+    switch (lang) {
+      case 'tm':
+        return tm?.trim().isNotEmpty == true ? tm! : fallback;
+      case 'ru':
+        return ru?.trim().isNotEmpty == true ? ru! : fallback;
+      case 'en':
+        return en?.trim().isNotEmpty == true ? en! : fallback;
+      default:
+        return fallback;
+    }
+  }
+
   List<MenuExtra> extrasForDish(String dishId) {
     final dish = dishesById[dishId];
     if (dish == null) return const [];

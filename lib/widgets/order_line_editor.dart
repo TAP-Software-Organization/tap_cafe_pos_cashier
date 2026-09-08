@@ -245,7 +245,7 @@ class _OrderLineEditorState extends State<OrderLineEditor> {
     final available = _available;
 
     return DsDrawerSheet(
-      title: widget.item.nameSnapshot,
+      title: widget.item.nameForLang(LanguageProvider.instance.lang),
       subtitle: l10n.editLineSubtitle,
       footer: Row(
         children: [

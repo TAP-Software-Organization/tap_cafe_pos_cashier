@@ -1,8 +1,31 @@
+import '../utils/menu_id_registry.dart';
+
 double parseApiDecimal(dynamic value) {
   if (value == null) return 0;
   if (value is num) return value.toDouble();
   if (value is String) return double.tryParse(value) ?? 0;
   return 0;
+}
+
+/// The name an order line recorded, in [lang].
+///
+/// A line snapshots the name so a later rename — or a deletion — cannot
+/// rewrite what the guest ordered. It snapshots all three languages, but only
+/// since the columns existed, and an order that arrived over sync carries
+/// whatever the server that took it had, often the English name alone. So:
+/// the snapshot in this language when there is one, else the catalog entry the
+/// line came from, else the English snapshot.
+String resolveSnapshotName(
+  String lang,
+  String snapshot,
+  String? ru,
+  String? tm,
+  String? Function() fromCatalog,
+) {
+  final localized = lang == 'ru' ? ru : (lang == 'tm' ? tm : null);
+  if (localized != null && localized.trim().isNotEmpty) return localized;
+  if (lang == 'en') return snapshot;
+  return fromCatalog() ?? snapshot;
 }
 
 class PosOrder {
@@ -189,6 +212,8 @@ class PosOrderItem {
     this.dishId,
     this.comboId,
     required this.nameSnapshot,
+    this.nameRuSnapshot,
+    this.nameTmSnapshot,
     required this.quantity,
     required this.unitPrice,
     required this.totalPrice,
@@ -213,6 +238,28 @@ class PosOrderItem {
   final String? dishId;
   final String? comboId;
   final String nameSnapshot;
+
+  /// The other two languages of the same snapshot, when the server that took
+  /// the order recorded them.
+  final String? nameRuSnapshot;
+  final String? nameTmSnapshot;
+
+  /// The dish or combo name as the console is currently set. Falls back to the
+  /// live catalog, then to the English snapshot — see [resolveSnapshotName].
+  String nameForLang(String lang) => resolveSnapshotName(
+    lang,
+    nameSnapshot,
+    nameRuSnapshot,
+    nameTmSnapshot,
+    () => isCombo
+        ? (comboId == null
+              ? null
+              : MenuIdRegistry.instance.comboName(comboId!, lang))
+        : (dishId == null
+              ? null
+              : MenuIdRegistry.instance.dishName(dishId!, lang)),
+  );
+
   final int quantity;
   final double unitPrice;
   final double totalPrice;
@@ -271,6 +318,8 @@ class PosOrderItem {
       dishId: json['dishId'] as String?,
       comboId: json['comboId'] as String?,
       nameSnapshot: json['nameSnapshot'] as String,
+      nameRuSnapshot: json['nameRuSnapshot'] as String?,
+      nameTmSnapshot: json['nameTmSnapshot'] as String?,
       quantity: (json['quantity'] as num).toInt(),
       unitPrice: parseApiDecimal(json['unitPrice']),
       totalPrice: parseApiDecimal(json['totalPrice']),
@@ -299,6 +348,8 @@ class PosOrderItemExtra {
   const PosOrderItemExtra({
     required this.id,
     required this.nameSnapshot,
+    this.nameRuSnapshot,
+    this.nameTmSnapshot,
     required this.priceDelta,
     this.extraId,
   });
@@ -316,6 +367,26 @@ class PosOrderItemExtra {
   /// the catalog.
   final String nameSnapshot;
 
+  /// The other two languages of the same snapshot, when the server that took
+  /// the order recorded them.
+  final String? nameRuSnapshot;
+  final String? nameTmSnapshot;
+
+  /// The extra's name as the console is currently set.
+  String nameForLang(String lang) => resolveSnapshotName(
+    lang,
+    nameSnapshot,
+    nameRuSnapshot,
+    nameTmSnapshot,
+    () => extraId == null
+        ? null
+        : MenuIdRegistry.instance.extraNameOrSnapshot(
+            extraId,
+            nameSnapshot,
+            lang,
+          ),
+  );
+
   final double priceDelta;
 
   factory PosOrderItemExtra.fromJson(Map<String, dynamic> json) {
@@ -323,6 +394,8 @@ class PosOrderItemExtra {
       id: json['id'] as String,
       extraId: json['extraId'] as String?,
       nameSnapshot: json['nameSnapshot'] as String,
+      nameRuSnapshot: json['nameRuSnapshot'] as String?,
+      nameTmSnapshot: json['nameTmSnapshot'] as String?,
       priceDelta: parseApiDecimal(json['priceDelta']),
     );
   }
@@ -332,6 +405,8 @@ class PosOrderComboSlot {
   const PosOrderComboSlot({
     required this.id,
     required this.nameSnapshot,
+    this.nameRuSnapshot,
+    this.nameTmSnapshot,
     required this.options,
     this.comboSlotId,
   });
@@ -343,6 +418,24 @@ class PosOrderComboSlot {
   final String? comboSlotId;
 
   final String nameSnapshot;
+
+  /// The other two languages of the same snapshot, when the server that took
+  /// the order recorded them.
+  final String? nameRuSnapshot;
+  final String? nameTmSnapshot;
+
+  /// The slot's name as the console is currently set. The catalog fallback
+  /// needs the combo it belongs to, which only the line above knows.
+  String nameForLang(String lang, {String? comboId}) => resolveSnapshotName(
+    lang,
+    nameSnapshot,
+    nameRuSnapshot,
+    nameTmSnapshot,
+    () => (comboId == null || comboSlotId == null)
+        ? null
+        : MenuIdRegistry.instance.comboSlotName(comboId, comboSlotId!, lang),
+  );
+
   final List<PosOrderComboOption> options;
 
   factory PosOrderComboSlot.fromJson(Map<String, dynamic> json) {
@@ -351,6 +444,8 @@ class PosOrderComboSlot {
       id: json['id'] as String,
       comboSlotId: json['comboSlotId'] as String?,
       nameSnapshot: json['nameSnapshot'] as String,
+      nameRuSnapshot: json['nameRuSnapshot'] as String?,
+      nameTmSnapshot: json['nameTmSnapshot'] as String?,
       options: optionsJson
           .map((e) => PosOrderComboOption.fromJson(e as Map<String, dynamic>))
           .toList(),
@@ -362,6 +457,8 @@ class PosOrderComboOption {
   const PosOrderComboOption({
     required this.id,
     required this.nameSnapshot,
+    this.nameRuSnapshot,
+    this.nameTmSnapshot,
     required this.priceDelta,
     required this.pick,
     required this.extras,
@@ -374,6 +471,21 @@ class PosOrderComboOption {
   final String? dishId;
 
   final String nameSnapshot;
+
+  /// The other two languages of the same snapshot, when the server that took
+  /// the order recorded them.
+  final String? nameRuSnapshot;
+  final String? nameTmSnapshot;
+
+  /// The chosen dish's name as the console is currently set.
+  String nameForLang(String lang) => resolveSnapshotName(
+    lang,
+    nameSnapshot,
+    nameRuSnapshot,
+    nameTmSnapshot,
+    () => dishId == null ? null : MenuIdRegistry.instance.dishName(dishId!, lang),
+  );
+
   final double priceDelta;
   final int pick;
   final List<PosOrderItemExtra> extras;
@@ -384,6 +496,8 @@ class PosOrderComboOption {
       id: json['id'] as String,
       dishId: json['dishId'] as String?,
       nameSnapshot: json['nameSnapshot'] as String,
+      nameRuSnapshot: json['nameRuSnapshot'] as String?,
+      nameTmSnapshot: json['nameTmSnapshot'] as String?,
       priceDelta: parseApiDecimal(json['priceDelta']),
       pick: (json['pick'] as num?)?.toInt() ?? 1,
       extras: extrasJson

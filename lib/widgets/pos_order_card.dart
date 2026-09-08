@@ -14,7 +14,6 @@ import 'bill_picker_drawer.dart';
 import 'order_line_editor.dart';
 import 'order_money_dialog.dart';
 import 'payment_drawer.dart';
-import '../utils/menu_id_registry.dart';
 import '../providers/language_provider.dart';
 import '../l10n/app_localizations.dart';
 
@@ -649,20 +648,18 @@ class PosOrderCard extends StatelessWidget {
   /// An extra's name as the console is currently set, not the English one the
   /// order snapshotted — otherwise the card and the picker disagree.
   String _addonName(PosOrderItemExtra extra) =>
-      MenuIdRegistry.instance.extraNameOrSnapshot(
-        extra.extraId,
-        extra.nameSnapshot,
-        LanguageProvider.instance.lang,
-      );
+      extra.nameForLang(LanguageProvider.instance.lang);
 
   List<_AddonRow> _addonsForItem(PosOrderItem item) {
+    final lang = LanguageProvider.instance.lang;
     if (item.isCombo) {
       final rows = <_AddonRow>[];
       for (final slot in item.comboSlots) {
         for (final option in slot.options) {
           rows.add(
             _AddonRow(
-              '${slot.nameSnapshot}: ${option.nameSnapshot}',
+              '${slot.nameForLang(lang, comboId: item.comboId)}: '
+              '${option.nameForLang(lang)}',
               option.priceDelta,
             ),
           );
@@ -747,7 +744,7 @@ class PosOrderCard extends StatelessWidget {
                 children: [
                   Expanded(
                     child: Text(
-                      item.nameSnapshot,
+                      item.nameForLang(LanguageProvider.instance.lang),
                       style: AppStyle.labelSm.copyWith(
                         color: faded
                             ? AppColors.textTertiary
@@ -1179,7 +1176,8 @@ class _CancelDecisionRow extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      '${item.quantity} × ${item.nameSnapshot}',
+                      '${item.quantity} × '
+                      '${item.nameForLang(LanguageProvider.instance.lang)}',
                       style: AppStyle.labelSm.copyWith(
                         color: AppColors.textError,
                       ),
