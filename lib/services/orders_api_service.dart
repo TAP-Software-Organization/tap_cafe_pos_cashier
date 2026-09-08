@@ -107,6 +107,23 @@ class OrdersApiService {
 
   /// The picker hands back bare dates; the API compares instants, so the range
   /// is widened to cover the whole of both days.
+  /// How much delivery and takeaway is on the go, and how much is unclaimed.
+  ///
+  /// One small call. The floor used to work these two numbers out by
+  /// fetching a hundred orders of each kind and counting them here, on every
+  /// change.
+  Future<Map<String, ({int active, int pending})>> fetchOrderCounts() async {
+    if (_authService.accessToken == null) {
+      throw StateError('Not authenticated');
+    }
+    try {
+      final response = await _authService.authenticatedDio.get('/orders/counts');
+      return parseOrderCounts(response.data);
+    } on DioException catch (error) {
+      throw Exception('Failed to fetch order counts: ${_message(error)}');
+    }
+  }
+
   /// Whether the server turned the request down over the orderType parameter
   /// specifically, rather than for any other reason.
   static bool _rejectedOrderType(DioException error) {
@@ -366,4 +383,22 @@ class OrdersApiService {
       throw Exception('Failed to pay order: $message');
     }
   }
+}
+
+/// Reads the counts the server sends, on the endpoint and inside a staff
+/// event alike. A shape it does not recognise yields nothing rather than
+/// zeroes: "no answer" and "none on the go" look the same to a reader
+/// otherwise.
+Map<String, ({int active, int pending})> parseOrderCounts(dynamic raw) {
+  if (raw is! Map) return const {};
+  final out = <String, ({int active, int pending})>{};
+  for (final entry in raw.entries) {
+    final value = entry.value;
+    if (value is! Map) continue;
+    out['${entry.key}'] = (
+      active: (value['active'] as num?)?.toInt() ?? 0,
+      pending: (value['pending'] as num?)?.toInt() ?? 0,
+    );
+  }
+  return out;
 }

@@ -65,6 +65,11 @@ class OrderProvider extends ChangeNotifier {
   /// announcing a shift's worth of standing orders is not what anyone wants.
   bool _hasLoadedOnce = false;
 
+  /// How much delivery and takeaway is on the go, as the server last counted
+  /// it. Sent with every staff event, so the floor no longer works it out by
+  /// fetching a hundred orders of each kind after every change.
+  Map<String, ({int active, int pending})> _tableLessCounts = const {};
+
   /// The order that has just appeared, for the banner to show once.
   String? _newOrderNumber;
   String? _newOrderWhere;
@@ -97,6 +102,9 @@ class OrderProvider extends ChangeNotifier {
   /// Number of the order that just appeared, or null when there is none to
   /// announce. [newOrderSeq] changes with each one, so the same number
   /// arriving twice is still two announcements.
+  Map<String, ({int active, int pending})> get tableLessCounts =>
+      _tableLessCounts;
+
   String? get newOrderNumber => _newOrderNumber;
   String? get newOrderWhere => _newOrderWhere;
   int get newOrderSeq => _newOrderSeq;
@@ -110,6 +118,19 @@ class OrderProvider extends ChangeNotifier {
   /// An order this console opened itself. It is on screen already and needs no
   /// announcement to the person who just made it.
   void markSeen(String orderId) => _knownOrderIds.add(orderId);
+
+  /// Asks the server for the counts once, for a screen opening before any
+  /// event has arrived.
+  Future<void> loadTableLessCounts() async {
+    try {
+      final counts = await _ordersApiService.fetchOrderCounts();
+      if (counts.isEmpty) return;
+      _tableLessCounts = counts;
+      notifyListeners();
+    } catch (_) {
+      // The numbers are a courtesy on the card; the way in is the card itself.
+    }
+  }
 
   void _remember(Iterable<PosOrder> orders) {
     for (final order in orders) {
@@ -426,6 +447,9 @@ class OrderProvider extends ChangeNotifier {
     debugPrint('[Orders] staff event: $type');
 
     _noteIfNewOrder(payload);
+
+    final counts = parseOrderCounts(payload['counts']);
+    if (counts.isNotEmpty) _tableLessCounts = counts;
 
     // Show immediately from payload, then reconcile with GET /orders.
     if (type == 'NEW_ORDER_PENDING') {

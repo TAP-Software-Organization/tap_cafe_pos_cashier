@@ -8,6 +8,7 @@ import '../models/models.dart';
 import '../utils/colors.dart';
 import '../utils/money.dart';
 import '../utils/style.dart';
+import '../providers/order_provider.dart';
 import '../services/orders_api_service.dart';
 import '../utils/tokens.dart';
 import '../widgets/ds/ds.dart';
@@ -42,45 +43,20 @@ class _OrdersTableGridState extends State<OrdersTableGrid> {
   final TextEditingController _search = TextEditingController();
   TableFilter _filter = TableFilter.all;
 
-  /// How many orders of each table-less kind are still being worked on.
-  /// Missing until the count arrives, and left missing if it fails — the card
-  /// still opens, it just cannot say how much is waiting.
-  final Map<String, int> _activeByType = {};
-
   @override
   void initState() {
     super.initState();
-    for (final type in _kNoTableTypes.keys) {
-      _countActive(type);
-    }
+    // One small call, for a screen opening before any event has arrived.
+    // After that the numbers ride along with the events themselves.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) context.read<OrderProvider>().loadTableLessCounts();
+    });
   }
 
   /// Reloads the floor and the counts on the table-less cards.
   Future<void> _refresh() async {
     context.read<TablesControlBloc>().add(const TablesControlFetchAll());
-    await Future.wait(_kNoTableTypes.keys.map(_countActive));
-  }
-
-  Future<void> _countActive(String orderType) async {
-    try {
-      // The API filters by one status at a time and "in progress" is several,
-      // so the counting happens here.
-      final page = await OrdersApiService().fetchOrders(
-        limit: 100,
-        orderType: orderType,
-      );
-      if (!mounted) return;
-      setState(() {
-        _activeByType[orderType] = page.items
-            .where((o) => !const {
-                  'CLOSED',
-                  'CANCELLED',
-                }.contains(o.orderStatus.toUpperCase()))
-            .length;
-      });
-    } catch (_) {
-      // Counting is a nicety; the way in is the card itself.
-    }
+    await context.read<OrderProvider>().loadTableLessCounts();
   }
 
   @override
@@ -106,6 +82,10 @@ class _OrdersTableGridState extends State<OrdersTableGrid> {
   @override
   Widget build(BuildContext context) {
     final l10n = l10nOf(context);
+
+    // The server counts these and sends the numbers with every staff event,
+    // so the cards follow the floor without this screen asking.
+    final counts = context.watch<OrderProvider>().tableLessCounts;
 
     return BlocBuilder<TablesControlBloc, TablesControlState>(
       builder: (context, state) {
@@ -173,7 +153,7 @@ class _OrdersTableGridState extends State<OrdersTableGrid> {
                                 child: _NoTableCard(
                                   icon: entry.value,
                                   label: _noTableLabel(context, entry.key),
-                                  activeOrders: _activeByType[entry.key],
+                                  count: counts[entry.key],
                                   onTap: () =>
                                       widget.onOrderTypeSelected(entry.key),
                                 ),
@@ -349,19 +329,21 @@ class _NoTableCard extends StatelessWidget {
   const _NoTableCard({
     required this.icon,
     required this.label,
-    required this.activeOrders,
+    required this.count,
     required this.onTap,
   });
 
   final IconData icon;
   final String label;
-  final int? activeOrders;
+  final ({int active, int pending})? count;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final l10n = l10nOf(context);
-    final busy = (activeOrders ?? 0) > 0;
+    final active = count?.active ?? 0;
+    final pending = count?.pending ?? 0;
+    final busy = active > 0;
 
     return Material(
       color: Colors.transparent,
@@ -399,9 +381,9 @@ class _NoTableCard extends StatelessWidget {
                     Text(
                       // A dash while the count is still on its way — better
                       // than a number that might be wrong.
-                      activeOrders == null
+                      count == null
                           ? '—'
-                          : l10n.deliveryOrdersSummary(activeOrders!),
+                          : l10n.deliveryOrdersSummary(active),
                       style: AppStyle.paraXs.copyWith(
                         color: AppColors.textTertiary,
                       ),
@@ -409,6 +391,12 @@ class _NoTableCard extends StatelessWidget {
                   ],
                 ),
               ),
+              // Orders nobody has taken yet, beside the arrow: the number a
+              // cashier is deciding whether to go in on.
+              if (pending > 0) ...[
+                DsPill(label: '$pending', tone: DsTone.warning),
+                const SizedBox(width: AppSpace.s2),
+              ],
               const Icon(
                 Icons.chevron_right,
                 color: AppColors.textTertiary,
