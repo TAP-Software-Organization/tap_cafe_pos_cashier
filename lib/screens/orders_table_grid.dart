@@ -55,6 +55,12 @@ class _OrdersTableGridState extends State<OrdersTableGrid> {
     }
   }
 
+  /// Reloads the floor and the counts on the table-less cards.
+  Future<void> _refresh() async {
+    context.read<TablesControlBloc>().add(const TablesControlFetchAll());
+    await Future.wait(_kNoTableTypes.keys.map(_countActive));
+  }
+
   Future<void> _countActive(String orderType) async {
     try {
       // The API filters by one status at a time and "in progress" is several,
@@ -132,13 +138,30 @@ class _OrdersTableGridState extends State<OrdersTableGrid> {
               summary: l10n.tablesBusySummary(busy, allTables.length),
             ),
             Expanded(
-              child: visible.isEmpty
-                  ? DsEmptyState(
-                      icon: Icons.search_off,
-                      title: l10n.noTablesMatch,
-                      message: l10n.noTablesMatchHint,
+              // Pull to refresh. The floor moves without this screen being
+              // told — a table freed at another till, an order taken on a
+              // phone — and the counts on the delivery cards are fetched
+              // once, so there has to be a way to ask again by hand.
+              child: RefreshIndicator(
+                onRefresh: _refresh,
+                child: visible.isEmpty
+                  ? ListView(
+                      // Scrollable even when empty, or the gesture has
+                      // nothing to pull on.
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      children: [
+                        SizedBox(
+                          height: 320,
+                          child: DsEmptyState(
+                            icon: Icons.search_off,
+                            title: l10n.noTablesMatch,
+                            message: l10n.noTablesMatchHint,
+                          ),
+                        ),
+                      ],
                     )
                   : ListView(
+                      physics: const AlwaysScrollableScrollPhysics(),
                       padding: const EdgeInsets.all(AppSpace.s5),
                       children: [
                         Row(
@@ -177,6 +200,7 @@ class _OrdersTableGridState extends State<OrdersTableGrid> {
                         ],
                       ],
                     ),
+              ),
             ),
           ],
         );

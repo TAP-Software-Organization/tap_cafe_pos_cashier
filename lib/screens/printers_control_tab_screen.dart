@@ -512,10 +512,12 @@ class _PrinterRowState extends State<_PrinterRow> {
   static String _languageLabel(String code) =>
       code == 'tm' ? 'TK' : code.toUpperCase();
 
-  /// True when both destinations are open to this user, so there is something
-  /// to choose between.
-  bool get _canChooseRole =>
-      widget.canManageStations && widget.canManageReceipt;
+  /// Whether this user may save the role currently chosen. Hiding a role they
+  /// cannot save left no way to tell a missing feature from a missing right —
+  /// which is exactly how "there is no receipt option" was read.
+  bool get _canSaveRole => _role == PrinterRole.receipt
+      ? widget.canManageReceipt
+      : widget.canManageStations;
 
   void _handleCancel() {
     if (_isSaving) return;
@@ -641,21 +643,25 @@ class _PrinterRowState extends State<_PrinterRow> {
             onPressed: _isTesting ? null : _handleTest,
           ),
         ],
-        if (widget.canManage) ...[
-          const SizedBox(width: AppSpace.s3),
-          DsButton(
-            label: l10n.edit,
-            size: DsButtonSize.sm,
-            onPressed: () => setState(() => _isEditing = true),
-          ),
-          const SizedBox(width: AppSpace.s2),
-          DsIconButton(
-            icon: Icons.delete_outline,
-            tooltip: l10n.delete,
-            color: AppColors.textError,
-            onPressed: widget.onDelete,
-          ),
-        ],
+        // Shown even to someone who may not use them, disabled and with the
+        // reason beside them. Hiding the pair outright left no way to tell a
+        // missing feature from a missing right — the receipt printer looked
+        // like it simply could not be deleted.
+        const SizedBox(width: AppSpace.s3),
+        DsButton(
+          label: l10n.edit,
+          size: DsButtonSize.sm,
+          onPressed: widget.canManage
+              ? () => setState(() => _isEditing = true)
+              : null,
+        ),
+        const SizedBox(width: AppSpace.s2),
+        DsIconButton(
+          icon: Icons.delete_outline,
+          tooltip: widget.canManage ? l10n.delete : l10n.needsSettingsRight,
+          color: widget.canManage ? AppColors.textError : AppColors.textFaint,
+          onPressed: widget.canManage ? widget.onDelete : null,
+        ),
       ],
     );
   }
@@ -672,7 +678,7 @@ class _PrinterRowState extends State<_PrinterRow> {
         // move between the two, they are stored in different places. And it
         // is only a choice when this user holds both permissions; with one,
         // the role is settled and the segment would just be a dead control.
-        if (widget.isCreating && _canChooseRole) ...[
+        if (widget.isCreating) ...[
           Text(
             l10n.printerRoleLabel,
             style: AppStyle.paraXs.copyWith(color: AppColors.textSecondary),
@@ -697,7 +703,13 @@ class _PrinterRowState extends State<_PrinterRow> {
               ),
             ],
           ),
-          if (receipt && widget.receiptExists) ...[
+          if (!_canSaveRole) ...[
+            const SizedBox(height: AppSpace.s2),
+            Text(
+              l10n.needsSettingsRight,
+              style: AppStyle.paraXs.copyWith(color: AppColors.textError),
+            ),
+          ] else if (receipt && widget.receiptExists) ...[
             const SizedBox(height: AppSpace.s2),
             Text(
               l10n.oneReceiptPerBranch,
@@ -813,7 +825,7 @@ class _PrinterRowState extends State<_PrinterRow> {
             const SizedBox(width: AppSpace.s2),
             DsButton.primary(
               label: widget.isCreating ? l10n.addPrinter : l10n.save,
-              onPressed: _isSaving ? null : _handleSave,
+              onPressed: _isSaving || !_canSaveRole ? null : _handleSave,
             ),
           ],
         ),
