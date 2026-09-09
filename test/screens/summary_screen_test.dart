@@ -1,0 +1,157 @@
+import 'package:baytown_admin/l10n/app_localizations.dart';
+import 'package:baytown_admin/models/summary_report.dart';
+import 'package:baytown_admin/providers/language_provider.dart';
+import 'package:baytown_admin/providers/report_provider.dart';
+import 'package:baytown_admin/screens/summary_tab_screen.dart';
+import 'package:baytown_admin/services/reports_api_service.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
+
+/// A server that answers with one prepared summary and remembers what it was
+/// asked for.
+class _StubReports extends ReportsApiService {
+  _StubReports(this.report);
+
+  final Map<String, dynamic> report;
+  final asked = <String>[];
+
+  @override
+  Future<SummaryReport> fetchSummary(String period) async {
+    asked.add(period);
+    return SummaryReport.fromJson(report);
+  }
+}
+
+Future<_StubReports> pump(
+  WidgetTester tester,
+  Map<String, dynamic> report,
+) async {
+  tester.view.physicalSize = const Size(1280, 900);
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.reset);
+
+  final api = _StubReports(report);
+  LanguageProvider.instance.setLanguage('ru');
+  await tester.pumpWidget(
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider<ReportProvider>(
+          create: (_) => ReportProvider(api: api),
+        ),
+        ChangeNotifierProvider<LanguageProvider>.value(
+          value: LanguageProvider.instance,
+        ),
+      ],
+      child: const MaterialApp(
+        locale: Locale('ru'),
+        localizationsDelegates: [
+          AppLocalizations.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(body: SummaryTabScreen()),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+  return api;
+}
+
+Map<String, dynamic> full() => {
+  'period': 'today',
+  'money': {
+    'turnover': '1240.00',
+    'orders': 42,
+    'averageCheck': '29.52',
+    'serviceCharge': '112.00',
+    'discounts': '0.00',
+    'writeOff': '0.00',
+    'cancelledOrders': 0,
+  },
+  'byHour': [
+    {'hour': 12, 'orders': 3, 'turnover': '90.00'},
+    {'hour': 13, 'orders': 8, 'turnover': '410.00'},
+  ],
+  'topDishes': [
+    {
+      'nameSnapshot': 'Latte',
+      'nameRuSnapshot': 'Латте',
+      'quantity': 64,
+      'turnover': '1792.00',
+    },
+  ],
+  'kitchen': {
+    'cooked': 40,
+    'averageMinutes': 12,
+    'refusalsByReason': [
+      {'reason': 'OUT_OF_STOCK', 'count': 2},
+    ],
+  },
+};
+
+void main() {
+  testWidgets('opens on today and asks for it', (tester) async {
+    final api = await pump(tester, full());
+
+    expect(api.asked, ['today']);
+    expect(find.text('Выручка'), findsOneWidget);
+  });
+
+  testWidgets('shows the takings, the count and the average bill', (
+    tester,
+  ) async {
+    await pump(tester, full());
+
+    // Money carries its currency; the console does not group thousands.
+    expect(find.textContaining('1240.00'), findsOneWidget);
+    expect(find.text('42'), findsOneWidget);
+    expect(find.textContaining('29.52'), findsOneWidget);
+  });
+
+  testWidgets('names the top dishes in the console\'s language', (
+    tester,
+  ) async {
+    await pump(tester, full());
+
+    expect(find.text('Латте'), findsOneWidget);
+    expect(find.text('Latte'), findsNothing);
+  });
+
+  testWidgets('a switch of period asks the server again', (tester) async {
+    final api = await pump(tester, full());
+
+    await tester.tap(find.text('Неделя'));
+    await tester.pumpAndSettle();
+
+    expect(api.asked, ['today', 'week']);
+  });
+
+  testWidgets('says plainly when nothing has been settled', (tester) async {
+    await pump(tester, {
+      'money': {'turnover': '0.00', 'orders': 0, 'averageCheck': null},
+      'byHour': <Map<String, dynamic>>[],
+      'topDishes': <Map<String, dynamic>>[],
+      'kitchen': {'cooked': 0, 'averageMinutes': null},
+    });
+
+    // A dash where the average would be — not a zero, which would read as
+    // food given away.
+    expect(find.text('—'), findsWidgets);
+    expect(find.textContaining('ещё ничего не закрыто'), findsWidgets);
+  });
+
+  testWidgets('explains an empty cooking time instead of showing zero', (
+    tester,
+  ) async {
+    await pump(tester, {
+      'money': {'turnover': '100.00', 'orders': 4, 'averageCheck': '25.00'},
+      'kitchen': {'cooked': 0, 'averageMinutes': null},
+    });
+
+    expect(find.textContaining('кухня с экрана не отвечала'), findsOneWidget);
+  });
+}

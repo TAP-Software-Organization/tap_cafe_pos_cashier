@@ -6,6 +6,7 @@ class AppPermissions {
 
   static const ordersCreate = 'orders.create';
   static const ordersView = 'orders.view';
+  static const reportsView = 'reports.view';
   static const ordersCancel = 'orders.cancel';
 
   static const paymentsCapture = 'payments.capture';
@@ -34,6 +35,10 @@ extension AuthUserPermissionChecks on AuthUser {
   bool get canCreateOrders => hasPermission(AppPermissions.ordersCreate);
 
   bool get canViewOrders => hasPermission(AppPermissions.ordersView);
+
+  /// Whether this person is shown the takings. A cashier runs the floor; the
+  /// summary is the owner's screen.
+  bool get canViewReports => hasPermission(AppPermissions.reportsView);
 
   bool get canCancelOrders => hasPermission(AppPermissions.ordersCancel);
 

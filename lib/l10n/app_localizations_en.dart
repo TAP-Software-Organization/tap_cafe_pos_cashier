@@ -1788,6 +1788,77 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dishNoteHint => 'no onions, well done…';
 
   @override
+  String get summary => 'Summary';
+
+  @override
+  String get navSubSummary => 'How the day is going';
+
+  @override
+  String get periodToday => 'Today';
+
+  @override
+  String get periodWeek => 'Week';
+
+  @override
+  String get periodMonth => 'Month';
+
+  @override
+  String get reportTurnover => 'Takings';
+
+  @override
+  String get reportOrders => 'Orders';
+
+  @override
+  String get reportAverageCheck => 'Average bill';
+
+  @override
+  String get reportServiceCharge => 'Service charge';
+
+  @override
+  String get reportDiscounts => 'Discounts';
+
+  @override
+  String get reportWriteOff => 'Written off';
+
+  @override
+  String get reportCancelled => 'Cancelled orders';
+
+  @override
+  String get reportByHour => 'When the room fills up';
+
+  @override
+  String get reportTopDishes => 'What sells';
+
+  @override
+  String get reportKitchen => 'Kitchen';
+
+  @override
+  String get reportCookTime => 'Average time to ready';
+
+  @override
+  String get reportCooked => 'Dishes put up';
+
+  @override
+  String get reportRefusals => 'Refused by the kitchen';
+
+  @override
+  String get reportNoScreenKitchen =>
+      'No kitchen screen has answered in this period';
+
+  @override
+  String get reportNothingYet => 'Nothing has been settled in this period yet';
+
+  @override
+  String reportMinutes(int count) {
+    return '$count min';
+  }
+
+  @override
+  String reportPieces(int count) {
+    return '$count pcs';
+  }
+
+  @override
   String get printerLanguage => 'Prints in';
 
   @override

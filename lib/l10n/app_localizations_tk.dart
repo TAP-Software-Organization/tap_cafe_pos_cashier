@@ -1789,6 +1789,76 @@ class AppLocalizationsTk extends AppLocalizations {
   String get dishNoteHint => 'soganssyz, gowy bişirilen…';
 
   @override
+  String get summary => 'Jemi';
+
+  @override
+  String get navSubSummary => 'Gün nähili geçýär';
+
+  @override
+  String get periodToday => 'Şu gün';
+
+  @override
+  String get periodWeek => 'Hepde';
+
+  @override
+  String get periodMonth => 'Aý';
+
+  @override
+  String get reportTurnover => 'Düşewünt';
+
+  @override
+  String get reportOrders => 'Sargyt';
+
+  @override
+  String get reportAverageCheck => 'Ortaça çek';
+
+  @override
+  String get reportServiceCharge => 'Hyzmat';
+
+  @override
+  String get reportDiscounts => 'Arzanladyş';
+
+  @override
+  String get reportWriteOff => 'Hasapdan aýryldy';
+
+  @override
+  String get reportCancelled => 'Ýatyrylan sargytlar';
+
+  @override
+  String get reportByHour => 'Zal haçan dolýar';
+
+  @override
+  String get reportTopDishes => 'Näme satylýar';
+
+  @override
+  String get reportKitchen => 'Aşhana';
+
+  @override
+  String get reportCookTime => 'Taýýar bolýança ortaça wagt';
+
+  @override
+  String get reportCooked => 'Berlen tagamlar';
+
+  @override
+  String get reportRefusals => 'Aşhananyň ret edenleri';
+
+  @override
+  String get reportNoScreenKitchen => 'Bu döwürde ekranly aşhana jogap bermedi';
+
+  @override
+  String get reportNothingYet => 'Bu döwürde entek hiç zat ýapylmady';
+
+  @override
+  String reportMinutes(int count) {
+    return '$count min';
+  }
+
+  @override
+  String reportPieces(int count) {
+    return '$count sany';
+  }
+
+  @override
   String get printerLanguage => 'Çap edýär';
 
   @override

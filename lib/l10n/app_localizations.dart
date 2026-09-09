@@ -3286,6 +3286,138 @@ abstract class AppLocalizations {
   /// **'no onions, well done…'**
   String get dishNoteHint;
 
+  /// No description provided for @summary.
+  ///
+  /// In en, this message translates to:
+  /// **'Summary'**
+  String get summary;
+
+  /// No description provided for @navSubSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'How the day is going'**
+  String get navSubSummary;
+
+  /// No description provided for @periodToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get periodToday;
+
+  /// No description provided for @periodWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Week'**
+  String get periodWeek;
+
+  /// No description provided for @periodMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Month'**
+  String get periodMonth;
+
+  /// No description provided for @reportTurnover.
+  ///
+  /// In en, this message translates to:
+  /// **'Takings'**
+  String get reportTurnover;
+
+  /// No description provided for @reportOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'Orders'**
+  String get reportOrders;
+
+  /// No description provided for @reportAverageCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Average bill'**
+  String get reportAverageCheck;
+
+  /// No description provided for @reportServiceCharge.
+  ///
+  /// In en, this message translates to:
+  /// **'Service charge'**
+  String get reportServiceCharge;
+
+  /// No description provided for @reportDiscounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Discounts'**
+  String get reportDiscounts;
+
+  /// No description provided for @reportWriteOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Written off'**
+  String get reportWriteOff;
+
+  /// No description provided for @reportCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled orders'**
+  String get reportCancelled;
+
+  /// No description provided for @reportByHour.
+  ///
+  /// In en, this message translates to:
+  /// **'When the room fills up'**
+  String get reportByHour;
+
+  /// No description provided for @reportTopDishes.
+  ///
+  /// In en, this message translates to:
+  /// **'What sells'**
+  String get reportTopDishes;
+
+  /// No description provided for @reportKitchen.
+  ///
+  /// In en, this message translates to:
+  /// **'Kitchen'**
+  String get reportKitchen;
+
+  /// No description provided for @reportCookTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Average time to ready'**
+  String get reportCookTime;
+
+  /// No description provided for @reportCooked.
+  ///
+  /// In en, this message translates to:
+  /// **'Dishes put up'**
+  String get reportCooked;
+
+  /// No description provided for @reportRefusals.
+  ///
+  /// In en, this message translates to:
+  /// **'Refused by the kitchen'**
+  String get reportRefusals;
+
+  /// No description provided for @reportNoScreenKitchen.
+  ///
+  /// In en, this message translates to:
+  /// **'No kitchen screen has answered in this period'**
+  String get reportNoScreenKitchen;
+
+  /// No description provided for @reportNothingYet.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing has been settled in this period yet'**
+  String get reportNothingYet;
+
+  /// No description provided for @reportMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} min'**
+  String reportMinutes(int count);
+
+  /// No description provided for @reportPieces.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} pcs'**
+  String reportPieces(int count);
+
   /// No description provided for @printerLanguage.
   ///
   /// In en, this message translates to:

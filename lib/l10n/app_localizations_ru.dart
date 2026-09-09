@@ -1797,6 +1797,77 @@ class AppLocalizationsRu extends AppLocalizations {
   String get dishNoteHint => 'без лука, прожарка…';
 
   @override
+  String get summary => 'Сводка';
+
+  @override
+  String get navSubSummary => 'Как идёт день';
+
+  @override
+  String get periodToday => 'Сегодня';
+
+  @override
+  String get periodWeek => 'Неделя';
+
+  @override
+  String get periodMonth => 'Месяц';
+
+  @override
+  String get reportTurnover => 'Выручка';
+
+  @override
+  String get reportOrders => 'Заказов';
+
+  @override
+  String get reportAverageCheck => 'Средний чек';
+
+  @override
+  String get reportServiceCharge => 'Обслуживание';
+
+  @override
+  String get reportDiscounts => 'Скидки';
+
+  @override
+  String get reportWriteOff => 'Списано';
+
+  @override
+  String get reportCancelled => 'Отменённых заказов';
+
+  @override
+  String get reportByHour => 'Когда заполняется зал';
+
+  @override
+  String get reportTopDishes => 'Что продаётся';
+
+  @override
+  String get reportKitchen => 'Кухня';
+
+  @override
+  String get reportCookTime => 'Среднее время до готовности';
+
+  @override
+  String get reportCooked => 'Блюд отдано';
+
+  @override
+  String get reportRefusals => 'Отказов кухни';
+
+  @override
+  String get reportNoScreenKitchen =>
+      'За этот период кухня с экрана не отвечала';
+
+  @override
+  String get reportNothingYet => 'За этот период ещё ничего не закрыто';
+
+  @override
+  String reportMinutes(int count) {
+    return '$count мин';
+  }
+
+  @override
+  String reportPieces(int count) {
+    return '$count шт';
+  }
+
+  @override
   String get printerLanguage => 'Печатает на';
 
   @override

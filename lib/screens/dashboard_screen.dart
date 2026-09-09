@@ -31,6 +31,7 @@ import '../widgets/console_sidebar.dart';
 import '../widgets/shift_status_chip.dart';
 import 'menu_tab_screen.dart';
 import 'orders_control_tab_screen.dart';
+import 'summary_tab_screen.dart';
 import 'menu_control/menu_control_tab_screen.dart';
 import 'printers_control_tab_screen.dart';
 import 'staff_control/staff_control_tab_screen.dart';
@@ -111,6 +112,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   List<DashboardTab> _visibleTabs(AuthUser? user) {
     return [
+      // The owner's screen, and only theirs: a cashier runs the floor.
+      if (user?.canViewReports ?? false) DashboardTab.summary,
       if (user?.canViewMenu ?? false) DashboardTab.menu,
       if (user?.canViewOrders ?? false) DashboardTab.orders,
       if (user?.canOpenSettings ?? false) DashboardTab.settings,
@@ -137,6 +140,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
       context.read<OrderProvider>().clearOrdersBadge();
     }
     switch (tab) {
+      case DashboardTab.summary:
+        context.read<ReportProvider>().load();
       case DashboardTab.menu:
         // Keep existing catalog; pull-to-refresh / language switch reloads.
         break;
@@ -404,6 +409,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   Widget _buildTabContent(DashboardTab tab) {
     switch (tab) {
+      case DashboardTab.summary:
+        return const SummaryTabScreen();
       case DashboardTab.menu:
         return MenuTabScreen(onShowProductDetails: _showProductDetails);
       case DashboardTab.orders:

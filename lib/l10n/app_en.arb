@@ -973,6 +973,42 @@
   "orderStatusCancelled": "Cancelled",
   "dishNote": "Note for the kitchen",
   "dishNoteHint": "no onions, well done…",
+  "summary": "Summary",
+  "navSubSummary": "How the day is going",
+  "periodToday": "Today",
+  "periodWeek": "Week",
+  "periodMonth": "Month",
+  "reportTurnover": "Takings",
+  "reportOrders": "Orders",
+  "reportAverageCheck": "Average bill",
+  "reportServiceCharge": "Service charge",
+  "reportDiscounts": "Discounts",
+  "reportWriteOff": "Written off",
+  "reportCancelled": "Cancelled orders",
+  "reportByHour": "When the room fills up",
+  "reportTopDishes": "What sells",
+  "reportKitchen": "Kitchen",
+  "reportCookTime": "Average time to ready",
+  "reportCooked": "Dishes put up",
+  "reportRefusals": "Refused by the kitchen",
+  "reportNoScreenKitchen": "No kitchen screen has answered in this period",
+  "reportNothingYet": "Nothing has been settled in this period yet",
+  "reportMinutes": "{count} min",
+  "reportPieces": "{count} pcs",
+  "@reportMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@reportPieces": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "printerLanguage": "Prints in",
   "deliveryOrdersSummary": "{count, plural, =0{no orders in progress} one{{count} order in progress} other{{count} orders in progress}}",
   "@deliveryOrdersSummary": {

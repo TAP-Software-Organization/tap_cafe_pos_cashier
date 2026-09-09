@@ -90,6 +90,7 @@ class _AppTree extends StatelessWidget {
         ChangeNotifierProvider.value(value: LanguageProvider.instance),
         ChangeNotifierProvider(create: (_) => OrderProvider()),
         ChangeNotifierProvider(create: (_) => ReservationProvider()),
+        ChangeNotifierProvider(create: (_) => ReportProvider()),
         ChangeNotifierProvider(create: (_) => AuthProvider()),
       ],
       child: MultiBlocProvider(

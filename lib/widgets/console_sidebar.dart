@@ -20,6 +20,7 @@ class ConsoleTabInfo {
   final IconData icon;
 
   static const Map<DashboardTab, ConsoleTabInfo> _byTab = {
+    DashboardTab.summary: ConsoleTabInfo(Icons.insights_outlined),
     DashboardTab.menu: ConsoleTabInfo(Icons.restaurant_outlined),
     DashboardTab.orders: ConsoleTabInfo(Icons.receipt_long_outlined),
     DashboardTab.settings: ConsoleTabInfo(Icons.settings_outlined),
@@ -34,6 +35,8 @@ class ConsoleTabInfo {
   static String labelFor(BuildContext context, DashboardTab tab) {
     final l10n = l10nOf(context);
     switch (tab) {
+      case DashboardTab.summary:
+        return l10n.summary;
       case DashboardTab.menu:
         return l10n.menu;
       case DashboardTab.orders:
@@ -52,6 +55,8 @@ class ConsoleTabInfo {
   static String subtitleFor(BuildContext context, DashboardTab tab) {
     final l10n = l10nOf(context);
     switch (tab) {
+      case DashboardTab.summary:
+        return l10n.navSubSummary;
       case DashboardTab.menu:
         return l10n.navSubMenu;
       case DashboardTab.orders:
