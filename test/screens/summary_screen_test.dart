@@ -144,6 +144,29 @@ void main() {
     expect(find.textContaining('ещё ничего не закрыто'), findsWidgets);
   });
 
+  testWidgets('says which day today\'s figures are about', (tester) async {
+    await pump(tester, {
+      ...full(),
+      'from': '2026-09-09T00:00:00.000Z',
+      'to': '2026-09-09T13:00:00.000Z',
+    });
+
+    expect(find.text('09.09.2026'), findsOneWidget);
+  });
+
+  testWidgets('a longer window says which days it covers', (tester) async {
+    // Without the dates, a month whose only takings are today reads exactly
+    // like today — the same figures under a different tab.
+    await pump(tester, {
+      ...full(),
+      'period': 'month',
+      'from': '2026-08-11T00:00:00.000Z',
+      'to': '2026-09-09T13:00:00.000Z',
+    });
+
+    expect(find.text('11.08 — 09.09.2026'), findsOneWidget);
+  });
+
   testWidgets('explains an empty cooking time instead of showing zero', (
     tester,
   ) async {

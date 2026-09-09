@@ -6,6 +6,8 @@ import 'pos_order.dart' show parseApiDecimal;
 class SummaryReport {
   const SummaryReport({
     required this.period,
+    required this.from,
+    required this.to,
     required this.money,
     required this.byHour,
     required this.topDishes,
@@ -13,6 +15,13 @@ class SummaryReport {
   });
 
   final String period;
+
+  /// The window the figures cover, so the screen can say which days it is
+  /// talking about — "today" and "this month" both include today, and without
+  /// the dates the two read as the same answer.
+  final DateTime from;
+  final DateTime to;
+
   final ReportMoney money;
 
   /// Only the hours something happened in. An empty stretch is absent rather
@@ -24,6 +33,10 @@ class SummaryReport {
 
   factory SummaryReport.fromJson(Map<String, dynamic> json) => SummaryReport(
     period: (json['period'] as String?) ?? 'today',
+    from: DateTime.tryParse(json['from'] as String? ?? '')?.toLocal() ??
+        DateTime.now(),
+    to: DateTime.tryParse(json['to'] as String? ?? '')?.toLocal() ??
+        DateTime.now(),
     money: ReportMoney.fromJson(
       Map<String, dynamic>.from(json['money'] as Map? ?? const {}),
     ),

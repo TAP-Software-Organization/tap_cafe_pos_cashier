@@ -61,6 +61,18 @@ class _SummaryTabScreenState extends State<SummaryTabScreen> {
                   DsSegmentItem(value: 'month', label: l10n.periodMonth),
                 ],
               ),
+              if (report != null) ...[
+                const SizedBox(width: AppSpace.s3),
+                Flexible(
+                  child: Text(
+                    _windowLabel(report),
+                    style: AppStyle.paraSm.copyWith(
+                      color: AppColors.textTertiary,
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
               const Spacer(),
               DsButton(
                 label: l10n.reportRefresh,
@@ -96,6 +108,16 @@ class _SummaryTabScreenState extends State<SummaryTabScreen> {
         ),
       ],
     );
+  }
+
+  /// Which days the figures are about. Today and this month both end today,
+  /// so without the dates the two windows read as the same answer when the
+  /// month has nothing older in it.
+  String _windowLabel(SummaryReport report) {
+    String d(DateTime t) =>
+        '${t.day.toString().padLeft(2, '0')}.${t.month.toString().padLeft(2, '0')}';
+    final to = '${d(report.to)}.${report.to.year}';
+    return report.period == 'today' ? to : '${d(report.from)} — $to';
   }
 
   List<Widget> _body(BuildContext context, SummaryReport report) {
