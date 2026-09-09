@@ -114,6 +114,50 @@ class _SummaryTabScreenState extends State<SummaryTabScreen> {
     );
   }
 
+  /// The day as slots, from the first hour something happened in to the last.
+  ///
+  /// The server sends only the hours that had something; the quiet ones in
+  /// between are drawn here, because a day with a dead afternoon should look
+  /// like one rather than like two busy days side by side.
+  List<_Slot> _hourSlots(List<HourlyLoad> hours) {
+    if (hours.isEmpty) return const [];
+    final byHour = {for (final h in hours) h.hour: h};
+    return [
+      for (var hour = hours.first.hour; hour <= hours.last.hour; hour++)
+        _Slot(
+          label: '$hour',
+          orders: byHour[hour]?.orders,
+          turnover: byHour[hour]?.turnover ?? 0,
+        ),
+    ];
+  }
+
+  /// The week as seven slots, Monday first — always seven, whatever the window
+  /// holds. Over a single day six of them are empty by definition, which is
+  /// itself the honest answer to which days are busy.
+  List<_Slot> _weekdaySlots(BuildContext context, List<WeekdayLoad> days) {
+    if (days.isEmpty) return const [];
+    final l10n = l10nOf(context);
+    final names = [
+      l10n.weekdayMonShort,
+      l10n.weekdayTueShort,
+      l10n.weekdayWedShort,
+      l10n.weekdayThuShort,
+      l10n.weekdayFriShort,
+      l10n.weekdaySatShort,
+      l10n.weekdaySunShort,
+    ];
+    final byDay = {for (final d in days) d.weekday: d};
+    return [
+      for (var day = 1; day <= 7; day++)
+        _Slot(
+          label: names[day - 1],
+          orders: byDay[day]?.orders,
+          turnover: byDay[day]?.turnover ?? 0,
+        ),
+    ];
+  }
+
   /// Which days the figures are about. Today and this month both end today,
   /// so without the dates the two windows read as the same answer when the
   /// month has nothing older in it.
@@ -188,9 +232,11 @@ class _SummaryTabScreenState extends State<SummaryTabScreen> {
             DsSegmentItem(value: true, label: l10n.reportGroupWeekdays),
           ],
         ),
-        child: _byWeekday
-            ? _WeekdayChart(days: report.byWeekday)
-            : _HourlyChart(hours: report.byHour),
+        child: _LoadChart(
+          slots: _byWeekday
+              ? _weekdaySlots(context, report.byWeekday)
+              : _hourSlots(report.byHour),
+        ),
       ),
       const SizedBox(height: AppSpace.s6),
       _Section(
@@ -293,162 +339,246 @@ class _Section extends StatelessWidget {
   }
 }
 
-/// The day as bars, drawn from the hours that had something in them.
-///
-/// The server sends only those; the gaps are drawn here, because a day with a
-/// quiet afternoon should look like a day with a quiet afternoon rather than
-/// like two busy days side by side.
-class _HourlyChart extends StatelessWidget {
-  const _HourlyChart({required this.hours});
+/// One column of the load chart: a slot of the window, what was closed in it
+/// and what it came to.
+class _Slot {
+  const _Slot({required this.label, required this.orders, required this.turnover});
 
-  final List<HourlyLoad> hours;
+  final String label;
 
-  @override
-  Widget build(BuildContext context) {
-    if (hours.isEmpty) {
-      return Text(
-        l10nOf(context).reportNothingYet,
-        style: AppStyle.paraSm.copyWith(color: AppColors.textTertiary),
-      );
-    }
-
-    final byHour = {for (final h in hours) h.hour: h};
-    final first = hours.first.hour;
-    final last = hours.last.hour;
-    final busiest = hours
-        .map((h) => h.turnover)
-        .reduce((a, b) => a > b ? a : b);
-
-    return SizedBox(
-      height: 180,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          for (var hour = first; hour <= last; hour++)
-            Expanded(
-              child: _LoadBar(
-                label: '$hour',
-                orders: byHour[hour]?.orders,
-                turnover: byHour[hour]?.turnover ?? 0,
-                busiest: busiest,
-              ),
-            ),
-        ],
-      ),
-    );
-  }
+  /// Null when nothing was closed in this slot — an hour the room was empty,
+  /// a weekday the window never reached.
+  final int? orders;
+  final double turnover;
 }
 
-/// The week as seven bars, Monday first.
+/// The window as bars and a line: how many orders each slot took, and what
+/// they came to.
 ///
-/// Always seven, whatever the window holds: a week with a dead Monday should
-/// show the dead Monday, and over a single day six of the seven are empty by
-/// definition — which is itself the honest answer to "which days are busy".
-class _WeekdayChart extends StatelessWidget {
-  const _WeekdayChart({required this.days});
+/// Two questions live on one chart because they are only mostly the same
+/// answer. The bars are orders, on their own scale; the line is money, on
+/// its own. Where the line runs below the bars the room was busy with small
+/// bills, and where it runs above, a quiet hour paid well — which is the
+/// whole reason to draw them together rather than one after the other.
+class _LoadChart extends StatelessWidget {
+  const _LoadChart({required this.slots});
 
-  final List<WeekdayLoad> days;
+  final List<_Slot> slots;
+
+  static const double _plot = 150;
+  static const double _labelBand = 20;
+  static const double _maxBar = _plot - _labelBand;
 
   @override
   Widget build(BuildContext context) {
     final l10n = l10nOf(context);
-    if (days.isEmpty) {
+    if (slots.every((s) => s.orders == null)) {
       return Text(
         l10n.reportNothingYet,
         style: AppStyle.paraSm.copyWith(color: AppColors.textTertiary),
       );
     }
 
-    final names = [
-      l10n.weekdayMonShort,
-      l10n.weekdayTueShort,
-      l10n.weekdayWedShort,
-      l10n.weekdayThuShort,
-      l10n.weekdayFriShort,
-      l10n.weekdaySatShort,
-      l10n.weekdaySunShort,
-    ];
-    final byDay = {for (final d in days) d.weekday: d};
-    final busiest = days
-        .map((d) => d.turnover)
-        .reduce((a, b) => a > b ? a : b);
+    var maxOrders = 0;
+    var maxMoney = 0.0;
+    for (final s in slots) {
+      if ((s.orders ?? 0) > maxOrders) maxOrders = s.orders!;
+      if (s.turnover > maxMoney) maxMoney = s.turnover;
+    }
 
-    return SizedBox(
-      height: 180,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          for (var day = 1; day <= 7; day++)
-            Expanded(
-              child: _LoadBar(
-                label: names[day - 1],
-                orders: byDay[day]?.orders,
-                turnover: byDay[day]?.turnover ?? 0,
-                busiest: busiest,
+    // A slot with something in it never draws as nothing: the shortest bar is
+    // still a bar, or a quiet hour reads as a closed one.
+    double barOf(_Slot s) {
+      if (s.orders == null) return 0;
+      if (maxOrders == 0) return 4;
+      final h = (s.orders! / maxOrders) * _maxBar;
+      return h < 4 ? 4 : h;
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SizedBox(
+          height: _plot,
+          child: Stack(
+            children: [
+              // The bars first, then the money over them, then the counts on
+              // top — a number the line runs through is a number nobody reads.
+              Positioned.fill(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    for (final s in slots)
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 3),
+                          child: Container(
+                            height: s.orders == null ? 2 : barOf(s),
+                            decoration: BoxDecoration(
+                              color: s.orders == null
+                                  ? AppColors.borderDefault
+                                  : AppColors.accentBrand,
+                              borderRadius: const BorderRadius.vertical(
+                                top: Radius.circular(AppRadius.r4),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
               ),
-            ),
-        ],
-      ),
+              Positioned.fill(
+                child: CustomPaint(
+                  painter: _MoneyLine(
+                    money: [for (final s in slots) s.orders == null ? null : s.turnover],
+                    maxMoney: maxMoney,
+                    maxBar: _maxBar,
+                  ),
+                ),
+              ),
+              Positioned.fill(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    for (final s in slots)
+                      Expanded(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          children: [
+                            if (s.orders != null)
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 2),
+                                color: AppColors.backgroundTertiary,
+                                child: Text(
+                                  '${s.orders}',
+                                  style: AppStyle.paraXs.copyWith(
+                                    color: AppColors.textTertiary,
+                                  ),
+                                ),
+                              ),
+                            SizedBox(height: barOf(s)),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 6),
+        Row(
+          children: [
+            for (final s in slots)
+              Expanded(
+                child: Text(
+                  s.label,
+                  textAlign: TextAlign.center,
+                  style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: AppSpace.s3),
+        Row(
+          children: [
+            _LegendKey(label: l10n.reportOrders, bar: true),
+            const SizedBox(width: AppSpace.s4),
+            _LegendKey(label: l10n.reportTurnover, bar: false),
+          ],
+        ),
+      ],
     );
   }
 }
 
-/// One column of a load chart: how many orders, how tall, and what it is.
-///
-/// A slot nothing happened in is drawn flat and grey rather than skipped, so a
-/// quiet Tuesday looks like a quiet Tuesday and not like the week has six days.
-class _LoadBar extends StatelessWidget {
-  const _LoadBar({
-    required this.label,
-    required this.orders,
-    required this.turnover,
-    required this.busiest,
-  });
+/// What the two shapes on the chart mean. Without it the line is decoration.
+class _LegendKey extends StatelessWidget {
+  const _LegendKey({required this.label, required this.bar});
 
   final String label;
-
-  /// Null when nothing was closed in this slot.
-  final int? orders;
-  final double turnover;
-  final double busiest;
+  final bool bar;
 
   @override
   Widget build(BuildContext context) {
-    final share = busiest == 0 ? 0.0 : turnover / busiest;
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 3),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.end,
-        children: [
-          if (orders != null)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 4),
-              child: Text(
-                '$orders',
-                style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
-              ),
-            ),
-          Container(
-            height: (share * 120).clamp(orders == null ? 0 : 4, 120).toDouble(),
-            decoration: BoxDecoration(
-              color: orders == null
-                  ? AppColors.borderDefault
-                  : AppColors.accentBrand,
-              borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(AppRadius.r4),
-              ),
-            ),
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: bar ? 10 : 16,
+          height: bar ? 10 : 2,
+          decoration: BoxDecoration(
+            color: bar ? AppColors.accentBrand : AppColors.textSecondary,
+            borderRadius: BorderRadius.circular(bar ? 2 : 1),
           ),
-          const SizedBox(height: 6),
-          Text(
-            label,
-            style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
-          ),
-        ],
-      ),
+        ),
+        const SizedBox(width: 6),
+        Text(
+          label,
+          style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
+        ),
+      ],
     );
   }
+}
+
+/// The money over the bars. Slots nothing was closed in break the line rather
+/// than pulling it down to zero — the kitchen was not giving food away, it was
+/// closed.
+class _MoneyLine extends CustomPainter {
+  const _MoneyLine({
+    required this.money,
+    required this.maxMoney,
+    required this.maxBar,
+  });
+
+  final List<double?> money;
+  final double maxMoney;
+  final double maxBar;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (money.isEmpty || maxMoney <= 0) return;
+
+    final step = size.width / money.length;
+    final stroke = Paint()
+      ..color = AppColors.textSecondary
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    final dot = Paint()..color = AppColors.textSecondary;
+
+    Path? path;
+    final points = <Offset>[];
+    for (var i = 0; i < money.length; i++) {
+      final value = money[i];
+      if (value == null) {
+        if (path != null) canvas.drawPath(path, stroke);
+        path = null;
+        continue;
+      }
+      final point = Offset(
+        step * (i + 0.5),
+        size.height - (value / maxMoney) * maxBar,
+      );
+      points.add(point);
+      if (path == null) {
+        path = Path()..moveTo(point.dx, point.dy);
+      } else {
+        path.lineTo(point.dx, point.dy);
+      }
+    }
+    if (path != null) canvas.drawPath(path, stroke);
+    for (final point in points) {
+      canvas.drawCircle(point, 2.5, dot);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_MoneyLine old) =>
+      old.maxMoney != maxMoney || old.maxBar != maxBar || !identical(old.money, money);
 }
 
 class _TopDishes extends StatelessWidget {

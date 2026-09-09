@@ -102,7 +102,8 @@ void main() {
     final api = await pump(tester, full());
 
     expect(api.asked, ['today']);
-    expect(find.text('Выручка'), findsOneWidget);
+    // Twice: the figure at the top, and the chart's key for the money line.
+    expect(find.text('Выручка'), findsNWidgets(2));
   });
 
   testWidgets('shows the takings, the count and the average bill', (
@@ -155,6 +156,8 @@ void main() {
     expect(find.text('12'), findsOneWidget);
     expect(find.text('13'), findsOneWidget);
     expect(find.text('Пн'), findsNothing);
+    // Both series are named, or the line over the bars is just decoration.
+    expect(find.text('Заказов'), findsNWidgets(2));
   });
 
   testWidgets('the same window can be read by day of the week', (tester) async {
