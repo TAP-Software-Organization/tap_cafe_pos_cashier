@@ -1830,6 +1830,33 @@ class AppLocalizationsEn extends AppLocalizations {
   String get reportByHour => 'When the room fills up';
 
   @override
+  String get reportGroupHours => 'By hour';
+
+  @override
+  String get reportGroupWeekdays => 'By weekday';
+
+  @override
+  String get weekdayMonShort => 'Mon';
+
+  @override
+  String get weekdayTueShort => 'Tue';
+
+  @override
+  String get weekdayWedShort => 'Wed';
+
+  @override
+  String get weekdayThuShort => 'Thu';
+
+  @override
+  String get weekdayFriShort => 'Fri';
+
+  @override
+  String get weekdaySatShort => 'Sat';
+
+  @override
+  String get weekdaySunShort => 'Sun';
+
+  @override
   String get reportTopDishes => 'What sells';
 
   @override

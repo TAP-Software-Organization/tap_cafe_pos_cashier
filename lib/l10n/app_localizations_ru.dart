@@ -1839,6 +1839,33 @@ class AppLocalizationsRu extends AppLocalizations {
   String get reportByHour => 'Когда заполняется зал';
 
   @override
+  String get reportGroupHours => 'По часам';
+
+  @override
+  String get reportGroupWeekdays => 'По дням недели';
+
+  @override
+  String get weekdayMonShort => 'Пн';
+
+  @override
+  String get weekdayTueShort => 'Вт';
+
+  @override
+  String get weekdayWedShort => 'Ср';
+
+  @override
+  String get weekdayThuShort => 'Чт';
+
+  @override
+  String get weekdayFriShort => 'Пт';
+
+  @override
+  String get weekdaySatShort => 'Сб';
+
+  @override
+  String get weekdaySunShort => 'Вс';
+
+  @override
   String get reportTopDishes => 'Что продаётся';
 
   @override

@@ -10,6 +10,7 @@ class SummaryReport {
     required this.to,
     required this.money,
     required this.byHour,
+    required this.byWeekday,
     required this.topDishes,
     required this.kitchen,
   });
@@ -28,6 +29,11 @@ class SummaryReport {
   /// than a row of zeroes; the chart draws the day and fills the gaps itself.
   final List<HourlyLoad> byHour;
 
+  /// The same window read by day of the week instead of by hour. Over a month
+  /// it answers what the hourly chart cannot: which days are worth staffing
+  /// for. Days nothing happened on are absent, like empty hours.
+  final List<WeekdayLoad> byWeekday;
+
   final List<DishSales> topDishes;
   final KitchenPerformance kitchen;
 
@@ -42,6 +48,9 @@ class SummaryReport {
     ),
     byHour: (json['byHour'] as List<dynamic>? ?? const [])
         .map((e) => HourlyLoad.fromJson(Map<String, dynamic>.from(e as Map)))
+        .toList(),
+    byWeekday: (json['byWeekday'] as List<dynamic>? ?? const [])
+        .map((e) => WeekdayLoad.fromJson(Map<String, dynamic>.from(e as Map)))
         .toList(),
     topDishes: (json['topDishes'] as List<dynamic>? ?? const [])
         .map((e) => DishSales.fromJson(Map<String, dynamic>.from(e as Map)))
@@ -101,6 +110,25 @@ class HourlyLoad {
 
   factory HourlyLoad.fromJson(Map<String, dynamic> json) => HourlyLoad(
     hour: (json['hour'] as num?)?.toInt() ?? 0,
+    orders: (json['orders'] as num?)?.toInt() ?? 0,
+    turnover: parseApiDecimal(json['turnover']),
+  );
+}
+
+/// One day of the week's share of the window. Monday is 1 and Sunday is 7.
+class WeekdayLoad {
+  const WeekdayLoad({
+    required this.weekday,
+    required this.orders,
+    required this.turnover,
+  });
+
+  final int weekday;
+  final int orders;
+  final double turnover;
+
+  factory WeekdayLoad.fromJson(Map<String, dynamic> json) => WeekdayLoad(
+    weekday: (json['weekday'] as num?)?.toInt() ?? 1,
     orders: (json['orders'] as num?)?.toInt() ?? 0,
     turnover: parseApiDecimal(json['turnover']),
   );

@@ -76,6 +76,10 @@ Map<String, dynamic> full() => {
     {'hour': 12, 'orders': 3, 'turnover': '90.00'},
     {'hour': 13, 'orders': 8, 'turnover': '410.00'},
   ],
+  'byWeekday': [
+    {'weekday': 2, 'orders': 5, 'turnover': '300.00'},
+    {'weekday': 6, 'orders': 11, 'turnover': '940.00'},
+  ],
   'topDishes': [
     {
       'nameSnapshot': 'Latte',
@@ -142,6 +146,29 @@ void main() {
     // food given away.
     expect(find.text('—'), findsWidgets);
     expect(find.textContaining('ещё ничего не закрыто'), findsWidgets);
+  });
+
+  testWidgets('opens the load chart on hours', (tester) async {
+    await pump(tester, full());
+
+    // The hours the server sent, and the quiet one between them drawn in.
+    expect(find.text('12'), findsOneWidget);
+    expect(find.text('13'), findsOneWidget);
+    expect(find.text('Пн'), findsNothing);
+  });
+
+  testWidgets('the same window can be read by day of the week', (tester) async {
+    final api = await pump(tester, full());
+
+    await tester.tap(find.text('По дням недели'));
+    await tester.pumpAndSettle();
+
+    // All seven days, whatever the window holds — a dead Monday is an answer.
+    expect(find.text('Пн'), findsOneWidget);
+    expect(find.text('Вс'), findsOneWidget);
+    expect(find.text('11'), findsOneWidget);
+    // Reading it differently is not a different question for the server.
+    expect(api.asked, ['today']);
   });
 
   testWidgets('says which day today\'s figures are about', (tester) async {

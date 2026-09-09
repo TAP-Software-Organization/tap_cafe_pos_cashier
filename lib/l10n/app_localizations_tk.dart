@@ -1831,6 +1831,33 @@ class AppLocalizationsTk extends AppLocalizations {
   String get reportByHour => 'Zal haçan dolýar';
 
   @override
+  String get reportGroupHours => 'Sagat boýunça';
+
+  @override
+  String get reportGroupWeekdays => 'Hepdäniň güni boýunça';
+
+  @override
+  String get weekdayMonShort => 'Duş';
+
+  @override
+  String get weekdayTueShort => 'Siş';
+
+  @override
+  String get weekdayWedShort => 'Çar';
+
+  @override
+  String get weekdayThuShort => 'Pen';
+
+  @override
+  String get weekdayFriShort => 'Ann';
+
+  @override
+  String get weekdaySatShort => 'Şen';
+
+  @override
+  String get weekdaySunShort => 'Ýek';
+
+  @override
   String get reportTopDishes => 'Näme satylýar';
 
   @override

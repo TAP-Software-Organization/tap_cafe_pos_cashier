@@ -24,6 +24,10 @@ class SummaryTabScreen extends StatefulWidget {
 }
 
 class _SummaryTabScreenState extends State<SummaryTabScreen> {
+  /// Whether the load chart is read by hour of the day or by day of the week.
+  /// Both are the same window; they answer different questions about it.
+  bool _byWeekday = false;
+
   @override
   void initState() {
     super.initState();
@@ -176,7 +180,17 @@ class _SummaryTabScreenState extends State<SummaryTabScreen> {
       const SizedBox(height: AppSpace.s6),
       _Section(
         title: l10n.reportByHour,
-        child: _HourlyChart(hours: report.byHour),
+        trailing: DsSegment<bool>(
+          value: _byWeekday,
+          onChanged: (value) => setState(() => _byWeekday = value),
+          items: [
+            DsSegmentItem(value: false, label: l10n.reportGroupHours),
+            DsSegmentItem(value: true, label: l10n.reportGroupWeekdays),
+          ],
+        ),
+        child: _byWeekday
+            ? _WeekdayChart(days: report.byWeekday)
+            : _HourlyChart(hours: report.byHour),
       ),
       const SizedBox(height: AppSpace.s6),
       _Section(
@@ -240,19 +254,28 @@ class _Figure extends StatelessWidget {
 }
 
 class _Section extends StatelessWidget {
-  const _Section({required this.title, required this.child});
+  const _Section({required this.title, required this.child, this.trailing});
 
   final String title;
   final Widget child;
+
+  /// Sits on the title's line — a switch that changes how the section is read,
+  /// not what window it is about.
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          title,
-          style: AppStyle.labelMd.copyWith(color: AppColors.textPrimary),
+        Row(
+          children: [
+            Text(
+              title,
+              style: AppStyle.labelMd.copyWith(color: AppColors.textPrimary),
+            ),
+            if (trailing != null) ...[const Spacer(), trailing!],
+          ],
         ),
         const SizedBox(height: AppSpace.s3),
         Container(
@@ -303,9 +326,10 @@ class _HourlyChart extends StatelessWidget {
         children: [
           for (var hour = first; hour <= last; hour++)
             Expanded(
-              child: _HourBar(
-                hour: hour,
-                load: byHour[hour],
+              child: _LoadBar(
+                label: '$hour',
+                orders: byHour[hour]?.orders,
+                turnover: byHour[hour]?.turnover ?? 0,
                 busiest: busiest,
               ),
             ),
@@ -315,16 +339,81 @@ class _HourlyChart extends StatelessWidget {
   }
 }
 
-class _HourBar extends StatelessWidget {
-  const _HourBar({required this.hour, required this.load, required this.busiest});
+/// The week as seven bars, Monday first.
+///
+/// Always seven, whatever the window holds: a week with a dead Monday should
+/// show the dead Monday, and over a single day six of the seven are empty by
+/// definition — which is itself the honest answer to "which days are busy".
+class _WeekdayChart extends StatelessWidget {
+  const _WeekdayChart({required this.days});
 
-  final int hour;
-  final HourlyLoad? load;
+  final List<WeekdayLoad> days;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = l10nOf(context);
+    if (days.isEmpty) {
+      return Text(
+        l10n.reportNothingYet,
+        style: AppStyle.paraSm.copyWith(color: AppColors.textTertiary),
+      );
+    }
+
+    final names = [
+      l10n.weekdayMonShort,
+      l10n.weekdayTueShort,
+      l10n.weekdayWedShort,
+      l10n.weekdayThuShort,
+      l10n.weekdayFriShort,
+      l10n.weekdaySatShort,
+      l10n.weekdaySunShort,
+    ];
+    final byDay = {for (final d in days) d.weekday: d};
+    final busiest = days
+        .map((d) => d.turnover)
+        .reduce((a, b) => a > b ? a : b);
+
+    return SizedBox(
+      height: 180,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          for (var day = 1; day <= 7; day++)
+            Expanded(
+              child: _LoadBar(
+                label: names[day - 1],
+                orders: byDay[day]?.orders,
+                turnover: byDay[day]?.turnover ?? 0,
+                busiest: busiest,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// One column of a load chart: how many orders, how tall, and what it is.
+///
+/// A slot nothing happened in is drawn flat and grey rather than skipped, so a
+/// quiet Tuesday looks like a quiet Tuesday and not like the week has six days.
+class _LoadBar extends StatelessWidget {
+  const _LoadBar({
+    required this.label,
+    required this.orders,
+    required this.turnover,
+    required this.busiest,
+  });
+
+  final String label;
+
+  /// Null when nothing was closed in this slot.
+  final int? orders;
+  final double turnover;
   final double busiest;
 
   @override
   Widget build(BuildContext context) {
-    final turnover = load?.turnover ?? 0;
     final share = busiest == 0 ? 0.0 : turnover / busiest;
 
     return Padding(
@@ -332,18 +421,18 @@ class _HourBar extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.end,
         children: [
-          if (load != null)
+          if (orders != null)
             Padding(
               padding: const EdgeInsets.only(bottom: 4),
               child: Text(
-                '${load!.orders}',
+                '$orders',
                 style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
               ),
             ),
           Container(
-            height: (share * 120).clamp(load == null ? 0 : 4, 120).toDouble(),
+            height: (share * 120).clamp(orders == null ? 0 : 4, 120).toDouble(),
             decoration: BoxDecoration(
-              color: load == null
+              color: orders == null
                   ? AppColors.borderDefault
                   : AppColors.accentBrand,
               borderRadius: const BorderRadius.vertical(
@@ -353,7 +442,7 @@ class _HourBar extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Text(
-            '$hour',
+            label,
             style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
           ),
         ],
