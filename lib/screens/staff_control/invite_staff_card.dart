@@ -8,6 +8,7 @@ import '../../models/iam_role.dart';
 import '../../utils/colors.dart';
 import '../../utils/phone_input_formatter.dart';
 import '../../utils/style.dart';
+import '../../widgets/ds/ds.dart';
 import '../../widgets/buttons.dart';
 
 class InviteStaffCard extends StatefulWidget {
@@ -195,26 +196,18 @@ class _InviteStaffCardState extends State<InviteStaffCard> {
   }
 
   Widget _roleField() {
-    return DropdownButtonFormField<String>(
-      value: _selectedRoleId,
-      decoration: InputDecoration(
-        labelText: l10nOf(context).role,
-        fillColor: AppColors.white,
-        filled: true,
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide(color: AppColors.borderSubtle),
-        ),
-      ),
-      items: widget.roles
-          .map(
-            (role) => DropdownMenuItem(
-              value: role.id,
-              child: Text(localizedRoleName(context, role.name)),
-            ),
-          )
-          .toList(),
-      onChanged: (value) => setState(() => _selectedRoleId = value),
+    return DsPickerField<String>(
+      label: l10nOf(context).role,
+      hint: l10nOf(context).role,
+      selected: _selectedRoleId,
+      options: [
+        for (final role in widget.roles)
+          DsPickerOption(
+            value: role.id,
+            label: localizedRoleName(context, role.name),
+          ),
+      ],
+      onSelected: (id) => setState(() => _selectedRoleId = id),
     );
   }
 

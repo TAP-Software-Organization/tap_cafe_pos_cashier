@@ -7,6 +7,7 @@ import 'package:baytown_admin/utils/colors.dart';
 import 'package:baytown_admin/utils/style.dart';
 import 'package:baytown_admin/widgets/buttons.dart';
 import 'package:baytown_admin/widgets/cart_item_card.dart';
+import 'package:baytown_admin/widgets/ds/ds.dart';
 import 'package:baytown_admin/widgets/order_sent_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -1064,43 +1065,26 @@ class _TablePicker extends StatelessWidget {
           );
         }
 
-        return Container(
-          height: AppLayout.touchTarget,
-          padding: const EdgeInsets.symmetric(horizontal: AppSpace.s3),
-          decoration: BoxDecoration(
-            color: AppColors.backgroundTertiary,
-            borderRadius: BorderRadius.circular(AppRadius.r10),
-            border: Border.all(color: AppColors.borderDefault),
-          ),
-          child: DropdownButtonHideUnderline(
-            child: DropdownButton<String?>(
-              value: tables.any((t) => t.table.id == selectedId)
-                  ? selectedId
-                  : null,
-              isExpanded: true,
-              hint: Text(
-                l10nOf(context).chooseTable,
-                style: AppStyle.paraSm.copyWith(color: AppColors.textFaint),
+        return DsPickerField<String>(
+          label: l10nOf(context).chooseTable,
+          hint: l10nOf(context).chooseTable,
+          selected: tables.any((t) => t.table.id == selectedId)
+              ? selectedId
+              : null,
+          options: [
+            for (final entry in tables)
+              DsPickerOption(
+                value: entry.table.id,
+                label: entry.table.name,
+                caption: entry.hall.name,
               ),
-              style: AppStyle.labelSm.copyWith(color: AppColors.textPrimary),
-              borderRadius: BorderRadius.circular(AppRadius.r10),
-              items: [
-                for (final entry in tables)
-                  DropdownMenuItem<String?>(
-                    value: entry.table.id,
-                    child: Text('${entry.hall.name} · ${entry.table.name}'),
-                  ),
-              ],
-              onChanged: (id) {
-                final picked = tables
-                    .where((t) => t.table.id == id)
-                    .firstOrNull;
-                context.read<CartBloc>().add(
-                  CartUpdateTableNumber(picked?.table.name, tableId: id),
-                );
-              },
-            ),
-          ),
+          ],
+          onSelected: (id) {
+            final picked = tables.where((t) => t.table.id == id).firstOrNull;
+            context.read<CartBloc>().add(
+              CartUpdateTableNumber(picked?.table.name, tableId: id),
+            );
+          },
         );
       },
     );
