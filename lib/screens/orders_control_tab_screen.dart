@@ -46,6 +46,10 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
   /// enough to be found among the others.
   String? _focusedOrderId;
   int _handledFocusSeq = 0;
+
+  /// A focus request is waiting for the floor plan to load before it can be
+  /// carried out. Kept so the fetch is asked for once, not every build.
+  bool _awaitingFloor = false;
   Timer? _focusFade;
   final GlobalKey _focusedCardKey = GlobalKey();
 
@@ -70,48 +74,6 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
     _focusFade?.cancel();
     _scrollController.dispose();
     super.dispose();
-  }
-
-  /// Someone tapped the banner announcing an order. Open the list it lives in
-  /// — a table's bills, or the pile its kind sits in — and mark the card.
-  void _handleFocusRequest(OrderProvider orders) {
-    if (orders.focusSeq == _handledFocusSeq) return;
-    _handledFocusSeq = orders.focusSeq;
-
-    final tableId = orders.focusTableId;
-    final orderType = orders.focusOrderType;
-
-    if (tableId != null) {
-      final tables = context.read<TablesControlBloc>().state;
-      final table = tables.tables.where((t) => t.id == tableId).firstOrNull;
-      final hall = table == null
-          ? null
-          : tables.halls.where((h) => h.id == table.hallId).firstOrNull;
-      if (table != null && hall != null) {
-        _openTable(table, hall);
-      }
-    } else if (orderType != null) {
-      _openOrderType(orderType);
-    }
-
-    setState(() => _focusedOrderId = orders.focusOrderId);
-    // Long enough to catch the eye crossing the screen, short enough that the
-    // card is not still glowing when the next order lands.
-    _focusFade?.cancel();
-    _focusFade = Timer(const Duration(seconds: 6), () {
-      if (mounted) setState(() => _focusedOrderId = null);
-    });
-
-    // The card may be below the fold on a busy table.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final target = _focusedCardKey.currentContext;
-      if (target == null) return;
-      Scrollable.ensureVisible(
-        target,
-        duration: const Duration(milliseconds: 300),
-        alignment: 0.1,
-      );
-    });
   }
 
   void _onSearchChanged(String query) {
@@ -153,9 +115,83 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
     context.read<OrderProvider>().showTable(null);
   }
 
+  /// Someone tapped the banner announcing an order. Open the list it lives in
+  /// — a table's bills, or the pile its kind sits in — and mark the card.
+  ///
+  /// Noticed while building, acted on after: opening a list calls setState,
+  /// and a widget may not rebuild itself in the middle of being built.
+  void _noticeFocusRequest(OrderProvider orders) {
+    if (orders.focusSeq == _handledFocusSeq) return;
+
+    final tableId = orders.focusTableId;
+    if (tableId != null && !_knowsTable(tableId)) {
+      // The floor has not arrived yet — an order that lands seconds after the
+      // console opens gets here first. Ask for it and keep the request; the
+      // next build will have somewhere to go.
+      if (!_awaitingFloor) {
+        _awaitingFloor = true;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          context.read<TablesControlBloc>().add(const TablesControlFetchAll());
+        });
+      }
+      return;
+    }
+
+    _handledFocusSeq = orders.focusSeq;
+    _awaitingFloor = false;
+
+    final orderType = orders.focusOrderType;
+    final orderId = orders.focusOrderId;
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+
+      if (tableId != null) {
+        final tables = context.read<TablesControlBloc>().state;
+        final table = tables.tables.where((t) => t.id == tableId).firstOrNull;
+        final hall = table == null
+            ? null
+            : tables.halls.where((h) => h.id == table.hallId).firstOrNull;
+        if (table != null && hall != null) {
+          _openTable(table, hall);
+        }
+      } else if (orderType != null) {
+        _openOrderType(orderType);
+      }
+
+      setState(() => _focusedOrderId = orderId);
+      // Long enough to catch the eye crossing the screen, short enough that
+      // the card is not still glowing when the next order lands.
+      _focusFade?.cancel();
+      _focusFade = Timer(const Duration(seconds: 6), () {
+        if (mounted) setState(() => _focusedOrderId = null);
+      });
+
+      // The card may be below the fold on a busy table.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final target = _focusedCardKey.currentContext;
+        if (target == null) return;
+        Scrollable.ensureVisible(
+          target,
+          duration: const Duration(milliseconds: 300),
+          alignment: 0.1,
+        );
+      });
+    });
+  }
+
+  /// Whether the floor this screen holds knows the table an order sits at.
+  bool _knowsTable(String tableId) {
+    final tables = context.read<TablesControlBloc>().state;
+    final table = tables.tables.where((t) => t.id == tableId).firstOrNull;
+    if (table == null) return false;
+    return tables.halls.any((h) => h.id == table.hallId);
+  }
+
   @override
   Widget build(BuildContext context) {
-    _handleFocusRequest(context.watch<OrderProvider>());
+    _noticeFocusRequest(context.watch<OrderProvider>());
 
     if (_table == null && _showingType == null) {
       return OrdersTableGrid(
