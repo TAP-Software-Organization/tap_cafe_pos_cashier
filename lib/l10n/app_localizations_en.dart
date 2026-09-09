@@ -1806,6 +1806,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get reportTurnover => 'Takings';
 
   @override
+  String get reportRefresh => 'Refresh';
+
+  @override
   String get reportOrders => 'Orders';
 
   @override

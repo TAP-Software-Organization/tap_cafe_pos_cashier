@@ -1815,6 +1815,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get reportTurnover => 'Выручка';
 
   @override
+  String get reportRefresh => 'Обновить';
+
+  @override
   String get reportOrders => 'Заказов';
 
   @override

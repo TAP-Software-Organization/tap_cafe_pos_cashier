@@ -1807,6 +1807,9 @@ class AppLocalizationsTk extends AppLocalizations {
   String get reportTurnover => 'Düşewünt';
 
   @override
+  String get reportRefresh => 'Täzele';
+
+  @override
   String get reportOrders => 'Sargyt';
 
   @override

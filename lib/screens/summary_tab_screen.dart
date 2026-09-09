@@ -63,7 +63,7 @@ class _SummaryTabScreenState extends State<SummaryTabScreen> {
               ),
               const Spacer(),
               DsButton(
-                label: l10n.retry,
+                label: l10n.reportRefresh,
                 icon: Icons.refresh,
                 onPressed: () => provider.load(),
               ),

@@ -979,6 +979,7 @@
   "periodWeek": "Week",
   "periodMonth": "Month",
   "reportTurnover": "Takings",
+  "reportRefresh": "Refresh",
   "reportOrders": "Orders",
   "reportAverageCheck": "Average bill",
   "reportServiceCharge": "Service charge",

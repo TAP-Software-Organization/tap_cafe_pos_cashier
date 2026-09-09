@@ -3322,6 +3322,12 @@ abstract class AppLocalizations {
   /// **'Takings'**
   String get reportTurnover;
 
+  /// No description provided for @reportRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get reportRefresh;
+
   /// No description provided for @reportOrders.
   ///
   /// In en, this message translates to:

@@ -553,6 +553,7 @@
   "periodWeek": "Неделя",
   "periodMonth": "Месяц",
   "reportTurnover": "Выручка",
+  "reportRefresh": "Обновить",
   "reportOrders": "Заказов",
   "reportAverageCheck": "Средний чек",
   "reportServiceCharge": "Обслуживание",
