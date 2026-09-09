@@ -1782,6 +1782,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get orderStatusCancelled => 'Cancelled';
 
   @override
+  String get dishNote => 'Note for the kitchen';
+
+  @override
+  String get dishNoteHint => 'no onions, well done…';
+
+  @override
   String get printerLanguage => 'Prints in';
 
   @override

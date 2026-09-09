@@ -351,6 +351,7 @@ class OrderProvider extends ChangeNotifier {
     required String orderId,
     required String itemId,
     int? quantity,
+    String? note,
     List<String>? extraIds,
     List<Map<String, dynamic>>? comboSlotSelections,
   }) async {
@@ -358,6 +359,7 @@ class OrderProvider extends ChangeNotifier {
       orderId: orderId,
       itemId: itemId,
       quantity: quantity,
+      note: note,
       extraIds: extraIds,
       comboSlotSelections: comboSlotSelections,
     );

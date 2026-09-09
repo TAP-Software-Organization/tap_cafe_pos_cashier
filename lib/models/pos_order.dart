@@ -232,6 +232,7 @@ class PosOrderItem {
     required this.unitPrice,
     required this.totalPrice,
     this.imageIdSnapshot,
+    this.note,
     this.lockedAt,
     this.served = false,
     this.status = 'PENDING',
@@ -278,6 +279,11 @@ class PosOrderItem {
   final double unitPrice;
   final double totalPrice;
   final String? imageIdSnapshot;
+
+  /// What the guest asked for about this dish in particular — "no onions",
+  /// "well done". Printed on the kitchen ticket and shown on the kitchen
+  /// screen.
+  final String? note;
 
   /// When a waiter accepted this line. Null means a guest added it to an
   /// order that was already accepted, and it is not with the kitchen yet.
@@ -338,6 +344,7 @@ class PosOrderItem {
       unitPrice: parseApiDecimal(json['unitPrice']),
       totalPrice: parseApiDecimal(json['totalPrice']),
       imageIdSnapshot: json['imageIdSnapshot'] as String?,
+      note: json['note'] as String?,
       served: json['served'] as bool? ?? false,
       status: json['status'] as String? ?? 'PENDING',
       billed: json['billed'] as bool? ?? true,

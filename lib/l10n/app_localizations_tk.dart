@@ -1783,6 +1783,12 @@ class AppLocalizationsTk extends AppLocalizations {
   String get orderStatusCancelled => 'Ýatyryldy';
 
   @override
+  String get dishNote => 'Aşhana bellik';
+
+  @override
+  String get dishNoteHint => 'soganssyz, gowy bişirilen…';
+
+  @override
   String get printerLanguage => 'Çap edýär';
 
   @override

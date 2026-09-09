@@ -31,8 +31,10 @@ class _CashierAuth extends AuthProvider {
 Map<String, dynamic> _line(
   String id, {
   String status = 'SENT',
+  String? note,
   List<Map<String, dynamic>> extras = const [],
 }) => {
+  'note': note,
   'id': id,
   'extras': extras,
   'itemType': 'DISH',

@@ -1791,6 +1791,12 @@ class AppLocalizationsRu extends AppLocalizations {
   String get orderStatusCancelled => 'Отменён';
 
   @override
+  String get dishNote => 'Комментарий на кухню';
+
+  @override
+  String get dishNoteHint => 'без лука, прожарка…';
+
+  @override
   String get printerLanguage => 'Печатает на';
 
   @override

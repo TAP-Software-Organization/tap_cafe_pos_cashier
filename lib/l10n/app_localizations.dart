@@ -3274,6 +3274,18 @@ abstract class AppLocalizations {
   /// **'Cancelled'**
   String get orderStatusCancelled;
 
+  /// No description provided for @dishNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note for the kitchen'**
+  String get dishNote;
+
+  /// No description provided for @dishNoteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'no onions, well done…'**
+  String get dishNoteHint;
+
   /// No description provided for @printerLanguage.
   ///
   /// In en, this message translates to:

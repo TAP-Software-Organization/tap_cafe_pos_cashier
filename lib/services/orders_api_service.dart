@@ -170,6 +170,7 @@ class OrdersApiService {
     required String orderId,
     required String itemId,
     int? quantity,
+    String? note,
     List<String>? extraIds,
     List<Map<String, dynamic>>? comboSlotSelections,
   }) async {
@@ -181,6 +182,9 @@ class OrdersApiService {
         '/orders/$orderId/items/$itemId',
         data: {
           if (quantity != null) 'quantity': quantity,
+          // Sent even when empty: an empty string is how a note is cleared,
+          // and omitting the field is how it is left alone.
+          if (note != null) 'note': note,
           if (extraIds != null) 'extraIds': extraIds,
           if (comboSlotSelections != null)
             'comboSlotSelections': comboSlotSelections,

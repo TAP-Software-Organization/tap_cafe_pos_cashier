@@ -33,6 +33,11 @@ class _OrderLineEditorState extends State<OrderLineEditor> {
   late int _quantity;
   late Set<String> _extraIds;
 
+  /// What the guest asked for about this dish in particular — "no onions",
+  /// "well done". It prints on the kitchen ticket and shows on the kitchen
+  /// screen, so it is worth typing where the dish is being changed anyway.
+  late final TextEditingController _note;
+
   /// Catalog slot id -> the dish ids picked for it, one entry per portion the
   /// slot takes. A list, not a set: a slot of two may hold the same dish
   /// twice.
@@ -51,6 +56,7 @@ class _OrderLineEditorState extends State<OrderLineEditor> {
         .map((e) => e.extraId)
         .whereType<String>()
         .toSet();
+    _note = TextEditingController(text: widget.item.note ?? '');
     _slotPicks = {
       for (final slot in widget.item.comboSlots)
         if (slot.comboSlotId != null)
@@ -61,6 +67,12 @@ class _OrderLineEditorState extends State<OrderLineEditor> {
                 ...List.filled(option.pick, option.dishId!),
           ],
     };
+  }
+
+  @override
+  void dispose() {
+    _note.dispose();
+    super.dispose();
   }
 
   /// The combo as the catalog defines it — where the slots, their sizes and
@@ -93,6 +105,7 @@ class _OrderLineEditorState extends State<OrderLineEditor> {
 
   bool get _changed =>
       _quantity != widget.item.quantity ||
+      _note.text.trim() != (widget.item.note ?? '').trim() ||
       !_setEquals(
         _extraIds,
         widget.item.extras.map((e) => e.extraId).whereType<String>().toSet(),
@@ -142,6 +155,11 @@ class _OrderLineEditorState extends State<OrderLineEditor> {
         orderId: widget.orderId,
         itemId: widget.item.id,
         quantity: _quantity == widget.item.quantity ? null : _quantity,
+        // Trimmed, and sent as an empty string when the cashier cleared it —
+        // that is what takes the note off the line.
+        note: _note.text.trim() == (widget.item.note ?? '').trim()
+            ? null
+            : _note.text.trim(),
         // Sent whole, not as a delta: the server replaces the set, so leaving
         // one out is how an extra gets removed.
         extraIds: _available.isEmpty ? null : _extraIds.toList(),
@@ -311,6 +329,24 @@ class _OrderLineEditorState extends State<OrderLineEditor> {
                 ),
               ),
             ],
+          ),
+          const SizedBox(height: AppSpace.s5),
+          Text(
+            l10n.dishNote,
+            style: AppStyle.labelXs.copyWith(color: AppColors.textSecondary),
+          ),
+          const SizedBox(height: 6),
+          TextField(
+            controller: _note,
+            maxLength: 250,
+            textCapitalization: TextCapitalization.sentences,
+            style: AppStyle.labelSm.copyWith(color: AppColors.textPrimary),
+            decoration: InputDecoration(
+              hintText: l10n.dishNoteHint,
+              hintStyle: AppStyle.paraSm.copyWith(color: AppColors.textFaint),
+              counterText: '',
+            ),
+            onChanged: (_) => setState(() {}),
           ),
           if (available.isNotEmpty) ...[
             const SizedBox(height: AppSpace.s5),

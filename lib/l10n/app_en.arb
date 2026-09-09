@@ -971,6 +971,8 @@
   "orderStatusDelivered": "Delivered",
   "orderStatusClosed": "Closed",
   "orderStatusCancelled": "Cancelled",
+  "dishNote": "Note for the kitchen",
+  "dishNoteHint": "no onions, well done…",
   "printerLanguage": "Prints in",
   "deliveryOrdersSummary": "{count, plural, =0{no orders in progress} one{{count} order in progress} other{{count} orders in progress}}",
   "@deliveryOrdersSummary": {
