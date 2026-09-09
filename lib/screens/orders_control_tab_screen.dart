@@ -7,6 +7,8 @@ import 'package:baytown_admin/widgets/buttons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:provider/provider.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import '../blocs/blocs.dart';
 import '../providers/providers.dart';
 import '../widgets/pos_order_card.dart';
 import '../utils/money.dart';
@@ -39,6 +41,14 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
   DateTime? _dateTo;
   Timer? _searchDebounce;
 
+  /// The order a banner asked to show, and the seq that asked for it. The
+  /// screen opens the list that order lives in and lights its card up long
+  /// enough to be found among the others.
+  String? _focusedOrderId;
+  int _handledFocusSeq = 0;
+  Timer? _focusFade;
+  final GlobalKey _focusedCardKey = GlobalKey();
+
   @override
   void initState() {
     super.initState();
@@ -57,8 +67,51 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
   void dispose() {
     _searchController.dispose();
     _searchDebounce?.cancel();
+    _focusFade?.cancel();
     _scrollController.dispose();
     super.dispose();
+  }
+
+  /// Someone tapped the banner announcing an order. Open the list it lives in
+  /// — a table's bills, or the pile its kind sits in — and mark the card.
+  void _handleFocusRequest(OrderProvider orders) {
+    if (orders.focusSeq == _handledFocusSeq) return;
+    _handledFocusSeq = orders.focusSeq;
+
+    final tableId = orders.focusTableId;
+    final orderType = orders.focusOrderType;
+
+    if (tableId != null) {
+      final tables = context.read<TablesControlBloc>().state;
+      final table = tables.tables.where((t) => t.id == tableId).firstOrNull;
+      final hall = table == null
+          ? null
+          : tables.halls.where((h) => h.id == table.hallId).firstOrNull;
+      if (table != null && hall != null) {
+        _openTable(table, hall);
+      }
+    } else if (orderType != null) {
+      _openOrderType(orderType);
+    }
+
+    setState(() => _focusedOrderId = orders.focusOrderId);
+    // Long enough to catch the eye crossing the screen, short enough that the
+    // card is not still glowing when the next order lands.
+    _focusFade?.cancel();
+    _focusFade = Timer(const Duration(seconds: 6), () {
+      if (mounted) setState(() => _focusedOrderId = null);
+    });
+
+    // The card may be below the fold on a busy table.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final target = _focusedCardKey.currentContext;
+      if (target == null) return;
+      Scrollable.ensureVisible(
+        target,
+        duration: const Duration(milliseconds: 300),
+        alignment: 0.1,
+      );
+    });
   }
 
   void _onSearchChanged(String query) {
@@ -102,6 +155,8 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
 
   @override
   Widget build(BuildContext context) {
+    _handleFocusRequest(context.watch<OrderProvider>());
+
     if (_table == null && _showingType == null) {
       return OrdersTableGrid(
         onTableSelected: _openTable,
@@ -171,9 +226,31 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
                         itemCount: orders.length,
                         itemBuilder: (context, index) {
                           final order = orders[index];
+                          final focused = order.id == _focusedOrderId;
                           return Padding(
+                            key: focused ? _focusedCardKey : null,
                             padding: const EdgeInsets.only(bottom: 16),
-                            child: PosOrderCard(order: order),
+                            child: focused
+                                // A ring rather than a different card: the
+                                // cashier is looking for one bill among
+                                // several, and it should still look like the
+                                // others once they have found it.
+                                ? DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      borderRadius: BorderRadius.circular(
+                                        AppRadius.r14 + 3,
+                                      ),
+                                      border: Border.all(
+                                        color: AppColors.accentBrand,
+                                        width: 3,
+                                      ),
+                                    ),
+                                    child: Padding(
+                                      padding: const EdgeInsets.all(3),
+                                      child: PosOrderCard(order: order),
+                                    ),
+                                  )
+                                : PosOrderCard(order: order),
                           );
                         },
                       ),

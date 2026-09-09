@@ -203,6 +203,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
     if (newOrder != null && mounted) {
       final l10n = l10nOfRead(context);
       final where = orders.newOrderWhere;
+      // Where to go if the banner is tapped, captured before it is consumed.
+      final target = orders.newOrderTarget;
       orders.consumeNewOrder();
       DsAlertBanner.show(
         context,
@@ -214,6 +216,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 if (!mounted) return;
                 setState(() => _selectedTab = DashboardTab.orders);
                 orders.clearOrdersBadge();
+                // Not just the tab: the order itself. The orders tab opens on
+                // the floor, and a banner that lands you on a floor plan has
+                // told you an order exists and then hidden it.
+                orders.focusOrder(
+                  orderId: target.id,
+                  tableId: target.tableId,
+                  orderType: target.orderType,
+                );
               }
             : null,
       );

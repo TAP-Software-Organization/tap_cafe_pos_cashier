@@ -75,6 +75,20 @@ class OrderProvider extends ChangeNotifier {
   String? _newOrderWhere;
   int _newOrderSeq = 0;
 
+  /// Enough to find it again when the banner is tapped: which list it lives
+  /// in, and which card in that list is the one.
+  String? _newOrderId;
+  String? _newOrderTableId;
+  String? _newOrderType;
+
+  /// A request to put one order in front of the cashier. The orders screen
+  /// watches this: it opens the list the order lives in — a table's bills, or
+  /// the delivery pile — and lights the card up long enough to be found.
+  String? _focusOrderId;
+  String? _focusTableId;
+  String? _focusOrderType;
+  int _focusSeq = 0;
+
   List<PosOrder> get orders => List.unmodifiable(_orders);
   bool get isLoading => _isLoading;
   bool get isLoadingMore => false;
@@ -108,6 +122,29 @@ class OrderProvider extends ChangeNotifier {
   String? get newOrderNumber => _newOrderNumber;
   String? get newOrderWhere => _newOrderWhere;
   int get newOrderSeq => _newOrderSeq;
+
+  String? get focusOrderId => _focusOrderId;
+  String? get focusTableId => _focusTableId;
+  String? get focusOrderType => _focusOrderType;
+  int get focusSeq => _focusSeq;
+
+  /// Ask the orders screen to show one order. Called when the cashier taps the
+  /// banner that announced it.
+  void focusOrder({String? orderId, String? tableId, String? orderType}) {
+    _focusOrderId = orderId;
+    _focusTableId = tableId;
+    _focusOrderType = orderType;
+    _focusSeq++;
+    notifyListeners();
+  }
+
+  /// The order that has just been announced, as somewhere to go. Read before
+  /// [consumeNewOrder] clears the banner's copy.
+  ({String? id, String? tableId, String? orderType}) get newOrderTarget => (
+    id: _newOrderId,
+    tableId: _newOrderTableId,
+    orderType: _newOrderType,
+  );
 
   /// Called once the banner has been shown.
   void consumeNewOrder() {
@@ -447,6 +484,11 @@ class OrderProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Stands in for the first page of orders, which is what makes everything
+  /// arriving afterwards new.
+  @visibleForTesting
+  void markLoadedForTest() => _remember(const []);
+
   /// The socket handler, reachable from a test without a socket.
   @visibleForTesting
   Future<void> handleEventForTest(Map<String, dynamic> payload) =>
@@ -538,6 +580,9 @@ class OrderProvider extends ChangeNotifier {
     final tableName = table is Map ? table['name']?.toString() : null;
     _newOrderNumber = raw['orderNumber']?.toString() ?? '—';
     _newOrderWhere = tableName ?? raw['orderType']?.toString();
+    _newOrderId = id;
+    _newOrderTableId = raw['tableId']?.toString();
+    _newOrderType = raw['orderType']?.toString();
     _newOrderSeq++;
   }
 
