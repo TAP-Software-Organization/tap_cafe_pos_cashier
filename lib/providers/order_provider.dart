@@ -8,6 +8,7 @@ import '../models/pos_order.dart';
 import '../services/auth_service.dart';
 import '../services/orders_api_service.dart';
 import '../services/socket_service.dart';
+import 'language_provider.dart';
 
 class OrderProvider extends ChangeNotifier {
   OrderProvider({
@@ -550,7 +551,7 @@ class OrderProvider extends ChangeNotifier {
     final order = payload['order'];
     final orderMap = order is Map ? order : const {};
     final table = orderMap['table'];
-    _staffEventDish = orderMap['changedItemName'] as String?;
+    _staffEventDish = _changedDishName(orderMap);
     _staffEventTable = table is Map ? table['name'] as String? : null;
     _staffEventSeq++;
 
@@ -559,6 +560,20 @@ class OrderProvider extends ChangeNotifier {
     }
 
     notifyListeners();
+  }
+
+  /// The dish an event is about, in the language the console is set to. The
+  /// order captured all three when it was taken and the event carries all
+  /// three; the English one is the fallback for an older server.
+  String? _changedDishName(Map<dynamic, dynamic> order) {
+    final localized = switch (LanguageProvider.instance.lang) {
+      'ru' => order['changedItemNameRu'],
+      'tm' => order['changedItemNameTm'],
+      _ => null,
+    };
+    if (localized is String && localized.trim().isNotEmpty) return localized;
+    final fallback = order['changedItemName'];
+    return fallback is String && fallback.isNotEmpty ? fallback : null;
   }
 
   /// Raises the announcement when the event carries an order this console has

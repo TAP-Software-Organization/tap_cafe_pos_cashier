@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:baytown_admin/models/paginated_orders.dart';
 import 'package:baytown_admin/models/pos_order.dart';
+import 'package:baytown_admin/providers/language_provider.dart';
 import 'package:baytown_admin/providers/order_provider.dart';
 import 'package:baytown_admin/services/orders_api_service.dart';
 
@@ -125,5 +126,42 @@ void main() {
     await fresh.handleEventForTest(_event('ORDER_UPDATED', 'x', 1));
 
     expect(fresh.newOrderNumber, isNull);
+  });
+
+  /// A cashier reading Russian was told a dish called "Cappuccino" had been
+  /// refused. The event carries every language the order captured.
+  group('the dish an event is about', () {
+    Map<String, dynamic> refusal({String? ru}) => {
+      'type': 'ORDER_ITEM_CANCEL_REQUESTED',
+      'order': {
+        'id': 'o9',
+        'orderNumber': 9,
+        'orderType': 'DINE_IN',
+        'orderStatus': 'OPEN',
+        'total': '10.00',
+        'items': <Map<String, dynamic>>[],
+        'changedItemName': 'Cappuccino',
+        'changedItemNameRu': ru,
+        'changedItemNameTm': 'Kapuçino',
+      },
+    };
+
+    test('is named in the language the console is set to', () async {
+      LanguageProvider.instance.setLanguage('ru');
+      final fresh = OrderProvider(ordersApiService: _StubOrders());
+
+      await fresh.handleEventForTest(refusal(ru: 'Капучино'));
+
+      expect(fresh.staffEventDish, 'Капучино');
+    });
+
+    test('falls back to the English name when that language is missing', () async {
+      LanguageProvider.instance.setLanguage('ru');
+      final fresh = OrderProvider(ordersApiService: _StubOrders());
+
+      await fresh.handleEventForTest(refusal());
+
+      expect(fresh.staffEventDish, 'Cappuccino');
+    });
   });
 }
