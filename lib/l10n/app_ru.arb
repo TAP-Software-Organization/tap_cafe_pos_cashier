@@ -525,6 +525,7 @@
   "@bookingPreorderWaiting": { "placeholders": { "time": { "type": "String" } } },
   "bookingPreorderCooking": "На кухне с {time}",
   "@bookingPreorderCooking": { "placeholders": { "time": { "type": "String" } } },
+  "bookingPreorderHeld": "Ждёт своего часа",
   "bookingPreorderCancelled": "Снят",
   "bookingNoTable": "стол не назначен",
   "bookingGuests": "{count} гостя",

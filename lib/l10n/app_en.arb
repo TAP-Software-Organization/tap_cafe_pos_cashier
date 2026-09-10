@@ -930,6 +930,7 @@
   "@bookingPreorderWaiting": { "placeholders": { "time": { "type": "String" } } },
   "bookingPreorderCooking": "With the kitchen since {time}",
   "@bookingPreorderCooking": { "placeholders": { "time": { "type": "String" } } },
+  "bookingPreorderHeld": "Waiting for its hour",
   "bookingPreorderCancelled": "Called off",
   "bookingNoTable": "no table yet",
   "bookingGuests": "{count} guests",

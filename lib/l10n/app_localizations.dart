@@ -3142,6 +3142,12 @@ abstract class AppLocalizations {
   /// **'With the kitchen since {time}'**
   String bookingPreorderCooking(String time);
 
+  /// No description provided for @bookingPreorderHeld.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for its hour'**
+  String get bookingPreorderHeld;
+
   /// No description provided for @bookingPreorderCancelled.
   ///
   /// In en, this message translates to:

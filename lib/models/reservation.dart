@@ -18,6 +18,7 @@ class Reservation {
     this.durationMinutes = 90,
     this.notes,
     this.preorder,
+    this.preorderDueAt,
   });
 
   final String id;
@@ -38,6 +39,15 @@ class Reservation {
   /// the remote server and replicated in with the booking; null for a booking
   /// taken over the phone.
   final Preorder? preorder;
+
+  /// When the kitchen will be told about the preorder, as the server works it
+  /// out. Null when there is nothing waiting — no preorder, one already on the
+  /// pass, or one called off.
+  ///
+  /// Deliberately not computed here: the delay is a server setting, and a card
+  /// doing its own arithmetic would go on promising the old hour after someone
+  /// changed it.
+  final DateTime? preorderDueAt;
 
   /// Nobody here has answered it yet — a booking that came in from outside.
   bool get isUnanswered => status == 'PENDING';
@@ -67,6 +77,9 @@ class Reservation {
       preorder: json['order'] is Map
           ? Preorder.fromJson(Map<String, dynamic>.from(json['order'] as Map))
           : null,
+      preorderDueAt: DateTime.tryParse(
+        json['preorderDueAt'] as String? ?? '',
+      )?.toLocal(),
     );
   }
 }

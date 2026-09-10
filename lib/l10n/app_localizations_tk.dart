@@ -1717,6 +1717,9 @@ class AppLocalizationsTk extends AppLocalizations {
   }
 
   @override
+  String get bookingPreorderHeld => 'Wagtyna garaşýar';
+
+  @override
   String get bookingPreorderCancelled => 'Ýatyryldy';
 
   @override

@@ -1716,6 +1716,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get bookingPreorderHeld => 'Waiting for its hour';
+
+  @override
   String get bookingPreorderCancelled => 'Called off';
 
   @override

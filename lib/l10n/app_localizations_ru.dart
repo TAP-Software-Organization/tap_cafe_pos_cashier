@@ -1725,6 +1725,9 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String get bookingPreorderHeld => 'Ждёт своего часа';
+
+  @override
   String get bookingPreorderCancelled => 'Снят';
 
   @override

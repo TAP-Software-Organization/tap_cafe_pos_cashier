@@ -147,6 +147,28 @@ void main() {
       expect(cooking.preorder!.isCooking, isTrue);
     });
 
+
+    test('takes the kitchen hour from the server, not from arithmetic', () {
+      final b = Reservation.fromJson({
+        ...booking(order: {'id': 'o1', 'orderStatus': 'OPEN', 'sentAt': null}),
+        'preorderDueAt': '2026-09-10T18:45:00.000Z',
+      });
+
+      // The delay is a server setting; a card working it out itself would keep
+      // promising the old hour after someone changed it.
+      expect(b.preorderDueAt, isNotNull);
+      expect(b.preorderDueAt!.toUtc().hour, 18);
+      expect(b.preorderDueAt!.toUtc().minute, 45);
+    });
+
+    test('names no hour when the server names none', () {
+      final b = Reservation.fromJson(
+        booking(order: {'id': 'o1', 'orderStatus': 'OPEN', 'sentAt': null}),
+      );
+
+      expect(b.preorderDueAt, isNull);
+    });
+
     test('a preorder with no lines is not something to show', () {
       final b = Reservation.fromJson(
         booking(order: {'id': 'o1', 'orderStatus': 'CANCELLED', 'items': []}),

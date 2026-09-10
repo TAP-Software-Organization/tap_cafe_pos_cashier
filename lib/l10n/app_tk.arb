@@ -525,6 +525,7 @@
   "@bookingPreorderWaiting": { "placeholders": { "time": { "type": "String" } } },
   "bookingPreorderCooking": "{time}-dan bäri aşhanada",
   "@bookingPreorderCooking": { "placeholders": { "time": { "type": "String" } } },
+  "bookingPreorderHeld": "Wagtyna garaşýar",
   "bookingPreorderCancelled": "Ýatyryldy",
   "bookingNoTable": "stol bellenmedi",
   "bookingGuests": "{count} myhman",

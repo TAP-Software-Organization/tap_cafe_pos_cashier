@@ -452,26 +452,25 @@ class _PreorderPanel extends StatelessWidget {
   final Preorder preorder;
   final Reservation booking;
 
-  /// When the kitchen finds out. The server holds a preorder back until
-  /// shortly before the booking, so this is the booking's hour less that lead.
-  static const Duration _kitchenLead = Duration(minutes: 15);
-
   @override
   Widget build(BuildContext context) {
     final l10n = l10nOf(context);
     final lang = LanguageProvider.instance.lang;
     final clock = DateFormat('HH:mm');
 
+    // The hour comes from the server, which owns the delay. When it does not
+    // name one, the badge says the food is waiting rather than inventing a
+    // time it cannot know.
     final (String timing, DsTone tone) = preorder.isCancelled
         ? (l10n.bookingPreorderCancelled, DsTone.error)
         : preorder.isCooking
         ? (l10n.bookingPreorderCooking(clock.format(preorder.sentAt!)), DsTone.success)
-        : (
-            l10n.bookingPreorderWaiting(
-              clock.format(booking.reservedFor.subtract(_kitchenLead)),
-            ),
+        : booking.preorderDueAt != null
+        ? (
+            l10n.bookingPreorderWaiting(clock.format(booking.preorderDueAt!)),
             DsTone.warning,
-          );
+          )
+        : (l10n.bookingPreorderHeld, DsTone.warning);
 
     return Container(
       padding: const EdgeInsets.all(AppSpace.s2),
