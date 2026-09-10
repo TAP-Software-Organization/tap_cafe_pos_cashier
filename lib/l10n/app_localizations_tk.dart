@@ -1704,6 +1704,19 @@ class AppLocalizationsTk extends AppLocalizations {
   String get bookingAssignTable => 'Stol belle';
 
   @override
+  String get bookingOverrideTitle => 'Bron edilen stola oturdyldy';
+
+  @override
+  String bookingOverrideBody(String table, String name, String time) {
+    return '$table $name üçin $time sagada saklanýardy';
+  }
+
+  @override
+  String bookingOverrideBy(String who) {
+    return 'Oturdan: $who';
+  }
+
+  @override
   String get bookingPreorder => 'Öňünden sargyt';
 
   @override

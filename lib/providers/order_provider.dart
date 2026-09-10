@@ -10,6 +10,42 @@ import '../services/orders_api_service.dart';
 import '../services/socket_service.dart';
 import 'language_provider.dart';
 
+/// A table a waiter took even though a booking was holding it.
+///
+/// The desk owns the booking, so it hears the moment this happens rather than
+/// when the booked guests arrive to a taken table.
+class BookingOverride {
+  const BookingOverride({
+    required this.tableName,
+    required this.customerName,
+    required this.reservedFor,
+    this.orderNumber,
+    this.by,
+  });
+
+  final String tableName;
+  final String customerName;
+  final DateTime reservedFor;
+  final int? orderNumber;
+
+  /// Who seated them. Null when the server did not name anyone.
+  final String? by;
+
+  static BookingOverride? fromJson(Object? raw) {
+    if (raw is! Map) return null;
+    final json = Map<String, dynamic>.from(raw);
+    final when = DateTime.tryParse(json['reservedFor'] as String? ?? '');
+    if (when == null) return null;
+    return BookingOverride(
+      tableName: (json['tableName'] as String?) ?? '',
+      customerName: (json['customerName'] as String?) ?? '',
+      reservedFor: when.toLocal(),
+      orderNumber: (json['orderNumber'] as num?)?.toInt(),
+      by: json['by'] as String?,
+    );
+  }
+}
+
 class OrderProvider extends ChangeNotifier {
   OrderProvider({
     OrdersApiService? ordersApiService,
@@ -224,6 +260,14 @@ class OrderProvider extends ChangeNotifier {
 
   void consumeStaffEventUi() {
     _staffEventMessage = null;
+  }
+
+  /// The last held table somebody took anyway, until the screen has shown it.
+  BookingOverride? _bookingOverride;
+  BookingOverride? get bookingOverride => _bookingOverride;
+
+  void consumeBookingOverride() {
+    _bookingOverride = null;
   }
 
   /// Any change of filter starts the listing over: page 4 of the old result
@@ -547,6 +591,9 @@ class OrderProvider extends ChangeNotifier {
     } catch (_) {}
 
     _staffEventType = type;
+    if (type == 'TABLE_BOOKING_OVERRIDDEN') {
+      _bookingOverride = BookingOverride.fromJson(payload['hold']);
+    }
     _staffEventMessage = _messageForEvent(type, payload);
     final order = payload['order'];
     final orderMap = order is Map ? order : const {};
@@ -631,6 +678,13 @@ class OrderProvider extends ChangeNotifier {
         final order = payload['order'];
         final dish = order is Map ? order['changedItemName'] : null;
         return dish != null ? 'Ready: $dish' : 'A dish is ready';
+      case 'TABLE_BOOKING_OVERRIDDEN':
+        // Drawn as a banner, which writes its own words — this is the fallback.
+        final hold = payload['hold'];
+        final table = hold is Map ? hold['tableName'] : null;
+        return table != null
+            ? 'Seated at booked table $table'
+            : 'Guests seated at a booked table';
       case 'TABLE_CALL_CREATED':
         return 'Table call';
       case 'TABLE_CALL_RESOLVED':

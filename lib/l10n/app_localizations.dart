@@ -3124,6 +3124,24 @@ abstract class AppLocalizations {
   /// **'Give it a table'**
   String get bookingAssignTable;
 
+  /// No description provided for @bookingOverrideTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Seated at a booked table'**
+  String get bookingOverrideTitle;
+
+  /// No description provided for @bookingOverrideBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{table} was held for {name} at {time}'**
+  String bookingOverrideBody(String table, String name, String time);
+
+  /// No description provided for @bookingOverrideBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Seated by {who}'**
+  String bookingOverrideBy(String who);
+
   /// No description provided for @bookingPreorder.
   ///
   /// In en, this message translates to:

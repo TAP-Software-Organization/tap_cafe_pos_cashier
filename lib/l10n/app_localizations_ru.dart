@@ -1712,6 +1712,19 @@ class AppLocalizationsRu extends AppLocalizations {
   String get bookingAssignTable => 'Назначить стол';
 
   @override
+  String get bookingOverrideTitle => 'Гостей посадили за забронированный стол';
+
+  @override
+  String bookingOverrideBody(String table, String name, String time) {
+    return '$table держали для $name на $time';
+  }
+
+  @override
+  String bookingOverrideBy(String who) {
+    return 'Посадил: $who';
+  }
+
+  @override
   String get bookingPreorder => 'Заказано заранее';
 
   @override

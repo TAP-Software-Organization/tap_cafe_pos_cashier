@@ -234,6 +234,32 @@ class _DashboardScreenState extends State<DashboardScreen> {
       );
     }
 
+    // Somebody took a table a booking was holding. Not a decision waiting on
+    // this desk — it has already happened — but the desk owns the booking, so
+    // it hears now rather than when the booked guests walk in.
+    final override = orders.bookingOverride;
+    if (override != null && mounted) {
+      final l10n = l10nOfRead(context);
+      orders.consumeBookingOverride();
+      final clock =
+          '${override.reservedFor.hour.toString().padLeft(2, '0')}:'
+          '${override.reservedFor.minute.toString().padLeft(2, '0')}';
+      DsAlertBanner.show(
+        context,
+        tone: DsTone.warning,
+        title: l10n.bookingOverrideTitle,
+        message: [
+          l10n.bookingOverrideBody(
+            override.tableName,
+            override.customerName,
+            clock,
+          ),
+          if (override.by != null) l10n.bookingOverrideBy(override.by!),
+        ].join(' · '),
+        icon: Icons.event_busy_outlined,
+      );
+    }
+
     // A refusal is a decision waiting on this desk, not a status change — it
     // gets a banner over the top of whatever is on screen rather than a
     // snackbar in the bottom corner of a wall-mounted 1280px panel.
