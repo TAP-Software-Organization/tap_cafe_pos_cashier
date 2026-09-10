@@ -1,4 +1,4 @@
-# BayTown Admin - Kitchen Display System
+# Tap Console - Kitchen Display System
 
 A modern Flutter desktop application for managing restaurant orders in real-time. Built with Provider for state management, Dio for REST API calls, and Socket.IO for real-time updates.
 
@@ -83,7 +83,7 @@ lib/
 
 1. **Clone and navigate to the project:**
    ```bash
-   cd baytown_admin
+   cd tap_console
    ```
 
 2. **Install dependencies:**
@@ -157,7 +157,7 @@ dependencies:
 
 ```dart
 import 'package:provider/provider.dart';
-import 'package:baytown_admin/providers/providers.dart';
+import 'package:tap_console/providers/providers.dart';
 
 // In your widget
 final orderProvider = context.watch<OrderProvider>();
@@ -188,7 +188,7 @@ await context.read<OrderProvider>().refreshOrders();
 ### Using Order Card
 
 ```dart
-import 'package:baytown_admin/widgets/widgets.dart';
+import 'package:tap_console/widgets/widgets.dart';
 
 OrderCard(
   order: myOrder,
@@ -230,7 +230,7 @@ const windowOptions = WindowOptions(
   size: Size(1024, 768),        // Initial size
   minimumSize: Size(1024, 768), // Minimum size
   center: true,
-  title: 'BayTown Admin',
+  title: 'Tap Console',
 );
 ```
 
@@ -368,7 +368,7 @@ Private - All rights reserved
 
 ## 👨‍💻 Development Team
 
-Built for BayTown Restaurant Management System
+Built for Tap Cafe
 
 ## 📞 Support
 

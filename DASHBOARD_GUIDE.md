@@ -2,7 +2,7 @@
 
 ## Overview
 
-The BayTown Admin Dashboard is a Kitchen Display System (KDS) designed for fast-food and restaurant environments. It features a split-screen layout for managing incoming and active orders in real-time.
+The Tap Console Dashboard is a Kitchen Display System (KDS) designed for fast-food and restaurant environments. It features a split-screen layout for managing incoming and active orders in real-time.
 
 ## Layout Structure
 
@@ -10,7 +10,7 @@ The BayTown Admin Dashboard is a Kitchen Display System (KDS) designed for fast-
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│  BayTown Kitchen Display    [Online] [Pending:3] [Active:5] │
+│  Tap Kitchen Display    [Online] [Pending:3] [Active:5] │
 ├──────────────────┬──────────────────────────────────────────┤
 │                  │                                           │
 │  INCOMING ORDERS │      KITCHEN - ACTIVE ORDERS             │
@@ -45,7 +45,7 @@ The BayTown Admin Dashboard is a Kitchen Display System (KDS) designed for fast-
 ### 📊 Header Bar
 
 The app bar displays:
-- **App Title**: "BayTown Kitchen Display"
+- **App Title**: "Tap Kitchen Display"
 - **Connection Status**: Real-time indicator (Online/Offline)
 - **Order Counts**: Badge showing pending and active order counts
 - **Refresh Button**: Manual refresh option

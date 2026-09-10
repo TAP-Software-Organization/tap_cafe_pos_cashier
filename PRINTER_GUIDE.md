@@ -1,6 +1,6 @@
 # Thermal Printer Integration Guide
 
-Complete guide for printing orders using the BayTown Admin printer service.
+Complete guide for printing orders using the Tap Console printer service.
 
 ## Overview
 
@@ -24,7 +24,7 @@ The `PrinterService` handles printing orders to thermal printers with two distin
 ### 1. Create Printer Service
 
 ```dart
-import 'package:baytown_admin/services/services.dart';
+import 'package:tap_console/services/services.dart';
 
 final printerService = PrinterService();
 ```
@@ -61,7 +61,7 @@ await printerService.printOrder(order, isKitchen: false);
 ### Kitchen Ticket Format
 
 ```
-           BayTown FastFood
+           Tap FastFood
 
         *** KITCHEN TICKET ***
 
@@ -104,7 +104,7 @@ Please prepare quickly, customer is in a hurry
 ### Admin Receipt Format
 
 ```
-           BayTown FastFood
+           Tap FastFood
 
                 RECEIPT
 
@@ -132,7 +132,7 @@ Notes: Please prepare quickly
 
         Thank you for your order!
 
-            BayTown FastFood
+            Tap FastFood
          Printed: 14:30:45
 
 ```

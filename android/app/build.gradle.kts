@@ -6,7 +6,7 @@ plugins {
 }
 
 android {
-    namespace = "com.example.baytown_admin"
+    namespace = "com.tap.console"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -24,7 +24,7 @@ android {
         // Its own id, so the console and the guest menu can sit on one
         // tablet: Android tells apps apart by this, and the two shared it —
         // installing one replaced the other.
-        applicationId = "com.example.baytown_console"
+        applicationId = "com.tap.console"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion

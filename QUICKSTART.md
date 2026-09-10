@@ -1,4 +1,4 @@
-# Quick Start Guide - BayTown Admin
+# Quick Start Guide - Tap Console
 
 Get up and running in 5 minutes! 🚀
 
@@ -21,7 +21,7 @@ flutter config --enable-windows-desktop  # Windows
 ## Step 2: Install Dependencies 📦
 
 ```bash
-cd baytown_admin
+cd tap_console
 flutter pub get
 ```
 
@@ -160,7 +160,7 @@ flutter run -d macos  # or windows
 ### Header Bar
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│ BayTown Kitchen Display  [🟢 Online] [Pending:3] [Active:5] │
+│ Tap Kitchen Display  [🟢 Online] [Pending:3] [Active:5] │
 └─────────────────────────────────────────────────────────────┘
 ```
 

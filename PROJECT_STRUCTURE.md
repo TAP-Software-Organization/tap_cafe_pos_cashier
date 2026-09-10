@@ -1,4 +1,4 @@
-# BayTown Admin - Project Structure
+# Tap Console - Project Structure
 
 ## 📁 Directory Structure
 
@@ -27,7 +27,7 @@ lib/
 
 ### ✅ Main Entry Point (`main.dart`)
 - Window manager initialization
-- Window title: "BayTown Admin"
+- Window title: "Tap Console"
 - Minimum size: 1024x768, centered
 - MultiProvider setup with OrderProvider
 - Dark theme optimized for kitchen/fast-food environment
