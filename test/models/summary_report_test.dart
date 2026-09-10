@@ -1,4 +1,4 @@
-import 'package:baytown_admin/models/summary_report.dart';
+import 'package:tap_console/models/summary_report.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// The one answer the summary screen is drawn from.

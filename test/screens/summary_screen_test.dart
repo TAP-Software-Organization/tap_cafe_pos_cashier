@@ -1,9 +1,9 @@
-import 'package:baytown_admin/l10n/app_localizations.dart';
-import 'package:baytown_admin/models/summary_report.dart';
-import 'package:baytown_admin/providers/language_provider.dart';
-import 'package:baytown_admin/providers/report_provider.dart';
-import 'package:baytown_admin/screens/summary_tab_screen.dart';
-import 'package:baytown_admin/services/reports_api_service.dart';
+import 'package:tap_console/l10n/app_localizations.dart';
+import 'package:tap_console/models/summary_report.dart';
+import 'package:tap_console/providers/language_provider.dart';
+import 'package:tap_console/providers/report_provider.dart';
+import 'package:tap_console/screens/summary_tab_screen.dart';
+import 'package:tap_console/services/reports_api_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';

@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:baytown_admin/utils/colors.dart';
-import 'package:baytown_admin/utils/style.dart';
-import 'package:baytown_admin/widgets/buttons.dart';
+import 'package:tap_console/utils/colors.dart';
+import 'package:tap_console/utils/style.dart';
+import 'package:tap_console/widgets/buttons.dart';
 
 /// The label has to stay readable whatever fill a caller picks. A white label
 /// on a white button is invisible, and a near-black one on the brand orange is

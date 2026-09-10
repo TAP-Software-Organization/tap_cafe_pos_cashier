@@ -2,16 +2,16 @@
 
 ## API Service
 
-The `ApiService` provides REST API methods for interacting with the BayTown backend.
+The `ApiService` provides REST API methods for interacting with the Tap backend.
 
 ### Initialization
 
 ```dart
-import 'package:baytown_admin/services/api_service.dart';
+import 'package:tap_console/services/api_service.dart';
 
 final apiService = ApiService();
 // Or with custom URL:
-final apiService = ApiService(customBaseUrl: 'https://api.baytown.com');
+final apiService = ApiService(customBaseUrl: 'https://api.example.com');
 ```
 
 ### Fetching Orders
@@ -48,7 +48,7 @@ try {
 ### Creating a Manual Order
 
 ```dart
-import 'package:baytown_admin/models/models.dart';
+import 'package:tap_console/models/models.dart';
 
 try {
   final newOrder = Order(
@@ -98,11 +98,11 @@ The `SocketService` provides real-time updates using Socket.IO for live order no
 ### Initialization
 
 ```dart
-import 'package:baytown_admin/services/socket_service.dart';
+import 'package:tap_console/services/socket_service.dart';
 
 final socketService = SocketService();
 // Or with custom URL:
-final socketService = SocketService(customUrl: 'https://api.baytown.com');
+final socketService = SocketService(customUrl: 'https://api.example.com');
 ```
 
 ### Connecting to Server
@@ -183,8 +183,8 @@ void dispose() {
 
 ```dart
 import 'package:flutter/material.dart';
-import 'package:baytown_admin/models/models.dart';
-import 'package:baytown_admin/services/services.dart';
+import 'package:tap_console/models/models.dart';
+import 'package:tap_console/services/services.dart';
 
 class OrderManagementPage extends StatefulWidget {
   const OrderManagementPage({super.key});

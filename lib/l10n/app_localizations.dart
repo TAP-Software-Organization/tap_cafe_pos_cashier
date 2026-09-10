@@ -3124,6 +3124,30 @@ abstract class AppLocalizations {
   /// **'Give it a table'**
   String get bookingAssignTable;
 
+  /// No description provided for @bookingPreorder.
+  ///
+  /// In en, this message translates to:
+  /// **'Ordered ahead'**
+  String get bookingPreorder;
+
+  /// No description provided for @bookingPreorderWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'The kitchen is told at {time}'**
+  String bookingPreorderWaiting(String time);
+
+  /// No description provided for @bookingPreorderCooking.
+  ///
+  /// In en, this message translates to:
+  /// **'With the kitchen since {time}'**
+  String bookingPreorderCooking(String time);
+
+  /// No description provided for @bookingPreorderCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Called off'**
+  String get bookingPreorderCancelled;
+
   /// No description provided for @bookingNoTable.
   ///
   /// In en, this message translates to:

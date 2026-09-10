@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 
-import 'package:baytown_admin/utils/colors.dart';
-import 'package:baytown_admin/widgets/ds/ds.dart';
+import 'package:tap_console/utils/colors.dart';
+import 'package:tap_console/widgets/ds/ds.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

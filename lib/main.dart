@@ -51,7 +51,7 @@ void main() async {
     windowManager.addListener(_KioskWindowListener());
   }
 
-  runApp(const BayTownAdminApp());
+  runApp(const TapConsoleApp());
 }
 
 /// Listener that restores the window if it gets minimized (kiosk mode).
@@ -62,8 +62,8 @@ class _KioskWindowListener with WindowListener {
   }
 }
 
-class BayTownAdminApp extends StatelessWidget {
-  const BayTownAdminApp({super.key});
+class TapConsoleApp extends StatelessWidget {
+  const TapConsoleApp({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -105,7 +105,7 @@ class _AppTree extends StatelessWidget {
         ],
         child: Consumer<LanguageProvider>(
           builder: (context, langProvider, _) => MaterialApp(
-            title: 'BayTown Admin',
+            title: 'Tap Console',
             debugShowCheckedModeBanner: false,
             theme: AppTheme.light,
             locale: langProvider.flutterLocale,

@@ -1,11 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:baytown_admin/blocs/menu_control/menu_control_bloc.dart';
-import 'package:baytown_admin/blocs/menu_control/menu_control_event.dart';
-import 'package:baytown_admin/models/models.dart';
-import 'package:baytown_admin/services/menu_control_api_service.dart';
-import 'package:baytown_admin/services/printers_api_service.dart';
-import 'package:baytown_admin/utils/menu_id_registry.dart';
+import 'package:tap_console/blocs/menu_control/menu_control_bloc.dart';
+import 'package:tap_console/blocs/menu_control/menu_control_event.dart';
+import 'package:tap_console/models/models.dart';
+import 'package:tap_console/services/menu_control_api_service.dart';
+import 'package:tap_console/services/printers_api_service.dart';
+import 'package:tap_console/utils/menu_id_registry.dart';
 
 /// Records what the bloc asked the menu API to write, and answers with
 /// whatever the test needs back.

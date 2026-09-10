@@ -1,7 +1,7 @@
-import 'package:baytown_admin/l10n/app_localizations.dart';
-import 'package:baytown_admin/providers/auth_provider.dart';
-import 'package:baytown_admin/providers/language_provider.dart';
-import 'package:baytown_admin/screens/login_screen.dart';
+import 'package:tap_console/l10n/app_localizations.dart';
+import 'package:tap_console/providers/auth_provider.dart';
+import 'package:tap_console/providers/language_provider.dart';
+import 'package:tap_console/screens/login_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';

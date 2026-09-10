@@ -1,4 +1,4 @@
-import 'package:baytown_admin/models/reservation.dart';
+import 'package:tap_console/models/reservation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// The shape `GET /reservations` returns, and the two the card counts.
@@ -77,6 +77,84 @@ void main() {
 
       expect(counts.today, 0);
       expect(counts.pending, 0);
+    });
+  });
+
+  group('preorder', () {
+    Map<String, dynamic> booking({Map<String, dynamic>? order}) => {
+      'id': 'r1',
+      'customerNameSnapshot': 'Maral',
+      'customerPhoneSnapshot': '+99365111111',
+      'guestsCount': 2,
+      'reservedFor': '2026-09-10T19:00:00.000Z',
+      'status': 'PENDING',
+      if (order != null) 'order': order,
+    };
+
+    test('a booking taken over the phone carries no food', () {
+      final b = Reservation.fromJson(booking());
+
+      expect(b.preorder, isNull);
+      expect(b.hasPreorder, isFalse);
+    });
+
+    test('reads the food a guest chose before the visit', () {
+      final b = Reservation.fromJson(
+        booking(
+          order: {
+            'id': 'o1',
+            'orderNumber': 214,
+            'orderStatus': 'OPEN',
+            'total': '40.00',
+            'sentAt': null,
+            'items': [
+              {
+                'nameSnapshot': 'Latte',
+                'nameRuSnapshot': 'Латте',
+                'quantity': 2,
+                'totalPrice': '40.00',
+                'note': 'без сахара',
+              },
+            ],
+          },
+        ),
+      );
+
+      expect(b.hasPreorder, isTrue);
+      expect(b.preorder!.orderNumber, 214);
+      expect(b.preorder!.total, 40);
+      expect(b.preorder!.items.single.nameForLang('ru'), 'Латте');
+      expect(b.preorder!.items.single.nameForLang('en'), 'Latte');
+      expect(b.preorder!.items.single.note, 'без сахара');
+    });
+
+    test('says whether the kitchen has it yet', () {
+      final waiting = Reservation.fromJson(
+        booking(order: {'id': 'o1', 'orderStatus': 'OPEN', 'sentAt': null}),
+      );
+      final cooking = Reservation.fromJson(
+        booking(
+          order: {
+            'id': 'o1',
+            'orderStatus': 'SENT_TO_KITCHEN',
+            'sentAt': '2026-09-10T18:45:00.000Z',
+          },
+        ),
+      );
+
+      // Most of a preorder's life is spent waiting for its hour.
+      expect(waiting.preorder!.isCooking, isFalse);
+      expect(cooking.preorder!.isCooking, isTrue);
+    });
+
+    test('a preorder with no lines is not something to show', () {
+      final b = Reservation.fromJson(
+        booking(order: {'id': 'o1', 'orderStatus': 'CANCELLED', 'items': []}),
+      );
+
+      expect(b.preorder, isNotNull);
+      expect(b.hasPreorder, isFalse);
+      expect(b.preorder!.isCancelled, isTrue);
     });
   });
 }

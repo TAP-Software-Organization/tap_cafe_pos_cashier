@@ -1,6 +1,6 @@
-import 'package:baytown_admin/models/reservation.dart';
-import 'package:baytown_admin/providers/reservation_provider.dart';
-import 'package:baytown_admin/services/reservations_api_service.dart';
+import 'package:tap_console/models/reservation.dart';
+import 'package:tap_console/providers/reservation_provider.dart';
+import 'package:tap_console/services/reservations_api_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// A server that answers without a network.

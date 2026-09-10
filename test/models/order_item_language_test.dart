@@ -1,6 +1,6 @@
-import 'package:baytown_admin/models/menu_dish.dart';
-import 'package:baytown_admin/models/pos_order.dart';
-import 'package:baytown_admin/utils/menu_id_registry.dart';
+import 'package:tap_console/models/menu_dish.dart';
+import 'package:tap_console/models/pos_order.dart';
+import 'package:tap_console/utils/menu_id_registry.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Order lines carry the dish name as it was when the order was taken. The

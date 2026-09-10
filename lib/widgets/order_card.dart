@@ -1,8 +1,8 @@
-import 'package:baytown_admin/l10n/app_l10n.dart';
-import 'package:baytown_admin/utils/colors.dart';
-import 'package:baytown_admin/utils/style.dart';
-import 'package:baytown_admin/widgets/buttons.dart';
-import 'package:baytown_admin/widgets/placeholder_image.dart';
+import 'package:tap_console/l10n/app_l10n.dart';
+import 'package:tap_console/utils/colors.dart';
+import 'package:tap_console/utils/style.dart';
+import 'package:tap_console/widgets/buttons.dart';
+import 'package:tap_console/widgets/placeholder_image.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
@@ -10,7 +10,7 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../models/models.dart';
 import '../providers/providers.dart';
-import 'package:baytown_admin/config/api_config.dart';
+import 'package:tap_console/config/api_config.dart';
 import '../services/printer_service.dart';
 import '../utils/money.dart';
 

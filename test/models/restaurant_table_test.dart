@@ -1,4 +1,4 @@
-import 'package:baytown_admin/models/restaurant_table.dart';
+import 'package:tap_console/models/restaurant_table.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

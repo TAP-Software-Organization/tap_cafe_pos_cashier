@@ -1,9 +1,9 @@
-import 'package:baytown_admin/blocs/blocs.dart';
-import 'package:baytown_admin/models/models.dart';
-import 'package:baytown_admin/providers/auth_provider.dart';
-import 'package:baytown_admin/utils/colors.dart';
-import 'package:baytown_admin/utils/style.dart';
-import 'package:baytown_admin/widgets/buttons.dart';
+import 'package:tap_console/blocs/blocs.dart';
+import 'package:tap_console/models/models.dart';
+import 'package:tap_console/providers/auth_provider.dart';
+import 'package:tap_console/utils/colors.dart';
+import 'package:tap_console/utils/style.dart';
+import 'package:tap_console/widgets/buttons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:provider/provider.dart';

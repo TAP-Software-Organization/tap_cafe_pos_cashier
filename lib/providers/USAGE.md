@@ -30,7 +30,7 @@ MultiProvider(
 
 ```dart
 import 'package:provider/provider.dart';
-import 'package:baytown_admin/providers/providers.dart';
+import 'package:tap_console/providers/providers.dart';
 
 // In a widget:
 final orderProvider = context.watch<OrderProvider>();  // Rebuilds on changes
@@ -235,8 +235,8 @@ PopupMenuButton<String>(
 ```dart
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:baytown_admin/models/models.dart';
-import 'package:baytown_admin/providers/providers.dart';
+import 'package:tap_console/models/models.dart';
+import 'package:tap_console/providers/providers.dart';
 
 class OrdersDashboard extends StatelessWidget {
   const OrdersDashboard({super.key});

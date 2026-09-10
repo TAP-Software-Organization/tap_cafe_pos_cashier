@@ -1,10 +1,10 @@
-import 'package:baytown_admin/l10n/app_localizations.dart';
-import 'package:baytown_admin/models/models.dart';
-import 'package:baytown_admin/providers/language_provider.dart';
-import 'package:baytown_admin/widgets/ds/ds.dart';
-import 'package:baytown_admin/widgets/menu_product_card.dart';
+import 'package:tap_console/l10n/app_localizations.dart';
+import 'package:tap_console/models/models.dart';
+import 'package:tap_console/providers/language_provider.dart';
+import 'package:tap_console/widgets/ds/ds.dart';
+import 'package:tap_console/widgets/menu_product_card.dart';
 import 'package:flutter/material.dart';
-import 'package:baytown_admin/utils/menu_grid.dart';
+import 'package:tap_console/utils/menu_grid.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';

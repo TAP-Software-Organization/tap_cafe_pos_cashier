@@ -1,10 +1,10 @@
-import 'package:baytown_admin/l10n/app_localizations.dart';
-import 'package:baytown_admin/models/promotion.dart';
-import 'package:baytown_admin/providers/language_provider.dart';
-import 'package:baytown_admin/screens/promotions_control/promotion_editor_drawer.dart';
-import 'package:baytown_admin/screens/promotions_control/promotion_pick_entity.dart';
-import 'package:baytown_admin/screens/promotions_control/promotion_target_picker.dart';
-import 'package:baytown_admin/services/promotions_api_service.dart';
+import 'package:tap_console/l10n/app_localizations.dart';
+import 'package:tap_console/models/promotion.dart';
+import 'package:tap_console/providers/language_provider.dart';
+import 'package:tap_console/screens/promotions_control/promotion_editor_drawer.dart';
+import 'package:tap_console/screens/promotions_control/promotion_pick_entity.dart';
+import 'package:tap_console/screens/promotions_control/promotion_target_picker.dart';
+import 'package:tap_console/services/promotions_api_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';

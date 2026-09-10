@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:baytown_admin/models/menu_category.dart';
+import 'package:tap_console/models/menu_category.dart';
 
 /// The catalog carries one category the server makes up rather than reads:
 /// the bucket for dishes belonging to no category. It arrives without an id,

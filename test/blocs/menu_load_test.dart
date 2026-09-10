@@ -1,10 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:baytown_admin/blocs/menu/menu_bloc.dart';
-import 'package:baytown_admin/blocs/menu/menu_event.dart';
-import 'package:baytown_admin/models/menu_catalog.dart';
-import 'package:baytown_admin/services/menu_api_service.dart';
-import 'package:baytown_admin/utils/menu_id_registry.dart';
+import 'package:tap_console/blocs/menu/menu_bloc.dart';
+import 'package:tap_console/blocs/menu/menu_event.dart';
+import 'package:tap_console/models/menu_catalog.dart';
+import 'package:tap_console/services/menu_api_service.dart';
+import 'package:tap_console/utils/menu_id_registry.dart';
 
 /// An empty catalog, a catalog still on its way and one that failed to load
 /// were all the same to the till: no categories, so a spinner. Pointed at a

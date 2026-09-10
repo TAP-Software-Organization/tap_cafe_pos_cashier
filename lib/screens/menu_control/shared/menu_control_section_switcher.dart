@@ -1,5 +1,5 @@
-import 'package:baytown_admin/l10n/app_l10n.dart';
-import 'package:baytown_admin/widgets/section_switcher.dart';
+import 'package:tap_console/l10n/app_l10n.dart';
+import 'package:tap_console/widgets/section_switcher.dart';
 import 'package:flutter/material.dart';
 
 import 'menu_control_section.dart';

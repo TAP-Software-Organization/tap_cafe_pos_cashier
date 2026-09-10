@@ -1,7 +1,7 @@
-import 'package:baytown_admin/models/paginated_orders.dart';
-import 'package:baytown_admin/models/pos_order.dart';
-import 'package:baytown_admin/providers/order_provider.dart';
-import 'package:baytown_admin/services/orders_api_service.dart';
+import 'package:tap_console/models/paginated_orders.dart';
+import 'package:tap_console/models/pos_order.dart';
+import 'package:tap_console/providers/order_provider.dart';
+import 'package:tap_console/services/orders_api_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Answers on a delay of the test's choosing, so a second request can overtake

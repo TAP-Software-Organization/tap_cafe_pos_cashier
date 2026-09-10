@@ -1,4 +1,4 @@
-import 'package:baytown_admin/models/pos_order.dart';
+import 'package:tap_console/models/pos_order.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

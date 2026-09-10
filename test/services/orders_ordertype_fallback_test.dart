@@ -1,8 +1,8 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:baytown_admin/services/auth_service.dart';
-import 'package:baytown_admin/services/orders_api_service.dart';
+import 'package:tap_console/services/auth_service.dart';
+import 'package:tap_console/services/orders_api_service.dart';
 
 /// A backend without the orderType filter refuses the whole request — its
 /// validation rejects parameters it does not know — so the delivery and

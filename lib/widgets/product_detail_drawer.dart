@@ -1,4 +1,4 @@
-import 'package:baytown_admin/widgets/item_details.dart';
+import 'package:tap_console/widgets/item_details.dart';
 import 'package:flutter/material.dart';
 
 import '../models/models.dart';

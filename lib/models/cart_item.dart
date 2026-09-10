@@ -1,4 +1,4 @@
-import 'package:baytown_admin/models/product.dart';
+import 'package:tap_console/models/product.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 import 'cart_combo_slot_selection.dart';

@@ -1,9 +1,9 @@
-import 'package:baytown_admin/l10n/app_l10n.dart';
-import 'package:baytown_admin/models/models.dart';
-import 'package:baytown_admin/models/pos_order.dart';
-import 'package:baytown_admin/providers/providers.dart';
-import 'package:baytown_admin/utils/colors.dart';
-import 'package:baytown_admin/utils/style.dart';
+import 'package:tap_console/l10n/app_l10n.dart';
+import 'package:tap_console/models/models.dart';
+import 'package:tap_console/models/pos_order.dart';
+import 'package:tap_console/providers/providers.dart';
+import 'package:tap_console/utils/colors.dart';
+import 'package:tap_console/utils/style.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';

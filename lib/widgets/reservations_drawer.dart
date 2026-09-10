@@ -6,7 +6,9 @@ import 'package:provider/provider.dart';
 import '../blocs/blocs.dart';
 import '../l10n/app_l10n.dart';
 import '../models/models.dart';
+import '../providers/language_provider.dart';
 import '../providers/reservation_provider.dart';
+import '../utils/money.dart';
 import '../utils/colors.dart';
 import '../utils/style.dart';
 import '../utils/tokens.dart';
@@ -224,6 +226,11 @@ class _BookingRow extends StatelessWidget {
             booking.customerPhone,
             style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
           ),
+          if (booking.hasPreorder)
+            Padding(
+              padding: const EdgeInsets.only(top: AppSpace.s2),
+              child: _PreorderPanel(preorder: booking.preorder!, booking: booking),
+            ),
           if ((booking.notes ?? '').trim().isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 4),
@@ -430,6 +437,116 @@ class _NewBookingDialogState extends State<_NewBookingDialog> {
               : null,
         ),
       ],
+    );
+  }
+}
+
+/// The food that came with the booking.
+///
+/// Sits on the card rather than a screen away: a table for two with nine
+/// dishes behind it is a different answer from a table for two, and the till
+/// gives that answer before the kitchen ever hears about it.
+class _PreorderPanel extends StatelessWidget {
+  const _PreorderPanel({required this.preorder, required this.booking});
+
+  final Preorder preorder;
+  final Reservation booking;
+
+  /// When the kitchen finds out. The server holds a preorder back until
+  /// shortly before the booking, so this is the booking's hour less that lead.
+  static const Duration _kitchenLead = Duration(minutes: 15);
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = l10nOf(context);
+    final lang = LanguageProvider.instance.lang;
+    final clock = DateFormat('HH:mm');
+
+    final (String timing, DsTone tone) = preorder.isCancelled
+        ? (l10n.bookingPreorderCancelled, DsTone.error)
+        : preorder.isCooking
+        ? (l10n.bookingPreorderCooking(clock.format(preorder.sentAt!)), DsTone.success)
+        : (
+            l10n.bookingPreorderWaiting(
+              clock.format(booking.reservedFor.subtract(_kitchenLead)),
+            ),
+            DsTone.warning,
+          );
+
+    return Container(
+      padding: const EdgeInsets.all(AppSpace.s2),
+      decoration: BoxDecoration(
+        color: AppColors.backgroundBrandSoft,
+        borderRadius: BorderRadius.circular(AppRadius.r8),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  '${l10n.bookingPreorder} · №${preorder.orderNumber}',
+                  style: AppStyle.paraXs.copyWith(color: AppColors.textBrand),
+                ),
+              ),
+              DsBadge(label: timing, tone: tone),
+            ],
+          ),
+          const SizedBox(height: 4),
+          for (final line in preorder.items)
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '${line.quantity}×',
+                    style: AppStyle.paraXs.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          line.nameForLang(lang),
+                          style: AppStyle.paraXs.copyWith(
+                            color: AppColors.textPrimary,
+                          ),
+                        ),
+                        if ((line.note ?? '').trim().isNotEmpty)
+                          Text(
+                            line.note!.trim(),
+                            style: AppStyle.paraXs.copyWith(
+                              color: AppColors.textBrand,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  Text(
+                    Money.format(line.total),
+                    style: AppStyle.paraXs.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          const SizedBox(height: 4),
+          Align(
+            alignment: Alignment.centerRight,
+            child: Text(
+              Money.format(preorder.total),
+              style: AppStyle.labelSm.copyWith(color: AppColors.textPrimary),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

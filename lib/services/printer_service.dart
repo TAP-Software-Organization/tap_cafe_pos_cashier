@@ -1,13 +1,17 @@
 import 'package:intl/intl.dart';
 import '../models/models.dart';
 
-/// Thermal Printer Service for BayTown Admin
+/// Thermal Printer Service for Tap Console
 ///
 /// This service handles printing orders to thermal printers.
 /// It supports both kitchen tickets (no prices) and admin receipts (with prices).
 ///
 /// Note: Actual printer integration requires platform-specific implementation.
 /// This service provides the structure and ESC/POS command generation.
+/// Шапка чека — то, что гость читает первой строкой.
+/// Заглушка: настоящее название кафе должно приходить из настроек.
+const String _receiptHeader = 'Tap Cafe';
+
 class PrinterService {
   String? _selectedPrinterName;
   bool _isConnected = false;
@@ -153,7 +157,7 @@ class PrinterService {
 
     // Header
     buffer.writeln();
-    buffer.writeln(_center('BayTown FastFood'));
+    buffer.writeln(_center(_receiptHeader));
     buffer.writeln();
     buffer.writeln(_center('*** KITCHEN TICKET ***'));
     buffer.writeln();
@@ -204,7 +208,7 @@ class PrinterService {
 
     // Header
     buffer.writeln();
-    buffer.writeln(_center('BayTown FastFood'));
+    buffer.writeln(_center(_receiptHeader));
     buffer.writeln();
     buffer.writeln(_center('RECEIPT'));
     buffer.writeln();
@@ -265,7 +269,7 @@ class PrinterService {
     // Footer
     buffer.writeln(_center('Thank you for your order!'));
     buffer.writeln();
-    buffer.writeln(_center('BayTown FastFood'));
+    buffer.writeln(_center(_receiptHeader));
     buffer.writeln(
       _center('Printed: ${DateFormat('HH:mm:ss').format(DateTime.now())}'),
     );
@@ -285,7 +289,7 @@ class PrinterService {
 
       final buffer = StringBuffer();
       buffer.writeln();
-      buffer.writeln(_center('BayTown FastFood'));
+      buffer.writeln(_center(_receiptHeader));
       buffer.writeln();
       buffer.writeln(_center('Test Print'));
       buffer.writeln();

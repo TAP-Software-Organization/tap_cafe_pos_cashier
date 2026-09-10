@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:baytown_admin/config/app_env.dart';
-import 'package:baytown_admin/config/api_config.dart';
+import 'package:tap_console/config/app_env.dart';
+import 'package:tap_console/config/api_config.dart';
 
 /// Where the app looks for the backend, and in what order.
 ///

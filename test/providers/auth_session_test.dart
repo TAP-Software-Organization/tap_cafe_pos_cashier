@@ -1,9 +1,9 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:baytown_admin/models/auth_user.dart';
-import 'package:baytown_admin/providers/auth_provider.dart';
-import 'package:baytown_admin/services/auth_service.dart';
+import 'package:tap_console/models/auth_user.dart';
+import 'package:tap_console/providers/auth_provider.dart';
+import 'package:tap_console/services/auth_service.dart';
 
 /// A saved session is thrown away only when the server says it is no good.
 ///

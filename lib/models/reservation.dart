@@ -1,3 +1,5 @@
+import 'pos_order.dart' show parseApiDecimal;
+
 /// A table held for a guest.
 ///
 /// Taken at the till when someone rings, or made by a guest from home — those
@@ -15,6 +17,7 @@ class Reservation {
     this.tableName,
     this.durationMinutes = 90,
     this.notes,
+    this.preorder,
   });
 
   final String id;
@@ -31,6 +34,11 @@ class Reservation {
   final int durationMinutes;
   final String? notes;
 
+  /// The food ordered ahead of the visit, when the guest chose any. Priced on
+  /// the remote server and replicated in with the booking; null for a booking
+  /// taken over the phone.
+  final Preorder? preorder;
+
   /// Nobody here has answered it yet — a booking that came in from outside.
   bool get isUnanswered => status == 'PENDING';
 
@@ -38,6 +46,8 @@ class Reservation {
   bool get isOpen => status == 'PENDING' || status == 'CONFIRMED';
 
   bool get hasTable => tableId != null;
+
+  bool get hasPreorder => preorder != null && preorder!.items.isNotEmpty;
 
   factory Reservation.fromJson(Map<String, dynamic> json) {
     final table = json['table'];
@@ -54,8 +64,91 @@ class Reservation {
       tableName: table is Map ? table['name'] as String? : null,
       durationMinutes: (json['durationMinutes'] as num?)?.toInt() ?? 90,
       notes: json['notes'] as String?,
+      preorder: json['order'] is Map
+          ? Preorder.fromJson(Map<String, dynamic>.from(json['order'] as Map))
+          : null,
     );
   }
+}
+
+/// Food a guest chose before the visit.
+///
+/// It reaches the till as an ordinary dine-in order the booking points at, and
+/// the difference that matters is timing: the kitchen is not told about it
+/// until shortly before the booking, so a dinner ordered at noon is not cooked
+/// at noon.
+class Preorder {
+  const Preorder({
+    required this.id,
+    required this.orderNumber,
+    required this.status,
+    required this.total,
+    required this.items,
+    this.sentAt,
+  });
+
+  final String id;
+  final int orderNumber;
+  final String status;
+  final double total;
+  final List<PreorderLine> items;
+
+  /// When the kitchen was told. Null while the food is still waiting for its
+  /// hour — which is most of a preorder's life.
+  final DateTime? sentAt;
+
+  /// The kitchen has it.
+  bool get isCooking => sentAt != null;
+
+  /// Nobody at the till has answered it yet — it came in with the booking.
+  bool get isUnanswered => status == 'PENDING';
+
+  bool get isCancelled => status == 'CANCELLED';
+
+  factory Preorder.fromJson(Map<String, dynamic> json) => Preorder(
+    id: (json['id'] as String?) ?? '',
+    orderNumber: (json['orderNumber'] as num?)?.toInt() ?? 0,
+    status: (json['orderStatus'] as String?) ?? 'PENDING',
+    total: parseApiDecimal(json['total']),
+    sentAt: DateTime.tryParse(json['sentAt'] as String? ?? '')?.toLocal(),
+    items: (json['items'] as List<dynamic>? ?? const [])
+        .map((e) => PreorderLine.fromJson(Map<String, dynamic>.from(e as Map)))
+        .toList(),
+  );
+}
+
+/// One dish of a preorder, named the way it was sold.
+class PreorderLine {
+  const PreorderLine({
+    required this.name,
+    required this.quantity,
+    required this.total,
+    this.nameRu,
+    this.nameTm,
+    this.note,
+  });
+
+  final String name;
+  final String? nameRu;
+  final String? nameTm;
+  final int quantity;
+  final double total;
+  final String? note;
+
+  String nameForLang(String lang) {
+    final localized = lang == 'ru' ? nameRu : (lang == 'tm' ? nameTm : null);
+    if (localized != null && localized.trim().isNotEmpty) return localized;
+    return name;
+  }
+
+  factory PreorderLine.fromJson(Map<String, dynamic> json) => PreorderLine(
+    name: (json['nameSnapshot'] as String?) ?? '',
+    nameRu: json['nameRuSnapshot'] as String?,
+    nameTm: json['nameTmSnapshot'] as String?,
+    quantity: (json['quantity'] as num?)?.toInt() ?? 0,
+    total: parseApiDecimal(json['totalPrice']),
+    note: json['note'] as String?,
+  );
 }
 
 /// What the card on the orders screen carries.

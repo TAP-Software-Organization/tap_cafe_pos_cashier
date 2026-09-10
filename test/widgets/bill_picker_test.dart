@@ -1,8 +1,8 @@
-import 'package:baytown_admin/l10n/app_localizations.dart';
-import 'package:baytown_admin/models/pos_order.dart';
-import 'package:baytown_admin/providers/language_provider.dart';
-import 'package:baytown_admin/providers/order_provider.dart';
-import 'package:baytown_admin/widgets/bill_picker_drawer.dart';
+import 'package:tap_console/l10n/app_localizations.dart';
+import 'package:tap_console/models/pos_order.dart';
+import 'package:tap_console/providers/language_provider.dart';
+import 'package:tap_console/providers/order_provider.dart';
+import 'package:tap_console/widgets/bill_picker_drawer.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';

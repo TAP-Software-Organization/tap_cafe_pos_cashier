@@ -1,4 +1,4 @@
-import 'package:baytown_admin/l10n/app_l10n.dart';
+import 'package:tap_console/l10n/app_l10n.dart';
 import 'package:flutter/material.dart';
 
 import '../models/cart_item.dart';

@@ -1,5 +1,5 @@
-import 'package:baytown_admin/models/cart_item.dart';
-import 'package:baytown_admin/utils/menu_id_registry.dart';
+import 'package:tap_console/models/cart_item.dart';
+import 'package:tap_console/utils/menu_id_registry.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../models/models.dart';

@@ -1703,6 +1703,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bookingAssignTable => 'Give it a table';
 
   @override
+  String get bookingPreorder => 'Ordered ahead';
+
+  @override
+  String bookingPreorderWaiting(String time) {
+    return 'The kitchen is told at $time';
+  }
+
+  @override
+  String bookingPreorderCooking(String time) {
+    return 'With the kitchen since $time';
+  }
+
+  @override
+  String get bookingPreorderCancelled => 'Called off';
+
+  @override
   String get bookingNoTable => 'no table yet';
 
   @override

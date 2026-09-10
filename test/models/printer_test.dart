@@ -1,4 +1,4 @@
-import 'package:baytown_admin/models/printer.dart';
+import 'package:tap_console/models/printer.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

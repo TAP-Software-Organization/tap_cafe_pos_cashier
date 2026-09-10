@@ -1,9 +1,9 @@
 import 'dart:async';
 
-import 'package:baytown_admin/l10n/app_l10n.dart';
-import 'package:baytown_admin/utils/colors.dart';
-import 'package:baytown_admin/utils/style.dart';
-import 'package:baytown_admin/widgets/buttons.dart';
+import 'package:tap_console/l10n/app_l10n.dart';
+import 'package:tap_console/utils/colors.dart';
+import 'package:tap_console/utils/style.dart';
+import 'package:tap_console/widgets/buttons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:provider/provider.dart';

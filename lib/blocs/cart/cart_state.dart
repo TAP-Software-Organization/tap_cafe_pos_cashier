@@ -1,4 +1,4 @@
-import 'package:baytown_admin/models/cart_item.dart';
+import 'package:tap_console/models/cart_item.dart';
 import 'package:equatable/equatable.dart';
 import '../../models/models.dart';
 
