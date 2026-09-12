@@ -3124,6 +3124,102 @@ abstract class AppLocalizations {
   /// **'Give it a table'**
   String get bookingAssignTable;
 
+  /// No description provided for @setupTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up this till'**
+  String get setupTitle;
+
+  /// No description provided for @setupSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This box does not belong to a branch yet. Sign in with the owner account to bind it.'**
+  String get setupSubtitle;
+
+  /// No description provided for @setupWipeWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Binding erases everything on this box and pulls the branch fresh from the server. Do not do this on a till that is working a shift.'**
+  String get setupWipeWarning;
+
+  /// No description provided for @setupWipeConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'I understand this box will be wiped'**
+  String get setupWipeConfirm;
+
+  /// No description provided for @setupOwnerLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner phone'**
+  String get setupOwnerLogin;
+
+  /// No description provided for @setupOwnerPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get setupOwnerPassword;
+
+  /// No description provided for @setupBind.
+  ///
+  /// In en, this message translates to:
+  /// **'Bind to a branch'**
+  String get setupBind;
+
+  /// No description provided for @setupWorking.
+  ///
+  /// In en, this message translates to:
+  /// **'Wiping the box and pulling the branch. This can take a few minutes.'**
+  String get setupWorking;
+
+  /// No description provided for @setupWrongCredentials.
+  ///
+  /// In en, this message translates to:
+  /// **'The server did not accept that phone or password'**
+  String get setupWrongCredentials;
+
+  /// No description provided for @setupFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not bind this box'**
+  String get setupFailed;
+
+  /// No description provided for @setupPickBranch.
+  ///
+  /// In en, this message translates to:
+  /// **'Which branch is this till?'**
+  String get setupPickBranch;
+
+  /// No description provided for @setupPickBranchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'This account runs several. The one you pick is the one this box will hold.'**
+  String get setupPickBranchHint;
+
+  /// No description provided for @setupBackToOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in as someone else'**
+  String get setupBackToOwner;
+
+  /// No description provided for @setupBound.
+  ///
+  /// In en, this message translates to:
+  /// **'Bound to {branch}'**
+  String setupBound(String branch);
+
+  /// No description provided for @setupBoundHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The data is being pulled. Staff can sign in now.'**
+  String get setupBoundHint;
+
+  /// No description provided for @setupContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to sign in'**
+  String get setupContinue;
+
   /// No description provided for @bookingOverrideTitle.
   ///
   /// In en, this message translates to:

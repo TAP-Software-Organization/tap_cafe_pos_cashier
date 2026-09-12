@@ -1704,6 +1704,62 @@ class AppLocalizationsTk extends AppLocalizations {
   String get bookingAssignTable => 'Stol belle';
 
   @override
+  String get setupTitle => 'Kassany sazlamak';
+
+  @override
+  String get setupSubtitle =>
+      'Bu gutu heniz şahamça baglanmadyk. Baglamak üçin eýesiniň hasaby bilen giriň.';
+
+  @override
+  String get setupWipeWarning =>
+      'Baglanyşyk gutudaky ähli zady pozar we şahamçany serwerden täzeden ýükler. Işleýän kassada muny etmäň.';
+
+  @override
+  String get setupWipeConfirm => 'Gutynyň pozuljakdygyna düşünýärin';
+
+  @override
+  String get setupOwnerLogin => 'Eýesiniň telefony';
+
+  @override
+  String get setupOwnerPassword => 'Parol';
+
+  @override
+  String get setupBind => 'Şahamça baglamak';
+
+  @override
+  String get setupWorking =>
+      'Guty pozulýar we şahamça ýüklenýär. Bu birnäçe minut alyp biler.';
+
+  @override
+  String get setupWrongCredentials =>
+      'Serwer bu telefony ýa-da paroly kabul etmedi';
+
+  @override
+  String get setupFailed => 'Gutyny baglap bolmady';
+
+  @override
+  String get setupPickBranch => 'Bu haýsy şahamça?';
+
+  @override
+  String get setupPickBranchHint =>
+      'Bu hasapda birnäçesi bar. Guty saýlanyňyzy saklar.';
+
+  @override
+  String get setupBackToOwner => 'Başga hasap bilen girmek';
+
+  @override
+  String setupBound(String branch) {
+    return '«$branch» baglandy';
+  }
+
+  @override
+  String get setupBoundHint =>
+      'Maglumatlar ýüklenýär. Işgärler indi girip bilerler.';
+
+  @override
+  String get setupContinue => 'Girişe geçmek';
+
+  @override
   String get bookingOverrideTitle => 'Bron edilen stola oturdyldy';
 
   @override

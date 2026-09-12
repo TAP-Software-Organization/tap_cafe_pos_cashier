@@ -1703,6 +1703,62 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bookingAssignTable => 'Give it a table';
 
   @override
+  String get setupTitle => 'Set up this till';
+
+  @override
+  String get setupSubtitle =>
+      'This box does not belong to a branch yet. Sign in with the owner account to bind it.';
+
+  @override
+  String get setupWipeWarning =>
+      'Binding erases everything on this box and pulls the branch fresh from the server. Do not do this on a till that is working a shift.';
+
+  @override
+  String get setupWipeConfirm => 'I understand this box will be wiped';
+
+  @override
+  String get setupOwnerLogin => 'Owner phone';
+
+  @override
+  String get setupOwnerPassword => 'Password';
+
+  @override
+  String get setupBind => 'Bind to a branch';
+
+  @override
+  String get setupWorking =>
+      'Wiping the box and pulling the branch. This can take a few minutes.';
+
+  @override
+  String get setupWrongCredentials =>
+      'The server did not accept that phone or password';
+
+  @override
+  String get setupFailed => 'Could not bind this box';
+
+  @override
+  String get setupPickBranch => 'Which branch is this till?';
+
+  @override
+  String get setupPickBranchHint =>
+      'This account runs several. The one you pick is the one this box will hold.';
+
+  @override
+  String get setupBackToOwner => 'Sign in as someone else';
+
+  @override
+  String setupBound(String branch) {
+    return 'Bound to $branch';
+  }
+
+  @override
+  String get setupBoundHint =>
+      'The data is being pulled. Staff can sign in now.';
+
+  @override
+  String get setupContinue => 'Go to sign in';
+
+  @override
   String get bookingOverrideTitle => 'Seated at a booked table';
 
   @override

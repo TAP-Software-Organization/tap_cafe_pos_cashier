@@ -9,6 +9,7 @@ import 'blocs/blocs.dart';
 import 'l10n/app_localizations.dart';
 import 'providers/providers.dart';
 import 'screens/dashboard_screen.dart';
+import 'screens/first_run_screen.dart';
 import 'screens/login_screen.dart';
 import 'config/api_config.dart';
 import 'theme/app_theme.dart';
@@ -92,6 +93,7 @@ class _AppTree extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => ReservationProvider()),
         ChangeNotifierProvider(create: (_) => ReportProvider()),
         ChangeNotifierProvider(create: (_) => AuthProvider()),
+        ChangeNotifierProvider(create: (_) => SetupProvider()),
       ],
       child: MultiBlocProvider(
         providers: [
@@ -157,6 +159,11 @@ class _AuthGateState extends State<_AuthGate> {
   }
 
   Future<void> _initializeAuth() async {
+    // Whether this box belongs to a branch at all comes first: a box out of
+    // the carton has no staff to authenticate, so asking it to restore a
+    // session would only ever fail.
+    await context.read<SetupProvider>().check();
+    if (!mounted) return;
     final authProvider = context.read<AuthProvider>();
     await authProvider.initialize();
     // Data loading happens once in DashboardScreen after auth succeeds.
@@ -164,7 +171,23 @@ class _AuthGateState extends State<_AuthGate> {
 
   @override
   Widget build(BuildContext context) {
+    final setup = context.watch<SetupProvider>();
     final authProvider = context.watch<AuthProvider>();
+
+    if (setup.stage == SetupStage.checking) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+
+    // An unbound box shows the setup screen ahead of the login, and keeps
+    // showing it until the owner has finished — signing in is not possible
+    // before there is a branch to sign in to.
+    //
+    // Deliberately not waiting on the auth check: a box with no branch has no
+    // staff either, so restoring a session can only fail, and making the setup
+    // screen wait for that failure left the tablet on a spinner.
+    if (setup.stage != SetupStage.ready) {
+      return const FirstRunScreen();
+    }
 
     if (!authProvider.isInitialized) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));

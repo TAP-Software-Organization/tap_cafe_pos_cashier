@@ -1712,6 +1712,62 @@ class AppLocalizationsRu extends AppLocalizations {
   String get bookingAssignTable => 'Назначить стол';
 
   @override
+  String get setupTitle => 'Настройка кассы';
+
+  @override
+  String get setupSubtitle =>
+      'Эта коробка ещё не привязана к филиалу. Войдите под учётной записью владельца, чтобы привязать её.';
+
+  @override
+  String get setupWipeWarning =>
+      'Привязка сотрёт с коробки всё и заново скачает филиал с сервера. Не делайте этого на кассе, которая работает смену.';
+
+  @override
+  String get setupWipeConfirm => 'Понимаю, что коробка будет очищена';
+
+  @override
+  String get setupOwnerLogin => 'Телефон владельца';
+
+  @override
+  String get setupOwnerPassword => 'Пароль';
+
+  @override
+  String get setupBind => 'Привязать к филиалу';
+
+  @override
+  String get setupWorking =>
+      'Очищаем коробку и скачиваем филиал. Это может занять несколько минут.';
+
+  @override
+  String get setupWrongCredentials =>
+      'Сервер не принял этот телефон или пароль';
+
+  @override
+  String get setupFailed => 'Не удалось привязать коробку';
+
+  @override
+  String get setupPickBranch => 'Какой это филиал?';
+
+  @override
+  String get setupPickBranchHint =>
+      'У этой учётной записи их несколько. Коробка будет держать тот, который выберете.';
+
+  @override
+  String get setupBackToOwner => 'Войти под другой учётной записью';
+
+  @override
+  String setupBound(String branch) {
+    return 'Привязано к «$branch»';
+  }
+
+  @override
+  String get setupBoundHint =>
+      'Данные скачиваются. Сотрудники уже могут входить.';
+
+  @override
+  String get setupContinue => 'К входу';
+
+  @override
   String get bookingOverrideTitle => 'Гостей посадили за забронированный стол';
 
   @override

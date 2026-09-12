@@ -1,0 +1,291 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../l10n/app_l10n.dart';
+import '../l10n/app_localizations.dart';
+import '../providers/setup_provider.dart';
+import '../utils/colors.dart';
+import '../utils/style.dart';
+import '../utils/tokens.dart';
+import '../widgets/ds/ds.dart';
+
+/// The screen a box shows before it belongs to anybody.
+///
+/// It stands in front of the login rather than behind it on purpose: a box out
+/// of the carton has no data and no staff, so there is nobody to log in as.
+/// The owner's account on the remote server is the only credential in
+/// existence at this point.
+class FirstRunScreen extends StatefulWidget {
+  const FirstRunScreen({super.key});
+
+  @override
+  State<FirstRunScreen> createState() => _FirstRunScreenState();
+}
+
+class _FirstRunScreenState extends State<FirstRunScreen> {
+  final _username = TextEditingController();
+  final _password = TextEditingController();
+  bool _obscure = true;
+
+  /// The owner has read what binding the box does and said yes to it. Asked
+  /// once, before the credentials are sent — not as a dialog over the button,
+  /// which people dismiss without reading.
+  bool _understood = false;
+
+  @override
+  void dispose() {
+    _username.dispose();
+    _password.dispose();
+    super.dispose();
+  }
+
+  bool get _canSubmit =>
+      _understood &&
+      _username.text.trim().isNotEmpty &&
+      _password.text.isNotEmpty;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = l10nOf(context);
+    final setup = context.watch<SetupProvider>();
+
+    return Scaffold(
+      backgroundColor: AppColors.backgroundDefault,
+      body: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(AppSpace.s6),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 520),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: switch (setup.stage) {
+                SetupStage.needsBranch => _branchStep(context, setup),
+                SetupStage.done => _doneStep(context, setup),
+                _ => _ownerStep(context, setup, l10n),
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _ownerStep(
+    BuildContext context,
+    SetupProvider setup,
+    AppLocalizations l10n,
+  ) {
+    final busy = setup.stage == SetupStage.working;
+    return [
+      Text(
+        l10n.setupTitle,
+        style: AppStyle.h3Semibold.copyWith(color: AppColors.textPrimary),
+      ),
+      const SizedBox(height: AppSpace.s2),
+      Text(
+        l10n.setupSubtitle,
+        style: AppStyle.paraMd.copyWith(color: AppColors.textTertiary),
+      ),
+      const SizedBox(height: AppSpace.s5),
+
+      // The warning comes before the fields, not after them: by the time
+      // somebody has typed a password they have decided, and a caution read
+      // after the decision is decoration.
+      Container(
+        padding: const EdgeInsets.all(AppSpace.s4),
+        decoration: BoxDecoration(
+          color: AppColors.backgroundWarningSoft,
+          borderRadius: BorderRadius.circular(AppRadius.r12),
+          border: Border.all(color: AppColors.borderWarning),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Icon(Icons.warning_amber_rounded, color: AppColors.textWarning),
+            const SizedBox(width: AppSpace.s3),
+            Expanded(
+              child: Text(
+                l10n.setupWipeWarning,
+                style: AppStyle.paraSm.copyWith(color: AppColors.textWarning),
+              ),
+            ),
+          ],
+        ),
+      ),
+      const SizedBox(height: AppSpace.s4),
+
+      TextField(
+        controller: _username,
+        enabled: !busy,
+        keyboardType: TextInputType.text,
+        autocorrect: false,
+        onChanged: (_) => setState(() {}),
+        decoration: InputDecoration(labelText: l10n.setupOwnerLogin),
+      ),
+      const SizedBox(height: AppSpace.s3),
+      TextField(
+        controller: _password,
+        enabled: !busy,
+        obscureText: _obscure,
+        onChanged: (_) => setState(() {}),
+        onSubmitted: (_) => _canSubmit && !busy ? _submit(context) : null,
+        decoration: InputDecoration(
+          labelText: l10n.setupOwnerPassword,
+          suffixIcon: IconButton(
+            icon: Icon(_obscure ? Icons.visibility_off : Icons.visibility),
+            onPressed: () => setState(() => _obscure = !_obscure),
+          ),
+        ),
+      ),
+      const SizedBox(height: AppSpace.s3),
+
+      InkWell(
+        onTap: busy ? null : () => setState(() => _understood = !_understood),
+        child: Row(
+          children: [
+            Checkbox(
+              value: _understood,
+              onChanged: busy
+                  ? null
+                  : (value) => setState(() => _understood = value ?? false),
+            ),
+            Expanded(
+              child: Text(
+                l10n.setupWipeConfirm,
+                style: AppStyle.paraSm.copyWith(color: AppColors.textSecondary),
+              ),
+            ),
+          ],
+        ),
+      ),
+
+      if (setup.error != null) ...[
+        const SizedBox(height: AppSpace.s3),
+        DsAlertBanner(
+          tone: DsTone.error,
+          title: setup.wrongCredentials
+              ? l10n.setupWrongCredentials
+              : l10n.setupFailed,
+          message: setup.wrongCredentials ? null : setup.error,
+          onDismissed: () {},
+        ),
+      ],
+
+      const SizedBox(height: AppSpace.s5),
+      DsButton.primary(
+        label: l10n.setupBind,
+        expand: true,
+        busy: busy,
+        onPressed: _canSubmit && !busy ? () => _submit(context) : null,
+      ),
+      if (busy) ...[
+        const SizedBox(height: AppSpace.s3),
+        Text(
+          l10n.setupWorking,
+          textAlign: TextAlign.center,
+          style: AppStyle.paraSm.copyWith(color: AppColors.textTertiary),
+        ),
+      ],
+    ];
+  }
+
+  List<Widget> _branchStep(BuildContext context, SetupProvider setup) {
+    final l10n = l10nOf(context);
+    return [
+      Text(
+        l10n.setupPickBranch,
+        style: AppStyle.h4Semibold.copyWith(color: AppColors.textPrimary),
+      ),
+      const SizedBox(height: AppSpace.s2),
+      Text(
+        l10n.setupPickBranchHint,
+        style: AppStyle.paraSm.copyWith(color: AppColors.textTertiary),
+      ),
+      const SizedBox(height: AppSpace.s4),
+      for (final branch in setup.branches)
+        Padding(
+          padding: const EdgeInsets.only(bottom: AppSpace.s2),
+          child: DsRow(
+            onTap: () => context.read<SetupProvider>().provision(
+              branchId: branch.id,
+            ),
+            children: [
+              const Icon(
+                Icons.storefront_outlined,
+                color: AppColors.textSecondary,
+              ),
+              const SizedBox(width: AppSpace.s3),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      branch.name,
+                      style: AppStyle.labelMd.copyWith(
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                    if ((branch.tenantName ?? '').isNotEmpty)
+                      Text(
+                        branch.tenantName!,
+                        style: AppStyle.paraSm.copyWith(
+                          color: AppColors.textTertiary,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const Icon(
+                Icons.chevron_right,
+                color: AppColors.textTertiary,
+              ),
+            ],
+          ),
+        ),
+      const SizedBox(height: AppSpace.s3),
+      DsButton(
+        label: l10n.setupBackToOwner,
+        expand: true,
+        onPressed: () => context.read<SetupProvider>().backToOwner(),
+      ),
+    ];
+  }
+
+  List<Widget> _doneStep(BuildContext context, SetupProvider setup) {
+    final l10n = l10nOf(context);
+    return [
+      const Icon(
+        Icons.check_circle_outline,
+        size: 56,
+        color: AppColors.textSuccess,
+      ),
+      const SizedBox(height: AppSpace.s4),
+      Text(
+        l10n.setupBound(setup.branchName ?? ''),
+        textAlign: TextAlign.center,
+        style: AppStyle.h4Semibold.copyWith(color: AppColors.textPrimary),
+      ),
+      const SizedBox(height: AppSpace.s2),
+      Text(
+        l10n.setupBoundHint,
+        textAlign: TextAlign.center,
+        style: AppStyle.paraSm.copyWith(color: AppColors.textTertiary),
+      ),
+      const SizedBox(height: AppSpace.s5),
+      DsButton.primary(
+        label: l10n.setupContinue,
+        expand: true,
+        onPressed: () => context.read<SetupProvider>().finish(),
+      ),
+    ];
+  }
+
+  void _submit(BuildContext context) {
+    context.read<SetupProvider>().provision(
+      username: _username.text.trim(),
+      password: _password.text,
+    );
+  }
+}

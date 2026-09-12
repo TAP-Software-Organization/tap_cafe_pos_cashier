@@ -1,0 +1,74 @@
+/// Whether this box knows which branch it belongs to.
+///
+/// A box out of the carton belongs to nobody: it has no data and no staff, so
+/// there is nobody to log in as. That is the whole reason the setup screen
+/// stands in front of the login rather than behind it.
+class SetupStatus {
+  const SetupStatus({
+    required this.provisioned,
+    this.branchId,
+    this.branchName,
+  });
+
+  final bool provisioned;
+  final String? branchId;
+  final String? branchName;
+
+  factory SetupStatus.fromJson(Map<String, dynamic> json) => SetupStatus(
+    provisioned: json['provisioned'] == true,
+    branchId: json['branchId'] as String?,
+    branchName: json['branchName'] as String?,
+  );
+}
+
+/// One of the branches an owner runs, when their account runs more than one
+/// and the box has to be told which of them it is.
+class BranchChoice {
+  const BranchChoice({required this.id, required this.name, this.tenantName});
+
+  final String id;
+  final String name;
+  final String? tenantName;
+
+  factory BranchChoice.fromJson(Map<String, dynamic> json) => BranchChoice(
+    id: (json['id'] as String?) ?? (json['branchId'] as String?) ?? '',
+    name:
+        (json['name'] as String?) ??
+        (json['branchName'] as String?) ??
+        '',
+    tenantName: (json['tenantName'] as String?) ?? (json['tenant'] as String?),
+  );
+}
+
+/// What came back from an attempt to bind this box to a branch.
+///
+/// Either the box is bound, or the owner runs several branches and has to say
+/// which one — the same request again, with the branch named.
+class ProvisionResult {
+  const ProvisionResult({
+    required this.needsBranch,
+    this.branches = const [],
+    this.branchId,
+    this.branchName,
+    this.tenantName,
+  });
+
+  final bool needsBranch;
+  final List<BranchChoice> branches;
+  final String? branchId;
+  final String? branchName;
+  final String? tenantName;
+
+  factory ProvisionResult.fromJson(Map<String, dynamic> json) {
+    final needs = json['needsBranch'] == true;
+    return ProvisionResult(
+      needsBranch: needs,
+      branches: (json['branches'] as List<dynamic>? ?? const [])
+          .map((e) => BranchChoice.fromJson(Map<String, dynamic>.from(e as Map)))
+          .toList(),
+      branchId: json['branchId'] as String?,
+      branchName: json['branchName'] as String?,
+      tenantName: json['tenantName'] as String?,
+    );
+  }
+}

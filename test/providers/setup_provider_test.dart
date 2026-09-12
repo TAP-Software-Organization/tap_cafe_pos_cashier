@@ -1,0 +1,148 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:tap_console/models/setup_status.dart';
+import 'package:tap_console/providers/setup_provider.dart';
+import 'package:tap_console/services/setup_api_service.dart';
+
+/// A box out of the carton belongs to nobody: no data, no staff, nobody to log
+/// in as. The owner's account on the remote server is the only credential that
+/// exists, which is why this screen stands in front of the login.
+class _StubSetup extends SetupApiService {
+  _StubSetup({this.provisioned = false});
+
+  bool provisioned;
+  bool throwOnStatus = false;
+  Object? failWith;
+
+  /// What provision() answers, in order.
+  final List<ProvisionResult> answers = [];
+  final calls = <String>[];
+
+  @override
+  Future<SetupStatus> status() async {
+    if (throwOnStatus) throw Exception('SocketException: nope');
+    return SetupStatus(
+      provisioned: provisioned,
+      branchName: provisioned ? 'Main Branch' : null,
+    );
+  }
+
+  @override
+  Future<ProvisionResult> provision({
+    required String username,
+    required String password,
+    String? branchId,
+  }) async {
+    calls.add('$username/$password/${branchId ?? '-'}');
+    if (failWith != null) throw failWith!;
+    return answers.removeAt(0);
+  }
+}
+
+void main() {
+  test('a box that already belongs to a branch goes straight to the login', () async {
+    final provider = SetupProvider(api: _StubSetup(provisioned: true));
+
+    await provider.check();
+
+    expect(provider.stage, SetupStage.ready);
+  });
+
+  test('a box out of the carton asks for the owner', () async {
+    final provider = SetupProvider(api: _StubSetup());
+
+    await provider.check();
+
+    expect(provider.stage, SetupStage.needsOwner);
+  });
+
+  test('a box that cannot be reached is left to the login screen', () async {
+    // Offering to wipe a box we cannot even talk to would be worse than
+    // letting the login say the server is not answering.
+    final provider = SetupProvider(api: _StubSetup()..throwOnStatus = true);
+
+    await provider.check();
+
+    expect(provider.stage, SetupStage.ready);
+  });
+
+  test('binds the box when the account runs one branch', () async {
+    final api = _StubSetup();
+    api.answers.add(
+      const ProvisionResult(needsBranch: false, branchName: 'Main Branch'),
+    );
+    final provider = SetupProvider(api: api);
+
+    await provider.provision(username: '+99312000001', password: 'secret');
+
+    expect(provider.stage, SetupStage.done);
+    expect(provider.branchName, 'Main Branch');
+  });
+
+  test('asks which branch, then binds without retyping the password', () async {
+    final api = _StubSetup();
+    api.answers.add(
+      const ProvisionResult(
+        needsBranch: true,
+        branches: [
+          BranchChoice(id: 'b1', name: 'Main Branch'),
+          BranchChoice(id: 'b2', name: 'Terrace'),
+        ],
+      ),
+    );
+    api.answers.add(
+      const ProvisionResult(needsBranch: false, branchName: 'Terrace'),
+    );
+    final provider = SetupProvider(api: api);
+
+    await provider.provision(username: '+99312000001', password: 'secret');
+    expect(provider.stage, SetupStage.needsBranch);
+    expect(provider.branches, hasLength(2));
+
+    await provider.provision(branchId: 'b2');
+
+    expect(provider.stage, SetupStage.done);
+    expect(provider.branchName, 'Terrace');
+    // The owner typed the password once; the second pass carried it.
+    expect(api.calls, ['+99312000001/secret/-', '+99312000001/secret/b2']);
+  });
+
+  test('a refused password is worth retyping, and says so', () async {
+    final api = _StubSetup()
+      ..failWith = const SetupFailure(
+        message: 'Invalid username or password',
+        wrongCredentials: true,
+      );
+    final provider = SetupProvider(api: api);
+
+    await provider.provision(username: '+99312000001', password: 'wrong');
+
+    expect(provider.stage, SetupStage.needsOwner);
+    expect(provider.wrongCredentials, isTrue);
+  });
+
+  test('a server that cannot be reached is not a wrong password', () async {
+    final api = _StubSetup()
+      ..failWith = const SetupFailure(
+        message: 'Could not reach the server',
+        wrongCredentials: false,
+      );
+    final provider = SetupProvider(api: api);
+
+    await provider.provision(username: '+99312000001', password: 'secret');
+
+    expect(provider.stage, SetupStage.needsOwner);
+    expect(provider.wrongCredentials, isFalse);
+    expect(provider.error, contains('reach'));
+  });
+
+  test('finishing hands over to the login', () async {
+    final api = _StubSetup();
+    api.answers.add(const ProvisionResult(needsBranch: false, branchName: 'X'));
+    final provider = SetupProvider(api: api);
+    await provider.provision(username: 'a', password: 'b');
+
+    provider.finish();
+
+    expect(provider.stage, SetupStage.ready);
+  });
+}
