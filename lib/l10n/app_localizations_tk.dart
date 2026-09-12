@@ -1704,6 +1704,33 @@ class AppLocalizationsTk extends AppLocalizations {
   String get bookingAssignTable => 'Stol belle';
 
   @override
+  String get receiptLogoTitle => 'Çekdäki logotip';
+
+  @override
+  String get receiptLogoSubtitle => 'Myhmanyň çekiniň ýokarsynda çap edilýär';
+
+  @override
+  String get receiptLogoNone => 'Çekde logotip ýok';
+
+  @override
+  String get receiptLogoHint =>
+      'PNG, ak fonda goýy gara. Printerde çal reňk ýok: solgun reňkler we inçe çyzyklar ýitýär.';
+
+  @override
+  String get receiptLogoChoose => 'Faýl saýlamak';
+
+  @override
+  String get receiptLogoReplace => 'Çalyşmak';
+
+  @override
+  String get receiptLogoRemove => 'Aýyrmak';
+
+  @override
+  String receiptLogoSize(int width, int height) {
+    return 'Kagyzda $width×$height nokat';
+  }
+
+  @override
   String get setupTitle => 'Kassany sazlamak';
 
   @override

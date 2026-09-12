@@ -1703,6 +1703,33 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bookingAssignTable => 'Give it a table';
 
   @override
+  String get receiptLogoTitle => 'Logo on the bill';
+
+  @override
+  String get receiptLogoSubtitle => 'Printed at the top of the guest receipt';
+
+  @override
+  String get receiptLogoNone => 'No logo on the bill';
+
+  @override
+  String get receiptLogoHint =>
+      'A PNG, flat black on white. The printer has no grey: pale colours and thin lines disappear.';
+
+  @override
+  String get receiptLogoChoose => 'Choose a file';
+
+  @override
+  String get receiptLogoReplace => 'Replace';
+
+  @override
+  String get receiptLogoRemove => 'Remove';
+
+  @override
+  String receiptLogoSize(int width, int height) {
+    return '$width×$height dots on paper';
+  }
+
+  @override
   String get setupTitle => 'Set up this till';
 
   @override

@@ -3124,6 +3124,54 @@ abstract class AppLocalizations {
   /// **'Give it a table'**
   String get bookingAssignTable;
 
+  /// No description provided for @receiptLogoTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Logo on the bill'**
+  String get receiptLogoTitle;
+
+  /// No description provided for @receiptLogoSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Printed at the top of the guest receipt'**
+  String get receiptLogoSubtitle;
+
+  /// No description provided for @receiptLogoNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No logo on the bill'**
+  String get receiptLogoNone;
+
+  /// No description provided for @receiptLogoHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A PNG, flat black on white. The printer has no grey: pale colours and thin lines disappear.'**
+  String get receiptLogoHint;
+
+  /// No description provided for @receiptLogoChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a file'**
+  String get receiptLogoChoose;
+
+  /// No description provided for @receiptLogoReplace.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace'**
+  String get receiptLogoReplace;
+
+  /// No description provided for @receiptLogoRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get receiptLogoRemove;
+
+  /// No description provided for @receiptLogoSize.
+  ///
+  /// In en, this message translates to:
+  /// **'{width}×{height} dots on paper'**
+  String receiptLogoSize(int width, int height);
+
   /// No description provided for @setupTitle.
   ///
   /// In en, this message translates to:

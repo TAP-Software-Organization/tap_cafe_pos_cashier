@@ -1712,6 +1712,33 @@ class AppLocalizationsRu extends AppLocalizations {
   String get bookingAssignTable => 'Назначить стол';
 
   @override
+  String get receiptLogoTitle => 'Логотип на чеке';
+
+  @override
+  String get receiptLogoSubtitle => 'Печатается сверху чека гостю';
+
+  @override
+  String get receiptLogoNone => 'Логотипа на чеке нет';
+
+  @override
+  String get receiptLogoHint =>
+      'PNG, плотный чёрный на белом. Серого у принтера нет: бледные цвета и тонкие линии пропадут.';
+
+  @override
+  String get receiptLogoChoose => 'Выбрать файл';
+
+  @override
+  String get receiptLogoReplace => 'Заменить';
+
+  @override
+  String get receiptLogoRemove => 'Убрать';
+
+  @override
+  String receiptLogoSize(int width, int height) {
+    return '$width×$height точек на бумаге';
+  }
+
+  @override
   String get setupTitle => 'Настройка кассы';
 
   @override

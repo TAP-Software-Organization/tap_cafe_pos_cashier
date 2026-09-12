@@ -12,6 +12,7 @@ import '../utils/style.dart';
 import '../widgets/confirm_dialog.dart';
 import '../utils/tokens.dart';
 import '../widgets/ds/ds.dart';
+import '../widgets/receipt_logo_card.dart';
 
 /// What a printer is for.
 ///
@@ -190,7 +191,10 @@ class _PrintersControlTabScreenState extends State<PrintersControlTabScreen> {
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(AppSpace.s6),
-      child: DsPanel(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+      DsPanel(
         title: l10n.printers,
         subtitle: l10n.navSubPrinters,
         trailing: canAddAnything && !_isLoading && _error == null
@@ -285,6 +289,12 @@ class _PrintersControlTabScreenState extends State<PrintersControlTabScreen> {
             ],
           ],
         ),
+      ),
+          if (canManageReceipt || _hasReceipt) ...[
+            const SizedBox(height: AppSpace.s5),
+            ReceiptLogoCard(canManage: canManageReceipt),
+          ],
+        ],
       ),
     );
   }
