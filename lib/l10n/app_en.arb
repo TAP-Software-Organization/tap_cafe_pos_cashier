@@ -651,6 +651,29 @@
   },
   "billRest": "Bill the rest",
   "billAgain": "Print the bill again",
+  "billPickerTitle": "Print a bill",
+  "billPickerByRounds": "bills print by round",
+  "billPickerAllInOne": "Every round on one bill",
+  "billPickerRound": "Round {round}",
+  "@billPickerRound": { "placeholders": { "round": { "type": "int" } } },
+  "billPickerRoundsCount": "{count} rounds",
+  "@billPickerRoundsCount": { "placeholders": { "count": { "type": "int" } } },
+  "billPickerDishes": "{count, plural, one{{count} dish} other{{count} dishes}}",
+  "@billPickerDishes": { "placeholders": { "count": { "type": "int" } } },
+  "billPickerCancelled": "{count} cancelled",
+  "@billPickerCancelled": { "placeholders": { "count": { "type": "int" } } },
+  "billPickerAlreadyPrinted": "already on a bill",
+  "billPickerReprint": "Print it again",
+  "billPickerNothingPicked": "Nothing picked",
+  "billPickerService": "Service {percent}%",
+  "@billPickerService": { "placeholders": { "percent": { "type": "int" } } },
+  "billPickerDiscountShare": "Discount (this round\u0027s share)",
+  "billPickerOnTheBill": "On the bill",
+  "billPickerPrintAll": "Print one bill for everything",
+  "billPickerPrintRound": "Print the bill for round {round}",
+  "@billPickerPrintRound": { "placeholders": { "round": { "type": "int" } } },
+  "billPickerPrintRounds": "Print a bill · {count} rounds",
+  "@billPickerPrintRounds": { "placeholders": { "count": { "type": "int" } } },
   "billPickerAlready": "{count} already billed",
   "@billPickerAlready": {
     "placeholders": {
@@ -793,26 +816,6 @@
   "moneyDialogNothingPaid": "Nothing has been taken yet",
   "moneyDialogWrittenOff": "Written off",
   "moneyDialogOpen": "Details",
-  "billPickerTitle": "What goes on this bill",
-  "billPickerHint": "Everything is on it by default. Untick what another party is paying for — it stays on the order for its own bill.",
-  "billPickerAll": "Everything",
-  "billPickerNone": "Nothing",
-  "billPickerPrint": "Print the bill · {amount}",
-  "@billPickerPrint": {
-    "placeholders": {
-      "amount": {
-        "type": "String"
-      }
-    }
-  },
-  "billPickerRest": "{amount} stays on the order",
-  "@billPickerRest": {
-    "placeholders": {
-      "amount": {
-        "type": "String"
-      }
-    }
-  },
   "roundLabel": "ROUND {number}",
   "@roundLabel": {
     "placeholders": {

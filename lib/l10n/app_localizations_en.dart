@@ -1300,6 +1300,74 @@ class AppLocalizationsEn extends AppLocalizations {
   String get billAgain => 'Print the bill again';
 
   @override
+  String get billPickerTitle => 'Print a bill';
+
+  @override
+  String get billPickerByRounds => 'bills print by round';
+
+  @override
+  String get billPickerAllInOne => 'Every round on one bill';
+
+  @override
+  String billPickerRound(int round) {
+    return 'Round $round';
+  }
+
+  @override
+  String billPickerRoundsCount(int count) {
+    return '$count rounds';
+  }
+
+  @override
+  String billPickerDishes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count dishes',
+      one: '$count dish',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String billPickerCancelled(int count) {
+    return '$count cancelled';
+  }
+
+  @override
+  String get billPickerAlreadyPrinted => 'already on a bill';
+
+  @override
+  String get billPickerReprint => 'Print it again';
+
+  @override
+  String get billPickerNothingPicked => 'Nothing picked';
+
+  @override
+  String billPickerService(int percent) {
+    return 'Service $percent%';
+  }
+
+  @override
+  String get billPickerDiscountShare => 'Discount (this round\'s share)';
+
+  @override
+  String get billPickerOnTheBill => 'On the bill';
+
+  @override
+  String get billPickerPrintAll => 'Print one bill for everything';
+
+  @override
+  String billPickerPrintRound(int round) {
+    return 'Print the bill for round $round';
+  }
+
+  @override
+  String billPickerPrintRounds(int count) {
+    return 'Print a bill · $count rounds';
+  }
+
+  @override
   String billPickerAlready(int count) {
     return '$count already billed';
   }
@@ -1438,29 +1506,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get moneyDialogOpen => 'Details';
-
-  @override
-  String get billPickerTitle => 'What goes on this bill';
-
-  @override
-  String get billPickerHint =>
-      'Everything is on it by default. Untick what another party is paying for — it stays on the order for its own bill.';
-
-  @override
-  String get billPickerAll => 'Everything';
-
-  @override
-  String get billPickerNone => 'Nothing';
-
-  @override
-  String billPickerPrint(String amount) {
-    return 'Print the bill · $amount';
-  }
-
-  @override
-  String billPickerRest(String amount) {
-    return '$amount stays on the order';
-  }
 
   @override
   String roundLabel(int number) {

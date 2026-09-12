@@ -2452,6 +2452,102 @@ abstract class AppLocalizations {
   /// **'Print the bill again'**
   String get billAgain;
 
+  /// No description provided for @billPickerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Print a bill'**
+  String get billPickerTitle;
+
+  /// No description provided for @billPickerByRounds.
+  ///
+  /// In en, this message translates to:
+  /// **'bills print by round'**
+  String get billPickerByRounds;
+
+  /// No description provided for @billPickerAllInOne.
+  ///
+  /// In en, this message translates to:
+  /// **'Every round on one bill'**
+  String get billPickerAllInOne;
+
+  /// No description provided for @billPickerRound.
+  ///
+  /// In en, this message translates to:
+  /// **'Round {round}'**
+  String billPickerRound(int round);
+
+  /// No description provided for @billPickerRoundsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} rounds'**
+  String billPickerRoundsCount(int count);
+
+  /// No description provided for @billPickerDishes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} dish} other{{count} dishes}}'**
+  String billPickerDishes(int count);
+
+  /// No description provided for @billPickerCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} cancelled'**
+  String billPickerCancelled(int count);
+
+  /// No description provided for @billPickerAlreadyPrinted.
+  ///
+  /// In en, this message translates to:
+  /// **'already on a bill'**
+  String get billPickerAlreadyPrinted;
+
+  /// No description provided for @billPickerReprint.
+  ///
+  /// In en, this message translates to:
+  /// **'Print it again'**
+  String get billPickerReprint;
+
+  /// No description provided for @billPickerNothingPicked.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing picked'**
+  String get billPickerNothingPicked;
+
+  /// No description provided for @billPickerService.
+  ///
+  /// In en, this message translates to:
+  /// **'Service {percent}%'**
+  String billPickerService(int percent);
+
+  /// No description provided for @billPickerDiscountShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Discount (this round\'s share)'**
+  String get billPickerDiscountShare;
+
+  /// No description provided for @billPickerOnTheBill.
+  ///
+  /// In en, this message translates to:
+  /// **'On the bill'**
+  String get billPickerOnTheBill;
+
+  /// No description provided for @billPickerPrintAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Print one bill for everything'**
+  String get billPickerPrintAll;
+
+  /// No description provided for @billPickerPrintRound.
+  ///
+  /// In en, this message translates to:
+  /// **'Print the bill for round {round}'**
+  String billPickerPrintRound(int round);
+
+  /// No description provided for @billPickerPrintRounds.
+  ///
+  /// In en, this message translates to:
+  /// **'Print a bill · {count} rounds'**
+  String billPickerPrintRounds(int count);
+
   /// No description provided for @billPickerAlready.
   ///
   /// In en, this message translates to:
@@ -2667,42 +2763,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Details'**
   String get moneyDialogOpen;
-
-  /// No description provided for @billPickerTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'What goes on this bill'**
-  String get billPickerTitle;
-
-  /// No description provided for @billPickerHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Everything is on it by default. Untick what another party is paying for — it stays on the order for its own bill.'**
-  String get billPickerHint;
-
-  /// No description provided for @billPickerAll.
-  ///
-  /// In en, this message translates to:
-  /// **'Everything'**
-  String get billPickerAll;
-
-  /// No description provided for @billPickerNone.
-  ///
-  /// In en, this message translates to:
-  /// **'Nothing'**
-  String get billPickerNone;
-
-  /// No description provided for @billPickerPrint.
-  ///
-  /// In en, this message translates to:
-  /// **'Print the bill · {amount}'**
-  String billPickerPrint(String amount);
-
-  /// No description provided for @billPickerRest.
-  ///
-  /// In en, this message translates to:
-  /// **'{amount} stays on the order'**
-  String billPickerRest(String amount);
 
   /// No description provided for @roundLabel.
   ///

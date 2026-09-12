@@ -1302,6 +1302,68 @@ class AppLocalizationsTk extends AppLocalizations {
   String get billAgain => 'Hasaby ýene çap etmek';
 
   @override
+  String get billPickerTitle => 'Çek çap etmek';
+
+  @override
+  String get billPickerByRounds => 'çek sargytlar boýunça çap edilýär';
+
+  @override
+  String get billPickerAllInOne => 'Ähli sargytlar bir çekde';
+
+  @override
+  String billPickerRound(int round) {
+    return 'Sargyt $round';
+  }
+
+  @override
+  String billPickerRoundsCount(int count) {
+    return '$count sargyt';
+  }
+
+  @override
+  String billPickerDishes(int count) {
+    return '$count tagam';
+  }
+
+  @override
+  String billPickerCancelled(int count) {
+    return '$count ýatyryldy';
+  }
+
+  @override
+  String get billPickerAlreadyPrinted => 'çek eýýäm çap edildi';
+
+  @override
+  String get billPickerReprint => 'Gaýtadan çap etmek';
+
+  @override
+  String get billPickerNothingPicked => 'Hiç zat saýlanmady';
+
+  @override
+  String billPickerService(int percent) {
+    return 'Hyzmat $percent%';
+  }
+
+  @override
+  String get billPickerDiscountShare => 'Arzanladyş (sargydyň paýy)';
+
+  @override
+  String get billPickerOnTheBill => 'Çege';
+
+  @override
+  String get billPickerPrintAll => 'Hemmesine bir çek çap etmek';
+
+  @override
+  String billPickerPrintRound(int round) {
+    return '$round sargyda çek çap etmek';
+  }
+
+  @override
+  String billPickerPrintRounds(int count) {
+    return 'Çek çap etmek · $count sargyt';
+  }
+
+  @override
   String billPickerAlready(int count) {
     return '$count eýýäm hasapda';
   }
@@ -1440,29 +1502,6 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get moneyDialogOpen => 'Giňişleýin';
-
-  @override
-  String get billPickerTitle => 'Hasaba näme girer';
-
-  @override
-  String get billPickerHint =>
-      'Deslapky ählisi. Başga topar töleýän tagamlary aýryň — olar sargytda galar.';
-
-  @override
-  String get billPickerAll => 'Ählisi';
-
-  @override
-  String get billPickerNone => 'Hiç zat';
-
-  @override
-  String billPickerPrint(String amount) {
-    return 'Hasaby çap etmek · $amount';
-  }
-
-  @override
-  String billPickerRest(String amount) {
-    return '$amount sargytda galar';
-  }
 
   @override
   String roundLabel(int number) {

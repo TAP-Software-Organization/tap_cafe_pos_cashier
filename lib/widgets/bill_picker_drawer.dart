@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../l10n/app_l10n.dart';
+import '../l10n/app_localizations.dart';
 import '../models/pos_order.dart';
 import '../providers/providers.dart';
 import '../utils/colors.dart';
@@ -11,15 +11,14 @@ import '../utils/style.dart';
 import '../utils/tokens.dart';
 import 'ds/ds.dart';
 
-/// Picks what goes on this bill.
+/// Picks which rounds go on this bill.
 ///
-/// Most bills are the whole order and everything starts ticked, so the common
-/// case is still one press. A table splitting it unticks the half the other
-/// party is paying for; those dishes stay on the order and get their own paper
-/// afterwards.
+/// A bill covers whole rounds. The printer cannot put half a dish on paper and
+/// the till cannot charge for half of one, so the round is the only thing that
+/// can be picked — the dishes beneath it are there to be read, not touched.
+/// Offering steppers promised a split the system never performed.
 ///
-/// A line of three coffees can be split too — the stepper takes one or two of
-/// them onto this bill and leaves the rest.
+/// It opens on what has not been on a paper yet: the common case is one press.
 class BillPickerDrawer extends StatefulWidget {
   const BillPickerDrawer({super.key, required this.order});
 
@@ -29,122 +28,148 @@ class BillPickerDrawer extends StatefulWidget {
   State<BillPickerDrawer> createState() => _BillPickerDrawerState();
 }
 
+/// One trip to the table, as this drawer reads it.
+class _Round {
+  const _Round({
+    required this.number,
+    required this.items,
+    required this.billable,
+    required this.subtotal,
+    required this.printed,
+    this.time,
+  });
+
+  final int number;
+
+  /// Everything that came on this trip, cancelled dishes included — they are
+  /// shown struck through so the cashier can see why the total is short.
+  final List<PosOrderItem> items;
+
+  /// What is actually chargeable out of [items].
+  final List<PosOrderItem> billable;
+
+  final double subtotal;
+
+  /// Already on a paper. Picking it again is a reprint, so it is locked and
+  /// gets its own button rather than a tick that quietly duplicates a bill.
+  final bool printed;
+
+  final DateTime? time;
+}
+
 class _BillPickerDrawerState extends State<BillPickerDrawer> {
-  /// itemId → how many of that line go on this bill.
-  ///
-  /// Opens on what has not been on a paper yet. The first bill is the whole
-  /// order, so that is still everything; asking for the rest afterwards opens
-  /// with the rest already ticked, and the cashier does not have to remember
-  /// what the first paper held.
-  late final Map<String, int> _picked = {
-    for (final item in _billable) item.id: _defaultFor(item),
+  /// One bill for the whole table. A row of the list rather than a pair of
+  /// "all / none" buttons: it is a choice about this bill, like the others.
+  bool _all = false;
+
+  late final Set<int> _picked = {
+    for (final round in _rounds)
+      if (!round.printed) round.number,
   };
-
-  /// Whether anything on this order has never been billed. When nothing has,
-  /// this is a reprint and every line starts on again.
-  late final bool _anythingLeft = _billable.any((i) => i.unbilledQuantity > 0);
-
-  int _defaultFor(PosOrderItem item) =>
-      _anythingLeft ? item.unbilledQuantity : item.quantity;
 
   bool _busy = false;
   String? _error;
 
-  /// A written-off or refused dish is not on the bill, so it is not something
-  /// to choose either.
-  List<PosOrderItem> get _billable =>
-      widget.order.items.where((i) => i.billed).toList();
+  late final List<_Round> _rounds = _groupRounds();
 
-  int get _chosenCount =>
-      _picked.values.fold(0, (sum, quantity) => sum + quantity);
+  List<_Round> _groupRounds() {
+    final byRound = <int, List<PosOrderItem>>{};
+    for (final item in widget.order.items) {
+      byRound.putIfAbsent(item.roundNumber, () => []).add(item);
+    }
+
+    final numbers = byRound.keys.toList()..sort();
+    return [
+      for (final number in numbers)
+        if (byRound[number]!.isNotEmpty)
+          () {
+            final items = byRound[number]!;
+            final billable = items.where((i) => i.billed).toList();
+            return _Round(
+              number: number,
+              items: items,
+              billable: billable,
+              subtotal: billable.fold<double>(
+                0,
+                (sum, i) => sum + i.unitPrice * i.quantity,
+              ),
+              // Every chargeable dish of the round is already on a paper.
+              printed:
+                  billable.isNotEmpty &&
+                  billable.every((i) => i.unbilledQuantity == 0),
+              time: items
+                  .map((i) => i.lockedAt)
+                  .whereType<DateTime>()
+                  .fold<DateTime?>(
+                    null,
+                    (earliest, at) =>
+                        earliest == null || at.isBefore(earliest) ? at : earliest,
+                  ),
+            );
+          }(),
+    ];
+  }
+
+  List<_Round> get _chosen => _all
+      ? _rounds.where((r) => r.billable.isNotEmpty).toList()
+      : _rounds.where((r) => _picked.contains(r.number)).toList();
 
   bool get _isWholeOrder =>
-      _billable.every((i) => _picked[i.id] == i.quantity);
+      _all ||
+      _rounds.where((r) => r.billable.isNotEmpty).every(
+        (r) => _picked.contains(r.number),
+      );
 
-  /// What this bill comes to, as the server will work it out: the chosen food,
-  /// less its share of the discount, plus service on what is left.
+  /// What a selection comes to, as the server will work it out: the food, less
+  /// its share of the discount, plus service on what is left.
   ///
-  /// Shown so the cashier is not printing blind. The figure that gets charged
-  /// is still the server's — this only has to agree with it.
-  double get _estimate {
+  /// Shown so nobody prints blind. The figure charged is still the server's —
+  /// this only has to agree with it.
+  double _quote(Iterable<_Round> rounds) {
     final order = widget.order;
-    final food = _billable.fold<double>(
-      0,
-      (sum, item) => sum + item.unitPrice * (_picked[item.id] ?? 0),
-    );
+    final food = rounds.fold<double>(0, (sum, r) => sum + r.subtotal);
     if (order.subtotal <= 0) return food;
 
     final share = food / order.subtotal;
-    final discount = _isWholeOrder
-        ? order.discountTotal
-        : order.discountTotal * share;
+    final discount = order.discountTotal * share;
     final service = order.serviceChargePercent != null
         ? (food - discount) * order.serviceChargePercent! / 100
         : 0;
-    final delivery = _isWholeOrder ? order.deliveryFee : 0;
-    return food - discount + service + delivery;
+    return food - discount + service;
   }
 
-  void _setQuantity(PosOrderItem item, int quantity) {
+  double get _food => _chosen.fold<double>(0, (sum, r) => sum + r.subtotal);
+
+  double get _discount => widget.order.subtotal <= 0
+      ? 0
+      : widget.order.discountTotal * (_food / widget.order.subtotal);
+
+  double get _service => widget.order.serviceChargePercent == null
+      ? 0
+      : (_food - _discount) * widget.order.serviceChargePercent! / 100;
+
+  double get _estimate {
+    final delivery = _isWholeOrder ? widget.order.deliveryFee : 0;
+    final total = _food - _discount + _service + delivery;
+    return total < 0 ? 0 : total;
+  }
+
+  int get _chosenDishes =>
+      _chosen.fold(0, (sum, r) => sum + r.billable.length);
+
+  void _toggleRound(_Round round) {
+    if (round.printed || _all) return;
     setState(() {
-      _picked[item.id] = quantity.clamp(0, item.quantity);
-    });
-  }
-
-  /// The billable lines, grouped by the trip they came on.
-  List<({int round, List<PosOrderItem> items})> get _rounds {
-    final byRound = <int, List<PosOrderItem>>{};
-    for (final item in _billable) {
-      byRound.putIfAbsent(item.roundNumber, () => []).add(item);
-    }
-    final numbers = byRound.keys.toList()..sort();
-    return [for (final n in numbers) (round: n, items: byRound[n]!)];
-  }
-
-  bool get _severalRounds => _rounds.length > 1;
-
-  /// Whether a round is wholly on the bill, wholly off, or partly — the
-  /// tri-state a group checkbox needs.
-  bool? _roundState(List<PosOrderItem> items) {
-    final full = items.any((i) => i.unbilledQuantity > 0)
-        ? (PosOrderItem i) => i.unbilledQuantity
-        : (PosOrderItem i) => i.quantity;
-    final on = items.where((i) => (_picked[i.id] ?? 0) == full(i)).length;
-    final off = items.where((i) => (_picked[i.id] ?? 0) == 0).length;
-    if (on == items.length) return true;
-    if (off == items.length) return false;
-    return null;
-  }
-
-  /// Off if any of it is on, otherwise all of it on — the way a group
-  /// checkbox is expected to behave.
-  void _toggleRound(List<PosOrderItem> items) {
-    final anyOn = items.any((i) => (_picked[i.id] ?? 0) > 0);
-    // A round with something left goes back on as what is left of it; a round
-    // already paid for goes back on whole, which is a reprint.
-    final left = items.any((i) => i.unbilledQuantity > 0);
-    setState(() {
-      for (final item in items) {
-        _picked[item.id] = anyOn
-            ? 0
-            : (left ? item.unbilledQuantity : item.quantity);
+      if (_picked.contains(round.number)) {
+        _picked.remove(round.number);
+      } else {
+        _picked.add(round.number);
       }
     });
   }
 
-  void _all() => setState(() {
-    for (final item in _billable) {
-      _picked[item.id] = _defaultFor(item);
-    }
-  });
-
-  void _none() => setState(() {
-    for (final item in _billable) {
-      _picked[item.id] = 0;
-    }
-  });
-
-  Future<void> _print() async {
+  /// Prints the chosen rounds, or asks again for one already on paper.
+  Future<void> _print({_Round? reprint}) async {
     final provider = context.read<OrderProvider>();
     final navigator = Navigator.of(context);
     setState(() {
@@ -152,18 +177,19 @@ class _BillPickerDrawerState extends State<BillPickerDrawer> {
       _error = null;
     });
 
+    final rounds = reprint != null ? [reprint] : _chosen;
     try {
       await provider.requestBill(
         widget.order.id,
-        // The whole order is sent as no selection at all: that is the plain
-        // "bill this order" the server has always taken, and it keeps the
-        // delivery fee and the full discount on the paper.
-        lines: _isWholeOrder
+        // The whole order goes as no selection at all: that is the plain "bill
+        // this order" the server has always taken, and it keeps the delivery
+        // fee and the full discount on the paper.
+        lines: reprint == null && _isWholeOrder
             ? null
             : [
-                for (final entry in _picked.entries)
-                  if (entry.value > 0)
-                    (itemId: entry.key, quantity: entry.value),
+                for (final round in rounds)
+                  for (final item in round.billable)
+                    (itemId: item.id, quantity: item.quantity),
               ],
       );
       navigator.pop();
@@ -179,41 +205,16 @@ class _BillPickerDrawerState extends State<BillPickerDrawer> {
   @override
   Widget build(BuildContext context) {
     final l10n = l10nOf(context);
+    final chosen = _chosen;
 
     return DsDrawerSheet(
       title: l10n.billPickerTitle,
-      subtitle: '#${widget.order.orderNumber}',
-      footer: DsButton.primary(
-        label: l10n.billPickerPrint(Money.format(_estimate)),
-        expand: true,
-        busy: _busy,
-        onPressed: _chosenCount > 0 && !_busy ? _print : null,
-      ),
-      child: Column(
+      subtitle: '#${widget.order.orderNumber} · ${l10n.billPickerByRounds}',
+      footer: Column(
+        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            l10n.billPickerHint,
-            style: AppStyle.paraSm.copyWith(color: AppColors.textTertiary),
-          ),
-          const SizedBox(height: AppSpace.s3),
-          Row(
-            children: [
-              DsButton(
-                label: l10n.billPickerAll,
-                size: DsButtonSize.sm,
-                onPressed: _all,
-              ),
-              const SizedBox(width: AppSpace.s2),
-              DsButton(
-                label: l10n.billPickerNone,
-                size: DsButtonSize.sm,
-                onPressed: _none,
-              ),
-            ],
-          ),
           if (_error != null) ...[
-            const SizedBox(height: AppSpace.s3),
             Container(
               padding: const EdgeInsets.all(AppSpace.s3),
               decoration: BoxDecoration(
@@ -225,206 +226,137 @@ class _BillPickerDrawerState extends State<BillPickerDrawer> {
                 style: AppStyle.paraSm.copyWith(color: AppColors.textError),
               ),
             ),
-          ],
-          const SizedBox(height: AppSpace.s4),
-          // Grouped by the trip to the table. A table splitting the bill
-          // almost always splits it along "what we ordered first" and "what we
-          // ordered after", so the round is the control and the dishes inside
-          // it are there for the times it is not that simple.
-          for (final group in _rounds) ...[
-            if (_severalRounds)
-              _RoundToggle(
-                round: group.round,
-                label: l10n.roundLabel(group.round),
-                state: _roundState(group.items),
-                onToggle: () => _toggleRound(group.items),
-              ),
-            for (final item in group.items)
-              _BillLine(
-                item: item,
-                quantity: _picked[item.id] ?? 0,
-                indented: _severalRounds,
-                onChanged: (q) => _setQuantity(item, q),
-              ),
             const SizedBox(height: AppSpace.s3),
           ],
-          const SizedBox(height: AppSpace.s2),
-          // What stays behind, so the cashier knows there is another paper
-          // coming before they walk to the table.
-          if (!_isWholeOrder)
-            Container(
-              padding: const EdgeInsets.all(AppSpace.s3),
-              decoration: BoxDecoration(
-                color: AppColors.backgroundWarningSoft,
-                borderRadius: BorderRadius.circular(AppRadius.r10),
+          // What the paper will say, before it says it.
+          _SumLine(
+            label: chosen.isEmpty
+                ? l10n.billPickerNothingPicked
+                : '${_whoLabel(l10n, chosen)} · '
+                      '${l10n.billPickerDishes(_chosenDishes)}',
+            value: Money.amount(_food),
+          ),
+          if (widget.order.serviceChargePercent != null)
+            _SumLine(
+              label: l10n.billPickerService(
+                widget.order.serviceChargePercent!.round(),
               ),
-              child: Row(
-                children: [
-                  const Icon(
-                    Icons.info_outline,
-                    size: 18,
-                    color: AppColors.textWarning,
-                  ),
-                  const SizedBox(width: AppSpace.s2),
-                  Expanded(
-                    child: Text(
-                      l10n.billPickerRest(
-                        Money.format(widget.order.total - _estimate),
-                      ),
-                      style: AppStyle.paraSm.copyWith(
-                        color: AppColors.textWarning,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+              value: Money.amount(_service),
             ),
+          if (_discount > 0)
+            _SumLine(
+              label: l10n.billPickerDiscountShare,
+              value: '−${Money.amount(_discount)}',
+              color: AppColors.textSuccess,
+            ),
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 4),
+            child: Divider(height: 1, color: AppColors.borderDefault),
+          ),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Expanded(
+                child: Text(
+                  l10n.billPickerOnTheBill,
+                  style: AppStyle.labelSm.copyWith(
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+              ),
+              Text(
+                Money.format(_estimate),
+                style: AppStyle.h4Semibold.copyWith(
+                  color: AppColors.textPrimary,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpace.s3),
+          DsButton.primary(
+            label: _printLabel(l10n, chosen),
+            icon: Icons.print_outlined,
+            expand: true,
+            busy: _busy,
+            onPressed: chosen.isEmpty || _busy ? null : () => _print(),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // The whole-table case is a row of the same list, not a pair of
+          // "select all / none" buttons floating above it.
+          _AllRoundsRow(
+            on: _all,
+            total: Money.amount(
+              _quote(_rounds.where((r) => r.billable.isNotEmpty)),
+            ),
+            label: l10n.billPickerAllInOne,
+            onTap: () => setState(() => _all = !_all),
+          ),
+          const SizedBox(height: 10),
+          for (final round in _rounds) ...[
+            _RoundCard(
+              round: round,
+              picked: !_all && _picked.contains(round.number),
+              dimmed: _all,
+              busy: _busy,
+              onToggle: () => _toggleRound(round),
+              onReprint: () => _print(reprint: round),
+            ),
+            const SizedBox(height: 10),
+          ],
         ],
       ),
     );
   }
-}
 
-/// A whole trip to the table, on or off the bill in one press.
-class _RoundToggle extends StatelessWidget {
-  const _RoundToggle({
-    required this.round,
-    required this.label,
-    required this.state,
-    required this.onToggle,
-  });
+  String _whoLabel(AppLocalizations l10n, List<_Round> chosen) =>
+      chosen.length == 1
+      ? l10n.billPickerRound(chosen.first.number)
+      : l10n.billPickerRoundsCount(chosen.length);
 
-  final int round;
-  final String label;
-
-  /// True all on, false all off, null partly — a round can be split further
-  /// with the steppers underneath.
-  final bool? state;
-
-  final VoidCallback onToggle;
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onToggle,
-      borderRadius: BorderRadius.circular(AppRadius.r8),
-      child: Padding(
-        padding: const EdgeInsets.only(bottom: 8, top: 4),
-        child: Row(
-          children: [
-            Container(
-              height: 22,
-              width: 22,
-              decoration: BoxDecoration(
-                color: state == false
-                    ? AppColors.white
-                    : AppColors.accentBrand,
-                borderRadius: BorderRadius.circular(AppRadius.r6),
-                border: Border.all(
-                  color: state == false
-                      ? AppColors.borderStrong
-                      : AppColors.accentBrand,
-                ),
-              ),
-              child: state == false
-                  ? null
-                  : Icon(
-                      state == null ? Icons.remove : Icons.check,
-                      size: 15,
-                      color: AppColors.white,
-                    ),
-            ),
-            const SizedBox(width: AppSpace.s2),
-            Text(
-              label,
-              style: AppStyle.b3Semibold.copyWith(
-                color: AppColors.textSecondary,
-                letterSpacing: 12 * 0.06,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
+  String _printLabel(AppLocalizations l10n, List<_Round> chosen) {
+    if (_all) return l10n.billPickerPrintAll;
+    if (chosen.length == 1) {
+      return l10n.billPickerPrintRound(chosen.first.number);
+    }
+    return l10n.billPickerPrintRounds(chosen.length);
   }
 }
 
-/// One dish, and how many of it go on this bill.
-class _BillLine extends StatelessWidget {
-  const _BillLine({
-    required this.item,
-    required this.quantity,
-    required this.onChanged,
-    this.indented = false,
-  });
+/// One line of the running total under the list.
+class _SumLine extends StatelessWidget {
+  const _SumLine({required this.label, required this.value, this.color});
 
-  final PosOrderItem item;
-  final int quantity;
-  final ValueChanged<int> onChanged;
-
-  /// Sits under its round's heading when there is more than one.
-  final bool indented;
+  final String label;
+  final String value;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
-    final on = quantity > 0;
-
-    return Container(
-      margin: EdgeInsets.only(bottom: 6, left: indented ? 20 : 0),
-      padding: const EdgeInsets.all(AppSpace.s3),
-      decoration: BoxDecoration(
-        color: on ? AppColors.primary50 : AppColors.backgroundDefault,
-        borderRadius: BorderRadius.circular(AppRadius.r10),
-        border: Border.all(
-          color: on ? AppColors.accentBrand : AppColors.borderDefault,
-        ),
-      ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 1),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.baseline,
+        textBaseline: TextBaseline.alphabetic,
         children: [
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  item.nameForLang(LanguageProvider.instance.lang),
-                  style: AppStyle.labelSm.copyWith(
-                    color: on ? AppColors.textPrimary : AppColors.textTertiary,
-                  ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                Text(
-                  '${Money.format(item.unitPrice)} × ${item.quantity}',
-                  style: AppStyle.paraXs.copyWith(
-                    color: AppColors.textTertiary,
-                  ),
-                ),
-                // Ticking it again is a reprint, which is sometimes what the
-                // cashier wants — so it is said, not forbidden.
-                if (item.billedQuantity > 0)
-                  Text(
-                    l10nOf(context).billPickerAlready(item.billedQuantity),
-                    style: AppStyle.paraXs.copyWith(
-                      color: AppColors.textWarning,
-                    ),
-                  ),
-              ],
+            child: Text(
+              label,
+              style: AppStyle.paraSm.copyWith(color: AppColors.textTertiary),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
-          ),
-          const SizedBox(width: AppSpace.s2),
-          // A stepper rather than a tick: a line of three coffees can go onto
-          // two different bills.
-          _QuantityStepper(
-            value: quantity,
-            max: item.quantity,
-            onChanged: onChanged,
           ),
           const SizedBox(width: AppSpace.s3),
           Text(
-            Money.format(item.unitPrice * quantity),
-            style: AppStyle.labelSm.copyWith(
-              color: on ? AppColors.textPrimary : AppColors.textFaint,
+            value,
+            style: AppStyle.paraSm.copyWith(
+              color: color ?? AppColors.textPrimary,
               fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
@@ -434,71 +366,306 @@ class _BillLine extends StatelessWidget {
   }
 }
 
-class _QuantityStepper extends StatelessWidget {
-  const _QuantityStepper({
-    required this.value,
-    required this.max,
-    required this.onChanged,
-  });
+/// The square tick the rows share.
+class _Tick extends StatelessWidget {
+  const _Tick({required this.on});
 
-  final int value;
-  final int max;
-  final ValueChanged<int> onChanged;
+  final bool on;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 32,
-      padding: const EdgeInsets.all(2),
+      width: 24,
+      height: 24,
       decoration: BoxDecoration(
-        color: AppColors.white,
-        borderRadius: BorderRadius.circular(AppRadius.r10),
-        border: Border.all(color: AppColors.borderDefault),
+        color: on ? AppColors.accentBrand : AppColors.white,
+        borderRadius: BorderRadius.circular(7),
+        border: Border.all(
+          color: on ? AppColors.accentBrand : AppColors.borderStrong,
+          width: 1.5,
+        ),
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          _StepButton(
-            icon: Icons.remove,
-            onTap: value > 0 ? () => onChanged(value - 1) : null,
+      child: on
+          ? const Icon(Icons.check, size: 15, color: AppColors.white)
+          : null,
+    );
+  }
+}
+
+/// "Everything on one bill" — the first row of the list.
+class _AllRoundsRow extends StatelessWidget {
+  const _AllRoundsRow({
+    required this.on,
+    required this.total,
+    required this.label,
+    required this.onTap,
+  });
+
+  final bool on;
+  final String total;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(AppRadius.r12),
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: on ? AppColors.primary50 : AppColors.backgroundDefault,
+          borderRadius: BorderRadius.circular(AppRadius.r12),
+          border: Border.all(
+            color: on ? AppColors.accentBrand : Colors.transparent,
+            width: 1.5,
           ),
-          ConstrainedBox(
-            constraints: const BoxConstraints(minWidth: 22),
-            child: Text(
-              '$value',
-              textAlign: TextAlign.center,
-              style: AppStyle.b3Semibold.copyWith(color: AppColors.textPrimary),
+        ),
+        child: Row(
+          children: [
+            _Tick(on: on),
+            const SizedBox(width: AppSpace.s3),
+            Expanded(
+              child: Text(
+                label,
+                style: AppStyle.labelSm.copyWith(
+                  color: AppColors.textPrimary,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
             ),
-          ),
-          _StepButton(
-            icon: Icons.add,
-            onTap: value < max ? () => onChanged(value + 1) : null,
-          ),
-        ],
+            const SizedBox(width: AppSpace.s3),
+            Text(
+              total,
+              style: AppStyle.labelSm.copyWith(
+                color: AppColors.textPrimary,
+                fontWeight: FontWeight.w700,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 }
 
-class _StepButton extends StatelessWidget {
-  const _StepButton({required this.icon, this.onTap});
+/// One round: the tick, what it holds, and what it comes to.
+class _RoundCard extends StatelessWidget {
+  const _RoundCard({
+    required this.round,
+    required this.picked,
+    required this.dimmed,
+    required this.busy,
+    required this.onToggle,
+    required this.onReprint,
+  });
 
-  final IconData icon;
-  final VoidCallback? onTap;
+  final _Round round;
+  final bool picked;
+
+  /// The whole table is going on one bill, so the individual rounds are not
+  /// the question any more.
+  final bool dimmed;
+
+  final bool busy;
+  final VoidCallback onToggle;
+  final VoidCallback onReprint;
 
   @override
-  Widget build(BuildContext context) => InkWell(
-    onTap: onTap,
-    borderRadius: BorderRadius.circular(AppRadius.r8),
-    child: SizedBox(
-      height: 28,
-      width: 28,
-      child: Icon(
-        icon,
-        size: 14,
-        color: onTap == null ? AppColors.textDisabled : AppColors.textPrimary,
+  Widget build(BuildContext context) {
+    final l10n = l10nOf(context);
+    final lang = LanguageProvider.instance.lang;
+
+    return Opacity(
+      opacity: dimmed ? 0.6 : 1,
+      child: Container(
+        decoration: BoxDecoration(
+          color: picked ? AppColors.primary50 : AppColors.white,
+          borderRadius: BorderRadius.circular(AppRadius.r14),
+          border: Border.all(
+            color: picked ? AppColors.accentBrand : AppColors.borderDefault,
+            width: picked ? 1.5 : 1,
+          ),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            InkWell(
+              onTap: round.printed || dimmed ? null : onToggle,
+              child: Container(
+                color: round.printed
+                    ? AppColors.backgroundTertiary
+                    : Colors.transparent,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 12,
+                ),
+                child: Row(
+                  children: [
+                    // A round already on paper is locked rather than ticked:
+                    // ticking it again would quietly print a second bill for
+                    // money that has been asked for once.
+                    if (round.printed)
+                      const SizedBox(
+                        width: 24,
+                        height: 24,
+                        child: Icon(
+                          Icons.lock_outline,
+                          size: 16,
+                          color: AppColors.textFaint,
+                        ),
+                      )
+                    else
+                      _Tick(on: picked),
+                    const SizedBox(width: AppSpace.s3),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            _heading(l10n),
+                            style: AppStyle.labelSm.copyWith(
+                              color: round.printed
+                                  ? AppColors.textSecondary
+                                  : AppColors.textPrimary,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          if (round.printed)
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.check,
+                                  size: 13,
+                                  color: AppColors.textSuccess,
+                                ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  l10n.billPickerAlreadyPrinted,
+                                  style: AppStyle.paraXs.copyWith(
+                                    color: AppColors.textSuccess,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            )
+                          else
+                            Text(
+                              _meta(l10n),
+                              style: AppStyle.paraXs.copyWith(
+                                color: AppColors.textTertiary,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: AppSpace.s3),
+                    Text(
+                      Money.amount(round.subtotal),
+                      style: AppStyle.labelMd.copyWith(
+                        color: round.printed
+                            ? AppColors.textSecondary
+                            : AppColors.textPrimary,
+                        fontWeight: FontWeight.w700,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+
+            // The dishes, for reading only. With no control here the drawer
+            // never offers a split it cannot print.
+            Padding(
+              padding: const EdgeInsets.only(
+                left: 50,
+                right: 14,
+                bottom: AppSpace.s3,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final item in round.items)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 2),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              item.nameForLang(lang),
+                              style: _lineStyle(item),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Text(
+                            '${item.quantity} × ${Money.amount(item.unitPrice)}',
+                            style: _lineStyle(item).copyWith(
+                              fontFeatures: const [FontFeature.tabularFigures()],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ),
+
+            // Asking again for a paper that has already been out is sometimes
+            // exactly what the cashier wants — so it is said, not forbidden,
+            // and it is a button of its own rather than a tick.
+            if (round.printed)
+              InkWell(
+                onTap: busy ? null : onReprint,
+                child: Container(
+                  height: 40,
+                  alignment: Alignment.center,
+                  decoration: const BoxDecoration(
+                    color: AppColors.white,
+                    border: Border(
+                      top: BorderSide(color: AppColors.borderDefault),
+                    ),
+                  ),
+                  child: Text(
+                    l10n.billPickerReprint,
+                    style: AppStyle.b3Semibold.copyWith(
+                      color: AppColors.textBrand,
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
       ),
-    ),
+    );
+  }
+
+  String _heading(AppLocalizations l10n) {
+    final label = l10n.billPickerRound(round.number);
+    final at = round.time;
+    if (at == null) return label;
+    final time =
+        '${at.hour.toString().padLeft(2, '0')}:'
+        '${at.minute.toString().padLeft(2, '0')}';
+    return '$label · $time';
+  }
+
+  String _meta(AppLocalizations l10n) {
+    final live = round.billable.length;
+    final off = round.items.length - live;
+    final dishes = l10n.billPickerDishes(live);
+    return off > 0 ? '$dishes · ${l10n.billPickerCancelled(off)}' : dishes;
+  }
+
+  TextStyle _lineStyle(PosOrderItem item) => AppStyle.paraSm.copyWith(
+    color: item.billed ? AppColors.textSecondary : AppColors.textFaint,
+    decoration: item.billed ? null : TextDecoration.lineThrough,
   );
 }
 

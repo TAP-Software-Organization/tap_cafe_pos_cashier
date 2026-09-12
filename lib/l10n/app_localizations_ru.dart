@@ -1302,6 +1302,82 @@ class AppLocalizationsRu extends AppLocalizations {
   String get billAgain => 'Напечатать счёт ещё раз';
 
   @override
+  String get billPickerTitle => 'Напечатать счёт';
+
+  @override
+  String get billPickerByRounds => 'счёт печатается по заказам';
+
+  @override
+  String get billPickerAllInOne => 'Все заказы одним счётом';
+
+  @override
+  String billPickerRound(int round) {
+    return 'Заказ $round';
+  }
+
+  @override
+  String billPickerRoundsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count заказов',
+      few: '$count заказа',
+      one: '$count заказ',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String billPickerDishes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count блюд',
+      few: '$count блюда',
+      one: '$count блюдо',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String billPickerCancelled(int count) {
+    return '$count отменено';
+  }
+
+  @override
+  String get billPickerAlreadyPrinted => 'счёт уже напечатан';
+
+  @override
+  String get billPickerReprint => 'Напечатать повторно';
+
+  @override
+  String get billPickerNothingPicked => 'Ничего не выбрано';
+
+  @override
+  String billPickerService(int percent) {
+    return 'Сервис $percent%';
+  }
+
+  @override
+  String get billPickerDiscountShare => 'Скидка (доля заказа)';
+
+  @override
+  String get billPickerOnTheBill => 'В счёт';
+
+  @override
+  String get billPickerPrintAll => 'Напечатать один счёт на всё';
+
+  @override
+  String billPickerPrintRound(int round) {
+    return 'Напечатать счёт на заказ $round';
+  }
+
+  @override
+  String billPickerPrintRounds(int count) {
+    return 'Напечатать счёт · $count заказа';
+  }
+
+  @override
   String billPickerAlready(int count) {
     return '$count уже в счёте';
   }
@@ -1442,29 +1518,6 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get moneyDialogOpen => 'Подробнее';
-
-  @override
-  String get billPickerTitle => 'Что войдёт в счёт';
-
-  @override
-  String get billPickerHint =>
-      'По умолчанию всё. Снимите то, за что платит другая компания — эти блюда останутся в заказе и попадут в свой счёт.';
-
-  @override
-  String get billPickerAll => 'Всё';
-
-  @override
-  String get billPickerNone => 'Ничего';
-
-  @override
-  String billPickerPrint(String amount) {
-    return 'Напечатать счёт · $amount';
-  }
-
-  @override
-  String billPickerRest(String amount) {
-    return '$amount останется в заказе';
-  }
 
   @override
   String roundLabel(int number) {
