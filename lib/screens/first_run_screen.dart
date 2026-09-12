@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../config/api_config.dart';
+import '../config/app_env.dart';
+import '../dev/dev_server_panel.dart';
 import '../l10n/app_l10n.dart';
 import '../l10n/app_localizations.dart';
 import '../providers/setup_provider.dart';
@@ -51,6 +54,33 @@ class _FirstRunScreenState extends State<FirstRunScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.backgroundDefault,
+      // The same badge the login screen carries. Without it this screen can
+      // strand a development build: it is shown precisely when the box cannot
+      // be reached or has no branch, and until now there was no way from here
+      // to see which box that even was, let alone point at another.
+      floatingActionButtonLocation: FloatingActionButtonLocation.startFloat,
+      floatingActionButton: AppEnv.isDev
+          ? ValueListenableBuilder<String>(
+              valueListenable: ApiConfig.changes,
+              builder: (context, host, _) => DevServerChip(
+                host: host,
+                onTap: () => showDevServerPanel(
+                  context,
+                  current: host,
+                  source: ApiConfig.source,
+                  onSave: (value) async {
+                    await ApiConfig.setDevBaseUrl(value);
+                    // A different box is a different answer to "does this
+                    // belong to anyone" — ask it again rather than leave the
+                    // old box's verdict on screen.
+                    if (context.mounted) {
+                      await context.read<SetupProvider>().check();
+                    }
+                  },
+                ),
+              ),
+            )
+          : null,
       body: Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(AppSpace.s6),

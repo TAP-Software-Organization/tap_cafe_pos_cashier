@@ -65,7 +65,9 @@ class SetupProvider extends ChangeNotifier {
     try {
       final status = await _api.status();
       branchName = status.branchName;
-      stage = status.provisioned ? SetupStage.ready : SetupStage.needsOwner;
+      // Knowing the branch is enough. Only a box with no branch at all has
+      // nobody to log in as, which is the one case this screen is for.
+      stage = status.knowsBranch ? SetupStage.ready : SetupStage.needsOwner;
     } catch (_) {
       stage = SetupStage.ready;
     }

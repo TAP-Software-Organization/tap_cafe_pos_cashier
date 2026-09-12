@@ -14,6 +14,14 @@ class SetupStatus {
   final String? branchId;
   final String? branchName;
 
+  /// Whether this box knows which branch it is at all.
+  ///
+  /// `provisioned` is only true for a box bound through the setup screen. A
+  /// till configured the old way — the branch in its environment — reports
+  /// false while happily syncing, and gating the login on that flag alone
+  /// would have put a setup screen in front of a working counter.
+  bool get knowsBranch => provisioned || (branchId?.isNotEmpty ?? false);
+
   factory SetupStatus.fromJson(Map<String, dynamic> json) => SetupStatus(
     provisioned: json['provisioned'] == true,
     branchId: json['branchId'] as String?,

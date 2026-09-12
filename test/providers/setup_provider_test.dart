@@ -7,9 +7,10 @@ import 'package:tap_console/services/setup_api_service.dart';
 /// in as. The owner's account on the remote server is the only credential that
 /// exists, which is why this screen stands in front of the login.
 class _StubSetup extends SetupApiService {
-  _StubSetup({this.provisioned = false});
+  _StubSetup({this.provisioned = false, this.branchId});
 
   bool provisioned;
+  String? branchId;
   bool throwOnStatus = false;
   Object? failWith;
 
@@ -22,6 +23,7 @@ class _StubSetup extends SetupApiService {
     if (throwOnStatus) throw Exception('SocketException: nope');
     return SetupStatus(
       provisioned: provisioned,
+      branchId: branchId,
       branchName: provisioned ? 'Main Branch' : null,
     );
   }
@@ -53,6 +55,20 @@ void main() {
     await provider.check();
 
     expect(provider.stage, SetupStage.needsOwner);
+  });
+
+
+  test('a till configured the old way is not asked to set itself up', () async {
+    // Its branch comes from the environment, so it reports provisioned:false
+    // while syncing perfectly well. Gating the login on that flag put a setup
+    // screen in front of a working counter.
+    final provider = SetupProvider(
+      api: _StubSetup(provisioned: false, branchId: 'df353066'),
+    );
+
+    await provider.check();
+
+    expect(provider.stage, SetupStage.ready);
   });
 
   test('a box that cannot be reached is left to the login screen', () async {
