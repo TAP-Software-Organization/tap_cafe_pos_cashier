@@ -1770,6 +1770,19 @@ class AppLocalizationsTk extends AppLocalizations {
   }
 
   @override
+  String get loginOtherTenant => 'Kassany başga şahamça bermek';
+
+  @override
+  String get setupCancel => 'Şeýle galdyrmak';
+
+  @override
+  String get setupHandoverTitle => 'Kassany başga şahamça bermek';
+
+  @override
+  String get setupHandoverSubtitle =>
+      'Bu kassa eýýäm bir şahamça degişli. Başga eýeçilik hasaby bilen girseňiz, kassa arassalanýar we şol şahamça täzeden ýüklenýär.';
+
+  @override
   String get setupTitle => 'Kassany sazlamak';
 
   @override

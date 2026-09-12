@@ -151,6 +151,53 @@ void main() {
     expect(provider.error, contains('reach'));
   });
 
+  test('a bound box has no way out of setup unless it was opened by hand', () async {
+    // Out of the carton there is nothing to go back to: the login has nobody
+    // to log in as. The cancel button only belongs on the trip that started
+    // from the login screen.
+    final provider = SetupProvider(api: _StubSetup());
+
+    await provider.check();
+
+    expect(provider.stage, SetupStage.needsOwner);
+    expect(provider.canCancel, isFalse);
+  });
+
+  test('opening setup from the login leaves a way back', () async {
+    final provider = SetupProvider(api: _StubSetup(provisioned: true));
+    await provider.check();
+
+    provider.openSetup();
+
+    expect(provider.stage, SetupStage.needsOwner);
+    expect(provider.canCancel, isTrue);
+
+    provider.finish();
+
+    expect(provider.stage, SetupStage.ready);
+    expect(provider.canCancel, isFalse);
+  });
+
+  test('opening setup again starts from a clean form', () async {
+    // Whatever the last attempt refused belongs to the last attempt.
+    final api = _StubSetup(provisioned: true)
+      ..failWith = const SetupFailure(
+        message: 'Invalid username or password',
+        wrongCredentials: true,
+      );
+    final provider = SetupProvider(api: api);
+    provider.openSetup();
+    await provider.provision(username: '+99312000001', password: 'wrong');
+    expect(provider.wrongCredentials, isTrue);
+
+    provider.finish();
+    provider.openSetup();
+
+    expect(provider.error, isNull);
+    expect(provider.wrongCredentials, isFalse);
+    expect(provider.branches, isEmpty);
+  });
+
   test('finishing hands over to the login', () async {
     final api = _StubSetup();
     api.answers.add(const ProvisionResult(needsBranch: false, branchName: 'X'));

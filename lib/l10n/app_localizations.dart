@@ -3232,6 +3232,30 @@ abstract class AppLocalizations {
   /// **'{width}×{height} dots on paper'**
   String receiptLogoSize(int width, int height);
 
+  /// No description provided for @loginOtherTenant.
+  ///
+  /// In en, this message translates to:
+  /// **'Hand this till to another branch'**
+  String get loginOtherTenant;
+
+  /// No description provided for @setupCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave it as it is'**
+  String get setupCancel;
+
+  /// No description provided for @setupHandoverTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Hand this till to another branch'**
+  String get setupHandoverTitle;
+
+  /// No description provided for @setupHandoverSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This till already belongs to a branch. Signing in with a different owner account erases it and pulls their branch instead.'**
+  String get setupHandoverSubtitle;
+
   /// No description provided for @setupTitle.
   ///
   /// In en, this message translates to:

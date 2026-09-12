@@ -1,6 +1,9 @@
 import 'package:tap_console/l10n/app_localizations.dart';
+import 'package:tap_console/models/setup_status.dart';
 import 'package:tap_console/providers/auth_provider.dart';
 import 'package:tap_console/providers/language_provider.dart';
+import 'package:tap_console/providers/setup_provider.dart';
+import 'package:tap_console/services/setup_api_service.dart';
 import 'package:tap_console/screens/login_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -28,7 +31,19 @@ class _RecordingAuthProvider extends AuthProvider {
   }
 }
 
-Future<void> _pump(WidgetTester tester, _RecordingAuthProvider auth) async {
+/// The setup screen never opens in these tests, so nothing is asked of the
+/// server; the provider only has to exist for the button that leads there.
+class _SilentSetupApi extends SetupApiService {
+  @override
+  Future<SetupStatus> status() async =>
+      const SetupStatus(provisioned: true, branchName: 'Main Branch');
+}
+
+Future<void> _pump(
+  WidgetTester tester,
+  _RecordingAuthProvider auth, {
+  SetupProvider? setup,
+}) async {
   // The console is a 1280×800 landscape tablet app. At the test default of
   // 800×600 the keypad pushes the sign-in button out of the viewport and taps
   // land on nothing.
@@ -43,6 +58,9 @@ Future<void> _pump(WidgetTester tester, _RecordingAuthProvider auth) async {
         ChangeNotifierProvider<AuthProvider>.value(value: auth),
         ChangeNotifierProvider<LanguageProvider>.value(
           value: LanguageProvider.instance,
+        ),
+        ChangeNotifierProvider<SetupProvider>.value(
+          value: setup ?? SetupProvider(api: _SilentSetupApi()),
         ),
       ],
       child: const MaterialApp(
@@ -171,5 +189,23 @@ void main() {
 
     expect(auth.method, LoginMethod.password);
     expect(auth.credential, 'hunter2');
+  });
+
+  testWidgets('the way to another branch is on the login, and is quiet', (
+    tester,
+  ) async {
+    // A till is handed over once in its life, by an owner, not by the cashier
+    // signing in — so it sits under the sign-in button rather than beside it.
+    final auth = _RecordingAuthProvider();
+    final setup = SetupProvider(api: _SilentSetupApi());
+    await _pump(tester, auth, setup: setup);
+
+    await tester.tap(find.text('Передать кассу другому филиалу'));
+    await tester.pumpAndSettle();
+
+    expect(setup.stage, SetupStage.needsOwner);
+    // And it leaves a way back: the box it is leaving works.
+    expect(setup.canCancel, isTrue);
+    expect(auth.attempts, 0);
   });
 }

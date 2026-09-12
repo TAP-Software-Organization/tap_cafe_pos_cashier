@@ -7,6 +7,7 @@ import '../config/app_env.dart';
 import '../dev/dev_server_panel.dart';
 import '../l10n/app_l10n.dart';
 import '../providers/auth_provider.dart';
+import '../providers/setup_provider.dart';
 import '../utils/colors.dart';
 import '../utils/phone_input_formatter.dart';
 import '../utils/style.dart';
@@ -313,6 +314,18 @@ class _LoginScreenState extends State<LoginScreen> {
                     onPressed: () => _switchLoginMethod(
                       isPinLogin ? LoginMethod.password : LoginMethod.pin,
                     ),
+                  ),
+                ),
+                // Handing the till to another branch. Deliberately quiet and
+                // at the very bottom: it is a once-in-the-life-of-a-box move
+                // that wipes everything, not a way to sign in.
+                const SizedBox(height: AppSpace.s2),
+                Center(
+                  child: DsButton(
+                    label: l10n.loginOtherTenant,
+                    variant: DsButtonVariant.ghost,
+                    size: DsButtonSize.sm,
+                    onPressed: () => context.read<SetupProvider>().openSetup(),
                   ),
                 ),
               ],

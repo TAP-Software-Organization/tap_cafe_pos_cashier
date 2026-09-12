@@ -54,6 +54,23 @@ class SetupProvider extends ChangeNotifier {
   String _username = '';
   String _password = '';
 
+  /// The box already belongs to someone and the setup screen was opened on
+  /// purpose — from the login, to hand the till to another branch. It needs a
+  /// way back that an unbound box does not: there, there is nothing to go
+  /// back to.
+  bool _openedByHand = false;
+  bool get canCancel => _openedByHand;
+
+  /// Bind this till to a different branch than the one it holds.
+  void openSetup() {
+    _openedByHand = true;
+    error = null;
+    wrongCredentials = false;
+    branches = const [];
+    stage = SetupStage.needsOwner;
+    notifyListeners();
+  }
+
   /// Whether the box already belongs to a branch.
   ///
   /// A box that cannot be reached at all is treated as provisioned: the login
@@ -118,6 +135,7 @@ class SetupProvider extends ChangeNotifier {
 
   /// Hand over to the login screen.
   void finish() {
+    _openedByHand = false;
     stage = SetupStage.ready;
     notifyListeners();
   }

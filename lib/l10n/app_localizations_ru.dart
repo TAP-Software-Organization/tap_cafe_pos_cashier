@@ -1792,6 +1792,19 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String get loginOtherTenant => 'Передать кассу другому филиалу';
+
+  @override
+  String get setupCancel => 'Оставить как есть';
+
+  @override
+  String get setupHandoverTitle => 'Передать кассу другому филиалу';
+
+  @override
+  String get setupHandoverSubtitle =>
+      'Эта касса уже привязана к филиалу. Вход под другой учётной записью владельца сотрёт её и скачает его филиал.';
+
+  @override
   String get setupTitle => 'Настройка кассы';
 
   @override

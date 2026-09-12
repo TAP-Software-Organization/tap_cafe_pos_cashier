@@ -107,14 +107,19 @@ class _FirstRunScreenState extends State<FirstRunScreen> {
     AppLocalizations l10n,
   ) {
     final busy = setup.stage == SetupStage.working;
+    // The same form serves two arrivals: a box out of the carton, and a till
+    // that already belongs to somebody and is being handed over. Telling the
+    // second one "this box does not belong to a branch yet" is simply untrue,
+    // and it is the arrival where being wrong about that matters most.
+    final handover = setup.canCancel;
     return [
       Text(
-        l10n.setupTitle,
+        handover ? l10n.setupHandoverTitle : l10n.setupTitle,
         style: AppStyle.h3Semibold.copyWith(color: AppColors.textPrimary),
       ),
       const SizedBox(height: AppSpace.s2),
       Text(
-        l10n.setupSubtitle,
+        handover ? l10n.setupHandoverSubtitle : l10n.setupSubtitle,
         style: AppStyle.paraMd.copyWith(color: AppColors.textTertiary),
       ),
       const SizedBox(height: AppSpace.s5),
@@ -209,6 +214,17 @@ class _FirstRunScreenState extends State<FirstRunScreen> {
         busy: busy,
         onPressed: _canSubmit && !busy ? () => _submit(context) : null,
       ),
+      // Only when there is somewhere to go back to. A box that belongs to
+      // nobody has no login behind this screen.
+      if (setup.canCancel && !busy) ...[
+        const SizedBox(height: AppSpace.s2),
+        DsButton(
+          label: l10n.setupCancel,
+          variant: DsButtonVariant.ghost,
+          expand: true,
+          onPressed: () => context.read<SetupProvider>().finish(),
+        ),
+      ],
       if (busy) ...[
         const SizedBox(height: AppSpace.s3),
         Text(

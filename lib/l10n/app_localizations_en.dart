@@ -1775,6 +1775,19 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get loginOtherTenant => 'Hand this till to another branch';
+
+  @override
+  String get setupCancel => 'Leave it as it is';
+
+  @override
+  String get setupHandoverTitle => 'Hand this till to another branch';
+
+  @override
+  String get setupHandoverSubtitle =>
+      'This till already belongs to a branch. Signing in with a different owner account erases it and pulls their branch instead.';
+
+  @override
   String get setupTitle => 'Set up this till';
 
   @override
