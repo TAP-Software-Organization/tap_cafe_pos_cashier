@@ -46,6 +46,21 @@ class _FakeAuth extends AuthService {
     );
   }
 
+  /// What the server answers a login attempt with.
+  Object? loginFailure;
+
+  @override
+  Future<AuthUser> passwordLogin({
+    required String phone,
+    required String password,
+  }) async => throw loginFailure!;
+
+  @override
+  Future<AuthUser> pinLogin({
+    required String phone,
+    required String pin,
+  }) async => throw loginFailure!;
+
   @override
   Future<void> clearSession() async {
     cleared++;
@@ -127,6 +142,72 @@ void main() {
 
       expect(auth.fetches, 2);
       expect(provider.isAuthenticated, isTrue);
+    });
+  });
+
+  group('why a login was refused', () {
+    DioException refusal(String message) => DioException(
+      requestOptions: RequestOptions(path: '/auth/login'),
+      response: Response(
+        requestOptions: RequestOptions(path: '/auth/login'),
+        statusCode: 401,
+        data: {'statusCode': 401, 'message': message},
+      ),
+      type: DioExceptionType.badResponse,
+    );
+
+    Future<AuthProvider> attempt(Object failure, LoginMethod method) async {
+      final auth = _FakeAuth()..loginFailure = failure;
+      final provider = AuthProvider(authService: auth);
+      await provider.login(
+        phone: '+99312000001',
+        credential: method == LoginMethod.pin ? '1234' : 'secret',
+        method: method,
+      );
+      return provider;
+    }
+
+    test('a wrong secret is told in our own words', () async {
+      final provider = await attempt(
+        refusal('Invalid phone or PIN'),
+        LoginMethod.pin,
+      );
+
+      expect(provider.errorMessage, 'Invalid phone number or PIN.');
+    });
+
+    test('a reason that is not the password comes through as it is', () async {
+      // A till bound to a branch can hold an account with no role at that
+      // branch. Telling whoever typed the right password that it was wrong
+      // sends them to retype it forever.
+      final provider = await attempt(
+        refusal('User has no active role at a branch'),
+        LoginMethod.password,
+      );
+
+      expect(provider.errorMessage, 'User has no active role at a branch');
+    });
+
+    test('a 401 with nothing to say still says something', () async {
+      final provider = await attempt(
+        DioException(
+          requestOptions: RequestOptions(path: '/auth/login'),
+          response: Response(
+            requestOptions: RequestOptions(path: '/auth/login'),
+            statusCode: 401,
+          ),
+          type: DioExceptionType.badResponse,
+        ),
+        LoginMethod.password,
+      );
+
+      expect(provider.errorMessage, 'Invalid phone number or password.');
+    });
+
+    test('a server that cannot be reached is not a wrong password', () async {
+      final provider = await attempt(_network(), LoginMethod.pin);
+
+      expect(provider.errorMessage, isNot(contains('Invalid')));
     });
   });
 }
