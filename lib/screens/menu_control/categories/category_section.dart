@@ -11,6 +11,7 @@ import '../../../utils/colors.dart';
 import '../../../utils/style.dart';
 import '../../../widgets/buttons.dart';
 import '../../../widgets/confirm_dialog.dart';
+import '../../../widgets/ds/ds.dart';
 import 'dish_row.dart';
 import '../../../utils/tokens.dart';
 
@@ -311,10 +312,8 @@ class CategorySectionState extends State<CategorySection> {
               const SizedBox(width: 8),
             ],
             if (canSetActive)
-              Switch(
+              DsSwitch(
                 value: widget.category.isAvailable,
-                inactiveTrackColor: AppColors.backgroundDefault,
-                inactiveThumbColor: AppColors.backgroundDefault,
                 onChanged: widget.category.id == kNewCategoryId
                     ? null
                     : (value) {
@@ -325,7 +324,6 @@ class CategorySectionState extends State<CategorySection> {
                           ),
                         );
                       },
-                activeTrackColor: AppColors.success500,
               ),
           ],
         ),

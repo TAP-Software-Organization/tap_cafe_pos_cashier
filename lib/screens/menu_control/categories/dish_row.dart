@@ -18,6 +18,7 @@ import '../../../utils/menu_id_registry.dart';
 import '../../../utils/style.dart';
 import '../../../widgets/buttons.dart';
 import '../../../widgets/confirm_dialog.dart';
+import '../../../widgets/ds/ds.dart';
 import 'add_extra_drawer.dart';
 import '../../../utils/money.dart';
 import '../../../models/menu_dish.dart';
@@ -919,16 +920,8 @@ class DishRowState extends State<DishRow> {
                 const SizedBox(width: 8),
               ],
               if (context.watch<AuthProvider>().user?.canSetActive ?? false)
-                Switch(
+                DsSwitch(
                   value: widget.product?.isAvailable ?? true,
-                  trackOutlineColor: MaterialStateProperty.all(
-                    Colors.transparent,
-                  ),
-                  thumbIcon: MaterialStateProperty.all(
-                    Icon(Icons.circle, color: AppColors.white),
-                  ),
-                  inactiveTrackColor: AppColors.backgroundDefault,
-                  inactiveThumbColor: AppColors.white,
                   onChanged: widget.product == null
                       ? null
                       : (value) {
@@ -939,7 +932,6 @@ class DishRowState extends State<DishRow> {
                             ),
                           );
                         },
-                  activeTrackColor: AppColors.success500,
                 ),
             ],
           ),
