@@ -2172,4 +2172,26 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get unassignCourier => 'Take off the order';
+
+  @override
+  String get addCourier => 'Add courier';
+
+  @override
+  String get addCourierNote =>
+      'A password, not a PIN — the courier signs in to their own app with it';
+
+  @override
+  String get courierPassword => 'Password';
+
+  @override
+  String get courierPasswordTooShort =>
+      'The password needs at least four characters';
+
+  @override
+  String get standCourierDown => 'Stand down';
+
+  @override
+  String standCourierDownConfirm(Object name) {
+    return 'Take $name off the roster? Their finished runs stay on record.';
+  }
 }

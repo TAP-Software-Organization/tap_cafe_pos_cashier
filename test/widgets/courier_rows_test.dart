@@ -117,7 +117,14 @@ void main() {
       expect(find.text('Free'), findsNothing);
     });
 
-    testWidgets('offers nothing to change — couriers belong to the cloud', (
+    testWidgets('can be stood down by whoever keeps the roster', (
+      tester,
+    ) async {
+      await _pump(tester, CourierRow(courier: _courier(), canManage: true));
+      expect(find.widgetWithText(DsButton, 'Stand down'), findsOneWidget);
+    });
+
+    testWidgets('offers nothing to someone who only reads the list', (
       tester,
     ) async {
       await _pump(tester, CourierRow(courier: _courier()));

@@ -2163,4 +2163,25 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get unassignCourier => 'Sargytdan aýyrmak';
+
+  @override
+  String get addCourier => 'Kurýer goş';
+
+  @override
+  String get addCourierNote =>
+      'PIN däl, parol — kurýer öz goşundysyna şonuň bilen girýär';
+
+  @override
+  String get courierPassword => 'Parol';
+
+  @override
+  String get courierPasswordTooShort => 'Parol azyndan dört belgiden bolmaly';
+
+  @override
+  String get standCourierDown => 'Hatardan aýyrmak';
+
+  @override
+  String standCourierDownConfirm(Object name) {
+    return '$name sanawdan aýrylsynmy? Tamamlanan eltip bermeler galýar.';
+  }
 }

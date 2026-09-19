@@ -9,6 +9,7 @@ class CouriersState extends Equatable {
     this.byOrder = const {},
     this.isLoading = false,
     this.isSaving = false,
+    this.isShowingAddForm = false,
     this.error,
   });
 
@@ -22,6 +23,7 @@ class CouriersState extends Equatable {
 
   final bool isLoading;
   final bool isSaving;
+  final bool isShowingAddForm;
   final String? error;
 
   CourierDelivery? deliveryFor(String orderId) => byOrder[orderId];
@@ -33,6 +35,7 @@ class CouriersState extends Equatable {
     Map<String, CourierDelivery>? byOrder,
     bool? isLoading,
     bool? isSaving,
+    bool? isShowingAddForm,
     String? error,
     bool clearError = false,
   }) {
@@ -41,10 +44,18 @@ class CouriersState extends Equatable {
       byOrder: byOrder ?? this.byOrder,
       isLoading: isLoading ?? this.isLoading,
       isSaving: isSaving ?? this.isSaving,
+      isShowingAddForm: isShowingAddForm ?? this.isShowingAddForm,
       error: clearError ? null : (error ?? this.error),
     );
   }
 
   @override
-  List<Object?> get props => [couriers, byOrder, isLoading, isSaving, error];
+  List<Object?> get props => [
+    couriers,
+    byOrder,
+    isLoading,
+    isSaving,
+    isShowingAddForm,
+    error,
+  ];
 }

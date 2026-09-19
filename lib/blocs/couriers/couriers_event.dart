@@ -1,5 +1,7 @@
 import 'package:equatable/equatable.dart';
 
+import '../../models/courier.dart';
+
 abstract class CouriersEvent extends Equatable {
   const CouriersEvent();
 
@@ -31,6 +33,42 @@ class CouriersLoadForOrder extends CouriersEvent {
 /// know which order it was without asking, and the set on screen is small.
 class CouriersRefreshKnown extends CouriersEvent {
   const CouriersRefreshKnown();
+}
+
+class CouriersShowAddForm extends CouriersEvent {
+  const CouriersShowAddForm();
+}
+
+class CouriersHideAddForm extends CouriersEvent {
+  const CouriersHideAddForm();
+}
+
+class CouriersCreate extends CouriersEvent {
+  const CouriersCreate({
+    required this.name,
+    required this.phone,
+    required this.password,
+    required this.vehicle,
+  });
+
+  final String name;
+  final String phone;
+  final String password;
+  final CourierVehicle vehicle;
+
+  @override
+  List<Object?> get props => [name, phone, password, vehicle];
+}
+
+/// Stands a courier down. The backend keeps the row — the runs they carried
+/// point at it — so they only leave the roster.
+class CouriersDeactivate extends CouriersEvent {
+  const CouriersDeactivate(this.courierId);
+
+  final String courierId;
+
+  @override
+  List<Object?> get props => [courierId];
 }
 
 class CouriersAssign extends CouriersEvent {

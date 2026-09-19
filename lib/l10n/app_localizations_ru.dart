@@ -2191,4 +2191,25 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get unassignCourier => 'Снять с заказа';
+
+  @override
+  String get addCourier => 'Добавить курьера';
+
+  @override
+  String get addCourierNote =>
+      'Пароль, не PIN — по нему курьер входит в своё приложение';
+
+  @override
+  String get courierPassword => 'Пароль';
+
+  @override
+  String get courierPasswordTooShort => 'Пароль минимум из четырёх символов';
+
+  @override
+  String get standCourierDown => 'Снять с линии';
+
+  @override
+  String standCourierDownConfirm(Object name) {
+    return 'Убрать $name из списка? Завершённые доставки за ним останутся.';
+  }
 }

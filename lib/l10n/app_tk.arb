@@ -756,5 +756,16 @@
   "statusAccepted": "Kabul etdi",
   "statusRejected": "Ýüz öwürdi",
   "statusOnTheRoad": "Ýolda",
-  "unassignCourier": "Sargytdan aýyrmak"
+  "unassignCourier": "Sargytdan aýyrmak",
+  "addCourier": "Kurýer goş",
+  "addCourierNote": "PIN däl, parol — kurýer öz goşundysyna şonuň bilen girýär",
+  "courierPassword": "Parol",
+  "courierPasswordTooShort": "Parol azyndan dört belgiden bolmaly",
+  "standCourierDown": "Hatardan aýyrmak",
+  "standCourierDownConfirm": "{name} sanawdan aýrylsynmy? Tamamlanan eltip bermeler galýar.",
+  "@standCourierDownConfirm": {
+    "placeholders": {
+      "name": {}
+    }
+  }
 }

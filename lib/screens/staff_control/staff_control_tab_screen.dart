@@ -11,6 +11,7 @@ import '../../models/staff_member.dart';
 import '../../providers/auth_provider.dart';
 import '../../utils/colors.dart';
 import '../../utils/style.dart';
+import 'add_courier_card.dart';
 import 'courier_row.dart';
 import 'invite_staff_card.dart';
 import 'assign_tables_drawer.dart';
@@ -129,9 +130,18 @@ class _StaffControlTabScreenState extends State<StaffControlTabScreen> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       _sectionSwitcher(context),
-                      // Couriers are taken on in the cloud, where their phone
-                      // app signs in — there is nothing to add here for them.
-                      if (_selectedRoleId != kCourierFilterId)
+                      // Couriers and staff are taken on by different rules —
+                      // a password against the cloud, a PIN at the till — so
+                      // the button follows whichever list is on screen.
+                      if (_selectedRoleId == kCourierFilterId)
+                        DsButton.primary(
+                          label: l10nOf(context).addCourier,
+                          icon: Icons.person_add_alt,
+                          onPressed: () => context.read<CouriersBloc>().add(
+                            const CouriersShowAddForm(),
+                          ),
+                        )
+                      else
                         DsButton.primary(
                           label: l10nOf(context).addStaff,
                           icon: Icons.person_add_alt,
@@ -208,6 +218,8 @@ class _StaffControlTabScreenState extends State<StaffControlTabScreen> {
     }
 
     final onlyCouriers = _selectedRoleId == kCourierFilterId;
+    final canKeepRoster =
+        context.watch<AuthProvider>().user?.canAssignDeliveries ?? false;
     final visibleStaff = _selectedRoleId == null
         ? state.staff
         : onlyCouriers
@@ -226,12 +238,14 @@ class _StaffControlTabScreenState extends State<StaffControlTabScreen> {
         final nothingAtAll =
             state.staff.isEmpty &&
             courierRows.isEmpty &&
-            !state.isShowingInviteForm;
+            !state.isShowingInviteForm &&
+            !couriers.isShowingAddForm;
 
         return ListView(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
           children: [
             if (state.isShowingInviteForm) InviteStaffCard(roles: state.roles),
+            if (couriers.isShowingAddForm) const AddCourierCard(),
             if (nothingAtAll)
               _emptyNote(context, l10nOf(context).noStaffYet)
             else if (visibleStaff.isEmpty && courierRows.isEmpty)
@@ -252,6 +266,7 @@ class _StaffControlTabScreenState extends State<StaffControlTabScreen> {
                 CourierRow(
                   key: ValueKey('courier-${courier.id}'),
                   courier: courier,
+                  canManage: canKeepRoster,
                 ),
             ],
           ],

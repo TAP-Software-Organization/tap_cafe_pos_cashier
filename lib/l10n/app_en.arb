@@ -1203,5 +1203,16 @@
   "statusAccepted": "Accepted",
   "statusRejected": "Declined",
   "statusOnTheRoad": "On the road",
-  "unassignCourier": "Take off the order"
+  "unassignCourier": "Take off the order",
+  "addCourier": "Add courier",
+  "addCourierNote": "A password, not a PIN — the courier signs in to their own app with it",
+  "courierPassword": "Password",
+  "courierPasswordTooShort": "The password needs at least four characters",
+  "standCourierDown": "Stand down",
+  "standCourierDownConfirm": "Take {name} off the roster? Their finished runs stay on record.",
+  "@standCourierDownConfirm": {
+    "placeholders": {
+      "name": {}
+    }
+  }
 }

@@ -3945,6 +3945,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Take off the order'**
   String get unassignCourier;
+
+  /// No description provided for @addCourier.
+  ///
+  /// In en, this message translates to:
+  /// **'Add courier'**
+  String get addCourier;
+
+  /// No description provided for @addCourierNote.
+  ///
+  /// In en, this message translates to:
+  /// **'A password, not a PIN — the courier signs in to their own app with it'**
+  String get addCourierNote;
+
+  /// No description provided for @courierPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get courierPassword;
+
+  /// No description provided for @courierPasswordTooShort.
+  ///
+  /// In en, this message translates to:
+  /// **'The password needs at least four characters'**
+  String get courierPasswordTooShort;
+
+  /// No description provided for @standCourierDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Stand down'**
+  String get standCourierDown;
+
+  /// No description provided for @standCourierDownConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Take {name} off the roster? Their finished runs stay on record.'**
+  String standCourierDownConfirm(Object name);
 }
 
 class _AppLocalizationsDelegate

@@ -24,6 +24,9 @@ class _FakeCouriersApi extends CouriersApiService {
   final Map<String, CourierDelivery> deliveries = {};
 
   final List<String> readOrders = [];
+  int rosterReads = 0;
+  Map<String, Object?>? created;
+  String? deactivatedId;
   String? assignedOrderId;
   String? assignedCourierId;
   String? unassignedOrderId;
@@ -33,7 +36,34 @@ class _FakeCouriersApi extends CouriersApiService {
   @override
   Future<List<Courier>> fetchCouriers() async {
     if (throwOnRead != null) throw throwOnRead!;
+    rosterReads++;
     return couriers;
+  }
+
+  @override
+  Future<Courier> createCourier({
+    required String name,
+    required String phone,
+    required String password,
+    required CourierVehicle vehicle,
+  }) async {
+    if (throwOnWrite != null) throw throwOnWrite!;
+    created = {
+      'name': name,
+      'phone': phone,
+      'password': password,
+      'vehicle': vehicle.wire,
+    };
+    final courier = _courier(name: name);
+    couriers = [...couriers, courier];
+    return courier;
+  }
+
+  @override
+  Future<void> deactivateCourier(String courierId) async {
+    if (throwOnWrite != null) throw throwOnWrite!;
+    deactivatedId = courierId;
+    couriers = couriers.where((c) => c.id != courierId).toList();
   }
 
   @override
@@ -103,6 +133,63 @@ void main() {
 
       expect(bloc.state.isLoading, isFalse);
       expect(bloc.state.error, isNotNull);
+      expect(bloc.state.couriers, isEmpty);
+    });
+  });
+
+  group('keeping the roster', () {
+    test('taking a courier on sends the password and closes the form', () async {
+      bloc.add(const CouriersShowAddForm());
+      await bloc.stream.first;
+
+      bloc.add(
+        const CouriersCreate(
+          name: 'Merdan',
+          phone: '+99365000001',
+          password: 'ride1234',
+          vehicle: CourierVehicle.car,
+        ),
+      );
+      await settle();
+
+      expect(api.created, {
+        'name': 'Merdan',
+        'phone': '+99365000001',
+        'password': 'ride1234',
+        'vehicle': 'CAR',
+      });
+      expect(bloc.state.isShowingAddForm, isFalse);
+      expect(bloc.state.couriers, hasLength(1));
+    });
+
+    test('a phone already in use surfaces and leaves the form open', () async {
+      api.throwOnWrite = Exception('Phone already in use');
+
+      bloc.add(const CouriersShowAddForm());
+      await bloc.stream.first;
+      bloc.add(
+        const CouriersCreate(
+          name: 'Merdan',
+          phone: '+99365000001',
+          password: 'ride1234',
+          vehicle: CourierVehicle.bike,
+        ),
+      );
+      await settle();
+
+      expect(bloc.state.error, contains('already in use'));
+      expect(bloc.state.isShowingAddForm, isTrue);
+    });
+
+    test('standing one down re-reads the roster they leave', () async {
+      api.couriers = [_courier()];
+      bloc.add(const CouriersFetchAll());
+      await settle();
+
+      bloc.add(const CouriersDeactivate('c1'));
+      await settle();
+
+      expect(api.deactivatedId, 'c1');
       expect(bloc.state.couriers, isEmpty);
     });
   });

@@ -11,6 +11,14 @@ class CouriersBloc extends Bloc<CouriersEvent, CouriersState> {
     : _api = apiService ?? CouriersApiService(),
       super(const CouriersState()) {
     on<CouriersFetchAll>(_onFetchAll);
+    on<CouriersShowAddForm>(
+      (_, emit) => emit(state.copyWith(isShowingAddForm: true, clearError: true)),
+    );
+    on<CouriersHideAddForm>(
+      (_, emit) => emit(state.copyWith(isShowingAddForm: false, clearError: true)),
+    );
+    on<CouriersCreate>(_onCreate);
+    on<CouriersDeactivate>(_onDeactivate);
     on<CouriersLoadForOrder>(_onLoadForOrder);
     on<CouriersRefreshKnown>(_onRefreshKnown);
     on<CouriersAssign>(_onAssign);
@@ -31,6 +39,46 @@ class CouriersBloc extends Bloc<CouriersEvent, CouriersState> {
       );
     } catch (error) {
       emit(state.copyWith(isLoading: false, error: apiErrorMessage(error)));
+    }
+  }
+
+  Future<void> _onCreate(
+    CouriersCreate event,
+    Emitter<CouriersState> emit,
+  ) async {
+    emit(state.copyWith(isSaving: true, clearError: true));
+    try {
+      await _api.createCourier(
+        name: event.name,
+        phone: event.phone,
+        password: event.password,
+        vehicle: event.vehicle,
+      );
+      emit(
+        state.copyWith(
+          couriers: await _api.fetchCouriers(),
+          isSaving: false,
+          isShowingAddForm: false,
+        ),
+      );
+    } catch (error) {
+      emit(state.copyWith(isSaving: false, error: apiErrorMessage(error)));
+    }
+  }
+
+  Future<void> _onDeactivate(
+    CouriersDeactivate event,
+    Emitter<CouriersState> emit,
+  ) async {
+    emit(state.copyWith(isSaving: true, clearError: true));
+    try {
+      await _api.deactivateCourier(event.courierId);
+      // The roster only lists active couriers, so the row leaves on re-read.
+      emit(
+        state.copyWith(couriers: await _api.fetchCouriers(), isSaving: false),
+      );
+    } catch (error) {
+      emit(state.copyWith(isSaving: false, error: apiErrorMessage(error)));
     }
   }
 

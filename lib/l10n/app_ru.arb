@@ -756,5 +756,16 @@
   "statusAccepted": "Принял",
   "statusRejected": "Отказался",
   "statusOnTheRoad": "В пути",
-  "unassignCourier": "Снять с заказа"
+  "unassignCourier": "Снять с заказа",
+  "addCourier": "Добавить курьера",
+  "addCourierNote": "Пароль, не PIN — по нему курьер входит в своё приложение",
+  "courierPassword": "Пароль",
+  "courierPasswordTooShort": "Пароль минимум из четырёх символов",
+  "standCourierDown": "Снять с линии",
+  "standCourierDownConfirm": "Убрать {name} из списка? Завершённые доставки за ним останутся.",
+  "@standCourierDownConfirm": {
+    "placeholders": {
+      "name": {}
+    }
+  }
 }
