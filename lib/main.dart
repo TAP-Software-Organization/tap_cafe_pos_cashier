@@ -21,6 +21,12 @@ void main() async {
   // The saved development address, before any service asks for one.
   await ApiConfig.load();
 
+  // The till sits in a landscape cradle; never let the UI turn upright.
+  await SystemChrome.setPreferredOrientations(const [
+    DeviceOrientation.landscapeLeft,
+    DeviceOrientation.landscapeRight,
+  ]);
+
   // Hide status bar and navigation bar (mobile devices)
   SystemChrome.setEnabledSystemUIMode(
     SystemUiMode.immersiveSticky,
