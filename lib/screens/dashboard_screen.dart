@@ -2,6 +2,8 @@ import 'dart:async';
 import 'package:tap_console/blocs/cart/cart_bloc.dart';
 import 'package:tap_console/blocs/cart/cart_event.dart';
 import 'package:tap_console/blocs/cart/cart_state.dart';
+import 'package:tap_console/blocs/couriers/couriers_bloc.dart';
+import 'package:tap_console/blocs/couriers/couriers_event.dart';
 import 'package:tap_console/blocs/menu/menu_bloc.dart';
 import 'package:tap_console/blocs/menu/menu_event.dart';
 import 'package:tap_console/blocs/menu_control/menu_control_bloc.dart';
@@ -29,6 +31,7 @@ import '../widgets/console_header.dart';
 import '../widgets/logout_button.dart';
 import '../widgets/console_sidebar.dart';
 import '../widgets/shift_status_chip.dart';
+import 'couriers/couriers_tab_screen.dart';
 import 'menu_tab_screen.dart';
 import 'orders_control_tab_screen.dart';
 import 'summary_tab_screen.dart';
@@ -116,6 +119,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
       if (user?.canViewReports ?? false) DashboardTab.summary,
       if (user?.canViewMenu ?? false) DashboardTab.menu,
       if (user?.canViewOrders ?? false) DashboardTab.orders,
+      // Delivery runs are their own job, and a cashier who can hand an
+      // order over gets the tab even without staff rights.
+      if (user?.canAssignDeliveries ?? false) DashboardTab.couriers,
       if (user?.canOpenSettings ?? false) DashboardTab.settings,
       // Kitchen stations come from /kitchen/stations, which needs menu.view;
       // without it the tab could only ever show a permission error.
@@ -169,6 +175,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
         if (user?.canManageStaff ?? false) {
           context.read<StaffControlBloc>().add(const StaffControlFetchAll());
         }
+      case DashboardTab.couriers:
+        context.read<CouriersBloc>().add(const CouriersFetchAll());
       case DashboardTab.printers:
       case DashboardTab.promotions:
         break;
@@ -445,6 +453,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
         return const MenuControlTabScreen();
       case DashboardTab.printers:
         return const PrintersControlTabScreen();
+      case DashboardTab.couriers:
+        return const CouriersTabScreen();
       case DashboardTab.staff:
         return const StaffControlTabScreen();
       case DashboardTab.promotions:

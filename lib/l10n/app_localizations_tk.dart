@@ -2087,4 +2087,109 @@ class AppLocalizationsTk extends AppLocalizations {
   String newOrderBannerBody(String where) {
     return 'Geldi: $where';
   }
+
+  @override
+  String get couriers => 'Kurýerler';
+
+  @override
+  String get navSubCouriers => 'Kim näme äkidýär we nirä';
+
+  @override
+  String get addCourier => 'Kurýer goş';
+
+  @override
+  String get courierPhone => 'Telefon';
+
+  @override
+  String get courierName => 'Ady';
+
+  @override
+  String get courierVehicle => 'Ulag';
+
+  @override
+  String get vehicleBike => 'Motosikl';
+
+  @override
+  String get vehicleCar => 'Awtoulag';
+
+  @override
+  String get vehicleOnFoot => 'Pyýada';
+
+  @override
+  String get noCouriersYet => 'Entek kurýer ýok. Birinjini goşuň!';
+
+  @override
+  String courierOnRuns(Object count) {
+    return 'Sargytda: $count';
+  }
+
+  @override
+  String get courierFree => 'Boş';
+
+  @override
+  String get courierOff => 'Sargyt almaýar';
+
+  @override
+  String deleteCourierConfirm(Object name) {
+    return '$name işden aýrylsynmy? Hasaby galýar.';
+  }
+
+  @override
+  String get waitingForCourier => 'Kurýere garaşýar';
+
+  @override
+  String get nothingWaiting => 'Her eltip bermäniň kurýeri bar';
+
+  @override
+  String get assignCourier => 'Bellemek';
+
+  @override
+  String get pickCourier => 'Kim äkider';
+
+  @override
+  String get runsInFlight => 'Ýolda';
+
+  @override
+  String get runsFinished => 'Tamamlanan';
+
+  @override
+  String get noRuns => 'Entek eltip bermek ýok';
+
+  @override
+  String get statusAssigned => 'Bellendi';
+
+  @override
+  String get statusPickedUp => 'Ýolda';
+
+  @override
+  String get statusDelivered => 'Eltildi';
+
+  @override
+  String get statusFailed => 'Eltilmedi';
+
+  @override
+  String get markPickedUp => 'Aldy';
+
+  @override
+  String get markDelivered => 'Eltdi';
+
+  @override
+  String get markFailed => 'Eltip bilmedi';
+
+  @override
+  String get failReason => 'Näme üçin eltilmedi';
+
+  @override
+  String get failReasonHint => 'Öýde hiç kim ýok, salgy nädogry...';
+
+  @override
+  String orderNumberShort(Object number) {
+    return 'Sargyt №$number';
+  }
+
+  @override
+  String get couriersTabPeople => 'Kurýerler';
+
+  @override
+  String get couriersTabRuns => 'Eltip bermeler';
 }

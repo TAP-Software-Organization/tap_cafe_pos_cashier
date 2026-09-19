@@ -398,25 +398,67 @@
   "billPickerByRounds": "çek sargytlar boýunça çap edilýär",
   "billPickerAllInOne": "Ähli sargytlar bir çekde",
   "billPickerRound": "Sargyt {round}",
-  "@billPickerRound": { "placeholders": { "round": { "type": "int" } } },
+  "@billPickerRound": {
+    "placeholders": {
+      "round": {
+        "type": "int"
+      }
+    }
+  },
   "billPickerRoundsCount": "{count} sargyt",
-  "@billPickerRoundsCount": { "placeholders": { "count": { "type": "int" } } },
+  "@billPickerRoundsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "billPickerDishes": "{count} tagam",
-  "@billPickerDishes": { "placeholders": { "count": { "type": "int" } } },
+  "@billPickerDishes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "billPickerCancelled": "{count} ýatyryldy",
-  "@billPickerCancelled": { "placeholders": { "count": { "type": "int" } } },
+  "@billPickerCancelled": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "billPickerAlreadyPrinted": "çek eýýäm çap edildi",
   "billPickerReprint": "Gaýtadan çap etmek",
   "billPickerNothingPicked": "Hiç zat saýlanmady",
   "billPickerService": "Hyzmat {percent}%",
-  "@billPickerService": { "placeholders": { "percent": { "type": "int" } } },
+  "@billPickerService": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
   "billPickerDiscountShare": "Arzanladyş (sargydyň paýy)",
   "billPickerOnTheBill": "Çege",
   "billPickerPrintAll": "Hemmesine bir çek çap etmek",
   "billPickerPrintRound": "{round} sargyda çek çap etmek",
-  "@billPickerPrintRound": { "placeholders": { "round": { "type": "int" } } },
+  "@billPickerPrintRound": {
+    "placeholders": {
+      "round": {
+        "type": "int"
+      }
+    }
+  },
   "billPickerPrintRounds": "Çek çap etmek · {count} sargyt",
-  "@billPickerPrintRounds": { "placeholders": { "count": { "type": "int" } } },
+  "@billPickerPrintRounds": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "billPickerAlready": "{count} eýýäm hasapda",
   "ingredientsHint": "Düzümi (otur bilen)",
   "cancelRequestBannerTitle": "Tagamdan ýüz öwürmek çözgüde garaşýar",
@@ -545,7 +587,16 @@
   "receiptLogoReplace": "Çalyşmak",
   "receiptLogoRemove": "Aýyrmak",
   "receiptLogoSize": "Kagyzda {width}×{height} nokat",
-  "@receiptLogoSize": { "placeholders": { "width": { "type": "int" }, "height": { "type": "int" } } },
+  "@receiptLogoSize": {
+    "placeholders": {
+      "width": {
+        "type": "int"
+      },
+      "height": {
+        "type": "int"
+      }
+    }
+  },
   "loginOtherTenant": "Kassany başga şahamça bermek",
   "setupCancel": "Şeýle galdyrmak",
   "setupHandoverTitle": "Kassany başga şahamça bermek",
@@ -564,19 +615,55 @@
   "setupPickBranchHint": "Bu hasapda birnäçesi bar. Guty saýlanyňyzy saklar.",
   "setupBackToOwner": "Başga hasap bilen girmek",
   "setupBound": "«{branch}» baglandy",
-  "@setupBound": { "placeholders": { "branch": { "type": "String" } } },
+  "@setupBound": {
+    "placeholders": {
+      "branch": {
+        "type": "String"
+      }
+    }
+  },
   "setupBoundHint": "Maglumatlar ýüklenýär. Işgärler indi girip bilerler.",
   "setupContinue": "Girişe geçmek",
   "bookingOverrideTitle": "Bron edilen stola oturdyldy",
   "bookingOverrideBody": "{table} {name} üçin {time} sagada saklanýardy",
-  "@bookingOverrideBody": { "placeholders": { "table": { "type": "String" }, "name": { "type": "String" }, "time": { "type": "String" } } },
+  "@bookingOverrideBody": {
+    "placeholders": {
+      "table": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "bookingOverrideBy": "Oturdan: {who}",
-  "@bookingOverrideBy": { "placeholders": { "who": { "type": "String" } } },
+  "@bookingOverrideBy": {
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
   "bookingPreorder": "Öňünden sargyt",
   "bookingPreorderWaiting": "Aşhana {time} habar berler",
-  "@bookingPreorderWaiting": { "placeholders": { "time": { "type": "String" } } },
+  "@bookingPreorderWaiting": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "bookingPreorderCooking": "{time}-dan bäri aşhanada",
-  "@bookingPreorderCooking": { "placeholders": { "time": { "type": "String" } } },
+  "@bookingPreorderCooking": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "bookingPreorderHeld": "Wagtyna garaşýar",
   "bookingPreorderCancelled": "Ýatyryldy",
   "bookingNoTable": "stol bellenmedi",
@@ -644,5 +731,53 @@
   "menuEmptyHint": "Bu serwerde naharly işjeň kategoriýa ýok",
   "needsSettingsRight": "Çek printerini diňe menejer üýtgedip biler",
   "newOrderBannerTitle": "Täze sargyt #{number}",
-  "newOrderBannerBody": "Geldi: {where}"
+  "newOrderBannerBody": "Geldi: {where}",
+  "couriers": "Kurýerler",
+  "navSubCouriers": "Kim näme äkidýär we nirä",
+  "addCourier": "Kurýer goş",
+  "courierPhone": "Telefon",
+  "courierName": "Ady",
+  "courierVehicle": "Ulag",
+  "vehicleBike": "Motosikl",
+  "vehicleCar": "Awtoulag",
+  "vehicleOnFoot": "Pyýada",
+  "noCouriersYet": "Entek kurýer ýok. Birinjini goşuň!",
+  "courierOnRuns": "Sargytda: {count}",
+  "@courierOnRuns": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "courierFree": "Boş",
+  "courierOff": "Sargyt almaýar",
+  "deleteCourierConfirm": "{name} işden aýrylsynmy? Hasaby galýar.",
+  "@deleteCourierConfirm": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "waitingForCourier": "Kurýere garaşýar",
+  "nothingWaiting": "Her eltip bermäniň kurýeri bar",
+  "assignCourier": "Bellemek",
+  "pickCourier": "Kim äkider",
+  "runsInFlight": "Ýolda",
+  "runsFinished": "Tamamlanan",
+  "noRuns": "Entek eltip bermek ýok",
+  "statusAssigned": "Bellendi",
+  "statusPickedUp": "Ýolda",
+  "statusDelivered": "Eltildi",
+  "statusFailed": "Eltilmedi",
+  "markPickedUp": "Aldy",
+  "markDelivered": "Eltdi",
+  "markFailed": "Eltip bilmedi",
+  "failReason": "Näme üçin eltilmedi",
+  "failReasonHint": "Öýde hiç kim ýok, salgy nädogry...",
+  "orderNumberShort": "Sargyt №{number}",
+  "@orderNumberShort": {
+    "placeholders": {
+      "number": {}
+    }
+  },
+  "couriersTabPeople": "Kurýerler",
+  "couriersTabRuns": "Eltip bermeler"
 }

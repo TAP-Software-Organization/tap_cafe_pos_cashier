@@ -3795,6 +3795,204 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Arrived at {where}'**
   String newOrderBannerBody(String where);
+
+  /// No description provided for @couriers.
+  ///
+  /// In en, this message translates to:
+  /// **'Couriers'**
+  String get couriers;
+
+  /// No description provided for @navSubCouriers.
+  ///
+  /// In en, this message translates to:
+  /// **'Who is carrying what, and where'**
+  String get navSubCouriers;
+
+  /// No description provided for @addCourier.
+  ///
+  /// In en, this message translates to:
+  /// **'Add courier'**
+  String get addCourier;
+
+  /// No description provided for @courierPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone'**
+  String get courierPhone;
+
+  /// No description provided for @courierName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get courierName;
+
+  /// No description provided for @courierVehicle.
+  ///
+  /// In en, this message translates to:
+  /// **'Vehicle'**
+  String get courierVehicle;
+
+  /// No description provided for @vehicleBike.
+  ///
+  /// In en, this message translates to:
+  /// **'Bike'**
+  String get vehicleBike;
+
+  /// No description provided for @vehicleCar.
+  ///
+  /// In en, this message translates to:
+  /// **'Car'**
+  String get vehicleCar;
+
+  /// No description provided for @vehicleOnFoot.
+  ///
+  /// In en, this message translates to:
+  /// **'On foot'**
+  String get vehicleOnFoot;
+
+  /// No description provided for @noCouriersYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No couriers yet. Add the first one!'**
+  String get noCouriersYet;
+
+  /// No description provided for @courierOnRuns.
+  ///
+  /// In en, this message translates to:
+  /// **'On {count} runs'**
+  String courierOnRuns(Object count);
+
+  /// No description provided for @courierFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Free'**
+  String get courierFree;
+
+  /// No description provided for @courierOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Not taking runs'**
+  String get courierOff;
+
+  /// No description provided for @deleteCourierConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Let {name} go? The account itself stays.'**
+  String deleteCourierConfirm(Object name);
+
+  /// No description provided for @waitingForCourier.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for a courier'**
+  String get waitingForCourier;
+
+  /// No description provided for @nothingWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Every delivery has someone carrying it'**
+  String get nothingWaiting;
+
+  /// No description provided for @assignCourier.
+  ///
+  /// In en, this message translates to:
+  /// **'Assign'**
+  String get assignCourier;
+
+  /// No description provided for @pickCourier.
+  ///
+  /// In en, this message translates to:
+  /// **'Who takes it'**
+  String get pickCourier;
+
+  /// No description provided for @runsInFlight.
+  ///
+  /// In en, this message translates to:
+  /// **'Out now'**
+  String get runsInFlight;
+
+  /// No description provided for @runsFinished.
+  ///
+  /// In en, this message translates to:
+  /// **'Finished'**
+  String get runsFinished;
+
+  /// No description provided for @noRuns.
+  ///
+  /// In en, this message translates to:
+  /// **'No runs yet'**
+  String get noRuns;
+
+  /// No description provided for @statusAssigned.
+  ///
+  /// In en, this message translates to:
+  /// **'Assigned'**
+  String get statusAssigned;
+
+  /// No description provided for @statusPickedUp.
+  ///
+  /// In en, this message translates to:
+  /// **'On the way'**
+  String get statusPickedUp;
+
+  /// No description provided for @statusDelivered.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivered'**
+  String get statusDelivered;
+
+  /// No description provided for @statusFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Not delivered'**
+  String get statusFailed;
+
+  /// No description provided for @markPickedUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Picked up'**
+  String get markPickedUp;
+
+  /// No description provided for @markDelivered.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivered'**
+  String get markDelivered;
+
+  /// No description provided for @markFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Did not arrive'**
+  String get markFailed;
+
+  /// No description provided for @failReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Why it did not arrive'**
+  String get failReason;
+
+  /// No description provided for @failReasonHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody home, wrong address...'**
+  String get failReasonHint;
+
+  /// No description provided for @orderNumberShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Order #{number}'**
+  String orderNumberShort(Object number);
+
+  /// No description provided for @couriersTabPeople.
+  ///
+  /// In en, this message translates to:
+  /// **'Couriers'**
+  String get couriersTabPeople;
+
+  /// No description provided for @couriersTabRuns.
+  ///
+  /// In en, this message translates to:
+  /// **'Deliveries'**
+  String get couriersTabRuns;
 }
 
 class _AppLocalizationsDelegate

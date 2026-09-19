@@ -2096,4 +2096,109 @@ class AppLocalizationsEn extends AppLocalizations {
   String newOrderBannerBody(String where) {
     return 'Arrived at $where';
   }
+
+  @override
+  String get couriers => 'Couriers';
+
+  @override
+  String get navSubCouriers => 'Who is carrying what, and where';
+
+  @override
+  String get addCourier => 'Add courier';
+
+  @override
+  String get courierPhone => 'Phone';
+
+  @override
+  String get courierName => 'Name';
+
+  @override
+  String get courierVehicle => 'Vehicle';
+
+  @override
+  String get vehicleBike => 'Bike';
+
+  @override
+  String get vehicleCar => 'Car';
+
+  @override
+  String get vehicleOnFoot => 'On foot';
+
+  @override
+  String get noCouriersYet => 'No couriers yet. Add the first one!';
+
+  @override
+  String courierOnRuns(Object count) {
+    return 'On $count runs';
+  }
+
+  @override
+  String get courierFree => 'Free';
+
+  @override
+  String get courierOff => 'Not taking runs';
+
+  @override
+  String deleteCourierConfirm(Object name) {
+    return 'Let $name go? The account itself stays.';
+  }
+
+  @override
+  String get waitingForCourier => 'Waiting for a courier';
+
+  @override
+  String get nothingWaiting => 'Every delivery has someone carrying it';
+
+  @override
+  String get assignCourier => 'Assign';
+
+  @override
+  String get pickCourier => 'Who takes it';
+
+  @override
+  String get runsInFlight => 'Out now';
+
+  @override
+  String get runsFinished => 'Finished';
+
+  @override
+  String get noRuns => 'No runs yet';
+
+  @override
+  String get statusAssigned => 'Assigned';
+
+  @override
+  String get statusPickedUp => 'On the way';
+
+  @override
+  String get statusDelivered => 'Delivered';
+
+  @override
+  String get statusFailed => 'Not delivered';
+
+  @override
+  String get markPickedUp => 'Picked up';
+
+  @override
+  String get markDelivered => 'Delivered';
+
+  @override
+  String get markFailed => 'Did not arrive';
+
+  @override
+  String get failReason => 'Why it did not arrive';
+
+  @override
+  String get failReasonHint => 'Nobody home, wrong address...';
+
+  @override
+  String orderNumberShort(Object number) {
+    return 'Order #$number';
+  }
+
+  @override
+  String get couriersTabPeople => 'Couriers';
+
+  @override
+  String get couriersTabRuns => 'Deliveries';
 }

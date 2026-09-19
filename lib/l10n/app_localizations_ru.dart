@@ -2115,4 +2115,109 @@ class AppLocalizationsRu extends AppLocalizations {
   String newOrderBannerBody(String where) {
     return 'Поступил: $where';
   }
+
+  @override
+  String get couriers => 'Курьеры';
+
+  @override
+  String get navSubCouriers => 'Кто везёт и куда';
+
+  @override
+  String get addCourier => 'Добавить курьера';
+
+  @override
+  String get courierPhone => 'Телефон';
+
+  @override
+  String get courierName => 'Имя';
+
+  @override
+  String get courierVehicle => 'Транспорт';
+
+  @override
+  String get vehicleBike => 'Мотоцикл';
+
+  @override
+  String get vehicleCar => 'Машина';
+
+  @override
+  String get vehicleOnFoot => 'Пешком';
+
+  @override
+  String get noCouriersYet => 'Курьеров пока нет. Добавьте первого!';
+
+  @override
+  String courierOnRuns(Object count) {
+    return 'На заказах: $count';
+  }
+
+  @override
+  String get courierFree => 'Свободен';
+
+  @override
+  String get courierOff => 'Заказы не берёт';
+
+  @override
+  String deleteCourierConfirm(Object name) {
+    return 'Уволить $name? Учётная запись останется.';
+  }
+
+  @override
+  String get waitingForCourier => 'Ждут курьера';
+
+  @override
+  String get nothingWaiting => 'У каждой доставки есть курьер';
+
+  @override
+  String get assignCourier => 'Назначить';
+
+  @override
+  String get pickCourier => 'Кто повезёт';
+
+  @override
+  String get runsInFlight => 'В пути';
+
+  @override
+  String get runsFinished => 'Завершённые';
+
+  @override
+  String get noRuns => 'Доставок пока нет';
+
+  @override
+  String get statusAssigned => 'Назначен';
+
+  @override
+  String get statusPickedUp => 'В пути';
+
+  @override
+  String get statusDelivered => 'Доставлено';
+
+  @override
+  String get statusFailed => 'Не доставлено';
+
+  @override
+  String get markPickedUp => 'Забрал';
+
+  @override
+  String get markDelivered => 'Доставил';
+
+  @override
+  String get markFailed => 'Не доставил';
+
+  @override
+  String get failReason => 'Почему не доставлено';
+
+  @override
+  String get failReasonHint => 'Никого нет дома, неверный адрес...';
+
+  @override
+  String orderNumberShort(Object number) {
+    return 'Заказ №$number';
+  }
+
+  @override
+  String get couriersTabPeople => 'Курьеры';
+
+  @override
+  String get couriersTabRuns => 'Доставки';
 }

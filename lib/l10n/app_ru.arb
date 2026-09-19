@@ -398,25 +398,67 @@
   "billPickerByRounds": "счёт печатается по заказам",
   "billPickerAllInOne": "Все заказы одним счётом",
   "billPickerRound": "Заказ {round}",
-  "@billPickerRound": { "placeholders": { "round": { "type": "int" } } },
+  "@billPickerRound": {
+    "placeholders": {
+      "round": {
+        "type": "int"
+      }
+    }
+  },
   "billPickerRoundsCount": "{count, plural, one{{count} заказ} few{{count} заказа} other{{count} заказов}}",
-  "@billPickerRoundsCount": { "placeholders": { "count": { "type": "int" } } },
+  "@billPickerRoundsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "billPickerDishes": "{count, plural, one{{count} блюдо} few{{count} блюда} other{{count} блюд}}",
-  "@billPickerDishes": { "placeholders": { "count": { "type": "int" } } },
+  "@billPickerDishes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "billPickerCancelled": "{count} отменено",
-  "@billPickerCancelled": { "placeholders": { "count": { "type": "int" } } },
+  "@billPickerCancelled": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "billPickerAlreadyPrinted": "счёт уже напечатан",
   "billPickerReprint": "Напечатать повторно",
   "billPickerNothingPicked": "Ничего не выбрано",
   "billPickerService": "Сервис {percent}%",
-  "@billPickerService": { "placeholders": { "percent": { "type": "int" } } },
+  "@billPickerService": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
   "billPickerDiscountShare": "Скидка (доля заказа)",
   "billPickerOnTheBill": "В счёт",
   "billPickerPrintAll": "Напечатать один счёт на всё",
   "billPickerPrintRound": "Напечатать счёт на заказ {round}",
-  "@billPickerPrintRound": { "placeholders": { "round": { "type": "int" } } },
+  "@billPickerPrintRound": {
+    "placeholders": {
+      "round": {
+        "type": "int"
+      }
+    }
+  },
   "billPickerPrintRounds": "Напечатать счёт · {count} заказа",
-  "@billPickerPrintRounds": { "placeholders": { "count": { "type": "int" } } },
+  "@billPickerPrintRounds": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "billPickerAlready": "{count} уже в счёте",
   "ingredientsHint": "Ингредиенты (через запятую)",
   "cancelRequestBannerTitle": "Ожидает решения по отказу",
@@ -545,7 +587,16 @@
   "receiptLogoReplace": "Заменить",
   "receiptLogoRemove": "Убрать",
   "receiptLogoSize": "{width}×{height} точек на бумаге",
-  "@receiptLogoSize": { "placeholders": { "width": { "type": "int" }, "height": { "type": "int" } } },
+  "@receiptLogoSize": {
+    "placeholders": {
+      "width": {
+        "type": "int"
+      },
+      "height": {
+        "type": "int"
+      }
+    }
+  },
   "loginOtherTenant": "Передать кассу другому филиалу",
   "setupCancel": "Оставить как есть",
   "setupHandoverTitle": "Передать кассу другому филиалу",
@@ -564,19 +615,55 @@
   "setupPickBranchHint": "У этой учётной записи их несколько. Коробка будет держать тот, который выберете.",
   "setupBackToOwner": "Войти под другой учётной записью",
   "setupBound": "Привязано к «{branch}»",
-  "@setupBound": { "placeholders": { "branch": { "type": "String" } } },
+  "@setupBound": {
+    "placeholders": {
+      "branch": {
+        "type": "String"
+      }
+    }
+  },
   "setupBoundHint": "Данные скачиваются. Сотрудники уже могут входить.",
   "setupContinue": "К входу",
   "bookingOverrideTitle": "Гостей посадили за забронированный стол",
   "bookingOverrideBody": "{table} держали для {name} на {time}",
-  "@bookingOverrideBody": { "placeholders": { "table": { "type": "String" }, "name": { "type": "String" }, "time": { "type": "String" } } },
+  "@bookingOverrideBody": {
+    "placeholders": {
+      "table": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "bookingOverrideBy": "Посадил: {who}",
-  "@bookingOverrideBy": { "placeholders": { "who": { "type": "String" } } },
+  "@bookingOverrideBy": {
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
   "bookingPreorder": "Заказано заранее",
   "bookingPreorderWaiting": "Кухня получит в {time}",
-  "@bookingPreorderWaiting": { "placeholders": { "time": { "type": "String" } } },
+  "@bookingPreorderWaiting": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "bookingPreorderCooking": "На кухне с {time}",
-  "@bookingPreorderCooking": { "placeholders": { "time": { "type": "String" } } },
+  "@bookingPreorderCooking": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "bookingPreorderHeld": "Ждёт своего часа",
   "bookingPreorderCancelled": "Снят",
   "bookingNoTable": "стол не назначен",
@@ -644,5 +731,53 @@
   "menuEmptyHint": "На этом сервере нет активных категорий с блюдами",
   "needsSettingsRight": "Чековый принтер может менять только менеджер",
   "newOrderBannerTitle": "Новый заказ #{number}",
-  "newOrderBannerBody": "Поступил: {where}"
+  "newOrderBannerBody": "Поступил: {where}",
+  "couriers": "Курьеры",
+  "navSubCouriers": "Кто везёт и куда",
+  "addCourier": "Добавить курьера",
+  "courierPhone": "Телефон",
+  "courierName": "Имя",
+  "courierVehicle": "Транспорт",
+  "vehicleBike": "Мотоцикл",
+  "vehicleCar": "Машина",
+  "vehicleOnFoot": "Пешком",
+  "noCouriersYet": "Курьеров пока нет. Добавьте первого!",
+  "courierOnRuns": "На заказах: {count}",
+  "@courierOnRuns": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "courierFree": "Свободен",
+  "courierOff": "Заказы не берёт",
+  "deleteCourierConfirm": "Уволить {name}? Учётная запись останется.",
+  "@deleteCourierConfirm": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "waitingForCourier": "Ждут курьера",
+  "nothingWaiting": "У каждой доставки есть курьер",
+  "assignCourier": "Назначить",
+  "pickCourier": "Кто повезёт",
+  "runsInFlight": "В пути",
+  "runsFinished": "Завершённые",
+  "noRuns": "Доставок пока нет",
+  "statusAssigned": "Назначен",
+  "statusPickedUp": "В пути",
+  "statusDelivered": "Доставлено",
+  "statusFailed": "Не доставлено",
+  "markPickedUp": "Забрал",
+  "markDelivered": "Доставил",
+  "markFailed": "Не доставил",
+  "failReason": "Почему не доставлено",
+  "failReasonHint": "Никого нет дома, неверный адрес...",
+  "orderNumberShort": "Заказ №{number}",
+  "@orderNumberShort": {
+    "placeholders": {
+      "number": {}
+    }
+  },
+  "couriersTabPeople": "Курьеры",
+  "couriersTabRuns": "Доставки"
 }

@@ -28,6 +28,8 @@ export 'restaurant_hall.dart';
 export 'restaurant_table.dart';
 export 'shift.dart';
 export 'iam_permission.dart';
+export 'courier.dart';
+export 'courier_delivery.dart';
 export 'iam_role.dart';
 export 'permission_override.dart';
 export 'staff_member.dart';

@@ -109,6 +109,7 @@ class _AppTree extends StatelessWidget {
           BlocProvider(create: (_) => MenuControlBloc()),
           BlocProvider(create: (_) => TablesControlBloc()),
           BlocProvider(create: (_) => StaffControlBloc()),
+          BlocProvider(create: (_) => CouriersBloc()),
           BlocProvider(create: (_) => ShiftBloc()),
         ],
         child: Consumer<LanguageProvider>(

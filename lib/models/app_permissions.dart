@@ -25,6 +25,9 @@ class AppPermissions {
   static const shiftsClose = 'shifts.close';
 
   static const iamManageUsers = 'iam.manage_users';
+
+  static const deliveryAssign = 'delivery.assign';
+  static const deliveryUpdateStatus = 'delivery.update_status';
 }
 
 extension AuthUserPermissionChecks on AuthUser {
@@ -56,6 +59,14 @@ extension AuthUserPermissionChecks on AuthUser {
       canManageMenu || canManageTables || canSetActive || canManageSettings;
 
   bool get canManageStaff => hasPermission(AppPermissions.iamManageUsers);
+
+  /// Hands an order to a courier — and, with [canManageStaff], takes
+  /// couriers on and lets them go.
+  bool get canAssignDeliveries =>
+      hasPermission(AppPermissions.deliveryAssign);
+
+  bool get canUpdateDeliveryStatus =>
+      hasPermission(AppPermissions.deliveryUpdateStatus);
 
   bool get canOpenShift => hasPermission(AppPermissions.shiftsOpen);
 

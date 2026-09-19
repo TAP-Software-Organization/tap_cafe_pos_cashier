@@ -3,6 +3,7 @@ export 'auth_service.dart';
 export 'iam_api_service.dart';
 export 'menu_api_service.dart';
 export 'menu_control_api_service.dart';
+export 'couriers_api_service.dart';
 export 'orders_api_service.dart';
 export 'printers_api_service.dart';
 export 'printer_service.dart';
