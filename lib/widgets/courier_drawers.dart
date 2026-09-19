@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 
-import '../../l10n/app_l10n.dart';
-import '../../models/courier.dart';
-import '../../utils/colors.dart';
-import '../../utils/style.dart';
-import '../../utils/tokens.dart';
-import '../../widgets/ds/ds.dart';
-import 'courier_vehicle_label.dart';
+import '../l10n/app_l10n.dart';
+import '../models/courier.dart';
+import '../utils/colors.dart';
+import '../utils/style.dart';
+import '../utils/tokens.dart';
+import 'ds/ds.dart';
+import 'courier_labels.dart';
 
 /// Who takes this order. A panel rather than a menu that drops out of a
 /// button: the row has to say how loaded each courier already is, and that

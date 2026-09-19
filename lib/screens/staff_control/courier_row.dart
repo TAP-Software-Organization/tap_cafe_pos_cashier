@@ -9,7 +9,7 @@ import '../../utils/style.dart';
 import '../../utils/tokens.dart';
 import '../../widgets/confirm_dialog.dart';
 import '../../widgets/ds/ds.dart';
-import 'courier_vehicle_label.dart';
+import '../../widgets/courier_labels.dart';
 
 class CourierRow extends StatelessWidget {
   const CourierRow({super.key, required this.courier, required this.canManage});

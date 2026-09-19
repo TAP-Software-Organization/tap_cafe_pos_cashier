@@ -2101,9 +2101,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get couriers => 'Couriers';
 
   @override
-  String get navSubCouriers => 'Who is carrying what, and where';
-
-  @override
   String get addCourier => 'Add courier';
 
   @override
@@ -2147,22 +2144,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get waitingForCourier => 'Waiting for a courier';
 
   @override
-  String get nothingWaiting => 'Every delivery has someone carrying it';
-
-  @override
   String get assignCourier => 'Assign';
 
   @override
   String get pickCourier => 'Who takes it';
-
-  @override
-  String get runsInFlight => 'Out now';
-
-  @override
-  String get runsFinished => 'Finished';
-
-  @override
-  String get noRuns => 'No runs yet';
 
   @override
   String get statusAssigned => 'Assigned';
@@ -2197,8 +2182,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get couriersTabPeople => 'Couriers';
+  String get reassignCourier => 'Hand to someone else';
 
   @override
-  String get couriersTabRuns => 'Deliveries';
+  String get couriersInStaff => 'Couriers';
 }

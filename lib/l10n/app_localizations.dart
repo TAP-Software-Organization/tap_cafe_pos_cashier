@@ -3802,12 +3802,6 @@ abstract class AppLocalizations {
   /// **'Couriers'**
   String get couriers;
 
-  /// No description provided for @navSubCouriers.
-  ///
-  /// In en, this message translates to:
-  /// **'Who is carrying what, and where'**
-  String get navSubCouriers;
-
   /// No description provided for @addCourier.
   ///
   /// In en, this message translates to:
@@ -3886,12 +3880,6 @@ abstract class AppLocalizations {
   /// **'Waiting for a courier'**
   String get waitingForCourier;
 
-  /// No description provided for @nothingWaiting.
-  ///
-  /// In en, this message translates to:
-  /// **'Every delivery has someone carrying it'**
-  String get nothingWaiting;
-
   /// No description provided for @assignCourier.
   ///
   /// In en, this message translates to:
@@ -3903,24 +3891,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Who takes it'**
   String get pickCourier;
-
-  /// No description provided for @runsInFlight.
-  ///
-  /// In en, this message translates to:
-  /// **'Out now'**
-  String get runsInFlight;
-
-  /// No description provided for @runsFinished.
-  ///
-  /// In en, this message translates to:
-  /// **'Finished'**
-  String get runsFinished;
-
-  /// No description provided for @noRuns.
-  ///
-  /// In en, this message translates to:
-  /// **'No runs yet'**
-  String get noRuns;
 
   /// No description provided for @statusAssigned.
   ///
@@ -3982,17 +3952,17 @@ abstract class AppLocalizations {
   /// **'Order #{number}'**
   String orderNumberShort(Object number);
 
-  /// No description provided for @couriersTabPeople.
+  /// No description provided for @reassignCourier.
+  ///
+  /// In en, this message translates to:
+  /// **'Hand to someone else'**
+  String get reassignCourier;
+
+  /// No description provided for @couriersInStaff.
   ///
   /// In en, this message translates to:
   /// **'Couriers'**
-  String get couriersTabPeople;
-
-  /// No description provided for @couriersTabRuns.
-  ///
-  /// In en, this message translates to:
-  /// **'Deliveries'**
-  String get couriersTabRuns;
+  String get couriersInStaff;
 }
 
 class _AppLocalizationsDelegate

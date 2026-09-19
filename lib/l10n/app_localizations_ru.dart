@@ -2120,9 +2120,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get couriers => 'Курьеры';
 
   @override
-  String get navSubCouriers => 'Кто везёт и куда';
-
-  @override
   String get addCourier => 'Добавить курьера';
 
   @override
@@ -2166,22 +2163,10 @@ class AppLocalizationsRu extends AppLocalizations {
   String get waitingForCourier => 'Ждут курьера';
 
   @override
-  String get nothingWaiting => 'У каждой доставки есть курьер';
-
-  @override
   String get assignCourier => 'Назначить';
 
   @override
   String get pickCourier => 'Кто повезёт';
-
-  @override
-  String get runsInFlight => 'В пути';
-
-  @override
-  String get runsFinished => 'Завершённые';
-
-  @override
-  String get noRuns => 'Доставок пока нет';
 
   @override
   String get statusAssigned => 'Назначен';
@@ -2216,8 +2201,8 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
-  String get couriersTabPeople => 'Курьеры';
+  String get reassignCourier => 'Передать другому';
 
   @override
-  String get couriersTabRuns => 'Доставки';
+  String get couriersInStaff => 'Курьеры';
 }

@@ -733,7 +733,6 @@
   "newOrderBannerTitle": "Новый заказ #{number}",
   "newOrderBannerBody": "Поступил: {where}",
   "couriers": "Курьеры",
-  "navSubCouriers": "Кто везёт и куда",
   "addCourier": "Добавить курьера",
   "courierPhone": "Телефон",
   "courierName": "Имя",
@@ -757,12 +756,8 @@
     }
   },
   "waitingForCourier": "Ждут курьера",
-  "nothingWaiting": "У каждой доставки есть курьер",
   "assignCourier": "Назначить",
   "pickCourier": "Кто повезёт",
-  "runsInFlight": "В пути",
-  "runsFinished": "Завершённые",
-  "noRuns": "Доставок пока нет",
   "statusAssigned": "Назначен",
   "statusPickedUp": "В пути",
   "statusDelivered": "Доставлено",
@@ -778,6 +773,6 @@
       "number": {}
     }
   },
-  "couriersTabPeople": "Курьеры",
-  "couriersTabRuns": "Доставки"
+  "reassignCourier": "Передать другому",
+  "couriersInStaff": "Курьеры"
 }

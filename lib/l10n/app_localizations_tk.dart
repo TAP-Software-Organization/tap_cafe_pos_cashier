@@ -2092,9 +2092,6 @@ class AppLocalizationsTk extends AppLocalizations {
   String get couriers => 'Kurýerler';
 
   @override
-  String get navSubCouriers => 'Kim näme äkidýär we nirä';
-
-  @override
   String get addCourier => 'Kurýer goş';
 
   @override
@@ -2138,22 +2135,10 @@ class AppLocalizationsTk extends AppLocalizations {
   String get waitingForCourier => 'Kurýere garaşýar';
 
   @override
-  String get nothingWaiting => 'Her eltip bermäniň kurýeri bar';
-
-  @override
   String get assignCourier => 'Bellemek';
 
   @override
   String get pickCourier => 'Kim äkider';
-
-  @override
-  String get runsInFlight => 'Ýolda';
-
-  @override
-  String get runsFinished => 'Tamamlanan';
-
-  @override
-  String get noRuns => 'Entek eltip bermek ýok';
 
   @override
   String get statusAssigned => 'Bellendi';
@@ -2188,8 +2173,8 @@ class AppLocalizationsTk extends AppLocalizations {
   }
 
   @override
-  String get couriersTabPeople => 'Kurýerler';
+  String get reassignCourier => 'Başga birine bermek';
 
   @override
-  String get couriersTabRuns => 'Eltip bermeler';
+  String get couriersInStaff => 'Kurýerler';
 }

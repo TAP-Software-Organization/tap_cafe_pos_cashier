@@ -9,7 +9,7 @@ import '../../utils/colors.dart';
 import '../../utils/phone_input_formatter.dart';
 import '../../utils/style.dart';
 import '../../widgets/ds/ds.dart';
-import 'courier_vehicle_label.dart';
+import '../../widgets/courier_labels.dart';
 
 /// Taking a courier on: a phone, a name, and what they drive. No PIN — a
 /// courier does not sign in to anything on this till, and asking for one

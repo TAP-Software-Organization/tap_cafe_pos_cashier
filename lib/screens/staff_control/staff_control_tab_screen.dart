@@ -6,9 +6,13 @@ import '../../widgets/section_switcher.dart';
 import '../menu_control/halls/halls_tab.dart';
 import '../menu_control/shared/menu_control_section.dart';
 import '../../l10n/app_l10n.dart';
+import '../../models/app_permissions.dart';
+import '../../models/staff_member.dart';
 import '../../providers/auth_provider.dart';
 import '../../utils/colors.dart';
 import '../../utils/style.dart';
+import 'add_courier_card.dart';
+import 'courier_row.dart';
 import 'invite_staff_card.dart';
 import 'assign_tables_drawer.dart';
 import 'permission_overrides_drawer.dart';
@@ -40,6 +44,10 @@ class _StaffControlTabScreenState extends State<StaffControlTabScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       context.read<StaffControlBloc>().add(const StaffControlFetchAll());
+      // Couriers share this list, and they come from their own endpoint.
+      if (context.read<AuthProvider>().user?.canAssignDeliveries ?? false) {
+        context.read<CouriersBloc>().add(const CouriersFetchAll());
+      }
     });
   }
 
@@ -122,13 +130,22 @@ class _StaffControlTabScreenState extends State<StaffControlTabScreen> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       _sectionSwitcher(context),
-                      DsButton.primary(
-                        label: l10nOf(context).addStaff,
-                        icon: Icons.person_add_alt,
-                        onPressed: () => context.read<StaffControlBloc>().add(
-                          const StaffControlShowInviteForm(),
+                      if (_selectedRoleId == kCourierFilterId)
+                        DsButton.primary(
+                          label: l10nOf(context).addCourier,
+                          icon: Icons.person_add_alt,
+                          onPressed: () => context.read<CouriersBloc>().add(
+                            const CouriersShowAddForm(),
+                          ),
+                        )
+                      else
+                        DsButton.primary(
+                          label: l10nOf(context).addStaff,
+                          icon: Icons.person_add_alt,
+                          onPressed: () => context.read<StaffControlBloc>().add(
+                            const StaffControlShowInviteForm(),
+                          ),
                         ),
-                      ),
                     ],
                   ),
                 ),
@@ -197,48 +214,73 @@ class _StaffControlTabScreenState extends State<StaffControlTabScreen> {
       return const Center(child: CircularProgressIndicator());
     }
 
+    final onlyCouriers = _selectedRoleId == kCourierFilterId;
     final visibleStaff = _selectedRoleId == null
         ? state.staff
+        : onlyCouriers
+        ? const <StaffMember>[]
         : state.staff
               .where((member) => member.roleId == _selectedRoleId)
               .toList();
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-      children: [
-        if (state.isShowingInviteForm) InviteStaffCard(roles: state.roles),
-        if (state.staff.isEmpty && !state.isShowingInviteForm)
-          Padding(
-            padding: const EdgeInsets.only(top: 40),
-            child: Center(
-              child: Text(
-                l10nOf(context).noStaffYet,
-                style: AppStyle.h3Regular.copyWith(
-                  color: AppColors.textTertiary,
+    final canManage = context.watch<AuthProvider>().user?.canManageStaff ?? false;
+
+    // Couriers live in this list too. They are not an IAM role — a courier is
+    // an account with a courier record — so they come from their own bloc and
+    // are appended rather than filtered out of the staff rows.
+    return BlocBuilder<CouriersBloc, CouriersState>(
+      builder: (context, couriers) {
+        final showCouriers = _selectedRoleId == null || onlyCouriers;
+        final courierRows = showCouriers ? couriers.couriers : const [];
+        final nothingAtAll =
+            state.staff.isEmpty &&
+            courierRows.isEmpty &&
+            !state.isShowingInviteForm &&
+            !couriers.isShowingAddForm;
+
+        return ListView(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+          children: [
+            if (state.isShowingInviteForm) InviteStaffCard(roles: state.roles),
+            if (couriers.isShowingAddForm) const AddCourierCard(),
+            if (nothingAtAll)
+              _emptyNote(context, l10nOf(context).noStaffYet)
+            else if (visibleStaff.isEmpty && courierRows.isEmpty)
+              _emptyNote(
+                context,
+                onlyCouriers
+                    ? l10nOf(context).noCouriersYet
+                    : l10nOf(context).noStaffForRole,
+              )
+            else ...[
+              for (final member in visibleStaff)
+                StaffRowCard(
+                  key: ValueKey(member.id),
+                  member: member,
+                  isCurrentUser: member.id == currentUserId,
                 ),
-              ),
-            ),
-          )
-        else if (visibleStaff.isEmpty)
-          Padding(
-            padding: const EdgeInsets.only(top: 40),
-            child: Center(
-              child: Text(
-                l10nOf(context).noStaffForRole,
-                style: AppStyle.h3Regular.copyWith(
-                  color: AppColors.textTertiary,
+              for (final courier in courierRows)
+                CourierRow(
+                  key: ValueKey('courier-${courier.id}'),
+                  courier: courier,
+                  canManage: canManage,
                 ),
-              ),
-            ),
-          )
-        else
-          for (final member in visibleStaff)
-            StaffRowCard(
-              key: ValueKey(member.id),
-              member: member,
-              isCurrentUser: member.id == currentUserId,
-            ),
-      ],
+            ],
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _emptyNote(BuildContext context, String text) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 40),
+      child: Center(
+        child: Text(
+          text,
+          style: AppStyle.h3Regular.copyWith(color: AppColors.textTertiary),
+        ),
+      ),
     );
   }
 }

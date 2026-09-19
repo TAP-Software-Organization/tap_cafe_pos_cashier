@@ -23,7 +23,6 @@ class ConsoleTabInfo {
     DashboardTab.summary: ConsoleTabInfo(Icons.insights_outlined),
     DashboardTab.menu: ConsoleTabInfo(Icons.restaurant_outlined),
     DashboardTab.orders: ConsoleTabInfo(Icons.receipt_long_outlined),
-    DashboardTab.couriers: ConsoleTabInfo(Icons.delivery_dining_outlined),
     DashboardTab.settings: ConsoleTabInfo(Icons.settings_outlined),
     DashboardTab.printers: ConsoleTabInfo(Icons.print_outlined),
     DashboardTab.staff: ConsoleTabInfo(Icons.groups_outlined),
@@ -42,8 +41,6 @@ class ConsoleTabInfo {
         return l10n.menu;
       case DashboardTab.orders:
         return l10n.orders;
-      case DashboardTab.couriers:
-        return l10n.couriers;
       case DashboardTab.settings:
         return l10n.settings;
       case DashboardTab.printers:
@@ -64,8 +61,6 @@ class ConsoleTabInfo {
         return l10n.navSubMenu;
       case DashboardTab.orders:
         return l10n.navSubOrders;
-      case DashboardTab.couriers:
-        return l10n.navSubCouriers;
       case DashboardTab.settings:
         return l10n.navSubSettings;
       case DashboardTab.printers:

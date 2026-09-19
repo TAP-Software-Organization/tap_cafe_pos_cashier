@@ -12,6 +12,7 @@ import '../utils/tokens.dart';
 import 'ds/ds.dart';
 import 'move_order_drawer.dart';
 import 'bill_picker_drawer.dart';
+import 'order_courier_block.dart';
 import 'order_line_editor.dart';
 import 'order_money_dialog.dart';
 import 'payment_drawer.dart';
@@ -496,14 +497,20 @@ class PosOrderCard extends StatelessWidget {
     final user = context.watch<AuthProvider>().user;
     final canPay = user?.canCapturePayments ?? false;
     final canCancel = user?.canCancelOrders ?? false;
+    // Who carries it is a decision about this order, so it sits on the card
+    // whether or not this person is the one who takes the money.
+    final isDelivery = order.orderType.toUpperCase() == 'DELIVERY';
+    final isSettled =
+        order.orderStatus == 'CLOSED' || order.orderStatus == 'CANCELLED';
 
-    if (!canPay && !canCancel) {
+    if (!canPay && !canCancel && !isDelivery) {
       return const SizedBox.shrink();
     }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (isDelivery && !isSettled) OrderCourierBlock(orderId: order.id),
         // A waiter has asked for a line to come off. The money decision is
         // the cashier's, and it sits above bill/pay for the same reason the
         // acceptance banner does — you would not close a bill mid-argument.

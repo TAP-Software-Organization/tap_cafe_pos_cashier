@@ -1180,7 +1180,6 @@
     }
   },
   "couriers": "Couriers",
-  "navSubCouriers": "Who is carrying what, and where",
   "addCourier": "Add courier",
   "courierPhone": "Phone",
   "courierName": "Name",
@@ -1204,12 +1203,8 @@
     }
   },
   "waitingForCourier": "Waiting for a courier",
-  "nothingWaiting": "Every delivery has someone carrying it",
   "assignCourier": "Assign",
   "pickCourier": "Who takes it",
-  "runsInFlight": "Out now",
-  "runsFinished": "Finished",
-  "noRuns": "No runs yet",
   "statusAssigned": "Assigned",
   "statusPickedUp": "On the way",
   "statusDelivered": "Delivered",
@@ -1225,6 +1220,6 @@
       "number": {}
     }
   },
-  "couriersTabPeople": "Couriers",
-  "couriersTabRuns": "Deliveries"
+  "reassignCourier": "Hand to someone else",
+  "couriersInStaff": "Couriers"
 }

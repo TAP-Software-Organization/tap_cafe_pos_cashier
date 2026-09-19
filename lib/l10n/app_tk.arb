@@ -733,7 +733,6 @@
   "newOrderBannerTitle": "Täze sargyt #{number}",
   "newOrderBannerBody": "Geldi: {where}",
   "couriers": "Kurýerler",
-  "navSubCouriers": "Kim näme äkidýär we nirä",
   "addCourier": "Kurýer goş",
   "courierPhone": "Telefon",
   "courierName": "Ady",
@@ -757,12 +756,8 @@
     }
   },
   "waitingForCourier": "Kurýere garaşýar",
-  "nothingWaiting": "Her eltip bermäniň kurýeri bar",
   "assignCourier": "Bellemek",
   "pickCourier": "Kim äkider",
-  "runsInFlight": "Ýolda",
-  "runsFinished": "Tamamlanan",
-  "noRuns": "Entek eltip bermek ýok",
   "statusAssigned": "Bellendi",
   "statusPickedUp": "Ýolda",
   "statusDelivered": "Eltildi",
@@ -778,6 +773,6 @@
       "number": {}
     }
   },
-  "couriersTabPeople": "Kurýerler",
-  "couriersTabRuns": "Eltip bermeler"
+  "reassignCourier": "Başga birine bermek",
+  "couriersInStaff": "Kurýerler"
 }

@@ -1,10 +1,1 @@
-enum DashboardTab {
-  summary,
-  menu,
-  orders,
-  couriers,
-  settings,
-  printers,
-  staff,
-  promotions,
-}
+enum DashboardTab { summary, menu, orders, settings, printers, staff, promotions }
