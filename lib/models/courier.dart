@@ -1,6 +1,5 @@
-/// What the courier drives. The backend keeps these three; anything else the
-/// server ever sends through falls back to [CourierVehicle.onFoot] rather than
-/// blowing up the list.
+/// What the courier rides. Anything the server ever sends that this does not
+/// know falls back to [CourierVehicle.onFoot] rather than blowing up the list.
 enum CourierVehicle {
   bike('BIKE'),
   car('CAR'),
@@ -18,44 +17,46 @@ enum CourierVehicle {
   }
 }
 
+/// A courier as the till sees one.
+///
+/// Couriers are not made here. They belong to the cloud, sign in to a phone
+/// app of their own and sync down; this console only reads them, to name one
+/// on a delivery order.
 class Courier {
   const Courier({
     required this.id,
-    required this.userId,
     required this.phone,
     required this.name,
-    required this.vehicleType,
+    required this.vehicle,
     required this.isActive,
+    required this.isOnline,
     required this.isAvailable,
-    required this.activeDeliveries,
   });
 
   final String id;
-  final String userId;
   final String phone;
 
   /// Already resolved by the backend: the username, or the phone when the
   /// account has no name yet.
   final String name;
-  final CourierVehicle vehicleType;
+  final CourierVehicle vehicle;
   final bool isActive;
+
+  /// Whether their app is connected right now.
+  final bool isOnline;
+
+  /// Whether they are free to take another run.
   final bool isAvailable;
-
-  /// Runs this courier is out on right now.
-  final int activeDeliveries;
-
-  bool get isBusy => activeDeliveries > 0;
 
   factory Courier.fromJson(Map<String, dynamic> json) {
     return Courier(
       id: json['id'] as String,
-      userId: json['userId'] as String? ?? '',
       phone: json['phone'] as String? ?? '',
       name: json['name'] as String? ?? json['phone'] as String? ?? '',
-      vehicleType: CourierVehicle.fromWire(json['vehicleType'] as String?),
+      vehicle: CourierVehicle.fromWire(json['vehicle'] as String?),
       isActive: json['isActive'] as bool? ?? true,
+      isOnline: json['isOnline'] as bool? ?? false,
       isAvailable: json['isAvailable'] as bool? ?? false,
-      activeDeliveries: json['activeDeliveries'] as int? ?? 0,
     );
   }
 }

@@ -4,97 +4,40 @@ import '../models/courier.dart';
 import '../models/courier_delivery.dart';
 import 'auth_service.dart';
 
+/// The courier leg, as the till is allowed to touch it: read who rides for
+/// this branch, name one on a delivery order, take them off it again.
+///
+/// Everything after that — accepting, setting off, arriving — the courier does
+/// in their own app against the cloud, and it reaches us by sync.
 class CouriersApiService {
   CouriersApiService({AuthService? authService})
     : _authService = authService ?? AuthService.instance;
 
   final AuthService _authService;
 
-  Future<List<Courier>> fetchCouriers({bool includeInactive = true}) async {
+  Future<List<Courier>> fetchCouriers() async {
     _ensureAuthenticated();
     try {
-      final response = await _authService.authenticatedDio.get(
-        '/couriers',
-        queryParameters: {if (includeInactive) 'includeInactive': 'true'},
-      );
-      return _list(response.data, Courier.fromJson, 'couriers');
+      final response = await _authService.authenticatedDio.get('/couriers');
+      final data = response.data;
+      if (data is! List) throw Exception('Unexpected couriers response format');
+      return data
+          .map((item) => Courier.fromJson(item as Map<String, dynamic>))
+          .toList();
     } on DioException catch (error) {
       throw _wrapError('Failed to fetch couriers', error);
     }
   }
 
-  Future<Courier> createCourier({
-    required String phone,
-    required CourierVehicle vehicleType,
-    String? username,
-  }) async {
-    _ensureAuthenticated();
-    try {
-      final response = await _authService.authenticatedDio.post(
-        '/couriers',
-        data: {
-          'phone': phone,
-          'vehicleType': vehicleType.wire,
-          if (username != null && username.trim().isNotEmpty)
-            'username': username.trim(),
-        },
-      );
-      return Courier.fromJson(response.data as Map<String, dynamic>);
-    } on DioException catch (error) {
-      throw _wrapError('Failed to create courier', error);
-    }
-  }
-
-  Future<Courier> updateCourier(
-    String courierId, {
-    String? username,
-    CourierVehicle? vehicleType,
-    bool? isActive,
-  }) async {
-    _ensureAuthenticated();
-    try {
-      final response = await _authService.authenticatedDio.patch(
-        '/couriers/$courierId',
-        data: {
-          if (username != null) 'username': username.trim(),
-          if (vehicleType != null) 'vehicleType': vehicleType.wire,
-          if (isActive != null) 'isActive': isActive,
-        },
-      );
-      return Courier.fromJson(response.data as Map<String, dynamic>);
-    } on DioException catch (error) {
-      throw _wrapError('Failed to update courier', error);
-    }
-  }
-
-  Future<void> deleteCourier(String courierId) async {
-    _ensureAuthenticated();
-    try {
-      await _authService.authenticatedDio.delete('/couriers/$courierId');
-    } on DioException catch (error) {
-      throw _wrapError('Failed to delete courier', error);
-    }
-  }
-
-  Future<List<CourierDelivery>> fetchDeliveries() async {
-    _ensureAuthenticated();
-    try {
-      final response = await _authService.authenticatedDio.get('/deliveries');
-      return _list(response.data, CourierDelivery.fromJson, 'deliveries');
-    } on DioException catch (error) {
-      throw _wrapError('Failed to fetch deliveries', error);
-    }
-  }
-
-  Future<List<DeliveryOrderBrief>> fetchUnassigned() async {
+  Future<CourierDelivery> fetchForOrder(String orderId) async {
     _ensureAuthenticated();
     try {
       final response = await _authService.authenticatedDio.get(
-        '/deliveries/unassigned',
+        '/couriers/order/$orderId',
       );
-      return _list(response.data, DeliveryOrderBrief.fromJson, 'orders');
+      return CourierDelivery.fromJson(response.data as Map<String, dynamic>);
     } on DioException catch (error) {
-      throw _wrapError('Failed to fetch orders waiting for a courier', error);
+      throw _wrapError('Failed to read the delivery', error);
     }
   }
 
@@ -105,7 +48,7 @@ class CouriersApiService {
     _ensureAuthenticated();
     try {
       final response = await _authService.authenticatedDio.post(
-        '/deliveries/assign',
+        '/couriers/assign',
         data: {'orderId': orderId, 'courierId': courierId},
       );
       return CourierDelivery.fromJson(response.data as Map<String, dynamic>);
@@ -114,34 +57,13 @@ class CouriersApiService {
     }
   }
 
-  Future<CourierDelivery> setStatus(
-    String deliveryId, {
-    required DeliveryRunStatus status,
-    String? failReason,
-  }) async {
+  Future<void> unassign(String orderId) async {
     _ensureAuthenticated();
     try {
-      final response = await _authService.authenticatedDio.patch(
-        '/deliveries/$deliveryId/status',
-        data: {
-          'status': status.wire,
-          if (failReason != null && failReason.trim().isNotEmpty)
-            'failReason': failReason.trim(),
-        },
-      );
-      return CourierDelivery.fromJson(response.data as Map<String, dynamic>);
+      await _authService.authenticatedDio.post('/couriers/unassign/$orderId');
     } on DioException catch (error) {
-      throw _wrapError('Failed to move the delivery along', error);
+      throw _wrapError('Failed to take the courier off', error);
     }
-  }
-
-  List<T> _list<T>(
-    Object? data,
-    T Function(Map<String, dynamic>) parse,
-    String what,
-  ) {
-    if (data is! List) throw Exception('Unexpected $what response format');
-    return data.map((item) => parse(item as Map<String, dynamic>)).toList();
   }
 
   void _ensureAuthenticated() {

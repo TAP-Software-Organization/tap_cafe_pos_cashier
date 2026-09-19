@@ -33,10 +33,16 @@ IconData vehicleIcon(CourierVehicle vehicle) {
 String deliveryStatusLabel(BuildContext context, DeliveryRunStatus status) {
   final l10n = l10nOf(context);
   switch (status) {
+    case DeliveryRunStatus.pendingAcceptance:
+      return l10n.statusPendingAcceptance;
     case DeliveryRunStatus.assigned:
-      return l10n.statusAssigned;
+      return l10n.statusAccepted;
+    case DeliveryRunStatus.rejected:
+      return l10n.statusRejected;
     case DeliveryRunStatus.pickedUp:
       return l10n.statusPickedUp;
+    case DeliveryRunStatus.onTheRoad:
+      return l10n.statusOnTheRoad;
     case DeliveryRunStatus.delivered:
       return l10n.statusDelivered;
     case DeliveryRunStatus.failed:
@@ -46,12 +52,17 @@ String deliveryStatusLabel(BuildContext context, DeliveryRunStatus status) {
 
 DsTone deliveryStatusTone(DeliveryRunStatus status) {
   switch (status) {
+    // Named but not yet answered — the courier's phone is ringing.
+    case DeliveryRunStatus.pendingAcceptance:
+      return DsTone.neutral;
     case DeliveryRunStatus.assigned:
       return DsTone.info;
     case DeliveryRunStatus.pickedUp:
+    case DeliveryRunStatus.onTheRoad:
       return DsTone.warning;
     case DeliveryRunStatus.delivered:
       return DsTone.success;
+    case DeliveryRunStatus.rejected:
     case DeliveryRunStatus.failed:
       return DsTone.error;
   }

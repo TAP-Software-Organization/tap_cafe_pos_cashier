@@ -733,7 +733,6 @@
   "newOrderBannerTitle": "Täze sargyt #{number}",
   "newOrderBannerBody": "Geldi: {where}",
   "couriers": "Kurýerler",
-  "addCourier": "Kurýer goş",
   "courierPhone": "Telefon",
   "courierName": "Ady",
   "courierVehicle": "Ulag",
@@ -741,38 +740,21 @@
   "vehicleCar": "Awtoulag",
   "vehicleOnFoot": "Pyýada",
   "noCouriersYet": "Entek kurýer ýok. Birinjini goşuň!",
-  "courierOnRuns": "Sargytda: {count}",
-  "@courierOnRuns": {
-    "placeholders": {
-      "count": {}
-    }
-  },
   "courierFree": "Boş",
-  "courierOff": "Sargyt almaýar",
-  "deleteCourierConfirm": "{name} işden aýrylsynmy? Hasaby galýar.",
-  "@deleteCourierConfirm": {
-    "placeholders": {
-      "name": {}
-    }
-  },
   "waitingForCourier": "Kurýere garaşýar",
   "assignCourier": "Bellemek",
   "pickCourier": "Kim äkider",
-  "statusAssigned": "Bellendi",
   "statusPickedUp": "Ýolda",
   "statusDelivered": "Eltildi",
   "statusFailed": "Eltilmedi",
-  "markPickedUp": "Aldy",
-  "markDelivered": "Eltdi",
-  "markFailed": "Eltip bilmedi",
-  "failReason": "Näme üçin eltilmedi",
-  "failReasonHint": "Öýde hiç kim ýok, salgy nädogry...",
-  "orderNumberShort": "Sargyt №{number}",
-  "@orderNumberShort": {
-    "placeholders": {
-      "number": {}
-    }
-  },
   "reassignCourier": "Başga birine bermek",
-  "couriersInStaff": "Kurýerler"
+  "couriersInStaff": "Kurýerler",
+  "pickCourierNote": "Kurýere habar barar, ol kabul eder ýa-da ýüz öwrer",
+  "courierOffline": "Onlaýn däl",
+  "courierBusy": "Sargytda",
+  "statusPendingAcceptance": "Kurýeriň jogabyna garaşylýar",
+  "statusAccepted": "Kabul etdi",
+  "statusRejected": "Ýüz öwürdi",
+  "statusOnTheRoad": "Ýolda",
+  "unassignCourier": "Sargytdan aýyrmak"
 }

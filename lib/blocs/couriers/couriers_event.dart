@@ -1,8 +1,5 @@
 import 'package:equatable/equatable.dart';
 
-import '../../models/courier.dart';
-import '../../models/courier_delivery.dart';
-
 abstract class CouriersEvent extends Equatable {
   const CouriersEvent();
 
@@ -10,61 +7,30 @@ abstract class CouriersEvent extends Equatable {
   List<Object?> get props => [];
 }
 
-/// Couriers, runs and the orders still waiting — the whole tab in one go.
+/// The branch roster — who can be named on an order.
 class CouriersFetchAll extends CouriersEvent {
   const CouriersFetchAll();
 }
 
-class CouriersShowAddForm extends CouriersEvent {
-  const CouriersShowAddForm();
-}
+/// Read one order's delivery leg. Cheap and idempotent: the card asks on its
+/// first build, and again whenever the desk hears a DELIVERY_UPDATED.
+class CouriersLoadForOrder extends CouriersEvent {
+  const CouriersLoadForOrder(this.orderId, {this.force = false});
 
-class CouriersHideAddForm extends CouriersEvent {
-  const CouriersHideAddForm();
-}
+  final String orderId;
 
-class CouriersCreate extends CouriersEvent {
-  const CouriersCreate({
-    required this.phone,
-    required this.username,
-    required this.vehicleType,
-  });
-
-  final String phone;
-  final String username;
-  final CourierVehicle vehicleType;
+  /// Re-read even if it is already in hand — what a realtime event asks for.
+  final bool force;
 
   @override
-  List<Object?> get props => [phone, username, vehicleType];
+  List<Object?> get props => [orderId, force];
 }
 
-class CouriersSetActive extends CouriersEvent {
-  const CouriersSetActive({required this.courierId, required this.isActive});
-
-  final String courierId;
-  final bool isActive;
-
-  @override
-  List<Object?> get props => [courierId, isActive];
-}
-
-class CouriersSetVehicle extends CouriersEvent {
-  const CouriersSetVehicle({required this.courierId, required this.vehicleType});
-
-  final String courierId;
-  final CourierVehicle vehicleType;
-
-  @override
-  List<Object?> get props => [courierId, vehicleType];
-}
-
-class CouriersDelete extends CouriersEvent {
-  const CouriersDelete(this.courierId);
-
-  final String courierId;
-
-  @override
-  List<Object?> get props => [courierId];
+/// Re-read every delivery this session has already looked at. What the desk
+/// does when the remote says a courier answered or moved: the till does not
+/// know which order it was without asking, and the set on screen is small.
+class CouriersRefreshKnown extends CouriersEvent {
+  const CouriersRefreshKnown();
 }
 
 class CouriersAssign extends CouriersEvent {
@@ -77,19 +43,13 @@ class CouriersAssign extends CouriersEvent {
   List<Object?> get props => [orderId, courierId];
 }
 
-class CouriersMoveRun extends CouriersEvent {
-  const CouriersMoveRun({
-    required this.deliveryId,
-    required this.status,
-    this.failReason,
-  });
+class CouriersUnassign extends CouriersEvent {
+  const CouriersUnassign(this.orderId);
 
-  final String deliveryId;
-  final DeliveryRunStatus status;
-  final String? failReason;
+  final String orderId;
 
   @override
-  List<Object?> get props => [deliveryId, status, failReason];
+  List<Object?> get props => [orderId];
 }
 
 class CouriersClearError extends CouriersEvent {

@@ -1180,7 +1180,6 @@
     }
   },
   "couriers": "Couriers",
-  "addCourier": "Add courier",
   "courierPhone": "Phone",
   "courierName": "Name",
   "courierVehicle": "Vehicle",
@@ -1188,38 +1187,21 @@
   "vehicleCar": "Car",
   "vehicleOnFoot": "On foot",
   "noCouriersYet": "No couriers yet. Add the first one!",
-  "courierOnRuns": "On {count} runs",
-  "@courierOnRuns": {
-    "placeholders": {
-      "count": {}
-    }
-  },
   "courierFree": "Free",
-  "courierOff": "Not taking runs",
-  "deleteCourierConfirm": "Let {name} go? The account itself stays.",
-  "@deleteCourierConfirm": {
-    "placeholders": {
-      "name": {}
-    }
-  },
   "waitingForCourier": "Waiting for a courier",
   "assignCourier": "Assign",
   "pickCourier": "Who takes it",
-  "statusAssigned": "Assigned",
   "statusPickedUp": "On the way",
   "statusDelivered": "Delivered",
   "statusFailed": "Not delivered",
-  "markPickedUp": "Picked up",
-  "markDelivered": "Delivered",
-  "markFailed": "Did not arrive",
-  "failReason": "Why it did not arrive",
-  "failReasonHint": "Nobody home, wrong address...",
-  "orderNumberShort": "Order #{number}",
-  "@orderNumberShort": {
-    "placeholders": {
-      "number": {}
-    }
-  },
   "reassignCourier": "Hand to someone else",
-  "couriersInStaff": "Couriers"
+  "couriersInStaff": "Couriers",
+  "pickCourierNote": "The courier gets a notification and accepts or declines",
+  "courierOffline": "Offline",
+  "courierBusy": "On a run",
+  "statusPendingAcceptance": "Waiting for their answer",
+  "statusAccepted": "Accepted",
+  "statusRejected": "Declined",
+  "statusOnTheRoad": "On the road",
+  "unassignCourier": "Take off the order"
 }

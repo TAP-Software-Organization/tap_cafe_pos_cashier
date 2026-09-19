@@ -195,6 +195,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
     // order left every table looking free until someone refreshed by hand.
     context.read<TablesControlBloc>().add(const TablesControlFetchAll());
 
+    // A courier accepted, declined or set off. That happened on the remote and
+    // arrived by sync, so the cards on screen are stale until they re-ask.
+    if (type == 'DELIVERY_UPDATED') {
+      context.read<CouriersBloc>().add(const CouriersRefreshKnown());
+    }
+
     final canViewOrders =
         context.read<AuthProvider>().user?.canViewOrders ?? false;
     final shouldOpenOrders =

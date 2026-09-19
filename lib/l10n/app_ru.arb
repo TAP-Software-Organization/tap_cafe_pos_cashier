@@ -733,7 +733,6 @@
   "newOrderBannerTitle": "Новый заказ #{number}",
   "newOrderBannerBody": "Поступил: {where}",
   "couriers": "Курьеры",
-  "addCourier": "Добавить курьера",
   "courierPhone": "Телефон",
   "courierName": "Имя",
   "courierVehicle": "Транспорт",
@@ -741,38 +740,21 @@
   "vehicleCar": "Машина",
   "vehicleOnFoot": "Пешком",
   "noCouriersYet": "Курьеров пока нет. Добавьте первого!",
-  "courierOnRuns": "На заказах: {count}",
-  "@courierOnRuns": {
-    "placeholders": {
-      "count": {}
-    }
-  },
   "courierFree": "Свободен",
-  "courierOff": "Заказы не берёт",
-  "deleteCourierConfirm": "Уволить {name}? Учётная запись останется.",
-  "@deleteCourierConfirm": {
-    "placeholders": {
-      "name": {}
-    }
-  },
   "waitingForCourier": "Ждут курьера",
   "assignCourier": "Назначить",
   "pickCourier": "Кто повезёт",
-  "statusAssigned": "Назначен",
   "statusPickedUp": "В пути",
   "statusDelivered": "Доставлено",
   "statusFailed": "Не доставлено",
-  "markPickedUp": "Забрал",
-  "markDelivered": "Доставил",
-  "markFailed": "Не доставил",
-  "failReason": "Почему не доставлено",
-  "failReasonHint": "Никого нет дома, неверный адрес...",
-  "orderNumberShort": "Заказ №{number}",
-  "@orderNumberShort": {
-    "placeholders": {
-      "number": {}
-    }
-  },
   "reassignCourier": "Передать другому",
-  "couriersInStaff": "Курьеры"
+  "couriersInStaff": "Курьеры",
+  "pickCourierNote": "Курьеру придёт уведомление, он примет или откажется",
+  "courierOffline": "Не в сети",
+  "courierBusy": "На заказе",
+  "statusPendingAcceptance": "Ждём ответа курьера",
+  "statusAccepted": "Принял",
+  "statusRejected": "Отказался",
+  "statusOnTheRoad": "В пути",
+  "unassignCourier": "Снять с заказа"
 }

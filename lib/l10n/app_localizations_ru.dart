@@ -2120,9 +2120,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get couriers => 'Курьеры';
 
   @override
-  String get addCourier => 'Добавить курьера';
-
-  @override
   String get courierPhone => 'Телефон';
 
   @override
@@ -2144,20 +2141,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get noCouriersYet => 'Курьеров пока нет. Добавьте первого!';
 
   @override
-  String courierOnRuns(Object count) {
-    return 'На заказах: $count';
-  }
-
-  @override
   String get courierFree => 'Свободен';
-
-  @override
-  String get courierOff => 'Заказы не берёт';
-
-  @override
-  String deleteCourierConfirm(Object name) {
-    return 'Уволить $name? Учётная запись останется.';
-  }
 
   @override
   String get waitingForCourier => 'Ждут курьера';
@@ -2169,9 +2153,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get pickCourier => 'Кто повезёт';
 
   @override
-  String get statusAssigned => 'Назначен';
-
-  @override
   String get statusPickedUp => 'В пути';
 
   @override
@@ -2181,28 +2162,33 @@ class AppLocalizationsRu extends AppLocalizations {
   String get statusFailed => 'Не доставлено';
 
   @override
-  String get markPickedUp => 'Забрал';
-
-  @override
-  String get markDelivered => 'Доставил';
-
-  @override
-  String get markFailed => 'Не доставил';
-
-  @override
-  String get failReason => 'Почему не доставлено';
-
-  @override
-  String get failReasonHint => 'Никого нет дома, неверный адрес...';
-
-  @override
-  String orderNumberShort(Object number) {
-    return 'Заказ №$number';
-  }
-
-  @override
   String get reassignCourier => 'Передать другому';
 
   @override
   String get couriersInStaff => 'Курьеры';
+
+  @override
+  String get pickCourierNote =>
+      'Курьеру придёт уведомление, он примет или откажется';
+
+  @override
+  String get courierOffline => 'Не в сети';
+
+  @override
+  String get courierBusy => 'На заказе';
+
+  @override
+  String get statusPendingAcceptance => 'Ждём ответа курьера';
+
+  @override
+  String get statusAccepted => 'Принял';
+
+  @override
+  String get statusRejected => 'Отказался';
+
+  @override
+  String get statusOnTheRoad => 'В пути';
+
+  @override
+  String get unassignCourier => 'Снять с заказа';
 }

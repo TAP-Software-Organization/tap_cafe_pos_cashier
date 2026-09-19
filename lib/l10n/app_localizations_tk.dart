@@ -2092,9 +2092,6 @@ class AppLocalizationsTk extends AppLocalizations {
   String get couriers => 'Kurýerler';
 
   @override
-  String get addCourier => 'Kurýer goş';
-
-  @override
   String get courierPhone => 'Telefon';
 
   @override
@@ -2116,20 +2113,7 @@ class AppLocalizationsTk extends AppLocalizations {
   String get noCouriersYet => 'Entek kurýer ýok. Birinjini goşuň!';
 
   @override
-  String courierOnRuns(Object count) {
-    return 'Sargytda: $count';
-  }
-
-  @override
   String get courierFree => 'Boş';
-
-  @override
-  String get courierOff => 'Sargyt almaýar';
-
-  @override
-  String deleteCourierConfirm(Object name) {
-    return '$name işden aýrylsynmy? Hasaby galýar.';
-  }
 
   @override
   String get waitingForCourier => 'Kurýere garaşýar';
@@ -2141,9 +2125,6 @@ class AppLocalizationsTk extends AppLocalizations {
   String get pickCourier => 'Kim äkider';
 
   @override
-  String get statusAssigned => 'Bellendi';
-
-  @override
   String get statusPickedUp => 'Ýolda';
 
   @override
@@ -2153,28 +2134,33 @@ class AppLocalizationsTk extends AppLocalizations {
   String get statusFailed => 'Eltilmedi';
 
   @override
-  String get markPickedUp => 'Aldy';
-
-  @override
-  String get markDelivered => 'Eltdi';
-
-  @override
-  String get markFailed => 'Eltip bilmedi';
-
-  @override
-  String get failReason => 'Näme üçin eltilmedi';
-
-  @override
-  String get failReasonHint => 'Öýde hiç kim ýok, salgy nädogry...';
-
-  @override
-  String orderNumberShort(Object number) {
-    return 'Sargyt №$number';
-  }
-
-  @override
   String get reassignCourier => 'Başga birine bermek';
 
   @override
   String get couriersInStaff => 'Kurýerler';
+
+  @override
+  String get pickCourierNote =>
+      'Kurýere habar barar, ol kabul eder ýa-da ýüz öwrer';
+
+  @override
+  String get courierOffline => 'Onlaýn däl';
+
+  @override
+  String get courierBusy => 'Sargytda';
+
+  @override
+  String get statusPendingAcceptance => 'Kurýeriň jogabyna garaşylýar';
+
+  @override
+  String get statusAccepted => 'Kabul etdi';
+
+  @override
+  String get statusRejected => 'Ýüz öwürdi';
+
+  @override
+  String get statusOnTheRoad => 'Ýolda';
+
+  @override
+  String get unassignCourier => 'Sargytdan aýyrmak';
 }

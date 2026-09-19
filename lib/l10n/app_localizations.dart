@@ -3802,12 +3802,6 @@ abstract class AppLocalizations {
   /// **'Couriers'**
   String get couriers;
 
-  /// No description provided for @addCourier.
-  ///
-  /// In en, this message translates to:
-  /// **'Add courier'**
-  String get addCourier;
-
   /// No description provided for @courierPhone.
   ///
   /// In en, this message translates to:
@@ -3850,29 +3844,11 @@ abstract class AppLocalizations {
   /// **'No couriers yet. Add the first one!'**
   String get noCouriersYet;
 
-  /// No description provided for @courierOnRuns.
-  ///
-  /// In en, this message translates to:
-  /// **'On {count} runs'**
-  String courierOnRuns(Object count);
-
   /// No description provided for @courierFree.
   ///
   /// In en, this message translates to:
   /// **'Free'**
   String get courierFree;
-
-  /// No description provided for @courierOff.
-  ///
-  /// In en, this message translates to:
-  /// **'Not taking runs'**
-  String get courierOff;
-
-  /// No description provided for @deleteCourierConfirm.
-  ///
-  /// In en, this message translates to:
-  /// **'Let {name} go? The account itself stays.'**
-  String deleteCourierConfirm(Object name);
 
   /// No description provided for @waitingForCourier.
   ///
@@ -3892,12 +3868,6 @@ abstract class AppLocalizations {
   /// **'Who takes it'**
   String get pickCourier;
 
-  /// No description provided for @statusAssigned.
-  ///
-  /// In en, this message translates to:
-  /// **'Assigned'**
-  String get statusAssigned;
-
   /// No description provided for @statusPickedUp.
   ///
   /// In en, this message translates to:
@@ -3916,42 +3886,6 @@ abstract class AppLocalizations {
   /// **'Not delivered'**
   String get statusFailed;
 
-  /// No description provided for @markPickedUp.
-  ///
-  /// In en, this message translates to:
-  /// **'Picked up'**
-  String get markPickedUp;
-
-  /// No description provided for @markDelivered.
-  ///
-  /// In en, this message translates to:
-  /// **'Delivered'**
-  String get markDelivered;
-
-  /// No description provided for @markFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Did not arrive'**
-  String get markFailed;
-
-  /// No description provided for @failReason.
-  ///
-  /// In en, this message translates to:
-  /// **'Why it did not arrive'**
-  String get failReason;
-
-  /// No description provided for @failReasonHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Nobody home, wrong address...'**
-  String get failReasonHint;
-
-  /// No description provided for @orderNumberShort.
-  ///
-  /// In en, this message translates to:
-  /// **'Order #{number}'**
-  String orderNumberShort(Object number);
-
   /// No description provided for @reassignCourier.
   ///
   /// In en, this message translates to:
@@ -3963,6 +3897,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couriers'**
   String get couriersInStaff;
+
+  /// No description provided for @pickCourierNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The courier gets a notification and accepts or declines'**
+  String get pickCourierNote;
+
+  /// No description provided for @courierOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline'**
+  String get courierOffline;
+
+  /// No description provided for @courierBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'On a run'**
+  String get courierBusy;
+
+  /// No description provided for @statusPendingAcceptance.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for their answer'**
+  String get statusPendingAcceptance;
+
+  /// No description provided for @statusAccepted.
+  ///
+  /// In en, this message translates to:
+  /// **'Accepted'**
+  String get statusAccepted;
+
+  /// No description provided for @statusRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Declined'**
+  String get statusRejected;
+
+  /// No description provided for @statusOnTheRoad.
+  ///
+  /// In en, this message translates to:
+  /// **'On the road'**
+  String get statusOnTheRoad;
+
+  /// No description provided for @unassignCourier.
+  ///
+  /// In en, this message translates to:
+  /// **'Take off the order'**
+  String get unassignCourier;
 }
 
 class _AppLocalizationsDelegate

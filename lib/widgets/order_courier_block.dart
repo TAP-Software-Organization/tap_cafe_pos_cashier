@@ -17,24 +17,40 @@ import 'ds/ds.dart';
 
 /// Who is carrying this delivery order, on the order's own card.
 ///
-/// Handing an order over is a decision about that order, so it is made where
-/// the order is rather than on a screen of its own — the cashier holding a
-/// bill should not have to go looking for whether anybody picked it up.
-class OrderCourierBlock extends StatelessWidget {
+/// The till only names a courier. Their phone does the rest — accept, set off,
+/// arrive — and those states come back by sync, which is why there is nothing
+/// here to press once a run is under way.
+class OrderCourierBlock extends StatefulWidget {
   const OrderCourierBlock({super.key, required this.orderId});
 
   final String orderId;
 
   @override
+  State<OrderCourierBlock> createState() => _OrderCourierBlockState();
+}
+
+class _OrderCourierBlockState extends State<OrderCourierBlock> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      context.read<CouriersBloc>().add(CouriersLoadForOrder(widget.orderId));
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
     final user = context.watch<AuthProvider>().user;
-    final canAssign = user?.canAssignDeliveries ?? false;
-    final canUpdateStatus = user?.canUpdateDeliveryStatus ?? false;
-    if (!canAssign && !canUpdateStatus) return const SizedBox.shrink();
+    if (!(user?.canAssignDeliveries ?? false)) return const SizedBox.shrink();
 
     return BlocBuilder<CouriersBloc, CouriersState>(
       builder: (context, state) {
-        final run = _runFor(state);
+        // Until the backend has answered there is nothing honest to draw —
+        // "waiting for a courier" would be a guess.
+        if (!state.knows(widget.orderId)) return const SizedBox.shrink();
+
+        final delivery = state.deliveryFor(widget.orderId)!;
 
         return Padding(
           padding: const EdgeInsets.only(bottom: AppSpace.s2),
@@ -48,9 +64,9 @@ class OrderCourierBlock extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               mainAxisSize: MainAxisSize.min,
-              children: run == null
-                  ? _unassigned(context, state, canAssign)
-                  : _assigned(context, state, run, canAssign, canUpdateStatus),
+              children: delivery.hasCourier
+                  ? _withCourier(context, state, delivery)
+                  : _waiting(context, state),
             ),
           ),
         );
@@ -58,57 +74,28 @@ class OrderCourierBlock extends StatelessWidget {
     );
   }
 
-  CourierDelivery? _runFor(CouriersState state) {
-    for (final run in state.deliveries) {
-      if (run.orderId == orderId) return run;
-    }
-    return null;
-  }
-
-  List<Widget> _unassigned(
-    BuildContext context,
-    CouriersState state,
-    bool canAssign,
-  ) {
+  List<Widget> _waiting(BuildContext context, CouriersState state) {
     final l10n = l10nOf(context);
     return [
-      Row(
-        children: [
-          const Icon(
-            Icons.delivery_dining_outlined,
-            size: 18,
-            color: AppColors.textTertiary,
-          ),
-          const SizedBox(width: AppSpace.s2),
-          Expanded(
-            child: Text(
-              l10n.waitingForCourier,
-              style: AppStyle.labelSm.copyWith(color: AppColors.textSecondary),
-            ),
-          ),
-        ],
+      _line(l10n.waitingForCourier, AppColors.textSecondary),
+      const SizedBox(height: AppSpace.s2),
+      DsButton.primary(
+        label: l10n.assignCourier,
+        size: DsButtonSize.sm,
+        expand: true,
+        busy: state.isSaving,
+        onPressed: () => _pick(context, state),
       ),
-      if (canAssign) ...[
-        const SizedBox(height: AppSpace.s2),
-        DsButton.primary(
-          label: l10n.assignCourier,
-          size: DsButtonSize.sm,
-          expand: true,
-          busy: state.isSaving,
-          onPressed: () => _pickCourier(context, state),
-        ),
-      ],
     ];
   }
 
-  List<Widget> _assigned(
+  List<Widget> _withCourier(
     BuildContext context,
     CouriersState state,
-    CourierDelivery run,
-    bool canAssign,
-    bool canUpdateStatus,
+    CourierDelivery delivery,
   ) {
     final l10n = l10nOf(context);
+    final status = delivery.status;
 
     return [
       Row(
@@ -121,122 +108,60 @@ class OrderCourierBlock extends StatelessWidget {
           const SizedBox(width: AppSpace.s2),
           Expanded(
             child: Text(
-              run.courier?.name ?? l10n.pickCourier,
+              delivery.courier!.name,
               style: AppStyle.labelSm.copyWith(color: AppColors.textPrimary),
             ),
           ),
-          DsBadge(
-            label: deliveryStatusLabel(context, run.status),
-            tone: deliveryStatusTone(run.status),
-          ),
+          if (status != null)
+            DsBadge(
+              label: deliveryStatusLabel(context, status),
+              tone: deliveryStatusTone(status),
+            ),
         ],
       ),
-      if (run.failReason != null && run.failReason!.isNotEmpty) ...[
-        const SizedBox(height: 4),
-        Text(
-          run.failReason!,
-          style: AppStyle.paraSm.copyWith(color: AppColors.textError),
+      // Once the courier has set off, the run is theirs: the till has nothing
+      // left to offer, and whatever happens next arrives by sync.
+      if (status != null && status.isBeforeTheRoad) ...[
+        const SizedBox(height: AppSpace.s2),
+        DsButton(
+          label: l10n.reassignCourier,
+          size: DsButtonSize.sm,
+          expand: true,
+          onPressed: () => _pick(context, state),
+        ),
+        const SizedBox(height: AppSpace.s2),
+        DsButton(
+          label: l10n.unassignCourier,
+          variant: DsButtonVariant.danger,
+          size: DsButtonSize.sm,
+          expand: true,
+          onPressed: () => context.read<CouriersBloc>().add(
+            CouriersUnassign(widget.orderId),
+          ),
         ),
       ],
-      ..._moves(context, state, run, canAssign, canUpdateStatus),
     ];
   }
 
-  List<Widget> _moves(
-    BuildContext context,
-    CouriersState state,
-    CourierDelivery run,
-    bool canAssign,
-    bool canUpdateStatus,
-  ) {
-    final l10n = l10nOf(context);
-    final bloc = context.read<CouriersBloc>();
+  Widget _line(String text, Color color) => Row(
+    children: [
+      const Icon(
+        Icons.delivery_dining_outlined,
+        size: 18,
+        color: AppColors.textTertiary,
+      ),
+      const SizedBox(width: AppSpace.s2),
+      Expanded(child: Text(text, style: AppStyle.labelSm.copyWith(color: color))),
+    ],
+  );
 
-    void move(DeliveryRunStatus status) =>
-        bloc.add(CouriersMoveRun(deliveryId: run.id, status: status));
-
-    Future<void> fail() async {
-      final reason = await showFailDeliveryDrawer(context);
-      if (reason == null) return;
-      bloc.add(
-        CouriersMoveRun(
-          deliveryId: run.id,
-          status: DeliveryRunStatus.failed,
-          failReason: reason,
-        ),
-      );
-    }
-
-    Widget failButton() => DsButton(
-      label: l10n.markFailed,
-      variant: DsButtonVariant.danger,
-      size: DsButtonSize.sm,
-      expand: true,
-      onPressed: fail,
-    );
-
-    switch (run.status) {
-      case DeliveryRunStatus.assigned:
-        return [
-          if (canUpdateStatus) ...[
-            const SizedBox(height: AppSpace.s2),
-            DsButton.primary(
-              label: l10n.markPickedUp,
-              size: DsButtonSize.sm,
-              expand: true,
-              onPressed: () => move(DeliveryRunStatus.pickedUp),
-            ),
-            const SizedBox(height: AppSpace.s2),
-            failButton(),
-          ],
-          // Still at the counter, so it can still change hands.
-          if (canAssign) ...[
-            const SizedBox(height: AppSpace.s2),
-            DsButton(
-              label: l10n.reassignCourier,
-              size: DsButtonSize.sm,
-              expand: true,
-              onPressed: () => _pickCourier(context, state),
-            ),
-          ],
-        ];
-      case DeliveryRunStatus.pickedUp:
-        if (!canUpdateStatus) return const [];
-        return [
-          const SizedBox(height: AppSpace.s2),
-          DsButton.primary(
-            label: l10n.markDelivered,
-            size: DsButtonSize.sm,
-            expand: true,
-            onPressed: () => move(DeliveryRunStatus.delivered),
-          ),
-          const SizedBox(height: AppSpace.s2),
-          failButton(),
-        ];
-      case DeliveryRunStatus.failed:
-        // A run that did not arrive can go out again with somebody else.
-        if (!canAssign) return const [];
-        return [
-          const SizedBox(height: AppSpace.s2),
-          DsButton.primary(
-            label: l10n.assignCourier,
-            size: DsButtonSize.sm,
-            expand: true,
-            onPressed: () => _pickCourier(context, state),
-          ),
-        ];
-      case DeliveryRunStatus.delivered:
-        return const [];
-    }
-  }
-
-  Future<void> _pickCourier(BuildContext context, CouriersState state) async {
+  Future<void> _pick(BuildContext context, CouriersState state) async {
     final bloc = context.read<CouriersBloc>();
     final courierId = await showAssignCourierDrawer(
       context: context,
-      couriers: state.assignable,
+      couriers: state.couriers,
     );
     if (courierId == null) return;
-    bloc.add(CouriersAssign(orderId: orderId, courierId: courierId));
+    bloc.add(CouriersAssign(orderId: widget.orderId, courierId: courierId));
   }
 }

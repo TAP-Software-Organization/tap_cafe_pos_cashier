@@ -6,64 +6,45 @@ import '../../models/courier_delivery.dart';
 class CouriersState extends Equatable {
   const CouriersState({
     this.couriers = const [],
-    this.deliveries = const [],
-    this.waiting = const [],
+    this.byOrder = const {},
     this.isLoading = false,
     this.isSaving = false,
-    this.isShowingAddForm = false,
     this.error,
   });
 
+  /// The branch roster, as the backend orders it: online and free first.
   final List<Courier> couriers;
-  final List<CourierDelivery> deliveries;
 
-  /// Delivery orders with nobody carrying them yet.
-  final List<DeliveryOrderBrief> waiting;
+  /// One order's delivery leg, keyed by order id. A key present with a
+  /// [CourierDelivery] whose status is null means the backend answered and
+  /// nobody is carrying it — different from not having asked yet.
+  final Map<String, CourierDelivery> byOrder;
 
   final bool isLoading;
   final bool isSaving;
-  final bool isShowingAddForm;
   final String? error;
 
-  /// Who can be handed an order right now.
-  List<Courier> get assignable =>
-      couriers.where((courier) => courier.isActive).toList();
+  CourierDelivery? deliveryFor(String orderId) => byOrder[orderId];
 
-  List<CourierDelivery> get runsInFlight =>
-      deliveries.where((run) => !run.status.isFinished).toList();
-
-  List<CourierDelivery> get runsFinished =>
-      deliveries.where((run) => run.status.isFinished).toList();
+  bool knows(String orderId) => byOrder.containsKey(orderId);
 
   CouriersState copyWith({
     List<Courier>? couriers,
-    List<CourierDelivery>? deliveries,
-    List<DeliveryOrderBrief>? waiting,
+    Map<String, CourierDelivery>? byOrder,
     bool? isLoading,
     bool? isSaving,
-    bool? isShowingAddForm,
     String? error,
     bool clearError = false,
   }) {
     return CouriersState(
       couriers: couriers ?? this.couriers,
-      deliveries: deliveries ?? this.deliveries,
-      waiting: waiting ?? this.waiting,
+      byOrder: byOrder ?? this.byOrder,
       isLoading: isLoading ?? this.isLoading,
       isSaving: isSaving ?? this.isSaving,
-      isShowingAddForm: isShowingAddForm ?? this.isShowingAddForm,
       error: clearError ? null : (error ?? this.error),
     );
   }
 
   @override
-  List<Object?> get props => [
-    couriers,
-    deliveries,
-    waiting,
-    isLoading,
-    isSaving,
-    isShowingAddForm,
-    error,
-  ];
+  List<Object?> get props => [couriers, byOrder, isLoading, isSaving, error];
 }

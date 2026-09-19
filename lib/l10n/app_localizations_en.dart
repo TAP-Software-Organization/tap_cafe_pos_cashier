@@ -2101,9 +2101,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get couriers => 'Couriers';
 
   @override
-  String get addCourier => 'Add courier';
-
-  @override
   String get courierPhone => 'Phone';
 
   @override
@@ -2125,20 +2122,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noCouriersYet => 'No couriers yet. Add the first one!';
 
   @override
-  String courierOnRuns(Object count) {
-    return 'On $count runs';
-  }
-
-  @override
   String get courierFree => 'Free';
-
-  @override
-  String get courierOff => 'Not taking runs';
-
-  @override
-  String deleteCourierConfirm(Object name) {
-    return 'Let $name go? The account itself stays.';
-  }
 
   @override
   String get waitingForCourier => 'Waiting for a courier';
@@ -2150,9 +2134,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pickCourier => 'Who takes it';
 
   @override
-  String get statusAssigned => 'Assigned';
-
-  @override
   String get statusPickedUp => 'On the way';
 
   @override
@@ -2162,28 +2143,33 @@ class AppLocalizationsEn extends AppLocalizations {
   String get statusFailed => 'Not delivered';
 
   @override
-  String get markPickedUp => 'Picked up';
-
-  @override
-  String get markDelivered => 'Delivered';
-
-  @override
-  String get markFailed => 'Did not arrive';
-
-  @override
-  String get failReason => 'Why it did not arrive';
-
-  @override
-  String get failReasonHint => 'Nobody home, wrong address...';
-
-  @override
-  String orderNumberShort(Object number) {
-    return 'Order #$number';
-  }
-
-  @override
   String get reassignCourier => 'Hand to someone else';
 
   @override
   String get couriersInStaff => 'Couriers';
+
+  @override
+  String get pickCourierNote =>
+      'The courier gets a notification and accepts or declines';
+
+  @override
+  String get courierOffline => 'Offline';
+
+  @override
+  String get courierBusy => 'On a run';
+
+  @override
+  String get statusPendingAcceptance => 'Waiting for their answer';
+
+  @override
+  String get statusAccepted => 'Accepted';
+
+  @override
+  String get statusRejected => 'Declined';
+
+  @override
+  String get statusOnTheRoad => 'On the road';
+
+  @override
+  String get unassignCourier => 'Take off the order';
 }
