@@ -1214,5 +1214,7 @@
     "placeholders": {
       "name": {}
     }
-  }
+  },
+  "courierStoodDown": "Off the line",
+  "bringCourierBack": "Put back on"
 }

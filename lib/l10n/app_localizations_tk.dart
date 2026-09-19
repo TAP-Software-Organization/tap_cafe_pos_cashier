@@ -2184,4 +2184,10 @@ class AppLocalizationsTk extends AppLocalizations {
   String standCourierDownConfirm(Object name) {
     return '$name sanawdan aýrylsynmy? Tamamlanan eltip bermeler galýar.';
   }
+
+  @override
+  String get courierStoodDown => 'Hatardan aýrylan';
+
+  @override
+  String get bringCourierBack => 'Yzyna goş';
 }

@@ -159,7 +159,7 @@ class _OrderCourierBlockState extends State<OrderCourierBlock> {
     final bloc = context.read<CouriersBloc>();
     final courierId = await showAssignCourierDrawer(
       context: context,
-      couriers: state.couriers,
+      couriers: state.assignable,
     );
     if (courierId == null) return;
     bloc.add(CouriersAssign(orderId: widget.orderId, courierId: courierId));

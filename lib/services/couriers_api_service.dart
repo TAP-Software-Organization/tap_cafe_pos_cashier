@@ -15,10 +15,15 @@ class CouriersApiService {
 
   final AuthService _authService;
 
-  Future<List<Courier>> fetchCouriers() async {
+  /// [includeInactive] returns the ones stood down too — the roster in the
+  /// staff list. The assignment picker wants the default, active-only.
+  Future<List<Courier>> fetchCouriers({bool includeInactive = false}) async {
     _ensureAuthenticated();
     try {
-      final response = await _authService.authenticatedDio.get('/couriers');
+      final response = await _authService.authenticatedDio.get(
+        '/couriers',
+        queryParameters: {if (includeInactive) 'includeInactive': 'true'},
+      );
       final data = response.data;
       if (data is! List) throw Exception('Unexpected couriers response format');
       return data

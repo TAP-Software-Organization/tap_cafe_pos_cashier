@@ -767,5 +767,7 @@
     "placeholders": {
       "name": {}
     }
-  }
+  },
+  "courierStoodDown": "Hatardan aýrylan",
+  "bringCourierBack": "Yzyna goş"
 }

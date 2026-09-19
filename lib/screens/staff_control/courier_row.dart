@@ -14,9 +14,9 @@ import '../../widgets/ds/ds.dart';
 
 /// A courier in the staff list.
 ///
-/// Standing one down is the only edit offered here. It does not delete them —
-/// the runs they carried point at the row — it takes them off the roster, and
-/// the roster is the only list the till can read, so they disappear from it.
+/// Standing one down never deletes them — the runs they carried point at the
+/// row — it only takes them out of the assignment picker. This list keeps
+/// showing them, greyed, so they can be put back on the line.
 class CourierRow extends StatelessWidget {
   const CourierRow({super.key, required this.courier, this.canManage = false});
 
@@ -42,7 +42,14 @@ class CourierRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(courier.name, style: AppStyle.b2Semibold),
+                Text(
+                  courier.name,
+                  style: AppStyle.b2Semibold.copyWith(
+                    color: courier.isActive
+                        ? AppColors.textPrimary
+                        : AppColors.textTertiary,
+                  ),
+                ),
                 const SizedBox(height: 2),
                 Text(
                   '${courier.phone} · ${vehicleLabel(context, courier.vehicle)}',
@@ -53,15 +60,27 @@ class CourierRow extends StatelessWidget {
               ],
             ),
           ),
-          courierPresenceBadge(context, courier),
+          if (courier.isActive)
+            courierPresenceBadge(context, courier)
+          else
+            DsBadge(label: l10nOf(context).courierStoodDown, tone: DsTone.neutral),
           if (canManage) ...[
             const SizedBox(width: AppSpace.s3),
-            DsButton(
-              label: l10nOf(context).standCourierDown,
-              variant: DsButtonVariant.danger,
-              size: DsButtonSize.sm,
-              onPressed: () => _confirm(context),
-            ),
+            if (courier.isActive)
+              DsButton(
+                label: l10nOf(context).standCourierDown,
+                variant: DsButtonVariant.danger,
+                size: DsButtonSize.sm,
+                onPressed: () => _confirm(context),
+              )
+            else
+              DsButton(
+                label: l10nOf(context).bringCourierBack,
+                size: DsButtonSize.sm,
+                onPressed: () => context.read<CouriersBloc>().add(
+                  CouriersSetActive(courierId: courier.id, isActive: true),
+                ),
+              ),
           ],
         ],
       ),
@@ -78,7 +97,9 @@ class CourierRow extends StatelessWidget {
       cancelLabel: l10n.cancel,
       confirmLabel: l10n.standCourierDown,
       confirmIsDestructive: true,
-      onConfirm: () => bloc.add(CouriersDeactivate(courier.id)),
+      onConfirm: () => bloc.add(
+        CouriersSetActive(courierId: courier.id, isActive: false),
+      ),
     );
   }
 }

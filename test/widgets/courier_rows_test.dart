@@ -15,12 +15,16 @@ import 'package:tap_console/services/couriers_api_service.dart';
 import 'package:tap_console/widgets/ds/ds.dart';
 import 'package:tap_console/widgets/order_courier_block.dart';
 
-Courier _courier({bool isOnline = true, bool isAvailable = true}) => Courier(
+Courier _courier({
+  bool isOnline = true,
+  bool isAvailable = true,
+  bool isActive = true,
+}) => Courier(
   id: 'c1',
   phone: '+99365000001',
   name: 'Merdan',
   vehicle: CourierVehicle.bike,
-  isActive: true,
+  isActive: isActive,
   isOnline: isOnline,
   isAvailable: isAvailable,
 );
@@ -33,7 +37,8 @@ class _StubApi extends CouriersApiService {
   final CourierDelivery? delivery;
 
   @override
-  Future<List<Courier>> fetchCouriers() async => couriers;
+  Future<List<Courier>> fetchCouriers({bool includeInactive = false}) async =>
+      couriers;
 
   @override
   Future<CourierDelivery> fetchForOrder(String orderId) async =>
@@ -122,6 +127,19 @@ void main() {
     ) async {
       await _pump(tester, CourierRow(courier: _courier(), canManage: true));
       expect(find.widgetWithText(DsButton, 'Stand down'), findsOneWidget);
+    });
+
+    testWidgets('one already off the line is offered a way back', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        CourierRow(courier: _courier(isActive: false), canManage: true),
+      );
+
+      expect(find.text('Off the line'), findsOneWidget);
+      expect(find.widgetWithText(DsButton, 'Put back on'), findsOneWidget);
+      expect(find.widgetWithText(DsButton, 'Stand down'), findsNothing);
     });
 
     testWidgets('offers nothing to someone who only reads the list', (

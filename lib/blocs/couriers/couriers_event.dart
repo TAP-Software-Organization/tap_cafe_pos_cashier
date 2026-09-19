@@ -60,15 +60,16 @@ class CouriersCreate extends CouriersEvent {
   List<Object?> get props => [name, phone, password, vehicle];
 }
 
-/// Stands a courier down. The backend keeps the row — the runs they carried
-/// point at it — so they only leave the roster.
-class CouriersDeactivate extends CouriersEvent {
-  const CouriersDeactivate(this.courierId);
+/// Stands a courier down, or puts them back on the line. The backend keeps
+/// the row either way — the runs they carried point at it.
+class CouriersSetActive extends CouriersEvent {
+  const CouriersSetActive({required this.courierId, required this.isActive});
 
   final String courierId;
+  final bool isActive;
 
   @override
-  List<Object?> get props => [courierId];
+  List<Object?> get props => [courierId, isActive];
 }
 
 class CouriersAssign extends CouriersEvent {

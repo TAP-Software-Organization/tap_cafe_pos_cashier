@@ -2194,4 +2194,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String standCourierDownConfirm(Object name) {
     return 'Take $name off the roster? Their finished runs stay on record.';
   }
+
+  @override
+  String get courierStoodDown => 'Off the line';
+
+  @override
+  String get bringCourierBack => 'Put back on';
 }

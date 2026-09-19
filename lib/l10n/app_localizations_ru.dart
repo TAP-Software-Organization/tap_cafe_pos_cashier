@@ -2212,4 +2212,10 @@ class AppLocalizationsRu extends AppLocalizations {
   String standCourierDownConfirm(Object name) {
     return 'Убрать $name из списка? Завершённые доставки за ним останутся.';
   }
+
+  @override
+  String get courierStoodDown => 'Снят с линии';
+
+  @override
+  String get bringCourierBack => 'Вернуть';
 }

@@ -6,12 +6,16 @@ import 'package:tap_console/models/courier.dart';
 import 'package:tap_console/models/courier_delivery.dart';
 import 'package:tap_console/services/couriers_api_service.dart';
 
-Courier _courier({String id = 'c1', String name = 'Merdan'}) => Courier(
+Courier _courier({
+  String id = 'c1',
+  String name = 'Merdan',
+  bool isActive = true,
+}) => Courier(
   id: id,
   phone: '+99365000001',
   name: name,
   vehicle: CourierVehicle.bike,
-  isActive: true,
+  isActive: isActive,
   isOnline: true,
   isAvailable: true,
 );
@@ -27,6 +31,8 @@ class _FakeCouriersApi extends CouriersApiService {
   int rosterReads = 0;
   Map<String, Object?>? created;
   String? deactivatedId;
+  String? reactivatedId;
+  bool? askedForInactive;
   String? assignedOrderId;
   String? assignedCourierId;
   String? unassignedOrderId;
@@ -34,10 +40,27 @@ class _FakeCouriersApi extends CouriersApiService {
   Object? throwOnWrite;
 
   @override
-  Future<List<Courier>> fetchCouriers() async {
+  Future<List<Courier>> fetchCouriers({bool includeInactive = false}) async {
     if (throwOnRead != null) throw throwOnRead!;
     rosterReads++;
+    askedForInactive = includeInactive;
     return couriers;
+  }
+
+  @override
+  Future<Courier> updateCourier(
+    String courierId, {
+    String? name,
+    CourierVehicle? vehicle,
+    bool? isActive,
+    String? password,
+  }) async {
+    if (throwOnWrite != null) throw throwOnWrite!;
+    reactivatedId = isActive == true ? courierId : null;
+    couriers = couriers
+        .map((c) => c.id == courierId ? _courier(id: c.id, name: c.name) : c)
+        .toList();
+    return couriers.firstWhere((c) => c.id == courierId);
   }
 
   @override
@@ -63,7 +86,12 @@ class _FakeCouriersApi extends CouriersApiService {
   Future<void> deactivateCourier(String courierId) async {
     if (throwOnWrite != null) throw throwOnWrite!;
     deactivatedId = courierId;
-    couriers = couriers.where((c) => c.id != courierId).toList();
+    // The roster keeps them, stood down — that is what the staff list reads.
+    couriers = couriers
+        .map((c) => c.id == courierId
+            ? _courier(id: c.id, name: c.name, isActive: false)
+            : c)
+        .toList();
   }
 
   @override
@@ -181,16 +209,43 @@ void main() {
       expect(bloc.state.isShowingAddForm, isTrue);
     });
 
-    test('standing one down re-reads the roster they leave', () async {
+    test('the roster is read whole, the picker only the active half', () async {
+      api.couriers = [
+        _courier(id: 'c1'),
+        _courier(id: 'c2', name: 'Stood down', isActive: false),
+      ];
+
+      bloc.add(const CouriersFetchAll());
+      await settle();
+
+      expect(api.askedForInactive, isTrue);
+      expect(bloc.state.couriers, hasLength(2));
+      expect(bloc.state.assignable.map((c) => c.id), ['c1']);
+    });
+
+    test('standing one down keeps them on the list, off the picker', () async {
       api.couriers = [_courier()];
       bloc.add(const CouriersFetchAll());
       await settle();
 
-      bloc.add(const CouriersDeactivate('c1'));
+      bloc.add(const CouriersSetActive(courierId: 'c1', isActive: false));
       await settle();
 
       expect(api.deactivatedId, 'c1');
-      expect(bloc.state.couriers, isEmpty);
+      expect(bloc.state.couriers, hasLength(1));
+      expect(bloc.state.assignable, isEmpty);
+    });
+
+    test('putting one back on is an ordinary edit', () async {
+      api.couriers = [_courier(isActive: false)];
+      bloc.add(const CouriersFetchAll());
+      await settle();
+
+      bloc.add(const CouriersSetActive(courierId: 'c1', isActive: true));
+      await settle();
+
+      expect(api.reactivatedId, 'c1');
+      expect(bloc.state.assignable, hasLength(1));
     });
   });
 

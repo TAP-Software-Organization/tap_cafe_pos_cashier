@@ -767,5 +767,7 @@
     "placeholders": {
       "name": {}
     }
-  }
+  },
+  "courierStoodDown": "Снят с линии",
+  "bringCourierBack": "Вернуть"
 }

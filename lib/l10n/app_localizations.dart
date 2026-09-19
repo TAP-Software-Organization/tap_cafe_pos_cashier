@@ -3981,6 +3981,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Take {name} off the roster? Their finished runs stay on record.'**
   String standCourierDownConfirm(Object name);
+
+  /// No description provided for @courierStoodDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Off the line'**
+  String get courierStoodDown;
+
+  /// No description provided for @bringCourierBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Put back on'**
+  String get bringCourierBack;
 }
 
 class _AppLocalizationsDelegate
