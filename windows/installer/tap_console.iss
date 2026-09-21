@@ -12,6 +12,10 @@
 ;   iscc windows\installer\tap_console.iss
 ;
 ; Готовый установщик ляжет в build\windows\installer\.
+;
+; Рядом со скриптом нужен redist\VC_redist.x64.exe — его качает сборка в CI.
+; Без него iscc откажется компилировать: это не украшение, а рантайм, без
+; которого приложение не стартует на чистой Windows.
 
 #define AppName "TAP Console"
 #define AppPublisher "TAP Software"
@@ -65,14 +69,43 @@ Name: "startup"; Description: "Запускать при входе в сист�
 ; Рекурсивно вся папка сборки: exe, DLL Flutter, плагины и data\ с ресурсами.
 Source: "{#BuildDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
+; Рантайм Visual C++. Flutter собирает нативный exe, который тянет
+; MSVCP140.dll и vcruntime140.dll — на свежей Windows их нет, и касса
+; встречает кассира окном «Не удаётся продолжить выполнение кода».
+; Кладём во временную папку и ставим молча, только если его правда нет.
+Source: "redist\VC_redist.x64.exe"; DestDir: "{tmp}"; Flags: deleteafterinstall; Check: NeedsVCRedist
+
 [Icons]
 Name: "{group}\{#AppName}"; Filename: "{app}\{#AppExeName}"
 Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExeName}"; Tasks: desktopicon
 Name: "{commonstartup}\{#AppName}"; Filename: "{app}\{#AppExeName}"; Tasks: startup
 
 [Run]
+; Одной строкой: переносов через обратный слэш Inno Setup в параметрах
+; записи не понимает, и скрипт просто не скомпилируется.
+Filename: "{tmp}\VC_redist.x64.exe"; Parameters: "/install /quiet /norestart"; StatusMsg: "Установка компонентов Visual C++..."; Check: NeedsVCRedist
+
 Filename: "{app}\{#AppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(AppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent
 
 [UninstallDelete]
 ; Flutter пишет рядом с exe свой кэш; без этого после удаления остаётся мусор.
 Type: filesandordirs; Name: "{app}\data"
+
+[Code]
+// Установлен ли рантайм Visual C++ 2015-2022 (x64).
+//
+// Проверяем ключ, который пишет сам установщик Microsoft, а не наличие
+// файла: DLL может лежать рядом с чужой программой, но не быть
+// зарегистрированной в системе. Если ключа нет — ставим, и повторный
+// запуск на машине, где рантайм уже есть, не трогает ничего.
+function NeedsVCRedist: Boolean;
+var
+  Installed: Cardinal;
+begin
+  Result := True;
+  if RegQueryDWordValue(
+       HKEY_LOCAL_MACHINE,
+       'SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\x64',
+       'Installed', Installed) then
+    Result := Installed = 0;
+end;

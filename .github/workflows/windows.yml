@@ -73,6 +73,21 @@ jobs:
             Write-Host "iscc уже есть"
           }
 
+      # Рантайм Visual C++ кладём внутрь установщика, чтобы касса не
+      # встречала кассира окном «система не обнаружила MSVCP140.dll».
+      # Качаем в сборке, а не держим 25 МБ бинарника в репозитории.
+      - name: Скачать рантайм Visual C++
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path windows\installer\redist | Out-Null
+          $out = "windows\installer\redist\VC_redist.x64.exe"
+          Invoke-WebRequest -Uri "https://aka.ms/vs/17/release/vc_redist.x64.exe" -OutFile $out
+          $size = (Get-Item $out).Length
+          Write-Host "vc_redist.x64.exe: $([math]::Round($size / 1MB, 1)) МБ"
+          # Пустой или обрезанный файл собрался бы в установщик молча и
+          # сломал бы ровно ту машину, ради которой всё это делается.
+          if ($size -lt 10MB) { throw "рантайм скачался битым: $size байт" }
+
       - name: Собрать установщик
         run: iscc /DAppVersion=${{ steps.version.outputs.value }} windows\installer\tap_console.iss
 
