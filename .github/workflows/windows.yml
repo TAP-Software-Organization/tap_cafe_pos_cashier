@@ -1,0 +1,83 @@
+name: Windows installer
+
+# Flutter не умеет собирать под Windows с мака — "build windows" only
+# supported on Windows hosts. Поэтому сборка живёт здесь, на windows-раннере,
+# и отдаёт готовый setup.exe, который можно скачать и поставить на кассу.
+
+on:
+  push:
+    branches: [table_selection/24, main]
+  # Кнопка «Run workflow» — собрать под конкретный адрес кассы, не пушая ничего.
+  workflow_dispatch:
+    inputs:
+      api_base_url:
+        description: "Адрес бэкенда, зашиваемый в сборку"
+        required: false
+        default: "http://192.168.2.105:3000"
+      app_env:
+        description: "dev — показывает бейдж с адресом и даёт его менять; prod — нет"
+        required: false
+        default: "dev"
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          # Тот же Flutter, на котором собираются планшеты, иначе сборка
+          # может разойтись с тем, что проверено локально.
+          flutter-version: 3.44.0
+          cache: true
+
+      # Windows-раннер уже несёт Visual Studio 2022 с нагрузкой C++, так что
+      # ставить toolchain не нужно — только включить desktop-таргет.
+      - name: Включить Windows-таргет
+        run: flutter config --enable-windows-desktop
+
+      - run: flutter pub get
+
+      - name: Прогнать тесты
+        run: flutter test
+
+      - name: Собрать приложение
+        run: >
+          flutter build windows --release
+          --dart-define=APP_ENV=${{ github.event.inputs.app_env || 'dev' }}
+          --dart-define=API_BASE_URL=${{ github.event.inputs.api_base_url || 'http://192.168.2.105:3000' }}
+
+      # Версию берём из pubspec, чтобы номер в «Программах и компонентах»
+      # совпадал с тем, что в приложении.
+      - name: Прочитать версию из pubspec
+        id: version
+        shell: pwsh
+        run: |
+          $v = (Select-String -Path pubspec.yaml -Pattern '^version:\s*([0-9]+\.[0-9]+\.[0-9]+)').Matches[0].Groups[1].Value
+          "value=$v" >> $env:GITHUB_OUTPUT
+          Write-Host "версия: $v"
+
+      # Inno Setup входит в образ раннера, но образ меняется — если вдруг
+      # пропадёт, ставим сами, чтобы сборка не падала на ровном месте.
+      - name: Убедиться, что Inno Setup на месте
+        shell: pwsh
+        run: |
+          if (-not (Get-Command iscc -ErrorAction SilentlyContinue)) {
+            Write-Host "iscc не найден — ставлю"
+            choco install innosetup --no-progress -y
+            "C:\Program Files (x86)\Inno Setup 6" >> $env:GITHUB_PATH
+          } else {
+            Write-Host "iscc уже есть"
+          }
+
+      - name: Собрать установщик
+        run: iscc /DAppVersion=${{ steps.version.outputs.value }} windows\installer\tap_console.iss
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TAPConsole-setup
+          path: build/windows/installer/*.exe
+          if-no-files-found: error
