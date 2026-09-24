@@ -2277,7 +2277,38 @@ class AppLocalizationsRu extends AppLocalizations {
   String get receiptSaved => 'Дизайн чека сохранён';
 
   @override
-  String get receiptTapHint => 'Кнопка рядом с блоком меняет его начертание';
+  String get receiptTapHint =>
+      'Слева — что печатается, справа — как это ляжет на бумагу';
+
+  @override
+  String get receiptSectionTop => 'Верх';
+
+  @override
+  String get receiptSectionTopSub => 'Всё, что печатается над заказом';
+
+  @override
+  String get receiptSectionTable => 'Таблица';
+
+  @override
+  String get receiptSectionTableSub => 'Блюда и суммы в рамке';
+
+  @override
+  String get receiptSectionBottom => 'Низ';
+
+  @override
+  String get receiptSectionBottomSub => 'Всё, что печатается под суммами';
+
+  @override
+  String get receiptSameWords => 'Те же слова, что и сверху — меняются вместе';
+
+  @override
+  String get receiptPrintHere => 'Печатать здесь';
+
+  @override
+  String get receiptNotPrinted => 'не печатается';
+
+  @override
+  String get receiptStyleBoldShort => 'жирный';
 
   @override
   String get receiptStyleBold => 'Жирный';

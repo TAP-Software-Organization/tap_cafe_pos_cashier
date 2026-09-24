@@ -4105,8 +4105,68 @@ abstract class AppLocalizations {
   /// No description provided for @receiptTapHint.
   ///
   /// In en, this message translates to:
-  /// **'The button beside a block changes how it is set'**
+  /// **'On the left, what prints; on the right, how it lands on paper'**
   String get receiptTapHint;
+
+  /// No description provided for @receiptSectionTop.
+  ///
+  /// In en, this message translates to:
+  /// **'Top'**
+  String get receiptSectionTop;
+
+  /// No description provided for @receiptSectionTopSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything printed above the order'**
+  String get receiptSectionTopSub;
+
+  /// No description provided for @receiptSectionTable.
+  ///
+  /// In en, this message translates to:
+  /// **'The table'**
+  String get receiptSectionTable;
+
+  /// No description provided for @receiptSectionTableSub.
+  ///
+  /// In en, this message translates to:
+  /// **'The dishes and the figures, inside the frame'**
+  String get receiptSectionTableSub;
+
+  /// No description provided for @receiptSectionBottom.
+  ///
+  /// In en, this message translates to:
+  /// **'Bottom'**
+  String get receiptSectionBottom;
+
+  /// No description provided for @receiptSectionBottomSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything printed below the figures'**
+  String get receiptSectionBottomSub;
+
+  /// No description provided for @receiptSameWords.
+  ///
+  /// In en, this message translates to:
+  /// **'The same words as above — they change together'**
+  String get receiptSameWords;
+
+  /// No description provided for @receiptPrintHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Print here'**
+  String get receiptPrintHere;
+
+  /// No description provided for @receiptNotPrinted.
+  ///
+  /// In en, this message translates to:
+  /// **'not printed'**
+  String get receiptNotPrinted;
+
+  /// No description provided for @receiptStyleBoldShort.
+  ///
+  /// In en, this message translates to:
+  /// **'bold'**
+  String get receiptStyleBoldShort;
 
   /// No description provided for @receiptStyleBold.
   ///

@@ -2260,7 +2260,39 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get receiptTapHint =>
-      'The button beside a block changes how it is set';
+      'On the left, what prints; on the right, how it lands on paper';
+
+  @override
+  String get receiptSectionTop => 'Top';
+
+  @override
+  String get receiptSectionTopSub => 'Everything printed above the order';
+
+  @override
+  String get receiptSectionTable => 'The table';
+
+  @override
+  String get receiptSectionTableSub =>
+      'The dishes and the figures, inside the frame';
+
+  @override
+  String get receiptSectionBottom => 'Bottom';
+
+  @override
+  String get receiptSectionBottomSub => 'Everything printed below the figures';
+
+  @override
+  String get receiptSameWords =>
+      'The same words as above — they change together';
+
+  @override
+  String get receiptPrintHere => 'Print here';
+
+  @override
+  String get receiptNotPrinted => 'not printed';
+
+  @override
+  String get receiptStyleBoldShort => 'bold';
 
   @override
   String get receiptStyleBold => 'Bold';

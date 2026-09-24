@@ -101,7 +101,11 @@ class _Stub extends SettingsApiService {
     receiptAddress: 'Asgabat, Bitarap Turkmenistan 42',
     receiptPhone: '+993 12 34 56 78',
     receiptFooter: 'Sag bolun! Yene gelin',
-    receiptStyles: {ReceiptElement.slogan: ReceiptStyle(size: ReceiptSize.tall)},
+    receiptStyles: {
+      ReceiptElement.slogan: ReceiptStyle(size: ReceiptSize.tall),
+      ReceiptElement.phoneBottom: ReceiptStyle(bold: true, size: ReceiptSize.tall),
+    },
+    receiptPlacement: {ReceiptElement.phoneBottom: true},
   );
 
   @override
@@ -111,6 +115,7 @@ class _Stub extends SettingsApiService {
     String? receiptPhone,
     String? receiptFooter,
     ReceiptStyles? receiptStyles,
+    ReceiptPlacement? receiptPlacement,
     bool? receiptShowQr,
   }) async => ReceiptPreview(
     width: 48,
@@ -130,6 +135,16 @@ class _Stub extends SettingsApiService {
         bold: false,
         centered: true,
         qr: true,
+      ),
+      // The same number again at the foot of the bill — the branch put it
+      // in both halves, which is the thing this picture is here to show.
+      const ReceiptPreviewLine(
+        text: '+993 12 34 56 78',
+        size: ReceiptSize.tall,
+        bold: true,
+        centered: true,
+        qr: false,
+        element: ReceiptElement.phoneBottom,
       ),
       const ReceiptPreviewLine(
         text: 'Sag bolun! Yene gelin',

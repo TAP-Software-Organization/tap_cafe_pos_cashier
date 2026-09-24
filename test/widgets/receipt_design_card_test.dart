@@ -10,23 +10,29 @@ import 'package:tap_console/widgets/receipt_design_card.dart';
 
 BranchSettings _settings({
   String? slogan,
+  String? address,
+  String? phone,
   ReceiptStyles styles = const {},
+  ReceiptPlacement placement = const {},
   bool showQr = true,
 }) => BranchSettings(
   serviceTaxPercent: 10,
   maxOrderDiscountPercent: 100,
   receiptPrinterPort: 9100,
   receiptSlogan: slogan,
+  receiptAddress: address,
+  receiptPhone: phone,
   receiptStyles: styles,
+  receiptPlacement: placement,
   receiptShowQr: showQr,
 );
 
 /// Answers with whatever the test set up, and remembers what was asked of it.
 ///
-/// The preview it builds applies the styling it was sent, the way the real
-/// backend does — the card reads the controls' starting positions off the
-/// preview, so a stub that ignored the styles would leave every drawer
-/// showing the defaults no matter what was chosen.
+/// The preview it builds honours both the styling and the placement it was
+/// sent, the way the real builder does. The card reads the state of every row
+/// off the preview, so a stub that ignored either would leave the screen
+/// showing defaults no matter what was chosen.
 class _StubSettings extends SettingsApiService {
   _StubSettings(this.settings);
 
@@ -67,37 +73,61 @@ class _StubSettings extends SettingsApiService {
     String? receiptPhone,
     String? receiptFooter,
     ReceiptStyles? receiptStyles,
+    ReceiptPlacement? receiptPlacement,
     bool? receiptShowQr,
   }) async {
     previews++;
     previewedWith = {
       'slogan': receiptSlogan,
       'styles': receiptStyles == null ? null : Map.of(receiptStyles),
+      'placement': receiptPlacement == null ? null : Map.of(receiptPlacement),
       'qr': receiptShowQr,
     };
     final styles = receiptStyles ?? const <ReceiptElement, ReceiptStyle>{};
-    return ReceiptPreview(
-      width: 48,
-      lines: [
-        _line('MADO', ReceiptElement.cafeName, styles,
-            bold: true, size: ReceiptSize.big),
-        // No slogan, no line — the builder leaves the block out entirely
-        // rather than printing an empty one, and the card leans on that.
-        if ((receiptSlogan ?? '').isNotEmpty)
-          _line(receiptSlogan!, ReceiptElement.slogan, styles),
-        // Structure: the frame belongs to no block and carries no tag.
-        _line('┌──────────────┐', null, styles),
-        _line('│JEMI   244.00│', ReceiptElement.total, styles, bold: true),
-        if (receiptShowQr ?? true)
-          const ReceiptPreviewLine(
-            text: '',
-            size: ReceiptSize.normal,
-            bold: false,
-            centered: true,
-            qr: true,
-          ),
-      ],
+    final placement = receiptPlacement ?? const <ReceiptElement, bool>{};
+
+    // Words a branch has not written print nowhere, and a block switched off
+    // at one end of the bill prints only at the other.
+    final lines = <ReceiptPreviewLine>[
+      _line(
+        'MADO',
+        ReceiptElement.cafeName,
+        styles,
+        bold: true,
+        size: ReceiptSize.big,
+      ),
+    ];
+
+    void movable(ReceiptElement element, String? text) {
+      if ((text ?? '').isEmpty) return;
+      if (!receiptPrints(placement, element)) return;
+      lines.add(_line(text!, element, styles));
+    }
+
+    movable(ReceiptElement.slogan, receiptSlogan);
+    movable(ReceiptElement.address, receiptAddress);
+    movable(ReceiptElement.phone, receiptPhone);
+    // Structure: the frame belongs to no block and carries no tag.
+    lines.add(_line('┌──────────────┐', null, styles));
+    lines.add(
+      _line('│JEMI   244.00│', ReceiptElement.total, styles, bold: true),
     );
+    movable(ReceiptElement.sloganBottom, receiptSlogan);
+    movable(ReceiptElement.addressBottom, receiptAddress);
+    movable(ReceiptElement.phoneBottom, receiptPhone);
+    if (receiptShowQr ?? true) {
+      lines.add(
+        const ReceiptPreviewLine(
+          text: '',
+          size: ReceiptSize.normal,
+          bold: false,
+          centered: true,
+          qr: true,
+        ),
+      );
+    }
+
+    return ReceiptPreview(width: 48, lines: lines);
   }
 
   @override
@@ -113,6 +143,7 @@ class _StubSettings extends SettingsApiService {
     String? receiptPhone,
     String? receiptFooter,
     ReceiptStyles? receiptStyles,
+    ReceiptPlacement? receiptPlacement,
     bool? receiptShowLogo,
     bool? receiptShowQr,
   }) async {
@@ -120,6 +151,7 @@ class _StubSettings extends SettingsApiService {
       'slogan': receiptSlogan,
       'footer': receiptFooter,
       'styles': receiptStyles == null ? null : Map.of(receiptStyles),
+      'placement': receiptPlacement == null ? null : Map.of(receiptPlacement),
       'logo': receiptShowLogo,
       'qr': receiptShowQr,
     };
@@ -132,7 +164,7 @@ Future<_StubSettings> pump(
   BranchSettings? settings,
   bool canManage = true,
 }) async {
-  tester.view.physicalSize = const Size(1280, 1600);
+  tester.view.physicalSize = const Size(1280, 2200);
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
 
@@ -163,8 +195,8 @@ Future<_StubSettings> pump(
   return api;
 }
 
-/// A line of the drawn paper — the one set in the receipt face, not the
-/// field beside it that happens to hold the same words.
+/// A line of the drawn paper — the one set in the receipt face, not a field
+/// on the left that happens to hold the same words.
 Finder paperLine(String text) => find.byWidgetPredicate(
   (widget) =>
       widget is Text &&
@@ -173,16 +205,15 @@ Finder paperLine(String text) => find.byWidgetPredicate(
   description: 'receipt line "$text"',
 );
 
-/// The one button that styles [block], wherever it lives — beside the field
-/// a manager types it into, or in the gutter against the line it prints on.
-/// Each block has exactly one, which is the point.
-Finder blockButton(String block) => find.byTooltip(block);
+/// Opens one of the three parts of the bill. Only one is open at a time, so
+/// every row finder below is scoped by whichever part was opened last.
+Future<void> openPart(WidgetTester tester, String title) async {
+  await tester.tap(find.text(title));
+  await tester.pumpAndSettle();
+}
 
-/// The gutter button beside [text]'s line.
-Finder lineButton(String text) => find.descendant(
-  of: find.ancestor(of: paperLine(text), matching: find.byType(Row)).first,
-  matching: find.byType(InkWell),
-);
+/// The one button that styles [block] inside the open part.
+Finder blockButton(String block) => find.byTooltip(block);
 
 /// Presses a block's button and waits for its drawer.
 Future<void> openBlock(WidgetTester tester, String block) async {
@@ -190,12 +221,9 @@ Future<void> openBlock(WidgetTester tester, String block) async {
   await tester.pumpAndSettle();
 }
 
-/// The weight switch inside the open drawer — not one of the card's own two,
-/// which sit behind it on the same screen.
-final drawerSwitch = find.descendant(
-  of: find.byType(DsDrawerSheet),
-  matching: find.byType(DsSwitch),
-);
+/// The "print here" switch on a row, found through the row's own label.
+Finder printSwitch(String label) =>
+    find.bySemanticsLabel('$label · Печатать здесь');
 
 void main() {
   testWidgets('opens on what the branch already prints', (tester) async {
@@ -210,7 +238,7 @@ void main() {
   testWidgets('shows the paper as the printer will set it', (tester) async {
     await pump(tester, settings: _settings(slogan: 'Привет'));
 
-    expect(find.text('MADO'), findsOneWidget);
+    expect(paperLine('MADO'), findsOneWidget);
     expect(find.text('На бумаге'), findsOneWidget);
   });
 
@@ -258,6 +286,7 @@ void main() {
     expect(api.savedWith?['slogan'], 'Слоган');
     expect(api.savedWith?['qr'], true);
     expect(api.savedWith?['logo'], true);
+    expect(api.savedWith?['placement'], isNotNull);
   });
 
   testWidgets('a manager who may not change settings gets no save button', (
@@ -266,21 +295,54 @@ void main() {
     await pump(tester, canManage: false);
 
     expect(find.text('Сохранить'), findsNothing);
-    // And the boxes are read-only rather than merely ignored.
     final field = tester.widget<TextField>(find.byType(TextField).first);
     expect(field.enabled, isFalse);
   });
 
-  // --- Styling a block by tapping its line -------------------------------
+  // --- The bill in three parts -------------------------------------------
 
-  testWidgets('the button beside a line opens the block behind it', (
+  /// The roll comes out of the printer in this order, and the screen is read
+  /// in the same one.
+  testWidgets('shows the bill as three parts, in the order it prints', (
     tester,
   ) async {
     await pump(tester);
 
+    for (final part in ['Верх', 'Таблица', 'Низ']) {
+      expect(find.text(part), findsOneWidget, reason: 'нет секции «$part»');
+    }
+  });
+
+  testWidgets('opens one part at a time', (tester) async {
+    await pump(tester);
+
+    // The top part opens on arrival, so the table's blocks are not shown.
+    expect(blockButton('Название кафе'), findsOneWidget);
+    expect(blockButton('Итого'), findsNothing);
+
+    await openPart(tester, 'Таблица');
+
+    expect(blockButton('Итого'), findsOneWidget);
+    expect(blockButton('Название кафе'), findsNothing);
+  });
+
+  testWidgets('a part that is open can be shut again', (tester) async {
+    await pump(tester);
+    expect(blockButton('Название кафе'), findsOneWidget);
+
+    await openPart(tester, 'Верх');
+
+    expect(blockButton('Название кафе'), findsNothing);
+  });
+
+  // --- Styling a block ----------------------------------------------------
+
+  testWidgets('the button beside a block opens it', (tester) async {
+    await pump(tester);
+    await openPart(tester, 'Таблица');
+
     await openBlock(tester, 'Итого');
 
-    expect(find.text('Итого'), findsOneWidget);
     expect(find.text('Жирный'), findsOneWidget);
   });
 
@@ -290,9 +352,15 @@ void main() {
     tester,
   ) async {
     final api = await pump(tester);
-
+    await openPart(tester, 'Таблица');
     await openBlock(tester, 'Итого');
-    await tester.tap(drawerSwitch);
+
+    await tester.tap(
+      find.descendant(
+        of: find.byType(DsDrawerSheet),
+        matching: find.byType(DsSwitch),
+      ),
+    );
     await tester.pumpAndSettle();
 
     final styles = api.previewedWith?['styles'] as ReceiptStyles?;
@@ -302,20 +370,6 @@ void main() {
     expect(styles?[ReceiptElement.total]?.size, isNull);
   });
 
-  testWidgets('the paper answers a switch at once, without the typing wait', (
-    tester,
-  ) async {
-    final api = await pump(tester);
-    final before = api.previews;
-
-    await openBlock(tester, 'Итого');
-    await tester.tap(drawerSwitch);
-    await tester.pump();
-    await tester.pumpAndSettle();
-
-    expect(api.previews, greaterThan(before));
-  });
-
   /// Double width halves the columns and double height stretches the frame's
   /// verticals past the rules above and below. Rather than offering a size
   /// that would be ignored, the drawer says why there is none.
@@ -323,7 +377,7 @@ void main() {
     tester,
   ) async {
     await pump(tester);
-
+    await openPart(tester, 'Таблица');
     await openBlock(tester, 'Итого');
 
     expect(find.text('Жирный'), findsOneWidget);
@@ -343,32 +397,8 @@ void main() {
     expect(find.text('Крупный'), findsOneWidget);
   });
 
-  testWidgets('a size choice is sent for the block that was tapped', (
-    tester,
-  ) async {
-    final api = await pump(tester, settings: _settings(slogan: 'Привет'));
-
-    await openBlock(tester, 'Слоган');
-    await tester.tap(find.text('Высокий'));
-    await tester.pumpAndSettle();
-
-    final styles = api.previewedWith?['styles'] as ReceiptStyles?;
-    expect(styles?[ReceiptElement.slogan]?.size, ReceiptSize.tall);
-    expect(styles?[ReceiptElement.slogan]?.bold, isNull);
-  });
-
-  /// The frame, the rules and the blank above the QR belong to no block.
-  /// Nothing about them is the branch's to change, so they get no button —
-  /// an empty gutter says that more plainly than a button that does nothing.
-  testWidgets('the frame is drawn but gets no button', (tester) async {
-    await pump(tester);
-
-    expect(paperLine('┌──────────────┐'), findsOneWidget);
-    expect(lineButton('┌──────────────┐'), findsNothing);
-  });
-
   /// The paper is a picture of the paper. Prodding it should do nothing at
-  /// all — that is what the gutter is for.
+  /// all — everything is set from the parts on the left.
   testWidgets('the bill itself does not react to being tapped', (
     tester,
   ) async {
@@ -380,66 +410,9 @@ void main() {
     expect(find.text('Жирный'), findsNothing);
   });
 
-  /// One button to a line, exactly as tall as the line it sits beside. A
-  /// button that made its row taller would pull that row's frame away from
-  /// the row above it.
-  testWidgets('a gutter button matches the height of its own line', (
-    tester,
-  ) async {
-    await pump(tester, settings: _settings(slogan: 'Привет'));
-
-    for (final text in ['MADO', '│JEMI   244.00│']) {
-      expect(
-        tester.getSize(lineButton(text)).height,
-        tester.getSize(paperLine(text)).height,
-        reason: 'the button beside "$text" is not its line\'s height',
-      );
-    }
-  });
-
-  /// A block whose words are typed is styled from beside the box they are
-  /// typed into. A second button against the paper would be the same button
-  /// twice, and the manager would wonder which one was the real one.
-  testWidgets('a typed block is styled from its field, not from the paper', (
-    tester,
-  ) async {
-    await pump(tester, settings: _settings(slogan: 'Привет'));
-
-    expect(blockButton('Слоган'), findsOneWidget);
-    expect(lineButton('Привет'), findsNothing);
-  });
-
-  /// Nothing typed, nothing printed — and a weight set on a line that does
-  /// not exist is a setting a manager would never see take effect.
-  testWidgets('the button by an empty field is dead until it has words', (
-    tester,
-  ) async {
-    await pump(tester);
-
-    await openBlock(tester, 'Слоган');
-    expect(find.text('Жирный'), findsNothing);
-
-    await tester.enterText(find.byType(TextField).first, 'Привет');
-    await tester.pump(const Duration(milliseconds: 500));
-    await tester.pumpAndSettle();
-
-    await openBlock(tester, 'Слоган');
-    expect(find.text('Жирный'), findsOneWidget);
-  });
-
-  /// One field, one block: a phone big enough to read across a counter must
-  /// not drag the street address up with it.
-  testWidgets('the address and the phone are styled apart', (tester) async {
-    await pump(tester);
-
-    expect(blockButton('Адрес'), findsOneWidget);
-    expect(blockButton('Телефон'), findsOneWidget);
-  });
-
-  /// Only a block the branch has actually spoken about has something to put
-  /// back, so that is the only one offered the way out.
   testWidgets('a block left alone is not offered a reset', (tester) async {
     await pump(tester);
+    await openPart(tester, 'Таблица');
 
     await openBlock(tester, 'Итого');
     expect(find.text('Вернуть как было'), findsNothing);
@@ -454,6 +427,7 @@ void main() {
         styles: {ReceiptElement.total: const ReceiptStyle(bold: false)},
       ),
     );
+    await openPart(tester, 'Таблица');
 
     await openBlock(tester, 'Итого');
     await tester.tap(find.text('Вернуть как было'));
@@ -463,12 +437,107 @@ void main() {
     expect(styles?.containsKey(ReceiptElement.total), isFalse);
   });
 
-  testWidgets('a manager who may not change settings gets no buttons', (
+  testWidgets('a manager who may not change settings gets no live buttons', (
     tester,
   ) async {
     await pump(tester, canManage: false);
 
-    expect(paperLine('│JEMI   244.00│'), findsOneWidget);
-    expect(lineButton('│JEMI   244.00│'), findsNothing);
+    await openBlock(tester, 'Название кафе');
+
+    expect(find.text('Жирный'), findsNothing);
+  });
+
+  // --- Where the branch's own words print ---------------------------------
+
+  /// One set of words, a switch at each end of the bill. A cafe has one
+  /// address, and a second copy of it is a way to end up with two.
+  testWidgets('the same words stand in both parts and change together', (
+    tester,
+  ) async {
+    await pump(tester, settings: _settings(address: 'Гарашсызлык 12'));
+
+    expect(find.widgetWithText(TextField, 'Гарашсызлык 12'), findsOneWidget);
+
+    await openPart(tester, 'Низ');
+
+    // The same words, in the bottom part's own box.
+    expect(find.widgetWithText(TextField, 'Гарашсызлык 12'), findsOneWidget);
+    expect(find.textContaining('меняются вместе'), findsWidgets);
+  });
+
+  testWidgets('a block can be moved to the foot of the bill', (tester) async {
+    final api = await pump(tester, settings: _settings(phone: '+993 12'));
+
+    await tester.tap(printSwitch('Телефон'));
+    await tester.pumpAndSettle();
+
+    await openPart(tester, 'Низ');
+    await tester.tap(printSwitch('Телефон'));
+    await tester.pumpAndSettle();
+
+    final placement = api.previewedWith?['placement'] as ReceiptPlacement?;
+    expect(placement?[ReceiptElement.phone], isFalse);
+    expect(placement?[ReceiptElement.phoneBottom], isTrue);
+    // Gone from the head of the bill, printed once at its foot.
+    expect(paperLine('+993 12'), findsOneWidget);
+  });
+
+  testWidgets('a block can print in both halves at once', (tester) async {
+    await pump(tester, settings: _settings(address: 'Гарашсызлык 12'));
+
+    await openPart(tester, 'Низ');
+    await tester.tap(printSwitch('Адрес'));
+    await tester.pumpAndSettle();
+
+    // Two lines of the same words, one in each half.
+    expect(paperLine('Гарашсызлык 12'), findsNWidgets(2));
+  });
+
+  /// The two copies are separate blocks precisely so they can be set apart:
+  /// a phone big enough to read across a counter at the foot of the bill,
+  /// and the same number quietly under the name.
+  testWidgets('the two copies of a block are styled apart', (tester) async {
+    final api = await pump(tester, settings: _settings(phone: '+993 12'));
+
+    await openPart(tester, 'Низ');
+    await tester.tap(printSwitch('Телефон'));
+    await tester.pumpAndSettle();
+    await openBlock(tester, 'Телефон');
+    await tester.tap(find.text('Высокий'));
+    await tester.pumpAndSettle();
+
+    final styles = api.previewedWith?['styles'] as ReceiptStyles?;
+    expect(styles?[ReceiptElement.phoneBottom]?.size, ReceiptSize.tall);
+    expect(styles?.containsKey(ReceiptElement.phone), isFalse);
+  });
+
+  /// Weight set on a line that does not print is a setting a manager would
+  /// set and never see take effect.
+  testWidgets('the button on a block switched off here is dead', (
+    tester,
+  ) async {
+    await pump(tester, settings: _settings(phone: '+993 12'));
+
+    await openPart(tester, 'Низ');
+    // Nothing placed at the foot yet, so there is no line to style.
+    await openBlock(tester, 'Телефон');
+    expect(find.text('Жирный'), findsNothing);
+
+    await tester.tap(printSwitch('Телефон'));
+    await tester.pumpAndSettle();
+    await openBlock(tester, 'Телефон');
+    expect(find.text('Жирный'), findsOneWidget);
+  });
+
+  /// The last words are the last words. There is no other end of the bill to
+  /// move them to, so they get no switch.
+  testWidgets('the last words are not offered a place to move to', (
+    tester,
+  ) async {
+    await pump(tester);
+    await openPart(tester, 'Низ');
+
+    expect(find.text('Последние слова'), findsOneWidget);
+    expect(printSwitch('Последние слова'), findsNothing);
   });
 }

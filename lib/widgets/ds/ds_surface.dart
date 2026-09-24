@@ -242,11 +242,16 @@ class DsField extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(
-          label,
-          style: AppStyle.labelXs.copyWith(color: AppColors.textSecondary),
-        ),
-        const SizedBox(height: 6),
+        // A caller that has already said what the box is for — a row with
+        // the name and a switch on it — passes no label, and gets no empty
+        // line where one would have been.
+        if (label.isNotEmpty) ...[
+          Text(
+            label,
+            style: AppStyle.labelXs.copyWith(color: AppColors.textSecondary),
+          ),
+          const SizedBox(height: 6),
+        ],
         TextField(
           controller: controller,
           keyboardType: keyboardType,

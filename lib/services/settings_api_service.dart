@@ -36,6 +36,9 @@ enum ReceiptElement {
   slogan('slogan'),
   address('address'),
   phone('phone'),
+  sloganBottom('sloganBottom'),
+  addressBottom('addressBottom'),
+  phoneBottom('phoneBottom'),
   order('order'),
   stamp('stamp'),
   tableHeader('tableHeader'),
@@ -60,6 +63,18 @@ enum ReceiptElement {
     ReceiptElement.items,
     ReceiptElement.summary,
     ReceiptElement.total,
+  }.contains(this);
+
+  /// The words this block prints, for the three that print words a manager
+  /// types. Both halves of a pair read the same field: a cafe has one
+  /// address, and a second copy of it is a way to end up with two.
+  bool get isMovable => const {
+    ReceiptElement.slogan,
+    ReceiptElement.address,
+    ReceiptElement.phone,
+    ReceiptElement.sloganBottom,
+    ReceiptElement.addressBottom,
+    ReceiptElement.phoneBottom,
   }.contains(this);
 
   static ReceiptElement? fromWire(Object? value) {
@@ -108,6 +123,41 @@ class ReceiptStyle {
 /// branch that never asked to change them.
 typedef ReceiptStyles = Map<ReceiptElement, ReceiptStyle>;
 
+/// Which movable blocks print. Sparse, like the styling: a block that is
+/// absent prints where the receipt has always printed it — the slogan, the
+/// address and the phone under the cafe name, and nothing above the
+/// sign-off.
+typedef ReceiptPlacement = Map<ReceiptElement, bool>;
+
+const _placementDefaults = <ReceiptElement, bool>{
+  ReceiptElement.slogan: true,
+  ReceiptElement.address: true,
+  ReceiptElement.phone: true,
+  ReceiptElement.sloganBottom: false,
+  ReceiptElement.addressBottom: false,
+  ReceiptElement.phoneBottom: false,
+};
+
+/// Whether this block prints, once the branch's choice is laid over the
+/// default. Anything that does not move always prints.
+bool receiptPrints(ReceiptPlacement placement, ReceiptElement element) =>
+    placement[element] ?? _placementDefaults[element] ?? true;
+
+ReceiptPlacement receiptPlacementFromJson(Object? value) {
+  final result = <ReceiptElement, bool>{};
+  if (value is! Map) return result;
+  for (final entry in value.entries) {
+    final element = ReceiptElement.fromWire(entry.key);
+    if (element == null || entry.value is! bool) continue;
+    result[element] = entry.value as bool;
+  }
+  return result;
+}
+
+Map<String, Object?> receiptPlacementToJson(ReceiptPlacement placement) => {
+  for (final entry in placement.entries) entry.key.wire: entry.value,
+};
+
 ReceiptStyles receiptStylesFromJson(Object? value) {
   final result = <ReceiptElement, ReceiptStyle>{};
   if (value is! Map) return result;
@@ -139,6 +189,7 @@ class BranchSettings {
     this.receiptPhone,
     this.receiptFooter,
     this.receiptStyles = const {},
+    this.receiptPlacement = const {},
     this.receiptShowLogo = true,
     this.receiptShowQr = true,
   });
@@ -163,6 +214,10 @@ class BranchSettings {
   /// Per-block weight and size. Empty means the branch has never changed
   /// any of it and the bill prints its stock look.
   final ReceiptStyles receiptStyles;
+
+  /// Where the branch put its slogan, address and phone. Empty means it has
+  /// never moved any of them.
+  final ReceiptPlacement receiptPlacement;
   final bool receiptShowLogo;
   final bool receiptShowQr;
 
@@ -179,6 +234,7 @@ class BranchSettings {
     receiptPhone: json['receiptPhone'] as String?,
     receiptFooter: json['receiptFooter'] as String?,
     receiptStyles: receiptStylesFromJson(json['receiptStyles']),
+    receiptPlacement: receiptPlacementFromJson(json['receiptPlacement']),
     receiptShowLogo: json['receiptShowLogo'] as bool? ?? true,
     receiptShowQr: json['receiptShowQr'] as bool? ?? true,
   );
@@ -229,6 +285,7 @@ class SettingsApiService {
     String? receiptPhone,
     String? receiptFooter,
     ReceiptStyles? receiptStyles,
+    ReceiptPlacement? receiptPlacement,
     bool? receiptShowLogo,
     bool? receiptShowQr,
   }) async {
@@ -250,6 +307,8 @@ class SettingsApiService {
           if (receiptFooter != null) 'receiptFooter': receiptFooter,
           if (receiptStyles != null)
             'receiptStyles': receiptStylesToJson(receiptStyles),
+          if (receiptPlacement != null)
+            'receiptPlacement': receiptPlacementToJson(receiptPlacement),
           if (receiptShowLogo != null) 'receiptShowLogo': receiptShowLogo,
           if (receiptShowQr != null) 'receiptShowQr': receiptShowQr,
         },
@@ -271,6 +330,7 @@ class SettingsApiService {
     String? receiptPhone,
     String? receiptFooter,
     ReceiptStyles? receiptStyles,
+    ReceiptPlacement? receiptPlacement,
     bool? receiptShowQr,
   }) async {
     try {
@@ -283,6 +343,8 @@ class SettingsApiService {
           if (receiptFooter != null) 'receiptFooter': receiptFooter,
           if (receiptStyles != null)
             'receiptStyles': receiptStylesToJson(receiptStyles),
+          if (receiptPlacement != null)
+            'receiptPlacement': receiptPlacementToJson(receiptPlacement),
           if (receiptShowQr != null) 'receiptShowQr': receiptShowQr,
         },
       );

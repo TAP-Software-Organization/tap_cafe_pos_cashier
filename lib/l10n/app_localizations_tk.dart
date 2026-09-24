@@ -2250,7 +2250,38 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get receiptTapHint =>
-      'Blogyň gapdalyndaky düwme onuň ýazylyşyny üýtgedýär';
+      'Çepde — näme çap edilýär, sagda — kagyza nähili düşýär';
+
+  @override
+  String get receiptSectionTop => 'Ýokarsy';
+
+  @override
+  String get receiptSectionTopSub => 'Sargydyň ýokarsynda çap edilýän zatlar';
+
+  @override
+  String get receiptSectionTable => 'Tablisa';
+
+  @override
+  String get receiptSectionTableSub => 'Çarçuwadaky naharlar we jemler';
+
+  @override
+  String get receiptSectionBottom => 'Aşagy';
+
+  @override
+  String get receiptSectionBottomSub => 'Jemleriň aşagynda çap edilýän zatlar';
+
+  @override
+  String get receiptSameWords =>
+      'Ýokarkysy bilen şol bir sözler — bilelikde üýtgeýär';
+
+  @override
+  String get receiptPrintHere => 'Şu ýerde çap et';
+
+  @override
+  String get receiptNotPrinted => 'çap edilmeýär';
+
+  @override
+  String get receiptStyleBoldShort => 'galyň';
 
   @override
   String get receiptStyleBold => 'Galyň';

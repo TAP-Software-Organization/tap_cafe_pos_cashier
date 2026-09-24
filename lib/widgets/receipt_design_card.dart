@@ -15,22 +15,22 @@ import 'ds/ds.dart';
 ///
 /// A thermal printer sets its own font at a fixed 48 characters to the line,
 /// so there is nothing here about typefaces or point sizes. What a manager
-/// can actually change is the words, which blocks print, and — per block —
-/// the weight and size the printer's own font can take.
+/// can actually change is the words, which blocks print, where they print,
+/// and — per block — the weight and size the printer's own font can take.
 ///
-/// Styling is reached from a button, never from the paper itself: a bill
-/// that reacts to being prodded is a bill a manager stops trusting as a
-/// picture of the bill.
+/// The left is the bill in three parts, in the order the roll comes out of
+/// the printer: what is above the order, the framed table, and what is below
+/// the figures. One part is open at a time and everything in it is set
+/// there, so a manager fixing the foot of the bill is not reading past the
+/// header to do it.
 ///
-/// Where a block has a field of its own — the slogan, the address, the
-/// phone, the last words — its button sits beside that field, because that
-/// is where a manager is already looking when they decide the phone should
-/// be bigger. The rest of the bill is written by the till rather than typed,
-/// so those blocks keep a button in the gutter beside the line they print
-/// on. Nobody has to learn that the receipt calls a block `qrCaption` and
-/// find it in a list.
+/// The slogan, the address and the phone appear in both the top part and the
+/// bottom one, because either is a reasonable place for them and some cafes
+/// want both. They are one set of words with a switch at each end rather
+/// than two sets: a cafe has one address, and a second copy of it is a way
+/// to end up with two different ones on the same bill.
 ///
-/// The preview itself is built by the backend's own receipt builder and
+/// The paper on the right is built by the backend's own receipt builder and
 /// shown as the printer would set it. Rendering it here a second way would
 /// be a preview that starts lying the moment either side changes, and the
 /// manager would only find out on paper in front of a guest.
@@ -55,9 +55,10 @@ class _ReceiptDesignCardState extends State<ReceiptDesignCard> {
   final _footer = TextEditingController();
 
   /// Only the blocks this branch has actually changed. Blocks that are not
-  /// in here print whatever the receipt decides, now and after the receipt
+  /// in here keep whatever the receipt decides, now and after the receipt
   /// changes — which is why the console never writes a full map.
   ReceiptStyles _styles = {};
+  ReceiptPlacement _placement = {};
 
   bool _showLogo = true;
   bool _showQr = true;
@@ -68,10 +69,14 @@ class _ReceiptDesignCardState extends State<ReceiptDesignCard> {
   bool _dirty = false;
   String? _error;
 
+  /// Which part of the bill is open. The top one to begin with: it is the
+  /// part a manager comes here for, and an accordion that opens on nothing
+  /// makes the screen look like it failed to load.
+  _Part _open = _Part.top;
+
   /// Typing redraws the paper, but not on every keystroke — the preview is a
   /// round trip, and a manager writing a slogan would otherwise fire one per
-  /// letter. A switch in the drawer is a single decision, so that one redraws
-  /// at once.
+  /// letter. A switch is a single decision, so that one redraws at once.
   Timer? _debounce;
 
   @override
@@ -104,6 +109,7 @@ class _ReceiptDesignCardState extends State<ReceiptDesignCard> {
       _footer.text = settings.receiptFooter ?? '';
       setState(() {
         _styles = Map.of(settings.receiptStyles);
+        _placement = Map.of(settings.receiptPlacement);
         _showLogo = settings.receiptShowLogo;
         _showQr = settings.receiptShowQr;
         _loading = false;
@@ -125,6 +131,14 @@ class _ReceiptDesignCardState extends State<ReceiptDesignCard> {
     _debounce = Timer(const Duration(milliseconds: 400), _refreshPreview);
   }
 
+  /// One deliberate tap, so the paper answers at once rather than in 400ms —
+  /// the manager is looking straight at the thing they just changed.
+  void _decided() {
+    setState(() => _dirty = true);
+    _debounce?.cancel();
+    unawaited(_refreshPreview());
+  }
+
   Future<void> _refreshPreview() async {
     try {
       final preview = await _api.preview(
@@ -133,14 +147,15 @@ class _ReceiptDesignCardState extends State<ReceiptDesignCard> {
         receiptPhone: _phone.text,
         receiptFooter: _footer.text,
         receiptStyles: _styles,
+        receiptPlacement: _placement,
         receiptShowQr: _showQr,
       );
       if (!mounted) return;
       setState(() => _preview = preview);
     } catch (_) {
       // A preview that cannot be built is not worth an error banner over the
-      // fields the manager is typing into — the paper below simply keeps the
-      // last good picture.
+      // fields the manager is typing into — the paper simply keeps the last
+      // good picture.
     }
   }
 
@@ -156,6 +171,7 @@ class _ReceiptDesignCardState extends State<ReceiptDesignCard> {
         receiptPhone: _phone.text,
         receiptFooter: _footer.text,
         receiptStyles: _styles,
+        receiptPlacement: _placement,
         receiptShowLogo: _showLogo,
         receiptShowQr: _showQr,
       );
@@ -179,8 +195,7 @@ class _ReceiptDesignCardState extends State<ReceiptDesignCard> {
   }
 
   /// Record one setting for one block, leaving the block's other setting as
-  /// it was — set or unset. Passing both as null clears the block entirely,
-  /// which is how a manager puts it back the way it came.
+  /// it was — set or unset. [clear] puts the block back the way it came.
   void _restyle(
     ReceiptElement element, {
     bool? bold,
@@ -191,20 +206,23 @@ class _ReceiptDesignCardState extends State<ReceiptDesignCard> {
       if (clear) {
         _styles.remove(element);
       } else {
-        final current = _styles[element] ?? const ReceiptStyle();
-        final next = current.copyWith(bold: bold, size: size);
+        final next = (_styles[element] ?? const ReceiptStyle()).copyWith(
+          bold: bold,
+          size: size,
+        );
         if (next.isEmpty) {
           _styles.remove(element);
         } else {
           _styles[element] = next;
         }
       }
-      _dirty = true;
     });
-    // One deliberate tap, so the paper answers at once rather than in
-    // 400ms — the manager is looking straight at the line they changed.
-    _debounce?.cancel();
-    unawaited(_refreshPreview());
+    _decided();
+  }
+
+  void _place(ReceiptElement element, bool prints) {
+    setState(() => _placement[element] = prints);
+    _decided();
   }
 
   @override
@@ -228,17 +246,17 @@ class _ReceiptDesignCardState extends State<ReceiptDesignCard> {
             )
           : LayoutBuilder(
               builder: (context, constraints) {
-                final fields = _fields(l10n);
+                final parts = _parts(l10n);
                 final paper = _paper(l10n);
 
                 // Side by side on a till, stacked on a narrow tablet held
-                // upright — the paper is useless if it pushes the fields off
-                // the screen.
+                // upright — the paper is useless if it pushes the sections
+                // off the screen.
                 if (constraints.maxWidth < 900) {
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      fields,
+                      parts,
                       const SizedBox(height: AppSpace.s5),
                       paper,
                     ],
@@ -247,7 +265,7 @@ class _ReceiptDesignCardState extends State<ReceiptDesignCard> {
                 return Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(child: fields),
+                    Expanded(child: parts),
                     const SizedBox(width: AppSpace.s6),
                     SizedBox(width: 520, child: paper),
                   ],
@@ -257,9 +275,9 @@ class _ReceiptDesignCardState extends State<ReceiptDesignCard> {
     );
   }
 
-  Widget _fields(AppLocalizations l10n) {
-    final enabled = widget.canManage && !_saving;
+  // --- The bill in three parts -------------------------------------------
 
+  Widget _parts(AppLocalizations l10n) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -270,86 +288,110 @@ class _ReceiptDesignCardState extends State<ReceiptDesignCard> {
           ),
           const SizedBox(height: AppSpace.s4),
         ],
-        _field(
-          ReceiptElement.slogan,
-          l10n,
-          DsField(
-            label: l10n.receiptSlogan,
-            controller: _slogan,
-            hintText: l10n.receiptSloganHint,
-            maxLength: 80,
-            enabled: enabled,
-            onChanged: (_) => _touched(),
-          ),
-        ),
-        const SizedBox(height: AppSpace.s4),
-        _field(
-          ReceiptElement.address,
-          l10n,
-          DsField(
-            label: l10n.receiptAddressField,
-            controller: _address,
-            hintText: l10n.receiptAddressHint,
-            maxLength: 120,
-            enabled: enabled,
-            onChanged: (_) => _touched(),
-          ),
-        ),
-        const SizedBox(height: AppSpace.s4),
-        _field(
-          ReceiptElement.phone,
-          l10n,
-          DsField(
-            label: l10n.receiptPhoneField,
-            controller: _phone,
-            keyboardType: TextInputType.phone,
-            maxLength: 40,
-            enabled: enabled,
-            onChanged: (_) => _touched(),
-          ),
-        ),
-        const SizedBox(height: AppSpace.s4),
-        _field(
-          ReceiptElement.footer,
-          l10n,
-          DsField(
-            label: l10n.receiptFooterField,
-            controller: _footer,
-            hintText: l10n.receiptFooterHint,
-            maxLength: 160,
-            enabled: enabled,
-            onChanged: (_) => _touched(),
-          ),
-        ),
-        const SizedBox(height: AppSpace.s4),
-        DsRow(
+        _section(
+          part: _Part.top,
+          title: l10n.receiptSectionTop,
+          subtitle: l10n.receiptSectionTopSub,
           children: [
-            Expanded(child: Text(l10n.receiptShowLogo, style: AppStyle.paraSm)),
-            DsSwitch(
+            _switchRow(
+              label: l10n.receiptShowLogo,
               value: _showLogo,
-              semanticLabel: l10n.receiptShowLogo,
-              onChanged: enabled
-                  ? (value) {
-                      setState(() => _showLogo = value);
-                      _touched();
-                    }
-                  : null,
+              onChanged: (value) {
+                setState(() => _showLogo = value);
+                _decided();
+              },
             ),
+            _styleRow(l10n, ReceiptElement.cafeName),
+            _wordsRow(
+              l10n,
+              ReceiptElement.slogan,
+              _slogan,
+              l10n.receiptSlogan,
+              l10n.receiptSloganHint,
+              80,
+            ),
+            _wordsRow(
+              l10n,
+              ReceiptElement.address,
+              _address,
+              l10n.receiptAddressField,
+              l10n.receiptAddressHint,
+              120,
+            ),
+            _wordsRow(
+              l10n,
+              ReceiptElement.phone,
+              _phone,
+              l10n.receiptPhoneField,
+              null,
+              40,
+            ),
+            _styleRow(l10n, ReceiptElement.order),
+            _styleRow(l10n, ReceiptElement.stamp),
           ],
         ),
-        const SizedBox(height: AppSpace.s2),
-        DsRow(
+        const SizedBox(height: AppSpace.s3),
+        _section(
+          part: _Part.table,
+          title: l10n.receiptSectionTable,
+          subtitle: l10n.receiptSectionTableSub,
           children: [
-            Expanded(child: Text(l10n.receiptShowQr, style: AppStyle.paraSm)),
-            DsSwitch(
+            _styleRow(l10n, ReceiptElement.tableHeader),
+            _styleRow(l10n, ReceiptElement.items),
+            _styleRow(l10n, ReceiptElement.summary),
+            _styleRow(l10n, ReceiptElement.total),
+          ],
+        ),
+        const SizedBox(height: AppSpace.s3),
+        _section(
+          part: _Part.bottom,
+          title: l10n.receiptSectionBottom,
+          subtitle: l10n.receiptSectionBottomSub,
+          children: [
+            _wordsRow(
+              l10n,
+              ReceiptElement.sloganBottom,
+              _slogan,
+              l10n.receiptSlogan,
+              l10n.receiptSloganHint,
+              80,
+              echoesTop: true,
+            ),
+            _wordsRow(
+              l10n,
+              ReceiptElement.addressBottom,
+              _address,
+              l10n.receiptAddressField,
+              l10n.receiptAddressHint,
+              120,
+              echoesTop: true,
+            ),
+            _wordsRow(
+              l10n,
+              ReceiptElement.phoneBottom,
+              _phone,
+              l10n.receiptPhoneField,
+              null,
+              40,
+              echoesTop: true,
+            ),
+            _switchRow(
+              label: l10n.receiptShowQr,
               value: _showQr,
-              semanticLabel: l10n.receiptShowQr,
-              onChanged: enabled
-                  ? (value) {
-                      setState(() => _showQr = value);
-                      _touched();
-                    }
-                  : null,
+              onChanged: (value) {
+                setState(() => _showQr = value);
+                _decided();
+              },
+            ),
+            _styleRow(l10n, ReceiptElement.qrCaption),
+            _wordsRow(
+              l10n,
+              ReceiptElement.footer,
+              _footer,
+              l10n.receiptFooterField,
+              l10n.receiptFooterHint,
+              160,
+              movable: false,
             ),
           ],
         ),
@@ -357,53 +399,273 @@ class _ReceiptDesignCardState extends State<ReceiptDesignCard> {
     );
   }
 
-  /// A field and, beside it, the button that styles what the field prints.
-  ///
-  /// The button is only live once the field has words in it. An empty slogan
-  /// prints no line at all, and a weight for a line that does not exist is a
-  /// setting a manager would set and never see — so there is nothing to open
-  /// until they have typed something. The last words are the exception and
-  /// need no special case: left empty the bill still prints its stock
-  /// thank-you, so that block always has a line on the paper.
-  Widget _field(ReceiptElement element, AppLocalizations l10n, DsField field) {
-    final line = _lineOf(element);
-    final live = widget.canManage && !_saving && line != null;
+  Widget _section({
+    required _Part part,
+    required String title,
+    required String subtitle,
+    required List<Widget> children,
+  }) {
+    final open = _open == part;
 
-    return Row(
-      // Against the box, not the label above it — the button belongs to what
-      // is typed, and the label is a different height in every language.
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: [
-        Expanded(child: field),
-        const SizedBox(width: AppSpace.s2),
-        Tooltip(
-          message: _blockName(l10n, element),
-          child: SizedBox(
-            width: AppLayout.touchTarget,
-            height: AppLayout.touchTarget,
-            child: Material(
-              color: AppColors.backgroundTertiary,
-              borderRadius: BorderRadius.circular(AppRadius.r10),
-              child: InkWell(
-                onTap: live ? () => _openStyle(element, line) : null,
-                borderRadius: BorderRadius.circular(AppRadius.r10),
-                child: Ink(
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(AppRadius.r10),
-                    border: Border.all(color: AppColors.borderDefault),
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.backgroundTertiary,
+        borderRadius: BorderRadius.circular(AppRadius.r12),
+        border: Border.all(color: AppColors.borderDefault),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          InkWell(
+            // One part open at a time. Three open at once is the long list
+            // the sections were there to break up.
+            onTap: () => setState(() => _open = open ? _Part.none : part),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpace.s4,
+                vertical: AppSpace.s3,
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          title,
+                          style: AppStyle.labelSm.copyWith(
+                            color: AppColors.textPrimary,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          subtitle,
+                          style: AppStyle.paraXs.copyWith(
+                            color: AppColors.textTertiary,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                  child: Icon(
-                    Icons.tune,
-                    size: 18,
-                    color: live ? AppColors.textSecondary : AppColors.textFaint,
+                  Icon(
+                    open ? Icons.expand_less : Icons.expand_more,
+                    size: 22,
+                    color: AppColors.textTertiary,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          if (open)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpace.s4,
+                0,
+                AppSpace.s4,
+                AppSpace.s4,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: children,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  // --- Rows ---------------------------------------------------------------
+
+  Widget _switchRow({
+    required String label,
+    required bool value,
+    required ValueChanged<bool> onChanged,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpace.s3),
+      child: Row(
+        children: [
+          Expanded(child: Text(label, style: AppStyle.paraSm)),
+          DsSwitch(
+            value: value,
+            semanticLabel: label,
+            onChanged: widget.canManage && !_saving ? onChanged : null,
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// A block with no words of its own — the cafe name, the order line, the
+  /// table. All there is to decide about it is how it is set.
+  Widget _styleRow(AppLocalizations l10n, ReceiptElement element) {
+    final line = _lineOf(element);
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpace.s3),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(_blockName(l10n, element), style: AppStyle.paraSm),
+                const SizedBox(height: 2),
+                Text(
+                  _howItIsSet(l10n, line),
+                  style: AppStyle.paraXs.copyWith(
+                    color: AppColors.textTertiary,
                   ),
                 ),
+              ],
+            ),
+          ),
+          _styleButton(l10n, element, line),
+        ],
+      ),
+    );
+  }
+
+  /// A block the branch types the words for.
+  ///
+  /// A [movable] block has a switch, and the switch is for this end of the
+  /// bill only: the same words can print under the cafe name, above the
+  /// sign-off, or both. The last words are not movable — they are the last
+  /// words.
+  Widget _wordsRow(
+    AppLocalizations l10n,
+    ReceiptElement element,
+    TextEditingController controller,
+    String label,
+    String? hint,
+    int maxLength, {
+    bool movable = true,
+    bool echoesTop = false,
+  }) {
+    final enabled = widget.canManage && !_saving;
+    final prints = !movable || receiptPrints(_placement, element);
+    final line = _lineOf(element);
+    final isPhone =
+        element == ReceiptElement.phone ||
+        element == ReceiptElement.phoneBottom;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpace.s4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (movable) ...[
+            Row(
+              children: [
+                Expanded(child: Text(label, style: AppStyle.paraSm)),
+                Text(
+                  l10n.receiptPrintHere,
+                  style: AppStyle.paraXs.copyWith(
+                    color: AppColors.textTertiary,
+                  ),
+                ),
+                const SizedBox(width: AppSpace.s2),
+                DsSwitch(
+                  value: prints,
+                  semanticLabel: '$label · ${l10n.receiptPrintHere}',
+                  onChanged: enabled ? (value) => _place(element, value) : null,
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpace.s2),
+          ],
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                child: DsField(
+                  // The label is already on the switch row above; repeating
+                  // it over the box says the same word twice.
+                  label: movable ? '' : label,
+                  controller: controller,
+                  hintText: hint,
+                  keyboardType: isPhone ? TextInputType.phone : null,
+                  maxLength: maxLength,
+                  enabled: enabled,
+                  onChanged: (_) => _touched(),
+                ),
+              ),
+              const SizedBox(width: AppSpace.s2),
+              _styleButton(l10n, element, line),
+            ],
+          ),
+          // Said out loud, because a second box holding the same words looks
+          // like a second address to keep up to date.
+          if (echoesTop) ...[
+            const SizedBox(height: AppSpace.s1),
+            Text(
+              l10n.receiptSameWords,
+              style: AppStyle.paraXs.copyWith(color: AppColors.textFaint),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  /// The button that opens a block's weight and size.
+  ///
+  /// Live only once the block has a line on the paper. Weight set on a line
+  /// that does not print is a setting a manager would set and never see take
+  /// effect — which includes a block they have just switched off at this end
+  /// of the bill.
+  Widget _styleButton(
+    AppLocalizations l10n,
+    ReceiptElement element,
+    ReceiptPreviewLine? line,
+  ) {
+    final live = widget.canManage && !_saving && line != null;
+
+    return Tooltip(
+      message: _blockName(l10n, element),
+      child: SizedBox(
+        width: AppLayout.touchTarget,
+        height: AppLayout.touchTarget,
+        child: Material(
+          color: AppColors.backgroundTertiary,
+          borderRadius: BorderRadius.circular(AppRadius.r10),
+          child: InkWell(
+            onTap: live ? () => _openStyle(element, line) : null,
+            borderRadius: BorderRadius.circular(AppRadius.r10),
+            child: Ink(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(AppRadius.r10),
+                border: Border.all(color: AppColors.borderDefault),
+              ),
+              child: Icon(
+                Icons.tune,
+                size: 18,
+                color: live ? AppColors.textSecondary : AppColors.textFaint,
               ),
             ),
           ),
         ),
-      ],
+      ),
     );
+  }
+
+  /// How a block is set right now, in words — read off the paper rather than
+  /// out of [_styles], so it says what the printer would do and not what the
+  /// console last wrote down.
+  String _howItIsSet(AppLocalizations l10n, ReceiptPreviewLine? line) {
+    if (line == null) return l10n.receiptNotPrinted;
+
+    final parts = <String>[
+      if (line.bold) l10n.receiptStyleBoldShort,
+      if (line.size == ReceiptSize.tall) l10n.receiptSizeTall.toLowerCase(),
+      if (line.size == ReceiptSize.big) l10n.receiptSizeBig.toLowerCase(),
+    ];
+    return parts.isEmpty
+        ? l10n.receiptSizeNormal.toLowerCase()
+        : parts.join(' · ');
   }
 
   /// The first line of the drawn bill that belongs to [element], or null when
@@ -415,23 +677,20 @@ class _ReceiptDesignCardState extends State<ReceiptDesignCard> {
     return null;
   }
 
+  // --- The paper ----------------------------------------------------------
+
   Widget _paper(AppLocalizations l10n) {
     final preview = _preview;
-    // Which blocks have had their button drawn already, as the paper is
-    // walked from the top down.
-    final seen = <ReceiptElement>{};
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(l10n.receiptPreview, style: AppStyle.paraSm),
-        if (widget.canManage) ...[
-          const SizedBox(height: AppSpace.s1),
-          Text(
-            l10n.receiptTapHint,
-            style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
-          ),
-        ],
+        const SizedBox(height: AppSpace.s1),
+        Text(
+          l10n.receiptTapHint,
+          style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
+        ),
         const SizedBox(height: AppSpace.s2),
         Container(
           width: double.infinity,
@@ -452,25 +711,12 @@ class _ReceiptDesignCardState extends State<ReceiptDesignCard> {
                   child: SizedBox(
                     // The roll is measured in characters, so the paper is
                     // drawn in a monospace column of exactly that many. Any
-                    // other width and the framed table stops lining up. The
-                    // gutter for the buttons is extra, outside that count.
-                    width: preview.width * _cell + _gutter,
+                    // other width and the framed table stops lining up.
+                    width: preview.width * _cell,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        for (final line in preview.lines)
-                          _row(
-                            line,
-                            preview.width,
-                            // A block can run to several lines, and they need
-                            // not even be next to each other: the dishes are
-                            // parted by the table's own dividers. One button
-                            // for the block, beside the first line of it —
-                            // four identical buttons down the side of the
-                            // order read as a fault, not as a choice.
-                            line.element != null && seen.add(line.element!),
-                            l10n,
-                          ),
+                        for (final line in preview.lines) _drawn(line, l10n),
                       ],
                     ),
                   ),
@@ -494,78 +740,6 @@ class _ReceiptDesignCardState extends State<ReceiptDesignCard> {
   static const double _fontSize = 15;
   static const double _cell = _fontSize * 0.6;
   static const double _leading = 1.2;
-
-  /// The strip down the right of the paper that holds the buttons.
-  static const double _gutter = 38;
-
-  /// Blocks a manager types the words for. Their button lives beside their
-  /// field; a second one against the paper would be the same button twice.
-  static const _typed = {
-    ReceiptElement.slogan,
-    ReceiptElement.address,
-    ReceiptElement.phone,
-    ReceiptElement.footer,
-  };
-
-  /// One line of paper, and the button that styles the block it came from.
-  ///
-  /// The button is exactly as tall as the line beside it, which is what keeps
-  /// the rows the same height as each other. A button that made its row
-  /// taller would pull that row's `│` away from the one above it, and the
-  /// table's frame would come apart at every block — which is the fault this
-  /// preview was rebuilt to stop showing.
-  Widget _row(
-    ReceiptPreviewLine previewLine,
-    int width,
-    bool startsBlock,
-    AppLocalizations l10n,
-  ) {
-    final element = previewLine.element;
-    // A blank line belongs to no one worth pointing at, and structure — the
-    // frame, the rules, the space above the QR — is not the branch's to
-    // change. Either way the gutter stays empty there.
-    final styleable =
-        element != null &&
-        startsBlock &&
-        !_typed.contains(element) &&
-        widget.canManage &&
-        !previewLine.qr &&
-        previewLine.text.trim().isNotEmpty;
-
-    return Row(
-      children: [
-        SizedBox(width: width * _cell, child: _drawn(previewLine, l10n)),
-        SizedBox(
-          width: _gutter,
-          height: styleable ? _lineHeight(previewLine) : null,
-          child: styleable
-              ? Tooltip(
-                  message: _blockName(l10n, element),
-                  child: InkWell(
-                    onTap: () => _openStyle(element, previewLine),
-                    borderRadius: BorderRadius.circular(AppRadius.r6),
-                    child: Center(
-                      child: Icon(
-                        Icons.tune,
-                        size: 15,
-                        color: AppColors.textTertiary,
-                      ),
-                    ),
-                  ),
-                )
-              : null,
-        ),
-      ],
-    );
-  }
-
-  /// How tall the drawn line is, worked out rather than measured — the button
-  /// beside it has to match exactly, and asking the laid-out text would mean
-  /// a second pass.
-  double _lineHeight(ReceiptPreviewLine previewLine) =>
-      previewLine.size == ReceiptSize.normal
-      ? _fontSize * _leading
-      : _fontSize * _leading * 2;
 
   Widget _drawn(ReceiptPreviewLine previewLine, AppLocalizations l10n) {
     if (previewLine.qr) {
@@ -601,8 +775,7 @@ class _ReceiptDesignCardState extends State<ReceiptDesignCard> {
       // The column is exactly as wide as the roll is in characters, and a
       // full-width line measures a hair over that once it is rasterised —
       // enough for the clip to eat the table's right-hand border and leave
-      // the frame open down one side. Let it paint the last character; the
-      // gutter beside it has room to spare.
+      // the frame open down one side.
       overflow: TextOverflow.visible,
       style: TextStyle(
         // Bundled, and bundled for one reason: the bill draws its table with
@@ -631,7 +804,7 @@ class _ReceiptDesignCardState extends State<ReceiptDesignCard> {
     );
   }
 
-  /// The switches for one block, opened from the button beside its line.
+  /// The switches for one block.
   ///
   /// What the controls start on is read from the preview line, not from
   /// [_styles]: the line carries what the printer would actually do, which
@@ -660,7 +833,10 @@ class _ReceiptDesignCardState extends State<ReceiptDesignCard> {
   }
 }
 
-/// The drawer behind one line of the bill.
+/// Which part of the bill is open on the left.
+enum _Part { none, top, table, bottom }
+
+/// The drawer behind one block of the bill.
 ///
 /// Its own widget with its own state so the switches move under the finger
 /// straight away. The card is rebuilding at the same time — it has just
@@ -780,12 +956,19 @@ class _StyleSheetState extends State<_StyleSheet> {
 
 /// What a manager calls each block. The receipt's own key — `tableHeader`,
 /// `qrCaption` — is a programmer's name for it and never reaches the screen.
+///
+/// A block and its copy at the other end of the bill share a name: they are
+/// the same words, and the part of the screen they are read in already says
+/// which end.
 String _blockName(AppLocalizations l10n, ReceiptElement element) =>
     switch (element) {
       ReceiptElement.cafeName => l10n.receiptBlockName,
-      ReceiptElement.slogan => l10n.receiptBlockSlogan,
-      ReceiptElement.address => l10n.receiptBlockAddress,
-      ReceiptElement.phone => l10n.receiptBlockPhone,
+      ReceiptElement.slogan ||
+      ReceiptElement.sloganBottom => l10n.receiptBlockSlogan,
+      ReceiptElement.address ||
+      ReceiptElement.addressBottom => l10n.receiptBlockAddress,
+      ReceiptElement.phone ||
+      ReceiptElement.phoneBottom => l10n.receiptBlockPhone,
       ReceiptElement.order => l10n.receiptBlockOrder,
       ReceiptElement.stamp => l10n.receiptBlockStamp,
       ReceiptElement.tableHeader => l10n.receiptBlockTableHeader,
