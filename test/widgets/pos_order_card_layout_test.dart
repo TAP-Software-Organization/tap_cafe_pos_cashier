@@ -7,6 +7,7 @@ import 'package:tap_console/providers/language_provider.dart';
 import 'package:tap_console/providers/order_provider.dart';
 import 'package:tap_console/widgets/ds/ds.dart';
 import 'package:tap_console/widgets/pos_order_card.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -32,9 +33,11 @@ Map<String, dynamic> _line(
   String id, {
   String status = 'SENT',
   String? note,
+  String? imageUrl,
   List<Map<String, dynamic>> extras = const [],
 }) => {
   'note': note,
+  'imageUrl': imageUrl,
   'id': id,
   'extras': extras,
   'itemType': 'DISH',
@@ -51,6 +54,7 @@ PosOrder _order({
   String orderType = 'DINE_IN',
   String? tableId = '10000000-0000-4000-8000-000000000001',
   bool? awaitingAcceptance,
+  String? imageUrl,
 }) =>
     PosOrder.fromJson({
       'awaitingAcceptance': awaitingAcceptance,
@@ -65,7 +69,9 @@ PosOrder _order({
       'taxTotal': '19.20',
       'taxPercent': 10,
       'note': 'rezko getir',
-      'items': [for (var i = 0; i < lines; i++) _line('i$i')],
+      'items': [
+        for (var i = 0; i < lines; i++) _line('i$i', imageUrl: imageUrl),
+      ],
     });
 
 /// A cashier who may also cancel — the action block that carries "move" is
@@ -128,6 +134,34 @@ Future<void> _pump(
 }
 
 void main() {
+  /// The line already carried which picture the dish was ordered with, and
+  /// the card drew a grey plate over every one of them.
+  group('the dish thumbnail', () {
+    testWidgets('shows the picture the line was ordered with', (tester) async {
+      await _pump(
+        tester,
+        _order(lines: 1, imageUrl: '/images/branch/food/abc.webp'),
+        const Size(1280, 1400),
+      );
+
+      final thumb = tester.widget<CachedNetworkImage>(
+        find.byType(CachedNetworkImage),
+      );
+      expect(thumb.imageUrl, endsWith('/images/branch/food/abc.webp'));
+    });
+
+    /// A dish with no photo, and a photo that will not load, both fall back
+    /// to the plate — the corner count has to stay where it is either way.
+    testWidgets('falls back to the plate when the line has no picture', (
+      tester,
+    ) async {
+      await _pump(tester, _order(lines: 1), const Size(1280, 1400));
+
+      expect(find.byType(CachedNetworkImage), findsNothing);
+      expect(find.byIcon(Icons.restaurant_outlined), findsWidgets);
+    });
+  });
+
   // The dish grid used to sit inside an IntrinsicHeight, which asks a Wrap for
   // its height and gets the height of a single run back. Two rows of dishes
   // overflowed the panel by exactly the height of the second row.

@@ -32,10 +32,17 @@ class ItemDetails extends StatefulWidget {
   )
   onAddToCart;
 
+  /// How to shut the sheet. Asked for rather than done here, because the
+  /// sheet is a `Scaffold.drawer` at the till: a drawer is not a route, so
+  /// popping the navigator from inside it pops nothing and the close button
+  /// does nothing at all. Only the Scaffold that owns it can close it.
+  final VoidCallback onClose;
+
   const ItemDetails({
     super.key,
     required this.product,
     required this.onAddToCart,
+    required this.onClose,
   });
 
   @override
@@ -299,7 +306,7 @@ class _ItemDetailsState extends State<ItemDetails> {
               // gives 100px back to the list.
               height: isCombo ? 260 : 360,
               comboSlots: isCombo ? slots.length : 0,
-              onClose: () => Navigator.of(context).maybePop(),
+              onClose: widget.onClose,
             ),
             Expanded(
               child: ListView(
@@ -1018,6 +1025,10 @@ class _Footer extends StatelessWidget {
                       borderRadius: BorderRadius.circular(AppRadius.r14),
                     ),
                     child: Row(
+                      // Centred as a pair. Left-aligned, the words and the
+                      // figure sat against the edge of a button wide enough
+                      // to look like a mistake.
+                      mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         // The label gives way, never the figure — «Добавить в
                         // корзину» next to a four-digit total is wider than

@@ -189,6 +189,7 @@ Future<void> _pump(
   WidgetTester tester,
   Product product, {
   void Function(int, List<int>, List<CartComboSlotSelection>)? onAdd,
+  VoidCallback? onClose,
   Size screen = const Size(520, 896),
   AuthProvider? auth,
 }) async {
@@ -220,6 +221,7 @@ Future<void> _pump(
           body: ItemDetails(
             product: product,
             onAddToCart: onAdd ?? (_, _, _) {},
+            onClose: onClose ?? () {},
           ),
         ),
       ),
@@ -229,6 +231,54 @@ Future<void> _pump(
 }
 
 void main() {
+  /// The sheet is a `Scaffold.drawer` at the till, and a drawer is not a
+  /// route: the close button popped the navigator, which popped nothing, so
+  /// the X did nothing at all. Closing has to go back to whoever opened it.
+  group('closing the sheet', () {
+    testWidgets('the X asks its owner to close, it does not pop a route', (
+      tester,
+    ) async {
+      var closed = 0;
+      await _pump(tester, _plain(), onClose: () => closed++);
+
+      await tester.tap(find.byIcon(Icons.close));
+      await tester.pumpAndSettle();
+
+      expect(closed, 1);
+    });
+  });
+
+  /// The words and the figure are a pair, and the pair belongs in the middle
+  /// of the button. Left-aligned they sat against the edge of a bar wide
+  /// enough that it read as a mistake.
+  group('the add button', () {
+    testWidgets('sets its words in the middle, not against one edge', (
+      tester,
+    ) async {
+      // Wide enough that the button has room to spare — at the narrow size
+      // the words and the figure fill it and alignment cannot be told apart.
+      await _pump(tester, _plain(), screen: const Size(1000, 896));
+
+      final button = find
+          .ancestor(of: find.text('В корзину'), matching: find.byType(Container))
+          .first;
+      // Both taken from inside the button: the same price is printed on the
+      // photo above it, and measuring that one says nothing about this.
+      final content = tester
+          .getRect(find.descendant(of: button, matching: find.text('В корзину')))
+          .expandToInclude(
+            tester.getRect(
+              find.descendant(of: button, matching: find.text('52.00 TMT')),
+            ),
+          );
+
+      expect(
+        content.center.dx,
+        moreOrLessEquals(tester.getRect(button).center.dx, epsilon: 1),
+      );
+    });
+  });
+
   group('a plain dish', () {
     testWidgets('opens on the food — name, what is in it and the price', (
       tester,

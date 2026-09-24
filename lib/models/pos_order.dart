@@ -232,6 +232,7 @@ class PosOrderItem {
     required this.unitPrice,
     required this.totalPrice,
     this.imageIdSnapshot,
+    this.imageUrl,
     this.note,
     this.lockedAt,
     this.served = false,
@@ -279,6 +280,12 @@ class PosOrderItem {
   final double unitPrice;
   final double totalPrice;
   final String? imageIdSnapshot;
+
+  /// The dish's picture as it was when this line was taken, relative to the
+  /// API root. The backend builds it from [imageIdSnapshot], so a dish that
+  /// has since been rephotographed or dropped from the menu still shows the
+  /// guest what they ordered. Null when the dish had no photo.
+  final String? imageUrl;
 
   /// What the guest asked for about this dish in particular — "no onions",
   /// "well done". Printed on the kitchen ticket and shown on the kitchen
@@ -344,6 +351,7 @@ class PosOrderItem {
       unitPrice: parseApiDecimal(json['unitPrice']),
       totalPrice: parseApiDecimal(json['totalPrice']),
       imageIdSnapshot: json['imageIdSnapshot'] as String?,
+      imageUrl: json['imageUrl'] as String?,
       note: json['note'] as String?,
       served: json['served'] as bool? ?? false,
       status: json['status'] as String? ?? 'PENDING',

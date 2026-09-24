@@ -1,3 +1,5 @@
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:tap_console/config/api_config.dart';
 import 'package:tap_console/l10n/app_l10n.dart';
 import 'package:tap_console/models/models.dart';
 import 'package:tap_console/models/pos_order.dart';
@@ -774,7 +776,11 @@ class PosOrderCard extends StatelessWidget {
     final row = Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _ItemThumb(quantity: item.quantity, dimmed: faded),
+        _ItemThumb(
+          quantity: item.quantity,
+          imageUrl: item.imageUrl,
+          dimmed: faded,
+        ),
         const SizedBox(width: AppSpace.s3),
         Expanded(
           flex: 3,
@@ -876,14 +882,33 @@ class PosOrderCard extends StatelessWidget {
 }
 
 /// The dish thumbnail with how many were ordered sitting on its corner.
+///
+/// The picture is the one the line was ordered with, which the backend
+/// carries on the line itself. A dish with no photo — and a photo that will
+/// not load — falls back to the plate, so the corner count never moves.
 class _ItemThumb extends StatelessWidget {
-  const _ItemThumb({required this.quantity, this.dimmed = false});
+  const _ItemThumb({
+    required this.quantity,
+    this.imageUrl,
+    this.dimmed = false,
+  });
 
   final int quantity;
+  final String? imageUrl;
   final bool dimmed;
+
+  static const _fallback = Center(
+    child: Icon(
+      Icons.restaurant_outlined,
+      size: 22,
+      color: AppColors.textDisabled,
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
+    final url = imageUrl;
+
     return Opacity(
       opacity: dimmed ? 0.5 : 1,
       child: SizedBox(
@@ -895,17 +920,19 @@ class _ItemThumb extends StatelessWidget {
             Container(
               height: 52,
               width: 52,
+              clipBehavior: Clip.antiAlias,
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(AppRadius.r12),
                 color: AppColors.backgroundDefault,
               ),
-              child: const Center(
-                child: Icon(
-                  Icons.restaurant_outlined,
-                  size: 22,
-                  color: AppColors.textDisabled,
-                ),
-              ),
+              child: url == null || url.isEmpty
+                  ? _fallback
+                  : CachedNetworkImage(
+                      imageUrl: '${ApiConfig.baseUrl}$url',
+                      fit: BoxFit.cover,
+                      placeholder: (_, _) => _fallback,
+                      errorWidget: (_, _, _) => _fallback,
+                    ),
             ),
             Positioned(
               top: -6,

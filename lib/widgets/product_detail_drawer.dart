@@ -16,9 +16,13 @@ class ProductDetailDrawer extends StatelessWidget {
     super.key,
     required this.product,
     required this.onAddToCart,
+    required this.onClose,
   });
 
   final Product product;
+
+  /// Closing is the Scaffold's to do — this sheet is its drawer, not a route.
+  final VoidCallback onClose;
   final void Function(
     int quantity,
     List<int> modificatorIds,
@@ -32,7 +36,11 @@ class ProductDetailDrawer extends StatelessWidget {
       width: AppLayout.drawerWideWidth,
       backgroundColor: AppColors.white,
       shape: const RoundedRectangleBorder(),
-      child: ItemDetails(product: product, onAddToCart: onAddToCart),
+      child: ItemDetails(
+        product: product,
+        onAddToCart: onAddToCart,
+        onClose: onClose,
+      ),
     );
   }
 }

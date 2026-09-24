@@ -344,6 +344,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
             key: _scaffoldKey,
             backgroundColor: AppColors.lightBackground,
             drawerEnableOpenDragGesture: false,
+            // A drawer can also be shut by the scrim or the back button, and
+            // neither runs the close handler. Without this the dish stayed
+            // selected behind a closed drawer, so the Scaffold went on
+            // holding a sheet nobody could see.
+            onDrawerChanged: (isOpen) {
+              if (isOpen || !mounted) return;
+              if (_selectedProduct == null && _orderBeingEdited == null) return;
+              setState(() {
+                _selectedProduct = null;
+                _orderBeingEdited = null;
+              });
+            },
             drawer: _orderBeingEdited != null
                 ? OrderEditDrawer(
                     order: _orderBeingEdited!,
@@ -355,6 +367,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 : _selectedProduct != null
                 ? ProductDetailDrawer(
                     product: _selectedProduct!,
+                    onClose: () {
+                      _scaffoldKey.currentState?.closeDrawer();
+                      setState(() => _selectedProduct = null);
+                    },
                     onAddToCart:
                         (quantity, modificatorIds, comboSlotSelections) {
                           if (!(user?.canCreateOrders ?? false)) return;
