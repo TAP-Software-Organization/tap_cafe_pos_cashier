@@ -69,8 +69,10 @@ Future<void> _loadFonts() async {
 /// from a live call so the picture is the real layout and not a guess.
 const _lines = [
   ('MADO', 'BIG', true, true, ReceiptElement.cafeName),
-  ('Her ertir - taze nahar', 'TALL', false, true, ReceiptElement.slogan),
-  ('Asgabat, Bitarap Turkmenistan 42', 'NORMAL', false, true, ReceiptElement.address),
+  // The field holds an em dash; the roll has no glyph for one, so what
+  // the builder emitted — and what the paper shows — is a hyphen.
+  ('Her ertir - täze nahar', 'TALL', false, true, ReceiptElement.slogan),
+  ('Aşgabat, Bitarap Türkmenistan 42', 'NORMAL', false, true, ReceiptElement.address),
   ('+993 12 34 56 78', 'NORMAL', false, true, ReceiptElement.phone),
   ('Sargyt #108  Stol 4', 'TALL', false, true, ReceiptElement.order),
   ('24.09.2026 11:18', 'NORMAL', false, true, ReceiptElement.stamp),
@@ -97,10 +99,10 @@ class _Stub extends SettingsApiService {
     serviceTaxPercent: 10,
     maxOrderDiscountPercent: 100,
     receiptPrinterPort: 9100,
-    receiptSlogan: 'Her ertir - taze nahar',
-    receiptAddress: 'Asgabat, Bitarap Turkmenistan 42',
+    receiptSlogan: 'Her ertir — täze nahar',
+    receiptAddress: 'Aşgabat, Bitarap Türkmenistan 42',
     receiptPhone: '+993 12 34 56 78',
-    receiptFooter: 'Sag bolun! Yene gelin',
+    receiptFooter: 'Sag boluň! Ýene geliň',
     receiptStyles: {
       ReceiptElement.slogan: ReceiptStyle(size: ReceiptSize.tall),
       ReceiptElement.phoneBottom: ReceiptStyle(bold: true, size: ReceiptSize.tall),
@@ -147,7 +149,7 @@ class _Stub extends SettingsApiService {
         element: ReceiptElement.phoneBottom,
       ),
       const ReceiptPreviewLine(
-        text: 'Sag bolun! Yene gelin',
+        text: 'Sag boluň! Ýene geliň',
         size: ReceiptSize.normal,
         bold: false,
         centered: true,
