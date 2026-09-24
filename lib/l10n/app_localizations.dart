@@ -3993,6 +3993,216 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Put back on'**
   String get bringCourierBack;
+
+  /// No description provided for @receiptDesign.
+  ///
+  /// In en, this message translates to:
+  /// **'Receipt design'**
+  String get receiptDesign;
+
+  /// No description provided for @receiptDesignSub.
+  ///
+  /// In en, this message translates to:
+  /// **'The words around the order, as the printer will set them'**
+  String get receiptDesignSub;
+
+  /// No description provided for @receiptSlogan.
+  ///
+  /// In en, this message translates to:
+  /// **'Slogan'**
+  String get receiptSlogan;
+
+  /// No description provided for @receiptSloganHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Fresh every morning'**
+  String get receiptSloganHint;
+
+  /// No description provided for @receiptAddressField.
+  ///
+  /// In en, this message translates to:
+  /// **'Address'**
+  String get receiptAddressField;
+
+  /// No description provided for @receiptAddressHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Garassyzlyk 12, Ashgabat'**
+  String get receiptAddressHint;
+
+  /// No description provided for @receiptPhoneField.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone'**
+  String get receiptPhoneField;
+
+  /// No description provided for @receiptFooterField.
+  ///
+  /// In en, this message translates to:
+  /// **'Last words'**
+  String get receiptFooterField;
+
+  /// No description provided for @receiptFooterHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Thank you — see you soon'**
+  String get receiptFooterHint;
+
+  /// No description provided for @receiptSizeNormal.
+  ///
+  /// In en, this message translates to:
+  /// **'Normal'**
+  String get receiptSizeNormal;
+
+  /// No description provided for @receiptSizeTall.
+  ///
+  /// In en, this message translates to:
+  /// **'Tall'**
+  String get receiptSizeTall;
+
+  /// No description provided for @receiptSizeBig.
+  ///
+  /// In en, this message translates to:
+  /// **'Large'**
+  String get receiptSizeBig;
+
+  /// No description provided for @receiptShowLogo.
+  ///
+  /// In en, this message translates to:
+  /// **'Print the logo'**
+  String get receiptShowLogo;
+
+  /// No description provided for @receiptShowQr.
+  ///
+  /// In en, this message translates to:
+  /// **'Print the QR'**
+  String get receiptShowQr;
+
+  /// No description provided for @receiptPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'On paper'**
+  String get receiptPreview;
+
+  /// No description provided for @receiptPreviewQr.
+  ///
+  /// In en, this message translates to:
+  /// **'QR code'**
+  String get receiptPreviewQr;
+
+  /// No description provided for @receiptFontNote.
+  ///
+  /// In en, this message translates to:
+  /// **'A thermal printer prints with its own font, {width} characters to the line. Size, bold and centring are all it can be told.'**
+  String receiptFontNote(int width);
+
+  /// No description provided for @receiptSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Receipt design saved'**
+  String get receiptSaved;
+
+  /// No description provided for @receiptTapHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The button beside a block changes how it is set'**
+  String get receiptTapHint;
+
+  /// No description provided for @receiptStyleBold.
+  ///
+  /// In en, this message translates to:
+  /// **'Bold'**
+  String get receiptStyleBold;
+
+  /// No description provided for @receiptStyleSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Size'**
+  String get receiptStyleSize;
+
+  /// No description provided for @receiptStyleFramedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'This block sits inside the table frame. A bigger face is twice as wide and the columns stop lining up, so only the weight changes here.'**
+  String get receiptStyleFramedNote;
+
+  /// No description provided for @receiptStyleReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to default'**
+  String get receiptStyleReset;
+
+  /// No description provided for @receiptBlockName.
+  ///
+  /// In en, this message translates to:
+  /// **'Cafe name'**
+  String get receiptBlockName;
+
+  /// No description provided for @receiptBlockSlogan.
+  ///
+  /// In en, this message translates to:
+  /// **'Slogan'**
+  String get receiptBlockSlogan;
+
+  /// No description provided for @receiptBlockAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Address'**
+  String get receiptBlockAddress;
+
+  /// No description provided for @receiptBlockPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone'**
+  String get receiptBlockPhone;
+
+  /// No description provided for @receiptBlockOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Order number and table'**
+  String get receiptBlockOrder;
+
+  /// No description provided for @receiptBlockStamp.
+  ///
+  /// In en, this message translates to:
+  /// **'Date and time'**
+  String get receiptBlockStamp;
+
+  /// No description provided for @receiptBlockTableHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'Table header'**
+  String get receiptBlockTableHeader;
+
+  /// No description provided for @receiptBlockItems.
+  ///
+  /// In en, this message translates to:
+  /// **'Order lines'**
+  String get receiptBlockItems;
+
+  /// No description provided for @receiptBlockSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtotals'**
+  String get receiptBlockSummary;
+
+  /// No description provided for @receiptBlockTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total'**
+  String get receiptBlockTotal;
+
+  /// No description provided for @receiptBlockQrCaption.
+  ///
+  /// In en, this message translates to:
+  /// **'QR caption'**
+  String get receiptBlockQrCaption;
+
+  /// No description provided for @receiptBlockFooter.
+  ///
+  /// In en, this message translates to:
+  /// **'The last words'**
+  String get receiptBlockFooter;
 }
 
 class _AppLocalizationsDelegate

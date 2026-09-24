@@ -2218,4 +2218,113 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get bringCourierBack => 'Вернуть';
+
+  @override
+  String get receiptDesign => 'Дизайн чека';
+
+  @override
+  String get receiptDesignSub =>
+      'Что печатается вокруг заказа — так, как это наберёт принтер';
+
+  @override
+  String get receiptSlogan => 'Слоган';
+
+  @override
+  String get receiptSloganHint => 'Каждое утро — свежее';
+
+  @override
+  String get receiptAddressField => 'Адрес';
+
+  @override
+  String get receiptAddressHint => 'Гарашсызлык 12, Ашхабад';
+
+  @override
+  String get receiptPhoneField => 'Телефон';
+
+  @override
+  String get receiptFooterField => 'Последние слова';
+
+  @override
+  String get receiptFooterHint => 'Спасибо — ждём снова';
+
+  @override
+  String get receiptSizeNormal => 'Обычный';
+
+  @override
+  String get receiptSizeTall => 'Высокий';
+
+  @override
+  String get receiptSizeBig => 'Крупный';
+
+  @override
+  String get receiptShowLogo => 'Печатать логотип';
+
+  @override
+  String get receiptShowQr => 'Печатать QR';
+
+  @override
+  String get receiptPreview => 'На бумаге';
+
+  @override
+  String get receiptPreviewQr => 'QR-код';
+
+  @override
+  String receiptFontNote(int width) {
+    return 'Термопринтер печатает своим шрифтом, $width символов в строке. Ему можно задать только размер, жирность и выравнивание.';
+  }
+
+  @override
+  String get receiptSaved => 'Дизайн чека сохранён';
+
+  @override
+  String get receiptTapHint => 'Кнопка рядом с блоком меняет его начертание';
+
+  @override
+  String get receiptStyleBold => 'Жирный';
+
+  @override
+  String get receiptStyleSize => 'Размер';
+
+  @override
+  String get receiptStyleFramedNote =>
+      'Этот блок стоит в рамке таблицы. Крупный шрифт вдвое шире, и колонки перестают сходиться — поэтому здесь меняется только жирность.';
+
+  @override
+  String get receiptStyleReset => 'Вернуть как было';
+
+  @override
+  String get receiptBlockName => 'Название кафе';
+
+  @override
+  String get receiptBlockSlogan => 'Слоган';
+
+  @override
+  String get receiptBlockAddress => 'Адрес';
+
+  @override
+  String get receiptBlockPhone => 'Телефон';
+
+  @override
+  String get receiptBlockOrder => 'Номер заказа и стол';
+
+  @override
+  String get receiptBlockStamp => 'Дата и время';
+
+  @override
+  String get receiptBlockTableHeader => 'Шапка таблицы';
+
+  @override
+  String get receiptBlockItems => 'Строки заказа';
+
+  @override
+  String get receiptBlockSummary => 'Промежуточные суммы';
+
+  @override
+  String get receiptBlockTotal => 'Итого';
+
+  @override
+  String get receiptBlockQrCaption => 'Подпись под QR';
+
+  @override
+  String get receiptBlockFooter => 'Последние слова';
 }

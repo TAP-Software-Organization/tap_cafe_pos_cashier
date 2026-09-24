@@ -1216,5 +1216,47 @@
     }
   },
   "courierStoodDown": "Off the line",
-  "bringCourierBack": "Put back on"
+  "bringCourierBack": "Put back on",
+  "receiptDesign": "Receipt design",
+  "receiptDesignSub": "The words around the order, as the printer will set them",
+  "receiptSlogan": "Slogan",
+  "receiptSloganHint": "Fresh every morning",
+  "receiptAddressField": "Address",
+  "receiptAddressHint": "Garassyzlyk 12, Ashgabat",
+  "receiptPhoneField": "Phone",
+  "receiptFooterField": "Last words",
+  "receiptFooterHint": "Thank you — see you soon",
+  "receiptSizeNormal": "Normal",
+  "receiptSizeTall": "Tall",
+  "receiptSizeBig": "Large",
+  "receiptShowLogo": "Print the logo",
+  "receiptShowQr": "Print the QR",
+  "receiptPreview": "On paper",
+  "receiptPreviewQr": "QR code",
+  "receiptFontNote": "A thermal printer prints with its own font, {width} characters to the line. Size, bold and centring are all it can be told.",
+  "@receiptFontNote": {
+    "placeholders": {
+      "width": {
+        "type": "int"
+      }
+    }
+  },
+  "receiptSaved": "Receipt design saved",
+  "receiptTapHint": "The button beside a block changes how it is set",
+  "receiptStyleBold": "Bold",
+  "receiptStyleSize": "Size",
+  "receiptStyleFramedNote": "This block sits inside the table frame. A bigger face is twice as wide and the columns stop lining up, so only the weight changes here.",
+  "receiptStyleReset": "Back to default",
+  "receiptBlockName": "Cafe name",
+  "receiptBlockSlogan": "Slogan",
+  "receiptBlockAddress": "Address",
+  "receiptBlockPhone": "Phone",
+  "receiptBlockOrder": "Order number and table",
+  "receiptBlockStamp": "Date and time",
+  "receiptBlockTableHeader": "Table header",
+  "receiptBlockItems": "Order lines",
+  "receiptBlockSummary": "Subtotals",
+  "receiptBlockTotal": "Total",
+  "receiptBlockQrCaption": "QR caption",
+  "receiptBlockFooter": "The last words"
 }

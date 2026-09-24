@@ -2200,4 +2200,114 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get bringCourierBack => 'Put back on';
+
+  @override
+  String get receiptDesign => 'Receipt design';
+
+  @override
+  String get receiptDesignSub =>
+      'The words around the order, as the printer will set them';
+
+  @override
+  String get receiptSlogan => 'Slogan';
+
+  @override
+  String get receiptSloganHint => 'Fresh every morning';
+
+  @override
+  String get receiptAddressField => 'Address';
+
+  @override
+  String get receiptAddressHint => 'Garassyzlyk 12, Ashgabat';
+
+  @override
+  String get receiptPhoneField => 'Phone';
+
+  @override
+  String get receiptFooterField => 'Last words';
+
+  @override
+  String get receiptFooterHint => 'Thank you — see you soon';
+
+  @override
+  String get receiptSizeNormal => 'Normal';
+
+  @override
+  String get receiptSizeTall => 'Tall';
+
+  @override
+  String get receiptSizeBig => 'Large';
+
+  @override
+  String get receiptShowLogo => 'Print the logo';
+
+  @override
+  String get receiptShowQr => 'Print the QR';
+
+  @override
+  String get receiptPreview => 'On paper';
+
+  @override
+  String get receiptPreviewQr => 'QR code';
+
+  @override
+  String receiptFontNote(int width) {
+    return 'A thermal printer prints with its own font, $width characters to the line. Size, bold and centring are all it can be told.';
+  }
+
+  @override
+  String get receiptSaved => 'Receipt design saved';
+
+  @override
+  String get receiptTapHint =>
+      'The button beside a block changes how it is set';
+
+  @override
+  String get receiptStyleBold => 'Bold';
+
+  @override
+  String get receiptStyleSize => 'Size';
+
+  @override
+  String get receiptStyleFramedNote =>
+      'This block sits inside the table frame. A bigger face is twice as wide and the columns stop lining up, so only the weight changes here.';
+
+  @override
+  String get receiptStyleReset => 'Back to default';
+
+  @override
+  String get receiptBlockName => 'Cafe name';
+
+  @override
+  String get receiptBlockSlogan => 'Slogan';
+
+  @override
+  String get receiptBlockAddress => 'Address';
+
+  @override
+  String get receiptBlockPhone => 'Phone';
+
+  @override
+  String get receiptBlockOrder => 'Order number and table';
+
+  @override
+  String get receiptBlockStamp => 'Date and time';
+
+  @override
+  String get receiptBlockTableHeader => 'Table header';
+
+  @override
+  String get receiptBlockItems => 'Order lines';
+
+  @override
+  String get receiptBlockSummary => 'Subtotals';
+
+  @override
+  String get receiptBlockTotal => 'Total';
+
+  @override
+  String get receiptBlockQrCaption => 'QR caption';
+
+  @override
+  String get receiptBlockFooter => 'The last words';
 }

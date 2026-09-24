@@ -5,6 +5,128 @@ import 'auth_service.dart';
 
 /// Branch-level knobs the manager owns. The service charge was already wired
 /// into every total on the backend and had no way to be set — this is it.
+/// How loud a block of the bill is.
+///
+/// Three, because `GS ! n` on a thermal printer gives three: normal, double
+/// height, double both ways. There is no "14pt" to offer.
+enum ReceiptSize {
+  normal('NORMAL'),
+  tall('TALL'),
+  big('BIG');
+
+  const ReceiptSize(this.wire);
+
+  final String wire;
+
+  static ReceiptSize fromWire(Object? value) {
+    for (final size in ReceiptSize.values) {
+      if (size.wire == value) return size;
+    }
+    return ReceiptSize.normal;
+  }
+}
+
+/// A block of the bill that can be styled on its own.
+///
+/// The same list the backend's receipt builder keeps, and the wire names are
+/// its names — these are what the preview tags each line with, and what the
+/// design screen sends back when a manager changes one.
+enum ReceiptElement {
+  cafeName('name'),
+  slogan('slogan'),
+  address('address'),
+  phone('phone'),
+  order('order'),
+  stamp('stamp'),
+  tableHeader('tableHeader'),
+  items('items'),
+  summary('summary'),
+  total('total'),
+  qrCaption('qrCaption'),
+  footer('footer');
+
+  const ReceiptElement(this.wire);
+
+  final String wire;
+
+  /// Whether this block's size is the branch's to choose.
+  ///
+  /// The four inside the framed table are not: double width halves the
+  /// columns and double height stretches `│` past the rules above and below,
+  /// either way leaving a box that does not meet at its corners. The backend
+  /// ignores a size sent for these; the screen does not offer one.
+  bool get sizeIsFree => !const {
+    ReceiptElement.tableHeader,
+    ReceiptElement.items,
+    ReceiptElement.summary,
+    ReceiptElement.total,
+  }.contains(this);
+
+  static ReceiptElement? fromWire(Object? value) {
+    for (final element in ReceiptElement.values) {
+      if (element.wire == value) return element;
+    }
+    return null;
+  }
+}
+
+/// What one block of the bill wears, where the branch has said.
+///
+/// Both settings are nullable and both are sent separately, so a manager who
+/// turns the weight off the total does not also freeze today's default size
+/// into that branch. What is not set here is whatever the receipt decides,
+/// now and after the receipt changes.
+class ReceiptStyle {
+  const ReceiptStyle({this.bold, this.size});
+
+  final bool? bold;
+  final ReceiptSize? size;
+
+  bool get isEmpty => bold == null && size == null;
+
+  ReceiptStyle copyWith({bool? bold, ReceiptSize? size}) =>
+      ReceiptStyle(bold: bold ?? this.bold, size: size ?? this.size);
+
+  Map<String, Object?> toJson() => {
+    if (bold != null) 'bold': bold,
+    if (size != null) 'size': size!.wire,
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      other is ReceiptStyle && other.bold == bold && other.size == size;
+
+  @override
+  int get hashCode => Object.hash(bold, size);
+}
+
+/// Per-block styling, as it travels to and from the backend.
+///
+/// A block that is absent keeps the receipt's own default, which is why this
+/// is a sparse map rather than a full one: the console does not need to know
+/// what the stock bill looks like, and cannot freeze today's defaults into a
+/// branch that never asked to change them.
+typedef ReceiptStyles = Map<ReceiptElement, ReceiptStyle>;
+
+ReceiptStyles receiptStylesFromJson(Object? value) {
+  final result = <ReceiptElement, ReceiptStyle>{};
+  if (value is! Map) return result;
+  for (final entry in value.entries) {
+    final element = ReceiptElement.fromWire(entry.key);
+    final style = entry.value;
+    if (element == null || style is! Map) continue;
+    result[element] = ReceiptStyle(
+      bold: style['bold'] as bool?,
+      size: style['size'] == null ? null : ReceiptSize.fromWire(style['size']),
+    );
+  }
+  return result;
+}
+
+Map<String, Object?> receiptStylesToJson(ReceiptStyles styles) => {
+  for (final entry in styles.entries) entry.key.wire: entry.value.toJson(),
+};
+
 class BranchSettings {
   const BranchSettings({
     required this.serviceTaxPercent,
@@ -12,6 +134,13 @@ class BranchSettings {
     this.receiptPrinterIp,
     required this.receiptPrinterPort,
     this.receiptPrinterLanguage = 'en',
+    this.receiptSlogan,
+    this.receiptAddress,
+    this.receiptPhone,
+    this.receiptFooter,
+    this.receiptStyles = const {},
+    this.receiptShowLogo = true,
+    this.receiptShowQr = true,
   });
 
   /// Added on top of the order, after any discount: 200 at 10% is charged 220.
@@ -24,6 +153,19 @@ class BranchSettings {
   /// be whatever the console is set to.
   final String receiptPrinterLanguage;
 
+  /// What the branch prints around the order: a line under its name, where
+  /// to find it, and the last words before the cut. Null means that block
+  /// does not print at all.
+  final String? receiptSlogan;
+  final String? receiptAddress;
+  final String? receiptPhone;
+  final String? receiptFooter;
+  /// Per-block weight and size. Empty means the branch has never changed
+  /// any of it and the bill prints its stock look.
+  final ReceiptStyles receiptStyles;
+  final bool receiptShowLogo;
+  final bool receiptShowQr;
+
   factory BranchSettings.fromJson(Map<String, dynamic> json) => BranchSettings(
     serviceTaxPercent: (json['serviceTaxPercent'] as num?)?.toDouble() ?? 0,
     maxOrderDiscountPercent:
@@ -32,6 +174,13 @@ class BranchSettings {
     receiptPrinterPort: (json['receiptPrinterPort'] as num?)?.toInt() ?? 9100,
     receiptPrinterLanguage:
         (json['receiptPrinterLanguage'] as String?) ?? 'en',
+    receiptSlogan: json['receiptSlogan'] as String?,
+    receiptAddress: json['receiptAddress'] as String?,
+    receiptPhone: json['receiptPhone'] as String?,
+    receiptFooter: json['receiptFooter'] as String?,
+    receiptStyles: receiptStylesFromJson(json['receiptStyles']),
+    receiptShowLogo: json['receiptShowLogo'] as bool? ?? true,
+    receiptShowQr: json['receiptShowQr'] as bool? ?? true,
   );
 }
 
@@ -73,6 +222,15 @@ class SettingsApiService {
     String? receiptPrinterIp,
     int? receiptPrinterPort,
     String? receiptPrinterLanguage,
+    // The receipt's dressing. Sent only when the caller passes it, so the
+    // printer screen editing an IP cannot blank a slogan.
+    String? receiptSlogan,
+    String? receiptAddress,
+    String? receiptPhone,
+    String? receiptFooter,
+    ReceiptStyles? receiptStyles,
+    bool? receiptShowLogo,
+    bool? receiptShowQr,
   }) async {
     try {
       final response = await _authService.authenticatedDio.patch(
@@ -86,11 +244,51 @@ class SettingsApiService {
             'receiptPrinterPort': receiptPrinterPort,
           if (receiptPrinterLanguage != null)
             'receiptPrinterLanguage': receiptPrinterLanguage,
+          if (receiptSlogan != null) 'receiptSlogan': receiptSlogan,
+          if (receiptAddress != null) 'receiptAddress': receiptAddress,
+          if (receiptPhone != null) 'receiptPhone': receiptPhone,
+          if (receiptFooter != null) 'receiptFooter': receiptFooter,
+          if (receiptStyles != null)
+            'receiptStyles': receiptStylesToJson(receiptStyles),
+          if (receiptShowLogo != null) 'receiptShowLogo': receiptShowLogo,
+          if (receiptShowQr != null) 'receiptShowQr': receiptShowQr,
         },
       );
       return BranchSettings.fromJson(response.data as Map<String, dynamic>);
     } on DioException catch (error) {
       throw Exception('Failed to save settings: ${_message(error)}');
+    }
+  }
+
+  /// A sample bill, laid out by the backend's own receipt builder.
+  ///
+  /// The preview is asked for rather than drawn here on purpose: a console
+  /// that renders the bill its own way starts lying the moment either side
+  /// is touched, and the manager only finds out on paper.
+  Future<ReceiptPreview> preview({
+    String? receiptSlogan,
+    String? receiptAddress,
+    String? receiptPhone,
+    String? receiptFooter,
+    ReceiptStyles? receiptStyles,
+    bool? receiptShowQr,
+  }) async {
+    try {
+      final response = await _authService.authenticatedDio.post(
+        '/settings/receipt-preview',
+        data: {
+          if (receiptSlogan != null) 'receiptSlogan': receiptSlogan,
+          if (receiptAddress != null) 'receiptAddress': receiptAddress,
+          if (receiptPhone != null) 'receiptPhone': receiptPhone,
+          if (receiptFooter != null) 'receiptFooter': receiptFooter,
+          if (receiptStyles != null)
+            'receiptStyles': receiptStylesToJson(receiptStyles),
+          if (receiptShowQr != null) 'receiptShowQr': receiptShowQr,
+        },
+      );
+      return ReceiptPreview.fromJson(response.data as Map<String, dynamic>);
+    } on DioException catch (error) {
+      throw Exception('Failed to build the preview: ${_message(error)}');
     }
   }
 
@@ -102,4 +300,56 @@ class SettingsApiService {
     }
     return error.message ?? 'Unknown error';
   }
+}
+
+/// One line of the bill as the paper will carry it.
+class ReceiptPreviewLine {
+  const ReceiptPreviewLine({
+    required this.text,
+    required this.size,
+    required this.bold,
+    required this.centered,
+    required this.qr,
+    this.element,
+  });
+
+  final String text;
+  final ReceiptSize size;
+  final bool bold;
+  final bool centered;
+
+  /// A QR block. It has no text — the console draws a placeholder square so
+  /// the manager can see how much paper it eats.
+  final bool qr;
+
+  /// Which block of the bill this line came from, or null for structure —
+  /// the frame, the rules, the blank above the QR. Structure is not
+  /// styleable, so those lines are drawn but cannot be tapped.
+  final ReceiptElement? element;
+
+  factory ReceiptPreviewLine.fromJson(Map<String, dynamic> json) =>
+      ReceiptPreviewLine(
+        text: (json['text'] as String?) ?? '',
+        size: ReceiptSize.fromWire(json['size']),
+        bold: json['bold'] as bool? ?? false,
+        centered: json['align'] == 'center',
+        qr: json['qr'] as bool? ?? false,
+        element: ReceiptElement.fromWire(json['element']),
+      );
+}
+
+class ReceiptPreview {
+  const ReceiptPreview({required this.width, required this.lines});
+
+  /// Characters to the line. Everything on the bill is measured in these.
+  final int width;
+  final List<ReceiptPreviewLine> lines;
+
+  factory ReceiptPreview.fromJson(Map<String, dynamic> json) => ReceiptPreview(
+    width: (json['width'] as num?)?.toInt() ?? 48,
+    lines: ((json['lines'] as List<dynamic>?) ?? const [])
+        .whereType<Map>()
+        .map((e) => ReceiptPreviewLine.fromJson(Map<String, dynamic>.from(e)))
+        .toList(),
+  );
 }

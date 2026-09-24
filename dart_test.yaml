@@ -1,0 +1,5 @@
+tags:
+  # Screens rendered to PNG so a change can be looked at without a tablet in
+  # hand. Goldens, so as sensitive to a Flutter upgrade as to a real change —
+  # run with `--update-goldens` and look at the image.
+  preview:

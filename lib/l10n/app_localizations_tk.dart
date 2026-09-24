@@ -2190,4 +2190,114 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get bringCourierBack => 'Yzyna goş';
+
+  @override
+  String get receiptDesign => 'Çek dizaýny';
+
+  @override
+  String get receiptDesignSub =>
+      'Sargydyň daşynda çap edilýän zatlar — printeriň ýygnaýşy ýaly';
+
+  @override
+  String get receiptSlogan => 'Şygar';
+
+  @override
+  String get receiptSloganHint => 'Her ertir — täze';
+
+  @override
+  String get receiptAddressField => 'Salgy';
+
+  @override
+  String get receiptAddressHint => 'Garaşsyzlyk 12, Aşgabat';
+
+  @override
+  String get receiptPhoneField => 'Telefon';
+
+  @override
+  String get receiptFooterField => 'Soňky sözler';
+
+  @override
+  String get receiptFooterHint => 'Sag boluň — ýene garaşýarys';
+
+  @override
+  String get receiptSizeNormal => 'Adaty';
+
+  @override
+  String get receiptSizeTall => 'Beýik';
+
+  @override
+  String get receiptSizeBig => 'Uly';
+
+  @override
+  String get receiptShowLogo => 'Logotipi çap et';
+
+  @override
+  String get receiptShowQr => 'QR çap et';
+
+  @override
+  String get receiptPreview => 'Kagyzda';
+
+  @override
+  String get receiptPreviewQr => 'QR kody';
+
+  @override
+  String receiptFontNote(int width) {
+    return 'Termoprinter öz şrifti bilen çap edýär, setirde $width belgi. Oňa diňe ölçegi, galyňlygy we deňleşdirmäni aýdyp bolýar.';
+  }
+
+  @override
+  String get receiptSaved => 'Çek dizaýny ýatda saklandy';
+
+  @override
+  String get receiptTapHint =>
+      'Blogyň gapdalyndaky düwme onuň ýazylyşyny üýtgedýär';
+
+  @override
+  String get receiptStyleBold => 'Galyň';
+
+  @override
+  String get receiptStyleSize => 'Ölçeg';
+
+  @override
+  String get receiptStyleFramedNote =>
+      'Bu blok tablisanyň çarçuwasynda dur. Uly şrift iki esse giň bolýar we sütünler gabat gelmeýär — şonuň üçin bu ýerde diňe galyňlyk üýtgeýär.';
+
+  @override
+  String get receiptStyleReset => 'Öňküsi ýaly';
+
+  @override
+  String get receiptBlockName => 'Kafeniň ady';
+
+  @override
+  String get receiptBlockSlogan => 'Şygar';
+
+  @override
+  String get receiptBlockAddress => 'Salgy';
+
+  @override
+  String get receiptBlockPhone => 'Telefon';
+
+  @override
+  String get receiptBlockOrder => 'Sargyt belgisi we stol';
+
+  @override
+  String get receiptBlockStamp => 'Sene we wagt';
+
+  @override
+  String get receiptBlockTableHeader => 'Tablisanyň başy';
+
+  @override
+  String get receiptBlockItems => 'Sargyt setirleri';
+
+  @override
+  String get receiptBlockSummary => 'Aralyk jemler';
+
+  @override
+  String get receiptBlockTotal => 'Jemi';
+
+  @override
+  String get receiptBlockQrCaption => 'QR ýazgysy';
+
+  @override
+  String get receiptBlockFooter => 'Soňky sözler';
 }
