@@ -126,6 +126,10 @@ class _LanguageButton extends StatelessWidget {
         return DsButton(
           label: _label(provider.lang),
           icon: Icons.language,
+          // The same height as the shift button it stands next to. At the
+          // default it was 44 against that one's 36, which read as two rows
+          // of controls in a header that has one.
+          size: DsButtonSize.sm,
           onPressed: () {
             provider.cycleLanguage();
             onChanged?.call();
