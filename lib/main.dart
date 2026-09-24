@@ -33,8 +33,16 @@ void main() async {
     overlays: [],
   );
 
-  // Initialize window manager (desktop only - Windows, macOS, Linux)
-  // Kiosk mode: prevent minimize and close so users cannot leave the app
+  // An ordinary window on the desktop: it minimises, it closes, and it has a
+  // button on the taskbar like anything else.
+  //
+  // It used to be locked down as a kiosk — hidden from the taskbar, close
+  // and minimise refused, and a listener that un-minimised it the instant
+  // Windows minimised it. The intent was that staff could not leave the till
+  // app. What it produced was a window with no way out of it at all short of
+  // Task Manager, that could not be put aside to do anything else on the
+  // machine, and that the person using it could not find again once another
+  // window covered it, because it was not on the taskbar to click.
   final isDesktop = Platform.isWindows || Platform.isMacOS || Platform.isLinux;
   if (isDesktop) {
     await windowManager.ensureInitialized();
@@ -43,30 +51,20 @@ void main() async {
       minimumSize: Size(1138, 710),
       center: true,
       backgroundColor: Colors.transparent,
-      skipTaskbar: true,
       titleBarStyle: TitleBarStyle.normal,
-      title: 'Manager',
+      // What the taskbar button and the title bar say. It used to say
+      // "Manager", which matches neither the installer, the Start menu entry
+      // nor the name on the exe — three names for one program is three
+      // things to fail to find.
+      title: 'TAP Console',
     );
     await windowManager.waitUntilReadyToShow(windowOptions, () async {
       await windowManager.show();
       await windowManager.focus();
-      // Prevent minimizing and closing (kiosk mode)
-      await windowManager.setMinimizable(false);
-      await windowManager.setPreventClose(true);
     });
-    // If window gets minimized (e.g. by shortcut), restore it immediately
-    windowManager.addListener(_KioskWindowListener());
   }
 
   runApp(const TapConsoleApp());
-}
-
-/// Listener that restores the window if it gets minimized (kiosk mode).
-class _KioskWindowListener with WindowListener {
-  @override
-  void onWindowMinimize() {
-    windowManager.restore();
-  }
 }
 
 class TapConsoleApp extends StatelessWidget {
