@@ -93,6 +93,8 @@
   "printers": "Принтеры",
   "allOrders": "Все заказы",
   "allOrdersSummary": "{count, plural, =0{нет открытых} one{{count} открытый} few{{count} открытых} other{{count} открытых}}",
+  "ordersFilterLive": "Открытые",
+  "ordersFound": "{count, plural, =0{ничего не найдено} one{{count} заказ} few{{count} заказа} other{{count} заказов}}",
   "allSales": "Все продажи",
   "allCancelled": "Все отменённые",
   "todaysOrders": "Заказы за сегодня",

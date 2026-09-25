@@ -376,6 +376,20 @@ class AppLocalizationsTk extends AppLocalizations {
   }
 
   @override
+  String get ordersFilterLive => 'Açyk';
+
+  @override
+  String ordersFound(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sargyt',
+      zero: 'hiç zat tapylmady',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get allSales => 'Hemme satuwlar';
 
   @override

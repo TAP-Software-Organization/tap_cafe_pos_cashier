@@ -376,6 +376,21 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get ordersFilterLive => 'Still open';
+
+  @override
+  String ordersFound(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count orders',
+      one: '$count order',
+      zero: 'nothing found',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get allSales => 'All sales';
 
   @override

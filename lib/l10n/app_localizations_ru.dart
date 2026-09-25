@@ -378,6 +378,22 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String get ordersFilterLive => 'Открытые';
+
+  @override
+  String ordersFound(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count заказов',
+      few: '$count заказа',
+      one: '$count заказ',
+      zero: 'ничего не найдено',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get allSales => 'Все продажи';
 
   @override

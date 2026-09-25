@@ -10,6 +10,7 @@ import 'package:provider/provider.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../blocs/blocs.dart';
 import '../providers/providers.dart';
+import '../services/orders_api_service.dart' show kOrdersLive;
 import '../widgets/pos_order_card.dart';
 import '../utils/money.dart';
 import '../utils/tokens.dart';
@@ -39,6 +40,10 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
   /// narrowing it. The floor answers "what is on table 4"; this answers
   /// "where is that order" when nobody remembers which table it was on.
   bool _showingAll = false;
+
+  /// Which status chip is picked in that list. Null is every order;
+  /// [kOrdersLive] is the ones still going, which is not one status.
+  String? _status;
   RestaurantHall? _hall;
   final TextEditingController _searchController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
@@ -95,6 +100,7 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
       _hall = hall;
       _showingType = null;
       _showingAll = false;
+      _status = null;
       _searchController.clear();
     });
     context.read<OrderProvider>().showTable(table.id);
@@ -107,6 +113,7 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
       _hall = null;
       _showingType = orderType;
       _showingAll = false;
+      _status = null;
       _searchController.clear();
     });
     context.read<OrderProvider>().showOrderType(orderType);
@@ -123,6 +130,7 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
       _hall = null;
       _showingType = null;
       _showingAll = true;
+      _status = null;
       _searchController.clear();
     });
     context.read<OrderProvider>().showTable(null);
@@ -134,6 +142,7 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
       _hall = null;
       _showingType = null;
       _showingAll = false;
+      _status = null;
       _searchController.clear();
     });
     context.read<OrderProvider>().showTable(null);
@@ -335,59 +344,112 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
   /// Which table's bills are on screen, and the way back to the floor.
   /// The same header the floor uses, with what a table would say about seats
   /// and open bills replaced by what a type's list has: how many are on it.
-  /// The header over every order the branch has.
+  /// The header over every order the branch has: what is being looked at,
+  /// and the three ways of narrowing it.
   ///
-  /// It counts what is still live rather than what is on the page: the list
-  /// is paginated, and "12 orders" under a screen showing 20 of them would
-  /// be answering a question nobody asked.
+  /// The count is of what is still live rather than of what is on the page.
+  /// The list is paginated, and "12 orders" under a screen showing 25 of
+  /// them would be answering a question nobody asked.
   Widget _buildAllHeader() {
     final l10n = l10nOf(context);
     final provider = context.watch<OrderProvider>();
-    final active = provider.orders
-        .where((o) => !const {'CLOSED', 'CANCELLED'}
-            .contains(o.orderStatus.toUpperCase()))
-        .length;
+    final hasRange = _dateFrom != null && _dateTo != null;
 
     return Container(
       padding: const EdgeInsets.fromLTRB(
         AppSpace.s6,
         AppSpace.s4,
         AppSpace.s6,
-        AppSpace.s4,
+        AppSpace.s3,
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          DsButton(
-            label: l10n.backToTables,
-            icon: Icons.arrow_back,
-            onPressed: _backToTables,
+          Row(
+            children: [
+              DsButton(
+                label: l10n.backToTables,
+                icon: Icons.arrow_back,
+                onPressed: _backToTables,
+              ),
+              const SizedBox(width: AppSpace.s4),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      l10n.allOrders,
+                      style: AppStyle.labelMd.copyWith(
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                    Text(
+                      // How many the current filter found, across every
+                      // page. Counting the live ones instead read as "none
+                      // open" under the Closed chip — true, and no answer to
+                      // the question that was just asked.
+                      l10n.ordersFound(provider.totalOrders),
+                      style: AppStyle.paraXs.copyWith(
+                        color: AppColors.textTertiary,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: AppSpace.s4),
+              DsSearchField(
+                controller: _searchController,
+                hintText: l10n.searchTableOrOrder,
+                width: 240,
+                onChanged: _onSearchChanged,
+              ),
+              const SizedBox(width: AppSpace.s2),
+              DsButton(
+                label: hasRange ? _rangeLabel() : l10n.dateRange,
+                icon: Icons.calendar_today_outlined,
+                trailingIcon: hasRange ? Icons.close : null,
+                onPressed: hasRange ? _clearDateRange : _pickDateRange,
+              ),
+            ],
           ),
-          const SizedBox(width: AppSpace.s4),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
+          const SizedBox(height: AppSpace.s3),
+          // On a row of their own: five of them next to a search box and a
+          // date button do not fit the width the till gives this screen.
+          // They scroll sideways rather than wrap, so the row keeps its
+          // height whatever language the console is in.
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
               children: [
-                Text(
-                  l10n.allOrders,
-                  style: AppStyle.labelMd.copyWith(
-                    color: AppColors.textPrimary,
+                for (final (value, label) in <(String?, String)>[
+                  (null, l10n.all),
+                  (kOrdersLive, l10n.ordersFilterLive),
+                  ('PENDING', l10n.orderStatusPending),
+                  ('CLOSED', l10n.orderStatusClosed),
+                  ('CANCELLED', l10n.orderStatusCancelled),
+                ]) ...[
+                  DsChoiceChip(
+                    label: label,
+                    selected: _status == value,
+                    onTap: () => _pickStatus(value),
                   ),
-                ),
-                Text(
-                  l10n.allOrdersSummary(active),
-                  style: AppStyle.paraXs.copyWith(
-                    color: AppColors.textTertiary,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
+                  const SizedBox(width: AppSpace.s2),
+                ],
               ],
             ),
           ),
         ],
       ),
     );
+  }
+
+  void _pickStatus(String? status) {
+    if (_status == status) return;
+    setState(() => _status = status);
+    context.read<OrderProvider>().setStatusFilter(status);
   }
 
   Widget _buildTypeHeader() {

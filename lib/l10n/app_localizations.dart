@@ -742,6 +742,18 @@ abstract class AppLocalizations {
   /// **'{count, plural, =0{none open} one{{count} open} other{{count} open}}'**
   String allOrdersSummary(int count);
 
+  /// No description provided for @ordersFilterLive.
+  ///
+  /// In en, this message translates to:
+  /// **'Still open'**
+  String get ordersFilterLive;
+
+  /// No description provided for @ordersFound.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{nothing found} one{{count} order} other{{count} orders}}'**
+  String ordersFound(int count);
+
   /// No description provided for @allSales.
   ///
   /// In en, this message translates to:

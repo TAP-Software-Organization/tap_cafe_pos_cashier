@@ -3,6 +3,15 @@ import 'package:dio/dio.dart';
 import '../models/paginated_orders.dart';
 import 'auth_service.dart';
 
+/// The status chip that is not a status.
+///
+/// "Still going" is the question a cashier scanning the day asks, and no
+/// single status answers it: an order can be OPEN, sent to the kitchen,
+/// cooking, ready or out for delivery and be equally live. The screen and
+/// the provider carry this like any other chip value; it becomes the API's
+/// own `live` flag here, and nowhere else.
+const String kOrdersLive = 'LIVE';
+
 class OrdersApiService {
   OrdersApiService({AuthService? authService})
     : _authService = authService ?? AuthService.instance;
@@ -31,7 +40,14 @@ class OrdersApiService {
         queryParameters: {
           'page': page,
           'limit': limit,
-          if (status != null && status.isNotEmpty) 'status': status,
+          // "Открытые" is not one status — an order can be OPEN, cooking,
+          // ready or out for delivery and be equally live — so the chip for
+          // it travels as its own flag rather than as a status the API would
+          // refuse. One sentinel, translated once, here.
+          if (status == kOrdersLive)
+            'live': true
+          else if (status != null && status.isNotEmpty)
+            'status': status,
           if (tableId != null && tableId.isNotEmpty) 'tableId': tableId,
           // A delivery or a takeaway sits on no table, so a tableId is not a
           // way to reach one — the type is.
@@ -54,6 +70,36 @@ class OrdersApiService {
       // its validation refuses parameters it does not know. Ask again without
       // it and sort the answer here, so the delivery and takeaway lists work
       // against an older server instead of failing outright.
+      // A backend from before `live` existed refuses the whole request — its
+      // validation rejects parameters it does not know, and there is one on
+      // this network right now. Ask again for every status and keep the live
+      // ones here, so the chip works against an older server instead of
+      // emptying the screen.
+      if (status == kOrdersLive && _rejectedParam(error, 'live')) {
+        final all = await fetchOrders(
+          page: page,
+          limit: limit,
+          tableId: tableId,
+          orderType: orderType,
+          search: search,
+          dateFrom: dateFrom,
+          dateTo: dateTo,
+        );
+        final items = all.items
+            .where((order) => !const {'CLOSED', 'CANCELLED'}
+                .contains(order.orderStatus.toUpperCase()))
+            .toList();
+        return PaginatedOrders(
+          items: items,
+          total: items.length,
+          page: all.page,
+          limit: all.limit,
+          // One page of what came back: the server counted every status, and
+          // promising pages that do not exist is worse than one short list.
+          totalPages: 1,
+        );
+      }
+
       if (orderType != null && _rejectedOrderType(error)) {
         final all = await fetchOrders(
           page: page,
@@ -126,12 +172,17 @@ class OrdersApiService {
 
   /// Whether the server turned the request down over the orderType parameter
   /// specifically, rather than for any other reason.
-  static bool _rejectedOrderType(DioException error) {
+  static bool _rejectedOrderType(DioException error) =>
+      _rejectedParam(error, 'orderType');
+
+  /// A 400 whose complaint names this parameter — an older backend refusing
+  /// one it has never heard of.
+  static bool _rejectedParam(DioException error, String name) {
     if (error.response?.statusCode != 400) return false;
     final data = error.response?.data;
     final message = data is Map ? data['message'] : null;
     final text = message is List ? message.join(' ') : '$message';
-    return text.contains('orderType');
+    return text.contains(name);
   }
 
   static DateTime _startOfDay(DateTime d) => DateTime(d.year, d.month, d.day);

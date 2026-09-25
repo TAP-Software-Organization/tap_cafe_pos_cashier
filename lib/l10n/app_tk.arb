@@ -93,6 +93,8 @@
   "printers": "Printerlar",
   "allOrders": "Hemme sargytlar",
   "allOrdersSummary": "{count, plural, =0{açyk ýok} other{{count} açyk}}",
+  "ordersFilterLive": "Açyk",
+  "ordersFound": "{count, plural, =0{hiç zat tapylmady} other{{count} sargyt}}",
   "allSales": "Hemme satuwlar",
   "allCancelled": "Hemme ýatyrylanlar",
   "todaysOrders": "Şu günki sargytlar",
