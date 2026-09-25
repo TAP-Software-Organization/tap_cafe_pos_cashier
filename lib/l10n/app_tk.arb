@@ -92,6 +92,7 @@
   "unlock": "Aç",
   "printers": "Printerlar",
   "allOrders": "Hemme sargytlar",
+  "allOrdersSummary": "{count, plural, =0{açyk ýok} other{{count} açyk}}",
   "allSales": "Hemme satuwlar",
   "allCancelled": "Hemme ýatyrylanlar",
   "todaysOrders": "Şu günki sargytlar",

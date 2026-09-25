@@ -365,6 +365,19 @@ class AppLocalizationsRu extends AppLocalizations {
   String get allOrders => 'Все заказы';
 
   @override
+  String allOrdersSummary(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count открытых',
+      few: '$count открытых',
+      one: '$count открытый',
+      zero: 'нет открытых',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get allSales => 'Все продажи';
 
   @override

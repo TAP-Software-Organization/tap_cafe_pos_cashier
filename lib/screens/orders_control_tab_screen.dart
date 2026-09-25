@@ -34,6 +34,11 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
   /// bills. Mutually exclusive with [_table]: an order with a table is never
   /// one without.
   String? _showingType;
+
+  /// Every order the branch has, in one list, with no table and no kind
+  /// narrowing it. The floor answers "what is on table 4"; this answers
+  /// "where is that order" when nobody remembers which table it was on.
+  bool _showingAll = false;
   RestaurantHall? _hall;
   final TextEditingController _searchController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
@@ -89,6 +94,7 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
       _table = table;
       _hall = hall;
       _showingType = null;
+      _showingAll = false;
       _searchController.clear();
     });
     context.read<OrderProvider>().showTable(table.id);
@@ -100,9 +106,26 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
       _table = null;
       _hall = null;
       _showingType = orderType;
+      _showingAll = false;
       _searchController.clear();
     });
     context.read<OrderProvider>().showOrderType(orderType);
+  }
+
+  /// Off the floor plan and into everything the branch has open.
+  ///
+  /// `showTable(null)` is already "the whole branch, no filters" — the list
+  /// has always been able to show this, there was simply no way to ask for
+  /// it. Only the screen had to learn a third thing to be.
+  void _openAllOrders() {
+    setState(() {
+      _table = null;
+      _hall = null;
+      _showingType = null;
+      _showingAll = true;
+      _searchController.clear();
+    });
+    context.read<OrderProvider>().showTable(null);
   }
 
   void _backToTables() {
@@ -110,6 +133,7 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
       _table = null;
       _hall = null;
       _showingType = null;
+      _showingAll = false;
       _searchController.clear();
     });
     context.read<OrderProvider>().showTable(null);
@@ -193,16 +217,22 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
   Widget build(BuildContext context) {
     _noticeFocusRequest(context.watch<OrderProvider>());
 
-    if (_table == null && _showingType == null) {
+    if (_table == null && _showingType == null && !_showingAll) {
       return OrdersTableGrid(
         onTableSelected: _openTable,
         onOrderTypeSelected: _openOrderType,
+        onShowAllOrders: _openAllOrders,
       );
     }
 
     return Column(
       children: [
-        _showingType != null ? _buildTypeHeader() : _buildTableHeader(),
+        if (_showingAll)
+          _buildAllHeader()
+        else if (_showingType != null)
+          _buildTypeHeader()
+        else
+          _buildTableHeader(),
         Expanded(
           child: Consumer<OrderProvider>(
             builder: (context, provider, _) {
@@ -305,6 +335,61 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
   /// Which table's bills are on screen, and the way back to the floor.
   /// The same header the floor uses, with what a table would say about seats
   /// and open bills replaced by what a type's list has: how many are on it.
+  /// The header over every order the branch has.
+  ///
+  /// It counts what is still live rather than what is on the page: the list
+  /// is paginated, and "12 orders" under a screen showing 20 of them would
+  /// be answering a question nobody asked.
+  Widget _buildAllHeader() {
+    final l10n = l10nOf(context);
+    final provider = context.watch<OrderProvider>();
+    final active = provider.orders
+        .where((o) => !const {'CLOSED', 'CANCELLED'}
+            .contains(o.orderStatus.toUpperCase()))
+        .length;
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpace.s6,
+        AppSpace.s4,
+        AppSpace.s6,
+        AppSpace.s4,
+      ),
+      child: Row(
+        children: [
+          DsButton(
+            label: l10n.backToTables,
+            icon: Icons.arrow_back,
+            onPressed: _backToTables,
+          ),
+          const SizedBox(width: AppSpace.s4),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  l10n.allOrders,
+                  style: AppStyle.labelMd.copyWith(
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+                Text(
+                  l10n.allOrdersSummary(active),
+                  style: AppStyle.paraXs.copyWith(
+                    color: AppColors.textTertiary,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildTypeHeader() {
     final l10n = l10nOf(context);
     final orders = context.watch<OrderProvider>().orders;

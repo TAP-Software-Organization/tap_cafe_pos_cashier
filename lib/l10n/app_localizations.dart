@@ -736,6 +736,12 @@ abstract class AppLocalizations {
   /// **'All orders'**
   String get allOrders;
 
+  /// No description provided for @allOrdersSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{none open} one{{count} open} other{{count} open}}'**
+  String allOrdersSummary(int count);
+
   /// No description provided for @allSales.
   ///
   /// In en, this message translates to:

@@ -92,6 +92,7 @@
   "unlock": "Разблокировать",
   "printers": "Принтеры",
   "allOrders": "Все заказы",
+  "allOrdersSummary": "{count, plural, =0{нет открытых} one{{count} открытый} few{{count} открытых} other{{count} открытых}}",
   "allSales": "Все продажи",
   "allCancelled": "Все отменённые",
   "todaysOrders": "Заказы за сегодня",

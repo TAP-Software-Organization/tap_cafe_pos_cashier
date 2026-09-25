@@ -196,6 +196,14 @@
   "unlock": "Unlock",
   "printers": "Printers",
   "allOrders": "All orders",
+  "allOrdersSummary": "{count, plural, =0{none open} one{{count} open} other{{count} open}}",
+  "@allOrdersSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "allSales": "All sales",
   "allCancelled": "All cancelled",
   "todaysOrders": "Today's orders",

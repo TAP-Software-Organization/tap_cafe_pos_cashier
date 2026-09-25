@@ -29,11 +29,17 @@ class OrdersTableGrid extends StatefulWidget {
     super.key,
     required this.onTableSelected,
     required this.onOrderTypeSelected,
+    required this.onShowAllOrders,
   });
 
   /// Delivery and takeaway have no table, so the floor plan is no way to
   /// reach them. Their own cards are.
   final ValueChanged<String> onOrderTypeSelected;
+
+  /// Out of the floor plan entirely, into every order the branch has in one
+  /// list. The floor answers "what is on table 4"; it cannot answer "where
+  /// is that order" when nobody remembers which table it was on.
+  final VoidCallback onShowAllOrders;
 
   final void Function(RestaurantTable table, RestaurantHall hall)
   onTableSelected;
@@ -120,6 +126,7 @@ class _OrdersTableGridState extends State<OrdersTableGrid> {
               search: _search,
               onSearchChanged: (_) => setState(() {}),
               summary: l10n.tablesBusySummary(busy, allTables.length),
+              onShowAllOrders: widget.onShowAllOrders,
             ),
             Expanded(
               // Pull to refresh. The floor moves without this screen being
@@ -225,6 +232,7 @@ class _Toolbar extends StatelessWidget {
     required this.search,
     required this.onSearchChanged,
     required this.summary,
+    required this.onShowAllOrders,
   });
 
   final TableFilter filter;
@@ -232,6 +240,7 @@ class _Toolbar extends StatelessWidget {
   final TextEditingController search;
   final ValueChanged<String> onSearchChanged;
   final String summary;
+  final VoidCallback onShowAllOrders;
 
   @override
   Widget build(BuildContext context) {
@@ -259,10 +268,20 @@ class _Toolbar extends StatelessWidget {
               ],
             ),
           ),
-          const Spacer(),
-          Text(
-            summary,
-            style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
+          // The count both fills the gap and gives way: Expanded takes what
+          // the controls leave, and the ellipsis eats into the words rather
+          // than pushing the button off the end of the bar. A Spacer here
+          // instead was 32 pixels over on the tablet with the menu open.
+          Expanded(
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: Text(
+                summary,
+                style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
           ),
           const SizedBox(width: AppSpace.s3),
           DsSearchField(
@@ -270,6 +289,15 @@ class _Toolbar extends StatelessWidget {
             hintText: l10n.searchTable,
             width: 220,
             onChanged: onSearchChanged,
+          ),
+          const SizedBox(width: AppSpace.s3),
+          // The way off the floor plan. The segment beside it picks which
+          // tables to show; this one stops showing tables at all.
+          DsButton(
+            label: l10n.allOrders,
+            icon: Icons.receipt_long_outlined,
+            size: DsButtonSize.sm,
+            onPressed: onShowAllOrders,
           ),
         ],
       ),
@@ -608,12 +636,20 @@ class _TableCard extends StatelessWidget {
                       ),
                     ),
                     const Spacer(),
-                    Text(
-                      busy ? l10n.tapToOpen : l10n.tableFree,
-                      style: AppStyle.paraXs.copyWith(
-                        color: busy
-                            ? AppColors.textBrand
-                            : AppColors.textTertiary,
+                    // The words give way, never the figure. Three cards to a
+                    // row on the tablet with the menu open leaves this line
+                    // about thirty pixels short, and what was being clipped
+                    // was whichever of the two sat on the right.
+                    Flexible(
+                      child: Text(
+                        busy ? l10n.tapToOpen : l10n.tableFree,
+                        style: AppStyle.paraXs.copyWith(
+                          color: busy
+                              ? AppColors.textBrand
+                              : AppColors.textTertiary,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
                   ],
