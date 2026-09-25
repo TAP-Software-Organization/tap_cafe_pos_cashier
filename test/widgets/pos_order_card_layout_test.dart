@@ -51,6 +51,7 @@ Map<String, dynamic> _line(
 PosOrder _order({
   required int lines,
   String status = 'PENDING',
+  String? cancelledReason,
   String orderType = 'DINE_IN',
   String? tableId = '10000000-0000-4000-8000-000000000001',
   bool? awaitingAcceptance,
@@ -63,6 +64,7 @@ PosOrder _order({
       'tableId': tableId,
       'orderType': orderType,
       'orderStatus': status,
+      'cancelledReason': cancelledReason,
       'total': '211.20',
       'subtotal': '207.00',
       'discountTotal': '15.00',
@@ -134,6 +136,48 @@ Future<void> _pump(
 }
 
 void main() {
+  /// A red pill saying "Отменён" made every cancellation look the same.
+  /// Someone reading the day back is asking why, and the answer was already
+  /// on the order — it had simply never been shown.
+  group('why a cancelled order came off', () {
+    testWidgets('is on the card, under the pill that says it was', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        _order(lines: 1, status: 'CANCELLED', cancelledReason: 'Долго ждал'),
+        const Size(1280, 900),
+      );
+
+      expect(find.textContaining('Долго ждал'), findsOneWidget);
+      expect(find.textContaining('Причина'), findsOneWidget);
+    });
+
+    testWidgets('a live order has nothing to explain', (tester) async {
+      await _pump(
+        tester,
+        _order(lines: 1, status: 'OPEN', cancelledReason: 'Долго ждал'),
+        const Size(1280, 900),
+      );
+
+      expect(find.textContaining('Долго ждал'), findsNothing);
+    });
+
+    /// Orders cancelled before the reason was required have nothing
+    /// written, and an empty red strip is worse than no strip.
+    testWidgets('an old cancellation with no reason shows no strip', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        _order(lines: 1, status: 'CANCELLED'),
+        const Size(1280, 900),
+      );
+
+      expect(find.textContaining('Причина'), findsNothing);
+    });
+  });
+
   /// Why an order came off is the only record of what happened: it is kept
   /// on the order and printed on the kitchen's cancel ticket. The dialog
   /// used to let a cashier press Yes with the box empty, and the server

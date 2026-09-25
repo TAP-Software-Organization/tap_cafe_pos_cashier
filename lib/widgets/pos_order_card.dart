@@ -141,6 +141,7 @@ class PosOrderCard extends StatelessWidget {
         children: [
           _buildHeader(context),
           const Divider(height: 1, color: AppColors.borderDefault),
+          ?_buildCancelReason(context),
           _buildContent(context),
         ],
       ),
@@ -231,6 +232,47 @@ class PosOrderCard extends StatelessWidget {
             label: _statusLabel(context),
             tone: _statusTone(order.orderStatus),
             icon: _statusIcon(order.orderStatus),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Why a cancelled order came off, under the header where the pill says
+  /// that it did.
+  ///
+  /// The pill alone made every cancellation look the same — a red word and
+  /// no account of it. Someone reading the day back is asking why, and the
+  /// answer was already on the order, just never shown.
+  ///
+  /// Null for everything else: a live order has nothing to explain, and an
+  /// order cancelled before the reason was required has nothing written.
+  Widget? _buildCancelReason(BuildContext context) {
+    if (order.orderStatus.toUpperCase() != 'CANCELLED') return null;
+    final reason = order.cancelledReason?.trim();
+    if (reason == null || reason.isEmpty) return null;
+
+    return Container(
+      width: double.infinity,
+      color: AppColors.backgroundErrorSoft,
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpace.s4,
+        vertical: AppSpace.s3,
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(
+            Icons.info_outline,
+            size: 16,
+            color: AppColors.textError,
+          ),
+          const SizedBox(width: AppSpace.s2),
+          Expanded(
+            child: Text(
+              '${l10nOf(context).reasonLabel}: $reason',
+              style: AppStyle.paraSm.copyWith(color: AppColors.textError),
+            ),
           ),
         ],
       ),

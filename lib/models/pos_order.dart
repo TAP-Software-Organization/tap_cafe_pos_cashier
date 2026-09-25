@@ -41,6 +41,7 @@ class PosOrder {
     this.billAmount,
     this.writeOffAmount = 0,
     this.writeOffReason,
+    this.cancelledReason,
     this.serviceCharge = 0,
     this.serviceChargePercent,
     this.deliveryAddress,
@@ -101,6 +102,11 @@ class PosOrder {
   /// every ordinary order.
   final double writeOffAmount;
   final String? writeOffReason;
+
+  /// Why the order came off, in the words of whoever took it off. The only
+  /// record of what happened — an order that vanished with a red pill and
+  /// nothing else made every cancellation look the same.
+  final String? cancelledReason;
 
   /// What is still owed. Never negative — the server refuses a payment that
   /// would overshoot.
@@ -202,6 +208,7 @@ class PosOrder {
           : parseApiDecimal(json['billAmount']),
       writeOffAmount: parseApiDecimal(json['writeOffAmount']),
       writeOffReason: json['writeOffReason'] as String?,
+      cancelledReason: json['cancelledReason'] as String?,
       serviceCharge: parseApiDecimal(json['taxTotal']),
       serviceChargePercent: (json['taxPercent'] as num?)?.toDouble(),
       deliveryAddress: json['deliveryAddress'] as String?,
