@@ -134,6 +134,83 @@ Future<void> _pump(
 }
 
 void main() {
+  /// Why an order came off is the only record of what happened: it is kept
+  /// on the order and printed on the kitchen's cancel ticket. The dialog
+  /// used to let a cashier press Yes with the box empty, and the server
+  /// refused it — so what they got for it was a validation error in a red
+  /// bar, after the decision had been made.
+  group('cancelling an order asks why', () {
+    Future<void> openCancel(WidgetTester tester) async {
+      await _pump(
+        tester,
+        _order(lines: 1, status: 'OPEN'),
+        const Size(1280, 1600),
+        auth: _FullCashierAuth(),
+      );
+      await tester.tap(find.text('Отмена'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('will not go through with nothing written', (tester) async {
+      await openCancel(tester);
+
+      expect(find.text('Отменить заказ?'), findsOneWidget);
+      final yes = tester.widget<DsButton>(
+        find.widgetWithText(DsButton, 'Да'),
+      );
+      expect(yes.onPressed, isNull);
+    });
+
+    /// A touch keyboard over a dialog mid-service is how "I will write it in
+    /// later" becomes an empty reason.
+    testWidgets('one tap on a standard reason is enough', (tester) async {
+      await openCancel(tester);
+
+      await tester.tap(find.text('Долго ждал'));
+      await tester.pumpAndSettle();
+
+      expect(find.widgetWithText(TextField, 'Долго ждал'), findsOneWidget);
+      final yes = tester.widget<DsButton>(
+        find.widgetWithText(DsButton, 'Да'),
+      );
+      expect(yes.onPressed, isNotNull);
+    });
+
+    /// Five reasons a line each, a box and two buttons is a tall dialog,
+    /// and the Windows till opens at 710 logical pixels tall.
+    testWidgets('fits the shortest window the till opens at', (tester) async {
+      await _pump(
+        tester,
+        _order(lines: 1, status: 'OPEN'),
+        const Size(1138, 710),
+        auth: _FullCashierAuth(),
+      );
+      await tester.tap(find.text('Отмена'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Отменить заказ?'), findsOneWidget);
+      expect(
+        tester.takeException(),
+        isNull,
+        reason: 'диалог отмены не поместился по высоте',
+      );
+    });
+
+    testWidgets('a reason of only spaces is still nothing written', (
+      tester,
+    ) async {
+      await openCancel(tester);
+
+      await tester.enterText(find.byType(TextField).last, '   ');
+      await tester.pumpAndSettle();
+
+      final yes = tester.widget<DsButton>(
+        find.widgetWithText(DsButton, 'Да'),
+      );
+      expect(yes.onPressed, isNull);
+    });
+  });
+
   /// The line already carried which picture the dish was ordered with, and
   /// the card drew a grey plate over every one of them.
   group('the dish thumbnail', () {

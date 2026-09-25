@@ -1095,11 +1095,29 @@ class _CancelOrderDialog extends StatefulWidget {
 class _CancelOrderDialogState extends State<_CancelOrderDialog> {
   late final TextEditingController _reasonController;
 
+  /// Why an order came off is the only record of what happened: it is kept
+  /// on the order and printed on the kitchen's cancel ticket. Cancelling
+  /// with nothing written was accepted here and refused by the server, so
+  /// what a cashier got for it was a validation error in a red bar.
+  bool get _hasReason => _reasonController.text.trim().isNotEmpty;
+
   @override
   void initState() {
     super.initState();
     _reasonController = TextEditingController();
   }
+
+  /// The six the rest of the till already uses for a refused line, so the
+  /// same words mean the same thing wherever they are read. Tapping one
+  /// writes it into the box, which stays editable — "Другое" is a prompt to
+  /// type, not an answer.
+  List<String> _presets(AppLocalizations l10n) => [
+    l10n.cancelReasonGuestChangedMind,
+    l10n.cancelReasonTooSlow,
+    l10n.cancelReasonWrongItem,
+    l10n.cancelReasonQuality,
+    l10n.cancelReasonOutOfStock,
+  ];
 
   @override
   void dispose() {
@@ -1113,77 +1131,118 @@ class _CancelOrderDialogState extends State<_CancelOrderDialog> {
       contentPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
       backgroundColor: AppColors.backgroundTertiary,
       content: SizedBox(
-        width: 280,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Container(
-              height: 72,
-              width: 72,
-              margin: const EdgeInsets.only(bottom: 16),
-              decoration: BoxDecoration(
-                color: AppColors.backgroundErrorSoft,
-                borderRadius: BorderRadius.circular(100),
-              ),
-              alignment: Alignment.center,
-              child: const Icon(
-                Icons.close_rounded,
-                size: 48,
-                color: AppColors.textError,
-              ),
-            ),
-            Text(l10nOf(context).cancelOrderTitle, style: AppStyle.h4Semibold),
-            const SizedBox(height: 2),
-            Text(
-              l10nOf(context).cancelOrderConfirm('#${widget.orderNumber}'),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 16),
-            TextField(
-              controller: _reasonController,
-              maxLines: 2,
-              decoration: InputDecoration(
-                hintText: 'Reason',
-                hintStyle: AppStyle.b2Medium.copyWith(
-                  color: AppColors.textDisabled,
+        // Wider than the two buttons it used to hold: the standard reasons
+        // are chips now, and "Закончились продукты" does not fit a dialog
+        // built for a yes and a no.
+        width: 420,
+        // The five standard reasons stand a chip to a line, which is what a
+        // finger wants and what a short window cannot always hold: the
+        // Windows till opens at 710 pixels tall. Scrolls rather than
+        // overflows, so the Yes is always reachable.
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Container(
+                height: 72,
+                width: 72,
+                margin: const EdgeInsets.only(bottom: 16),
+                decoration: BoxDecoration(
+                  color: AppColors.backgroundErrorSoft,
+                  borderRadius: BorderRadius.circular(100),
                 ),
-                filled: true,
-                fillColor: AppColors.white,
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 10,
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  borderSide: const BorderSide(color: AppColors.borderSubtle),
+                alignment: Alignment.center,
+                child: const Icon(
+                  Icons.close_rounded,
+                  size: 48,
+                  color: AppColors.textError,
                 ),
               ),
-            ),
-            const SizedBox(height: 16),
-            Row(
-              children: [
-                Expanded(
-                  child: DsButton(
-                    label: l10nOf(context).no,
-                    expand: true,
-                    onPressed: () => Navigator.of(context).pop(),
+              Text(
+                l10nOf(context).cancelOrderTitle,
+                style: AppStyle.h4Semibold,
+              ),
+              const SizedBox(height: 2),
+              Text(
+                l10nOf(context).cancelOrderConfirm('#${widget.orderNumber}'),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 16),
+              // Tapping beats typing at a till: a touch keyboard over a dialog
+              // mid-service is how "потом впишу" becomes an empty reason.
+              Wrap(
+                spacing: AppSpace.s2,
+                runSpacing: AppSpace.s2,
+                alignment: WrapAlignment.center,
+                children: [
+                  for (final preset in _presets(l10nOf(context)))
+                    DsChoiceChip(
+                      label: preset,
+                      selected: _reasonController.text.trim() == preset,
+                      onTap: () => setState(() {
+                        _reasonController.text = preset;
+                        _reasonController.selection = TextSelection.collapsed(
+                          offset: preset.length,
+                        );
+                      }),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _reasonController,
+                maxLines: 2,
+                maxLength: 250,
+                onChanged: (_) => setState(() {}),
+                decoration: InputDecoration(
+                  counterText: '',
+                  hintText: l10nOf(context).reasonLabel,
+                  hintStyle: AppStyle.b2Medium.copyWith(
+                    color: AppColors.textDisabled,
+                  ),
+                  filled: true,
+                  fillColor: AppColors.white,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: const BorderSide(color: AppColors.borderSubtle),
                   ),
                 ),
-                const SizedBox(width: AppSpace.s2),
-                Expanded(
-                  child: DsButton(
-                    label: l10nOf(context).yes,
-                    variant: DsButtonVariant.danger,
-                    expand: true,
-                    onPressed: () => Navigator.of(
-                      context,
-                    ).pop(_reasonController.text.trim()),
+              ),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(
+                    child: DsButton(
+                      label: l10nOf(context).no,
+                      expand: true,
+                      onPressed: () => Navigator.of(context).pop(),
+                    ),
                   ),
-                ),
-              ],
-            ),
-          ],
+                  const SizedBox(width: AppSpace.s2),
+                  Expanded(
+                    child: DsButton(
+                      label: l10nOf(context).yes,
+                      variant: DsButtonVariant.danger,
+                      expand: true,
+                      // Nothing written, nothing to press. The server refuses
+                      // it anyway; saying so here costs a disabled button
+                      // instead of a failed request and a red bar.
+                      onPressed: _hasReason
+                          ? () => Navigator.of(
+                              context,
+                            ).pop(_reasonController.text.trim())
+                          : null,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );
