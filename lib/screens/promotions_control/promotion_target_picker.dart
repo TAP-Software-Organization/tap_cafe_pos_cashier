@@ -76,9 +76,10 @@ class _PromotionTargetPickerState extends State<PromotionTargetPicker> {
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
+          // The list is meant to be scanned and tapped; autofocusing the
+          // search box would open the keyboard over the very rows it filters.
           child: TextField(
             controller: _search,
-            autofocus: true,
             onChanged: (_) => setState(() {}),
             decoration: InputDecoration(
               hintText: l10n.promoPickerSearch,

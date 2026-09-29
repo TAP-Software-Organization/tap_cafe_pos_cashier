@@ -373,9 +373,11 @@ class _NewBookingDialogState extends State<_NewBookingDialog> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            // No autofocus: on a touch till that would raise the
+            // operating system's keyboard over the dialog before the host has
+            // read a word of it. They tap the field when they mean to type.
             TextField(
               controller: _name,
-              autofocus: true,
               decoration: InputDecoration(labelText: l10n.bookingGuestName),
               onChanged: (_) => setState(() {}),
             ),

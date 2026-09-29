@@ -12,6 +12,7 @@ import 'screens/dashboard_screen.dart';
 import 'screens/first_run_screen.dart';
 import 'screens/login_screen.dart';
 import 'config/api_config.dart';
+import 'utils/keyboard_dismissal.dart';
 import 'theme/app_theme.dart';
 
 void main() async {
@@ -88,6 +89,11 @@ class TapConsoleApp extends StatelessWidget {
 }
 
 class _AppTree extends StatelessWidget {
+  /// One observer for the life of the app: the tree above rebuilds whenever
+  /// the box is pointed at another server, and a fresh observer on every
+  /// rebuild would detach and reattach for nothing.
+  static final DismissKeyboardOnPop _keyboardGuard = DismissKeyboardOnPop();
+
   @override
   Widget build(BuildContext context) {
     return MultiProvider(
@@ -127,20 +133,8 @@ class _AppTree extends StatelessWidget {
               }
               return supportedLocales.first;
             },
-            builder: (context, child) {
-              return Listener(
-                behavior: HitTestBehavior.translucent,
-                onPointerDown: (_) {
-                  final focus = FocusManager.instance.primaryFocus;
-                  // Only dismiss real input focus (TextField). Unfocusing a
-                  // FocusScope rebuilds the tree mid-gesture and cancels taps.
-                  if (focus != null && focus is! FocusScopeNode) {
-                    focus.unfocus();
-                  }
-                },
-                child: child,
-              );
-            },
+            builder: dismissKeyboardOnTap,
+            navigatorObservers: [_AppTree._keyboardGuard],
             home: const PopScope(canPop: false, child: _AuthGate()),
           ),
         ),

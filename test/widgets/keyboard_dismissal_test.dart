@@ -1,0 +1,127 @@
+// The on-screen keyboard belongs to the cashier, not to the app.
+//
+// On a touch till the operating system draws the keyboard by itself whenever
+// a text field holds focus, and it covers the lower half of the console. Every
+// test here watches the one signal the platform acts on: what Flutter tells it
+// about the text input.
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:tap_console/l10n/app_localizations.dart';
+import 'package:tap_console/providers/language_provider.dart';
+import 'package:tap_console/screens/promotions_control/promotion_pick_entity.dart';
+import 'package:tap_console/screens/promotions_control/promotion_target_picker.dart';
+import 'package:tap_console/utils/keyboard_dismissal.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:provider/provider.dart';
+
+/// The app as `main.dart` assembles it: the same builder and the same
+/// observer, so these tests fail when either is unwired rather than when a
+/// copy of them is.
+Widget _app(Widget home) => ChangeNotifierProvider<LanguageProvider>.value(
+      value: LanguageProvider.instance,
+      child: _bareApp(home),
+    );
+
+Widget _bareApp(Widget home) => MaterialApp(
+      builder: dismissKeyboardOnTap,
+      navigatorObservers: [DismissKeyboardOnPop()],
+      locale: const Locale('ru'),
+      localizationsDelegates: const [
+        AppLocalizations.delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: home,
+    );
+
+/// A dialog nobody touched open: an arriving order, an alert, a timer.
+void Function() _opensADialog = () {};
+
+Widget _tillScreen() => Scaffold(
+      body: Builder(
+        builder: (context) {
+          _opensADialog = () => showDialog<void>(
+                context: context,
+                builder: (_) => const AlertDialog(content: Text('заказ')),
+              );
+          return Column(
+            children: [
+              const TextField(key: Key('notes')),
+              ElevatedButton(
+                key: const Key('button'),
+                onPressed: () {},
+                child: const Text('кнопка'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+
+void main() {
+  testWidgets('touching a button puts the keyboard away', (tester) async {
+    await tester.pumpWidget(_app(_tillScreen()));
+
+    await tester.tap(find.byKey(const Key('notes')));
+    await tester.pumpAndSettle();
+    expect(tester.testTextInput.isVisible, isTrue);
+
+    await tester.tap(find.byKey(const Key('button')));
+    await tester.pumpAndSettle();
+    expect(tester.testTextInput.isVisible, isFalse);
+  });
+
+  testWidgets(
+    'a dialog that opens and closes does not bring the keyboard back',
+    (tester) async {
+      await tester.pumpWidget(_app(_tillScreen()));
+
+      // The cashier types a note, then folds the keyboard away with its own
+      // close button. Nothing tells Flutter, so the field still holds focus.
+      await tester.tap(find.byKey(const Key('notes')));
+      await tester.pumpAndSettle();
+      tester.testTextInput.hide();
+      await tester.pumpAndSettle();
+      expect(tester.testTextInput.isVisible, isFalse);
+
+      // An order lands and puts a dialog up without anyone touching the screen,
+      // so no pointer passes the handler that would have dropped the focus.
+      _opensADialog();
+      await tester.pumpAndSettle();
+      expect(tester.testTextInput.isVisible, isFalse);
+
+      Navigator.of(tester.element(find.text('заказ'))).pop();
+      await tester.pumpAndSettle();
+
+      // Without the observer the popped route hands focus back to the note
+      // field and the keyboard climbs over the till on its own.
+      expect(tester.testTextInput.isVisible, isFalse);
+    },
+  );
+
+  testWidgets('the target picker opens without raising the keyboard', (
+    tester,
+  ) async {
+    LanguageProvider.instance.setLanguage('ru');
+    await tester.pumpWidget(
+      _app(
+        Scaffold(
+          body: PromotionTargetPicker(
+            entities: const [
+              PickEntity(id: 'c1', name: 'Кофе', kind: PickKind.category),
+            ],
+            initialSelected: const {},
+            onDone: (_) {},
+            onCancel: () {},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(tester.testTextInput.isVisible, isFalse);
+    expect(find.text('Кофе'), findsOneWidget);
+  });
+}
