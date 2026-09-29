@@ -448,6 +448,12 @@ class MenuControlApiService {
     /// Whether `kitchenStationId` is being set at all — false leaves the
     /// dish's routing untouched, true writes it, null included.
     bool setKitchenStation = false,
+
+    /// Whole minutes the kitchen needs. `setPrepMinutes` says whether the
+    /// field was decided at all — false leaves it untouched, true writes it,
+    /// null included, which is how a wrong estimate gets cleared.
+    int? prepMinutes,
+    bool setPrepMinutes = false,
     String? imageId,
     bool isNew = false,
     bool isComboOnly = false,
@@ -478,6 +484,11 @@ class MenuControlApiService {
     // `setKitchenStation` decides whether the field is sent at all.
     if (setKitchenStation) {
       data['kitchenStationId'] = kitchenStationId;
+    }
+    // Same rule for the prep estimate: null clears it, which is what you want
+    // when the number turned out to be wrong.
+    if (setPrepMinutes) {
+      data['prepMinutes'] = prepMinutes;
     }
     if (imageId != null) {
       data['imageId'] = imageId;
@@ -522,6 +533,12 @@ class MenuControlApiService {
     /// Whether `kitchenStationId` is being set at all — false leaves the
     /// dish's routing untouched, true writes it, null included.
     bool setKitchenStation = false,
+
+    /// Whole minutes the kitchen needs. `setPrepMinutes` says whether the
+    /// field was decided at all — false leaves it untouched, true writes it,
+    /// null included, which is how a wrong estimate gets cleared.
+    int? prepMinutes,
+    bool setPrepMinutes = false,
     String? imageId,
     bool isNew = false,
     bool isComboOnly = false,
@@ -553,6 +570,11 @@ class MenuControlApiService {
     // `setKitchenStation` decides whether the field is sent at all.
     if (setKitchenStation) {
       data['kitchenStationId'] = kitchenStationId;
+    }
+    // Same rule for the prep estimate: null clears it, which is what you want
+    // when the number turned out to be wrong.
+    if (setPrepMinutes) {
+      data['prepMinutes'] = prepMinutes;
     }
     if (imageId != null) {
       data['imageId'] = imageId;

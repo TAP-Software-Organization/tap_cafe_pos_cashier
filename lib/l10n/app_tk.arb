@@ -464,6 +464,8 @@
   },
   "billPickerAlready": "{count} eýýäm hasapda",
   "ingredientsHint": "Düzümi (otur bilen)",
+  "prepTimeHint": "Taýýarlanyş wagty",
+  "minutesShort": "min",
   "cancelRequestBannerTitle": "Tagamdan ýüz öwürmek çözgüde garaşýar",
   "cancelRequestBannerBody": "{dish} · {table}",
   "cancelRequestBannerBodyNoTable": "{dish}",

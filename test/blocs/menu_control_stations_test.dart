@@ -28,10 +28,20 @@ class _FakeMenuApi extends MenuControlApiService {
   @override
   Future<List<MenuExtra>> fetchExtras() async => const [];
 
-  MenuDish _record(String? kitchenStationId, bool setKitchenStation) {
+  int? lastPrepMinutes;
+  bool? lastSetPrepMinutes;
+
+  MenuDish _record(
+    String? kitchenStationId,
+    bool setKitchenStation, {
+    int? prepMinutes,
+    bool setPrepMinutes = false,
+  }) {
     writes++;
     lastStationId = kitchenStationId;
     lastSetStation = setKitchenStation;
+    lastPrepMinutes = prepMinutes;
+    lastSetPrepMinutes = setPrepMinutes;
     return MenuDish(
       id: 'dish-1',
       branchId: 'branch-1',
@@ -39,6 +49,7 @@ class _FakeMenuApi extends MenuControlApiService {
       name: 'Kebab',
       price: 50,
       kitchenStationId: setKitchenStation ? kitchenStationId : null,
+      prepMinutes: setPrepMinutes ? prepMinutes : null,
     );
   }
 
@@ -57,11 +68,18 @@ class _FakeMenuApi extends MenuControlApiService {
     String? ingredientsTm,
     String? kitchenStationId,
     bool setKitchenStation = false,
+    int? prepMinutes,
+    bool setPrepMinutes = false,
     String? imageId,
     bool isNew = false,
     bool isComboOnly = false,
     List<String> extraIds = const [],
-  }) async => _record(kitchenStationId, setKitchenStation);
+  }) async => _record(
+    kitchenStationId,
+    setKitchenStation,
+    prepMinutes: prepMinutes,
+    setPrepMinutes: setPrepMinutes,
+  );
 
   @override
   Future<MenuDish> updateDish({
@@ -80,11 +98,18 @@ class _FakeMenuApi extends MenuControlApiService {
     String? ingredientsTm,
     String? kitchenStationId,
     bool setKitchenStation = false,
+    int? prepMinutes,
+    bool setPrepMinutes = false,
     String? imageId,
     bool isNew = false,
     bool isComboOnly = false,
     List<String> extraIds = const [],
-  }) async => _record(kitchenStationId, setKitchenStation);
+  }) async => _record(
+    kitchenStationId,
+    setKitchenStation,
+    prepMinutes: prepMinutes,
+    setPrepMinutes: setPrepMinutes,
+  );
 }
 
 class _FakePrintersApi extends PrintersApiService {
@@ -198,6 +223,66 @@ void main() {
 
       await bloc.stream.firstWhere((s) => !s.isCreating);
       expect(menuApi.lastSetStation, isFalse);
+    });
+  });
+
+  /// Lives beside the routing tests because it is the same question — what
+  /// the console actually sends about a dish — and both hang on the same
+  /// "was this field decided at all" flag.
+  group('how long a dish takes', () {
+    late MenuControlBloc bloc;
+
+    setUp(() async {
+      bloc = blocWith(_FakePrintersApi(stations: const [grill, bar]));
+      bloc.add(const MenuControlFetchCategories());
+      await bloc.stream.firstWhere((s) => !s.isLoading);
+    });
+
+    tearDown(() => bloc.close());
+
+    int categoryId() => bloc.state.categories.first.id;
+
+    Product product() => Product(id: 0, name: 'Kebab', price: 50);
+
+    test('sends the minutes a new dish was given', () async {
+      bloc.add(
+        MenuControlCreateProduct(
+          product: product(),
+          categoryId: categoryId(),
+          prepMinutes: 15,
+          setPrepMinutes: true,
+        ),
+      );
+
+      await bloc.stream.firstWhere((s) => !s.isCreating);
+      expect(menuApi.lastSetPrepMinutes, isTrue);
+      expect(menuApi.lastPrepMinutes, 15);
+    });
+
+    test('sends null when the box was left empty, so the dish stays untimed', () async {
+      bloc.add(
+        MenuControlCreateProduct(
+          product: product(),
+          categoryId: categoryId(),
+          prepMinutes: null,
+          setPrepMinutes: true,
+        ),
+      );
+
+      await bloc.stream.firstWhere((s) => !s.isCreating);
+      expect(menuApi.lastSetPrepMinutes, isTrue);
+      expect(menuApi.lastPrepMinutes, isNull);
+    });
+
+    test('a caller that says nothing about the time leaves it alone', () async {
+      // The category-removal path dispatches an update carrying no form
+      // fields; it must not wipe an estimate somebody had set.
+      bloc.add(
+        MenuControlCreateProduct(product: product(), categoryId: categoryId()),
+      );
+
+      await bloc.stream.firstWhere((s) => !s.isCreating);
+      expect(menuApi.lastSetPrepMinutes, isFalse);
     });
   });
 }

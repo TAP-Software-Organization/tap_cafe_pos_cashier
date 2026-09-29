@@ -205,6 +205,12 @@ class MenuControlCreateProduct extends MenuControlEvent {
   final String? kitchenStationId;
   final bool setKitchenStation;
 
+  /// How long the kitchen needs, in whole minutes. Null means untimed, which
+  /// is a real choice and not an omission — so [setPrepMinutes] says whether
+  /// the field was decided at all, the same way routing does above.
+  final int? prepMinutes;
+  final bool setPrepMinutes;
+
   const MenuControlCreateProduct({
     required this.product,
     required this.categoryId,
@@ -214,6 +220,8 @@ class MenuControlCreateProduct extends MenuControlEvent {
     this.ingredientsEn,
     this.kitchenStationId,
     this.setKitchenStation = false,
+    this.prepMinutes,
+    this.setPrepMinutes = false,
   });
 
   @override
@@ -226,6 +234,8 @@ class MenuControlCreateProduct extends MenuControlEvent {
     ingredientsEn,
     kitchenStationId,
     setKitchenStation,
+    prepMinutes,
+    setPrepMinutes,
   ];
 }
 
@@ -248,6 +258,12 @@ class MenuControlUpdateProduct extends MenuControlEvent {
   final String? kitchenStationId;
   final bool setKitchenStation;
 
+  /// How long the kitchen needs, in whole minutes. Null means untimed, which
+  /// is a real choice and not an omission — so [setPrepMinutes] says whether
+  /// the field was decided at all, the same way routing does above.
+  final int? prepMinutes;
+  final bool setPrepMinutes;
+
   const MenuControlUpdateProduct({
     required this.productId,
     required this.product,
@@ -259,6 +275,8 @@ class MenuControlUpdateProduct extends MenuControlEvent {
     this.ingredientsEn,
     this.kitchenStationId,
     this.setKitchenStation = false,
+    this.prepMinutes,
+    this.setPrepMinutes = false,
   });
 
   @override
@@ -270,6 +288,8 @@ class MenuControlUpdateProduct extends MenuControlEvent {
     categoryIds,
     kitchenStationId,
     setKitchenStation,
+    prepMinutes,
+    setPrepMinutes,
   ];
 }
 

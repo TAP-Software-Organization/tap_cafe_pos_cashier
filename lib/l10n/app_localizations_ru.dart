@@ -1415,6 +1415,12 @@ class AppLocalizationsRu extends AppLocalizations {
   String get ingredientsHint => 'Ингредиенты (через запятую)';
 
   @override
+  String get prepTimeHint => 'Время готовки';
+
+  @override
+  String get minutesShort => 'мин';
+
+  @override
   String get cancelRequestBannerTitle => 'Ожидает решения по отказу';
 
   @override

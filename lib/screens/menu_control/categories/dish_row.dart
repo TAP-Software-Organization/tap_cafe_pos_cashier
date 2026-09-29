@@ -49,6 +49,7 @@ class DishRowState extends State<DishRow> {
   late TextEditingController _nameRuController;
   late TextEditingController _nameEnController;
   late TextEditingController _priceController;
+  late TextEditingController _prepMinutesController;
 
   /// One line of free text per language — what is in the dish.
   late TextEditingController _ingredientsTmController;
@@ -146,6 +147,11 @@ class DishRowState extends State<DishRow> {
     _priceController = TextEditingController(
       text: widget.product?.price.toStringAsFixed(2) ?? '',
     );
+    // Пусто означает «не замеряли», а не ноль: у блюда без оценки поле
+    // остаётся пустым, и на витрине время не показывается вовсе.
+    _prepMinutesController = TextEditingController(
+      text: _dish?.prepMinutes?.toString() ?? '',
+    );
   }
 
   @override
@@ -175,6 +181,7 @@ class DishRowState extends State<DishRow> {
     _ingredientsRuController.dispose();
     _ingredientsEnController.dispose();
     _priceController.dispose();
+    _prepMinutesController.dispose();
     super.dispose();
   }
 
@@ -501,6 +508,54 @@ class DishRowState extends State<DishRow> {
                               style: AppStyle.b2Medium,
                             ),
                           ),
+                        ),
+                        style: AppStyle.b2Medium,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    // Сколько минут готовится. Пустое поле — «не замеряли»,
+                    // и это не то же самое, что ноль: на витрине у такого
+                    // блюда времени нет вообще, а не «~0 мин».
+                    SizedBox(
+                      width: 160,
+                      child: TextField(
+                        controller: _prepMinutesController,
+                        onChanged: (_) => setState(() {}),
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                          LengthLimitingTextInputFormatter(3),
+                        ],
+                        keyboardType: TextInputType.number,
+                        decoration: InputDecoration(
+                          hintText: l10nOf(context).prepTimeHint,
+                          hintStyle: AppStyle.b2Medium.copyWith(
+                            color: AppColors.textDisabled,
+                          ),
+                          fillColor: AppColors.backgroundSecondary,
+                          filled: true,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 12,
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            borderSide: BorderSide(
+                              color: AppColors.borderSubtle,
+                            ),
+                          ),
+                          suffixIcon:
+                              _prepMinutesController.text.trim().isEmpty
+                              ? null
+                              : Padding(
+                                  padding: const EdgeInsets.only(
+                                    right: 16,
+                                    top: 12,
+                                  ),
+                                  child: Text(
+                                    l10nOf(context).minutesShort,
+                                    style: AppStyle.b2Medium,
+                                  ),
+                                ),
                         ),
                         style: AppStyle.b2Medium,
                       ),
@@ -950,6 +1005,15 @@ class DishRowState extends State<DishRow> {
     );
   }
 
+  /// Minutes as typed, or null when the box is empty — which is how a wrong
+  /// estimate gets cleared rather than frozen at its old value.
+  int? get _prepMinutesOrNull {
+    final text = _prepMinutesController.text.trim();
+    if (text.isEmpty) return null;
+    final parsed = int.tryParse(text);
+    return parsed != null && parsed > 0 ? parsed : null;
+  }
+
   Future<void> _pickAndUploadImage() async {
     final picker = ImagePicker();
     final xFile = await picker.pickImage(
@@ -1059,6 +1123,8 @@ class DishRowState extends State<DishRow> {
           ingredientsEn: _trimmedOrNull(_ingredientsEnController),
           kitchenStationId: _selectedStationId,
           setKitchenStation: _selectedStationId != null,
+          prepMinutes: _prepMinutesOrNull,
+          setPrepMinutes: true,
         ),
       );
 
@@ -1108,6 +1174,8 @@ class DishRowState extends State<DishRow> {
         ingredientsEn: _trimmedOrNull(_ingredientsEnController),
         kitchenStationId: _selectedStationId,
         setKitchenStation: _selectedStationId != null,
+        prepMinutes: _prepMinutesOrNull,
+        setPrepMinutes: true,
       ),
     );
 

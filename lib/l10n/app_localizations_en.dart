@@ -1403,6 +1403,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ingredientsHint => 'Ingredients (comma separated)';
 
   @override
+  String get prepTimeHint => 'Prep time';
+
+  @override
+  String get minutesShort => 'min';
+
+  @override
   String get cancelRequestBannerTitle => 'A dish refusal is waiting';
 
   @override

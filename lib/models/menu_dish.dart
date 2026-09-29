@@ -26,6 +26,7 @@ class MenuDish {
     this.isNew = false,
     this.isComboOnly = false,
     this.isStoplisted = false,
+    this.prepMinutes,
     this.deletedAt,
     this.extras = const [],
     this.extraIds = const [],
@@ -63,6 +64,11 @@ class MenuDish {
   /// orderable, because staff asked "why can't I add it" is worse than seeing
   /// it greyed.
   final bool isStoplisted;
+
+  /// How long the kitchen needs, in whole minutes. Null means nobody has
+  /// timed this dish — which is not the same as "ready instantly", so every
+  /// screen that shows it has to show nothing rather than a zero.
+  final int? prepMinutes;
   final DateTime? deletedAt;
   final List<MenuExtra> extras;
   final List<String> extraIds;
@@ -105,6 +111,7 @@ class MenuDish {
       isNew: (json['isNew'] as bool?) ?? false,
       isComboOnly: (json['isComboOnly'] as bool?) ?? false,
       isStoplisted: (json['isStoplisted'] as bool?) ?? false,
+      prepMinutes: (json['prepMinutes'] as num?)?.toInt(),
       deletedAt: json['deletedAt'] != null
           ? DateTime.tryParse(json['deletedAt'] as String)
           : null,

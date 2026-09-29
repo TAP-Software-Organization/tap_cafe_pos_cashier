@@ -464,6 +464,8 @@
   },
   "billPickerAlready": "{count} уже в счёте",
   "ingredientsHint": "Ингредиенты (через запятую)",
+  "prepTimeHint": "Время готовки",
+  "minutesShort": "мин",
   "cancelRequestBannerTitle": "Ожидает решения по отказу",
   "cancelRequestBannerBody": "{dish} · {table}",
   "cancelRequestBannerBodyNoTable": "{dish}",

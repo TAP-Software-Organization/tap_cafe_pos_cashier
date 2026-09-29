@@ -1397,6 +1397,12 @@ class AppLocalizationsTk extends AppLocalizations {
   String get ingredientsHint => 'Düzümi (otur bilen)';
 
   @override
+  String get prepTimeHint => 'Taýýarlanyş wagty';
+
+  @override
+  String get minutesShort => 'min';
+
+  @override
   String get cancelRequestBannerTitle =>
       'Tagamdan ýüz öwürmek çözgüde garaşýar';
 

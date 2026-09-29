@@ -742,6 +742,8 @@
     }
   },
   "ingredientsHint": "Ingredients (comma separated)",
+  "prepTimeHint": "Prep time",
+  "minutesShort": "min",
   "cancelRequestBannerTitle": "A dish refusal is waiting",
   "cancelRequestBannerBody": "{dish} · {table}",
   "@cancelRequestBannerBody": {

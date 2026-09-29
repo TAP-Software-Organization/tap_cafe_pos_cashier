@@ -360,6 +360,8 @@ class MenuControlBloc extends Bloc<MenuControlEvent, MenuControlState> {
         categoryIds: [categoryUuid],
         kitchenStationId: event.kitchenStationId,
         setKitchenStation: event.setKitchenStation,
+        prepMinutes: event.prepMinutes,
+        setPrepMinutes: event.setPrepMinutes,
         imageId: event.imageId,
         extraIds: extraUuids,
       );
@@ -449,6 +451,8 @@ class MenuControlBloc extends Bloc<MenuControlEvent, MenuControlState> {
         isActive: event.product.isAvailable,
         kitchenStationId: event.kitchenStationId,
         setKitchenStation: event.setKitchenStation,
+        prepMinutes: event.prepMinutes,
+        setPrepMinutes: event.setPrepMinutes,
         imageId: event.imageId,
         extraIds: extraUuids,
       );

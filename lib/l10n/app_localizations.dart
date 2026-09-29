@@ -2578,6 +2578,18 @@ abstract class AppLocalizations {
   /// **'Ingredients (comma separated)'**
   String get ingredientsHint;
 
+  /// No description provided for @prepTimeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Prep time'**
+  String get prepTimeHint;
+
+  /// No description provided for @minutesShort.
+  ///
+  /// In en, this message translates to:
+  /// **'min'**
+  String get minutesShort;
+
   /// No description provided for @cancelRequestBannerTitle.
   ///
   /// In en, this message translates to:
