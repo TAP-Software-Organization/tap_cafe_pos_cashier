@@ -8,6 +8,7 @@ list(APPEND FLUTTER_PLUGIN_LIST
   screen_retriever_windows
   universal_ble
   window_manager
+  windows_osk_guard
 )
 
 list(APPEND FLUTTER_FFI_PLUGIN_LIST

@@ -11,20 +11,27 @@ import 'package:tap_console/providers/language_provider.dart';
 import 'package:tap_console/screens/promotions_control/promotion_pick_entity.dart';
 import 'package:tap_console/screens/promotions_control/promotion_target_picker.dart';
 import 'package:tap_console/utils/keyboard_dismissal.dart';
+import 'package:windows_osk_guard/windows_osk_guard.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
 
-/// The app as `main.dart` assembles it: the same builder and the same
-/// observer, so these tests fail when either is unwired rather than when a
-/// copy of them is.
+/// The app as `main.dart` assembles it: the same guard and the same observers,
+/// so these tests fail when any of them is unwired rather than when a copy of
+/// them is.
 Widget _app(Widget home) => ChangeNotifierProvider<LanguageProvider>.value(
       value: LanguageProvider.instance,
       child: _bareApp(home),
     );
 
 Widget _bareApp(Widget home) => MaterialApp(
-      builder: dismissKeyboardOnTap,
-      navigatorObservers: [DismissKeyboardOnPop()],
+      builder: (context, child) => GlobalTouchKeyboardGuard(
+        key: GlobalTouchKeyboardGuard.globalKey,
+        child: child ?? const SizedBox.shrink(),
+      ),
+      navigatorObservers: [
+        DismissKeyboardOnPop(),
+        KeyboardSuppressingNavigatorObserver(),
+      ],
       locale: const Locale('ru'),
       localizationsDelegates: const [
         AppLocalizations.delegate,
@@ -61,6 +68,8 @@ Widget _tillScreen() => Scaffold(
     );
 
 void main() {
+  _tapDetection();
+
   testWidgets('touching a button puts the keyboard away', (tester) async {
     await tester.pumpWidget(_app(_tillScreen()));
 
@@ -123,5 +132,53 @@ void main() {
 
     expect(tester.testTextInput.isVisible, isFalse);
     expect(find.text('Кофе'), findsOneWidget);
+  });
+}
+
+/// The half of the decision that only a release build runs.
+///
+/// `kDebugMode` is a compile-time constant and always true under `flutter test`,
+/// so nothing mounted in a widget test can reach the path the till takes. These
+/// call the decision directly instead.
+void _tapDetection() {
+  group('tapLandedOnText', () {
+    test('a hit test that found the editable settles it', () {
+      expect(
+        tapLandedOnText(hitTestEditable: true, widgetTypes: const []),
+        isTrue,
+      );
+    });
+
+    test('a hit test that missed still finds the field in the stack', () {
+      // Upstream shipped this case as false in release: the keyboard was taken
+      // away from a cashier who had just tapped a field.
+      expect(
+        tapLandedOnText(
+          hitTestEditable: false,
+          widgetTypes: const ['Padding', 'SizedBox', 'TextField'],
+        ),
+        isTrue,
+      );
+    });
+
+    test('a tagged OskTextField counts', () {
+      expect(
+        tapLandedOnText(
+          hitTestEditable: false,
+          widgetTypes: const ['OskTextField'],
+        ),
+        isTrue,
+      );
+    });
+
+    test('a button is not something to type into', () {
+      expect(
+        tapLandedOnText(
+          hitTestEditable: false,
+          widgetTypes: const ['Padding', 'ElevatedButton', 'InkWell', 'Text'],
+        ),
+        isFalse,
+      );
+    });
   });
 }

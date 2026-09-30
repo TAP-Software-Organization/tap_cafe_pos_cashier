@@ -1322,6 +1322,13 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.5.2"
+  windows_osk_guard:
+    dependency: "direct main"
+    description:
+      path: "packages/windows_osk_guard"
+      relative: true
+    source: path
+    version: "1.0.1+tap.1"
   xdg_directories:
     dependency: transitive
     description:
