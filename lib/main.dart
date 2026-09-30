@@ -13,12 +13,18 @@ import 'screens/first_run_screen.dart';
 import 'screens/login_screen.dart';
 import 'config/api_config.dart';
 import 'utils/keyboard_dismissal.dart';
+import 'utils/osk_log.dart';
 import 'package:windows_osk_guard/windows_osk_guard.dart';
 import 'theme/app_theme.dart';
 
 void main() async {
   // Ensure Flutter bindings are initialized
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Dev builds keep the keyboard guard's log where it can be read back. The
+  // till has no console, and the machine that misbehaves is the one nobody can
+  // attach a debugger to.
+  enableOskFileLog(version: '1.2.8');
 
   // The saved development address, before any service asks for one.
   await ApiConfig.load();

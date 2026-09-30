@@ -422,7 +422,11 @@ class GlobalTouchKeyboardGuardState extends State<GlobalTouchKeyboardGuard> {
         if (OskPlatform.isWindows) {
           final primary = FocusManager.instance.primaryFocus;
           final isTextFocused = primary != null && _focusIsEditable(primary);
-          debugPrint('⌨️ [OSK MONITOR] Keyboard appeared. Focus is in Text Field: $isTextFocused | Lock: ${GlobalTouchKeyboardGuard.isOskLocked}');
+          // TAP fork: whether *we* asked for it is the whole question when the
+          // keyboard turns up unbidden on a till. Windows opening it by itself
+          // and the guard opening it deliberately look identical from the
+          // outside, and only this flag tells them apart.
+          debugPrint('⌨️ [OSK MONITOR] Keyboard appeared. Focus is in Text Field: $isTextFocused | Lock: ${GlobalTouchKeyboardGuard.isOskLocked} | OpenedByUs: ${TouchBridge.getOskOpenedByUs()}');
           if (!isTextFocused || GlobalTouchKeyboardGuard.isOskLocked) {
             debugPrint('👉 [OSK MONITOR] Suppressing unexpected keyboard window appearance because focus is not in editable field or lock is active.');
             TouchBridge.setKeyboardVisible(false);
