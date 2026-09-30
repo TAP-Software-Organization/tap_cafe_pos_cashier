@@ -32,6 +32,31 @@ typedef IsSlateModeDart = bool Function();
 typedef IsSystemDockedNative = Bool Function();
 typedef IsSystemDockedDart = bool Function();
 
+/// Which platform the guard believes it is on.
+///
+/// TAP fork. Every Windows-only path in this package used to read
+/// `Platform.isWindows` directly, and `flutter test` on macOS therefore ran none
+/// of them — the branch that actually ships was exercised nowhere but the
+/// Windows CI runner. Two faults reached that runner before this seam existed:
+/// an unbounded recursion when the native library is missing, and an
+/// [AbsorbPointer] that swallowed every touch in the app for half a second after
+/// a page transition. Both were plainly testable; nothing local could reach them.
+///
+/// Reading the platform through here lets a test say "behave as if on Windows"
+/// and check the real behaviour on any machine.
+class OskPlatform {
+  OskPlatform._();
+
+  static bool? _override;
+
+  static bool get isWindows => _override ?? Platform.isWindows;
+
+  /// Pretend, for the duration of a test, that this is (or is not) Windows.
+  /// Pass null to go back to asking the operating system.
+  @visibleForTesting
+  static set debugIsWindows(bool? value) => _override = value;
+}
+
 /// Stub class to satisfy default Flutter project template files and tests.
 class WindowsOskGuard {
   Future<String?> getPlatformVersion() {
@@ -81,7 +106,7 @@ class TouchBridge {
 
   static bool init({bool enableTouchToMouse = false}) {
     if (_initialized) return isReady;
-    if (!Platform.isWindows) {
+    if (!OskPlatform.isWindows) {
       _lastInitError = 'Not running on Windows';
       return false;
     }
@@ -267,7 +292,7 @@ class OskWindowMonitor {
   bool _wasVisible = false;
 
   void start() {
-    if (!Platform.isWindows) return;
+    if (!OskPlatform.isWindows) return;
     _timer?.cancel();
     _timer = Timer.periodic(Duration(milliseconds: intervalMs), (timer) {
       bool current = isKeyboardWindowVisible();
@@ -286,7 +311,7 @@ class OskWindowMonitor {
   }
 
   static bool isKeyboardWindowVisible() {
-    if (Platform.isWindows) {
+    if (OskPlatform.isWindows) {
       return TouchBridge.isTouchKeyboardVisible();
     }
     return false;
@@ -295,7 +320,7 @@ class OskWindowMonitor {
   static void hideKeyboard() {
     // TAP fork: guarded by `isReady` as well as the platform, so that this can
     // never re-enter the branch above. The cycle used to be closed here.
-    if (Platform.isWindows && TouchBridge.isReady) {
+    if (OskPlatform.isWindows && TouchBridge.isReady) {
       TouchBridge.setKeyboardVisible(false);
     }
   }
@@ -394,7 +419,7 @@ class GlobalTouchKeyboardGuardState extends State<GlobalTouchKeyboardGuard> {
     _oskMonitor = OskWindowMonitor(
       intervalMs: 80,
       onAppeared: () {
-        if (Platform.isWindows) {
+        if (OskPlatform.isWindows) {
           final primary = FocusManager.instance.primaryFocus;
           final isTextFocused = primary != null && _focusIsEditable(primary);
           debugPrint('⌨️ [OSK MONITOR] Keyboard appeared. Focus is in Text Field: $isTextFocused | Lock: ${GlobalTouchKeyboardGuard.isOskLocked}');
@@ -417,7 +442,7 @@ class GlobalTouchKeyboardGuardState extends State<GlobalTouchKeyboardGuard> {
   }
 
   void _handleFocusChange() {
-    if (!Platform.isWindows) return;
+    if (!OskPlatform.isWindows) return;
     final primary = FocusManager.instance.primaryFocus;
     final isTextFocused = primary != null && _focusIsEditable(primary);
     
@@ -432,7 +457,7 @@ class GlobalTouchKeyboardGuardState extends State<GlobalTouchKeyboardGuard> {
   }
 
   void forceSuppressKeyboard() {
-    if (Platform.isWindows) {
+    if (OskPlatform.isWindows) {
       _lastTapWasTextField = false;
       TouchBridge.setKeyboardVisible(false);
       checkPostOperationVisibility('Force Suppress');
@@ -518,7 +543,7 @@ class GlobalTouchKeyboardGuardState extends State<GlobalTouchKeyboardGuard> {
     );
 
     if (isTextField) {
-      if (Platform.isWindows) {
+      if (OskPlatform.isWindows) {
         // P1 FIX: Use event.kind directly from Flutter's PointerDownEvent.
         // GetLastInputWasTouch() was dead code (always returned false).
         // event.kind is set by Flutter's Windows embedder based on the actual
@@ -564,7 +589,7 @@ class GlobalTouchKeyboardGuardState extends State<GlobalTouchKeyboardGuard> {
       primary.unfocus();
     }
 
-    if (Platform.isWindows) {
+    if (OskPlatform.isWindows) {
       _lastTapWasTextField = false;
       TouchBridge.setOskOpenedByUs(false);
       TouchBridge.setKeyboardVisible(false);
@@ -596,7 +621,7 @@ class GlobalTouchKeyboardGuardState extends State<GlobalTouchKeyboardGuard> {
 class KeyboardSuppressingNavigatorObserver extends NavigatorObserver {
   void _suppress(Route<dynamic> route) {
     FocusManager.instance.primaryFocus?.unfocus();
-    if (Platform.isWindows) {
+    if (OskPlatform.isWindows) {
       GlobalTouchKeyboardGuard.globalKey.currentState?.forceSuppressKeyboard();
       GlobalTouchKeyboardGuard.setNavigationLock(true);
 

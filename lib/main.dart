@@ -95,13 +95,6 @@ class _AppTree extends StatelessWidget {
   /// rebuild would detach and reattach for nothing.
   static final DismissKeyboardOnPop _keyboardGuard = DismissKeyboardOnPop();
 
-  /// The guard package's own observer: it holds the Windows keyboard down
-  /// through a page transition and for 500ms after, which is when the OS is
-  /// most eager to raise it. It ignores dialogs and drawers, hence the one
-  /// above.
-  static final KeyboardSuppressingNavigatorObserver _oskNavigationGuard =
-      KeyboardSuppressingNavigatorObserver();
-
   @override
   Widget build(BuildContext context) {
     return MultiProvider(
@@ -143,16 +136,20 @@ class _AppTree extends StatelessWidget {
             },
             // The guard decides, per tap, whether the Windows touch keyboard
             // belongs on screen; off Windows it only drops focus on a tap that
-            // missed every text field. The observer below covers what it does
-            // not: dialogs and drawers, which are PopupRoutes.
+            // missed every text field.
+            //
+            // Its own KeyboardSuppressingNavigatorObserver is deliberately not
+            // wired: it sets a lock on every page transition, and while that
+            // lock is held the guard wraps the app in an absorbing
+            // AbsorbPointer — half a second of a till that ignores being
+            // touched, including the half second after it opens. It also skips
+            // dialogs and drawers, which is most of this console's navigation.
+            // DismissKeyboardOnPop below covers those properly.
             builder: (context, child) => GlobalTouchKeyboardGuard(
               key: GlobalTouchKeyboardGuard.globalKey,
               child: child ?? const SizedBox.shrink(),
             ),
-            navigatorObservers: [
-              _AppTree._keyboardGuard,
-              _AppTree._oskNavigationGuard,
-            ],
+            navigatorObservers: [_AppTree._keyboardGuard],
             home: const PopScope(canPop: false, child: _AuthGate()),
           ),
         ),

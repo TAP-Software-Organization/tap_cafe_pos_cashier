@@ -28,10 +28,7 @@ Widget _bareApp(Widget home) => MaterialApp(
         key: GlobalTouchKeyboardGuard.globalKey,
         child: child ?? const SizedBox.shrink(),
       ),
-      navigatorObservers: [
-        DismissKeyboardOnPop(),
-        KeyboardSuppressingNavigatorObserver(),
-      ],
+      navigatorObservers: [DismissKeyboardOnPop()],
       locale: const Locale('ru'),
       localizationsDelegates: const [
         AppLocalizations.delegate,

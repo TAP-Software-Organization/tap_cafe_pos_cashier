@@ -40,10 +40,28 @@ actually tapped. A workaround, and it is worth knowing that it is one.
   nothing to fall back to, so the fallback is gone and a single line is logged
   instead; `hideKeyboard()` now also checks `isReady`, so the cycle cannot be
   closed from either end.
+* `lib/windows_osk_guard.dart` — every `Platform.isWindows` now reads through
+  `OskPlatform.isWindows`, which a test can override. Without that seam the
+  package's shipping branch ran in exactly one place on earth — the Windows CI
+  runner — and each fault in it cost a red build to find. Both faults above were
+  ordinary, testable bugs; they were simply unreachable from a Mac.
 * `pubspec.yaml` — `publish_to: none`, version suffixed `+tap.1`, and the SDK and
   lint constraints aligned with the console's own.
 * `example/` and the Dart template tests are not copied. `windows/test/` is kept
   because the plugin's CMakeLists refers to it; it only builds for the example.
+
+## What of it the console does not use
+
+`KeyboardSuppressingNavigatorObserver` is **not** wired into the app. It sets a
+lock on every page transition, and while that lock is held the guard wraps the
+whole app in an absorbing `AbsorbPointer` — half a second in which a till does
+not react to being touched, including the half second after it starts. It also
+acts only `if (route is PageRoute)`, so it skips the dialogs and drawers that
+are most of this console's navigation. `DismissKeyboardOnPop`, in the app's own
+`lib/utils/keyboard_dismissal.dart`, covers those instead.
+
+`OskTextField` and `OskActionButton` are unused as well; nothing here needs to
+be tagged for the guard to recognise it.
 
 ## How this gets tested
 
