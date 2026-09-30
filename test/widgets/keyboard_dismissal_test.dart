@@ -67,6 +67,18 @@ Widget _tillScreen() => Scaffold(
       ),
     );
 
+
+/// Let the guard's own delayed work run out.
+///
+/// On Windows the package schedules follow-ups at 100, 150, 250 and 500ms after
+/// a tap. A timer still pending when a test ends fails that test on its own, and
+/// only on the Windows runner — this drains them everywhere so the two platforms
+/// agree.
+Future<void> _drainGuardTimers(WidgetTester tester) async {
+  await tester.pump(const Duration(milliseconds: 700));
+  await tester.pumpAndSettle();
+}
+
 void main() {
   _tapDetection();
 
@@ -80,6 +92,7 @@ void main() {
     await tester.tap(find.byKey(const Key('button')));
     await tester.pumpAndSettle();
     expect(tester.testTextInput.isVisible, isFalse);
+    await _drainGuardTimers(tester);
   });
 
   testWidgets(
@@ -107,6 +120,7 @@ void main() {
       // Without the observer the popped route hands focus back to the note
       // field and the keyboard climbs over the till on its own.
       expect(tester.testTextInput.isVisible, isFalse);
+      await _drainGuardTimers(tester);
     },
   );
 
@@ -132,6 +146,7 @@ void main() {
 
     expect(tester.testTextInput.isVisible, isFalse);
     expect(find.text('Кофе'), findsOneWidget);
+    await _drainGuardTimers(tester);
   });
 }
 

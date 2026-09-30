@@ -151,10 +151,33 @@ class TouchBridge {
         debugPrint('[TouchBridge] Error calling SetTouchKeyboardVisible: $e');
       }
     } else {
-      if (!visible) {
-        OskWindowMonitor.hideKeyboard();
-      }
+      // TAP fork: upstream called `OskWindowMonitor.hideKeyboard()` here, and
+      // that calls straight back into this method — unbounded mutual recursion
+      // for as long as the native function pointer is null.
+      //
+      // It reads like a fallback, but there is nothing to fall back to: the
+      // keyboard is driven through the DLL or not at all. On Windows the loop
+      // ends in a StackOverflowError, which is how `flutter test` on the CI
+      // runner found it — no DLL sits beside the test binary. The same would
+      // happen on a till whose DLL failed to load, and the first tap outside a
+      // text field would take the console down with it.
+      //
+      // Without the bridge the console simply keeps the behaviour it had before
+      // this package existed. Said once, so a broken install is visible in the
+      // log without filling it.
+      _warnBridgeUnavailableOnce();
     }
+  }
+
+  static bool _warnedUnavailable = false;
+
+  static void _warnBridgeUnavailableOnce() {
+    if (_warnedUnavailable) return;
+    _warnedUnavailable = true;
+    debugPrint(
+      '[TouchBridge] No native bridge — the on-screen keyboard is left to '
+      'Windows. Reason: ${_lastInitError ?? 'not initialised'}',
+    );
   }
 
   static void setToMouseEnabled(bool enabled) {
@@ -270,7 +293,9 @@ class OskWindowMonitor {
   }
 
   static void hideKeyboard() {
-    if (Platform.isWindows) {
+    // TAP fork: guarded by `isReady` as well as the platform, so that this can
+    // never re-enter the branch above. The cycle used to be closed here.
+    if (Platform.isWindows && TouchBridge.isReady) {
       TouchBridge.setKeyboardVisible(false);
     }
   }

@@ -31,10 +31,30 @@ actually tapped. A workaround, and it is worth knowing that it is one.
   and the keyboard closed under the cashier's hands, with nothing reproducing in
   debug. Both flags are now computed identically in both modes. Marked in the
   source as `TAP fork`.
+* `lib/windows_osk_guard.dart` — `TouchBridge.setKeyboardVisible(false)` called
+  `OskWindowMonitor.hideKeyboard()` when the native pointer was null, and that
+  calls straight back: unbounded mutual recursion, ending in a StackOverflowError
+  on Windows whenever the DLL is not loaded. `flutter test` on the Windows runner
+  hits it every time — no DLL sits beside the test binary — and a till whose DLL
+  failed to load would have died on the first tap outside a text field. There is
+  nothing to fall back to, so the fallback is gone and a single line is logged
+  instead; `hideKeyboard()` now also checks `isReady`, so the cycle cannot be
+  closed from either end.
 * `pubspec.yaml` — `publish_to: none`, version suffixed `+tap.1`, and the SDK and
   lint constraints aligned with the console's own.
 * `example/` and the Dart template tests are not copied. `windows/test/` is kept
   because the plugin's CMakeLists refers to it; it only builds for the example.
+
+## How this gets tested
+
+`flutter test` runs on a Windows runner in CI, and the console's own keyboard
+tests mount the guard, so the package's Windows branch is exercised there and
+nowhere else. That is not incidental: it is what caught the recursion above, and
+it is why those tests are worth keeping even though they look like app tests.
+
+The timings inside the package (100, 150, 250 and 500ms follow-ups) mean a test
+that taps must drain them, or it fails on the Windows runner alone with a pending
+timer. `_drainGuardTimers` in the console's test does that.
 
 ## Before changing anything here
 
