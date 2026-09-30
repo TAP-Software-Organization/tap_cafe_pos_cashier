@@ -24,7 +24,7 @@ void main() async {
   // Dev builds keep the keyboard guard's log where it can be read back. The
   // till has no console, and the machine that misbehaves is the one nobody can
   // attach a debugger to.
-  enableOskFileLog(version: '1.2.8');
+  enableOskFileLog(version: '1.2.9');
 
   // The saved development address, before any service asks for one.
   await ApiConfig.load();

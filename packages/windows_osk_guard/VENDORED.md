@@ -74,6 +74,20 @@ The timings inside the package (100, 150, 250 and 500ms follow-ups) mean a test
 that taps must drain them, or it fails on the Windows runner alone with a pending
 timer. `_drainGuardTimers` in the console's test does that.
 
+## It does not work alone
+
+Confirmed on a till, 2026-09-30. The guard closing the keyboard after Windows
+opens it is only half of the arrangement, and on its own it shows as a flicker
+at every tap. The other half is Windows' own auto-invoke being off:
+
+    HKCU\Software\Microsoft\TabletTip\1.7\EnableDesktopModeAutoInvoke = 0
+
+read at sign-in, so it needs a re-login, and set by the installer's "Сенсорная
+клавиатура" task. With it off, nothing raises the keyboard by itself — and this
+package becomes what actually raises it, through `ITipInvocation`, when a finger
+lands in a text field. Remove the package and the cashier can no longer type;
+remove the registry value and the flicker comes back.
+
 ## Before changing anything here
 
 Behaviour can only be confirmed on a Windows till. Nothing in this package can

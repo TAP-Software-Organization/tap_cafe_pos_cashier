@@ -2,8 +2,6 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 
-import '../config/app_env.dart';
-
 /// Puts the keyboard guard's running commentary on disk, on a dev build.
 ///
 /// The till is a GUI process with no console attached, so everything the guard
@@ -30,8 +28,17 @@ IOSink? _sink;
 /// find it.
 String? oskLogPath;
 
+/// Off unless a build asks for it:
+///
+///     flutter build windows --release --dart-define=OSK_LOG=true
+///
+/// It was on for every dev build while the question "who opens the keyboard?"
+/// was open. That question is answered, and a till has no business writing a
+/// file on every tap for a problem nobody is currently chasing.
+const bool _wanted = bool.fromEnvironment('OSK_LOG');
+
 void enableOskFileLog({required String version}) {
-  if (!Platform.isWindows || !AppEnv.isDev) return;
+  if (!_wanted || !Platform.isWindows) return;
 
   try {
     final base = Platform.environment['LOCALAPPDATA'] ??
