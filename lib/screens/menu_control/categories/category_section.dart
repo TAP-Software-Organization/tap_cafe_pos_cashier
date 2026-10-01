@@ -354,6 +354,23 @@ class CategorySectionState extends State<CategorySection> {
             if (_isExpanded && !_isEditing)
               Column(
                 children: [
+                  // Прямо под шапкой, в которой нажали кнопку. Раньше форма
+                  // рисовалась после всего списка: в категории на три блюда
+                  // это незаметно, а в настоящем меню админ жал «Добавить
+                  // блюдо» и оставался смотреть на тот же экран — поля ждали
+                  // его экраном ниже.
+                  if (_isAddingDish && canManageMenu)
+                    DishRow(
+                      key: const ValueKey('new_product'),
+                      isCreating: true,
+                      categoryId: widget.category.id,
+                      index: -1,
+                      onCancelCreate: () {
+                        setState(() {
+                          _isAddingDish = false;
+                        });
+                      },
+                    ),
                   if (canManageMenu)
                     ReorderableListView(
                       shrinkWrap: true,
@@ -404,18 +421,6 @@ class CategorySectionState extends State<CategorySection> {
                           ),
                       ],
                     ),
-                  if (_isAddingDish && canManageMenu)
-                    DishRow(
-                      key: const ValueKey('new_product'),
-                      isCreating: true,
-                      categoryId: widget.category.id,
-                      index: -1,
-                      onCancelCreate: () {
-                        setState(() {
-                          _isAddingDish = false;
-                        });
-                      },
-                    ),
                 ],
               ),
           ],
@@ -427,6 +432,10 @@ class CategorySectionState extends State<CategorySection> {
   void _showAddDishDialog() {
     setState(() {
       _isAddingDish = true;
+      // Кнопка живёт в шапке и видна даже у свёрнутой категории, а форма —
+      // внутри раскрытой. Без этого нажатие на свёрнутой категории не делало
+      // ровно ничего.
+      _isExpanded = true;
     });
   }
 }
