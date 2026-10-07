@@ -21,6 +21,43 @@ class AppLocalizationsRu extends AppLocalizations {
   String get settings => 'Настройки';
 
   @override
+  String get systemSettings => 'Настройки системы';
+
+  @override
+  String get serverAddress => 'Адрес сервера';
+
+  @override
+  String get serverAddressSub => 'Куда эта касса обращается за заказами и меню';
+
+  @override
+  String get serverAddressChange => 'Изменить';
+
+  @override
+  String get serverAddressHint => '192.168.2.110:3000';
+
+  @override
+  String get serverAddressCheck => 'Проверить';
+
+  @override
+  String get serverAddressReset => 'Вернуть адрес сборки';
+
+  @override
+  String get serverAddressReachable => 'Сервер отвечает';
+
+  @override
+  String get serverAddressUnreachable => 'Сервер не отвечает по этому адресу';
+
+  @override
+  String get serverAddressWarning =>
+      'После смены адреса касса выйдет из учётной записи: вход принадлежит той машине, которая его выдала.';
+
+  @override
+  String get navSubSystem => 'Принтеры и адрес сервера';
+
+  @override
+  String get manageTab => 'Управление';
+
+  @override
   String get all => 'Все';
 
   @override

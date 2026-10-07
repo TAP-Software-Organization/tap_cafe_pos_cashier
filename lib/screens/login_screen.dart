@@ -149,7 +149,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   context,
                   current: host,
                   source: ApiConfig.source,
-                  onSave: ApiConfig.setDevBaseUrl,
+                  onSave: ApiConfig.setBaseUrl,
                 ),
               ),
             )

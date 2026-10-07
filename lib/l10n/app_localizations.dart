@@ -124,6 +124,78 @@ abstract class AppLocalizations {
   /// **'Settings'**
   String get settings;
 
+  /// No description provided for @systemSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'System settings'**
+  String get systemSettings;
+
+  /// No description provided for @serverAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Server address'**
+  String get serverAddress;
+
+  /// No description provided for @serverAddressSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Where this till goes for orders and the menu'**
+  String get serverAddressSub;
+
+  /// No description provided for @serverAddressChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get serverAddressChange;
+
+  /// No description provided for @serverAddressHint.
+  ///
+  /// In en, this message translates to:
+  /// **'192.168.2.110:3000'**
+  String get serverAddressHint;
+
+  /// No description provided for @serverAddressCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Check'**
+  String get serverAddressCheck;
+
+  /// No description provided for @serverAddressReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to the build\'s address'**
+  String get serverAddressReset;
+
+  /// No description provided for @serverAddressReachable.
+  ///
+  /// In en, this message translates to:
+  /// **'The server answers'**
+  String get serverAddressReachable;
+
+  /// No description provided for @serverAddressUnreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing answers at that address'**
+  String get serverAddressUnreachable;
+
+  /// No description provided for @serverAddressWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Changing the address signs this till out: a session belongs to the machine that issued it.'**
+  String get serverAddressWarning;
+
+  /// No description provided for @navSubSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'Printers and the server address'**
+  String get navSubSystem;
+
+  /// No description provided for @manageTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage'**
+  String get manageTab;
+
   /// No description provided for @all.
   ///
   /// In en, this message translates to:

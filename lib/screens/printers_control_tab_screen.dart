@@ -14,6 +14,7 @@ import '../utils/tokens.dart';
 import '../widgets/ds/ds.dart';
 import '../widgets/receipt_design_card.dart';
 import '../widgets/receipt_logo_card.dart';
+import '../widgets/server_address_panel.dart';
 
 /// What a printer is for.
 ///
@@ -75,6 +76,14 @@ class _PrintersControlTabScreenState extends State<PrintersControlTabScreen> {
 
   bool get _hasReceipt =>
       (_settings?.receiptPrinterIp?.trim().isNotEmpty) ?? false;
+
+  /// A session is issued by one machine and means nothing to another, so a
+  /// till that has been pointed somewhere else has to sign in again. Doing it
+  /// here, immediately, beats the alternative: every screen failing with 401
+  /// and nobody able to say why.
+  Future<void> _afterServerMoved() async {
+    await context.read<AuthProvider>().logout();
+  }
 
   void _addNew() => setState(() => _isCreatingNew = true);
   void _cancelCreate() => setState(() => _isCreatingNew = false);
@@ -297,6 +306,14 @@ class _PrintersControlTabScreenState extends State<PrintersControlTabScreen> {
             const SizedBox(height: AppSpace.s5),
             ReceiptDesignCard(canManage: canManageReceipt),
           ],
+          // Last, and not because it matters least: it is the one thing here
+          // that can take the till off the air, so it is not the first thing
+          // a thumb lands on.
+          const SizedBox(height: AppSpace.s5),
+          ServerAddressPanel(
+            canManage: canManageReceipt,
+            onChanged: _afterServerMoved,
+          ),
         ],
       ),
     );

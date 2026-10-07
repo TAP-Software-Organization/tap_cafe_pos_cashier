@@ -42,9 +42,11 @@ class ConsoleTabInfo {
       case DashboardTab.orders:
         return l10n.orders;
       case DashboardTab.settings:
-        return l10n.settings;
+        // The menu, the halls and the cafe's own money — not the hardware,
+        // which is what "settings" had come to mean next door.
+        return l10n.manageTab;
       case DashboardTab.printers:
-        return l10n.printers;
+        return l10n.systemSettings;
       case DashboardTab.staff:
         return l10n.staff;
       case DashboardTab.promotions:
@@ -64,7 +66,7 @@ class ConsoleTabInfo {
       case DashboardTab.settings:
         return l10n.navSubSettings;
       case DashboardTab.printers:
-        return l10n.navSubPrinters;
+        return l10n.navSubSystem;
       case DashboardTab.staff:
         return l10n.navSubStaff;
       case DashboardTab.promotions:

@@ -9,8 +9,12 @@ enum AppEnvironment { dev, prod }
 ///   flutter build --dart-define=APP_ENV=prod
 ///
 /// Forgetting the flag gives the cautious answer either way: a release build
-/// is production, a debug build is development. Only a development build lets
-/// the server address be changed from inside the app.
+/// is production, a debug build is development.
+///
+/// It decides what the build starts on and whether the DEV badge is in the
+/// header. It no longer decides whether the address can be changed at all —
+/// a cafe whose machine moved needs that in production most of all, and it
+/// lives in System settings behind `settings.manage`.
 class AppEnv {
   const AppEnv._();
 

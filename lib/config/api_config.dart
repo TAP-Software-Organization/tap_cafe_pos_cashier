@@ -6,9 +6,15 @@ import 'app_env.dart';
 
 /// Where the backend is, for every service in the console.
 ///
-/// A production build talks to one address and cannot be moved. A development
-/// build starts on the address it was built with and can be pointed elsewhere
-/// from the DEV badge in the header.
+/// A build starts on the address it was made with and can be pointed
+/// elsewhere: a developer does it from the DEV badge in the header, and a
+/// cafe does it in System settings, where it takes `settings.manage`.
+///
+/// It used to be a development-only thing, on the reasoning that a till's
+/// address is decided once when it is installed. That is true right up until
+/// the box's machine changes IP, and then the whole floor is dead and the
+/// only cure is a rebuild and a reinstall on every device — which is exactly
+/// what happened, and cost an evening.
 class ApiConfig {
   const ApiConfig._();
 
@@ -36,16 +42,16 @@ class ApiConfig {
   ///   flutter run --dart-define=API_BASE_URL=http://192.168.1.50:3000
   static const String _fromEnv = String.fromEnvironment('API_BASE_URL');
 
-  /// Typed into the app on a development build and kept on the device. Null
-  /// until someone changes it; ignored entirely in production.
-  static String? _devOverride;
+  /// Typed into the app and kept on the device. Null until someone changes
+  /// it, in which case the build's own address stands.
+  static String? _override;
 
   /// So the badge in the corner redraws when the address moves.
   static final ValueNotifier<String> changes = ValueNotifier<String>(_resolve());
 
   static String _resolve() {
-    final saved = _devOverride;
-    if (AppEnv.isDev && saved != null && saved.isNotEmpty) return saved;
+    final saved = _override;
+    if (saved != null && saved.isNotEmpty) return saved;
     if (_fromEnv.isNotEmpty) return _fromEnv;
     return AppEnv.isProd ? prodBaseUrl : _devDefault;
   }
@@ -53,8 +59,8 @@ class ApiConfig {
   /// Where the address in use came from — the panel says this out loud so a
   /// forgotten override is not mistaken for a broken build.
   static String get source {
-    final saved = _devOverride;
-    if (AppEnv.isDev && saved != null && saved.isNotEmpty) {
+    final saved = _override;
+    if (saved != null && saved.isNotEmpty) {
       return 'сохранён на устройстве';
     }
     if (_fromEnv.isNotEmpty) return 'ключ сборки --dart-define=API_BASE_URL';
@@ -63,25 +69,26 @@ class ApiConfig {
 
   /// Reads the saved address. Call before the first request — from `main()`.
   static Future<void> load() async {
-    if (!AppEnv.isDev) return;
     final prefs = await SharedPreferences.getInstance();
-    _devOverride = prefs.getString(_prefsKey);
+    _override = prefs.getString(_prefsKey);
     changes.value = _resolve();
   }
 
   /// Points the app at [url], or back at the build's own address when null.
-  /// Does nothing in production.
-  static Future<void> setDevBaseUrl(String? url) async {
-    if (!AppEnv.isDev) return;
+  ///
+  /// Whoever calls this is responsible for what happens next: the session
+  /// belongs to the machine that issued it, so a till that moves has to sign
+  /// in again.
+  static Future<void> setBaseUrl(String? url) async {
     final prefs = await SharedPreferences.getInstance();
     final clean = (url ?? '').trim();
 
     if (clean.isEmpty) {
-      _devOverride = null;
+      _override = null;
       await prefs.remove(_prefsKey);
     } else {
-      _devOverride = normalizeBaseUrl(clean);
-      await prefs.setString(_prefsKey, _devOverride!);
+      _override = normalizeBaseUrl(clean);
+      await prefs.setString(_prefsKey, _override!);
     }
     changes.value = _resolve();
   }
@@ -89,7 +96,7 @@ class ApiConfig {
   /// For tests, which have no shared preferences to talk to.
   @visibleForTesting
   static void setOverrideForTest(String? url) {
-    _devOverride = url;
+    _override = url;
     changes.value = _resolve();
   }
 

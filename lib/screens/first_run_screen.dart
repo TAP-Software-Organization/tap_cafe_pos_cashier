@@ -69,7 +69,7 @@ class _FirstRunScreenState extends State<FirstRunScreen> {
                   current: host,
                   source: ApiConfig.source,
                   onSave: (value) async {
-                    await ApiConfig.setDevBaseUrl(value);
+                    await ApiConfig.setBaseUrl(value);
                     // A different box is a different answer to "does this
                     // belong to anyone" — ask it again rather than leave the
                     // old box's verdict on screen.

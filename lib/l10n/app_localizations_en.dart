@@ -21,6 +21,43 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settings => 'Settings';
 
   @override
+  String get systemSettings => 'System settings';
+
+  @override
+  String get serverAddress => 'Server address';
+
+  @override
+  String get serverAddressSub => 'Where this till goes for orders and the menu';
+
+  @override
+  String get serverAddressChange => 'Change';
+
+  @override
+  String get serverAddressHint => '192.168.2.110:3000';
+
+  @override
+  String get serverAddressCheck => 'Check';
+
+  @override
+  String get serverAddressReset => 'Back to the build\'s address';
+
+  @override
+  String get serverAddressReachable => 'The server answers';
+
+  @override
+  String get serverAddressUnreachable => 'Nothing answers at that address';
+
+  @override
+  String get serverAddressWarning =>
+      'Changing the address signs this till out: a session belongs to the machine that issued it.';
+
+  @override
+  String get navSubSystem => 'Printers and the server address';
+
+  @override
+  String get manageTab => 'Manage';
+
+  @override
   String get all => 'All';
 
   @override

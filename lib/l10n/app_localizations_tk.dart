@@ -21,6 +21,44 @@ class AppLocalizationsTk extends AppLocalizations {
   String get settings => 'Sazlama';
 
   @override
+  String get systemSettings => 'Ulgam sazlamalary';
+
+  @override
+  String get serverAddress => 'Serweriň salgysy';
+
+  @override
+  String get serverAddressSub =>
+      'Bu kassa sargytlar we menýu üçin nirä ýüz tutýar';
+
+  @override
+  String get serverAddressChange => 'Üýtget';
+
+  @override
+  String get serverAddressHint => '192.168.2.110:3000';
+
+  @override
+  String get serverAddressCheck => 'Barla';
+
+  @override
+  String get serverAddressReset => 'Gurnamanyň salgysyna dolan';
+
+  @override
+  String get serverAddressReachable => 'Serwer jogap berýär';
+
+  @override
+  String get serverAddressUnreachable => 'Bu salgyda hiç kim jogap bermeýär';
+
+  @override
+  String get serverAddressWarning =>
+      'Salgy üýtgese, kassa hasapdan çykar: giriş ony beren maşyna degişli.';
+
+  @override
+  String get navSubSystem => 'Printerlar we serweriň salgysy';
+
+  @override
+  String get manageTab => 'Dolandyryş';
+
+  @override
   String get all => 'Hemmesi';
 
   @override

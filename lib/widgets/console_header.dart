@@ -81,7 +81,7 @@ class ConsoleHeader extends StatelessWidget {
                   context,
                   current: host,
                   source: ApiConfig.source,
-                  onSave: ApiConfig.setDevBaseUrl,
+                  onSave: ApiConfig.setBaseUrl,
                 ),
               ),
             ),
