@@ -6,6 +6,16 @@
   "settings": "Settings",
   "systemSettings": "System settings",
   "serverAddress": "Server address",
+  "menuPassword": "Menu tablet password",
+  "menuPasswordSub": "One for the whole cafe. The menu tablets ask for it before the table settings",
+  "menuPasswordSet": "A password is set",
+  "menuPasswordUnset": "No password set — the tablets let nobody through",
+  "menuPasswordChange": "Set",
+  "menuPasswordClear": "Remove the password",
+  "menuPasswordField": "New password",
+  "menuPasswordTooShort": "Four characters at least",
+  "menuPasswordSaved": "Password saved",
+  "menuPasswordNote": "It is never shown again: only a fingerprint of it is kept. Forgotten means set a new one.",
   "serverAddressSub": "Where this till goes for orders and the menu",
   "serverAddressChange": "Change",
   "serverAddressHint": "192.168.2.110:3000",
@@ -514,6 +524,13 @@
   "billPrinted": "Bill printed",
   "hallsAndTables": "Halls & tables",
   "serviceCharge": "Service charge",
+  "bookingFee": "Table booking fee",
+  "bookingFeeHint": "Charged once per booking, on top of the order and after any discount — like the delivery fee. The service percentage is not applied to it.",
+  "bookingFeeField": "Amount",
+  "bookingFeeOff": "Zero — a booking costs nothing.",
+  "bookingFeeSaved": "Booking fee saved",
+  "bookingFeeInvalid": "Enter an amount of zero or more",
+  "bookingFeeCurrent": "Now: {value} TMT",
   "serviceChargeHint": "Added to every bill on top of what was ordered, after any discount.",
   "serviceChargePercentField": "Percent",
   "serviceChargeInvalid": "Enter a number from 0 to 100",
@@ -521,6 +538,11 @@
   "serviceChargeOff": "At 0% nothing is added to the bill.",
   "serviceChargeCurrent": "Currently in force: {percent}%",
   "serviceChargeExample": "An order of {order} is charged {charge} service — {total} in total",
+  "@bookingFeeCurrent": {
+    "placeholders": {
+      "value": {}
+    }
+  },
   "@serviceChargeCurrent": {
     "placeholders": {
       "percent": {}

@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 
+import '../models/pos_order.dart' show parseApiDecimal;
 import '../models/printer_status.dart';
 import 'auth_service.dart';
 
@@ -181,6 +182,8 @@ class BranchSettings {
   const BranchSettings({
     required this.serviceTaxPercent,
     required this.maxOrderDiscountPercent,
+    this.bookingFee = 0,
+    this.menuPasswordSet = false,
     this.receiptPrinterIp,
     required this.receiptPrinterPort,
     this.receiptPrinterLanguage = 'en',
@@ -197,6 +200,14 @@ class BranchSettings {
   /// Added on top of the order, after any discount: 200 at 10% is charged 220.
   final double serviceTaxPercent;
   final int maxOrderDiscountPercent;
+
+  /// What holding a table costs the guest, charged once per booking. 0 is off.
+  final double bookingFee;
+
+  /// Whether a password has been set for the menu tablets. Never the password
+  /// itself, and never its hash: a hash on the wire is a hash on a tablet,
+  /// and those are handed to guests.
+  final bool menuPasswordSet;
   final String? receiptPrinterIp;
   final int receiptPrinterPort;
 
@@ -225,6 +236,8 @@ class BranchSettings {
     serviceTaxPercent: (json['serviceTaxPercent'] as num?)?.toDouble() ?? 0,
     maxOrderDiscountPercent:
         (json['maxOrderDiscountPercent'] as num?)?.toInt() ?? 100,
+    bookingFee: parseApiDecimal(json['bookingFee']),
+    menuPasswordSet: json['menuPasswordSet'] as bool? ?? false,
     receiptPrinterIp: json['receiptPrinterIp'] as String?,
     receiptPrinterPort: (json['receiptPrinterPort'] as num?)?.toInt() ?? 9100,
     receiptPrinterLanguage:
@@ -239,6 +252,56 @@ class BranchSettings {
     receiptShowQr: json['receiptShowQr'] as bool? ?? true,
   );
 }
+
+/// What a settings PATCH actually carries.
+///
+/// Every field is left out unless the caller passed it, so a screen editing
+/// one knob cannot blank another. That matters most for the menu password:
+/// it is the only field whose null means "take it off", so whether it was
+/// sent at all has to be a separate decision. Send it unconditionally and
+/// every save of the service charge would quietly clear the password that
+/// locks the guest tablets.
+///
+/// Pulled out of the request so it can be read without a server.
+Map<String, dynamic> settingsPatchBody({
+  double? serviceTaxPercent,
+  int? maxOrderDiscountPercent,
+  double? bookingFee,
+  bool setMenuPassword = false,
+  String? menuPassword,
+  bool setReceiptPrinter = false,
+  String? receiptPrinterIp,
+  int? receiptPrinterPort,
+  String? receiptPrinterLanguage,
+  String? receiptSlogan,
+  String? receiptAddress,
+  String? receiptPhone,
+  String? receiptFooter,
+  ReceiptStyles? receiptStyles,
+  ReceiptPlacement? receiptPlacement,
+  bool? receiptShowLogo,
+  bool? receiptShowQr,
+}) => {
+  if (serviceTaxPercent != null) 'serviceTaxPercent': serviceTaxPercent,
+  if (maxOrderDiscountPercent != null)
+    'maxOrderDiscountPercent': maxOrderDiscountPercent,
+  if (bookingFee != null) 'bookingFee': bookingFee,
+  if (setMenuPassword) 'menuPassword': menuPassword,
+  if (setReceiptPrinter) 'receiptPrinterIp': receiptPrinterIp ?? '',
+  if (setReceiptPrinter && receiptPrinterPort != null)
+    'receiptPrinterPort': receiptPrinterPort,
+  if (receiptPrinterLanguage != null)
+    'receiptPrinterLanguage': receiptPrinterLanguage,
+  if (receiptSlogan != null) 'receiptSlogan': receiptSlogan,
+  if (receiptAddress != null) 'receiptAddress': receiptAddress,
+  if (receiptPhone != null) 'receiptPhone': receiptPhone,
+  if (receiptFooter != null) 'receiptFooter': receiptFooter,
+  if (receiptStyles != null) 'receiptStyles': receiptStylesToJson(receiptStyles),
+  if (receiptPlacement != null)
+    'receiptPlacement': receiptPlacementToJson(receiptPlacement),
+  if (receiptShowLogo != null) 'receiptShowLogo': receiptShowLogo,
+  if (receiptShowQr != null) 'receiptShowQr': receiptShowQr,
+};
 
 class SettingsApiService {
   SettingsApiService({AuthService? authService})
@@ -274,6 +337,12 @@ class SettingsApiService {
   Future<BranchSettings> update({
     double? serviceTaxPercent,
     int? maxOrderDiscountPercent,
+    double? bookingFee,
+    /// Sent only when [setMenuPassword]; null then clears it. Two flags
+    /// because "leave it alone" and "take it off" are different requests and
+    /// a single nullable cannot say both.
+    bool setMenuPassword = false,
+    String? menuPassword,
     bool setReceiptPrinter = false,
     String? receiptPrinterIp,
     int? receiptPrinterPort,
@@ -292,26 +361,25 @@ class SettingsApiService {
     try {
       final response = await _authService.authenticatedDio.patch(
         '/settings',
-        data: {
-          if (serviceTaxPercent != null) 'serviceTaxPercent': serviceTaxPercent,
-          if (maxOrderDiscountPercent != null)
-            'maxOrderDiscountPercent': maxOrderDiscountPercent,
-          if (setReceiptPrinter) 'receiptPrinterIp': receiptPrinterIp ?? '',
-          if (setReceiptPrinter && receiptPrinterPort != null)
-            'receiptPrinterPort': receiptPrinterPort,
-          if (receiptPrinterLanguage != null)
-            'receiptPrinterLanguage': receiptPrinterLanguage,
-          if (receiptSlogan != null) 'receiptSlogan': receiptSlogan,
-          if (receiptAddress != null) 'receiptAddress': receiptAddress,
-          if (receiptPhone != null) 'receiptPhone': receiptPhone,
-          if (receiptFooter != null) 'receiptFooter': receiptFooter,
-          if (receiptStyles != null)
-            'receiptStyles': receiptStylesToJson(receiptStyles),
-          if (receiptPlacement != null)
-            'receiptPlacement': receiptPlacementToJson(receiptPlacement),
-          if (receiptShowLogo != null) 'receiptShowLogo': receiptShowLogo,
-          if (receiptShowQr != null) 'receiptShowQr': receiptShowQr,
-        },
+        data: settingsPatchBody(
+          serviceTaxPercent: serviceTaxPercent,
+          maxOrderDiscountPercent: maxOrderDiscountPercent,
+          bookingFee: bookingFee,
+          setMenuPassword: setMenuPassword,
+          menuPassword: menuPassword,
+          setReceiptPrinter: setReceiptPrinter,
+          receiptPrinterIp: receiptPrinterIp,
+          receiptPrinterPort: receiptPrinterPort,
+          receiptPrinterLanguage: receiptPrinterLanguage,
+          receiptSlogan: receiptSlogan,
+          receiptAddress: receiptAddress,
+          receiptPhone: receiptPhone,
+          receiptFooter: receiptFooter,
+          receiptStyles: receiptStyles,
+          receiptPlacement: receiptPlacement,
+          receiptShowLogo: receiptShowLogo,
+          receiptShowQr: receiptShowQr,
+        ),
       );
       return BranchSettings.fromJson(response.data as Map<String, dynamic>);
     } on DioException catch (error) {

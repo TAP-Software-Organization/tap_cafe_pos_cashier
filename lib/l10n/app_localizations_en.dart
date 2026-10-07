@@ -27,6 +27,39 @@ class AppLocalizationsEn extends AppLocalizations {
   String get serverAddress => 'Server address';
 
   @override
+  String get menuPassword => 'Menu tablet password';
+
+  @override
+  String get menuPasswordSub =>
+      'One for the whole cafe. The menu tablets ask for it before the table settings';
+
+  @override
+  String get menuPasswordSet => 'A password is set';
+
+  @override
+  String get menuPasswordUnset =>
+      'No password set — the tablets let nobody through';
+
+  @override
+  String get menuPasswordChange => 'Set';
+
+  @override
+  String get menuPasswordClear => 'Remove the password';
+
+  @override
+  String get menuPasswordField => 'New password';
+
+  @override
+  String get menuPasswordTooShort => 'Four characters at least';
+
+  @override
+  String get menuPasswordSaved => 'Password saved';
+
+  @override
+  String get menuPasswordNote =>
+      'It is never shown again: only a fingerprint of it is kept. Forgotten means set a new one.';
+
+  @override
   String get serverAddressSub => 'Where this till goes for orders and the menu';
 
   @override
@@ -1064,6 +1097,30 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get serviceCharge => 'Service charge';
+
+  @override
+  String get bookingFee => 'Table booking fee';
+
+  @override
+  String get bookingFeeHint =>
+      'Charged once per booking, on top of the order and after any discount — like the delivery fee. The service percentage is not applied to it.';
+
+  @override
+  String get bookingFeeField => 'Amount';
+
+  @override
+  String get bookingFeeOff => 'Zero — a booking costs nothing.';
+
+  @override
+  String get bookingFeeSaved => 'Booking fee saved';
+
+  @override
+  String get bookingFeeInvalid => 'Enter an amount of zero or more';
+
+  @override
+  String bookingFeeCurrent(Object value) {
+    return 'Now: $value TMT';
+  }
 
   @override
   String get serviceChargeHint =>

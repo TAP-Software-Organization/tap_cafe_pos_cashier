@@ -134,6 +134,9 @@ class _StubSettings extends SettingsApiService {
   Future<BranchSettings> update({
     double? serviceTaxPercent,
     int? maxOrderDiscountPercent,
+    double? bookingFee,
+    bool setMenuPassword = false,
+    String? menuPassword,
     bool setReceiptPrinter = false,
     String? receiptPrinterIp,
     int? receiptPrinterPort,

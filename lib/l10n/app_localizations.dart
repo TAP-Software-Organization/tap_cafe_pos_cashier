@@ -136,6 +136,66 @@ abstract class AppLocalizations {
   /// **'Server address'**
   String get serverAddress;
 
+  /// No description provided for @menuPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Menu tablet password'**
+  String get menuPassword;
+
+  /// No description provided for @menuPasswordSub.
+  ///
+  /// In en, this message translates to:
+  /// **'One for the whole cafe. The menu tablets ask for it before the table settings'**
+  String get menuPasswordSub;
+
+  /// No description provided for @menuPasswordSet.
+  ///
+  /// In en, this message translates to:
+  /// **'A password is set'**
+  String get menuPasswordSet;
+
+  /// No description provided for @menuPasswordUnset.
+  ///
+  /// In en, this message translates to:
+  /// **'No password set — the tablets let nobody through'**
+  String get menuPasswordUnset;
+
+  /// No description provided for @menuPasswordChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Set'**
+  String get menuPasswordChange;
+
+  /// No description provided for @menuPasswordClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the password'**
+  String get menuPasswordClear;
+
+  /// No description provided for @menuPasswordField.
+  ///
+  /// In en, this message translates to:
+  /// **'New password'**
+  String get menuPasswordField;
+
+  /// No description provided for @menuPasswordTooShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Four characters at least'**
+  String get menuPasswordTooShort;
+
+  /// No description provided for @menuPasswordSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Password saved'**
+  String get menuPasswordSaved;
+
+  /// No description provided for @menuPasswordNote.
+  ///
+  /// In en, this message translates to:
+  /// **'It is never shown again: only a fingerprint of it is kept. Forgotten means set a new one.'**
+  String get menuPasswordNote;
+
   /// No description provided for @serverAddressSub.
   ///
   /// In en, this message translates to:
@@ -2007,6 +2067,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Service charge'**
   String get serviceCharge;
+
+  /// No description provided for @bookingFee.
+  ///
+  /// In en, this message translates to:
+  /// **'Table booking fee'**
+  String get bookingFee;
+
+  /// No description provided for @bookingFeeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Charged once per booking, on top of the order and after any discount — like the delivery fee. The service percentage is not applied to it.'**
+  String get bookingFeeHint;
+
+  /// No description provided for @bookingFeeField.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount'**
+  String get bookingFeeField;
+
+  /// No description provided for @bookingFeeOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Zero — a booking costs nothing.'**
+  String get bookingFeeOff;
+
+  /// No description provided for @bookingFeeSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Booking fee saved'**
+  String get bookingFeeSaved;
+
+  /// No description provided for @bookingFeeInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an amount of zero or more'**
+  String get bookingFeeInvalid;
+
+  /// No description provided for @bookingFeeCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'Now: {value} TMT'**
+  String bookingFeeCurrent(Object value);
 
   /// No description provided for @serviceChargeHint.
   ///

@@ -27,6 +27,39 @@ class AppLocalizationsRu extends AppLocalizations {
   String get serverAddress => 'Адрес сервера';
 
   @override
+  String get menuPassword => 'Пароль планшетов меню';
+
+  @override
+  String get menuPasswordSub =>
+      'Один на всё кафе. Его спрашивают на планшете меню, чтобы добраться до настроек стола';
+
+  @override
+  String get menuPasswordSet => 'Пароль задан';
+
+  @override
+  String get menuPasswordUnset =>
+      'Пароль не задан — планшеты никого не пропустят';
+
+  @override
+  String get menuPasswordChange => 'Задать';
+
+  @override
+  String get menuPasswordClear => 'Убрать пароль';
+
+  @override
+  String get menuPasswordField => 'Новый пароль';
+
+  @override
+  String get menuPasswordTooShort => 'Не меньше четырёх символов';
+
+  @override
+  String get menuPasswordSaved => 'Пароль сохранён';
+
+  @override
+  String get menuPasswordNote =>
+      'Пароль не показывается после сохранения: его хранят только в виде отпечатка. Забыли — задайте новый.';
+
+  @override
   String get serverAddressSub => 'Куда эта касса обращается за заказами и меню';
 
   @override
@@ -1066,6 +1099,30 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get serviceCharge => 'Плата за сервис';
+
+  @override
+  String get bookingFee => 'Плата за бронь';
+
+  @override
+  String get bookingFeeHint =>
+      'Берётся один раз за бронь стола, сверх заказа и после скидки — как плата за доставку. Сервисный процент на неё не начисляется.';
+
+  @override
+  String get bookingFeeField => 'Сумма';
+
+  @override
+  String get bookingFeeOff => 'Ноль — за бронь ничего не берём.';
+
+  @override
+  String get bookingFeeSaved => 'Плата за бронь сохранена';
+
+  @override
+  String get bookingFeeInvalid => 'Введите сумму не меньше нуля';
+
+  @override
+  String bookingFeeCurrent(Object value) {
+    return 'Сейчас: $value TMT';
+  }
 
   @override
   String get serviceChargeHint =>

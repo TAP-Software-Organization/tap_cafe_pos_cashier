@@ -29,11 +29,14 @@ class ServiceChargeTab extends StatefulWidget {
 class _ServiceChargeTabState extends State<ServiceChargeTab> {
   final SettingsApiService _api = SettingsApiService();
   final TextEditingController _percent = TextEditingController();
+  final TextEditingController _bookingFee = TextEditingController();
 
   BranchSettings? _settings;
   bool _loading = true;
   bool _saving = false;
+  bool _savingFee = false;
   String? _error;
+  String? _feeError;
 
   @override
   void initState() {
@@ -44,6 +47,7 @@ class _ServiceChargeTabState extends State<ServiceChargeTab> {
   @override
   void dispose() {
     _percent.dispose();
+    _bookingFee.dispose();
     super.dispose();
   }
 
@@ -58,6 +62,7 @@ class _ServiceChargeTabState extends State<ServiceChargeTab> {
       setState(() {
         _settings = settings;
         _percent.text = _format(settings.serviceTaxPercent);
+        _bookingFee.text = _format(settings.bookingFee);
         _loading = false;
       });
     } catch (error) {
@@ -78,6 +83,43 @@ class _ServiceChargeTabState extends State<ServiceChargeTab> {
     final value = double.tryParse(text);
     if (value == null || value < 0 || value > 100) return null;
     return value;
+  }
+
+  double? get _enteredFee {
+    final text = _bookingFee.text.trim().replaceAll(',', '.');
+    if (text.isEmpty) return 0;
+    final value = double.tryParse(text);
+    if (value == null || value < 0) return null;
+    return value;
+  }
+
+  Future<void> _saveFee() async {
+    final value = _enteredFee;
+    if (value == null) {
+      setState(() => _feeError = l10nOfRead(context).bookingFeeInvalid);
+      return;
+    }
+    setState(() {
+      _savingFee = true;
+      _feeError = null;
+    });
+    try {
+      final saved = await _api.update(bookingFee: value);
+      if (!mounted) return;
+      setState(() {
+        _settings = saved;
+        _savingFee = false;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10nOfRead(context).bookingFeeSaved)),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _savingFee = false;
+        _feeError = '$error';
+      });
+    }
   }
 
   Future<void> _save() async {
@@ -228,6 +270,81 @@ class _ServiceChargeTabState extends State<ServiceChargeTab> {
                         Text(
                           l10n.serviceChargeCurrent(
                             _format(_settings!.serviceTaxPercent),
+                          ),
+                          style: AppStyle.b3Regular.copyWith(
+                            color: AppColors.textTertiary,
+                          ),
+                        ),
+                      ],
+                      // What a booked table costs, beside the charge it is
+                      // most like: both are added to the bill on top of the
+                      // food, and a manager setting one is thinking about the
+                      // other.
+                      const SizedBox(height: 24),
+                      Container(
+                        height: 1,
+                        color: AppColors.borderDefault,
+                      ),
+                      const SizedBox(height: 24),
+                      Text(l10n.bookingFee, style: AppStyle.h4Semibold),
+                      const SizedBox(height: 6),
+                      Text(
+                        l10n.bookingFeeHint,
+                        style: AppStyle.b2Regular.copyWith(
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      SizedBox(
+                        width: 160,
+                        child: TextField(
+                          controller: _bookingFee,
+                          keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true,
+                          ),
+                          onChanged: (_) => setState(() => _feeError = null),
+                          decoration: InputDecoration(
+                            labelText: l10n.bookingFeeField,
+                            suffixText: 'TMT',
+                            filled: true,
+                            fillColor: AppColors.backgroundSecondary,
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                        ),
+                      ),
+                      if ((_enteredFee ?? 0) == 0) ...[
+                        const SizedBox(height: 12),
+                        Text(
+                          l10n.bookingFeeOff,
+                          style: AppStyle.b2Regular.copyWith(
+                            color: AppColors.textTertiary,
+                          ),
+                        ),
+                      ],
+                      if (_feeError != null) ...[
+                        const SizedBox(height: 12),
+                        Text(
+                          _feeError!,
+                          style: AppStyle.b2Regular.copyWith(
+                            color: AppColors.textError,
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 20),
+                      BistroButton.primary(
+                        onPressed: _savingFee ? () {} : _saveFee,
+                        text: _savingFee ? '…' : l10n.save,
+                        style: AppStyle.b1Semibold,
+                        boxShadow: const [],
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                      ),
+                      if (_settings != null) ...[
+                        const SizedBox(height: 12),
+                        Text(
+                          l10n.bookingFeeCurrent(
+                            _settings!.bookingFee.toStringAsFixed(2),
                           ),
                           style: AppStyle.b3Regular.copyWith(
                             color: AppColors.textTertiary,

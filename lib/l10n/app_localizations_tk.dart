@@ -27,6 +27,39 @@ class AppLocalizationsTk extends AppLocalizations {
   String get serverAddress => 'Serweriň salgysy';
 
   @override
+  String get menuPassword => 'Menýu planşetleriniň paroly';
+
+  @override
+  String get menuPasswordSub =>
+      'Tutuş kafe üçin biri. Stol sazlamalaryna geçmek üçin planşet ony soraýar';
+
+  @override
+  String get menuPasswordSet => 'Parol bellenen';
+
+  @override
+  String get menuPasswordUnset =>
+      'Parol bellenmedik — planşetler hiç kimi geçirmez';
+
+  @override
+  String get menuPasswordChange => 'Belle';
+
+  @override
+  String get menuPasswordClear => 'Paroly aýyr';
+
+  @override
+  String get menuPasswordField => 'Täze parol';
+
+  @override
+  String get menuPasswordTooShort => 'Iň azyndan dört belgi';
+
+  @override
+  String get menuPasswordSaved => 'Parol ýatda saklandy';
+
+  @override
+  String get menuPasswordNote =>
+      'Saklanansoň görkezilmeýär: diňe yzy saklanýar. Ýatdan çykan bolsa — täzesini belläň.';
+
+  @override
   String get serverAddressSub =>
       'Bu kassa sargytlar we menýu üçin nirä ýüz tutýar';
 
@@ -1066,6 +1099,30 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get serviceCharge => 'Hyzmat tölegi';
+
+  @override
+  String get bookingFee => 'Stol brony tölegi';
+
+  @override
+  String get bookingFeeHint =>
+      'Her bron üçin bir gezek alynýar, sargydyň üstünden we arzanladyşdan soň — eltip bermek tölegi ýaly. Hyzmat göterimi oňa goşulmaýar.';
+
+  @override
+  String get bookingFeeField => 'Möçber';
+
+  @override
+  String get bookingFeeOff => 'Nol — bron üçin hiç zat alynmaýar.';
+
+  @override
+  String get bookingFeeSaved => 'Bron tölegi ýatda saklandy';
+
+  @override
+  String get bookingFeeInvalid => 'Noldan az bolmadyk möçberi giriziň';
+
+  @override
+  String bookingFeeCurrent(Object value) {
+    return 'Häzir: $value TMT';
+  }
 
   @override
   String get serviceChargeHint =>
