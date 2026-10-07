@@ -614,6 +614,8 @@
   "noWaiterAssigned": "No waiter",
   "tapToOpen": "Tap to open",
   "tableFree": "Free",
+  "tableOccupied": "Busy",
+  "tableReserved": "Reserved",
   "noTablesMatch": "No tables match",
   "noTablesMatchHint": "Clear the search or switch the filter",
   "backToTables": "Tables",

@@ -1293,6 +1293,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tableFree => 'Free';
 
   @override
+  String get tableOccupied => 'Busy';
+
+  @override
+  String get tableReserved => 'Reserved';
+
+  @override
   String get noTablesMatch => 'No tables match';
 
   @override

@@ -7,7 +7,12 @@ import 'ds_surface.dart';
 
 /// One choice in a [DsPickerField].
 class DsPickerOption<T> {
-  const DsPickerOption({required this.value, required this.label, this.caption});
+  const DsPickerOption({
+    required this.value,
+    required this.label,
+    this.caption,
+    this.badge,
+  });
 
   final T value;
   final String label;
@@ -15,6 +20,14 @@ class DsPickerOption<T> {
   /// A second line under the label — the hall a table is in, what a role may
   /// do. Optional, because most choices are one word.
   final String? caption;
+
+  /// A state the choice is in, shown at the end of the row and kept beside the
+  /// answer once it is chosen: whether a table is taken, whether a courier is
+  /// on the line. A [DsPill], as a rule.
+  ///
+  /// It says what the choice *is*, not what it does — a row that needs a
+  /// control belongs in a list of its own, not in a picker.
+  final Widget? badge;
 }
 
 /// A field that opens a panel to choose from, instead of a menu that drops out
@@ -99,6 +112,10 @@ class DsPickerField<T> extends StatelessWidget {
                         ],
                       ),
                     ),
+                    if (option.badge != null) ...[
+                      const SizedBox(width: AppSpace.s3),
+                      option.badge!,
+                    ],
                   ],
                 ),
               ),
@@ -144,9 +161,7 @@ class DsPickerField<T> extends StatelessWidget {
                     child: Text(
                       current?.label ?? hint,
                       style: current == null
-                          ? AppStyle.paraSm.copyWith(
-                              color: AppColors.textFaint,
-                            )
+                          ? AppStyle.paraSm.copyWith(color: AppColors.textFaint)
                           : AppStyle.labelSm.copyWith(
                               color: AppColors.textPrimary,
                             ),
@@ -154,6 +169,12 @@ class DsPickerField<T> extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
+                  // Kept on the closed field so the state that mattered while
+                  // choosing does not vanish the moment the panel shuts.
+                  if (current?.badge != null) ...[
+                    current!.badge!,
+                    const SizedBox(width: AppSpace.s2),
+                  ],
                   const Icon(
                     Icons.expand_more,
                     size: 20,

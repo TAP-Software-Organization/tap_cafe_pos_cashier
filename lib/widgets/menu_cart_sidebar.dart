@@ -380,9 +380,7 @@ class _MenuCartSidebarState extends State<MenuCartSidebar>
                 quarterTurns: 3,
                 child: Text(
                   l10n.basketEmpty,
-                  style: AppStyle.b3Medium.copyWith(
-                    color: AppColors.textFaint,
-                  ),
+                  style: AppStyle.b3Medium.copyWith(color: AppColors.textFaint),
                 ),
               ),
       );
@@ -708,9 +706,7 @@ class _DetailsRow extends StatelessWidget {
             const SizedBox(width: 10),
             Text(
               l10n.change,
-              style: AppStyle.b3Semibold.copyWith(
-                color: AppColors.accentBrand,
-              ),
+              style: AppStyle.b3Semibold.copyWith(color: AppColors.accentBrand),
             ),
           ],
         ),
@@ -1065,9 +1061,11 @@ class _TablePicker extends StatelessWidget {
           );
         }
 
+        final l10n = l10nOf(context);
+
         return DsPickerField<String>(
-          label: l10nOf(context).chooseTable,
-          hint: l10nOf(context).chooseTable,
+          label: l10n.chooseTable,
+          hint: l10n.chooseTable,
           selected: tables.any((t) => t.table.id == selectedId)
               ? selectedId
               : null,
@@ -1076,7 +1074,8 @@ class _TablePicker extends StatelessWidget {
               DsPickerOption(
                 value: entry.table.id,
                 label: entry.table.name,
-                caption: entry.hall.name,
+                caption: _tableCaption(l10n, entry.hall.name, entry.table),
+                badge: _TableStatusPill(entry.table),
               ),
           ],
           onSelected: (id) {
@@ -1088,5 +1087,44 @@ class _TablePicker extends StatelessWidget {
         );
       },
     );
+  }
+}
+
+/// The hall, and on a taken table what is open on it — the cashier's next
+/// question after "is it free" is "how much is sitting there".
+String _tableCaption(
+  AppLocalizations l10n,
+  String hallName,
+  RestaurantTable table,
+) {
+  if (!table.isBusy) return hallName;
+  return '$hallName · '
+      '${l10n.openOrdersDue(table.openOrdersCount, Money.format(table.dueTotal))}';
+}
+
+/// Free, taken or held, in the floor grid's colours so the same table reads
+/// the same way in both places.
+class _TableStatusPill extends StatelessWidget {
+  const _TableStatusPill(this.table);
+
+  final RestaurantTable table;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = l10nOf(context);
+    return switch (table.floorStatus) {
+      TableFloorStatus.occupied => DsPill(
+        label: l10n.tableOccupied,
+        tone: DsTone.brand,
+      ),
+      TableFloorStatus.reserved => DsPill(
+        label: l10n.tableReserved,
+        tone: DsTone.warning,
+      ),
+      TableFloorStatus.free => DsPill(
+        label: l10n.tableFree,
+        tone: DsTone.neutral,
+      ),
+    };
   }
 }

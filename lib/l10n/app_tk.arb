@@ -387,6 +387,8 @@
   "noWaiterAssigned": "Ofisiantsyz",
   "tapToOpen": "Aç",
   "tableFree": "Boş",
+  "tableOccupied": "Band",
+  "tableReserved": "Bron edilen",
   "noTablesMatch": "Stol tapylmady",
   "noTablesMatchHint": "Gözlegi arassalaň ýa-da filtri çalşyň",
   "backToTables": "Stollar",

@@ -1,5 +1,26 @@
 import 'pos_order.dart' show parseApiDecimal;
 
+/// What the floor says about a table, as the server stores it.
+///
+/// The server sets [occupied] itself when an order opens on the table and
+/// clears it when the last live order closes; [reserved] is the one a person
+/// sets by hand, and the only place a held table is recorded at all.
+enum TableFloorStatus {
+  free,
+  occupied,
+  reserved;
+
+  /// Anything unexpected — an older or newer server, a value this build has
+  /// never heard of — reads as [free]. A table wrongly shown busy stops a
+  /// cashier from seating a guest; one wrongly shown free costs a glance at
+  /// the floor.
+  static TableFloorStatus parse(Object? raw) => switch (raw) {
+    'OCCUPIED' => TableFloorStatus.occupied,
+    'RESERVED' => TableFloorStatus.reserved,
+    _ => TableFloorStatus.free,
+  };
+}
+
 class RestaurantTable {
   const RestaurantTable({
     required this.id,
@@ -12,6 +33,7 @@ class RestaurantTable {
     this.openOrdersCount = 0,
     this.dueTotal = 0,
     this.joinedTables = const [],
+    this.status = TableFloorStatus.free,
     int? seats,
   }) : _seats = seats;
 
@@ -36,6 +58,10 @@ class RestaurantTable {
   /// the head of a banquet.
   final List<JoinedTable> joinedTables;
 
+  /// The status the server holds for this table. Read [floorStatus] instead
+  /// when showing it to anyone — this one can disagree with the bills.
+  final TableFloorStatus status;
+
   final int? _seats;
 
   /// How many people the party seats: this table's own places plus every
@@ -51,6 +77,20 @@ class RestaurantTable {
   bool get isJoinedToAnother => parentTableId != null;
 
   bool get isBusy => openOrdersCount > 0;
+
+  /// What to tell a human about this table.
+  ///
+  /// The live bills decide whether it is taken, not [status]: every other
+  /// surface in this console draws "busy" from [openOrdersCount], and the
+  /// stored status can lag behind a bill that has just been closed or opened.
+  /// A reservation has no second source, so it is believed — but only while
+  /// nobody is sitting there, because a cashier about to add a round needs to
+  /// know about the money first and the booking second.
+  TableFloorStatus get floorStatus {
+    if (isBusy) return TableFloorStatus.occupied;
+    if (status == TableFloorStatus.reserved) return TableFloorStatus.reserved;
+    return TableFloorStatus.free;
+  }
 
   factory RestaurantTable.fromJson(Map<String, dynamic> json) {
     final waiterIdsJson =
@@ -69,6 +109,7 @@ class RestaurantTable {
           .map((e) => JoinedTable.fromJson(Map<String, dynamic>.from(e as Map)))
           .toList(),
       seats: (json['seats'] as num?)?.toInt(),
+      status: TableFloorStatus.parse(json['status']),
     );
   }
 
@@ -88,6 +129,7 @@ class RestaurantTable {
       openOrdersCount: openOrdersCount,
       dueTotal: dueTotal,
       joinedTables: joinedTables,
+      status: status,
       seats: _seats,
     );
   }

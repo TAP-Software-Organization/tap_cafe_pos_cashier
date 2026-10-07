@@ -1297,6 +1297,12 @@ class AppLocalizationsRu extends AppLocalizations {
   String get tableFree => 'Свободен';
 
   @override
+  String get tableOccupied => 'Занят';
+
+  @override
+  String get tableReserved => 'Забронирован';
+
+  @override
   String get noTablesMatch => 'Столы не найдены';
 
   @override

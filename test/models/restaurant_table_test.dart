@@ -148,4 +148,62 @@ void main() {
       expect(renamed.seats, 10);
     });
   });
+
+  /// The floor status the server keeps. OCCUPIED it sets and clears itself;
+  /// RESERVED a person sets by hand, and nothing else in the payload records
+  /// that a table is being held for someone.
+  group('floor status', () {
+    RestaurantTable with_({String? status, int openOrders = 0}) =>
+        RestaurantTable.fromJson({
+          'id': 't1',
+          'hallId': 'h1',
+          'name': 'Table 1',
+          'openOrdersCount': openOrders,
+          if (status != null) 'status': status,
+        });
+
+    test('reads what the server stores', () {
+      expect(with_(status: 'FREE').status, TableFloorStatus.free);
+      expect(with_(status: 'OCCUPIED').status, TableFloorStatus.occupied);
+      expect(with_(status: 'RESERVED').status, TableFloorStatus.reserved);
+    });
+
+    test('a status this build has never heard of reads as free', () {
+      // A newer server adding a fourth value must not make every table on the
+      // floor unselectable, or read as something it is not.
+      expect(with_(status: 'CLEANING').status, TableFloorStatus.free);
+      expect(with_(status: '').status, TableFloorStatus.free);
+    });
+
+    test('a server that does not send it at all reads as free', () {
+      expect(with_().status, TableFloorStatus.free);
+      expect(with_().floorStatus, TableFloorStatus.free);
+    });
+
+    test('a live bill decides, whatever the stored status says', () {
+      // The server clears OCCUPIED when the last order closes, so the stored
+      // value can lag a bill by a moment. Every other surface in the console
+      // calls a table busy from openOrdersCount, and this agrees with them.
+      expect(
+        with_(status: 'FREE', openOrders: 1).floorStatus,
+        TableFloorStatus.occupied,
+      );
+      expect(with_(status: 'OCCUPIED').floorStatus, TableFloorStatus.free);
+    });
+
+    test('a booking is believed only while nobody is sitting there', () {
+      expect(with_(status: 'RESERVED').floorStatus, TableFloorStatus.reserved);
+      expect(
+        with_(status: 'RESERVED', openOrders: 1).floorStatus,
+        TableFloorStatus.occupied,
+      );
+    });
+
+    test('copyWith keeps the status', () {
+      final renamed = with_(status: 'RESERVED').copyWith(name: 'Table 1A');
+
+      expect(renamed.status, TableFloorStatus.reserved);
+      expect(renamed.floorStatus, TableFloorStatus.reserved);
+    });
+  });
 }

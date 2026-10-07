@@ -387,6 +387,8 @@
   "noWaiterAssigned": "Без официанта",
   "tapToOpen": "Открыть",
   "tableFree": "Свободен",
+  "tableOccupied": "Занят",
+  "tableReserved": "Забронирован",
   "noTablesMatch": "Столы не найдены",
   "noTablesMatchHint": "Очистите поиск или смените фильтр",
   "backToTables": "Столы",

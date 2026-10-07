@@ -2410,6 +2410,18 @@ abstract class AppLocalizations {
   /// **'Free'**
   String get tableFree;
 
+  /// No description provided for @tableOccupied.
+  ///
+  /// In en, this message translates to:
+  /// **'Busy'**
+  String get tableOccupied;
+
+  /// No description provided for @tableReserved.
+  ///
+  /// In en, this message translates to:
+  /// **'Reserved'**
+  String get tableReserved;
+
   /// No description provided for @noTablesMatch.
   ///
   /// In en, this message translates to:

@@ -1293,6 +1293,12 @@ class AppLocalizationsTk extends AppLocalizations {
   String get tableFree => 'Boş';
 
   @override
+  String get tableOccupied => 'Band';
+
+  @override
+  String get tableReserved => 'Bron edilen';
+
+  @override
   String get noTablesMatch => 'Stol tapylmady';
 
   @override
