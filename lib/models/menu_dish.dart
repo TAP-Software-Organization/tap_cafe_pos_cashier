@@ -1,4 +1,5 @@
 import 'localized_strings.dart';
+import 'promo_badge.dart';
 import 'menu_extra.dart';
 
 /// Dish returned by menu APIs (`GET /menu/dishes`, catalog, etc.).
@@ -32,6 +33,8 @@ class MenuDish {
     this.extraIds = const [],
     this.promoPrice,
     this.promoDiscountPercent,
+    this.badge,
+    this.offer,
   });
 
   final String id;
@@ -76,6 +79,14 @@ class MenuDish {
   /// Discounted unit price from an active item-level promotion (display only).
   final double? promoPrice;
   final int? promoDiscountPercent;
+
+  /// What the photo should say about the offer — the kind of promotion and
+  /// its own number, rather than everything reduced to a percentage.
+  final PromoBadge? badge;
+
+  /// A buy-x-get-y this dish counts towards. Changes no price, so a card can
+  /// carry it alongside a discount badge.
+  final PromoBadge? offer;
 
   factory MenuDish.fromJson(Map<String, dynamic> json) {
     final localized = LocalizedStrings.fromJson(json);
@@ -125,6 +136,8 @@ class MenuDish {
       promoDiscountPercent: json['discount'] is Map
           ? ((json['discount'] as Map)['discountPercent'] as num?)?.toInt()
           : null,
+      badge: PromoBadge.fromDiscountJson(json['discount']),
+      offer: PromoBadge.fromOfferJson(json['offer']),
     );
   }
 

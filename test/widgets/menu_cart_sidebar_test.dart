@@ -416,4 +416,90 @@ void main() {
       expect(find.text('Подытог'), findsNothing);
     });
   });
+
+  /// What the basket is one dish away from, and the saving when more than
+  /// one offer landed.
+  group('offers within reach', () {
+    testWidgets('says how much more money earns the discount', (tester) async {
+      await _pump(
+        tester,
+        expanded: true,
+        lines: 2,
+        api: _FakeOrdersApi(
+          quoted: const {
+            'subtotal': '56.00',
+            'discountTotal': '0.00',
+            'promotions': [],
+            'nearly': [
+              {
+                'nameSnapshot': 'скидка 25 TMT',
+                'shortfallAmount': '144.00',
+                'minOrderAmount': '200.00',
+              },
+            ],
+            'serviceCharge': '0.00',
+            'deliveryFee': '0.00',
+            'total': '56.00',
+          },
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('Ещё 144.00 TMT'), findsOneWidget);
+    });
+
+    testWidgets('says how many more earn the free one', (tester) async {
+      await _pump(
+        tester,
+        expanded: true,
+        lines: 2,
+        api: _FakeOrdersApi(
+          quoted: const {
+            'subtotal': '56.00',
+            'discountTotal': '0.00',
+            'promotions': [],
+            'nearly': [
+              {
+                'nameSnapshot': 'Латте 2 + 1',
+                'shortfallUnits': 1,
+                'rewardUnits': 1,
+              },
+            ],
+            'serviceCharge': '0.00',
+            'deliveryFee': '0.00',
+            'total': '56.00',
+          },
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('ещё 1'), findsOneWidget);
+    });
+
+    testWidgets('adds up the saving once two offers landed', (tester) async {
+      await _pump(
+        tester,
+        expanded: true,
+        lines: 2,
+        api: _FakeOrdersApi(
+          quoted: const {
+            'subtotal': '56.00',
+            'discountTotal': '16.80',
+            'promotions': [
+              {'nameSnapshot': '20% на кофе', 'discountAmount': '11.20'},
+              {'nameSnapshot': 'Смузи 2 + 1', 'discountAmount': '5.60'},
+            ],
+            'nearly': [],
+            'serviceCharge': '0.00',
+            'deliveryFee': '0.00',
+            'total': '39.20',
+          },
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Вы экономите'), findsOneWidget);
+      expect(find.text('16.80 TMT'), findsOneWidget);
+    });
+  });
 }

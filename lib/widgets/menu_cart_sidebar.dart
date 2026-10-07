@@ -590,7 +590,9 @@ class _QuoteBreakdown extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final q = quote;
-    if (q == null || !q.hasDiscount) return const SizedBox.shrink();
+    if (q == null) return const SizedBox.shrink();
+    final nudges = q.nearly.where((n) => n.isMoney || n.isUnits).toList();
+    if (!q.hasDiscount && nudges.isEmpty) return const SizedBox.shrink();
     final l10n = l10nOf(context);
 
     return Padding(
@@ -598,23 +600,44 @@ class _QuoteBreakdown extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          _QuoteRow(label: l10n.subtotal, value: Money.format(q.subtotal)),
+          // What the basket is one dish away from. A cashier reading it out
+          // is how a cafe sells the offer it bothered to write.
+          for (final nudge in nudges)
+            _QuoteRow(
+              label: nudge.isUnits
+                  ? l10n.promoAddMoreFree(nudge.shortfallUnits ?? 1)
+                  : l10n.promoSpendMore(
+                      Money.format(nudge.shortfallAmount ?? 0),
+                      nudge.name.isEmpty ? l10n.discount : nudge.name,
+                    ),
+              value: '',
+              tone: AppColors.accentBrand,
+            ),
+          if (q.hasDiscount)
+            _QuoteRow(label: l10n.subtotal, value: Money.format(q.subtotal)),
           // A line per promotion, under its own name. Falls back to the plain
           // word when the server sent a total it did not attribute — a
           // discount applied by hand, for one.
-          if (q.promotions.isEmpty)
+          if (q.hasDiscount && q.promotions.isEmpty)
             _QuoteRow(
               label: l10n.discount,
               value: '-${Money.format(q.discountTotal)}',
               tone: AppColors.textSuccess,
             )
           else
-            for (final promo in q.promotions)
+            for (final promo in q.hasDiscount ? q.promotions : const [])
               _QuoteRow(
                 label: promo.name.isEmpty ? l10n.discount : promo.name,
                 value: '-${Money.format(promo.amount)}',
                 tone: AppColors.textSuccess,
               ),
+          // Only with two or more: one line and the total already says it.
+          if (q.saving != null)
+            _QuoteRow(
+              label: l10n.youSave,
+              value: Money.format(q.saving!),
+              tone: AppColors.textSuccess,
+            ),
           if (q.serviceCharge > 0)
             _QuoteRow(
               label: l10n.serviceCharge,

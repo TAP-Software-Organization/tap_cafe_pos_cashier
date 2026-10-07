@@ -23,6 +23,12 @@ _$ProductImpl _$$ProductImplFromJson(Map<String, dynamic> json) =>
           const [],
       promoPrice: (json['promoPrice'] as num?)?.toDouble(),
       promoDiscountPercent: (json['promoDiscountPercent'] as num?)?.toInt(),
+      badge: json['badge'] == null
+          ? null
+          : PromoBadge.fromJson(json['badge'] as Map<String, dynamic>),
+      offer: json['offer'] == null
+          ? null
+          : PromoBadge.fromJson(json['offer'] as Map<String, dynamic>),
     );
 
 Map<String, dynamic> _$$ProductImplToJson(_$ProductImpl instance) =>
@@ -38,4 +44,6 @@ Map<String, dynamic> _$$ProductImplToJson(_$ProductImpl instance) =>
       'modificators': instance.modificators,
       'promoPrice': instance.promoPrice,
       'promoDiscountPercent': instance.promoDiscountPercent,
+      'badge': instance.badge,
+      'offer': instance.offer,
     };

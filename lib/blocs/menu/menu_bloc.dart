@@ -147,6 +147,8 @@ class MenuBloc extends Bloc<MenuEvent, MenuState> {
       isAvailable: !dish.isStoplisted,
       promoPrice: dish.promoPrice,
       promoDiscountPercent: dish.promoDiscountPercent,
+      badge: dish.badge,
+      offer: dish.offer,
       modificators: dish.extras
           .where((extra) => extra.isActive)
           .map(_toModificator)

@@ -1157,6 +1157,19 @@ class AppLocalizationsTk extends AppLocalizations {
   String get discount => 'Arzanladyş';
 
   @override
+  String get youSave => 'Siz tygşytlaýarsyňyz';
+
+  @override
+  String promoAddMoreFree(Object count) {
+    return 'Sowgat üçin ýene $count goşuň';
+  }
+
+  @override
+  String promoSpendMore(Object amount, Object name) {
+    return 'Ýene $amount — we $name';
+  }
+
+  @override
   String get serviceChargeTab => 'Hyzmat';
 
   @override

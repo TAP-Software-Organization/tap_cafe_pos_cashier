@@ -35,6 +35,13 @@ mixin _$Product {
   double? get promoPrice => throw _privateConstructorUsedError;
   int? get promoDiscountPercent => throw _privateConstructorUsedError;
 
+  /// What the photo says about the offer — the kind of promotion and its
+  /// own number. Null when nothing applies right now.
+  PromoBadge? get badge => throw _privateConstructorUsedError;
+
+  /// A buy-x-get-y this dish counts towards. Changes no price.
+  PromoBadge? get offer => throw _privateConstructorUsedError;
+
   /// Serializes this Product to a JSON map.
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
 
@@ -61,6 +68,8 @@ abstract class $ProductCopyWith<$Res> {
     List<Modificator> modificators,
     double? promoPrice,
     int? promoDiscountPercent,
+    PromoBadge? badge,
+    PromoBadge? offer,
   });
 }
 
@@ -90,6 +99,8 @@ class _$ProductCopyWithImpl<$Res, $Val extends Product>
     Object? modificators = null,
     Object? promoPrice = freezed,
     Object? promoDiscountPercent = freezed,
+    Object? badge = freezed,
+    Object? offer = freezed,
   }) {
     return _then(
       _value.copyWith(
@@ -137,6 +148,14 @@ class _$ProductCopyWithImpl<$Res, $Val extends Product>
                 ? _value.promoDiscountPercent
                 : promoDiscountPercent // ignore: cast_nullable_to_non_nullable
                       as int?,
+            badge: freezed == badge
+                ? _value.badge
+                : badge // ignore: cast_nullable_to_non_nullable
+                      as PromoBadge?,
+            offer: freezed == offer
+                ? _value.offer
+                : offer // ignore: cast_nullable_to_non_nullable
+                      as PromoBadge?,
           )
           as $Val,
     );
@@ -163,6 +182,8 @@ abstract class _$$ProductImplCopyWith<$Res> implements $ProductCopyWith<$Res> {
     List<Modificator> modificators,
     double? promoPrice,
     int? promoDiscountPercent,
+    PromoBadge? badge,
+    PromoBadge? offer,
   });
 }
 
@@ -191,6 +212,8 @@ class __$$ProductImplCopyWithImpl<$Res>
     Object? modificators = null,
     Object? promoPrice = freezed,
     Object? promoDiscountPercent = freezed,
+    Object? badge = freezed,
+    Object? offer = freezed,
   }) {
     return _then(
       _$ProductImpl(
@@ -238,6 +261,14 @@ class __$$ProductImplCopyWithImpl<$Res>
             ? _value.promoDiscountPercent
             : promoDiscountPercent // ignore: cast_nullable_to_non_nullable
                   as int?,
+        badge: freezed == badge
+            ? _value.badge
+            : badge // ignore: cast_nullable_to_non_nullable
+                  as PromoBadge?,
+        offer: freezed == offer
+            ? _value.offer
+            : offer // ignore: cast_nullable_to_non_nullable
+                  as PromoBadge?,
       ),
     );
   }
@@ -258,6 +289,8 @@ class _$ProductImpl implements _Product {
     final List<Modificator> modificators = const [],
     this.promoPrice,
     this.promoDiscountPercent,
+    this.badge,
+    this.offer,
   }) : _modificators = modificators;
 
   factory _$ProductImpl.fromJson(Map<String, dynamic> json) =>
@@ -296,9 +329,18 @@ class _$ProductImpl implements _Product {
   @override
   final int? promoDiscountPercent;
 
+  /// What the photo says about the offer — the kind of promotion and its
+  /// own number. Null when nothing applies right now.
+  @override
+  final PromoBadge? badge;
+
+  /// A buy-x-get-y this dish counts towards. Changes no price.
+  @override
+  final PromoBadge? offer;
+
   @override
   String toString() {
-    return 'Product(id: $id, name: $name, price: $price, imageUrl: $imageUrl, isAvailable: $isAvailable, nameTm: $nameTm, nameRu: $nameRu, nameEn: $nameEn, modificators: $modificators, promoPrice: $promoPrice, promoDiscountPercent: $promoDiscountPercent)';
+    return 'Product(id: $id, name: $name, price: $price, imageUrl: $imageUrl, isAvailable: $isAvailable, nameTm: $nameTm, nameRu: $nameRu, nameEn: $nameEn, modificators: $modificators, promoPrice: $promoPrice, promoDiscountPercent: $promoDiscountPercent, badge: $badge, offer: $offer)';
   }
 
   @override
@@ -323,7 +365,9 @@ class _$ProductImpl implements _Product {
             (identical(other.promoPrice, promoPrice) ||
                 other.promoPrice == promoPrice) &&
             (identical(other.promoDiscountPercent, promoDiscountPercent) ||
-                other.promoDiscountPercent == promoDiscountPercent));
+                other.promoDiscountPercent == promoDiscountPercent) &&
+            (identical(other.badge, badge) || other.badge == badge) &&
+            (identical(other.offer, offer) || other.offer == offer));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
@@ -341,6 +385,8 @@ class _$ProductImpl implements _Product {
     const DeepCollectionEquality().hash(_modificators),
     promoPrice,
     promoDiscountPercent,
+    badge,
+    offer,
   );
 
   /// Create a copy of Product
@@ -370,6 +416,8 @@ abstract class _Product implements Product {
     final List<Modificator> modificators,
     final double? promoPrice,
     final int? promoDiscountPercent,
+    final PromoBadge? badge,
+    final PromoBadge? offer,
   }) = _$ProductImpl;
 
   factory _Product.fromJson(Map<String, dynamic> json) = _$ProductImpl.fromJson;
@@ -397,6 +445,15 @@ abstract class _Product implements Product {
   double? get promoPrice;
   @override
   int? get promoDiscountPercent;
+
+  /// What the photo says about the offer — the kind of promotion and its
+  /// own number. Null when nothing applies right now.
+  @override
+  PromoBadge? get badge;
+
+  /// A buy-x-get-y this dish counts towards. Changes no price.
+  @override
+  PromoBadge? get offer;
 
   /// Create a copy of Product
   /// with the given fields replaced by the non-null parameter values.

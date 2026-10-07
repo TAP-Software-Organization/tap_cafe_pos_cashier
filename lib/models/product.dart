@@ -1,5 +1,7 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
+import 'promo_badge.dart';
+
 import 'modificator.dart';
 
 part 'product.freezed.dart';
@@ -21,6 +23,11 @@ class Product with _$Product {
     // discount is active right now). Original price stays in [price].
     double? promoPrice,
     int? promoDiscountPercent,
+    /// What the photo says about the offer — the kind of promotion and its
+    /// own number. Null when nothing applies right now.
+    PromoBadge? badge,
+    /// A buy-x-get-y this dish counts towards. Changes no price.
+    PromoBadge? offer,
   }) = _Product;
 
   factory Product.fromJson(Map<String, dynamic> json) =>

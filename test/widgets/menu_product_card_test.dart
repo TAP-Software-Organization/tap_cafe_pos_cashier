@@ -141,7 +141,11 @@ void main() {
     );
 
     expect(find.text('12.00 TMT'), findsOneWidget);
-    expect(find.text('-52%'), findsOneWidget);
+    // A real minus sign now: the badge is drawn by one rule shared with
+    // every other kind of offer. This card is the old server's shape — a
+    // price and a percentage with no kind — and keeps the percentage badge
+    // it has always shown.
+    expect(find.text('−52%'), findsOneWidget);
 
     final was = tester.widget<Text>(find.text('25.00'));
     expect(was.style?.decoration, TextDecoration.lineThrough);

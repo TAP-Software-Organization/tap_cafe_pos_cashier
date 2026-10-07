@@ -557,6 +557,15 @@
   },
   "subtotal": "Subtotal",
   "discount": "Discount",
+  "youSave": "You save",
+  "promoAddMoreFree": "Add {count} more for the reward",
+  "promoSpendMore": "{amount} more and {name}",
+  "@promoAddMoreFree": {
+    "placeholders": { "count": {} }
+  },
+  "@promoSpendMore": {
+    "placeholders": { "amount": {}, "name": {} }
+  },
   "serviceChargeTab": "Service",
   "navSectionConsole": "Console",
   "navSubMenu": "Take an order from the counter",

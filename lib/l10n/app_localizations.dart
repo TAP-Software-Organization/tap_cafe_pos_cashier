@@ -2164,6 +2164,24 @@ abstract class AppLocalizations {
   /// **'Discount'**
   String get discount;
 
+  /// No description provided for @youSave.
+  ///
+  /// In en, this message translates to:
+  /// **'You save'**
+  String get youSave;
+
+  /// No description provided for @promoAddMoreFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Add {count} more for the reward'**
+  String promoAddMoreFree(Object count);
+
+  /// No description provided for @promoSpendMore.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} more and {name}'**
+  String promoSpendMore(Object amount, Object name);
+
   /// No description provided for @serviceChargeTab.
   ///
   /// In en, this message translates to:

@@ -242,7 +242,20 @@ class _Photo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final url = product.imageUrl;
-    final discount = product.promoDiscountPercent;
+    // What the cafe actually wrote, not everything flattened to a percent.
+    // A dish can carry both: ten percent off, and counting towards a 2 + 1.
+    // A box that has not been updated sends a price and a percentage and no
+    // kind, and the fallback keeps the badge it has always shown.
+    final lang = LanguageProvider.instance.lang;
+    final discount =
+        product.badge ??
+        (product.promoPrice != null && product.promoDiscountPercent != null
+            ? PromoBadge(
+                kind: PromoKind.percentOff,
+                percent: product.promoDiscountPercent,
+              )
+            : null);
+    final badges = [?discount, ?product.offer];
 
     return AspectRatio(
       // Keeps its share of the card at any column width — 150 of
@@ -261,20 +274,35 @@ class _Photo extends StatelessWidget {
             )
           else
             const _PhotoFallback(),
-          if (product.promoPrice != null && discount != null)
+          if (badges.isNotEmpty)
             Positioned(
               top: 10,
               left: 10,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: AppColors.accentBrand,
-                  borderRadius: BorderRadius.circular(AppRadius.r8),
-                ),
-                child: Text(
-                  '-$discount%',
-                  style: AppStyle.b3Semibold.copyWith(color: AppColors.white),
-                ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (final badge in badges)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 6),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.accentBrand,
+                          borderRadius: BorderRadius.circular(AppRadius.r8),
+                        ),
+                        child: Text(
+                          badge.label(lang),
+                          style: AppStyle.b3Semibold.copyWith(
+                            color: AppColors.white,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
               ),
             ),
           if (isCombo)

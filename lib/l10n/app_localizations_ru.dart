@@ -1157,6 +1157,19 @@ class AppLocalizationsRu extends AppLocalizations {
   String get discount => 'Скидка';
 
   @override
+  String get youSave => 'Вы экономите';
+
+  @override
+  String promoAddMoreFree(Object count) {
+    return 'Добавьте ещё $count — и подарок';
+  }
+
+  @override
+  String promoSpendMore(Object amount, Object name) {
+    return 'Ещё $amount — и $name';
+  }
+
+  @override
   String get serviceChargeTab => 'Сервис';
 
   @override

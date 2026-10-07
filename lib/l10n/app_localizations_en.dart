@@ -1155,6 +1155,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get discount => 'Discount';
 
   @override
+  String get youSave => 'You save';
+
+  @override
+  String promoAddMoreFree(Object count) {
+    return 'Add $count more for the reward';
+  }
+
+  @override
+  String promoSpendMore(Object amount, Object name) {
+    return '$amount more and $name';
+  }
+
+  @override
   String get serviceChargeTab => 'Service';
 
   @override
