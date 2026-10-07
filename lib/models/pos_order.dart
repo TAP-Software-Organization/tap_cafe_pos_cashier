@@ -1,4 +1,5 @@
 import '../utils/menu_id_registry.dart';
+import '../utils/bill_discounts.dart';
 
 double parseApiDecimal(dynamic value) {
   if (value == null) return 0;
@@ -37,6 +38,7 @@ class PosOrder {
     required this.total,
     this.subtotal = 0,
     this.discountTotal = 0,
+    this.promotions = const [],
     this.amountPaid = 0,
     this.billAmount,
     this.writeOffAmount = 0,
@@ -87,6 +89,11 @@ class PosOrder {
   /// What the items came to before anything was added or taken off.
   final double subtotal;
   final double discountTotal;
+
+  /// What the discount was for, under the name each promotion had when it
+  /// applied. Empty on an order that only ever had a discount typed in by
+  /// hand — see [discountLines], which puts that on its own plain line.
+  final List<AppliedPromotion> promotions;
 
   /// Charged on top of the order, after any discount — `taxTotal` on the wire.
   /// What has already been taken. A bill can be settled in several goes, so
@@ -202,6 +209,14 @@ class PosOrder {
       total: parseApiDecimal(json['total']),
       subtotal: parseApiDecimal(json['subtotal']),
       discountTotal: parseApiDecimal(json['discountTotal']),
+      promotions: [
+        for (final p in (json['orderPromotions'] as List<dynamic>? ?? const []))
+          if (p is Map)
+            AppliedPromotion(
+              name: (p['nameSnapshot'] as String?)?.trim() ?? '',
+              amount: parseApiDecimal(p['discountAmount']),
+            ),
+      ],
       amountPaid: parseApiDecimal(json['amountPaid']),
       billAmount: json['billAmount'] == null
           ? null
