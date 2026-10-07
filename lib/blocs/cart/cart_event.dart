@@ -242,3 +242,12 @@ class CartRestore extends CartEvent {
   @override
   List<Object?> get props => [state];
 }
+
+/// Ask the server what the basket comes to. Raised by the bloc itself, a beat
+/// after the basket last changed, rather than by a screen.
+class CartQuoteRequested extends CartEvent {
+  const CartQuoteRequested();
+
+  @override
+  List<Object?> get props => const [];
+}

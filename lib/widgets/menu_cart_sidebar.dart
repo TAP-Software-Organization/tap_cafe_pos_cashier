@@ -475,6 +475,7 @@ class _MenuCartSidebarState extends State<MenuCartSidebar>
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (hasItems) ...[
+            _QuoteBreakdown(quote: cart.quote),
             _DetailsRow(
               cart: cart,
               onOpen: () => setState(() => _detailsOpen = true),
@@ -545,7 +546,12 @@ class _MenuCartSidebarState extends State<MenuCartSidebar>
                           ),
                           const Spacer(),
                           Text(
-                            Money.format(cart.totalAmount),
+                            // The server's figure once it has answered: it
+                            // knows about the promotions, and it is what the
+                            // guest will be charged.
+                            Money.format(
+                              cart.quote?.total ?? cart.totalAmount,
+                            ),
                             style: AppStyle.b1Semibold.copyWith(
                               color: AppColors.textOnBrand,
                             ),
@@ -567,6 +573,91 @@ class _MenuCartSidebarState extends State<MenuCartSidebar>
   /// for infinite width, only for a share of what is there.
   Widget _flexIf(bool expand, Widget child) =>
       expand ? Expanded(child: child) : child;
+}
+
+/// What the server took off this basket, named.
+///
+/// Shown only when something came off: on an ordinary basket there is nothing
+/// to say, and a row of zeroes above the send button is noise in front of the
+/// one figure that matters. Nothing is shown while a quote is in flight
+/// either — the previous answer stands until the new one lands, so the panel
+/// does not flicker between figures as a cashier taps through a round.
+class _QuoteBreakdown extends StatelessWidget {
+  const _QuoteBreakdown({required this.quote});
+
+  final CartQuote? quote;
+
+  @override
+  Widget build(BuildContext context) {
+    final q = quote;
+    if (q == null || !q.hasDiscount) return const SizedBox.shrink();
+    final l10n = l10nOf(context);
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _QuoteRow(label: l10n.subtotal, value: Money.format(q.subtotal)),
+          // A line per promotion, under its own name. Falls back to the plain
+          // word when the server sent a total it did not attribute — a
+          // discount applied by hand, for one.
+          if (q.promotions.isEmpty)
+            _QuoteRow(
+              label: l10n.discount,
+              value: '-${Money.format(q.discountTotal)}',
+              tone: AppColors.textSuccess,
+            )
+          else
+            for (final promo in q.promotions)
+              _QuoteRow(
+                label: promo.name.isEmpty ? l10n.discount : promo.name,
+                value: '-${Money.format(promo.amount)}',
+                tone: AppColors.textSuccess,
+              ),
+          if (q.serviceCharge > 0)
+            _QuoteRow(
+              label: l10n.serviceCharge,
+              value: Money.format(q.serviceCharge),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _QuoteRow extends StatelessWidget {
+  const _QuoteRow({required this.label, required this.value, this.tone});
+
+  final String label;
+  final String value;
+  final Color? tone;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              style: AppStyle.paraSm.copyWith(color: AppColors.textSecondary),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          const SizedBox(width: AppSpace.s3),
+          Text(
+            value,
+            style: AppStyle.labelSm.copyWith(
+              color: tone ?? AppColors.textPrimary,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 /// The one row the order details collapse into, and what it says once the

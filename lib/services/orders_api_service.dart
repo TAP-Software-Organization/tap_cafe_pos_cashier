@@ -130,6 +130,32 @@ class OrdersApiService {
     }
   }
 
+  /// What the basket would cost if it were sent now, priced by the server.
+  ///
+  /// The same body as [createOrder] minus the things that only matter once an
+  /// order exists. Nothing is created. The till cannot work a promotion out
+  /// for itself — the rules live in the engine, and a basket priced twice by
+  /// two different pieces of code is a figure the cashier reads out and the
+  /// guest is not charged.
+  Future<Map<String, dynamic>> quote(Map<String, dynamic> body) async {
+    if (_authService.accessToken == null) {
+      throw StateError('Not authenticated');
+    }
+    try {
+      final response = await _authService.authenticatedDio.post(
+        '/orders/quote',
+        data: body,
+      );
+      return (response.data as Map).cast<String, dynamic>();
+    } on DioException catch (error) {
+      final data = error.response?.data;
+      final message = data is Map
+          ? (data['message'] ?? error.message)
+          : error.message;
+      throw Exception(message is List ? message.join(', ') : '$message');
+    }
+  }
+
   /// Opens an order from the counter. The server rejects an empty one, so the
   /// caller must have at least one line.
   Future<Map<String, dynamic>> createOrder(Map<String, dynamic> body) async {

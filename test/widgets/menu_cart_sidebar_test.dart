@@ -46,10 +46,21 @@ Product _latte() {
 
 /// Stands in for the server, and records what actually went out.
 class _FakeOrdersApi implements OrdersApiService {
-  _FakeOrdersApi({this.fails = false});
+  _FakeOrdersApi({this.fails = false, this.quoted});
 
   final bool fails;
   Map<String, dynamic>? sent;
+
+  /// What the server says the basket costs, or null for a till that cannot
+  /// reach it — in which case the basket's own sum is all there is.
+  final Map<String, dynamic>? quoted;
+
+  @override
+  Future<Map<String, dynamic>> quote(Map<String, dynamic> body) async {
+    final answer = quoted;
+    if (answer == null) throw Exception('Connection refused');
+    return answer;
+  }
 
   @override
   Future<Map<String, dynamic>> createOrder(Map<String, dynamic> body) async {
@@ -116,7 +127,10 @@ Future<CartBloc> _pump(
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
 
-  final cart = CartBloc(ordersApiService: api ?? _FakeOrdersApi());
+  final cart = CartBloc(
+    ordersApiService: api ?? _FakeOrdersApi(),
+    quoteDebounce: Duration.zero,
+  );
   for (var i = 0; i < lines; i++) {
     cart.add(CartAddProduct(product: _latte(), quantity: 1));
   }
@@ -333,6 +347,73 @@ void main() {
 
       expect(find.text('Заказ № 12 отправлен'), findsOneWidget);
       expect(find.text('Закрыть'), findsOneWidget);
+    });
+  });
+
+  /// What the server took off, in front of the cashier before they send it.
+  /// The basket used to add its own lines up, so a promotion only appeared
+  /// once the order came back: the menu card said 22.40 and the basket 28.
+  group('the promotion on the basket', () {
+    _FakeOrdersApi quoting() => _FakeOrdersApi(
+      quoted: const {
+        'subtotal': '56.00',
+        'discountTotal': '11.20',
+        'promotions': [
+          {'nameSnapshot': '20% на кофе', 'discountAmount': '11.20'},
+        ],
+        'serviceCharge': '0.00',
+        'deliveryFee': '0.00',
+        'total': '44.80',
+      },
+    );
+
+    testWidgets('names what came off and shows the server total', (
+      tester,
+    ) async {
+      await _pump(tester, expanded: true, lines: 2, api: quoting());
+      await tester.pumpAndSettle();
+
+      // The breakdown reads as a bill does: what the dishes came to, what
+      // came off and why.
+      expect(find.text('Подытог'), findsOneWidget);
+      expect(find.text('56.00 TMT'), findsOneWidget);
+      expect(find.text('20% на кофе'), findsOneWidget);
+      expect(find.text('-11.20 TMT'), findsOneWidget);
+      // And the figure on the button the cashier presses is the server's.
+      expect(find.text('44.80 TMT'), findsOneWidget);
+    });
+
+    testWidgets('says nothing about money nobody took off', (tester) async {
+      await _pump(
+        tester,
+        expanded: true,
+        lines: 2,
+        api: _FakeOrdersApi(
+          quoted: const {
+            'subtotal': '56.00',
+            'discountTotal': '0.00',
+            'promotions': [],
+            'serviceCharge': '0.00',
+            'deliveryFee': '0.00',
+            'total': '56.00',
+          },
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // No row of zeroes above the one figure that matters.
+      expect(find.text('Подытог'), findsNothing);
+      expect(find.text('56.00 TMT'), findsOneWidget);
+    });
+
+    testWidgets('falls back to its own sum when the server is unreachable', (
+      tester,
+    ) async {
+      await _pump(tester, expanded: true, lines: 2, api: _FakeOrdersApi());
+      await tester.pumpAndSettle();
+
+      expect(find.text('56.00 TMT'), findsOneWidget);
+      expect(find.text('Подытог'), findsNothing);
     });
   });
 }

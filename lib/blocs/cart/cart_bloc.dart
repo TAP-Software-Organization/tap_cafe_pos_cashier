@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:tap_console/models/cart_item.dart';
 import 'package:tap_console/utils/menu_id_registry.dart';
 import 'package:flutter/foundation.dart';
@@ -12,10 +14,25 @@ class CartBloc extends Bloc<CartEvent, CartState> {
   final MenuIdRegistry _ids;
   final OrdersApiService _ordersApiService;
 
-  CartBloc({MenuIdRegistry? idRegistry, OrdersApiService? ordersApiService})
-    : _ids = idRegistry ?? MenuIdRegistry.instance,
-      _ordersApiService = ordersApiService ?? OrdersApiService(),
-      super(const CartState()) {
+  /// How long the basket has to stand still before the server is asked what
+  /// it costs. A cashier adding a round taps six times in two seconds, and
+  /// each tap would otherwise be a request whose answer is already stale.
+  final Duration _quoteDebounce;
+  Timer? _quoteTimer;
+
+  /// Which basket a quote was asked for. An answer that comes back after the
+  /// basket has moved on is dropped rather than shown — a figure for dishes
+  /// that are no longer in front of the cashier is worse than none.
+  int _quoteGeneration = 0;
+
+  CartBloc({
+    MenuIdRegistry? idRegistry,
+    OrdersApiService? ordersApiService,
+    Duration quoteDebounce = const Duration(milliseconds: 400),
+  }) : _ids = idRegistry ?? MenuIdRegistry.instance,
+       _ordersApiService = ordersApiService ?? OrdersApiService(),
+       _quoteDebounce = quoteDebounce,
+       super(const CartState()) {
     on<CartAddProduct>(_onAddProduct);
     on<CartRemoveProduct>(_onRemoveProduct);
     on<CartUpdateQuantity>(_onUpdateQuantity);
@@ -32,6 +49,73 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     on<CartCreateOrder>(_onCreateOrder);
     on<CartLoadOrderForEdit>(_onLoadOrderForEdit);
     on<CartRestore>(_onRestore);
+    on<CartQuoteRequested>(_onQuoteRequested);
+  }
+
+  /// Re-prices the basket whenever what it would be charged for changes.
+  ///
+  /// Watched here rather than called from each handler, because there are ten
+  /// of them and the eleventh would be written without it. The note, the
+  /// table and the customer's name move no money and are deliberately not in
+  /// the comparison — nor is [CartState.quote] itself, or arriving at one
+  /// would ask for the next.
+  @override
+  void onChange(Change<CartState> change) {
+    super.onChange(change);
+    final before = change.currentState;
+    final after = change.nextState;
+    if (!listEquals(before.items, after.items) ||
+        before.orderType != after.orderType ||
+        before.deliveryPrice != after.deliveryPrice) {
+      // `after`, not `state`: onChange runs before the bloc swaps its state
+      // in, so reading `state` here sees the basket as it was a moment ago —
+      // empty, on the first dish of an order.
+      _repriceSoon(after);
+    }
+  }
+
+  void _repriceSoon(CartState after) {
+    _quoteTimer?.cancel();
+    _quoteGeneration++;
+    if (after.items.isEmpty) return;
+    _quoteTimer = Timer(_quoteDebounce, () => add(const CartQuoteRequested()));
+  }
+
+  Future<void> _onQuoteRequested(
+    CartQuoteRequested event,
+    Emitter<CartState> emit,
+  ) async {
+    final generation = _quoteGeneration;
+    final lines = state.items.map(_lineToJson).whereType<Map<String, dynamic>>();
+    if (lines.length != state.items.length || lines.isEmpty) {
+      // A dish the catalog no longer knows cannot be priced by the server
+      // either. Say nothing rather than a figure missing a line.
+      emit(state.copyWith(clearQuote: true));
+      return;
+    }
+
+    try {
+      final quoted = await _ordersApiService.quote({
+        'items': lines.toList(),
+        'orderType': state.orderType.apiValue,
+        if (state.orderType == OrderType.delivery)
+          'deliveryFee': state.deliveryPrice ?? CartState.defaultDeliveryPrice,
+      });
+      if (generation != _quoteGeneration) return;
+      emit(state.copyWith(quote: CartQuote.fromJson(quoted)));
+    } catch (_) {
+      // No server, no promotion on screen — the basket's own sum stands, and
+      // the order is priced on arrival regardless. A cashier mid-order has
+      // nothing to do about it, so there is nothing to tell them.
+      if (generation != _quoteGeneration) return;
+      emit(state.copyWith(clearQuote: true));
+    }
+  }
+
+  @override
+  Future<void> close() {
+    _quoteTimer?.cancel();
+    return super.close();
   }
 
   static List<CartComboSlotSelection> _sortedComboSelections(

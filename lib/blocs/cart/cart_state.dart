@@ -26,6 +26,12 @@ class CartState extends Equatable {
   /// cleared by then and cannot be asked.
   final int? lastOrderNumber;
 
+  /// What the server says this basket comes to, or null when it has not been
+  /// priced yet — an empty basket, a quote still in flight, or a server that
+  /// could not be reached. The local sum stands in until it arrives; it is
+  /// the same figure minus any promotion.
+  final CartQuote? quote;
+
   /// Id of the order this till just opened. Handed to OrderProvider so the
   /// socket event that follows does not announce, to the cashier who made it,
   /// an order they are looking at.
@@ -45,6 +51,7 @@ class CartState extends Equatable {
     this.lastOrderNumber,
     this.lastOrderId,
     this.orderError,
+    this.quote,
   });
 
   static const double defaultDeliveryPrice = 10.0;
@@ -75,6 +82,8 @@ class CartState extends Equatable {
     int? lastOrderNumber,
     String? lastOrderId,
     String? orderError,
+    CartQuote? quote,
+    bool clearQuote = false,
   }) {
     final newItems = items ?? this.items;
     return CartState(
@@ -92,6 +101,7 @@ class CartState extends Equatable {
       lastOrderNumber: lastOrderNumber ?? this.lastOrderNumber,
       lastOrderId: lastOrderId ?? this.lastOrderId,
       orderError: orderError,
+      quote: clearQuote ? null : (quote ?? this.quote),
     );
   }
 
@@ -145,5 +155,8 @@ class CartState extends Equatable {
     lastOrderNumber,
     lastOrderId,
     orderError,
+    // Without this the till would not repaint when the server's figure
+    // arrives: the basket itself has not changed, only what it costs.
+    quote,
   ];
 }

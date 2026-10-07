@@ -34,3 +34,4 @@ export 'iam_role.dart';
 export 'permission_override.dart';
 export 'staff_member.dart';
 export 'staff_role.dart';
+export 'cart_quote.dart';
