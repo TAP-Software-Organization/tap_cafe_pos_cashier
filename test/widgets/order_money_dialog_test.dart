@@ -38,8 +38,9 @@ Future<void> _pump(
   PosOrder order, {
   List<Map<String, dynamic>> payments = const [],
   String? fails,
+  String lang = 'ru',
 }) async {
-  LanguageProvider.instance.setLanguage('ru');
+  LanguageProvider.instance.setLanguage(lang);
   tester.view.physicalSize = const Size(1280, 900);
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
@@ -55,7 +56,7 @@ Future<void> _pump(
         ),
       ],
       child: MaterialApp(
-        locale: const Locale('ru'),
+        locale: Locale(lang),
         localizationsDelegates: const [
           AppLocalizations.delegate,
           GlobalMaterialLocalizations.delegate,
@@ -108,6 +109,47 @@ void main() {
     // What the offers do not explain stays on a plain line, so the figures
     // still add up to the discount beside them.
     expect(find.text('-4.80 TMT'), findsOneWidget);
+  });
+
+  testWidgets('names the offer in the language the console is set to', (
+    tester,
+  ) async {
+    // The ledger holds all three names. The console used to show the English
+    // one whatever it was set to, because it only ever read that field.
+    final promo = {
+      'nameSnapshot': '10% breakfast',
+      'nameRuSnapshot': '10% завтрак',
+      'nameTmSnapshot': '10% ertirlik',
+      'discountAmount': '24.80',
+    };
+
+    await _pump(
+      tester,
+      _order({'discountTotal': '24.80', 'orderPromotions': [promo]}),
+      lang: 'ru',
+    );
+    expect(find.text('10% завтрак'), findsOneWidget);
+    expect(find.text('10% breakfast'), findsNothing);
+  });
+
+  testWidgets('falls back to English when that language is missing', (
+    tester,
+  ) async {
+    // A cafe that only named its promotions in English must still get a named
+    // line, and an order that came over sync from an older server has only
+    // the English name to give.
+    await _pump(
+      tester,
+      _order({
+        'discountTotal': '24.80',
+        'orderPromotions': [
+          {'nameSnapshot': '10% breakfast', 'discountAmount': '24.80'},
+        ],
+      }),
+      lang: 'ru',
+    );
+
+    expect(find.text('10% breakfast'), findsOneWidget);
   });
 
   testWidgets('two offers each get their own line', (tester) async {

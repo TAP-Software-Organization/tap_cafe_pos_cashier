@@ -57,9 +57,11 @@ PosOrder _order({
   bool? awaitingAcceptance,
   String? imageUrl,
   String? bookingFee,
+  List<Map<String, dynamic>>? promotions,
 }) =>
     PosOrder.fromJson({
       'bookingFee': bookingFee,
+      'orderPromotions': promotions,
       'awaitingAcceptance': awaitingAcceptance,
       'id': 'o1',
       'orderNumber': 3,
@@ -151,6 +153,48 @@ void main() {
 
       expect(find.textContaining('Плата за бронь'), findsOneWidget);
       expect(find.text('15.00 TMT'), findsOneWidget);
+    });
+
+    testWidgets('names the offer in the console_s language', (tester) async {
+      // The harness sets the console to Russian; the ledger carries all three
+      // names, and the card used to show the English one regardless.
+      await _pump(
+        tester,
+        _order(
+          lines: 1,
+          status: 'OPEN',
+          promotions: [
+            {
+              'nameSnapshot': '10% breakfast',
+              'nameRuSnapshot': '10% завтрак',
+              'nameTmSnapshot': '10% ertirlik',
+              'discountAmount': '15.00',
+            },
+          ],
+        ),
+        const Size(1138, 900),
+      );
+
+      expect(find.textContaining('10% завтрак'), findsOneWidget);
+      expect(find.textContaining('10% breakfast'), findsNothing);
+    });
+
+    testWidgets('shows the English name when Russian was never set', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        _order(
+          lines: 1,
+          status: 'OPEN',
+          promotions: [
+            {'nameSnapshot': '10% breakfast', 'discountAmount': '15.00'},
+          ],
+        ),
+        const Size(1138, 900),
+      );
+
+      expect(find.textContaining('10% breakfast'), findsOneWidget);
     });
 
     testWidgets('says nothing when no table was booked', (tester) async {
