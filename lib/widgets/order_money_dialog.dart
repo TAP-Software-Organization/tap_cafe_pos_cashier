@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../l10n/app_l10n.dart';
 import '../models/pos_order.dart';
 import '../providers/providers.dart';
+import '../utils/bill_discounts.dart';
 import '../utils/colors.dart';
 import '../utils/money.dart';
 import '../utils/style.dart';
@@ -124,10 +125,18 @@ class _OrderMoneyDialogState extends State<OrderMoneyDialog> {
                       label: l10n.subtotal,
                       value: Money.format(order.subtotal),
                     ),
-                    if (order.discountTotal > 0)
+                    // A line per promotion, named, exactly as the card and
+                    // the printed bill do it. This dialog is where a cashier
+                    // comes to answer "what is this discount?", and until now
+                    // it was the one place that still would not say.
+                    for (final line in discountLines(
+                      discountTotal: order.discountTotal,
+                      promotions: order.promotions,
+                      plainLabel: l10n.discount,
+                    ))
                       _MoneyRow(
-                        label: l10n.discount,
-                        value: '-${Money.format(order.discountTotal)}',
+                        label: line.label,
+                        value: '-${Money.format(line.amount)}',
                         color: AppColors.textSuccess,
                       ),
                     if (order.deliveryFee > 0)

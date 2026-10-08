@@ -88,6 +88,56 @@ void main() {
     expect(find.text('179.52 TMT'), findsNWidgets(2));
   });
 
+  testWidgets('the discount says which offer took the money off', (
+    tester,
+  ) async {
+    // This dialog is where a cashier comes to answer a guest asking what the
+    // discount was, and it was the last place still answering "Скидка".
+    await _pump(
+      tester,
+      _order({
+        'discountTotal': '24.80',
+        'orderPromotions': [
+          {'nameSnapshot': 'Счастливые часы', 'discountAmount': '20.00'},
+        ],
+      }),
+    );
+
+    expect(find.text('Счастливые часы'), findsOneWidget);
+    expect(find.text('-20.00 TMT'), findsOneWidget);
+    // What the offers do not explain stays on a plain line, so the figures
+    // still add up to the discount beside them.
+    expect(find.text('-4.80 TMT'), findsOneWidget);
+  });
+
+  testWidgets('two offers each get their own line', (tester) async {
+    await _pump(
+      tester,
+      _order({
+        'discountTotal': '30.00',
+        'orderPromotions': [
+          {'nameSnapshot': 'Счастливые часы', 'discountAmount': '20.00'},
+          {'nameSnapshot': 'Два по цене одного', 'discountAmount': '10.00'},
+        ],
+      }),
+    );
+
+    expect(find.text('Счастливые часы'), findsOneWidget);
+    expect(find.text('Два по цене одного'), findsOneWidget);
+    // Nothing unexplained left, so no plain "Скидка" line on top of them.
+    expect(find.text('Скидка'), findsNothing);
+  });
+
+  testWidgets('a discount nobody named still shows as a discount', (
+    tester,
+  ) async {
+    // A cashier's own hand-typed discount has no promotion behind it.
+    await _pump(tester, _order({'discountTotal': '24.80'}));
+
+    expect(find.text('Скидка'), findsOneWidget);
+    expect(find.text('-24.80 TMT'), findsOneWidget);
+  });
+
   testWidgets('a booked table says what the booking cost', (tester) async {
     // The fee is in the total either way. Without a line for it the cashier
     // reads out a figure bigger than the food plus the service and has
