@@ -88,6 +88,31 @@ void main() {
     expect(find.text('179.52 TMT'), findsNWidgets(2));
   });
 
+  testWidgets('a booked table says what the booking cost', (tester) async {
+    // The fee is in the total either way. Without a line for it the cashier
+    // reads out a figure bigger than the food plus the service and has
+    // nothing on screen to account for the difference.
+    await _pump(
+      tester,
+      _order({
+        'discountTotal': '24.80',
+        'taxTotal': '16.32',
+        'taxPercent': 10,
+        'bookingFee': '15.00',
+        'total': '194.52',
+      }),
+    );
+
+    expect(find.textContaining('Плата за бронь'), findsOneWidget);
+    expect(find.text('15.00 TMT'), findsOneWidget);
+  });
+
+  testWidgets('an order with no booking shows no such line', (tester) async {
+    await _pump(tester, _order({'taxTotal': '16.32', 'taxPercent': 10}));
+
+    expect(find.textContaining('Плата за бронь'), findsNothing);
+  });
+
   testWidgets('it names each payment, not just the sum', (tester) async {
     // A cashier asked "did they pay cash?" had to go and look in the
     // database — the card only ever showed a running total.

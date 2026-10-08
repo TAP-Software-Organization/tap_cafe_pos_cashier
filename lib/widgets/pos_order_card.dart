@@ -466,6 +466,15 @@ class PosOrderCard extends StatelessWidget {
                   l10n.orderTypeDelivery,
                   Money.amount(order.deliveryFee),
                 ),
+              // Charged for holding the table. Without this line the cashier
+              // reads a total bigger than the food plus the service and has
+              // nothing on screen to explain the difference with.
+              if (order.bookingFee > 0)
+                _moneyRow(
+                  context,
+                  l10n.bookingFee,
+                  Money.amount(order.bookingFee),
+                ),
               if (order.serviceCharge > 0)
                 _moneyRow(
                   context,

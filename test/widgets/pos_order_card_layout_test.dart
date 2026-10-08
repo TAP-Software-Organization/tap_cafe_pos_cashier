@@ -56,8 +56,10 @@ PosOrder _order({
   String? tableId = '10000000-0000-4000-8000-000000000001',
   bool? awaitingAcceptance,
   String? imageUrl,
+  String? bookingFee,
 }) =>
     PosOrder.fromJson({
+      'bookingFee': bookingFee,
       'awaitingAcceptance': awaitingAcceptance,
       'id': 'o1',
       'orderNumber': 3,
@@ -136,6 +138,33 @@ Future<void> _pump(
 }
 
 void main() {
+  /// A fee charged for holding the table rides on top of the order, after the
+  /// discount, like the delivery fee. It was in the total from the day the
+  /// feature shipped, with nothing on the card to account for it.
+  group('the money summary', () {
+    testWidgets('names what the booking cost', (tester) async {
+      await _pump(
+        tester,
+        _order(lines: 1, status: 'OPEN', bookingFee: '15.00'),
+        const Size(1138, 900),
+      );
+
+      expect(find.textContaining('Плата за бронь'), findsOneWidget);
+      expect(find.text('15.00 TMT'), findsOneWidget);
+    });
+
+    testWidgets('says nothing when no table was booked', (tester) async {
+      await _pump(
+        tester,
+        _order(lines: 1, status: 'OPEN'),
+        const Size(1138, 900),
+      );
+
+      expect(find.textContaining('Плата за бронь'), findsNothing);
+    });
+  });
+
+
   /// A red pill saying "Отменён" made every cancellation look the same.
   /// Someone reading the day back is asking why, and the answer was already
   /// on the order — it had simply never been shown.

@@ -135,6 +135,14 @@ class _OrderMoneyDialogState extends State<OrderMoneyDialog> {
                         label: l10n.orderTypeDelivery,
                         value: Money.format(order.deliveryFee),
                       ),
+                    // Same reason as on the card: the figure is in the total
+                    // either way, and a cashier asked to read it out should be
+                    // able to see where it came from.
+                    if (order.bookingFee > 0)
+                      _MoneyRow(
+                        label: l10n.bookingFee,
+                        value: Money.format(order.bookingFee),
+                      ),
                     if (order.serviceCharge > 0)
                       _MoneyRow(
                         label: order.serviceChargePercent != null

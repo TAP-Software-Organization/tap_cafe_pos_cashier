@@ -48,6 +48,7 @@ class PosOrder {
     this.serviceChargePercent,
     this.deliveryAddress,
     this.deliveryFee = 0,
+    this.bookingFee = 0,
     required this.items,
     this.tableId,
     this.tableName,
@@ -131,8 +132,16 @@ class PosOrder {
   final String? deliveryAddress;
   final double deliveryFee;
 
+  /// Charged once for holding the table, on top of the order and after the
+  /// discount — like the delivery fee, and like it the service percent is not
+  /// taken on it.
+  final double bookingFee;
+
   bool get hasMoneyBreakdown =>
-      discountTotal > 0 || serviceCharge > 0 || deliveryFee > 0;
+      discountTotal > 0 ||
+      serviceCharge > 0 ||
+      deliveryFee > 0 ||
+      bookingFee > 0;
   final DateTime? createdAt;
   final DateTime? updatedAt;
   final List<PosOrderItem> items;
@@ -228,6 +237,7 @@ class PosOrder {
       serviceChargePercent: (json['taxPercent'] as num?)?.toDouble(),
       deliveryAddress: json['deliveryAddress'] as String?,
       deliveryFee: parseApiDecimal(json['deliveryFee']),
+      bookingFee: parseApiDecimal(json['bookingFee']),
       createdAt: json['createdAt'] != null
           ? DateTime.tryParse(json['createdAt'] as String)
           : null,
