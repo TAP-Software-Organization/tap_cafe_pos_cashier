@@ -20,6 +20,7 @@ import 'order_money_dialog.dart';
 import 'payment_drawer.dart';
 import '../providers/language_provider.dart';
 import '../l10n/app_localizations.dart';
+import '../utils/bill_discounts.dart';
 
 /// The reason a line was refused, in the console's language.
 String cancelReasonLabel(AppLocalizations l10n, String? reason) {
@@ -446,11 +447,17 @@ class PosOrderCard extends StatelessWidget {
                 l10n.subtotal,
                 order.subtotal.toStringAsFixed(2),
               ),
-              if (order.discountTotal > 0)
+              // A line per promotion, named. "Скидка" alone told a guest that
+              // something had happened to the price and not what.
+              for (final line in discountLines(
+                discountTotal: order.discountTotal,
+                promotions: order.promotions,
+                plainLabel: l10n.discount,
+              ))
                 _moneyRow(
                   context,
-                  l10n.discount,
-                  '-${order.discountTotal.toStringAsFixed(2)}',
+                  line.label,
+                  '-${line.amount.toStringAsFixed(2)}',
                   color: AppColors.textSuccess,
                 ),
               if (order.deliveryFee > 0)
