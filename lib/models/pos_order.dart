@@ -270,6 +270,7 @@ class PosOrderItem {
     required this.quantity,
     required this.unitPrice,
     required this.totalPrice,
+    this.discountAmount = 0,
     this.imageIdSnapshot,
     this.imageUrl,
     this.note,
@@ -318,6 +319,18 @@ class PosOrderItem {
   final int quantity;
   final double unitPrice;
   final double totalPrice;
+
+  /// What the offers on this order took off THIS line, as the server shared
+  /// them out. Item-scope only: an offer taken off the order as a whole
+  /// belongs to no dish and stays in the order's own discount.
+  final double discountAmount;
+
+  /// What the guest actually pays for this line.
+  double get discountedTotal => totalPrice - discountAmount;
+
+  /// True when an offer reached this line, so the card has an old price to
+  /// strike through and a new one to put beside it.
+  bool get hasDiscount => discountAmount > 0;
   final String? imageIdSnapshot;
 
   /// The dish's picture as it was when this line was taken, relative to the
@@ -389,6 +402,7 @@ class PosOrderItem {
       quantity: (json['quantity'] as num).toInt(),
       unitPrice: parseApiDecimal(json['unitPrice']),
       totalPrice: parseApiDecimal(json['totalPrice']),
+      discountAmount: parseApiDecimal(json['discountAmount']),
       imageIdSnapshot: json['imageIdSnapshot'] as String?,
       imageUrl: json['imageUrl'] as String?,
       note: json['note'] as String?,
