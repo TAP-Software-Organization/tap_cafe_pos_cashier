@@ -561,10 +561,15 @@
   "promoAddMoreFree": "Add {count} more for the reward",
   "promoSpendMore": "{amount} more and {name}",
   "@promoAddMoreFree": {
-    "placeholders": { "count": {} }
+    "placeholders": {
+      "count": {}
+    }
   },
   "@promoSpendMore": {
-    "placeholders": { "amount": {}, "name": {} }
+    "placeholders": {
+      "amount": {},
+      "name": {}
+    }
   },
   "serviceChargeTab": "Service",
   "navSectionConsole": "Console",
@@ -1157,15 +1162,15 @@
       }
     }
   },
-  "orderStatusPending": "Not accepted",
+  "orderStatusPending": "New",
   "orderStatusAwaitingAcceptance": "Waiting to be accepted",
-  "orderStatusOpen": "Open",
-  "orderStatusSentToKitchen": "With the kitchen",
+  "orderStatusAccepted": "Accepted",
   "orderStatusCooking": "Cooking",
   "orderStatusReady": "Ready",
-  "orderStatusOutForDelivery": "Out for delivery",
+  "orderStatusServed": "Served",
+  "orderStatusOutForDelivery": "On the way",
   "orderStatusDelivered": "Delivered",
-  "orderStatusClosed": "Closed",
+  "orderStatusClosed": "Completed",
   "orderStatusCancelled": "Cancelled",
   "dishNote": "Note for the kitchen",
   "dishNoteHint": "no onions, well done…",

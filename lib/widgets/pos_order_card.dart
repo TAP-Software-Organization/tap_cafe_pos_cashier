@@ -86,10 +86,13 @@ class PosOrderCard extends StatelessWidget {
     // An order can be live and still be waiting for this floor to take it.
     if (order.awaitingAcceptance) return l10n.orderStatusAwaitingAcceptance;
     return switch (status) {
-      'OPEN' => l10n.orderStatusOpen,
-      'SENT_TO_KITCHEN' => l10n.orderStatusSentToKitchen,
+      // One word for both: the agreed vocabulary has no separate "open" and
+      // "sent to the kitchen" — a guest and a cashier both just call it
+      // accepted, and the codes stay as they are underneath.
+      'OPEN' || 'SENT_TO_KITCHEN' => l10n.orderStatusAccepted,
       'COOKING' => l10n.orderStatusCooking,
       'READY' => l10n.orderStatusReady,
+      'SERVED' => l10n.orderStatusServed,
       'OUT_FOR_DELIVERY' => l10n.orderStatusOutForDelivery,
       'DELIVERED' => l10n.orderStatusDelivered,
       'CLOSED' => l10n.orderStatusClosed,
@@ -108,6 +111,9 @@ class PosOrderCard extends StatelessWidget {
       case 'SENT_TO_KITCHEN':
       case 'COOKING':
       case 'READY':
+      // Handed over but not paid for: still a live order on this floor, so
+      // it reads the same as the rest of them.
+      case 'SERVED':
         return DsTone.success;
       case 'CANCELLED':
         return DsTone.error;

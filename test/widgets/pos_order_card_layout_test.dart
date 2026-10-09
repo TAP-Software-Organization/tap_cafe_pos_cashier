@@ -694,7 +694,7 @@ void main() {
     expect(find.text('OPEN'), findsNothing);
   });
 
-  testWidgets('an order the floor has taken reads as open, in words', (
+  testWidgets('an order the floor has taken reads as accepted, in words', (
     tester,
   ) async {
     await _pump(
@@ -704,6 +704,50 @@ void main() {
       auth: _FullCashierAuth(),
     );
 
-    expect(find.text('Открыт'), findsOneWidget);
+    expect(find.text('Принят'), findsOneWidget);
+  });
+
+  /// One vocabulary across every screen the team owns (card #72). The codes
+  /// are unchanged underneath; only the words a person reads are agreed, and
+  /// two of the codes deliberately share one.
+  testWidgets('says the same word for open and for sent to the kitchen', (
+    tester,
+  ) async {
+    // A guest and a cashier both just call it accepted. Separate words for
+    // these two said something true about the database and nothing useful
+    // about the order.
+    for (final status in ['OPEN', 'SENT_TO_KITCHEN']) {
+      await _pump(
+        tester,
+        _order(lines: 1, status: status, awaitingAcceptance: false),
+        const Size(1280, 900),
+        auth: _FullCashierAuth(),
+      );
+
+      expect(find.text('Принят'), findsOneWidget, reason: status);
+    }
+  });
+
+  testWidgets('has a word for food that has left the pass', (tester) async {
+    // SERVED is the new value this card adds: handed over, not yet paid for.
+    await _pump(
+      tester,
+      _order(lines: 1, status: 'SERVED', awaitingAcceptance: false),
+      const Size(1280, 900),
+      auth: _FullCashierAuth(),
+    );
+
+    expect(find.text('Подан'), findsOneWidget);
+  });
+
+  testWidgets('calls a finished order completed, not closed', (tester) async {
+    await _pump(
+      tester,
+      _order(lines: 1, status: 'CLOSED', awaitingAcceptance: false),
+      const Size(1280, 900),
+      auth: _FullCashierAuth(),
+    );
+
+    expect(find.text('Завершён'), findsOneWidget);
   });
 }

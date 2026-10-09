@@ -2090,16 +2090,13 @@ class AppLocalizationsRu extends AppLocalizations {
   String get bookingNotes => 'Комментарий';
 
   @override
-  String get orderStatusPending => 'Не принят';
+  String get orderStatusPending => 'Новый';
 
   @override
   String get orderStatusAwaitingAcceptance => 'Ждёт приёма';
 
   @override
-  String get orderStatusOpen => 'Открыт';
-
-  @override
-  String get orderStatusSentToKitchen => 'На кухне';
+  String get orderStatusAccepted => 'Принят';
 
   @override
   String get orderStatusCooking => 'Готовится';
@@ -2108,13 +2105,16 @@ class AppLocalizationsRu extends AppLocalizations {
   String get orderStatusReady => 'Готов';
 
   @override
-  String get orderStatusOutForDelivery => 'В доставке';
+  String get orderStatusServed => 'Подан';
+
+  @override
+  String get orderStatusOutForDelivery => 'В пути';
 
   @override
   String get orderStatusDelivered => 'Доставлен';
 
   @override
-  String get orderStatusClosed => 'Закрыт';
+  String get orderStatusClosed => 'Завершён';
 
   @override
   String get orderStatusCancelled => 'Отменён';
