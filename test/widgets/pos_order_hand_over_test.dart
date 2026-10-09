@@ -68,6 +68,7 @@ PosOrder _order({
   String orderType = 'TAKEAWAY',
   String status = 'READY',
   String? servedAt,
+  String? sentAt,
 }) => PosOrder.fromJson({
   'id': 'o1',
   'orderNumber': 3,
@@ -77,6 +78,7 @@ PosOrder _order({
   'orderType': orderType,
   'orderStatus': status,
   'servedAt': servedAt,
+  'sentAt': sentAt,
   'total': '24.00',
   'subtotal': '24.00',
   'items': [
