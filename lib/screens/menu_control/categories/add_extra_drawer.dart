@@ -1,8 +1,10 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/svg.dart';
 
+import '../../../blocs/menu_control/menu_control.dart';
 import '../../../l10n/app_l10n.dart';
 import '../../../models/models.dart';
 import '../../../providers/language_provider.dart';
@@ -64,7 +66,11 @@ class AddExtraDrawerState extends State<AddExtraDrawer> {
     super.dispose();
   }
 
+  /// Creates the extra and ticks it, so the dish being edited gets it without
+  /// a trip to the extras tab and back.
   Future<void> _submitNewExtra() async {
+    if (_isCreatingExtra) return;
+
     final nameTm = _newNameTmController.text.trim();
     final nameRu = _newNameRuController.text.trim();
     final nameEn = _newNameEnController.text.trim();
@@ -75,11 +81,47 @@ class AddExtraDrawerState extends State<AddExtraDrawer> {
       );
       return;
     }
-    if (!mounted) return;
-    setState(() => _isCreatingExtra = false);
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Menu control API is not connected yet.')),
+
+    final messenger = ScaffoldMessenger.of(context);
+    final bloc = context.read<MenuControlBloc>();
+    // Whatever is not in this set once the list comes back is what was just
+    // created. The server mints the id, and that is the id every other screen
+    // addresses the extra by — so it is read back rather than guessed at.
+    final before = _allModificators.map((m) => m.id).toSet();
+
+    setState(() => _isCreatingExtra = true);
+    bloc.add(
+      MenuControlCreateExtra(
+        nameTm: nameTm,
+        nameRu: nameRu,
+        nameEn: nameEn,
+        priceDelta: price,
+      ),
     );
+    await bloc.stream.firstWhere((state) => !state.isCreating);
+    if (!mounted) return;
+
+    if (bloc.state.error != null) {
+      setState(() => _isCreatingExtra = false);
+      messenger.showSnackBar(SnackBar(content: Text(bloc.state.error!)));
+      return;
+    }
+
+    final extras = bloc.state.extras;
+    final created = extras
+        .where((m) => !before.contains(m.id))
+        .map((m) => m.id)
+        .toSet();
+    setState(() {
+      _allModificators = List<Modificator>.from(extras);
+      _selectedIds.addAll(created);
+      _isCreatingExtra = false;
+      _showNewExtraForm = false;
+      _newNameTmController.clear();
+      _newNameRuController.clear();
+      _newNameEnController.clear();
+      _newPriceController.clear();
+    });
   }
 
   @override
