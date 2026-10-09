@@ -1913,6 +1913,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get bookingAssignTable => 'Назначить стол';
 
   @override
+  String get bookingChangeTable => 'Поменять стол';
+
+  @override
   String get receiptLogoTitle => 'Логотип на чеке';
 
   @override

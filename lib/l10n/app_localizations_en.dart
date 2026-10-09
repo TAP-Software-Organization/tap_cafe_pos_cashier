@@ -1894,6 +1894,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bookingAssignTable => 'Give it a table';
 
   @override
+  String get bookingChangeTable => 'Change table';
+
+  @override
   String get receiptLogoTitle => 'Logo on the bill';
 
   @override
