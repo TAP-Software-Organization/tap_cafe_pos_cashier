@@ -478,6 +478,11 @@ class OrderProvider extends ChangeNotifier {
     await fetchOrders();
   }
 
+  Future<void> markOrderServed(String orderId) async {
+    await _ordersApiService.markOrderServed(orderId: orderId);
+    await fetchOrders();
+  }
+
   Future<void> moveOrderToTable(String orderId, String tableId) async {
     await _ordersApiService.moveOrderToTable(
       orderId: orderId,

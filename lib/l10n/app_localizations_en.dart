@@ -2071,16 +2071,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bookingNotes => 'Notes';
 
   @override
-  String get orderStatusPending => 'Not accepted';
+  String get orderStatusPending => 'New';
 
   @override
   String get orderStatusAwaitingAcceptance => 'Waiting to be accepted';
 
   @override
-  String get orderStatusOpen => 'Open';
-
-  @override
-  String get orderStatusSentToKitchen => 'With the kitchen';
+  String get orderStatusAccepted => 'Accepted';
 
   @override
   String get orderStatusCooking => 'Cooking';
@@ -2089,13 +2086,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get orderStatusReady => 'Ready';
 
   @override
-  String get orderStatusOutForDelivery => 'Out for delivery';
+  String get orderStatusServed => 'Served';
+
+  @override
+  String get orderStatusOutForDelivery => 'On the way';
 
   @override
   String get orderStatusDelivered => 'Delivered';
 
   @override
-  String get orderStatusClosed => 'Closed';
+  String get handOverOrder => 'Hand over';
+
+  @override
+  String get orderHandedOver => 'Handed over';
+
+  @override
+  String get orderStatusClosed => 'Completed';
 
   @override
   String get orderStatusCancelled => 'Cancelled';

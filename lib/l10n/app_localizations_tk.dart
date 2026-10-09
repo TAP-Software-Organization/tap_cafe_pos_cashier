@@ -2065,16 +2065,13 @@ class AppLocalizationsTk extends AppLocalizations {
   String get bookingNotes => 'Bellik';
 
   @override
-  String get orderStatusPending => 'Kabul edilmedi';
+  String get orderStatusPending => 'Täze';
 
   @override
   String get orderStatusAwaitingAcceptance => 'Kabul edilmegine garaşýar';
 
   @override
-  String get orderStatusOpen => 'Açyk';
-
-  @override
-  String get orderStatusSentToKitchen => 'Aşhanada';
+  String get orderStatusAccepted => 'Kabul edildi';
 
   @override
   String get orderStatusCooking => 'Taýýarlanýar';
@@ -2083,13 +2080,22 @@ class AppLocalizationsTk extends AppLocalizations {
   String get orderStatusReady => 'Taýýar';
 
   @override
-  String get orderStatusOutForDelivery => 'Eltip berilýär';
+  String get orderStatusServed => 'Hyzmat edildi';
+
+  @override
+  String get orderStatusOutForDelivery => 'Ýolda';
 
   @override
   String get orderStatusDelivered => 'Eltildi';
 
   @override
-  String get orderStatusClosed => 'Ýapyk';
+  String get handOverOrder => 'Ber';
+
+  @override
+  String get orderHandedOver => 'Berildi';
+
+  @override
+  String get orderStatusClosed => 'Tamamlandy';
 
   @override
   String get orderStatusCancelled => 'Ýatyryldy';

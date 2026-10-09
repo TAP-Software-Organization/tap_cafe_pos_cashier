@@ -86,10 +86,13 @@ class PosOrderCard extends StatelessWidget {
     // An order can be live and still be waiting for this floor to take it.
     if (order.awaitingAcceptance) return l10n.orderStatusAwaitingAcceptance;
     return switch (status) {
-      'OPEN' => l10n.orderStatusOpen,
-      'SENT_TO_KITCHEN' => l10n.orderStatusSentToKitchen,
+      // One word for both: the agreed vocabulary has no separate "open" and
+      // "sent to the kitchen" — a guest and a cashier both just call it
+      // accepted, and the codes stay as they are underneath.
+      'OPEN' || 'SENT_TO_KITCHEN' => l10n.orderStatusAccepted,
       'COOKING' => l10n.orderStatusCooking,
       'READY' => l10n.orderStatusReady,
+      'SERVED' => l10n.orderStatusServed,
       'OUT_FOR_DELIVERY' => l10n.orderStatusOutForDelivery,
       'DELIVERED' => l10n.orderStatusDelivered,
       'CLOSED' => l10n.orderStatusClosed,
@@ -108,6 +111,9 @@ class PosOrderCard extends StatelessWidget {
       case 'SENT_TO_KITCHEN':
       case 'COOKING':
       case 'READY':
+      // Handed over but not paid for: still a live order on this floor, so
+      // it reads the same as the rest of them.
+      case 'SERVED':
         return DsTone.success;
       case 'CANCELLED':
         return DsTone.error;
@@ -379,8 +385,16 @@ class PosOrderCard extends StatelessWidget {
 
   bool get _canShowActions {
     final status = order.orderStatus.toUpperCase();
-    return status != 'CANCELLED' && status != 'CLOSED';
+    if (status == 'CANCELLED') return false;
+    // A paid order has nothing left to press — except a takeaway nobody has
+    // handed over yet. At a counter the money comes while the food is still
+    // being packed, so the bag crosses it after the bill is closed.
+    if (status == 'CLOSED') return _awaitsHandover;
+    return true;
   }
+
+  bool get _awaitsHandover =>
+      order.orderType.toUpperCase() == 'TAKEAWAY' && !order.handedOver;
 
   Widget _moneyRow(
     BuildContext context,
@@ -562,8 +576,15 @@ class PosOrderCard extends StatelessWidget {
     final isDelivery = order.orderType.toUpperCase() == 'DELIVERY';
     final isSettled =
         order.orderStatus == 'CLOSED' || order.orderStatus == 'CANCELLED';
+    // Handing the bag over is the counter's own move, and it outlives payment:
+    // takeaway is paid for while the food is still being packed, so a closed
+    // order is usually still waiting on the pass. Nothing here about a
+    // cancelled order — it never reaches this block at all.
+    final canHandOver =
+        (user?.canCreateOrders ?? false) &&
+        order.orderType.toUpperCase() == 'TAKEAWAY';
 
-    if (!canPay && !canCancel && !isDelivery) {
+    if (!canPay && !canCancel && !isDelivery && !canHandOver) {
       return const SizedBox.shrink();
     }
 
@@ -672,6 +693,22 @@ class PosOrderCard extends StatelessWidget {
               ),
             ],
           ),
+        // The bag across the counter. Takeaway only: a plate in the hall is
+        // the waiter's to serve and a delivery is the courier's. Sits under
+        // bill and pay because that is the order of events at a counter.
+        if (canHandOver) ...[
+          if (canPay) const SizedBox(height: AppSpace.s2),
+          DsButton(
+            label: order.handedOver
+                ? l10nOf(context).orderHandedOver
+                : l10nOf(context).handOverOrder,
+            icon: order.handedOver
+                ? Icons.check
+                : Icons.shopping_bag_outlined,
+            expand: true,
+            onPressed: order.handedOver ? null : () => _handOver(context),
+          ),
+        ],
         // Guests get up and sit somewhere else. Offered wherever the order
         // can still be changed at all, and only for an order that sits at a
         // table — delivery and takeaway have none to move between.
@@ -684,7 +721,8 @@ class PosOrderCard extends StatelessWidget {
             onPressed: () => showMoveOrderDrawer(context, order: order),
           ),
         ],
-        if (canPay && canCancel) const SizedBox(height: AppSpace.s2),
+        if ((canPay || canHandOver) && canCancel)
+          const SizedBox(height: AppSpace.s2),
         if (canCancel)
           DsButton(
             label: l10nOf(context).cancelOrder,
@@ -694,6 +732,16 @@ class PosOrderCard extends StatelessWidget {
           ),
       ],
     );
+  }
+
+  Future<void> _handOver(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final provider = context.read<OrderProvider>();
+    try {
+      await provider.markOrderServed(order.id);
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(e.toString())));
+    }
   }
 
   Future<void> _acceptPendingItems(BuildContext context) async {

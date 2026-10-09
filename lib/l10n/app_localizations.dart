@@ -3727,7 +3727,7 @@ abstract class AppLocalizations {
   /// No description provided for @orderStatusPending.
   ///
   /// In en, this message translates to:
-  /// **'Not accepted'**
+  /// **'New'**
   String get orderStatusPending;
 
   /// No description provided for @orderStatusAwaitingAcceptance.
@@ -3736,17 +3736,11 @@ abstract class AppLocalizations {
   /// **'Waiting to be accepted'**
   String get orderStatusAwaitingAcceptance;
 
-  /// No description provided for @orderStatusOpen.
+  /// No description provided for @orderStatusAccepted.
   ///
   /// In en, this message translates to:
-  /// **'Open'**
-  String get orderStatusOpen;
-
-  /// No description provided for @orderStatusSentToKitchen.
-  ///
-  /// In en, this message translates to:
-  /// **'With the kitchen'**
-  String get orderStatusSentToKitchen;
+  /// **'Accepted'**
+  String get orderStatusAccepted;
 
   /// No description provided for @orderStatusCooking.
   ///
@@ -3760,10 +3754,16 @@ abstract class AppLocalizations {
   /// **'Ready'**
   String get orderStatusReady;
 
+  /// No description provided for @orderStatusServed.
+  ///
+  /// In en, this message translates to:
+  /// **'Served'**
+  String get orderStatusServed;
+
   /// No description provided for @orderStatusOutForDelivery.
   ///
   /// In en, this message translates to:
-  /// **'Out for delivery'**
+  /// **'On the way'**
   String get orderStatusOutForDelivery;
 
   /// No description provided for @orderStatusDelivered.
@@ -3772,10 +3772,22 @@ abstract class AppLocalizations {
   /// **'Delivered'**
   String get orderStatusDelivered;
 
+  /// No description provided for @handOverOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Hand over'**
+  String get handOverOrder;
+
+  /// No description provided for @orderHandedOver.
+  ///
+  /// In en, this message translates to:
+  /// **'Handed over'**
+  String get orderHandedOver;
+
   /// No description provided for @orderStatusClosed.
   ///
   /// In en, this message translates to:
-  /// **'Closed'**
+  /// **'Completed'**
   String get orderStatusClosed;
 
   /// No description provided for @orderStatusCancelled.
