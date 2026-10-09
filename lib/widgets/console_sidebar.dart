@@ -23,8 +23,8 @@ class ConsoleTabInfo {
     DashboardTab.summary: ConsoleTabInfo(Icons.insights_outlined),
     DashboardTab.menu: ConsoleTabInfo(Icons.restaurant_outlined),
     DashboardTab.orders: ConsoleTabInfo(Icons.receipt_long_outlined),
-    DashboardTab.settings: ConsoleTabInfo(Icons.settings_outlined),
-    DashboardTab.printers: ConsoleTabInfo(Icons.print_outlined),
+    DashboardTab.settings: ConsoleTabInfo(Icons.storefront_outlined),
+    DashboardTab.printers: ConsoleTabInfo(Icons.settings_outlined),
     DashboardTab.staff: ConsoleTabInfo(Icons.groups_outlined),
     DashboardTab.promotions: ConsoleTabInfo(Icons.sell_outlined),
   };
