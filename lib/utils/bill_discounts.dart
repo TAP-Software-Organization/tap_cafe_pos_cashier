@@ -1,3 +1,5 @@
+import 'snapshot_name.dart';
+
 /// What the money came off for, as lines a guest can read.
 ///
 /// The same rule as the printed receipt's
@@ -17,10 +19,29 @@ class DiscountLine {
 }
 
 class AppliedPromotion {
-  const AppliedPromotion({required this.name, required this.amount});
+  const AppliedPromotion({
+    required this.name,
+    required this.amount,
+    this.nameRu,
+    this.nameTm,
+  });
 
+  /// The name the promotion had when it applied — English, which every
+  /// promotion has.
   final String name;
+
+  /// The same, in the languages it had at that moment. Null when it had none,
+  /// or when the order came over sync from a server older than the columns.
+  final String? nameRu;
+  final String? nameTm;
+
   final double amount;
+
+  /// Which of the three to put on the bill. No catalog to fall back on: a
+  /// promotion that has since been renamed must not rewrite a bill, which is
+  /// the whole reason the name was snapshotted.
+  String nameForLang(String lang) =>
+      resolveSnapshotName(lang, name, nameRu, nameTm, () => null);
 }
 
 List<DiscountLine> discountLines({

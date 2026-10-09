@@ -465,7 +465,13 @@ class PosOrderCard extends StatelessWidget {
               // something had happened to the price and not what.
               for (final line in discountLines(
                 discountTotal: order.discountTotal,
-                promotions: order.promotions,
+                promotions: [
+                  for (final p in order.promotions)
+                    AppliedPromotion(
+                      name: p.nameForLang(LanguageProvider.instance.lang),
+                      amount: p.amount,
+                    ),
+                ],
                 plainLabel: l10n.discount,
               ))
                 _moneyRow(

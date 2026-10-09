@@ -131,7 +131,13 @@ class _OrderMoneyDialogState extends State<OrderMoneyDialog> {
                     // it was the one place that still would not say.
                     for (final line in discountLines(
                       discountTotal: order.discountTotal,
-                      promotions: order.promotions,
+                      promotions: [
+                        for (final p in order.promotions)
+                          AppliedPromotion(
+                            name: p.nameForLang(LanguageProvider.instance.lang),
+                            amount: p.amount,
+                          ),
+                      ],
                       plainLabel: l10n.discount,
                     ))
                       _MoneyRow(
