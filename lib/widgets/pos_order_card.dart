@@ -857,6 +857,9 @@ class PosOrderCard extends StatelessWidget {
     final addons = _addonsForItem(item);
     final struck = item.isCancelled;
     final faded = item.isCancelled && !item.billed;
+    // A cancelled line is already crossed out for being cancelled; pairing two
+    // prices on it as well would say two things with one mark.
+    final showsOffer = item.hasDiscount && !item.isCancelled;
     final showsReason = item.isCancelled || item.awaitsCancelDecision;
 
     final trailing = <Widget>[
@@ -921,8 +924,26 @@ class PosOrderCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: AppSpace.s3),
+                  // An offer on this dish puts the old price beside the new
+                  // one, quietly struck. Not the same strike as a cancelled
+                  // line, which crosses the whole row — this one is smaller
+                  // and grey, and it is only ever the price that wears it.
+                  if (showsOffer) ...[
+                    Text(
+                      Money.format(item.totalPrice),
+                      style: AppStyle.b2Medium.copyWith(
+                        color: AppColors.textTertiary,
+                        decoration: TextDecoration.lineThrough,
+                        decorationColor: AppColors.textTertiary,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                  ],
                   Text(
-                    Money.format(item.totalPrice),
+                    Money.format(
+                      showsOffer ? item.discountedTotal : item.totalPrice,
+                    ),
                     style: AppStyle.b2Semibold.copyWith(
                       color: faded
                           ? AppColors.textTertiary
