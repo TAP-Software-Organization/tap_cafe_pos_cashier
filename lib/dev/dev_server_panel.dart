@@ -2,10 +2,12 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import '../config/app_env.dart';
 
 /// The developer's way to move the app to another backend without a rebuild.
 ///
-/// Only a development build shows it (see `AppEnv`): the address of a
+/// On the sign-in screen of every build; elsewhere only a development
+/// one (see `AppEnv`). The address of a
 /// production build is baked in and cannot be typed over. It exists because
 /// the laptop running the backend changes IP every time the Wi-Fi does, and
 /// re-installing three apps to chase it is a waste of a morning.
@@ -50,7 +52,10 @@ class DevServerChip extends StatelessWidget {
             Icon(Icons.dns_outlined, size: 13, color: fg),
             const SizedBox(width: 5),
             Text(
-              'DEV · ${short(host)}',
+              // The badge only on a build that is one. The chip itself is on
+              // the sign-in screen of every build now, and a till in a cafe
+              // wearing the word DEV tells its staff something untrue.
+              AppEnv.isDev ? 'DEV · ${short(host)}' : short(host),
               style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
