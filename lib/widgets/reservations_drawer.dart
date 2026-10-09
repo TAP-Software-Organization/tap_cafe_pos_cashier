@@ -252,15 +252,22 @@ class _BookingRow extends StatelessWidget {
                     onPressed: onConfirm,
                   ),
                 DsButton(
+                  // Giving a booking its table and moving it to another are
+                  // different things to be about to do. The same words with an
+                  // ellipsis made the cashier read the row above to find out
+                  // which one this was.
                   label: booking.hasTable
-                      ? '${l10n.bookingAssignTable}…'
+                      ? l10n.bookingChangeTable
                       : l10n.bookingAssignTable,
                   size: DsButtonSize.sm,
                   onPressed: onPickTable,
                 ),
                 // Seating needs somewhere to sit, which is the one thing a
-                // booking from outside never arrives with.
-                if (booking.hasTable)
+                // booking from outside never arrives with — and an answer
+                // first. Seating one nobody had agreed to took the table and
+                // started the kitchen, leaving "confirm" still offered on a
+                // party already eating.
+                if (booking.hasTable && !booking.isUnanswered)
                   DsButton(
                     label: l10n.bookingSeat,
                     size: DsButtonSize.sm,

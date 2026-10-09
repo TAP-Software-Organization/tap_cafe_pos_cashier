@@ -618,6 +618,7 @@
   "bookingSeat": "Посадить",
   "bookingNoShow": "Не пришли",
   "bookingAssignTable": "Назначить стол",
+  "bookingChangeTable": "Поменять стол",
   "receiptLogoTitle": "Логотип на чеке",
   "receiptLogoSubtitle": "Печатается сверху чека гостю",
   "receiptLogoNone": "Логотипа на чеке нет",

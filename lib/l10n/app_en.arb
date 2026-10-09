@@ -1039,6 +1039,7 @@
   "bookingSeat": "Seat them",
   "bookingNoShow": "No show",
   "bookingAssignTable": "Give it a table",
+  "bookingChangeTable": "Change table",
   "receiptLogoTitle": "Logo on the bill",
   "receiptLogoSubtitle": "Printed at the top of the guest receipt",
   "receiptLogoNone": "No logo on the bill",

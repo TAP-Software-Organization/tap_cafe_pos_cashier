@@ -1888,6 +1888,9 @@ class AppLocalizationsTk extends AppLocalizations {
   String get bookingAssignTable => 'Stol belle';
 
   @override
+  String get bookingChangeTable => 'Stoly çalyş';
+
+  @override
   String get receiptLogoTitle => 'Çekdäki logotip';
 
   @override

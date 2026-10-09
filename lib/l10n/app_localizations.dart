@@ -3418,6 +3418,12 @@ abstract class AppLocalizations {
   /// **'Give it a table'**
   String get bookingAssignTable;
 
+  /// No description provided for @bookingChangeTable.
+  ///
+  /// In en, this message translates to:
+  /// **'Change table'**
+  String get bookingChangeTable;
+
   /// No description provided for @receiptLogoTitle.
   ///
   /// In en, this message translates to:
