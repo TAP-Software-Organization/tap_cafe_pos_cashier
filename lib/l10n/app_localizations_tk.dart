@@ -2089,6 +2089,12 @@ class AppLocalizationsTk extends AppLocalizations {
   String get orderStatusDelivered => 'Eltildi';
 
   @override
+  String get handOverOrder => 'Ber';
+
+  @override
+  String get orderHandedOver => 'Berildi';
+
+  @override
   String get orderStatusClosed => 'Tamamlandy';
 
   @override

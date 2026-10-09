@@ -728,6 +728,8 @@
   "orderStatusServed": "Подан",
   "orderStatusOutForDelivery": "В пути",
   "orderStatusDelivered": "Доставлен",
+  "handOverOrder": "Выдать",
+  "orderHandedOver": "Выдан",
   "orderStatusClosed": "Завершён",
   "orderStatusCancelled": "Отменён",
   "dishNote": "Комментарий на кухню",

@@ -728,6 +728,8 @@
   "orderStatusServed": "Hyzmat edildi",
   "orderStatusOutForDelivery": "Ýolda",
   "orderStatusDelivered": "Eltildi",
+  "handOverOrder": "Ber",
+  "orderHandedOver": "Berildi",
   "orderStatusClosed": "Tamamlandy",
   "orderStatusCancelled": "Ýatyryldy",
   "dishNote": "Aşhana bellik",

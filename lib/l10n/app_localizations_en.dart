@@ -2095,6 +2095,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get orderStatusDelivered => 'Delivered';
 
   @override
+  String get handOverOrder => 'Hand over';
+
+  @override
+  String get orderHandedOver => 'Handed over';
+
+  @override
   String get orderStatusClosed => 'Completed';
 
   @override

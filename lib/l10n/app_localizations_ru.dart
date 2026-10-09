@@ -2114,6 +2114,12 @@ class AppLocalizationsRu extends AppLocalizations {
   String get orderStatusDelivered => 'Доставлен';
 
   @override
+  String get handOverOrder => 'Выдать';
+
+  @override
+  String get orderHandedOver => 'Выдан';
+
+  @override
   String get orderStatusClosed => 'Завершён';
 
   @override

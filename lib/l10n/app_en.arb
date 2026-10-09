@@ -1170,6 +1170,8 @@
   "orderStatusServed": "Served",
   "orderStatusOutForDelivery": "On the way",
   "orderStatusDelivered": "Delivered",
+  "handOverOrder": "Hand over",
+  "orderHandedOver": "Handed over",
   "orderStatusClosed": "Completed",
   "orderStatusCancelled": "Cancelled",
   "dishNote": "Note for the kitchen",

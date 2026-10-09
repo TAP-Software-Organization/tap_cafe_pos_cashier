@@ -339,6 +339,19 @@ class OrdersApiService {
     }
   }
 
+  /// Records that the order reached the guest: a bag over the counter for
+  /// takeaway, a plate on the table for the hall.
+  Future<void> markOrderServed({required String orderId}) async {
+    if (_authService.accessToken == null) {
+      throw StateError('Not authenticated');
+    }
+    try {
+      await _authService.authenticatedDio.post('/orders/$orderId/served');
+    } on DioException catch (error) {
+      throw Exception(_errorMessage(error, 'Failed to hand the order over'));
+    }
+  }
+
   /// The guests moved to another table, so the bill moves with them — same
   /// order, same number, different table.
   Future<void> moveOrderToTable({

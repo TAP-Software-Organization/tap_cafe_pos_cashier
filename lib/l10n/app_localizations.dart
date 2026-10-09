@@ -3772,6 +3772,18 @@ abstract class AppLocalizations {
   /// **'Delivered'**
   String get orderStatusDelivered;
 
+  /// No description provided for @handOverOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Hand over'**
+  String get handOverOrder;
+
+  /// No description provided for @orderHandedOver.
+  ///
+  /// In en, this message translates to:
+  /// **'Handed over'**
+  String get orderHandedOver;
+
   /// No description provided for @orderStatusClosed.
   ///
   /// In en, this message translates to:

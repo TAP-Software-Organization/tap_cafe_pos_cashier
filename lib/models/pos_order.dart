@@ -53,6 +53,7 @@ class PosOrder {
     this.tableId,
     this.tableName,
     this.billRequestedAt,
+    this.servedAt,
     this.note,
     this.customerName,
     this.customerPhone,
@@ -77,6 +78,15 @@ class PosOrder {
 
   /// True once the bill has been printed for this order.
   bool get billRequested => billRequestedAt != null;
+
+  /// When the food actually reached the guest — the waiter's "served" in the
+  /// hall, the cashier's "handed over" at the counter. Separate from payment:
+  /// takeaway is paid for while it is still being packed, so a closed order
+  /// can still be waiting on the pass.
+  final DateTime? servedAt;
+
+  /// True once somebody recorded that the guest got their order.
+  bool get handedOver => servedAt != null;
 
   /// Something on this order has never been on a bill — the guest ordered
   /// again after the first paper, or the first paper was only part of the
@@ -210,6 +220,9 @@ class PosOrder {
       tableName: (json['table'] as Map<String, dynamic>?)?['name'] as String?,
       billRequestedAt: json['billRequestedAt'] != null
           ? DateTime.tryParse(json['billRequestedAt'] as String)
+          : null,
+      servedAt: json['servedAt'] != null
+          ? DateTime.tryParse(json['servedAt'] as String)
           : null,
       note: json['note'] as String?,
       customerName: json['customerName'] as String?,
