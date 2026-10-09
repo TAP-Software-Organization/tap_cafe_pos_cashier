@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../config/api_config.dart';
-import '../config/app_env.dart';
 import '../dev/dev_server_panel.dart';
 import '../l10n/app_l10n.dart';
 import '../l10n/app_localizations.dart';
@@ -59,8 +58,10 @@ class _FirstRunScreenState extends State<FirstRunScreen> {
       // be reached or has no branch, and until now there was no way from here
       // to see which box that even was, let alone point at another.
       floatingActionButtonLocation: FloatingActionButtonLocation.startFloat,
-      floatingActionButton: AppEnv.isDev
-          ? ValueListenableBuilder<String>(
+      // On a shipped build too: this screen is shown precisely when the box
+      // cannot be reached, and the person looking at it is the one who has to
+      // say where the box went.
+      floatingActionButton: ValueListenableBuilder<String>(
               valueListenable: ApiConfig.changes,
               builder: (context, host, _) => DevServerChip(
                 host: host,
@@ -79,8 +80,7 @@ class _FirstRunScreenState extends State<FirstRunScreen> {
                   },
                 ),
               ),
-            )
-          : null,
+      ),
       body: Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(AppSpace.s6),
