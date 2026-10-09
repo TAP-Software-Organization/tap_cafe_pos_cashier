@@ -34,6 +34,7 @@ class PosOrder {
     this.tableName,
     this.billRequestedAt,
     this.servedAt,
+    this.sentAt,
     this.note,
     this.customerName,
     this.customerPhone,
@@ -67,6 +68,14 @@ class PosOrder {
 
   /// True once somebody recorded that the guest got their order.
   bool get handedOver => servedAt != null;
+
+  /// When the kitchen was told about this order. Until then there is nothing
+  /// cooking and nothing to collect — which is why a courier cannot be given
+  /// the run yet.
+  final DateTime? sentAt;
+
+  /// True once the kitchen has the order.
+  bool get inTheKitchen => sentAt != null;
 
   /// Something on this order has never been on a bill — the guest ordered
   /// again after the first paper, or the first paper was only part of the
@@ -203,6 +212,9 @@ class PosOrder {
           : null,
       servedAt: json['servedAt'] != null
           ? DateTime.tryParse(json['servedAt'] as String)
+          : null,
+      sentAt: json['sentAt'] != null
+          ? DateTime.tryParse(json['sentAt'] as String)
           : null,
       note: json['note'] as String?,
       customerName: json['customerName'] as String?,

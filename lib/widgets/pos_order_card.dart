@@ -597,7 +597,10 @@ class PosOrderCard extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (isDelivery && !isSettled) OrderCourierBlock(orderId: order.id),
+        // Not before the kitchen has it: the server refuses the run, and a
+        // button that answers with an error is worse than one that waits.
+        if (isDelivery && !isSettled && order.inTheKitchen)
+          OrderCourierBlock(orderId: order.id),
         // A waiter has asked for a line to come off. The money decision is
         // the cashier's, and it sits above bill/pay for the same reason the
         // acceptance banner does — you would not close a bill mid-argument.
