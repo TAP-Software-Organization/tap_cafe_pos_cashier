@@ -18,7 +18,7 @@ void main() {
 
   test('a development build starts on the address it was built with', () {
     expect(ApiConfig.baseUrl, isNotEmpty);
-    expect(ApiConfig.source, contains('умолчанию'));
+    expect(ApiConfig.source, contains(AppEnv.isProd ? 'сборки' : 'умолчанию'));
   });
 
   test('a saved address wins', () async {
@@ -41,7 +41,7 @@ void main() {
     await ApiConfig.setBaseUrl(null);
 
     expect(ApiConfig.baseUrl, isNot(contains('192.168.9.9')));
-    expect(ApiConfig.source, contains('умолчанию'));
+    expect(ApiConfig.source, contains(AppEnv.isProd ? 'сборки' : 'умолчанию'));
   });
 
   test('the saved address survives a restart', () async {

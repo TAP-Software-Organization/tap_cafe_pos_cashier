@@ -79,14 +79,31 @@ void main() {
 
   setUp(() => api = _FakeOrdersApi());
 
-  Future<void> settle() => Future<void>.delayed(const Duration(milliseconds: 30));
+  /// Waits until the basket has asked the server this many times.
+  ///
+  /// Not a fixed pause. The one here was 30 ms, which is plenty on a quiet
+  /// laptop and not always enough on a loaded CI runner: the suite failed
+  /// there on "expected 1, got 0" while passing everywhere else. A test that
+  /// waits for the thing it is about cannot lose that race, and still fails —
+  /// with the same message — if the request never comes.
+  Future<void> asked(int times) async {
+    final deadline = DateTime.now().add(const Duration(seconds: 5));
+    while (api.calls < times && DateTime.now().isBefore(deadline)) {
+      await Future<void>.delayed(const Duration(milliseconds: 2));
+    }
+    expect(api.calls, times);
+  }
+
+  /// Long enough for a request that should not happen to have happened. An
+  /// absence is the one thing that can only be checked by waiting.
+  Future<void> quiet() =>
+      Future<void>.delayed(const Duration(milliseconds: 200));
 
   test('prices the basket and keeps what the server said', () async {
     final cart = makeBloc();
     cart.add(CartAddProduct(product: _product(_latteUuid, 'Латте', 28)));
-    await settle();
+    await asked(1);
 
-    expect(api.calls, 1);
     expect(cart.state.quote?.total, 21.40);
     expect(cart.state.quote?.discountTotal, 5.60);
     expect(cart.state.quote?.promotions.single.name, '20% на кофе');
@@ -96,7 +113,7 @@ void main() {
   test('sends what the order would be sent', () async {
     final cart = makeBloc();
     cart.add(CartAddProduct(product: _product(_latteUuid, 'Латте', 28), quantity: 2));
-    await settle();
+    await asked(1);
 
     expect(api.bodies.single['orderType'], 'DINE_IN');
     expect(api.bodies.single['items'], [
@@ -114,7 +131,8 @@ void main() {
       cart.add(CartIncrementProduct(latte.id));
       cart.add(CartAddProduct(product: latte));
     }
-    await Future<void>.delayed(const Duration(milliseconds: 120));
+    await asked(1);
+    await quiet();
 
     expect(api.calls, 1);
     await cart.close();
@@ -129,17 +147,16 @@ void main() {
     api.firstCallGate = gate;
 
     cart.add(CartAddProduct(product: _product(_latteUuid, 'Латте', 28)));
-    await settle();
+    await asked(1);
     cart.add(CartAddProduct(product: _product(_cakeUuid, 'Торт', 15)));
-    await settle();
+    await asked(2);
 
     // The second basket's answer is already on screen.
-    expect(api.calls, 2);
     expect(cart.state.quote?.total, 22.40);
 
     // Now the first one finally arrives, for a basket of one dish.
     gate.complete();
-    await settle();
+    await quiet();
 
     expect(
       cart.state.quote?.total,
@@ -156,7 +173,8 @@ void main() {
     api.fails = true;
 
     cart.add(CartAddProduct(product: _product(_latteUuid, 'Латте', 28)));
-    await settle();
+    await asked(1);
+    await quiet();
 
     expect(cart.state.quote, isNull);
     expect(cart.state.totalAmount, 28);
@@ -166,11 +184,11 @@ void main() {
   test('drops the figure when the basket is emptied', () async {
     final cart = makeBloc();
     cart.add(CartAddProduct(product: _product(_latteUuid, 'Латте', 28)));
-    await settle();
+    await asked(1);
     expect(cart.state.quote, isNotNull);
 
     cart.add(const CartClear());
-    await settle();
+    await quiet();
 
     expect(cart.state.quote, isNull);
     expect(api.calls, 1, reason: 'an empty basket has nothing to price');
@@ -180,12 +198,12 @@ void main() {
   test('does not re-ask for things that move no money', () async {
     final cart = makeBloc();
     cart.add(CartAddProduct(product: _product(_latteUuid, 'Латте', 28)));
-    await settle();
+    await asked(1);
 
     cart.add(const CartUpdateNote('без сахара'));
     cart.add(const CartUpdateTableNumber('Стол 4', tableId: 't4'));
     cart.add(const CartUpdateIsExpanded(true));
-    await settle();
+    await quiet();
 
     expect(api.calls, 1);
     await cart.close();
@@ -196,12 +214,11 @@ void main() {
     // turn on or off with it.
     final cart = makeBloc();
     cart.add(CartAddProduct(product: _product(_latteUuid, 'Латте', 28)));
-    await settle();
+    await asked(1);
 
     cart.add(const CartUpdateOrderType(OrderType.delivery));
-    await settle();
+    await asked(2);
 
-    expect(api.calls, 2);
     expect(api.bodies.last['orderType'], 'DELIVERY');
     expect(api.bodies.last['deliveryFee'], isNotNull);
     await cart.close();

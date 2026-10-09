@@ -69,9 +69,11 @@ class ConsoleHeader extends StatelessWidget {
               ],
             ),
           ),
-          // Only on a development build: which backend the console is
-          // talking to, and a way to point it at another one.
-          if (AppEnv.isDev) ...[
+          // Which backend the console is talking to, and a way to point it
+          // at another one. On a shipped build too: the address is the first
+          // thing to check when a till stops answering, and whoever is doing
+          // the checking has the build the cafe runs, not a development one.
+          ...[
             const SizedBox(width: AppSpace.s3),
             ValueListenableBuilder<String>(
               valueListenable: ApiConfig.changes,
