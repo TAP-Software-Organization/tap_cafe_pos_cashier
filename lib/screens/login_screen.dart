@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../config/api_config.dart';
-import '../config/app_env.dart';
 import '../dev/dev_server_panel.dart';
 import '../l10n/app_l10n.dart';
 import '../providers/auth_provider.dart';
@@ -139,21 +138,24 @@ class _LoginScreenState extends State<LoginScreen> {
       // The address matters most here: a console pointed at the wrong server
       // fails at the login, which is exactly where there was no way to change
       // it — reaching the one in the header meant getting past this screen.
+      //
+      // Shown on a shipped build too, not only in development. A cafe changes
+      // its router and every till in the room is pointed at an address that no
+      // longer exists; the person standing in front of it is the one who has
+      // to move it, and they have a release build in their hands.
       floatingActionButtonLocation: FloatingActionButtonLocation.startFloat,
-      floatingActionButton: AppEnv.isDev
-          ? ValueListenableBuilder<String>(
-              valueListenable: ApiConfig.changes,
-              builder: (context, host, _) => DevServerChip(
-                host: host,
-                onTap: () => showDevServerPanel(
-                  context,
-                  current: host,
-                  source: ApiConfig.source,
-                  onSave: ApiConfig.setBaseUrl,
-                ),
-              ),
-            )
-          : null,
+      floatingActionButton: ValueListenableBuilder<String>(
+        valueListenable: ApiConfig.changes,
+        builder: (context, host, _) => DevServerChip(
+          host: host,
+          onTap: () => showDevServerPanel(
+            context,
+            current: host,
+            source: ApiConfig.source,
+            onSave: ApiConfig.setBaseUrl,
+          ),
+        ),
+      ),
       body: Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(vertical: AppSpace.s8),
