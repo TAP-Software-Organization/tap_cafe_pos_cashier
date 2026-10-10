@@ -325,6 +325,12 @@
   "quantity": "Qty",
   "logout": "Logout",
   "requestBill": "Request bill",
+  "billNotAllServedTitle": "Not everything has gone out",
+  "billNotAllServedBody": "{count} dish(es) on this order have not reached the guest yet. Print the bill?",
+  "@billNotAllServedBody": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "billPrintAnyway": "Print",
   "payOrder": "Pay",
   "halls": "Halls",
   "addHall": "Add hall",

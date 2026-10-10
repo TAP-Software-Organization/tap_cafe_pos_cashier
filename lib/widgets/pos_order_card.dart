@@ -14,6 +14,7 @@ import '../utils/tokens.dart';
 import 'ds/ds.dart';
 import 'move_order_drawer.dart';
 import 'bill_picker_drawer.dart';
+import 'confirm_dialog.dart';
 import 'order_courier_block.dart';
 import 'order_line_editor.dart';
 import 'order_money_dialog.dart';
@@ -768,8 +769,35 @@ class PosOrderCard extends StatelessWidget {
   /// It used to print the whole order on the spot. A table splitting the bill
   /// had no way to ask for half of it, and the cashier's only recourse was to
   /// print everything and do the arithmetic by hand at the table.
-  Future<void> _requestBill(BuildContext context) =>
-      showBillPicker(context, order: order);
+  /// The bill, after a word about anything still in the kitchen.
+  ///
+  /// A guest handed a bill for food that has not arrived asks about it, and
+  /// the cashier finds out from them rather than from the screen. The count
+  /// is of dishes nobody has carried out yet — refused ones do not count,
+  /// they are not being charged for.
+  Future<void> _requestBill(BuildContext context) async {
+    final waiting = order.items
+        .where((item) => !item.served && !item.isCancelled && item.billed)
+        .length;
+
+    if (waiting > 0) {
+      // Read, not watch: this runs from a button's onPressed, and listening
+      // from outside the tree is an error the framework refuses outright.
+      final l10n = l10nOfRead(context);
+      final goOn = await showConfirmDialog(
+        context: context,
+        title: l10n.billNotAllServedTitle,
+        message: l10n.billNotAllServedBody(waiting),
+        // Both labels, because the shared dialog falls back to English
+        // literals when they are not given.
+        cancelLabel: l10n.cancel,
+        confirmLabel: l10n.billPrintAnyway,
+      );
+      if (goOn != true) return;
+    }
+    if (!context.mounted) return;
+    await showBillPicker(context, order: order);
+  }
 
   Future<void> _payOrder(BuildContext context) async {
     await showPaymentDrawer(context, order: order);

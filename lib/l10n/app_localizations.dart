@@ -1156,6 +1156,24 @@ abstract class AppLocalizations {
   /// **'Request bill'**
   String get requestBill;
 
+  /// No description provided for @billNotAllServedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Not everything has gone out'**
+  String get billNotAllServedTitle;
+
+  /// No description provided for @billNotAllServedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} dish(es) on this order have not reached the guest yet. Print the bill?'**
+  String billNotAllServedBody(int count);
+
+  /// No description provided for @billPrintAnyway.
+  ///
+  /// In en, this message translates to:
+  /// **'Print'**
+  String get billPrintAnyway;
+
   /// No description provided for @payOrder.
   ///
   /// In en, this message translates to:

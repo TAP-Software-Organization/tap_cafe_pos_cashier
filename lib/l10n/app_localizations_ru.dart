@@ -617,6 +617,17 @@ class AppLocalizationsRu extends AppLocalizations {
   String get requestBill => 'Запросить счет';
 
   @override
+  String get billNotAllServedTitle => 'Не всё отдано гостю';
+
+  @override
+  String billNotAllServedBody(int count) {
+    return 'На этом заказе ещё $count блюд(а) не вынесли гостю. Печатать счёт?';
+  }
+
+  @override
+  String get billPrintAnyway => 'Печатать';
+
+  @override
   String get payOrder => 'Оплатить';
 
   @override
