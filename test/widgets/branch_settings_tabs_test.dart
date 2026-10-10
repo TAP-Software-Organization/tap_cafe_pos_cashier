@@ -22,13 +22,16 @@ class _FakeSettings implements SettingsApiService {
     this.ordersPausedUntil,
     this.dineInEnabled = true,
     List<BranchHoursRow>? hours,
-  }) : hours = hours ?? [];
+    List<SpecialDay>? specialDays,
+  }) : hours = hours ?? [],
+       specialDays = specialDays ?? [];
 
   double deliveryFee;
   double? freeDeliveryFrom;
   DateTime? ordersPausedUntil;
   bool dineInEnabled;
   List<BranchHoursRow> hours;
+  List<SpecialDay> specialDays;
 
   int updates = 0;
   int hoursSaves = 0;
@@ -43,6 +46,7 @@ class _FakeSettings implements SettingsApiService {
     freeDeliveryFrom: freeDeliveryFrom,
     ordersPausedUntil: ordersPausedUntil,
     dineInEnabled: dineInEnabled,
+    specialDays: specialDays,
   );
 
   @override
@@ -108,11 +112,13 @@ class _FakeSettings implements SettingsApiService {
       'dineInEnabled': dineInEnabled,
       'setOrdersPausedUntil': setOrdersPausedUntil,
       'ordersPausedUntil': ordersPausedUntil,
+      'specialDays': specialDays,
     };
     if (deliveryFee != null) this.deliveryFee = deliveryFee;
     if (setFreeDeliveryFrom) this.freeDeliveryFrom = freeDeliveryFrom;
     if (dineInEnabled != null) this.dineInEnabled = dineInEnabled;
     if (setOrdersPausedUntil) this.ordersPausedUntil = ordersPausedUntil;
+    if (specialDays != null) this.specialDays = specialDays;
     return _state();
   }
 
@@ -268,6 +274,52 @@ void main() {
 
       expect(api.lastUpdate['setOrdersPausedUntil'], true);
       expect(api.lastUpdate['ordersPausedUntil'], isNull);
+    });
+  });
+
+  group('special dates', () {
+    testWidgets('lists the holidays the cafe has set', (tester) async {
+      final api = _FakeSettings(
+        specialDays: const [
+          SpecialDay(date: '2027-01-01', closed: true, note: 'Новый год'),
+        ],
+      );
+
+      await _pump(
+        tester,
+        OrderingTab(
+          onSectionSelected: (_) {},
+          visibleSections: _sections,
+          api: api,
+        ),
+      );
+
+      expect(find.textContaining('2027-01-01'), findsOneWidget);
+      expect(find.text('Новый год'), findsOneWidget);
+    });
+
+    testWidgets('dropping one sends the rest back with it', (tester) async {
+      // The list is stored whole, so removing a date means sending the
+      // others — a request carrying only the removed one would clear them.
+      final api = _FakeSettings(
+        specialDays: const [
+          SpecialDay(date: '2027-01-01', closed: true),
+          SpecialDay(date: '2027-03-08', closed: true),
+        ],
+      );
+      await _pump(
+        tester,
+        OrderingTab(
+          onSectionSelected: (_) {},
+          visibleSections: _sections,
+          api: api,
+        ),
+      );
+
+      await tester.tap(find.byIcon(Icons.close).first);
+      await tester.pumpAndSettle();
+
+      expect(api.specialDays.map((d) => d.date), ['2027-03-08']);
     });
   });
 

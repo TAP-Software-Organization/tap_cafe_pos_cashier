@@ -129,6 +129,41 @@ class _OrderingTabState extends State<OrderingTab> {
     );
   });
 
+  /// Holidays are kept as a whole list, so adding or dropping one sends the
+  /// rest back with it — the server cleans and de-duplicates by date.
+  Future<void> _removeSpecialDay(SpecialDay day) {
+    final rest = [
+      for (final d in _settings!.specialDays)
+        if (d.date != day.date) d,
+    ];
+    return _patch(() => _api.update(specialDays: rest));
+  }
+
+  Future<void> _addSpecialDay() async {
+    final now = DateTime.now();
+    final date = await showDatePicker(
+      context: context,
+      initialDate: now,
+      firstDate: now,
+      lastDate: now.add(const Duration(days: 365)),
+    );
+    if (date == null || !mounted) return;
+    final ymd =
+        '${date.year.toString().padLeft(4, '0')}-'
+        '${date.month.toString().padLeft(2, '0')}-'
+        '${date.day.toString().padLeft(2, '0')}';
+    // Closed is the common case by a long way — a cafe adds a date here
+    // because it is shutting for it.
+    await _patch(
+      () => _api.update(
+        specialDays: [
+          ..._settings!.specialDays,
+          SpecialDay(date: ymd, closed: true),
+        ],
+      ),
+    );
+  }
+
   static String _clock(DateTime when) {
     final local = when.toLocal();
     final hh = local.hour.toString().padLeft(2, '0');
@@ -314,6 +349,61 @@ class _OrderingTabState extends State<OrderingTab> {
                           text: _saving ? '…' : l10n.save,
                           style: AppStyle.b1Semibold,
                           boxShadow: const [],
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                        ),
+                      ],
+                    ),
+                    SettingsCard(
+                      title: l10n.specialDays,
+                      hint: l10n.specialDaysHint,
+                      children: [
+                        if (s.specialDays.isEmpty)
+                          Text(
+                            '—',
+                            style: AppStyle.b2Regular.copyWith(
+                              color: AppColors.textTertiary,
+                            ),
+                          ),
+                        for (final day in s.specialDays)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 8),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    day.closed
+                                        ? '${day.date} · ${l10n.specialDayClosed}'
+                                        : '${day.date} · ${day.opensAt}–${day.closesAt}',
+                                    style: AppStyle.b1Regular,
+                                  ),
+                                ),
+                                if (day.note != null && day.note!.isNotEmpty)
+                                  Padding(
+                                    padding: const EdgeInsets.only(right: 8),
+                                    child: Text(
+                                      day.note!,
+                                      style: AppStyle.b3Regular.copyWith(
+                                        color: AppColors.textTertiary,
+                                      ),
+                                    ),
+                                  ),
+                                IconButton(
+                                  onPressed: _saving
+                                      ? null
+                                      : () => _removeSpecialDay(day),
+                                  icon: const Icon(Icons.close, size: 18),
+                                ),
+                              ],
+                            ),
+                          ),
+                        const SizedBox(height: 8),
+                        BistroButton(
+                          onPressed: _saving ? () {} : _addSpecialDay,
+                          text: l10n.specialDayAdd,
+                          width: 200,
+                          bordered: true,
+                          color: AppColors.cardBackground,
+                          textColor: AppColors.textPrimary,
                           padding: const EdgeInsets.symmetric(vertical: 12),
                         ),
                       ],
