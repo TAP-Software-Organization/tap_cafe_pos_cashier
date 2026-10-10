@@ -178,6 +178,104 @@ Map<String, Object?> receiptStylesToJson(ReceiptStyles styles) => {
   for (final entry in styles.entries) entry.key.wire: entry.value.toJson(),
 };
 
+/// A date that breaks the weekly pattern: a holiday closure, or a short day.
+class SpecialDay {
+  const SpecialDay({
+    required this.date,
+    required this.closed,
+    this.opensAt,
+    this.closesAt,
+    this.note,
+  });
+
+  /// "YYYY-MM-DD" in the branch's own calendar.
+  final String date;
+  final bool closed;
+  final String? opensAt;
+  final String? closesAt;
+  final String? note;
+
+  factory SpecialDay.fromJson(Map<String, dynamic> json) => SpecialDay(
+    date: json['date'] as String? ?? '',
+    closed: json['closed'] as bool? ?? true,
+    opensAt: json['opensAt'] as String?,
+    closesAt: json['closesAt'] as String?,
+    note: json['note'] as String?,
+  );
+
+  Map<String, dynamic> toJson() => {
+    'date': date,
+    'closed': closed,
+    if (!closed) 'opensAt': opensAt,
+    if (!closed) 'closesAt': closesAt,
+    if (note != null && note!.isNotEmpty) 'note': note,
+  };
+}
+
+/// One range of one weekday. A day may hold several — a lunch break — and a
+/// range whose close is not after its open runs past midnight.
+class BranchHoursRow {
+  const BranchHoursRow({
+    required this.weekday,
+    required this.opensAt,
+    required this.closesAt,
+    this.isClosed = false,
+  });
+
+  final int weekday;
+  final String opensAt;
+  final String closesAt;
+  final bool isClosed;
+
+  factory BranchHoursRow.fromJson(Map<String, dynamic> json) => BranchHoursRow(
+    weekday: (json['weekday'] as num?)?.toInt() ?? 0,
+    opensAt: json['opensAt'] as String? ?? '00:00',
+    closesAt: json['closesAt'] as String? ?? '00:00',
+    isClosed: json['isClosed'] as bool? ?? false,
+  );
+
+  Map<String, dynamic> toJson() => {
+    'weekday': weekday,
+    'opensAt': opensAt,
+    'closesAt': closesAt,
+    'isClosed': isClosed,
+  };
+
+  BranchHoursRow copyWith({String? opensAt, String? closesAt, bool? isClosed}) =>
+      BranchHoursRow(
+        weekday: weekday,
+        opensAt: opensAt ?? this.opensAt,
+        closesAt: closesAt ?? this.closesAt,
+        isClosed: isClosed ?? this.isClosed,
+      );
+}
+
+/// The week, and whether the doors are open as the server sees it right now.
+class OpeningHours {
+  const OpeningHours({
+    required this.hours,
+    required this.isOpen,
+    this.opensAt,
+    this.closesAt,
+  });
+
+  final List<BranchHoursRow> hours;
+  final bool isOpen;
+
+  /// When it next opens, while shut; when it closes, while open.
+  final String? opensAt;
+  final String? closesAt;
+
+  factory OpeningHours.fromJson(Map<String, dynamic> json) => OpeningHours(
+    hours: ((json['hours'] as List<dynamic>?) ?? const [])
+        .map((e) => BranchHoursRow.fromJson(Map<String, dynamic>.from(e as Map)))
+        .toList(),
+    isOpen: json['isOpen'] as bool? ?? true,
+    opensAt: json['opensAt'] as String?,
+    closesAt: json['closesAt'] as String?,
+  );
+}
+
 class BranchSettings {
   const BranchSettings({
     required this.serviceTaxPercent,
@@ -195,6 +293,24 @@ class BranchSettings {
     this.receiptPlacement = const {},
     this.receiptShowLogo = true,
     this.receiptShowQr = true,
+    this.deliveryFee = 0,
+    this.minOrder = 0,
+    this.freeDeliveryFrom,
+    this.deliveryEtaMin,
+    this.deliveryEtaMax,
+    this.deliveryRadiusKm,
+    this.courierFee,
+    this.dineInEnabled = true,
+    this.deliveryEnabled = false,
+    this.takeawayEnabled = true,
+    this.ordersPausedUntil,
+    this.acceptsReservations = true,
+    this.allowsPreorder = true,
+    this.bookingSlotMinutes = 30,
+    this.bookingHorizonDays = 90,
+    this.tableHoldMinutes = 15,
+    this.lastSeatingMinutes = 30,
+    this.specialDays = const [],
   });
 
   /// Added on top of the order, after any discount: 200 at 10% is charged 220.
@@ -232,6 +348,39 @@ class BranchSettings {
   final bool receiptShowLogo;
   final bool receiptShowQr;
 
+  /// What delivery costs before the free-delivery line. The order used to
+  /// carry its own figure, so the same trip cost whatever was typed.
+  final double deliveryFee;
+  final double minOrder;
+
+  /// Null means the branch never gives delivery away — which is not the same
+  /// as a line of zero, and that would make every delivery free.
+  final double? freeDeliveryFrom;
+  final int? deliveryEtaMin;
+  final int? deliveryEtaMax;
+  final double? deliveryRadiusKm;
+  final double? courierFee;
+
+  /// Which orders the branch takes. These guard the guest's side — the
+  /// tablets and the website — not the till.
+  final bool dineInEnabled;
+  final bool deliveryEnabled;
+  final bool takeawayEnabled;
+
+  /// A moment, not a switch: it lifts itself, so nobody has to remember to
+  /// turn ordering back on. Null once it has passed.
+  final DateTime? ordersPausedUntil;
+
+  final bool acceptsReservations;
+  final bool allowsPreorder;
+  final int bookingSlotMinutes;
+  final int bookingHorizonDays;
+  final int tableHoldMinutes;
+  final int lastSeatingMinutes;
+
+  /// Holidays and short days, already cleaned by the server.
+  final List<SpecialDay> specialDays;
+
   factory BranchSettings.fromJson(Map<String, dynamic> json) => BranchSettings(
     serviceTaxPercent: (json['serviceTaxPercent'] as num?)?.toDouble() ?? 0,
     maxOrderDiscountPercent:
@@ -250,6 +399,33 @@ class BranchSettings {
     receiptPlacement: receiptPlacementFromJson(json['receiptPlacement']),
     receiptShowLogo: json['receiptShowLogo'] as bool? ?? true,
     receiptShowQr: json['receiptShowQr'] as bool? ?? true,
+    deliveryFee: parseApiDecimal(json['deliveryFee']),
+    minOrder: parseApiDecimal(json['minOrder']),
+    freeDeliveryFrom: json['freeDeliveryFrom'] == null
+        ? null
+        : parseApiDecimal(json['freeDeliveryFrom']),
+    deliveryEtaMin: (json['deliveryEtaMin'] as num?)?.toInt(),
+    deliveryEtaMax: (json['deliveryEtaMax'] as num?)?.toInt(),
+    deliveryRadiusKm: json['deliveryRadiusKm'] == null
+        ? null
+        : parseApiDecimal(json['deliveryRadiusKm']),
+    courierFee:
+        json['courierFee'] == null ? null : parseApiDecimal(json['courierFee']),
+    dineInEnabled: json['dineInEnabled'] as bool? ?? true,
+    deliveryEnabled: json['deliveryEnabled'] as bool? ?? false,
+    takeawayEnabled: json['takeawayEnabled'] as bool? ?? true,
+    ordersPausedUntil: json['ordersPausedUntil'] == null
+        ? null
+        : DateTime.tryParse(json['ordersPausedUntil'] as String),
+    acceptsReservations: json['acceptsReservations'] as bool? ?? true,
+    allowsPreorder: json['allowsPreorder'] as bool? ?? true,
+    bookingSlotMinutes: (json['bookingSlotMinutes'] as num?)?.toInt() ?? 30,
+    bookingHorizonDays: (json['bookingHorizonDays'] as num?)?.toInt() ?? 90,
+    tableHoldMinutes: (json['tableHoldMinutes'] as num?)?.toInt() ?? 15,
+    lastSeatingMinutes: (json['lastSeatingMinutes'] as num?)?.toInt() ?? 30,
+    specialDays: ((json['specialDays'] as List<dynamic>?) ?? const [])
+        .map((e) => SpecialDay.fromJson(Map<String, dynamic>.from(e as Map)))
+        .toList(),
   );
 }
 
@@ -281,6 +457,28 @@ Map<String, dynamic> settingsPatchBody({
   ReceiptPlacement? receiptPlacement,
   bool? receiptShowLogo,
   bool? receiptShowQr,
+  double? deliveryFee,
+  double? minOrder,
+  /// "Leave it alone" and "take the line off" are different requests, and a
+  /// single nullable cannot say both.
+  bool setFreeDeliveryFrom = false,
+  double? freeDeliveryFrom,
+  int? deliveryEtaMin,
+  int? deliveryEtaMax,
+  double? deliveryRadiusKm,
+  double? courierFee,
+  bool? dineInEnabled,
+  bool? deliveryEnabled,
+  bool? takeawayEnabled,
+  bool setOrdersPausedUntil = false,
+  DateTime? ordersPausedUntil,
+  bool? acceptsReservations,
+  bool? allowsPreorder,
+  int? bookingSlotMinutes,
+  int? bookingHorizonDays,
+  int? tableHoldMinutes,
+  int? lastSeatingMinutes,
+  List<SpecialDay>? specialDays,
 }) => {
   if (serviceTaxPercent != null) 'serviceTaxPercent': serviceTaxPercent,
   if (maxOrderDiscountPercent != null)
@@ -301,6 +499,26 @@ Map<String, dynamic> settingsPatchBody({
     'receiptPlacement': receiptPlacementToJson(receiptPlacement),
   if (receiptShowLogo != null) 'receiptShowLogo': receiptShowLogo,
   if (receiptShowQr != null) 'receiptShowQr': receiptShowQr,
+  if (deliveryFee != null) 'deliveryFee': deliveryFee,
+  if (minOrder != null) 'minOrder': minOrder,
+  if (setFreeDeliveryFrom) 'freeDeliveryFrom': freeDeliveryFrom,
+  if (deliveryEtaMin != null) 'deliveryEtaMin': deliveryEtaMin,
+  if (deliveryEtaMax != null) 'deliveryEtaMax': deliveryEtaMax,
+  if (deliveryRadiusKm != null) 'deliveryRadiusKm': deliveryRadiusKm,
+  if (courierFee != null) 'courierFee': courierFee,
+  if (dineInEnabled != null) 'dineInEnabled': dineInEnabled,
+  if (deliveryEnabled != null) 'deliveryEnabled': deliveryEnabled,
+  if (takeawayEnabled != null) 'takeawayEnabled': takeawayEnabled,
+  if (setOrdersPausedUntil)
+    'ordersPausedUntil': ordersPausedUntil?.toUtc().toIso8601String(),
+  if (acceptsReservations != null) 'acceptsReservations': acceptsReservations,
+  if (allowsPreorder != null) 'allowsPreorder': allowsPreorder,
+  if (bookingSlotMinutes != null) 'bookingSlotMinutes': bookingSlotMinutes,
+  if (bookingHorizonDays != null) 'bookingHorizonDays': bookingHorizonDays,
+  if (tableHoldMinutes != null) 'tableHoldMinutes': tableHoldMinutes,
+  if (lastSeatingMinutes != null) 'lastSeatingMinutes': lastSeatingMinutes,
+  if (specialDays != null)
+    'specialDays': specialDays.map((d) => d.toJson()).toList(),
 };
 
 class SettingsApiService {
@@ -318,6 +536,30 @@ class SettingsApiService {
       return PrinterStatus.fromJson(response.data as Map<String, dynamic>);
     } on DioException catch (error) {
       throw Exception('Could not reach the printer: ${_message(error)}');
+    }
+  }
+
+  /// The week's opening hours, and whether the doors are open right now.
+  Future<OpeningHours> fetchHours() async {
+    try {
+      final response = await _authService.authenticatedDio.get('/settings/hours');
+      return OpeningHours.fromJson(response.data as Map<String, dynamic>);
+    } on DioException catch (error) {
+      throw Exception('Failed to load opening hours: ${_message(error)}');
+    }
+  }
+
+  /// Replace the week. Sent whole rather than a day at a time: whether two
+  /// ranges collide can only be answered about a day as a whole.
+  Future<OpeningHours> saveHours(List<BranchHoursRow> hours) async {
+    try {
+      final response = await _authService.authenticatedDio.put(
+        '/settings/hours',
+        data: {'hours': hours.map((h) => h.toJson()).toList()},
+      );
+      return OpeningHours.fromJson(response.data as Map<String, dynamic>);
+    } on DioException catch (error) {
+      throw Exception('Failed to save opening hours: ${_message(error)}');
     }
   }
 
@@ -357,6 +599,28 @@ class SettingsApiService {
     ReceiptPlacement? receiptPlacement,
     bool? receiptShowLogo,
     bool? receiptShowQr,
+    double? deliveryFee,
+    double? minOrder,
+    /// "Leave it alone" and "take the line off" are different requests, and a
+    /// single nullable cannot say both.
+    bool setFreeDeliveryFrom = false,
+    double? freeDeliveryFrom,
+    int? deliveryEtaMin,
+    int? deliveryEtaMax,
+    double? deliveryRadiusKm,
+    double? courierFee,
+    bool? dineInEnabled,
+    bool? deliveryEnabled,
+    bool? takeawayEnabled,
+    bool setOrdersPausedUntil = false,
+    DateTime? ordersPausedUntil,
+    bool? acceptsReservations,
+    bool? allowsPreorder,
+    int? bookingSlotMinutes,
+    int? bookingHorizonDays,
+    int? tableHoldMinutes,
+    int? lastSeatingMinutes,
+    List<SpecialDay>? specialDays,
   }) async {
     try {
       final response = await _authService.authenticatedDio.patch(
@@ -379,6 +643,26 @@ class SettingsApiService {
           receiptPlacement: receiptPlacement,
           receiptShowLogo: receiptShowLogo,
           receiptShowQr: receiptShowQr,
+          deliveryFee: deliveryFee,
+          minOrder: minOrder,
+          setFreeDeliveryFrom: setFreeDeliveryFrom,
+          freeDeliveryFrom: freeDeliveryFrom,
+          deliveryEtaMin: deliveryEtaMin,
+          deliveryEtaMax: deliveryEtaMax,
+          deliveryRadiusKm: deliveryRadiusKm,
+          courierFee: courierFee,
+          dineInEnabled: dineInEnabled,
+          deliveryEnabled: deliveryEnabled,
+          takeawayEnabled: takeawayEnabled,
+          setOrdersPausedUntil: setOrdersPausedUntil,
+          ordersPausedUntil: ordersPausedUntil,
+          acceptsReservations: acceptsReservations,
+          allowsPreorder: allowsPreorder,
+          bookingSlotMinutes: bookingSlotMinutes,
+          bookingHorizonDays: bookingHorizonDays,
+          tableHoldMinutes: tableHoldMinutes,
+          lastSeatingMinutes: lastSeatingMinutes,
+          specialDays: specialDays,
         ),
       );
       return BranchSettings.fromJson(response.data as Map<String, dynamic>);

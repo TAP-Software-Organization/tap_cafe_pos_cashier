@@ -2508,4 +2508,174 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get receiptBlockFooter => 'The last words';
+
+  @override
+  String get deliveryTab => 'Delivery';
+
+  @override
+  String get orderingTab => 'Taking orders';
+
+  @override
+  String get openingHoursTab => 'Opening hours';
+
+  @override
+  String get deliveryHint =>
+      'Every delivery order is charged this. It used to be typed in by hand, so the same trip cost different amounts.';
+
+  @override
+  String get deliveryFeeField => 'Delivery fee';
+
+  @override
+  String get minOrderField => 'Smallest order';
+
+  @override
+  String get freeDeliveryFromField => 'Free from';
+
+  @override
+  String get freeDeliveryOff => 'Never free';
+
+  @override
+  String get freeDeliveryHint =>
+      'Empty means delivery is never free. Zero would make it free for everyone.';
+
+  @override
+  String get deliveryEtaField => 'Delivery time, min';
+
+  @override
+  String get deliveryEtaFrom => 'from';
+
+  @override
+  String get deliveryEtaTo => 'to';
+
+  @override
+  String get deliveryRadiusField => 'Delivery radius, km';
+
+  @override
+  String get courierFeeField => 'Courier fee';
+
+  @override
+  String get orderingChannels => 'Which orders we take';
+
+  @override
+  String get orderingChannelsHint =>
+      'These switches are about the guest — the tablets and the site. The till takes an order either way.';
+
+  @override
+  String get channelDineIn => 'At the table';
+
+  @override
+  String get channelDelivery => 'Delivery';
+
+  @override
+  String get channelTakeaway => 'Takeaway';
+
+  @override
+  String get pauseOrders => 'Pause new orders';
+
+  @override
+  String get pauseOrdersHint =>
+      'The pause lifts itself; nobody has to remember to turn ordering back on.';
+
+  @override
+  String pauseForMinutes(int minutes) {
+    return 'For $minutes min';
+  }
+
+  @override
+  String pausedUntil(String time) {
+    return 'Orders paused until $time';
+  }
+
+  @override
+  String get resumeOrders => 'Resume orders';
+
+  @override
+  String get bookingRules => 'Booking rules';
+
+  @override
+  String get acceptsReservationsLabel => 'Take bookings';
+
+  @override
+  String get allowsPreorderLabel => 'Allow preorder';
+
+  @override
+  String get guestOnlySetting => 'Applies on the guest side';
+
+  @override
+  String get bookingSlotLabel => 'Slot step';
+
+  @override
+  String get bookingHorizonLabel => 'Booked ahead, days';
+
+  @override
+  String get tableHoldLabel => 'Hold the table, min';
+
+  @override
+  String get lastSeatingLabel => 'Last seating, min before closing';
+
+  @override
+  String get hoursHint =>
+      'A day may hold several ranges — a lunch break, say. A range that closes before it opens runs past midnight.';
+
+  @override
+  String hoursOpenNow(String time) {
+    return 'Open now, until $time';
+  }
+
+  @override
+  String hoursClosedNow(String time) {
+    return 'Closed now, opens at $time';
+  }
+
+  @override
+  String get hoursNotSet => 'No hours set — the branch counts as open';
+
+  @override
+  String get hoursClosedDay => 'Closed';
+
+  @override
+  String get hoursAddRange => 'Another range';
+
+  @override
+  String get hoursSaved => 'Opening hours saved';
+
+  @override
+  String get settingsSavedToast => 'Settings saved';
+
+  @override
+  String get specialDays => 'Special dates';
+
+  @override
+  String get specialDaysHint =>
+      'Holidays and short days. They replace the weekly pattern on their own date.';
+
+  @override
+  String get specialDayAdd => 'Add a date';
+
+  @override
+  String get specialDayClosed => 'Closed all day';
+
+  @override
+  String get specialDayNote => 'Note';
+
+  @override
+  String get weekdaySun => 'Sunday';
+
+  @override
+  String get weekdayMon => 'Monday';
+
+  @override
+  String get weekdayTue => 'Tuesday';
+
+  @override
+  String get weekdayWed => 'Wednesday';
+
+  @override
+  String get weekdayThu => 'Thursday';
+
+  @override
+  String get weekdayFri => 'Friday';
+
+  @override
+  String get weekdaySat => 'Saturday';
 }

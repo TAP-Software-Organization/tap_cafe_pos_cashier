@@ -1,0 +1,336 @@
+import 'package:flutter/material.dart';
+
+import '../../l10n/app_l10n.dart';
+import '../../services/settings_api_service.dart';
+import '../../utils/colors.dart';
+import '../../utils/style.dart';
+import '../../widgets/buttons.dart';
+import 'shared/menu_control_section.dart';
+import 'shared/menu_control_section_switcher.dart';
+import 'shared/settings_card.dart';
+
+/// Which orders the branch is taking, and the rules its bookings follow.
+///
+/// Everything here guards the guest's side — the tablets and the website.
+/// The till is never stopped by it: a cashier takes a phone order whatever
+/// the tablets are doing.
+class OrderingTab extends StatefulWidget {
+  const OrderingTab({
+    super.key,
+    required this.onSectionSelected,
+    required this.visibleSections,
+    this.api,
+  });
+
+  final ValueChanged<MenuControlSection> onSectionSelected;
+  final List<MenuControlSection> visibleSections;
+
+  /// Injectable so the screen can be tested without a server.
+  final SettingsApiService? api;
+
+  @override
+  State<OrderingTab> createState() => _OrderingTabState();
+}
+
+class _OrderingTabState extends State<OrderingTab> {
+  late final SettingsApiService _api = widget.api ?? SettingsApiService();
+
+  BranchSettings? _settings;
+  bool _loading = true;
+  bool _saving = false;
+  String? _error;
+
+  final _horizon = TextEditingController();
+  final _hold = TextEditingController();
+  final _lastSeating = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _horizon.dispose();
+    _hold.dispose();
+    _lastSeating.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final s = await _api.fetch();
+      if (!mounted) return;
+      setState(() {
+        _settings = s;
+        _horizon.text = '${s.bookingHorizonDays}';
+        _hold.text = '${s.tableHoldMinutes}';
+        _lastSeating.text = '${s.lastSeatingMinutes}';
+        _loading = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _error = '$error';
+        _loading = false;
+      });
+    }
+  }
+
+  /// Each switch saves on the spot. They are single decisions a manager makes
+  /// in the middle of service — "stop taking delivery" is not something to
+  /// leave sitting behind a Save button nobody pressed.
+  Future<void> _patch(Future<BranchSettings> Function() call) async {
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      final saved = await call();
+      if (!mounted) return;
+      setState(() {
+        _settings = saved;
+        _saving = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _saving = false;
+        _error = '$error';
+      });
+    }
+  }
+
+  Future<void> _pauseFor(int minutes) => _patch(
+    () => _api.update(
+      setOrdersPausedUntil: true,
+      ordersPausedUntil: DateTime.now().add(Duration(minutes: minutes)),
+    ),
+  );
+
+  Future<void> _resume() =>
+      _patch(() => _api.update(setOrdersPausedUntil: true));
+
+  Future<void> _saveBookingNumbers() => _patch(
+    () => _api.update(
+      bookingHorizonDays: int.tryParse(_horizon.text.trim()),
+      tableHoldMinutes: int.tryParse(_hold.text.trim()),
+      lastSeatingMinutes: int.tryParse(_lastSeating.text.trim()),
+    ),
+  ).then((_) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(l10nOfRead(context).settingsSavedToast)),
+    );
+  });
+
+  static String _clock(DateTime when) {
+    final local = when.toLocal();
+    final hh = local.hour.toString().padLeft(2, '0');
+    final mm = local.minute.toString().padLeft(2, '0');
+    return '$hh:$mm';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = l10nOf(context);
+    final s = _settings;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              MenuControlSectionSwitcher(
+                selected: MenuControlSection.ordering,
+                onSelected: widget.onSectionSelected,
+                visibleSections: widget.visibleSections,
+              ),
+            ],
+          ),
+        ),
+        if (_loading || s == null)
+          const Expanded(child: Center(child: CircularProgressIndicator()))
+        else
+          Expanded(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 560),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SettingsCard(
+                      title: l10n.orderingChannels,
+                      hint: l10n.orderingChannelsHint,
+                      children: [
+                        SettingsSwitch(
+                          label: l10n.channelDineIn,
+                          value: s.dineInEnabled,
+                          onChanged: _saving
+                              ? (_) {}
+                              : (v) => _patch(
+                                  () => _api.update(dineInEnabled: v),
+                                ),
+                        ),
+                        SettingsSwitch(
+                          label: l10n.channelDelivery,
+                          value: s.deliveryEnabled,
+                          onChanged: _saving
+                              ? (_) {}
+                              : (v) => _patch(
+                                  () => _api.update(deliveryEnabled: v),
+                                ),
+                        ),
+                        SettingsSwitch(
+                          label: l10n.channelTakeaway,
+                          value: s.takeawayEnabled,
+                          onChanged: _saving
+                              ? (_) {}
+                              : (v) => _patch(
+                                  () => _api.update(takeawayEnabled: v),
+                                ),
+                        ),
+                      ],
+                    ),
+                    SettingsCard(
+                      title: l10n.pauseOrders,
+                      hint: l10n.pauseOrdersHint,
+                      children: [
+                        if (s.ordersPausedUntil != null) ...[
+                          Text(
+                            l10n.pausedUntil(_clock(s.ordersPausedUntil!)),
+                            style: AppStyle.b1Semibold.copyWith(
+                              color: AppColors.textBrand,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          BistroButton.primary(
+                            onPressed: _saving ? () {} : _resume,
+                            text: l10n.resumeOrders,
+                            style: AppStyle.b1Semibold,
+                            boxShadow: const [],
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                          ),
+                        ] else
+                          Wrap(
+                            spacing: 10,
+                            children: [
+                              for (final minutes in [15, 30, 60])
+                                BistroButton(
+                                  onPressed: _saving
+                                      ? () {}
+                                      : () => _pauseFor(minutes),
+                                  text: l10n.pauseForMinutes(minutes),
+                                  width: 110,
+                                  bordered: true,
+                                  color: AppColors.cardBackground,
+                                  textColor: AppColors.textPrimary,
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 12,
+                                  ),
+                                ),
+                            ],
+                          ),
+                      ],
+                    ),
+                    SettingsCard(
+                      title: l10n.bookingRules,
+                      children: [
+                        SettingsSwitch(
+                          label: l10n.acceptsReservationsLabel,
+                          hint: l10n.guestOnlySetting,
+                          value: s.acceptsReservations,
+                          onChanged: _saving
+                              ? (_) {}
+                              : (v) => _patch(
+                                  () => _api.update(acceptsReservations: v),
+                                ),
+                        ),
+                        SettingsSwitch(
+                          label: l10n.allowsPreorderLabel,
+                          hint: l10n.guestOnlySetting,
+                          value: s.allowsPreorder,
+                          onChanged: _saving
+                              ? (_) {}
+                              : (v) =>
+                                    _patch(() => _api.update(allowsPreorder: v)),
+                        ),
+                        const SizedBox(height: 16),
+                        Text(l10n.bookingSlotLabel, style: AppStyle.b2Semibold),
+                        const SizedBox(height: 8),
+                        // The server takes these three and no others, and its
+                        // own database refuses anything else.
+                        Wrap(
+                          spacing: 8,
+                          children: [
+                            for (final slot in [15, 30, 60])
+                              ChoiceChip(
+                                label: Text('$slot'),
+                                selected: s.bookingSlotMinutes == slot,
+                                onSelected: _saving
+                                    ? null
+                                    : (_) => _patch(
+                                        () => _api.update(
+                                          bookingSlotMinutes: slot,
+                                        ),
+                                      ),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 20),
+                        Wrap(
+                          spacing: 16,
+                          runSpacing: 16,
+                          children: [
+                            SettingsNumberField(
+                              controller: _horizon,
+                              label: l10n.bookingHorizonLabel,
+                              width: 170,
+                            ),
+                            SettingsNumberField(
+                              controller: _hold,
+                              label: l10n.tableHoldLabel,
+                              width: 170,
+                            ),
+                            SettingsNumberField(
+                              controller: _lastSeating,
+                              label: l10n.lastSeatingLabel,
+                              width: 240,
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+                        BistroButton.primary(
+                          onPressed: _saving ? () {} : _saveBookingNumbers,
+                          text: _saving ? '…' : l10n.save,
+                          style: AppStyle.b1Semibold,
+                          boxShadow: const [],
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                        ),
+                      ],
+                    ),
+                    if (_error != null)
+                      Text(
+                        _error!,
+                        style: AppStyle.b2Regular.copyWith(
+                          color: AppColors.textError,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}

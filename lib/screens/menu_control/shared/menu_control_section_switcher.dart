@@ -41,6 +41,12 @@ class MenuControlSectionSwitcher extends StatelessWidget {
         return l10nOf(context).halls;
       case MenuControlSection.serviceCharge:
         return l10nOf(context).serviceChargeTab;
+      case MenuControlSection.delivery:
+        return l10nOf(context).deliveryTab;
+      case MenuControlSection.ordering:
+        return l10nOf(context).orderingTab;
+      case MenuControlSection.openingHours:
+        return l10nOf(context).openingHoursTab;
     }
   }
 }
