@@ -339,6 +339,19 @@ class OrdersApiService {
     }
   }
 
+  /// Takes an order the cafe has not answered yet — a delivery, a takeaway or
+  /// a guest's own order — and makes it the kitchen's business.
+  Future<void> acceptOrder({required String orderId}) async {
+    if (_authService.accessToken == null) {
+      throw StateError('Not authenticated');
+    }
+    try {
+      await _authService.authenticatedDio.post('/orders/$orderId/accept');
+    } on DioException catch (error) {
+      throw Exception(_errorMessage(error, 'Failed to accept the order'));
+    }
+  }
+
   /// Records that the order reached the guest: a bag over the counter for
   /// takeaway, a plate on the table for the hall.
   Future<void> markOrderServed({required String orderId}) async {

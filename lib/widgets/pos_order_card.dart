@@ -582,6 +582,13 @@ class PosOrderCard extends StatelessWidget {
     final isDelivery = order.orderType.toUpperCase() == 'DELIVERY';
     final isSettled =
         order.orderStatus == 'CLOSED' || order.orderStatus == 'CANCELLED';
+    // Nobody has answered this order yet — a delivery, a takeaway or a
+    // booking's food arriving from the remote. Until someone does, its lines
+    // belong to no one: the kitchen leaves unaccepted lines off the pass, so
+    // the food sits in the database and nothing is cooked.
+    final needsAnswer =
+        (user?.canCreateOrders ?? false) && order.orderStatus == 'PENDING';
+
     // Handing the bag over is the counter's own move, and it outlives payment:
     // takeaway is paid for while the food is still being packed, so a closed
     // order is usually still waiting on the pass. Nothing here about a
@@ -590,7 +597,7 @@ class PosOrderCard extends StatelessWidget {
         (user?.canCreateOrders ?? false) &&
         order.orderType.toUpperCase() == 'TAKEAWAY';
 
-    if (!canPay && !canCancel && !isDelivery && !canHandOver) {
+    if (!canPay && !canCancel && !isDelivery && !canHandOver && !needsAnswer) {
       return const SizedBox.shrink();
     }
 
@@ -599,6 +606,17 @@ class PosOrderCard extends StatelessWidget {
       children: [
         // Not before the kitchen has it: the server refuses the run, and a
         // button that answers with an error is worse than one that waits.
+        // Above everything: an order nobody has taken is not a bill yet, and
+        // every other action here assumes it is.
+        if (needsAnswer) ...[
+          DsButton.primary(
+            label: l10nOf(context).accept,
+            icon: Icons.check,
+            expand: true,
+            onPressed: () => _acceptOrder(context),
+          ),
+          const SizedBox(height: AppSpace.s2),
+        ],
         if (isDelivery && !isSettled && order.inTheKitchen)
           OrderCourierBlock(orderId: order.id),
         // A waiter has asked for a line to come off. The money decision is
@@ -741,6 +759,16 @@ class PosOrderCard extends StatelessWidget {
           ),
       ],
     );
+  }
+
+  Future<void> _acceptOrder(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final provider = context.read<OrderProvider>();
+    try {
+      await provider.acceptOrder(order.id);
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(e.toString())));
+    }
   }
 
   Future<void> _handOver(BuildContext context) async {
