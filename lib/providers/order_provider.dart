@@ -417,8 +417,12 @@ class OrderProvider extends ChangeNotifier {
     dateTo: _dateTo,
   );
 
-  Future<void> acceptOrder(int orderId) async {
-    throw UnimplementedError('Order actions are not connected yet.');
+  /// Answers an order nobody has answered yet. Until this happens its lines
+  /// are not the kitchen's: an unaccepted line is left out of the pass, so an
+  /// order left at PENDING is food nobody is cooking.
+  Future<void> acceptOrder(String orderId) async {
+    await _ordersApiService.acceptOrder(orderId: orderId);
+    await fetchOrders();
   }
 
   Future<void> cancelOrder(String orderId, {String reason = ''}) async {

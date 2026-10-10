@@ -56,7 +56,13 @@ Dio _server({
 /// Answers a refresh, and remembers the handovers it was told about.
 class _StubOrdersApi implements OrdersApiService {
   final List<String> handedOver = [];
+  final List<String> accepted = [];
   int fetches = 0;
+
+  @override
+  Future<void> acceptOrder({required String orderId}) async {
+    accepted.add(orderId);
+  }
 
   @override
   Future<void> markOrderServed({required String orderId}) async {
@@ -141,5 +147,18 @@ void main() {
     expect(api.handedOver, ['o1']);
     expect(api.fetches, 1);
     expect(provider.orders.single.handedOver, isTrue);
+  });
+
+  /// The console could not answer an incoming order at all: the provider threw
+  /// UnimplementedError and its only caller was a card nothing rendered. An
+  /// order left unanswered is food the kitchen never sees.
+  test('answering an order tells the server, then re-reads the list', () async {
+    final api = _StubOrdersApi();
+    final provider = OrderProvider(ordersApiService: api);
+
+    await provider.acceptOrder('o1');
+
+    expect(api.accepted, ['o1']);
+    expect(api.fetches, 1);
   });
 }
