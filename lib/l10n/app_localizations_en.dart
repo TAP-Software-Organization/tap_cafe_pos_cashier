@@ -615,6 +615,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get requestBill => 'Request bill';
 
   @override
+  String get billNotAllServedTitle => 'Not everything has gone out';
+
+  @override
+  String billNotAllServedBody(int count) {
+    return '$count dish(es) on this order have not reached the guest yet. Print the bill?';
+  }
+
+  @override
+  String get billPrintAnyway => 'Print';
+
+  @override
   String get payOrder => 'Pay';
 
   @override

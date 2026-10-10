@@ -614,6 +614,17 @@ class AppLocalizationsTk extends AppLocalizations {
   String get requestBill => 'Hasap soramak';
 
   @override
+  String get billNotAllServedTitle => 'Hemmesi berilmedi';
+
+  @override
+  String billNotAllServedBody(int count) {
+    return 'Bu sargytda $count tagam myhmana berilmedi. Hasaby çap etmeli?';
+  }
+
+  @override
+  String get billPrintAnyway => 'Çap et';
+
+  @override
   String get payOrder => 'Tölemek';
 
   @override

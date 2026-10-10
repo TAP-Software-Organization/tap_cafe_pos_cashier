@@ -58,22 +58,25 @@ Future<bool?> showConfirmDialog({
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 32),
-            if (confirmIsDestructive) ...[
-              BistroButton.primary(
-                padding: const EdgeInsets.symmetric(
-                  vertical: 10,
-                  horizontal: 16,
-                ),
-                textColor: AppColors.white,
-                onPressed: () {
-                  Navigator.of(ctx).pop(true);
-                  onConfirm?.call();
-                },
-                text: confirmLabel ?? 'Delete',
-                style: AppStyle.b1Semibold,
+            // Always offered. It used to be drawn only for a destructive
+            // action, so a plain "are you sure" had one button — Cancel —
+            // and could not be answered yes at all. Every caller happened
+            // to be a deletion, so nobody had met it. The flag now picks
+            // the colour and nothing else.
+            BistroButton.primary(
+              padding: const EdgeInsets.symmetric(
+                vertical: 10,
+                horizontal: 16,
               ),
-              const SizedBox(height: 12),
-            ],
+              textColor: AppColors.white,
+              onPressed: () {
+                Navigator.of(ctx).pop(true);
+                onConfirm?.call();
+              },
+              text: confirmLabel ?? 'Delete',
+              style: AppStyle.b1Semibold,
+            ),
+            const SizedBox(height: 12),
             BistroButton.secondary(
               padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 16),
               color: AppColors.backgroundSecondary,
