@@ -15,6 +15,12 @@ class _FakeOrders extends OrderProvider {
   final String? fails;
   int calls = 0;
   List<({String itemId, int quantity})>? sent;
+  final List<double> bookingFees = [];
+
+  @override
+  Future<void> setBookingFee(String orderId, double bookingFee) async {
+    bookingFees.add(bookingFee);
+  }
 
   @override
   Future<void> requestBill(
@@ -53,6 +59,7 @@ Map<String, dynamic> _item(
 PosOrder _order({
   double discount = 0,
   double servicePercent = 0,
+  double bookingFee = 0,
   List<Map<String, dynamic>>? items,
 }) {
   final lines =
@@ -72,7 +79,8 @@ PosOrder _order({
     'discountTotal': discount.toStringAsFixed(2),
     'taxTotal': service.toStringAsFixed(2),
     if (servicePercent > 0) 'taxPercent': servicePercent,
-    'total': (subtotal - discount + service).toStringAsFixed(2),
+    'bookingFee': bookingFee.toStringAsFixed(2),
+    'total': (subtotal - discount + service + bookingFee).toStringAsFixed(2),
     'items': lines,
   });
 }
@@ -266,6 +274,61 @@ void main() {
       // The drawer stays open with the choice intact, so the cashier can try
       // again rather than rebuild it.
       expect(find.text('Все заказы одним счётом'), findsOneWidget);
+    });
+  });
+
+  group('the table charge on the bill', () {
+    /// The fee lands by itself on an order opened at a booked table, which is
+    /// right nearly always and wrong sometimes. It used not to show on this
+    /// screen at all, so a cashier could neither see it nor take it off.
+    testWidgets('shows what the table was charged for being held', (
+      tester,
+    ) async {
+      await _pump(tester, order: _order(bookingFee: 20));
+
+      expect(find.text('Плата за бронь'), findsOneWidget);
+      expect(find.text('20.00'), findsOneWidget);
+    });
+
+    testWidgets('adds it to what the paper will say', (tester) async {
+      // 50 of food and 20 for the table.
+      await _pump(tester, order: _order(bookingFee: 20));
+
+      expect(find.text('70.00 TMT'), findsOneWidget);
+    });
+
+    testWidgets('says nothing about it when the table was not charged', (
+      tester,
+    ) async {
+      await _pump(tester);
+
+      expect(find.text('Плата за бронь'), findsNothing);
+    });
+
+    testWidgets('taking the tick off waives it on the order, not just here', (
+      tester,
+    ) async {
+      // A bill that drops the fee on screen while the order still carries it
+      // is the wrong bill.
+      final provider = await _pump(tester, order: _order(bookingFee: 20));
+
+      await tester.tap(find.byType(Checkbox).first);
+      await tester.pumpAndSettle();
+
+      expect(provider.bookingFees, [0]);
+      expect(find.text('50.00 TMT'), findsOneWidget);
+    });
+
+    testWidgets('putting it back charges it again', (tester) async {
+      final provider = await _pump(tester, order: _order(bookingFee: 20));
+      await tester.tap(find.byType(Checkbox).first);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byType(Checkbox).first);
+      await tester.pumpAndSettle();
+
+      expect(provider.bookingFees, [0, 20]);
+      expect(find.text('70.00 TMT'), findsOneWidget);
     });
   });
 }

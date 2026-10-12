@@ -365,6 +365,29 @@ class OrdersApiService {
     }
   }
 
+  /// Change what this order is charged for its table, or waive it.
+  ///
+  /// The fee lands by itself on an order opened at a booked table, which is
+  /// right nearly always and wrong sometimes: the booking was the cafe's
+  /// own, the guest was moved, the manager waived it. Someone has to be able
+  /// to say so at the point the bill is printed.
+  Future<void> setBookingFee({
+    required String orderId,
+    required double bookingFee,
+  }) async {
+    if (_authService.accessToken == null) {
+      throw StateError('Not authenticated');
+    }
+    try {
+      await _authService.authenticatedDio.patch(
+        '/orders/$orderId/booking-fee',
+        data: {'bookingFee': bookingFee},
+      );
+    } on DioException catch (error) {
+      throw Exception(_errorMessage(error, 'Failed to change the booking fee'));
+    }
+  }
+
   /// The guests moved to another table, so the bill moves with them — same
   /// order, same number, different table.
   Future<void> moveOrderToTable({

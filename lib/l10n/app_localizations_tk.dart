@@ -2663,4 +2663,21 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get weekdaySat => 'Şenbe';
+
+  @override
+  String get syncOnline => 'Sinhronizasiýa';
+
+  @override
+  String get syncOffline => 'Server bilen baglanyşyk ýok';
+
+  @override
+  String syncPending(int count) {
+    return 'Ugratmaga garaşýar: $count';
+  }
+
+  @override
+  String get syncUnknown => 'Baglanyşyk barlanmady';
+
+  @override
+  String get syncOffNote => 'Sinhronizasiýa öçürilen';
 }

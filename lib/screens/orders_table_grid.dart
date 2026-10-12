@@ -509,6 +509,16 @@ class _TableCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = l10nOf(context);
     final busy = table.isBusy;
+    // A booked table used to look exactly like a free one: the card read
+    // isBusy and nothing else, so the one fact a host needs before seating
+    // anybody was the one it did not show. Amber for booked is the console's
+    // own convention — the table picker in the basket has used it all along.
+    final booked = table.floorStatus == TableFloorStatus.reserved;
+    final edge = busy
+        ? AppColors.accentBrand
+        : booked
+        ? AppColors.borderWarning
+        : AppColors.borderDefault;
 
     return Material(
       color: Colors.transparent,
@@ -531,10 +541,11 @@ class _TableCard extends StatelessWidget {
             // louder than it needed to be.
             color: AppColors.white,
             borderRadius: BorderRadius.circular(AppRadius.r12),
-            // The brand edge marks a busy table; a free one keeps the hairline.
+            // The brand edge marks a busy table, amber a booked one; a free
+            // one keeps the hairline.
             border: Border.all(
-              color: busy ? AppColors.accentBrand : AppColors.borderDefault,
-              width: busy ? 1.5 : 1,
+              color: edge,
+              width: busy || booked ? 1.5 : 1,
             ),
             boxShadow: AppShadow.xs,
           ),
@@ -550,8 +561,8 @@ class _TableCard extends StatelessWidget {
                       width: 9,
                       height: 9,
                       decoration: BoxDecoration(
-                        color: busy
-                            ? AppColors.accentBrand
+                        color: busy || booked
+                            ? edge
                             : AppColors.borderStrong,
                         shape: BoxShape.circle,
                       ),
@@ -642,10 +653,19 @@ class _TableCard extends StatelessWidget {
                     // was whichever of the two sat on the right.
                     Flexible(
                       child: Text(
-                        busy ? l10n.tapToOpen : l10n.tableFree,
+                        // The state line carries the word, as it does for
+                        // free and busy. Amber alone is no use to whoever
+                        // cannot tell it from grey.
+                        busy
+                            ? l10n.tapToOpen
+                            : booked
+                            ? l10n.tableReserved
+                            : l10n.tableFree,
                         style: AppStyle.paraXs.copyWith(
                           color: busy
                               ? AppColors.textBrand
+                              : booked
+                              ? AppColors.textWarning
                               : AppColors.textTertiary,
                         ),
                         maxLines: 1,

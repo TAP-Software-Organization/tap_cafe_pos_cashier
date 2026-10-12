@@ -939,5 +939,17 @@
   "weekdayWed": "Çarşenbe",
   "weekdayThu": "Penşenbe",
   "weekdayFri": "Anna",
-  "weekdaySat": "Şenbe"
+  "weekdaySat": "Şenbe",
+  "syncOnline": "Sinhronizasiýa",
+  "syncOffline": "Server bilen baglanyşyk ýok",
+  "syncPending": "Ugratmaga garaşýar: {count}",
+  "@syncPending": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncUnknown": "Baglanyşyk barlanmady",
+  "syncOffNote": "Sinhronizasiýa öçürilen"
 }

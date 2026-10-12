@@ -4845,6 +4845,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Saturday'**
   String get weekdaySat;
+
+  /// No description provided for @syncOnline.
+  ///
+  /// In en, this message translates to:
+  /// **'In sync'**
+  String get syncOnline;
+
+  /// No description provided for @syncOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'No link to the server'**
+  String get syncOffline;
+
+  /// No description provided for @syncPending.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} waiting to send'**
+  String syncPending(int count);
+
+  /// No description provided for @syncUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Link not checked yet'**
+  String get syncUnknown;
+
+  /// No description provided for @syncOffNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Syncing is switched off'**
+  String get syncOffNote;
 }
 
 class _AppLocalizationsDelegate

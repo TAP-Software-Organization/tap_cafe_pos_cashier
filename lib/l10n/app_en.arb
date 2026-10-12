@@ -1430,5 +1430,17 @@
   "weekdayWed": "Wednesday",
   "weekdayThu": "Thursday",
   "weekdayFri": "Friday",
-  "weekdaySat": "Saturday"
+  "weekdaySat": "Saturday",
+  "syncOnline": "In sync",
+  "syncOffline": "No link to the server",
+  "syncPending": "{count} waiting to send",
+  "@syncPending": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncUnknown": "Link not checked yet",
+  "syncOffNote": "Syncing is switched off"
 }

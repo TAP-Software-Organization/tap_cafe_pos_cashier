@@ -2678,4 +2678,21 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get weekdaySat => 'Saturday';
+
+  @override
+  String get syncOnline => 'In sync';
+
+  @override
+  String get syncOffline => 'No link to the server';
+
+  @override
+  String syncPending(int count) {
+    return '$count waiting to send';
+  }
+
+  @override
+  String get syncUnknown => 'Link not checked yet';
+
+  @override
+  String get syncOffNote => 'Syncing is switched off';
 }

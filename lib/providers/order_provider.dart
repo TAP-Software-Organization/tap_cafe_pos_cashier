@@ -487,6 +487,16 @@ class OrderProvider extends ChangeNotifier {
     await fetchOrders();
   }
 
+  /// What this order is charged for holding its table, or nothing when the
+  /// cashier takes it off at the bill.
+  Future<void> setBookingFee(String orderId, double bookingFee) async {
+    await _ordersApiService.setBookingFee(
+      orderId: orderId,
+      bookingFee: bookingFee,
+    );
+    await fetchOrders();
+  }
+
   Future<void> moveOrderToTable(String orderId, String tableId) async {
     await _ordersApiService.moveOrderToTable(
       orderId: orderId,

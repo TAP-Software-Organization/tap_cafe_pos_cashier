@@ -2696,4 +2696,21 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get weekdaySat => 'Суббота';
+
+  @override
+  String get syncOnline => 'Синхронизация';
+
+  @override
+  String get syncOffline => 'Нет связи с сервером';
+
+  @override
+  String syncPending(int count) {
+    return 'Ждут отправки: $count';
+  }
+
+  @override
+  String get syncUnknown => 'Связь не проверена';
+
+  @override
+  String get syncOffNote => 'Синхронизация выключена';
 }

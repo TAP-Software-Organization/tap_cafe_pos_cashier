@@ -72,6 +72,17 @@ class _BillPickerDrawerState extends State<BillPickerDrawer> {
 
   late final List<_Round> _rounds = _groupRounds();
 
+  /// What the table was charged for being held, as it stood when this drawer
+  /// opened, and whether the cashier is still charging it.
+  ///
+  /// The fee lands by itself on an order opened at a booked table, which is
+  /// right nearly always and wrong sometimes — the booking was the cafe's
+  /// own, the guest was moved, the manager waived it. Keeping the original
+  /// here is what lets the tick be put back after it has been taken off.
+  late final double _bookingFee = widget.order.bookingFee;
+  late bool _chargeBooking = _bookingFee > 0;
+  bool _savingBooking = false;
+
   List<_Round> _groupRounds() {
     final byRound = <int, List<PosOrderItem>>{};
     for (final item in widget.order.items) {
@@ -148,10 +159,33 @@ class _BillPickerDrawerState extends State<BillPickerDrawer> {
       ? 0
       : (_food - _discount) * widget.order.serviceChargePercent! / 100;
 
+  /// Charged once for the whole order, like the delivery fee — so it belongs
+  /// on a bill for the whole order and not on one round of it.
+  double get _booking => _isWholeOrder && _chargeBooking ? _bookingFee : 0;
+
   double get _estimate {
     final delivery = _isWholeOrder ? widget.order.deliveryFee : 0;
-    final total = _food - _discount + _service + delivery;
+    final total = _food - _discount + _service + delivery + _booking;
     return total < 0 ? 0 : total;
+  }
+
+  /// Taking the tick off waives the fee on the order itself, not just on
+  /// this screen: the bill the server prints has to say the same thing.
+  Future<void> _toggleBooking(bool charge) async {
+    final provider = context.read<OrderProvider>();
+    setState(() {
+      _chargeBooking = charge;
+      _savingBooking = true;
+    });
+    try {
+      await provider.setBookingFee(widget.order.id, charge ? _bookingFee : 0);
+    } catch (_) {
+      // Put the tick back: a screen saying the fee is off while the order
+      // still carries it prints the wrong bill.
+      if (mounted) setState(() => _chargeBooking = !charge);
+    } finally {
+      if (mounted) setState(() => _savingBooking = false);
+    }
   }
 
   int get _chosenDishes =>
@@ -248,6 +282,45 @@ class _BillPickerDrawerState extends State<BillPickerDrawer> {
               label: l10n.billPickerDiscountShare,
               value: '−${Money.amount(_discount)}',
               color: AppColors.textSuccess,
+            ),
+          // The table charge, with a tick. It used not to appear on this
+          // screen at all, so a cashier printing a bill could neither see it
+          // nor take it off.
+          if (_bookingFee > 0 && _isWholeOrder)
+            Row(
+              children: [
+                SizedBox(
+                  width: 24,
+                  height: 24,
+                  child: Checkbox(
+                    value: _chargeBooking,
+                    onChanged: _savingBooking
+                        ? null
+                        : (v) => _toggleBooking(v ?? false),
+                  ),
+                ),
+                const SizedBox(width: AppSpace.s2),
+                Expanded(
+                  child: Text(
+                    l10n.bookingFee,
+                    style: AppStyle.paraSm.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ),
+                Text(
+                  Money.amount(_bookingFee),
+                  style: AppStyle.paraSm.copyWith(
+                    color: _chargeBooking
+                        ? AppColors.textPrimary
+                        : AppColors.textDisabled,
+                    decoration: _chargeBooking
+                        ? null
+                        : TextDecoration.lineThrough,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ],
             ),
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 4),

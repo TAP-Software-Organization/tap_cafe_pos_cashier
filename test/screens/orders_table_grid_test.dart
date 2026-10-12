@@ -30,6 +30,12 @@ TablesControlState _floor() {
     tables: [
       RestaurantTable(id: 't1', hallId: 'h1', name: '1'),
       RestaurantTable(id: 't2', hallId: 'h1', name: '2', openOrdersCount: 1),
+      RestaurantTable(
+        id: 't3',
+        hallId: 'h1',
+        name: '3',
+        status: TableFloorStatus.reserved,
+      ),
     ],
   );
 }
@@ -159,5 +165,17 @@ void main() {
       isNull,
       reason: 'экран заказов переполнился по ширине',
     );
+  });
+
+  testWidgets('says which table is booked, in words and not only in colour', (
+    tester,
+  ) async {
+    // A booked table used to be drawn exactly like a free one — the card
+    // read isBusy and nothing else, so the one fact a host needs before
+    // seating anybody was the one it did not show.
+    await pump(tester);
+
+    expect(find.text('Забронирован'), findsOneWidget);
+    expect(find.text('Свободен'), findsOneWidget);
   });
 }

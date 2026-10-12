@@ -939,5 +939,17 @@
   "weekdayWed": "Среда",
   "weekdayThu": "Четверг",
   "weekdayFri": "Пятница",
-  "weekdaySat": "Суббота"
+  "weekdaySat": "Суббота",
+  "syncOnline": "Синхронизация",
+  "syncOffline": "Нет связи с сервером",
+  "syncPending": "Ждут отправки: {count}",
+  "@syncPending": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncUnknown": "Связь не проверена",
+  "syncOffNote": "Синхронизация выключена"
 }
