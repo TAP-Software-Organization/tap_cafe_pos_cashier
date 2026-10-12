@@ -2526,4 +2526,191 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get receiptBlockFooter => 'Последние слова';
+
+  @override
+  String get deliveryTab => 'Доставка';
+
+  @override
+  String get orderingTab => 'Приём заказов';
+
+  @override
+  String get openingHoursTab => 'Часы работы';
+
+  @override
+  String get deliveryHint =>
+      'Цена поездки берётся отсюда для каждого заказа на доставку. Раньше её вводили руками, и одна и та же поездка стоила по-разному.';
+
+  @override
+  String get deliveryFeeField => 'Цена доставки';
+
+  @override
+  String get minOrderField => 'Минимальный заказ';
+
+  @override
+  String get freeDeliveryFromField => 'Бесплатно от';
+
+  @override
+  String get freeDeliveryOff => 'Не делать бесплатной';
+
+  @override
+  String get freeDeliveryHint =>
+      'Пусто — доставка платная всегда. Ноль сделал бы её бесплатной для всех.';
+
+  @override
+  String get deliveryEtaField => 'Время доставки, мин';
+
+  @override
+  String get deliveryEtaFrom => 'от';
+
+  @override
+  String get deliveryEtaTo => 'до';
+
+  @override
+  String get deliveryRadiusField => 'Радиус доставки, км';
+
+  @override
+  String get courierFeeField => 'Гонорар курьера';
+
+  @override
+  String get orderingChannels => 'Какие заказы принимаем';
+
+  @override
+  String get orderingChannelsHint =>
+      'Эти переключатели касаются гостя — планшетов и сайта. Касса принимает заказ в любом случае.';
+
+  @override
+  String get channelDineIn => 'В зале';
+
+  @override
+  String get channelDelivery => 'Доставка';
+
+  @override
+  String get channelTakeaway => 'На вынос';
+
+  @override
+  String get pauseOrders => 'Пауза приёма заказов';
+
+  @override
+  String get pauseOrdersHint =>
+      'Пауза снимается сама — никому не придётся вспоминать, что её включили.';
+
+  @override
+  String pauseForMinutes(int minutes) {
+    return 'На $minutes мин';
+  }
+
+  @override
+  String pausedUntil(String time) {
+    return 'Заказы на паузе до $time';
+  }
+
+  @override
+  String get resumeOrders => 'Снять паузу';
+
+  @override
+  String get bookingRules => 'Правила брони';
+
+  @override
+  String get acceptsReservationsLabel => 'Принимать брони';
+
+  @override
+  String get allowsPreorderLabel => 'Разрешить предзаказ';
+
+  @override
+  String get guestOnlySetting => 'Действует на гостевой стороне';
+
+  @override
+  String get bookingSlotLabel => 'Шаг слота';
+
+  @override
+  String get bookingHorizonLabel => 'Бронь вперёд, дней';
+
+  @override
+  String get tableHoldLabel => 'Держать стол, мин';
+
+  @override
+  String get lastSeatingLabel => 'Последняя посадка, мин до закрытия';
+
+  @override
+  String get hoursHint =>
+      'День может держать несколько интервалов — например, перерыв на обед. Интервал, который закрывается раньше, чем открылся, идёт за полночь.';
+
+  @override
+  String hoursOpenNow(String time) {
+    return 'Сейчас открыто, до $time';
+  }
+
+  @override
+  String hoursClosedNow(String time) {
+    return 'Сейчас закрыто, откроется в $time';
+  }
+
+  @override
+  String get hoursNotSet => 'Часы не заданы — заведение считается открытым';
+
+  @override
+  String get hoursClosedDay => 'Выходной';
+
+  @override
+  String get hoursAddRange => 'Ещё интервал';
+
+  @override
+  String get hoursSaved => 'Часы работы сохранены';
+
+  @override
+  String get settingsSavedToast => 'Настройки сохранены';
+
+  @override
+  String get specialDays => 'Особые дни';
+
+  @override
+  String get specialDaysHint =>
+      'Праздники и сокращённые дни. Они перебивают обычное расписание на свою дату.';
+
+  @override
+  String get specialDayAdd => 'Добавить дату';
+
+  @override
+  String get specialDayClosed => 'Закрыто весь день';
+
+  @override
+  String get specialDayNote => 'Пометка';
+
+  @override
+  String get weekdaySun => 'Воскресенье';
+
+  @override
+  String get weekdayMon => 'Понедельник';
+
+  @override
+  String get weekdayTue => 'Вторник';
+
+  @override
+  String get weekdayWed => 'Среда';
+
+  @override
+  String get weekdayThu => 'Четверг';
+
+  @override
+  String get weekdayFri => 'Пятница';
+
+  @override
+  String get weekdaySat => 'Суббота';
+
+  @override
+  String get syncOnline => 'Синхронизация';
+
+  @override
+  String get syncOffline => 'Нет связи с сервером';
+
+  @override
+  String syncPending(int count) {
+    return 'Ждут отправки: $count';
+  }
+
+  @override
+  String get syncUnknown => 'Связь не проверена';
+
+  @override
+  String get syncOffNote => 'Синхронизация выключена';
 }

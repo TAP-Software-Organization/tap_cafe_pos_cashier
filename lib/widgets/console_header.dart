@@ -9,6 +9,7 @@ import '../utils/tokens.dart';
 import 'console_sidebar.dart';
 import 'ds/ds.dart';
 import 'shift_status_chip.dart';
+import 'sync_status_chip.dart';
 import '../config/api_config.dart';
 import '../config/app_env.dart';
 import '../dev/dev_server_panel.dart';
@@ -69,6 +70,12 @@ class ConsoleHeader extends StatelessWidget {
               ],
             ),
           ),
+          // Whether the box is still talking to the server it syncs to.
+          // A box keeps taking orders with the link down, so nothing on the
+          // till ever looked wrong and a cafe could run all evening while
+          // the website heard about none of it.
+          const SizedBox(width: AppSpace.s3),
+          const SyncStatusChip(),
           // Which backend the console is talking to, and a way to point it
           // at another one. On a shipped build too: the address is the first
           // thing to check when a till stops answering, and whoever is doing

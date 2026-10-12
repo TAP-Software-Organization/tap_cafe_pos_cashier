@@ -4533,6 +4533,348 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The last words'**
   String get receiptBlockFooter;
+
+  /// No description provided for @deliveryTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery'**
+  String get deliveryTab;
+
+  /// No description provided for @orderingTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Taking orders'**
+  String get orderingTab;
+
+  /// No description provided for @openingHoursTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening hours'**
+  String get openingHoursTab;
+
+  /// No description provided for @deliveryHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Every delivery order is charged this. It used to be typed in by hand, so the same trip cost different amounts.'**
+  String get deliveryHint;
+
+  /// No description provided for @deliveryFeeField.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery fee'**
+  String get deliveryFeeField;
+
+  /// No description provided for @minOrderField.
+  ///
+  /// In en, this message translates to:
+  /// **'Smallest order'**
+  String get minOrderField;
+
+  /// No description provided for @freeDeliveryFromField.
+  ///
+  /// In en, this message translates to:
+  /// **'Free from'**
+  String get freeDeliveryFromField;
+
+  /// No description provided for @freeDeliveryOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Never free'**
+  String get freeDeliveryOff;
+
+  /// No description provided for @freeDeliveryHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty means delivery is never free. Zero would make it free for everyone.'**
+  String get freeDeliveryHint;
+
+  /// No description provided for @deliveryEtaField.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery time, min'**
+  String get deliveryEtaField;
+
+  /// No description provided for @deliveryEtaFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'from'**
+  String get deliveryEtaFrom;
+
+  /// No description provided for @deliveryEtaTo.
+  ///
+  /// In en, this message translates to:
+  /// **'to'**
+  String get deliveryEtaTo;
+
+  /// No description provided for @deliveryRadiusField.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery radius, km'**
+  String get deliveryRadiusField;
+
+  /// No description provided for @courierFeeField.
+  ///
+  /// In en, this message translates to:
+  /// **'Courier fee'**
+  String get courierFeeField;
+
+  /// No description provided for @orderingChannels.
+  ///
+  /// In en, this message translates to:
+  /// **'Which orders we take'**
+  String get orderingChannels;
+
+  /// No description provided for @orderingChannelsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'These switches are about the guest — the tablets and the site. The till takes an order either way.'**
+  String get orderingChannelsHint;
+
+  /// No description provided for @channelDineIn.
+  ///
+  /// In en, this message translates to:
+  /// **'At the table'**
+  String get channelDineIn;
+
+  /// No description provided for @channelDelivery.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery'**
+  String get channelDelivery;
+
+  /// No description provided for @channelTakeaway.
+  ///
+  /// In en, this message translates to:
+  /// **'Takeaway'**
+  String get channelTakeaway;
+
+  /// No description provided for @pauseOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause new orders'**
+  String get pauseOrders;
+
+  /// No description provided for @pauseOrdersHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The pause lifts itself; nobody has to remember to turn ordering back on.'**
+  String get pauseOrdersHint;
+
+  /// No description provided for @pauseForMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'For {minutes} min'**
+  String pauseForMinutes(int minutes);
+
+  /// No description provided for @pausedUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'Orders paused until {time}'**
+  String pausedUntil(String time);
+
+  /// No description provided for @resumeOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume orders'**
+  String get resumeOrders;
+
+  /// No description provided for @bookingRules.
+  ///
+  /// In en, this message translates to:
+  /// **'Booking rules'**
+  String get bookingRules;
+
+  /// No description provided for @acceptsReservationsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Take bookings'**
+  String get acceptsReservationsLabel;
+
+  /// No description provided for @allowsPreorderLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow preorder'**
+  String get allowsPreorderLabel;
+
+  /// No description provided for @guestOnlySetting.
+  ///
+  /// In en, this message translates to:
+  /// **'Applies on the guest side'**
+  String get guestOnlySetting;
+
+  /// No description provided for @bookingSlotLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Slot step'**
+  String get bookingSlotLabel;
+
+  /// No description provided for @bookingHorizonLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Booked ahead, days'**
+  String get bookingHorizonLabel;
+
+  /// No description provided for @tableHoldLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold the table, min'**
+  String get tableHoldLabel;
+
+  /// No description provided for @lastSeatingLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Last seating, min before closing'**
+  String get lastSeatingLabel;
+
+  /// No description provided for @hoursHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A day may hold several ranges — a lunch break, say. A range that closes before it opens runs past midnight.'**
+  String get hoursHint;
+
+  /// No description provided for @hoursOpenNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Open now, until {time}'**
+  String hoursOpenNow(String time);
+
+  /// No description provided for @hoursClosedNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed now, opens at {time}'**
+  String hoursClosedNow(String time);
+
+  /// No description provided for @hoursNotSet.
+  ///
+  /// In en, this message translates to:
+  /// **'No hours set — the branch counts as open'**
+  String get hoursNotSet;
+
+  /// No description provided for @hoursClosedDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed'**
+  String get hoursClosedDay;
+
+  /// No description provided for @hoursAddRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Another range'**
+  String get hoursAddRange;
+
+  /// No description provided for @hoursSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening hours saved'**
+  String get hoursSaved;
+
+  /// No description provided for @settingsSavedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings saved'**
+  String get settingsSavedToast;
+
+  /// No description provided for @specialDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Special dates'**
+  String get specialDays;
+
+  /// No description provided for @specialDaysHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Holidays and short days. They replace the weekly pattern on their own date.'**
+  String get specialDaysHint;
+
+  /// No description provided for @specialDayAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a date'**
+  String get specialDayAdd;
+
+  /// No description provided for @specialDayClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed all day'**
+  String get specialDayClosed;
+
+  /// No description provided for @specialDayNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get specialDayNote;
+
+  /// No description provided for @weekdaySun.
+  ///
+  /// In en, this message translates to:
+  /// **'Sunday'**
+  String get weekdaySun;
+
+  /// No description provided for @weekdayMon.
+  ///
+  /// In en, this message translates to:
+  /// **'Monday'**
+  String get weekdayMon;
+
+  /// No description provided for @weekdayTue.
+  ///
+  /// In en, this message translates to:
+  /// **'Tuesday'**
+  String get weekdayTue;
+
+  /// No description provided for @weekdayWed.
+  ///
+  /// In en, this message translates to:
+  /// **'Wednesday'**
+  String get weekdayWed;
+
+  /// No description provided for @weekdayThu.
+  ///
+  /// In en, this message translates to:
+  /// **'Thursday'**
+  String get weekdayThu;
+
+  /// No description provided for @weekdayFri.
+  ///
+  /// In en, this message translates to:
+  /// **'Friday'**
+  String get weekdayFri;
+
+  /// No description provided for @weekdaySat.
+  ///
+  /// In en, this message translates to:
+  /// **'Saturday'**
+  String get weekdaySat;
+
+  /// No description provided for @syncOnline.
+  ///
+  /// In en, this message translates to:
+  /// **'In sync'**
+  String get syncOnline;
+
+  /// No description provided for @syncOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'No link to the server'**
+  String get syncOffline;
+
+  /// No description provided for @syncPending.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} waiting to send'**
+  String syncPending(int count);
+
+  /// No description provided for @syncUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Link not checked yet'**
+  String get syncUnknown;
+
+  /// No description provided for @syncOffNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Syncing is switched off'**
+  String get syncOffNote;
 }
 
 class _AppLocalizationsDelegate

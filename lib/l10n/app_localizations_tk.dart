@@ -2496,4 +2496,188 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get receiptBlockFooter => 'Soňky sözler';
+
+  @override
+  String get deliveryTab => 'Eltip bermek';
+
+  @override
+  String get orderingTab => 'Sargyt kabul etmek';
+
+  @override
+  String get openingHoursTab => 'Iş wagty';
+
+  @override
+  String get deliveryHint =>
+      'Her eltip bermek sargydy şuňa görä hasaplanýar. Öň el bilen ýazylýardy.';
+
+  @override
+  String get deliveryFeeField => 'Eltip bermek bahasy';
+
+  @override
+  String get minOrderField => 'Iň az sargyt';
+
+  @override
+  String get freeDeliveryFromField => 'Mugt — şundan';
+
+  @override
+  String get freeDeliveryOff => 'Hiç haçan mugt däl';
+
+  @override
+  String get freeDeliveryHint =>
+      'Boş bolsa hemişe tölegli. Nol hemmä mugt ederdi.';
+
+  @override
+  String get deliveryEtaField => 'Eltip bermek wagty, min';
+
+  @override
+  String get deliveryEtaFrom => 'başy';
+
+  @override
+  String get deliveryEtaTo => 'soňy';
+
+  @override
+  String get deliveryRadiusField => 'Eltip bermek radiusy, km';
+
+  @override
+  String get courierFeeField => 'Kuryýeriň haky';
+
+  @override
+  String get orderingChannels => 'Haýsy sargytlary alýarys';
+
+  @override
+  String get orderingChannelsHint =>
+      'Bu açarlar myhman üçin. Kassa islendik ýagdaýda sargyt alýar.';
+
+  @override
+  String get channelDineIn => 'Zalda';
+
+  @override
+  String get channelDelivery => 'Eltip bermek';
+
+  @override
+  String get channelTakeaway => 'Äkitmek';
+
+  @override
+  String get pauseOrders => 'Sargyt kabul etmegi saklamak';
+
+  @override
+  String get pauseOrdersHint => 'Arakesme öz-özünden gutarýar.';
+
+  @override
+  String pauseForMinutes(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String pausedUntil(String time) {
+    return 'Sargytlar $time çenli saklandy';
+  }
+
+  @override
+  String get resumeOrders => 'Dowam etmek';
+
+  @override
+  String get bookingRules => 'Bronyň düzgünleri';
+
+  @override
+  String get acceptsReservationsLabel => 'Bron kabul etmek';
+
+  @override
+  String get allowsPreorderLabel => 'Öňünden sargyda rugsat';
+
+  @override
+  String get guestOnlySetting => 'Myhman tarapynda işleýär';
+
+  @override
+  String get bookingSlotLabel => 'Slot ädimi';
+
+  @override
+  String get bookingHorizonLabel => 'Öňe bron, gün';
+
+  @override
+  String get tableHoldLabel => 'Stoly saklamak, min';
+
+  @override
+  String get lastSeatingLabel => 'Soňky oturma, ýapylmazdan öň min';
+
+  @override
+  String get hoursHint => 'Bir günde birnäçe aralyk bolup biler.';
+
+  @override
+  String hoursOpenNow(String time) {
+    return 'Häzir açyk, $time çenli';
+  }
+
+  @override
+  String hoursClosedNow(String time) {
+    return 'Häzir ýapyk, $time açylýar';
+  }
+
+  @override
+  String get hoursNotSet => 'Iş wagty bellenmedik';
+
+  @override
+  String get hoursClosedDay => 'Dynç güni';
+
+  @override
+  String get hoursAddRange => 'Ýene aralyk';
+
+  @override
+  String get hoursSaved => 'Iş wagty ýatda saklandy';
+
+  @override
+  String get settingsSavedToast => 'Sazlamalar ýatda saklandy';
+
+  @override
+  String get specialDays => 'Aýratyn günler';
+
+  @override
+  String get specialDaysHint => 'Baýramçylyklar we gysga günler.';
+
+  @override
+  String get specialDayAdd => 'Sene goşmak';
+
+  @override
+  String get specialDayClosed => 'Tutuş gün ýapyk';
+
+  @override
+  String get specialDayNote => 'Bellik';
+
+  @override
+  String get weekdaySun => 'Ýekşenbe';
+
+  @override
+  String get weekdayMon => 'Duşenbe';
+
+  @override
+  String get weekdayTue => 'Sişenbe';
+
+  @override
+  String get weekdayWed => 'Çarşenbe';
+
+  @override
+  String get weekdayThu => 'Penşenbe';
+
+  @override
+  String get weekdayFri => 'Anna';
+
+  @override
+  String get weekdaySat => 'Şenbe';
+
+  @override
+  String get syncOnline => 'Sinhronizasiýa';
+
+  @override
+  String get syncOffline => 'Server bilen baglanyşyk ýok';
+
+  @override
+  String syncPending(int count) {
+    return 'Ugratmaga garaşýar: $count';
+  }
+
+  @override
+  String get syncUnknown => 'Baglanyşyk barlanmady';
+
+  @override
+  String get syncOffNote => 'Sinhronizasiýa öçürilen';
 }

@@ -1,0 +1,398 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
+import 'package:tap_console/l10n/app_localizations.dart';
+import 'package:tap_console/providers/language_provider.dart';
+import 'package:tap_console/screens/menu_control/delivery_tab.dart';
+import 'package:tap_console/screens/menu_control/opening_hours_tab.dart';
+import 'package:tap_console/screens/menu_control/ordering_tab.dart';
+import 'package:tap_console/screens/menu_control/shared/menu_control_section.dart';
+import 'package:tap_console/services/settings_api_service.dart';
+
+/// The settings a cafe keeps about itself, as the console edits them.
+///
+/// The columns were on the branch row all along — they sync with the server,
+/// which has had screens for them for weeks — but nothing here could show or
+/// change one, so every setting sat at its default.
+class _FakeSettings implements SettingsApiService {
+  _FakeSettings({
+    this.deliveryFee = 0,
+    this.freeDeliveryFrom,
+    this.ordersPausedUntil,
+    this.dineInEnabled = true,
+    List<BranchHoursRow>? hours,
+    List<SpecialDay>? specialDays,
+  }) : hours = hours ?? [],
+       specialDays = specialDays ?? [];
+
+  double deliveryFee;
+  double? freeDeliveryFrom;
+  DateTime? ordersPausedUntil;
+  bool dineInEnabled;
+  List<BranchHoursRow> hours;
+  List<SpecialDay> specialDays;
+
+  int updates = 0;
+  int hoursSaves = 0;
+  Map<String, Object?> lastUpdate = {};
+  List<BranchHoursRow> lastHours = [];
+
+  BranchSettings _state() => BranchSettings(
+    serviceTaxPercent: 0,
+    maxOrderDiscountPercent: 100,
+    receiptPrinterPort: 9100,
+    deliveryFee: deliveryFee,
+    freeDeliveryFrom: freeDeliveryFrom,
+    ordersPausedUntil: ordersPausedUntil,
+    dineInEnabled: dineInEnabled,
+    specialDays: specialDays,
+  );
+
+  @override
+  Future<BranchSettings> fetch() async => _state();
+
+  @override
+  Future<OpeningHours> fetchHours() async =>
+      OpeningHours(hours: hours, isOpen: hours.isEmpty);
+
+  @override
+  Future<OpeningHours> saveHours(List<BranchHoursRow> rows) async {
+    hoursSaves++;
+    lastHours = rows;
+    hours = rows;
+    return OpeningHours(hours: rows, isOpen: true);
+  }
+
+  @override
+  Future<BranchSettings> update({
+    double? serviceTaxPercent,
+    int? maxOrderDiscountPercent,
+    double? bookingFee,
+    bool setMenuPassword = false,
+    String? menuPassword,
+    bool setReceiptPrinter = false,
+    String? receiptPrinterIp,
+    int? receiptPrinterPort,
+    String? receiptPrinterLanguage,
+    String? receiptSlogan,
+    String? receiptAddress,
+    String? receiptPhone,
+    String? receiptFooter,
+    ReceiptStyles? receiptStyles,
+    ReceiptPlacement? receiptPlacement,
+    bool? receiptShowLogo,
+    bool? receiptShowQr,
+    double? deliveryFee,
+    double? minOrder,
+    bool setFreeDeliveryFrom = false,
+    double? freeDeliveryFrom,
+    int? deliveryEtaMin,
+    int? deliveryEtaMax,
+    double? deliveryRadiusKm,
+    double? courierFee,
+    bool? dineInEnabled,
+    bool? deliveryEnabled,
+    bool? takeawayEnabled,
+    bool setOrdersPausedUntil = false,
+    DateTime? ordersPausedUntil,
+    bool? acceptsReservations,
+    bool? allowsPreorder,
+    int? bookingSlotMinutes,
+    int? bookingHorizonDays,
+    int? tableHoldMinutes,
+    int? lastSeatingMinutes,
+    List<SpecialDay>? specialDays,
+  }) async {
+    updates++;
+    lastUpdate = {
+      'deliveryFee': deliveryFee,
+      'setFreeDeliveryFrom': setFreeDeliveryFrom,
+      'freeDeliveryFrom': freeDeliveryFrom,
+      'dineInEnabled': dineInEnabled,
+      'setOrdersPausedUntil': setOrdersPausedUntil,
+      'ordersPausedUntil': ordersPausedUntil,
+      'specialDays': specialDays,
+    };
+    if (deliveryFee != null) this.deliveryFee = deliveryFee;
+    if (setFreeDeliveryFrom) this.freeDeliveryFrom = freeDeliveryFrom;
+    if (dineInEnabled != null) this.dineInEnabled = dineInEnabled;
+    if (setOrdersPausedUntil) this.ordersPausedUntil = ordersPausedUntil;
+    if (specialDays != null) this.specialDays = specialDays;
+    return _state();
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+Future<void> _pump(WidgetTester tester, Widget child) async {
+  LanguageProvider.instance.setLanguage('ru');
+  tester.view.physicalSize = const Size(1200, 1400);
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.reset);
+
+  await tester.pumpWidget(
+    ChangeNotifierProvider<LanguageProvider>.value(
+      value: LanguageProvider.instance,
+      child: MaterialApp(
+        locale: const Locale('ru'),
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(body: child),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+const _sections = [
+  MenuControlSection.delivery,
+  MenuControlSection.openingHours,
+  MenuControlSection.ordering,
+];
+
+void main() {
+  group('what delivery costs', () {
+    testWidgets('shows the branch’s own price', (tester) async {
+      final api = _FakeSettings(deliveryFee: 12.5, freeDeliveryFrom: 100);
+
+      await _pump(
+        tester,
+        DeliveryTab(
+          onSectionSelected: (_) {},
+          visibleSections: _sections,
+          api: api,
+        ),
+      );
+
+      expect(find.text('12.50'), findsOneWidget);
+      expect(find.text('100.00'), findsOneWidget);
+    });
+
+    testWidgets('saves what was typed', (tester) async {
+      final api = _FakeSettings(deliveryFee: 10);
+      await _pump(
+        tester,
+        DeliveryTab(
+          onSectionSelected: (_) {},
+          visibleSections: _sections,
+          api: api,
+        ),
+      );
+
+      await tester.enterText(find.text('10.00'), '14');
+      await tester.tap(find.text('Сохранить'));
+      await tester.pumpAndSettle();
+
+      expect(api.lastUpdate['deliveryFee'], 14);
+    });
+
+    testWidgets('an empty free-delivery box takes the line off', (tester) async {
+      // Null is not zero: a line of zero would make every delivery free, so
+      // clearing the box has to reach the server as "there is no line".
+      final api = _FakeSettings(freeDeliveryFrom: 100);
+      await _pump(
+        tester,
+        DeliveryTab(
+          onSectionSelected: (_) {},
+          visibleSections: _sections,
+          api: api,
+        ),
+      );
+
+      await tester.enterText(find.text('100.00'), '');
+      await tester.tap(find.text('Сохранить'));
+      await tester.pumpAndSettle();
+
+      expect(api.lastUpdate['setFreeDeliveryFrom'], true);
+      expect(api.lastUpdate['freeDeliveryFrom'], isNull);
+    });
+  });
+
+  group('which orders the branch takes', () {
+    testWidgets('a switch saves on the spot', (tester) async {
+      // "Stop taking orders at the table" is a decision made in the middle
+      // of service, not one to leave behind a Save button nobody pressed.
+      final api = _FakeSettings();
+      await _pump(
+        tester,
+        OrderingTab(
+          onSectionSelected: (_) {},
+          visibleSections: _sections,
+          api: api,
+        ),
+      );
+
+      await tester.tap(find.byType(Switch).first);
+      await tester.pumpAndSettle();
+
+      expect(api.lastUpdate['dineInEnabled'], false);
+    });
+
+    testWidgets('pausing names the moment it lifts', (tester) async {
+      final api = _FakeSettings();
+      await _pump(
+        tester,
+        OrderingTab(
+          onSectionSelected: (_) {},
+          visibleSections: _sections,
+          api: api,
+        ),
+      );
+
+      await tester.tap(find.text('На 30 мин'));
+      await tester.pumpAndSettle();
+
+      expect(api.lastUpdate['setOrdersPausedUntil'], true);
+      expect(api.ordersPausedUntil, isNotNull);
+      expect(find.textContaining('на паузе до'), findsOneWidget);
+    });
+
+    testWidgets('lifting the pause clears it rather than leaving it', (
+      tester,
+    ) async {
+      final api = _FakeSettings(
+        ordersPausedUntil: DateTime.now().add(const Duration(minutes: 30)),
+      );
+      await _pump(
+        tester,
+        OrderingTab(
+          onSectionSelected: (_) {},
+          visibleSections: _sections,
+          api: api,
+        ),
+      );
+
+      await tester.tap(find.text('Снять паузу'));
+      await tester.pumpAndSettle();
+
+      expect(api.lastUpdate['setOrdersPausedUntil'], true);
+      expect(api.lastUpdate['ordersPausedUntil'], isNull);
+    });
+  });
+
+  group('special dates', () {
+    testWidgets('lists the holidays the cafe has set', (tester) async {
+      final api = _FakeSettings(
+        specialDays: const [
+          SpecialDay(date: '2027-01-01', closed: true, note: 'Новый год'),
+        ],
+      );
+
+      await _pump(
+        tester,
+        OrderingTab(
+          onSectionSelected: (_) {},
+          visibleSections: _sections,
+          api: api,
+        ),
+      );
+
+      expect(find.textContaining('2027-01-01'), findsOneWidget);
+      expect(find.text('Новый год'), findsOneWidget);
+    });
+
+    testWidgets('dropping one sends the rest back with it', (tester) async {
+      // The list is stored whole, so removing a date means sending the
+      // others — a request carrying only the removed one would clear them.
+      final api = _FakeSettings(
+        specialDays: const [
+          SpecialDay(date: '2027-01-01', closed: true),
+          SpecialDay(date: '2027-03-08', closed: true),
+        ],
+      );
+      await _pump(
+        tester,
+        OrderingTab(
+          onSectionSelected: (_) {},
+          visibleSections: _sections,
+          api: api,
+        ),
+      );
+
+      await tester.tap(find.byIcon(Icons.close).first);
+      await tester.pumpAndSettle();
+
+      expect(api.specialDays.map((d) => d.date), ['2027-03-08']);
+    });
+  });
+
+  group('opening hours', () {
+    testWidgets('a day can hold a lunch break', (tester) async {
+      // One row per weekday could only ever say one thing; a kitchen that
+      // shuts between lunch and dinner had no way to put it.
+      final api = _FakeSettings(
+        hours: [
+          const BranchHoursRow(weekday: 1, opensAt: '11:00', closesAt: '15:00'),
+        ],
+      );
+      await _pump(
+        tester,
+        OpeningHoursTab(
+          onSectionSelected: (_) {},
+          visibleSections: _sections,
+          api: api,
+        ),
+      );
+
+      expect(find.text('11:00'), findsOneWidget);
+      await tester.tap(find.text('Ещё интервал').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Сохранить'));
+      await tester.pumpAndSettle();
+
+      expect(api.lastHours.where((h) => h.weekday == 1), hasLength(2));
+    });
+
+    testWidgets('marking a day closed leaves it one row and no times', (
+      tester,
+    ) async {
+      final api = _FakeSettings(
+        hours: [
+          const BranchHoursRow(weekday: 1, opensAt: '11:00', closesAt: '23:00'),
+        ],
+      );
+      await _pump(
+        tester,
+        OpeningHoursTab(
+          onSectionSelected: (_) {},
+          visibleSections: _sections,
+          api: api,
+        ),
+      );
+
+      await tester.tap(find.byType(Checkbox).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Сохранить'));
+      await tester.pumpAndSettle();
+
+      final monday = api.lastHours.where((h) => h.weekday == 1).toList();
+      expect(monday, hasLength(1));
+      expect(monday.single.isClosed, isTrue);
+    });
+
+    testWidgets('says the branch counts as open while nothing is set', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        OpeningHoursTab(
+          onSectionSelected: (_) {},
+          visibleSections: _sections,
+          api: _FakeSettings(),
+        ),
+      );
+
+      expect(
+        find.text('Часы не заданы — заведение считается открытым'),
+        findsOneWidget,
+      );
+    });
+  });
+}

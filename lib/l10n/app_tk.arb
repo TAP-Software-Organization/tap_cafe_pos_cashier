@@ -859,5 +859,97 @@
   "receiptBlockSummary": "Aralyk jemler",
   "receiptBlockTotal": "Jemi",
   "receiptBlockQrCaption": "QR ýazgysy",
-  "receiptBlockFooter": "Soňky sözler"
+  "receiptBlockFooter": "Soňky sözler",
+  "deliveryTab": "Eltip bermek",
+  "orderingTab": "Sargyt kabul etmek",
+  "openingHoursTab": "Iş wagty",
+  "deliveryHint": "Her eltip bermek sargydy şuňa görä hasaplanýar. Öň el bilen ýazylýardy.",
+  "deliveryFeeField": "Eltip bermek bahasy",
+  "minOrderField": "Iň az sargyt",
+  "freeDeliveryFromField": "Mugt — şundan",
+  "freeDeliveryOff": "Hiç haçan mugt däl",
+  "freeDeliveryHint": "Boş bolsa hemişe tölegli. Nol hemmä mugt ederdi.",
+  "deliveryEtaField": "Eltip bermek wagty, min",
+  "deliveryEtaFrom": "başy",
+  "deliveryEtaTo": "soňy",
+  "deliveryRadiusField": "Eltip bermek radiusy, km",
+  "courierFeeField": "Kuryýeriň haky",
+  "orderingChannels": "Haýsy sargytlary alýarys",
+  "orderingChannelsHint": "Bu açarlar myhman üçin. Kassa islendik ýagdaýda sargyt alýar.",
+  "channelDineIn": "Zalda",
+  "channelDelivery": "Eltip bermek",
+  "channelTakeaway": "Äkitmek",
+  "pauseOrders": "Sargyt kabul etmegi saklamak",
+  "pauseOrdersHint": "Arakesme öz-özünden gutarýar.",
+  "pauseForMinutes": "{minutes} min",
+  "@pauseForMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "pausedUntil": "Sargytlar {time} çenli saklandy",
+  "@pausedUntil": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "resumeOrders": "Dowam etmek",
+  "bookingRules": "Bronyň düzgünleri",
+  "acceptsReservationsLabel": "Bron kabul etmek",
+  "allowsPreorderLabel": "Öňünden sargyda rugsat",
+  "guestOnlySetting": "Myhman tarapynda işleýär",
+  "bookingSlotLabel": "Slot ädimi",
+  "bookingHorizonLabel": "Öňe bron, gün",
+  "tableHoldLabel": "Stoly saklamak, min",
+  "lastSeatingLabel": "Soňky oturma, ýapylmazdan öň min",
+  "hoursHint": "Bir günde birnäçe aralyk bolup biler.",
+  "hoursOpenNow": "Häzir açyk, {time} çenli",
+  "@hoursOpenNow": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "hoursClosedNow": "Häzir ýapyk, {time} açylýar",
+  "@hoursClosedNow": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "hoursNotSet": "Iş wagty bellenmedik",
+  "hoursClosedDay": "Dynç güni",
+  "hoursAddRange": "Ýene aralyk",
+  "hoursSaved": "Iş wagty ýatda saklandy",
+  "settingsSavedToast": "Sazlamalar ýatda saklandy",
+  "specialDays": "Aýratyn günler",
+  "specialDaysHint": "Baýramçylyklar we gysga günler.",
+  "specialDayAdd": "Sene goşmak",
+  "specialDayClosed": "Tutuş gün ýapyk",
+  "specialDayNote": "Bellik",
+  "weekdaySun": "Ýekşenbe",
+  "weekdayMon": "Duşenbe",
+  "weekdayTue": "Sişenbe",
+  "weekdayWed": "Çarşenbe",
+  "weekdayThu": "Penşenbe",
+  "weekdayFri": "Anna",
+  "weekdaySat": "Şenbe",
+  "syncOnline": "Sinhronizasiýa",
+  "syncOffline": "Server bilen baglanyşyk ýok",
+  "syncPending": "Ugratmaga garaşýar: {count}",
+  "@syncPending": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncUnknown": "Baglanyşyk barlanmady",
+  "syncOffNote": "Sinhronizasiýa öçürilen"
 }

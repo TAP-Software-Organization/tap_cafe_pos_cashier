@@ -859,5 +859,97 @@
   "receiptBlockSummary": "Промежуточные суммы",
   "receiptBlockTotal": "Итого",
   "receiptBlockQrCaption": "Подпись под QR",
-  "receiptBlockFooter": "Последние слова"
+  "receiptBlockFooter": "Последние слова",
+  "deliveryTab": "Доставка",
+  "orderingTab": "Приём заказов",
+  "openingHoursTab": "Часы работы",
+  "deliveryHint": "Цена поездки берётся отсюда для каждого заказа на доставку. Раньше её вводили руками, и одна и та же поездка стоила по-разному.",
+  "deliveryFeeField": "Цена доставки",
+  "minOrderField": "Минимальный заказ",
+  "freeDeliveryFromField": "Бесплатно от",
+  "freeDeliveryOff": "Не делать бесплатной",
+  "freeDeliveryHint": "Пусто — доставка платная всегда. Ноль сделал бы её бесплатной для всех.",
+  "deliveryEtaField": "Время доставки, мин",
+  "deliveryEtaFrom": "от",
+  "deliveryEtaTo": "до",
+  "deliveryRadiusField": "Радиус доставки, км",
+  "courierFeeField": "Гонорар курьера",
+  "orderingChannels": "Какие заказы принимаем",
+  "orderingChannelsHint": "Эти переключатели касаются гостя — планшетов и сайта. Касса принимает заказ в любом случае.",
+  "channelDineIn": "В зале",
+  "channelDelivery": "Доставка",
+  "channelTakeaway": "На вынос",
+  "pauseOrders": "Пауза приёма заказов",
+  "pauseOrdersHint": "Пауза снимается сама — никому не придётся вспоминать, что её включили.",
+  "pauseForMinutes": "На {minutes} мин",
+  "@pauseForMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "pausedUntil": "Заказы на паузе до {time}",
+  "@pausedUntil": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "resumeOrders": "Снять паузу",
+  "bookingRules": "Правила брони",
+  "acceptsReservationsLabel": "Принимать брони",
+  "allowsPreorderLabel": "Разрешить предзаказ",
+  "guestOnlySetting": "Действует на гостевой стороне",
+  "bookingSlotLabel": "Шаг слота",
+  "bookingHorizonLabel": "Бронь вперёд, дней",
+  "tableHoldLabel": "Держать стол, мин",
+  "lastSeatingLabel": "Последняя посадка, мин до закрытия",
+  "hoursHint": "День может держать несколько интервалов — например, перерыв на обед. Интервал, который закрывается раньше, чем открылся, идёт за полночь.",
+  "hoursOpenNow": "Сейчас открыто, до {time}",
+  "@hoursOpenNow": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "hoursClosedNow": "Сейчас закрыто, откроется в {time}",
+  "@hoursClosedNow": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "hoursNotSet": "Часы не заданы — заведение считается открытым",
+  "hoursClosedDay": "Выходной",
+  "hoursAddRange": "Ещё интервал",
+  "hoursSaved": "Часы работы сохранены",
+  "settingsSavedToast": "Настройки сохранены",
+  "specialDays": "Особые дни",
+  "specialDaysHint": "Праздники и сокращённые дни. Они перебивают обычное расписание на свою дату.",
+  "specialDayAdd": "Добавить дату",
+  "specialDayClosed": "Закрыто весь день",
+  "specialDayNote": "Пометка",
+  "weekdaySun": "Воскресенье",
+  "weekdayMon": "Понедельник",
+  "weekdayTue": "Вторник",
+  "weekdayWed": "Среда",
+  "weekdayThu": "Четверг",
+  "weekdayFri": "Пятница",
+  "weekdaySat": "Суббота",
+  "syncOnline": "Синхронизация",
+  "syncOffline": "Нет связи с сервером",
+  "syncPending": "Ждут отправки: {count}",
+  "@syncPending": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncUnknown": "Связь не проверена",
+  "syncOffNote": "Синхронизация выключена"
 }
