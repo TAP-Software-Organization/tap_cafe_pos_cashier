@@ -7,7 +7,8 @@ class AppTheme {
   AppTheme._();
 
   static ThemeData get light {
-    const primaryOrange = Color(0xFFFFBF38);
+    // The brand red, the same one the app icon is painted in.
+    const brandRed = Color(0xFFFF352B);
     const lightBackground = Color(0xFFF2F2F2);
     const cardBackground = Colors.white;
     const textPrimary = Color(0xFF212121);
@@ -19,7 +20,7 @@ class AppTheme {
       brightness: Brightness.light,
       fontFamily: 'InterDisplay',
       colorScheme: const ColorScheme.light(
-        primary: primaryOrange,
+        primary: brandRed,
         secondary: Color(0xFFFF6B35),
         surface: cardBackground,
         error: Color(0xFFD32F2F),
@@ -44,7 +45,7 @@ class AppTheme {
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: primaryOrange,
+          backgroundColor: brandRed,
           foregroundColor: Colors.white,
           elevation: 2,
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
@@ -56,14 +57,14 @@ class AppTheme {
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: primaryOrange,
+          foregroundColor: brandRed,
           textStyle: const TextStyle(fontWeight: FontWeight.w600),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: primaryOrange,
-          side: const BorderSide(color: primaryOrange, width: 2),
+          foregroundColor: brandRed,
+          side: const BorderSide(color: brandRed, width: 2),
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
@@ -83,7 +84,7 @@ class AppTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: primaryOrange, width: 2),
+          borderSide: const BorderSide(color: brandRed, width: 2),
         ),
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 16,
@@ -113,7 +114,7 @@ class AppTheme {
       ),
       chipTheme: ChipThemeData(
         backgroundColor: surfaceVariant,
-        selectedColor: primaryOrange,
+        selectedColor: brandRed,
         labelStyle: const TextStyle(color: textPrimary),
         secondaryLabelStyle: const TextStyle(color: Colors.white),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
