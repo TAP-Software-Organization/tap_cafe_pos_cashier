@@ -2,6 +2,7 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 
 import 'promo_badge.dart';
 
+import 'dish_variant.dart';
 import 'modificator.dart';
 
 part 'product.freezed.dart';
@@ -19,6 +20,11 @@ class Product with _$Product {
     String? nameRu,
     String? nameEn,
     @Default([]) List<Modificator> modificators,
+
+    /// The sizes this dish is sold in. Empty for a dish sold one way only;
+    /// where there are any, one of them has to be chosen — the till refuses
+    /// a line without one, and so does the backend.
+    @Default([]) List<DishVariant> variants,
     // Display-only promo pricing from the catalog (null when no item-level
     // discount is active right now). Original price stays in [price].
     double? promoPrice,
@@ -55,6 +61,20 @@ extension ProductNames on Product {
     final mods = getSelectedModificators(modificatorIds);
     return price + mods.fold(0.0, (s, m) => s + m.price);
   }
+
+  /// The chosen portion, or null when the dish is sold one way only — or when
+  /// the catalog has been reloaded and no longer has the size that was picked.
+  DishVariant? variantById(String? variantId) {
+    if (variantId == null) return null;
+    for (final v in variants) {
+      if (v.id == variantId) return v;
+    }
+    return null;
+  }
+
+  /// What the chosen portion adds. Zero when none is chosen, so a dish with
+  /// no sizes prices exactly as it did before they existed.
+  double variantDelta(String? variantId) => variantById(variantId)?.priceDelta ?? 0;
 
   /// Modificators whose id is in [modificatorIds], in order.
   List<Modificator> getSelectedModificators(List<int> modificatorIds) {

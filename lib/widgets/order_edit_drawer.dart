@@ -569,7 +569,7 @@ class _OrderEditDrawerState extends State<OrderEditDrawer>
                               padding: EdgeInsets.only(
                                 top: _items.isNotEmpty ? 0 : 10,
                               ),
-                              child: BistroButton(
+                              child: AppButton(
                                 onPressed: () {
                                   Navigator.of(context).pop();
                                 },
@@ -591,7 +591,7 @@ class _OrderEditDrawerState extends State<OrderEditDrawer>
                               Expanded(
                                 child: Padding(
                                   padding: const EdgeInsets.only(left: 10),
-                                  child: BistroButton.primary(
+                                  child: AppButton.primary(
                                     onPressed: _saveOrderEdits,
                                     boxShadow: [],
                                     padding: EdgeInsets.symmetric(

@@ -886,6 +886,11 @@
     }
   },
   "addToCartShort": "Add",
+  "addPortion": "Add portion",
+  "portionNameHint": "Small / 30 cm",
+  "portionDeltaHint": "Adds to the price",
+  "portionLabel": "Portion",
+  "portionRequired": "Choose a portion",
   "addOnsLabel": "Add-ons",
   "basketEmpty": "Basket is empty",
   "orderDetails": "Order details",

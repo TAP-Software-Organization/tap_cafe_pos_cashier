@@ -10,6 +10,7 @@ export 'menu_category.dart';
 export 'menu_combo.dart';
 export 'menu_combo_option.dart';
 export 'menu_combo_slot.dart';
+export 'dish_variant.dart';
 export 'menu_dish.dart';
 export 'menu_extra.dart';
 export 'modificator.dart';

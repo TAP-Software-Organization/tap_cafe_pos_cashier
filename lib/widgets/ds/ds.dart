@@ -1,4 +1,4 @@
-/// AlignUI component kit, ported from the `Bistro POS v2` design.
+/// AlignUI component kit, ported from the design the apps were drawn against.
 library;
 
 export 'ds_alert_banner.dart';

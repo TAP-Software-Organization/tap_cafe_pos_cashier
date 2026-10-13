@@ -179,7 +179,7 @@ class _TableRowCardState extends State<TableRowCard> {
             ),
           ),
           const Spacer(),
-          BistroButton.primary(
+          AppButton.primary(
             onPressed: _isSaving ? () {} : _handleSave,
             text: widget.isCreating
                 ? l10nOf(context).addTable
@@ -189,7 +189,7 @@ class _TableRowCardState extends State<TableRowCard> {
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
           ),
           const SizedBox(width: 12),
-          BistroButton(
+          AppButton(
             onPressed: () {
               if (widget.isCreating) {
                 widget.onCancelCreate?.call();
@@ -261,7 +261,7 @@ class _TableRowCardState extends State<TableRowCard> {
               Expanded(
                 child: _buildWaiterSection(context, state, currentTable),
               ),
-              BistroButton.secondary(
+              AppButton.secondary(
                 onPressed: () => setState(() => _isEditing = true),
                 text: l10nOf(context).edit,
                 style: AppStyle.b3Semibold,
@@ -273,7 +273,7 @@ class _TableRowCardState extends State<TableRowCard> {
                 ),
               ),
               const SizedBox(width: 8),
-              BistroButton(
+              AppButton(
                 onPressed: _handleDelete,
                 text: l10nOf(context).delete,
                 style: AppStyle.b3Semibold.copyWith(color: AppColors.textError),

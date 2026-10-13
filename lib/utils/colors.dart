@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 // Kept in step by hand with the copy in the sibling app: the guest tablet
 // and the till are meant to look like one product, so a token changed here
 // is changed there too.
-/// AlignUI palette, ported from the `Bistro POS v2` design.
+/// AlignUI palette, ported from the design the apps were drawn against.
 ///
 /// The scale names are unchanged from the previous theme so every screen picks
 /// the new palette up without edits; only the values moved.
@@ -15,18 +15,18 @@ class AppColors {
   static const white = Color(0xFFFFFFFF);
   static const black = Color(0xFF000000);
 
-  // Primitive - Primary (AlignUI orange)
-  static const primary50 = Color(0xFFFFF3EB);
-  static const primary100 = Color(0xFFFFE6D5);
-  static const primary200 = Color(0xFFFFD9C0);
-  static const primary300 = Color(0xFFFFC197);
-  static const primary400 = Color(0xFFFFA468);
-  static const primary500 = Color(0xFFFA7319);
-  static const primary600 = Color(0xFFE16614);
-  static const primary700 = Color(0xFFCE5E12);
-  static const primary800 = Color(0xFFB75310);
-  static const primary900 = Color(0xFF96440D);
-  static const primary950 = Color(0xFF71330A);
+  // Primitive - Primary (brand red, keyed to the app icon #FF352B)
+  static const primary50 = Color(0xFFFFECEB);
+  static const primary100 = Color(0xFFFFD7D5);
+  static const primary200 = Color(0xFFFFC3C0);
+  static const primary300 = Color(0xFFFF9C97);
+  static const primary400 = Color(0xFFFF6F68);
+  static const primary500 = Color(0xFFFF352B);
+  static const primary600 = Color(0xFFE61A0F);
+  static const primary700 = Color(0xFFD2170E);
+  static const primary800 = Color(0xFFBB150C);
+  static const primary900 = Color(0xFF99110A);
+  static const primary950 = Color(0xFF730D08);
 
   // Primitive - Grayscale (AlignUI gray)
   static const grayscale50 = Color(0xFFF7F7F7);

@@ -248,7 +248,7 @@ class _OrderingTabState extends State<OrderingTab> {
                             ),
                           ),
                           const SizedBox(height: 12),
-                          BistroButton.primary(
+                          AppButton.primary(
                             onPressed: _saving ? () {} : _resume,
                             text: l10n.resumeOrders,
                             style: AppStyle.b1Semibold,
@@ -260,7 +260,7 @@ class _OrderingTabState extends State<OrderingTab> {
                             spacing: 10,
                             children: [
                               for (final minutes in [15, 30, 60])
-                                BistroButton(
+                                AppButton(
                                   onPressed: _saving
                                       ? () {}
                                       : () => _pauseFor(minutes),
@@ -344,7 +344,7 @@ class _OrderingTabState extends State<OrderingTab> {
                           ],
                         ),
                         const SizedBox(height: 16),
-                        BistroButton.primary(
+                        AppButton.primary(
                           onPressed: _saving ? () {} : _saveBookingNumbers,
                           text: _saving ? '…' : l10n.save,
                           style: AppStyle.b1Semibold,
@@ -397,7 +397,7 @@ class _OrderingTabState extends State<OrderingTab> {
                             ),
                           ),
                         const SizedBox(height: 8),
-                        BistroButton(
+                        AppButton(
                           onPressed: _saving ? () {} : _addSpecialDay,
                           text: l10n.specialDayAdd,
                           width: 200,

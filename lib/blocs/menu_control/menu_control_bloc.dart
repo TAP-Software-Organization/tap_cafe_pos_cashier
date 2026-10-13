@@ -364,6 +364,7 @@ class MenuControlBloc extends Bloc<MenuControlEvent, MenuControlState> {
         setPrepMinutes: event.setPrepMinutes,
         imageId: event.imageId,
         extraIds: extraUuids,
+        variants: event.product.variants,
       );
 
       final product = _toProduct(
@@ -455,6 +456,7 @@ class MenuControlBloc extends Bloc<MenuControlEvent, MenuControlState> {
         setPrepMinutes: event.setPrepMinutes,
         imageId: event.imageId,
         extraIds: extraUuids,
+        variants: event.product.variants,
       );
 
       final product = _toProduct(
@@ -534,6 +536,9 @@ class MenuControlBloc extends Bloc<MenuControlEvent, MenuControlState> {
       imageUrl: dish.imageUrl,
       isAvailable: dish.isActive,
       modificators: modificators,
+      // Straight off the dish: unlike extras, a portion has no local int id
+      // and nothing addresses one except the dish it hangs off.
+      variants: dish.variants,
     );
   }
 

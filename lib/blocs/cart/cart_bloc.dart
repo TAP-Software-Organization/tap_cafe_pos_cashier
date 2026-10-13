@@ -149,13 +149,28 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     required int productId,
     required List<int> modificatorIds,
     required List<CartComboSlotSelection> comboSlotSelections,
+    required String? variantId,
   }) {
     return item.product.id == productId &&
+        item.variantId == variantId &&
         listEquals(item.modificatorIds, modificatorIds) &&
         listEquals(
           _sortedComboSelections(item.comboSlotSelections),
           _sortedComboSelections(comboSlotSelections),
         );
+  }
+
+  /// The line a +/- was meant for. A size names it exactly; without one,
+  /// "the first line of this dish" is what a tap on the menu grid means, and
+  /// that is the behaviour the grid has always had.
+  CartItem? _lineFor(int productId, String? variantId) {
+    if (variantId == null) return state.firstLineForProduct(productId);
+    for (final item in state.items) {
+      if (item.product.id == productId && item.variantId == variantId) {
+        return item;
+      }
+    }
+    return null;
   }
 
   void _onAddProduct(CartAddProduct event, Emitter<CartState> emit) {
@@ -170,6 +185,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
         productId: event.product.id,
         modificatorIds: modIds,
         comboSlotSelections: comboSelections,
+        variantId: event.variantId,
       ),
     );
 
@@ -187,6 +203,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
           quantity: event.quantity,
           modificatorIds: modIds,
           comboSlotSelections: comboSelections,
+          variantId: event.variantId,
         ),
       ];
     }
@@ -202,6 +219,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
             productId: event.productId,
             modificatorIds: event.modificatorIds,
             comboSlotSelections: event.comboSlotSelections,
+            variantId: event.variantId,
           ),
         )
         .toList();
@@ -215,6 +233,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
           event.productId,
           modificatorIds: event.modificatorIds,
           comboSlotSelections: event.comboSlotSelections,
+          variantId: event.variantId,
         ),
       );
       return;
@@ -226,6 +245,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
         productId: event.productId,
         modificatorIds: event.modificatorIds,
         comboSlotSelections: event.comboSlotSelections,
+        variantId: event.variantId,
       )) {
         return item.copyWith(quantity: event.quantity);
       }
@@ -239,7 +259,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     CartIncrementProduct event,
     Emitter<CartState> emit,
   ) {
-    final line = state.firstLineForProduct(event.productId);
+    final line = _lineFor(event.productId, event.variantId);
     if (line == null) return;
     final modIds = event.modificatorIds ?? line.modificatorIds;
     final comboSelections =
@@ -250,6 +270,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
         quantity: 1,
         modificatorIds: modIds,
         comboSlotSelections: comboSelections,
+        variantId: line.variantId,
       ),
     );
   }
@@ -258,7 +279,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     CartDecrementProduct event,
     Emitter<CartState> emit,
   ) {
-    final line = state.firstLineForProduct(event.productId);
+    final line = _lineFor(event.productId, event.variantId);
     if (line == null) return;
     final modIds = event.modificatorIds ?? line.modificatorIds;
     final comboSelections =
@@ -271,6 +292,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
           quantity: currentQuantity - 1,
           modificatorIds: modIds,
           comboSlotSelections: comboSelections,
+          variantId: line.variantId,
         ),
       );
     } else {
@@ -279,6 +301,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
           event.productId,
           modificatorIds: modIds,
           comboSlotSelections: comboSelections,
+          variantId: line.variantId,
         ),
       );
     }
@@ -298,6 +321,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
         productId: event.productId,
         modificatorIds: event.modificatorIds,
         comboSlotSelections: event.comboSlotSelections,
+        variantId: event.variantId,
       ),
     );
     if (lineIndex < 0) return;
@@ -314,6 +338,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
             productId: event.productId,
             modificatorIds: updatedModIds,
             comboSlotSelections: comboSelections,
+            variantId: event.variantId,
           ) &&
           state.items.indexOf(item) != lineIndex,
     );
@@ -341,6 +366,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
           productId: event.productId,
           modificatorIds: event.modificatorIds,
           comboSlotSelections: event.comboSlotSelections,
+          variantId: event.variantId,
         )) {
           return item.copyWith(modificatorIds: updatedModIds);
         }
@@ -490,6 +516,10 @@ class CartBloc extends Bloc<CartEvent, CartState> {
       'itemType': 'DISH',
       'dishId': uuid,
       'quantity': item.quantity,
+      // The portion's own id, straight through: unlike dishes and extras it
+      // is never mapped to a local int, because nothing on screen addresses
+      // a size by anything but the dish it hangs off.
+      if (item.variantId != null) 'variantId': item.variantId,
       if (extraIds.isNotEmpty) 'extraIds': extraIds,
     };
   }

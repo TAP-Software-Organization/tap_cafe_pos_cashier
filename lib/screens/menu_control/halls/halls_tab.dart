@@ -73,7 +73,7 @@ class _HallsTabState extends State<HallsTab> {
                         onSelected: widget.onSectionSelected,
                         visibleSections: widget.visibleSections,
                       ),
-                      BistroButton.primary(
+                      AppButton.primary(
                         onPressed: () {
                           context.read<TablesControlBloc>().add(
                             const TablesControlAddHall(),

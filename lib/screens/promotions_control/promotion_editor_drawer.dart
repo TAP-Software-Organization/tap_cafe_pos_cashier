@@ -998,7 +998,7 @@ class _PromotionEditorDrawerState extends State<PromotionEditorDrawer> {
           Row(
             children: [
               Expanded(
-                child: BistroButton.secondary(
+                child: AppButton.secondary(
                   onPressed: _saving ? () {} : () => widget.onClose(false),
                   text: l10n.cancel,
                   style: AppStyle.b1Semibold,
@@ -1010,7 +1010,7 @@ class _PromotionEditorDrawerState extends State<PromotionEditorDrawer> {
               const SizedBox(width: 12),
               Expanded(
                 flex: 2,
-                child: BistroButton.primary(
+                child: AppButton.primary(
                   onPressed: _saving ? () {} : _save,
                   style: AppStyle.b1Semibold,
                   boxShadow: const [],

@@ -120,7 +120,7 @@ class _InviteStaffCardState extends State<InviteStaffCard> {
           Row(
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
-              BistroButton.secondary(
+              AppButton.secondary(
                 onPressed: () => context.read<StaffControlBloc>().add(
                   const StaffControlHideInviteForm(),
                 ),
@@ -138,7 +138,7 @@ class _InviteStaffCardState extends State<InviteStaffCard> {
                 buildWhen: (previous, current) =>
                     previous.isSaving != current.isSaving,
                 builder: (context, state) {
-                  return BistroButton.primary(
+                  return AppButton.primary(
                     onPressed: state.isSaving ? () {} : _submit,
                     text: l10nOf(context).save,
                     style: AppStyle.b1Semibold,

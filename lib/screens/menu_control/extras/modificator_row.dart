@@ -209,7 +209,7 @@ class ModificatorRowState extends State<ModificatorRow> {
         SizedBox(width: 16),
         Container(width: 1, height: 24, color: AppColors.borderDefault),
         Spacer(),
-        BistroButton(
+        AppButton(
           onPressed: () => setState(() => _isEditing = true),
           text: l10nOf(context).edit,
           style: AppStyle.b1Semibold,
@@ -218,7 +218,7 @@ class ModificatorRowState extends State<ModificatorRow> {
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
         ),
         const SizedBox(width: 12),
-        BistroButton(
+        AppButton(
           onPressed: _handleDelete,
           text: l10nOf(context).delete,
 
@@ -354,7 +354,7 @@ class ModificatorRowState extends State<ModificatorRow> {
                 ),
 
                 Spacer(),
-                BistroButton.primary(
+                AppButton.primary(
                   onPressed: _isSaving ? () {} : () => _handleSave(),
                   text: widget.isCreating
                       ? l10nOf(context).addExtra
@@ -367,7 +367,7 @@ class ModificatorRowState extends State<ModificatorRow> {
                   ),
                 ),
                 const SizedBox(width: 10),
-                BistroButton(
+                AppButton(
                   onPressed: _handleCancel,
                   text: l10nOf(context).cancel,
                   style: AppStyle.b1Semibold,

@@ -162,7 +162,7 @@ class _HallSectionState extends State<HallSection> {
             ),
           ),
           const SizedBox(width: 12),
-          BistroButton.primary(
+          AppButton.primary(
             height: 40,
             onPressed: _saveHall,
             padding: const EdgeInsets.symmetric(horizontal: 38, vertical: 8),
@@ -171,7 +171,7 @@ class _HallSectionState extends State<HallSection> {
             boxShadow: [],
           ),
           const SizedBox(width: 12),
-          BistroButton.secondary(
+          AppButton.secondary(
             onPressed: () {
               context.read<TablesControlBloc>().add(
                 TablesControlCancelEditHall(
@@ -212,7 +212,7 @@ class _HallSectionState extends State<HallSection> {
               color: AppColors.textSecondary,
             ),
             const Spacer(),
-            BistroButton.primary(
+            AppButton.primary(
               onPressed: () => setState(() => _isAddingTable = true),
               text: l10nOf(context).addTable,
               style: AppStyle.b3Semibold,
@@ -220,7 +220,7 @@ class _HallSectionState extends State<HallSection> {
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
             ),
             const SizedBox(width: 8),
-            BistroButton.secondary(
+            AppButton.secondary(
               onPressed: () {
                 context.read<TablesControlBloc>().add(
                   TablesControlStartEditingHall(widget.hall.id),
@@ -233,7 +233,7 @@ class _HallSectionState extends State<HallSection> {
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
             ),
             const SizedBox(width: 8),
-            BistroButton(
+            AppButton(
               onPressed: _deleteHall,
               text: l10nOf(context).delete,
               style: AppStyle.b3Semibold.copyWith(color: AppColors.textError),

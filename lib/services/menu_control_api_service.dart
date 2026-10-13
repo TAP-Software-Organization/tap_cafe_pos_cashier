@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 
+import '../models/dish_variant.dart';
 import '../models/menu_category.dart';
 import '../models/menu_combo.dart';
 import '../models/menu_dish.dart';
@@ -7,6 +8,17 @@ import '../models/menu_extra.dart';
 import 'auth_service.dart';
 
 /// Authenticated menu management API (`/menu/*`).
+/// A portion as the backend takes it. The two names the cafe left blank go
+/// as null rather than echoing the base — an echoed string would look like a
+/// translation somebody checked.
+Map<String, dynamic> _variantJson(DishVariant v) => {
+  'nameEn': v.nameEn,
+  if (v.nameRu != null) 'nameRu': v.nameRu,
+  if (v.nameTm != null) 'nameTm': v.nameTm,
+  'priceDelta': v.priceDelta,
+  'sortOrder': v.sortOrder,
+};
+
 class MenuControlApiService {
   MenuControlApiService({AuthService? authService})
     : _authService = authService ?? AuthService.instance;
@@ -458,6 +470,11 @@ class MenuControlApiService {
     bool isNew = false,
     bool isComboOnly = false,
     List<String> extraIds = const [],
+
+    /// The sizes this dish is sold in. Replace-all, like `extraIds`: whatever
+    /// is sent is what the dish ends up with, and an empty list takes every
+    /// portion away.
+    List<DishVariant> variants = const [],
   }) async {
     if (_authService.accessToken == null) {
       throw StateError('Not authenticated');
@@ -478,6 +495,7 @@ class MenuControlApiService {
       'isNew': isNew,
       'isComboOnly': isComboOnly,
       'extraIds': extraIds,
+      'variants': [for (final v in variants) _variantJson(v)],
     };
 
     // Null is a value here, not an omission: it unroutes the dish. Only
@@ -543,6 +561,11 @@ class MenuControlApiService {
     bool isNew = false,
     bool isComboOnly = false,
     List<String> extraIds = const [],
+
+    /// The sizes this dish is sold in. Replace-all, like `extraIds`: whatever
+    /// is sent is what the dish ends up with, and an empty list takes every
+    /// portion away.
+    List<DishVariant> variants = const [],
   }) async {
     if (_authService.accessToken == null) {
       throw StateError('Not authenticated');
@@ -564,6 +587,7 @@ class MenuControlApiService {
       'isComboOnly': isComboOnly,
       'isActive': isActive,
       'extraIds': extraIds,
+      'variants': [for (final v in variants) _variantJson(v)],
     };
 
     // Null is a value here, not an omission: it unroutes the dish. Only

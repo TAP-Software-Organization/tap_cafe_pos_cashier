@@ -56,6 +56,11 @@ class DishRowState extends State<DishRow> {
   late TextEditingController _ingredientsRuController;
   late TextEditingController _ingredientsEnController;
   List<Modificator> _editingModificators = [];
+
+  /// The sizes being edited, one draft row each. Kept as drafts rather than
+  /// as [DishVariant]s because a half-typed name and a half-typed price are
+  /// a normal state of a row, and neither is a portion yet.
+  final List<_VariantDraft> _variantDrafts = [];
   late Set<int> _selectedCategoryIds;
   String? _pendingImageUrl;
   String? _pendingImageId;
@@ -152,6 +157,54 @@ class DishRowState extends State<DishRow> {
     _prepMinutesController = TextEditingController(
       text: _dish?.prepMinutes?.toString() ?? '',
     );
+    _syncVariantsFromProduct();
+  }
+
+  void _syncVariantsFromProduct() {
+    for (final draft in _variantDrafts) {
+      draft.dispose();
+    }
+    _variantDrafts
+      ..clear()
+      ..addAll(
+        (widget.product?.variants ?? const []).map(
+          (v) => _VariantDraft(
+            nameEn: v.nameEn,
+            nameRu: v.nameRu,
+            nameTm: v.nameTm,
+            priceDelta: v.priceDelta,
+          ),
+        ),
+      );
+  }
+
+  /// The portions as they would be saved. A row with nothing typed in any
+  /// language is not a portion — it is a row somebody started and left, and
+  /// sending it would put a nameless size on the menu.
+  ///
+  /// The base name falls back the way a dish's own does: a cafe that writes
+  /// only Russian still has something every screen can read.
+  List<DishVariant> _buildVariants() {
+    final out = <DishVariant>[];
+    for (final draft in _variantDrafts) {
+      final en = draft.nameEn.text.trim();
+      final ru = draft.nameRu.text.trim();
+      final tm = draft.nameTm.text.trim();
+      final base = en.isNotEmpty ? en : (ru.isNotEmpty ? ru : tm);
+      if (base.isEmpty) continue;
+      out.add(
+        DishVariant(
+          id: '',
+          nameEn: base,
+          nameRu: ru.isEmpty ? null : ru,
+          nameTm: tm.isEmpty ? null : tm,
+          priceDelta:
+              double.tryParse(draft.priceDelta.text.trim().replaceAll(',', '.')) ?? 0,
+          sortOrder: out.length,
+        ),
+      );
+    }
+    return out;
   }
 
   @override
@@ -169,6 +222,7 @@ class DishRowState extends State<DishRow> {
     if (widget.product?.id != oldWidget.product?.id) {
       _syncModificatorsFromProduct();
       _syncStationFromProduct();
+      _syncVariantsFromProduct();
     }
   }
 
@@ -182,6 +236,9 @@ class DishRowState extends State<DishRow> {
     _ingredientsEnController.dispose();
     _priceController.dispose();
     _prepMinutesController.dispose();
+    for (final draft in _variantDrafts) {
+      draft.dispose();
+    }
     super.dispose();
   }
 
@@ -382,7 +439,7 @@ class DishRowState extends State<DishRow> {
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    BistroButton(
+                    AppButton(
                       height: 28,
                       onPressed: _onAddExtraPressed,
                       color: AppColors.backgroundDefault,
@@ -427,6 +484,7 @@ class DishRowState extends State<DishRow> {
                   ],
                 ),
                 const SizedBox(height: 16),
+                _buildPortions(context),
                 if (!widget.isCreating) ...[
                   Text(l10nOf(context).categories, style: AppStyle.b2Medium),
                   const SizedBox(height: 8),
@@ -566,7 +624,7 @@ class DishRowState extends State<DishRow> {
                         _selectedCategoryIds.contains(widget.categoryId))
                       Padding(
                         padding: const EdgeInsets.only(right: 12),
-                        child: BistroButton(
+                        child: AppButton(
                           onPressed: _isSaving
                               ? () {}
                               : _handleRemoveFromCategory,
@@ -587,7 +645,7 @@ class DishRowState extends State<DishRow> {
                         opacity: hasName ? 1 : 0.5,
                         child: IgnorePointer(
                           ignoring: !hasName,
-                          child: BistroButton.primary(
+                          child: AppButton.primary(
                             onPressed: _isSaving ? () {} : () => _handleSave(),
                             text: l10nOf(context).addDish,
                             style: AppStyle.b2Semibold,
@@ -600,7 +658,7 @@ class DishRowState extends State<DishRow> {
                         ),
                       )
                     else
-                      BistroButton.primary(
+                      AppButton.primary(
                         onPressed: _isSaving ? () {} : () => _handleSave(),
                         text: l10nOf(context).save,
                         style: AppStyle.b2Semibold,
@@ -611,7 +669,7 @@ class DishRowState extends State<DishRow> {
                         ),
                       ),
                     const SizedBox(width: 12),
-                    BistroButton(
+                    AppButton(
                       onPressed: _handleCancel,
                       text: l10nOf(context).cancel,
                       color: AppColors.backgroundDefault,
@@ -631,6 +689,121 @@ class DishRowState extends State<DishRow> {
       ),
     );
   }
+
+  /// The sizes this dish is sold in, one row each: a name and what the size
+  /// adds to the dish's price.
+  ///
+  /// A delta, not a price of its own — so putting the dish up by two puts
+  /// every size up by two, which is what a cafe means when it raises a price.
+  /// Leave the list empty and the dish is sold one way, exactly as before.
+  Widget _buildPortions(BuildContext context) {
+    final l10n = l10nOf(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(l10n.portionLabel, style: AppStyle.b2Medium),
+        const SizedBox(height: 8),
+        for (var i = 0; i < _variantDrafts.length; i++)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Row(
+              children: [
+                // One field per language, like the dish's own name above.
+                // A cafe that fills only one still has a portion: the base
+                // falls back to whatever was typed.
+                Expanded(
+                  child: TextField(
+                    controller: _variantDrafts[i].nameEn,
+                    maxLength: 120,
+                    decoration: _portionFieldDecoration('EN · ${l10n.portionNameHint}'),
+                    style: AppStyle.b2Medium,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: TextField(
+                    controller: _variantDrafts[i].nameRu,
+                    maxLength: 120,
+                    decoration: _portionFieldDecoration('RU'),
+                    style: AppStyle.b2Medium,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: TextField(
+                    controller: _variantDrafts[i].nameTm,
+                    maxLength: 120,
+                    decoration: _portionFieldDecoration('TM'),
+                    style: AppStyle.b2Medium,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                SizedBox(
+                  width: 160,
+                  child: TextField(
+                    controller: _variantDrafts[i].priceDelta,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    decoration: _portionFieldDecoration(
+                      l10n.portionDeltaHint,
+                    ).copyWith(
+                      suffixIcon: Padding(
+                        padding: const EdgeInsets.only(right: 16, top: 12),
+                        child: Text(Money.currency, style: AppStyle.b2Medium),
+                      ),
+                    ),
+                    style: AppStyle.b2Medium,
+                  ),
+                ),
+                IconButton(
+                  onPressed: () => setState(() {
+                    _variantDrafts.removeAt(i).dispose();
+                  }),
+                  icon: const Icon(Icons.close, size: 18),
+                  color: AppColors.textTertiary,
+                  tooltip: l10n.delete,
+                ),
+              ],
+            ),
+          ),
+        AppButton(
+          height: 28,
+          onPressed: () => setState(() => _variantDrafts.add(_VariantDraft())),
+          color: AppColors.backgroundDefault,
+          style: AppStyle.b3Semibold,
+          boxShadow: const [],
+          padding: const EdgeInsets.fromLTRB(6, 4, 10, 4),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SvgPicture.asset(
+                'assets/icons/PlusCircle.svg',
+                width: 16,
+                height: 16,
+              ),
+              const SizedBox(width: 8),
+              Text(l10n.addPortion, style: AppStyle.b3Semibold),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+      ],
+    );
+  }
+
+  InputDecoration _portionFieldDecoration(String hint) => InputDecoration(
+    counterText: '',
+    hintText: hint,
+    hintStyle: AppStyle.b2Medium.copyWith(color: AppColors.textDisabled),
+    fillColor: AppColors.backgroundSecondary,
+    filled: true,
+    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+    enabledBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(14),
+      borderSide: BorderSide(color: AppColors.borderSubtle),
+    ),
+  );
 
   /// Where this dish is made, and so where its ticket prints. One choice, and
   /// it has to be made: a dish with no station is one the kitchen never sees.
@@ -941,7 +1114,7 @@ class DishRowState extends State<DishRow> {
             children: [
               if (context.watch<AuthProvider>().user?.canManageMenu ??
                   false) ...[
-                BistroButton.secondary(
+                AppButton.secondary(
                   onPressed: () {
                     setState(() {
                       _isEditing = true;
@@ -960,7 +1133,7 @@ class DishRowState extends State<DishRow> {
                   ),
                 ),
                 const SizedBox(width: 8),
-                BistroButton(
+                AppButton(
                   onPressed: _handleDelete,
                   text: l10nOf(context).delete,
                   style: AppStyle.b3Semibold.copyWith(
@@ -1109,6 +1282,7 @@ class DishRowState extends State<DishRow> {
         nameRu: nameRu.isEmpty ? null : nameRu,
         nameEn: nameEn.isEmpty ? null : nameEn,
         modificators: _editingModificators,
+        variants: _buildVariants(),
       );
 
       setState(() => _isSaving = true);
@@ -1158,6 +1332,7 @@ class DishRowState extends State<DishRow> {
       nameRu: nameRu.isEmpty ? null : nameRu,
       nameEn: nameEn.isEmpty ? null : nameEn,
       modificators: _editingModificators,
+      variants: _buildVariants(),
     );
 
     setState(() => _isSaving = true);
@@ -1299,5 +1474,37 @@ class DishRowState extends State<DishRow> {
         );
       },
     );
+  }
+}
+
+/// One row of the portions editor while it is being typed into.
+///
+/// A portion is not saved until it has a name, so a half-filled row is a
+/// pair of controllers rather than a [DishVariant] with an empty name.
+class _VariantDraft {
+  _VariantDraft({
+    String nameEn = '',
+    String? nameRu,
+    String? nameTm,
+    double? priceDelta,
+  }) : nameEn = TextEditingController(text: nameEn),
+       nameRu = TextEditingController(text: nameRu ?? ''),
+       nameTm = TextEditingController(text: nameTm ?? ''),
+       priceDelta = TextEditingController(
+         text: priceDelta == null || priceDelta == 0
+             ? ''
+             : priceDelta.toStringAsFixed(2),
+       );
+
+  final TextEditingController nameEn;
+  final TextEditingController nameRu;
+  final TextEditingController nameTm;
+  final TextEditingController priceDelta;
+
+  void dispose() {
+    nameEn.dispose();
+    nameRu.dispose();
+    nameTm.dispose();
+    priceDelta.dispose();
   }
 }

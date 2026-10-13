@@ -67,8 +67,8 @@ class _AppPressableState extends State<AppPressable> {
   }
 }
 
-class BistroButton extends StatelessWidget {
-  const BistroButton({
+class AppButton extends StatelessWidget {
+  const AppButton({
     super.key,
     required this.onPressed,
     this.text,
@@ -87,7 +87,7 @@ class BistroButton extends StatelessWidget {
     this.bordered = false,
   });
 
-  const BistroButton.primary({
+  const AppButton.primary({
     super.key,
     required this.onPressed,
     this.text,
@@ -106,7 +106,7 @@ class BistroButton extends StatelessWidget {
     this.bordered = false,
   });
 
-  const BistroButton.secondary({
+  const AppButton.secondary({
     super.key,
     required this.onPressed,
     this.text,

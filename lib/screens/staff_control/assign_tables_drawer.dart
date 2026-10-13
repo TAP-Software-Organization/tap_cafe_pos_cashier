@@ -169,7 +169,7 @@ class _AssignTablesDrawerState extends State<AssignTablesDrawer> {
                   child: Row(
                     children: [
                       Expanded(
-                        child: BistroButton.secondary(
+                        child: AppButton.secondary(
                           onPressed: () => context.read<StaffControlBloc>().add(
                             const StaffControlCloseAssignTables(),
                           ),
@@ -182,7 +182,7 @@ class _AssignTablesDrawerState extends State<AssignTablesDrawer> {
                       ),
                       const SizedBox(width: 12),
                       Expanded(
-                        child: BistroButton.primary(
+                        child: AppButton.primary(
                           onPressed:
                               state.isSaving || state.isAssignTablesLoading
                               ? () {}

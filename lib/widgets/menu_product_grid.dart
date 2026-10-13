@@ -578,7 +578,7 @@ class _ModificatorPickerSheetState extends State<_ModificatorPickerSheet> {
               const SizedBox(width: 12),
               Expanded(
                 flex: 2,
-                child: BistroButton.primary(
+                child: AppButton.primary(
                   onPressed: () =>
                       widget.onConfirm(_selectedIds.toList()..sort()),
                   text: l10nOf(context).addToCart,

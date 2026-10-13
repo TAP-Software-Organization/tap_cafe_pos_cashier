@@ -19,7 +19,7 @@ void main() {
       expect(
         await labelColour(
           tester,
-          BistroButton(
+          AppButton(
             onPressed: () {},
             text: 'Edit',
             style: AppStyle.b1Semibold,
@@ -34,7 +34,7 @@ void main() {
       expect(
         await labelColour(
           tester,
-          BistroButton(
+          AppButton(
             onPressed: () {},
             text: 'Delete',
             style: AppStyle.b1Semibold,
@@ -49,7 +49,7 @@ void main() {
       expect(
         await labelColour(
           tester,
-          BistroButton(onPressed: () {}, text: 'Save', style: AppStyle.b3Semibold),
+          AppButton(onPressed: () {}, text: 'Save', style: AppStyle.b3Semibold),
         ),
         AppColors.textOnBrand,
       );
@@ -61,7 +61,7 @@ void main() {
       expect(
         await labelColour(
           tester,
-          BistroButton(
+          AppButton(
             onPressed: () {},
             text: 'Delete',
             style: AppStyle.b1Semibold.copyWith(color: AppColors.textError),
@@ -76,7 +76,7 @@ void main() {
       expect(
         await labelColour(
           tester,
-          BistroButton(
+          AppButton(
             onPressed: () {},
             text: 'Edit',
             style: AppStyle.b1Semibold.copyWith(color: AppColors.textError),
@@ -92,14 +92,14 @@ void main() {
       expect(
         await labelColour(
           tester,
-          BistroButton.primary(onPressed: () {}, text: 'Save'),
+          AppButton.primary(onPressed: () {}, text: 'Save'),
         ),
         AppColors.textOnBrand,
       );
       expect(
         await labelColour(
           tester,
-          BistroButton.secondary(onPressed: () {}, text: 'Cancel'),
+          AppButton.secondary(onPressed: () {}, text: 'Cancel'),
         ),
         AppColors.textPrimary,
       );

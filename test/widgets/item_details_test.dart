@@ -188,7 +188,7 @@ Product _combo() {
 Future<void> _pump(
   WidgetTester tester,
   Product product, {
-  void Function(int, List<int>, List<CartComboSlotSelection>)? onAdd,
+  void Function(int, List<int>, List<CartComboSlotSelection>, String?)? onAdd,
   VoidCallback? onClose,
   Size screen = const Size(520, 896),
   AuthProvider? auth,
@@ -220,7 +220,7 @@ Future<void> _pump(
         home: Scaffold(
           body: ItemDetails(
             product: product,
-            onAddToCart: onAdd ?? (_, _, _) {},
+            onAddToCart: onAdd ?? (_, _, _, _) {},
             onClose: onClose ?? () {},
           ),
         ),
@@ -343,7 +343,7 @@ void main() {
       await _pump(
         tester,
         _plain(),
-        onAdd: (qty, extras, _) {
+        onAdd: (qty, extras, _, _) {
           gotQty = qty;
           gotExtras = extras;
         },
@@ -455,7 +455,7 @@ void main() {
 
     testWidgets('adding hands over a selection per slot', (tester) async {
       List<CartComboSlotSelection>? got;
-      await _pump(tester, _combo(), onAdd: (_, _, slots) => got = slots);
+      await _pump(tester, _combo(), onAdd: (_, _, slots, _) => got = slots);
 
       await tester.tap(find.text('Сироп'));
       await tester.pump();

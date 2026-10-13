@@ -441,7 +441,7 @@ class ComboEditorState extends State<ComboEditor> {
           ),
         ),
         if (canManageMenu) ...[
-          BistroButton(
+          AppButton(
             onPressed: _startEditing,
             text: l10nOf(context).edit,
             style: AppStyle.b1Semibold,
@@ -679,7 +679,7 @@ class ComboEditorState extends State<ComboEditor> {
         const SizedBox(height: 16),
         Row(
           children: [
-            BistroButton.primary(
+            AppButton.primary(
               onPressed: _isSaving ? () {} : () => _handleSave(),
               text: widget.isCreating ? 'Add Combo' : l10nOf(context).save,
               style: AppStyle.b1Semibold,
@@ -687,7 +687,7 @@ class ComboEditorState extends State<ComboEditor> {
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
             ),
             const SizedBox(width: 10),
-            BistroButton(
+            AppButton(
               onPressed: _cancelEditing,
               text: l10nOf(context).cancel,
               style: AppStyle.b1Semibold,

@@ -29,7 +29,12 @@ mixin _$Product {
   String? get nameTm => throw _privateConstructorUsedError;
   String? get nameRu => throw _privateConstructorUsedError;
   String? get nameEn => throw _privateConstructorUsedError;
-  List<Modificator> get modificators =>
+  List<Modificator> get modificators => throw _privateConstructorUsedError;
+
+  /// The sizes this dish is sold in. Empty for a dish sold one way only;
+  /// where there are any, one of them has to be chosen — the till refuses
+  /// a line without one, and so does the backend.
+  List<DishVariant> get variants =>
       throw _privateConstructorUsedError; // Display-only promo pricing from the catalog (null when no item-level
   // discount is active right now). Original price stays in [price].
   double? get promoPrice => throw _privateConstructorUsedError;
@@ -66,6 +71,7 @@ abstract class $ProductCopyWith<$Res> {
     String? nameRu,
     String? nameEn,
     List<Modificator> modificators,
+    List<DishVariant> variants,
     double? promoPrice,
     int? promoDiscountPercent,
     PromoBadge? badge,
@@ -97,6 +103,7 @@ class _$ProductCopyWithImpl<$Res, $Val extends Product>
     Object? nameRu = freezed,
     Object? nameEn = freezed,
     Object? modificators = null,
+    Object? variants = null,
     Object? promoPrice = freezed,
     Object? promoDiscountPercent = freezed,
     Object? badge = freezed,
@@ -140,6 +147,10 @@ class _$ProductCopyWithImpl<$Res, $Val extends Product>
                 ? _value.modificators
                 : modificators // ignore: cast_nullable_to_non_nullable
                       as List<Modificator>,
+            variants: null == variants
+                ? _value.variants
+                : variants // ignore: cast_nullable_to_non_nullable
+                      as List<DishVariant>,
             promoPrice: freezed == promoPrice
                 ? _value.promoPrice
                 : promoPrice // ignore: cast_nullable_to_non_nullable
@@ -180,6 +191,7 @@ abstract class _$$ProductImplCopyWith<$Res> implements $ProductCopyWith<$Res> {
     String? nameRu,
     String? nameEn,
     List<Modificator> modificators,
+    List<DishVariant> variants,
     double? promoPrice,
     int? promoDiscountPercent,
     PromoBadge? badge,
@@ -210,6 +222,7 @@ class __$$ProductImplCopyWithImpl<$Res>
     Object? nameRu = freezed,
     Object? nameEn = freezed,
     Object? modificators = null,
+    Object? variants = null,
     Object? promoPrice = freezed,
     Object? promoDiscountPercent = freezed,
     Object? badge = freezed,
@@ -253,6 +266,10 @@ class __$$ProductImplCopyWithImpl<$Res>
             ? _value._modificators
             : modificators // ignore: cast_nullable_to_non_nullable
                   as List<Modificator>,
+        variants: null == variants
+            ? _value._variants
+            : variants // ignore: cast_nullable_to_non_nullable
+                  as List<DishVariant>,
         promoPrice: freezed == promoPrice
             ? _value.promoPrice
             : promoPrice // ignore: cast_nullable_to_non_nullable
@@ -287,11 +304,13 @@ class _$ProductImpl implements _Product {
     this.nameRu,
     this.nameEn,
     final List<Modificator> modificators = const [],
+    final List<DishVariant> variants = const [],
     this.promoPrice,
     this.promoDiscountPercent,
     this.badge,
     this.offer,
-  }) : _modificators = modificators;
+  }) : _modificators = modificators,
+       _variants = variants;
 
   factory _$ProductImpl.fromJson(Map<String, dynamic> json) =>
       _$$ProductImplFromJson(json);
@@ -322,6 +341,22 @@ class _$ProductImpl implements _Product {
     return EqualUnmodifiableListView(_modificators);
   }
 
+  /// The sizes this dish is sold in. Empty for a dish sold one way only;
+  /// where there are any, one of them has to be chosen — the till refuses
+  /// a line without one, and so does the backend.
+  final List<DishVariant> _variants;
+
+  /// The sizes this dish is sold in. Empty for a dish sold one way only;
+  /// where there are any, one of them has to be chosen — the till refuses
+  /// a line without one, and so does the backend.
+  @override
+  @JsonKey()
+  List<DishVariant> get variants {
+    if (_variants is EqualUnmodifiableListView) return _variants;
+    // ignore: implicit_dynamic_type
+    return EqualUnmodifiableListView(_variants);
+  }
+
   // Display-only promo pricing from the catalog (null when no item-level
   // discount is active right now). Original price stays in [price].
   @override
@@ -340,7 +375,7 @@ class _$ProductImpl implements _Product {
 
   @override
   String toString() {
-    return 'Product(id: $id, name: $name, price: $price, imageUrl: $imageUrl, isAvailable: $isAvailable, nameTm: $nameTm, nameRu: $nameRu, nameEn: $nameEn, modificators: $modificators, promoPrice: $promoPrice, promoDiscountPercent: $promoDiscountPercent, badge: $badge, offer: $offer)';
+    return 'Product(id: $id, name: $name, price: $price, imageUrl: $imageUrl, isAvailable: $isAvailable, nameTm: $nameTm, nameRu: $nameRu, nameEn: $nameEn, modificators: $modificators, variants: $variants, promoPrice: $promoPrice, promoDiscountPercent: $promoDiscountPercent, badge: $badge, offer: $offer)';
   }
 
   @override
@@ -362,6 +397,7 @@ class _$ProductImpl implements _Product {
               other._modificators,
               _modificators,
             ) &&
+            const DeepCollectionEquality().equals(other._variants, _variants) &&
             (identical(other.promoPrice, promoPrice) ||
                 other.promoPrice == promoPrice) &&
             (identical(other.promoDiscountPercent, promoDiscountPercent) ||
@@ -383,6 +419,7 @@ class _$ProductImpl implements _Product {
     nameRu,
     nameEn,
     const DeepCollectionEquality().hash(_modificators),
+    const DeepCollectionEquality().hash(_variants),
     promoPrice,
     promoDiscountPercent,
     badge,
@@ -414,6 +451,7 @@ abstract class _Product implements Product {
     final String? nameRu,
     final String? nameEn,
     final List<Modificator> modificators,
+    final List<DishVariant> variants,
     final double? promoPrice,
     final int? promoDiscountPercent,
     final PromoBadge? badge,
@@ -439,7 +477,13 @@ abstract class _Product implements Product {
   @override
   String? get nameEn;
   @override
-  List<Modificator> get modificators; // Display-only promo pricing from the catalog (null when no item-level
+  List<Modificator> get modificators;
+
+  /// The sizes this dish is sold in. Empty for a dish sold one way only;
+  /// where there are any, one of them has to be chosen — the till refuses
+  /// a line without one, and so does the backend.
+  @override
+  List<DishVariant> get variants; // Display-only promo pricing from the catalog (null when no item-level
   // discount is active right now). Original price stays in [price].
   @override
   double? get promoPrice;

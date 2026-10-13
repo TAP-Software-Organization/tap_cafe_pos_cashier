@@ -151,7 +151,7 @@ class ExtrasTabState extends State<ExtrasTab> {
                                   color: AppColors.borderDefault,
                                 ),
                                 const Spacer(),
-                                BistroButton.primary(
+                                AppButton.primary(
                                   onPressed: _addNew,
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: 16,
@@ -162,7 +162,7 @@ class ExtrasTabState extends State<ExtrasTab> {
                                   style: AppStyle.b2Semibold,
                                 ),
                                 const SizedBox(width: 12),
-                                BistroButton(
+                                AppButton(
                                   onPressed: modificators.isEmpty
                                       ? () {}
                                       : _onDeleteAll,

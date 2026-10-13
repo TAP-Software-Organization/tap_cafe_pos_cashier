@@ -217,23 +217,22 @@ void main() {
       }
     });
 
-    test('white on the brand fill is the one pair that does not', () {
-      // Stated rather than hidden. The guest tablet handoff sets the brand
-      // fill to #FA7319 and accepts white on it for large, bold labels on
-      // solid buttons; the console follows so the two apps are not two
-      // different oranges. It measures 2.79:1 — under AA at any size, and
-      // under the 3:1 large-text bar too.
+    test('white on the brand fill clears the large-text bar, not AA', () {
+      // Stated rather than hidden. The brand fill is #FF352B, the red the
+      // app icon is painted in, and white sits on it for large, bold labels
+      // on solid buttons. It measures 3.62:1 — over the 3:1 bar for large
+      // text and UI components, still under AA's 4.5:1 for body text.
       //
-      // The trade is bounded: everything else above still has to clear AA,
-      // and small orange text on white uses `textBrand` (#B75310, 4.93:1),
-      // which the pair above keeps guarded. If this ever reads as a mistake,
-      // put `backgroundBrand` back to `primary800` and delete this test —
-      // nothing else has to change.
+      // It used to be the orange #FA7319 at 2.79:1, which cleared neither.
+      // The trade is bounded: everything else above has to clear AA, and
+      // small brand-coloured text on white uses `textBrand` (#BB150C,
+      // 6.51:1), which the pair above keeps guarded.
       final measured = _contrast(
         AppColors.textOnBrand,
         AppColors.backgroundBrand,
       );
-      expect(measured, closeTo(2.79, 0.01));
+      expect(measured, closeTo(3.62, 0.01));
+      expect(measured, greaterThanOrEqualTo(3.0));
     });
   });
 

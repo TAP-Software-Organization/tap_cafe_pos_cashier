@@ -208,7 +208,7 @@ class _AddExistingDishesDrawerState extends State<AddExistingDishesDrawer> {
                   child: Row(
                     children: [
                       Expanded(
-                        child: BistroButton.secondary(
+                        child: AppButton.secondary(
                           onPressed: widget.onClose,
                           text: l10nOf(context).cancel,
                           style: AppStyle.b1Semibold,
@@ -218,7 +218,7 @@ class _AddExistingDishesDrawerState extends State<AddExistingDishesDrawer> {
                       ),
                       const SizedBox(width: 12),
                       Expanded(
-                        child: BistroButton.primary(
+                        child: AppButton.primary(
                           onPressed: _selectedIds.isEmpty || state.isUpdating
                               ? () {}
                               : _save,

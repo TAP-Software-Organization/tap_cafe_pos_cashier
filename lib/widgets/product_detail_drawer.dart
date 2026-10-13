@@ -27,6 +27,7 @@ class ProductDetailDrawer extends StatelessWidget {
     int quantity,
     List<int> modificatorIds,
     List<CartComboSlotSelection> comboSlotSelections,
+    String? variantId,
   )
   onAddToCart;
 

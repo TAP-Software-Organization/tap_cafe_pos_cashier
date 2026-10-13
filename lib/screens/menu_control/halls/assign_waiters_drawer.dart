@@ -180,7 +180,7 @@ class _AssignWaitersDrawerState extends State<AssignWaitersDrawer> {
               child: Row(
                 children: [
                   Expanded(
-                    child: BistroButton.secondary(
+                    child: AppButton.secondary(
                       onPressed: widget.onClose,
                       text: l10nOf(context).cancel,
                       style: AppStyle.b1Semibold,
@@ -195,7 +195,7 @@ class _AssignWaitersDrawerState extends State<AssignWaitersDrawer> {
                       buildWhen: (previous, current) =>
                           previous.isSaving != current.isSaving,
                       builder: (context, state) {
-                        return BistroButton.primary(
+                        return AppButton.primary(
                           onPressed: state.isSaving ? () {} : _save,
                           text: l10nOf(context).save,
                           style: AppStyle.b1Semibold,

@@ -1,5 +1,6 @@
 import 'localized_strings.dart';
 import 'promo_badge.dart';
+import 'dish_variant.dart';
 import 'menu_extra.dart';
 
 /// Dish returned by menu APIs (`GET /menu/dishes`, catalog, etc.).
@@ -30,6 +31,7 @@ class MenuDish {
     this.prepMinutes,
     this.deletedAt,
     this.extras = const [],
+    this.variants = const [],
     this.extraIds = const [],
     this.promoPrice,
     this.promoDiscountPercent,
@@ -74,6 +76,10 @@ class MenuDish {
   final int? prepMinutes;
   final DateTime? deletedAt;
   final List<MenuExtra> extras;
+
+  /// The sizes this dish is sold in, cheapest-looking first. Empty for a dish
+  /// sold one way only.
+  final List<DishVariant> variants;
   final List<String> extraIds;
 
   /// Discounted unit price from an active item-level promotion (display only).
@@ -91,6 +97,7 @@ class MenuDish {
   factory MenuDish.fromJson(Map<String, dynamic> json) {
     final localized = LocalizedStrings.fromJson(json);
     final extrasJson = json['extras'] as List<dynamic>? ?? const [];
+    final variantsJson = json['variants'] as List<dynamic>? ?? const [];
     final extraIdsJson = json['extraIds'] as List<dynamic>? ?? const [];
     final categoryIdsJson = json['categoryIds'] as List<dynamic>?;
     final categoryIds = categoryIdsJson != null
@@ -128,6 +135,9 @@ class MenuDish {
           : null,
       extras: extrasJson
           .map((e) => MenuExtra.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      variants: variantsJson
+          .map((v) => DishVariant.fromJson(v as Map<String, dynamic>))
           .toList(),
       extraIds: extraIdsJson.map((e) => e as String).toList(),
       promoPrice: json['discount'] is Map

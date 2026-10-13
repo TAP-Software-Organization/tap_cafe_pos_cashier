@@ -62,7 +62,7 @@ class _CategoriesTabState extends State<CategoriesTab> {
                               visibleSections: widget.visibleSections,
                             ),
                             if (canManageMenu)
-                              BistroButton.primary(
+                              AppButton.primary(
                                 onPressed: () {
                                   context.read<MenuControlBloc>().add(
                                     const MenuControlAddCategory(),
