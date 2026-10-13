@@ -25,6 +25,10 @@ mixin _$CartItem {
   int get quantity => throw _privateConstructorUsedError;
   List<int> get modificatorIds => throw _privateConstructorUsedError;
 
+  /// Which portion of the dish, by its own id. Null for a dish sold one way
+  /// only. Two lines of the same dish in different sizes are two lines.
+  String? get variantId => throw _privateConstructorUsedError;
+
   /// Selected dishes per combo slot. Empty for regular dishes.
   List<CartComboSlotSelection> get comboSlotSelections =>
       throw _privateConstructorUsedError;
@@ -48,6 +52,7 @@ abstract class $CartItemCopyWith<$Res> {
     Product product,
     int quantity,
     List<int> modificatorIds,
+    String? variantId,
     List<CartComboSlotSelection> comboSlotSelections,
   });
 
@@ -72,6 +77,7 @@ class _$CartItemCopyWithImpl<$Res, $Val extends CartItem>
     Object? product = null,
     Object? quantity = null,
     Object? modificatorIds = null,
+    Object? variantId = freezed,
     Object? comboSlotSelections = null,
   }) {
     return _then(
@@ -88,6 +94,10 @@ class _$CartItemCopyWithImpl<$Res, $Val extends CartItem>
                 ? _value.modificatorIds
                 : modificatorIds // ignore: cast_nullable_to_non_nullable
                       as List<int>,
+            variantId: freezed == variantId
+                ? _value.variantId
+                : variantId // ignore: cast_nullable_to_non_nullable
+                      as String?,
             comboSlotSelections: null == comboSlotSelections
                 ? _value.comboSlotSelections
                 : comboSlotSelections // ignore: cast_nullable_to_non_nullable
@@ -121,6 +131,7 @@ abstract class _$$CartItemImplCopyWith<$Res>
     Product product,
     int quantity,
     List<int> modificatorIds,
+    String? variantId,
     List<CartComboSlotSelection> comboSlotSelections,
   });
 
@@ -145,6 +156,7 @@ class __$$CartItemImplCopyWithImpl<$Res>
     Object? product = null,
     Object? quantity = null,
     Object? modificatorIds = null,
+    Object? variantId = freezed,
     Object? comboSlotSelections = null,
   }) {
     return _then(
@@ -161,6 +173,10 @@ class __$$CartItemImplCopyWithImpl<$Res>
             ? _value._modificatorIds
             : modificatorIds // ignore: cast_nullable_to_non_nullable
                   as List<int>,
+        variantId: freezed == variantId
+            ? _value.variantId
+            : variantId // ignore: cast_nullable_to_non_nullable
+                  as String?,
         comboSlotSelections: null == comboSlotSelections
             ? _value._comboSlotSelections
             : comboSlotSelections // ignore: cast_nullable_to_non_nullable
@@ -177,6 +193,7 @@ class _$CartItemImpl implements _CartItem {
     required this.product,
     required this.quantity,
     final List<int> modificatorIds = const [],
+    this.variantId,
     final List<CartComboSlotSelection> comboSlotSelections = const [],
   }) : _modificatorIds = modificatorIds,
        _comboSlotSelections = comboSlotSelections;
@@ -197,6 +214,11 @@ class _$CartItemImpl implements _CartItem {
     return EqualUnmodifiableListView(_modificatorIds);
   }
 
+  /// Which portion of the dish, by its own id. Null for a dish sold one way
+  /// only. Two lines of the same dish in different sizes are two lines.
+  @override
+  final String? variantId;
+
   /// Selected dishes per combo slot. Empty for regular dishes.
   final List<CartComboSlotSelection> _comboSlotSelections;
 
@@ -212,7 +234,7 @@ class _$CartItemImpl implements _CartItem {
 
   @override
   String toString() {
-    return 'CartItem(product: $product, quantity: $quantity, modificatorIds: $modificatorIds, comboSlotSelections: $comboSlotSelections)';
+    return 'CartItem(product: $product, quantity: $quantity, modificatorIds: $modificatorIds, variantId: $variantId, comboSlotSelections: $comboSlotSelections)';
   }
 
   @override
@@ -227,6 +249,8 @@ class _$CartItemImpl implements _CartItem {
               other._modificatorIds,
               _modificatorIds,
             ) &&
+            (identical(other.variantId, variantId) ||
+                other.variantId == variantId) &&
             const DeepCollectionEquality().equals(
               other._comboSlotSelections,
               _comboSlotSelections,
@@ -240,6 +264,7 @@ class _$CartItemImpl implements _CartItem {
     product,
     quantity,
     const DeepCollectionEquality().hash(_modificatorIds),
+    variantId,
     const DeepCollectionEquality().hash(_comboSlotSelections),
   );
 
@@ -262,6 +287,7 @@ abstract class _CartItem implements CartItem {
     required final Product product,
     required final int quantity,
     final List<int> modificatorIds,
+    final String? variantId,
     final List<CartComboSlotSelection> comboSlotSelections,
   }) = _$CartItemImpl;
 
@@ -274,6 +300,11 @@ abstract class _CartItem implements CartItem {
   int get quantity;
   @override
   List<int> get modificatorIds;
+
+  /// Which portion of the dish, by its own id. Null for a dish sold one way
+  /// only. Two lines of the same dish in different sizes are two lines.
+  @override
+  String? get variantId;
 
   /// Selected dishes per combo slot. Empty for regular dishes.
   @override

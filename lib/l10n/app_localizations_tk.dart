@@ -1583,6 +1583,21 @@ class AppLocalizationsTk extends AppLocalizations {
   String get addToCartShort => 'Sebede';
 
   @override
+  String get addPortion => 'Porsiýa goş';
+
+  @override
+  String get portionNameHint => 'Kiçi / 30 sm';
+
+  @override
+  String get portionDeltaHint => 'Baha goşulýar';
+
+  @override
+  String get portionLabel => 'Porsiýa';
+
+  @override
+  String get portionRequired => 'Porsiýa saýlaň';
+
+  @override
   String get addOnsLabel => 'Goşundylar';
 
   @override

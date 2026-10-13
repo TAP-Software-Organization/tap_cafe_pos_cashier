@@ -74,7 +74,11 @@ class CartItemCard extends StatelessWidget {
       ];
     }
 
+    final portion = item.variantName;
     return [
+      // The size comes first and carries no id: it is what the dish *is*, not
+      // something added to it, so it cannot be taken off on its own.
+      if (portion != null) (label: portion, modificatorId: null),
       for (final mod in item.product.getSelectedModificators(
         item.modificatorIds,
       ))
@@ -96,6 +100,7 @@ class CartItemCard extends StatelessWidget {
         item.product.id,
         modificatorIds: item.modificatorIds,
         comboSlotSelections: item.comboSlotSelections,
+        variantId: item.variantId,
       ),
     );
   }
@@ -111,6 +116,7 @@ class CartItemCard extends StatelessWidget {
         item.product.id,
         modificatorIds: item.modificatorIds,
         comboSlotSelections: item.comboSlotSelections,
+        variantId: item.variantId,
       ),
     );
   }
@@ -121,7 +127,9 @@ class CartItemCard extends StatelessWidget {
       onInc();
       return;
     }
-    context.read<CartBloc>().add(CartIncrementProduct(item.product.id));
+    context.read<CartBloc>().add(
+      CartIncrementProduct(item.product.id, variantId: item.variantId),
+    );
   }
 
   @override

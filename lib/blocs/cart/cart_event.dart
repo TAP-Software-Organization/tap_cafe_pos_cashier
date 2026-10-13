@@ -16,11 +16,16 @@ class CartAddProduct extends CartEvent {
   final List<int> modificatorIds;
   final List<CartComboSlotSelection> comboSlotSelections;
 
+  /// Which portion of the dish. Part of what makes a line a line: a large
+  /// pizza and a small one are two lines, not one with a quantity of two.
+  final String? variantId;
+
   const CartAddProduct({
     required this.product,
     this.quantity = 1,
     this.modificatorIds = const [],
     this.comboSlotSelections = const [],
+    this.variantId,
   });
 
   @override
@@ -29,6 +34,7 @@ class CartAddProduct extends CartEvent {
     quantity,
     modificatorIds,
     comboSlotSelections,
+    variantId,
   ];
 }
 
@@ -37,15 +43,22 @@ class CartRemoveProduct extends CartEvent {
   final int productId;
   final List<int> modificatorIds;
   final List<CartComboSlotSelection> comboSlotSelections;
+  final String? variantId;
 
   const CartRemoveProduct(
     this.productId, {
     this.modificatorIds = const [],
     this.comboSlotSelections = const [],
+    this.variantId,
   });
 
   @override
-  List<Object?> get props => [productId, modificatorIds, comboSlotSelections];
+  List<Object?> get props => [
+    productId,
+    modificatorIds,
+    comboSlotSelections,
+    variantId,
+  ];
 }
 
 /// Update quantity for a cart line
@@ -54,12 +67,14 @@ class CartUpdateQuantity extends CartEvent {
   final int quantity;
   final List<int> modificatorIds;
   final List<CartComboSlotSelection> comboSlotSelections;
+  final String? variantId;
 
   const CartUpdateQuantity({
     required this.productId,
     required this.quantity,
     this.modificatorIds = const [],
     this.comboSlotSelections = const [],
+    this.variantId,
   });
 
   @override
@@ -68,6 +83,7 @@ class CartUpdateQuantity extends CartEvent {
     quantity,
     modificatorIds,
     comboSlotSelections,
+    variantId,
   ];
 }
 
@@ -77,14 +93,24 @@ class CartIncrementProduct extends CartEvent {
   final List<int>? modificatorIds;
   final List<CartComboSlotSelection>? comboSlotSelections;
 
+  /// Null means "whichever line of this dish comes first", the same as the
+  /// other keys here — that is what a tap on the menu grid means.
+  final String? variantId;
+
   const CartIncrementProduct(
     this.productId, {
     this.modificatorIds,
     this.comboSlotSelections,
+    this.variantId,
   });
 
   @override
-  List<Object?> get props => [productId, modificatorIds, comboSlotSelections];
+  List<Object?> get props => [
+    productId,
+    modificatorIds,
+    comboSlotSelections,
+    variantId,
+  ];
 }
 
 /// Decrement quantity for line. If line keys null, use first line for product.
@@ -92,15 +118,22 @@ class CartDecrementProduct extends CartEvent {
   final int productId;
   final List<int>? modificatorIds;
   final List<CartComboSlotSelection>? comboSlotSelections;
+  final String? variantId;
 
   const CartDecrementProduct(
     this.productId, {
     this.modificatorIds,
     this.comboSlotSelections,
+    this.variantId,
   });
 
   @override
-  List<Object?> get props => [productId, modificatorIds, comboSlotSelections];
+  List<Object?> get props => [
+    productId,
+    modificatorIds,
+    comboSlotSelections,
+    variantId,
+  ];
 }
 
 /// Remove one modificator from a cart line
@@ -109,12 +142,14 @@ class CartRemoveModificator extends CartEvent {
   final List<int> modificatorIds;
   final int modificatorIdToRemove;
   final List<CartComboSlotSelection> comboSlotSelections;
+  final String? variantId;
 
   const CartRemoveModificator({
     required this.productId,
     required this.modificatorIds,
     required this.modificatorIdToRemove,
     this.comboSlotSelections = const [],
+    this.variantId,
   });
 
   @override
@@ -123,6 +158,7 @@ class CartRemoveModificator extends CartEvent {
     modificatorIds,
     modificatorIdToRemove,
     comboSlotSelections,
+    variantId,
   ];
 }
 

@@ -372,7 +372,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       setState(() => _selectedProduct = null);
                     },
                     onAddToCart:
-                        (quantity, modificatorIds, comboSlotSelections) {
+                        (
+                          quantity,
+                          modificatorIds,
+                          comboSlotSelections,
+                          variantId,
+                        ) {
                           if (!(user?.canCreateOrders ?? false)) return;
                           final product = _selectedProduct!;
                           for (int i = 0; i < quantity; i++) {
@@ -382,6 +387,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                 quantity: 1,
                                 modificatorIds: modificatorIds,
                                 comboSlotSelections: comboSlotSelections,
+                                variantId: variantId,
                               ),
                             );
                           }

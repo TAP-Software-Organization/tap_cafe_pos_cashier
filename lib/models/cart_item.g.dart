@@ -15,6 +15,7 @@ _$CartItemImpl _$$CartItemImplFromJson(Map<String, dynamic> json) =>
               ?.map((e) => (e as num).toInt())
               .toList() ??
           const [],
+      variantId: json['variantId'] as String?,
       comboSlotSelections:
           (json['comboSlotSelections'] as List<dynamic>?)
               ?.map(
@@ -30,5 +31,6 @@ Map<String, dynamic> _$$CartItemImplToJson(_$CartItemImpl instance) =>
       'product': instance.product,
       'quantity': instance.quantity,
       'modificatorIds': instance.modificatorIds,
+      'variantId': instance.variantId,
       'comboSlotSelections': instance.comboSlotSelections,
     };

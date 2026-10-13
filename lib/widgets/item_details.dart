@@ -29,6 +29,7 @@ class ItemDetails extends StatefulWidget {
     int quantity,
     List<int> modificatorIds,
     List<CartComboSlotSelection> comboSlotSelections,
+    String? variantId,
   )
   onAddToCart;
 
@@ -52,6 +53,11 @@ class ItemDetails extends StatefulWidget {
 class _ItemDetailsState extends State<ItemDetails> {
   int _quantity = 1;
   final Set<int> _selectedModificatorIds = {};
+
+  /// Which portion the guest asked for. Deliberately not preselected: a
+  /// cashier in a hurry taps Add, and a silently-chosen Small sold against a
+  /// Large costs a remade dish. One tap is cheaper than that.
+  String? _selectedVariantId;
 
   /// slotId → selected dishId
   final Map<String, String> _selectedDishBySlot = {};
@@ -113,8 +119,14 @@ class _ItemDetailsState extends State<ItemDetails> {
     final modificatorsPrice = widget.product
         .getSelectedModificators(_selectedModificatorIds.toList())
         .fold(0.0, (sum, m) => sum + m.price);
-    return (basePrice + modificatorsPrice + _comboDeltas) * _quantity;
+    final portion = widget.product.variantDelta(_selectedVariantId);
+    return (basePrice + modificatorsPrice + _comboDeltas + portion) * _quantity;
   }
+
+  /// A dish sold in sizes cannot go on the order without one. The backend
+  /// refuses it too; this is so the cashier meets the rule before the error.
+  bool get _portionChosen =>
+      widget.product.variants.isEmpty || _selectedVariantId != null;
 
   void _incrementQuantity() {
     setState(() => _quantity++);
@@ -124,6 +136,10 @@ class _ItemDetailsState extends State<ItemDetails> {
     if (_quantity > 1) {
       setState(() => _quantity--);
     }
+  }
+
+  void _selectVariant(String id) {
+    setState(() => _selectedVariantId = id);
   }
 
   void _toggleModificator(int id) {
@@ -188,10 +204,12 @@ class _ItemDetailsState extends State<ItemDetails> {
   }
 
   void _handleAddToCart() {
+    if (!_portionChosen) return;
     widget.onAddToCart(
       _quantity,
       _selectedModificatorIds.toList()..sort(),
       _buildComboSelections(),
+      _selectedVariantId,
     );
     showToast();
   }
@@ -312,6 +330,17 @@ class _ItemDetailsState extends State<ItemDetails> {
               child: ListView(
                 padding: const EdgeInsets.only(bottom: 12),
                 children: [
+                  if (!isCombo && widget.product.variants.isNotEmpty) ...[
+                    _SectionLabel(l10n.portionLabel),
+                    for (final variant in widget.product.variants)
+                      _SwapRow(
+                        name: variant.name,
+                        priceDelta: variant.priceDelta,
+                        isSelected: _selectedVariantId == variant.id,
+                        onTap: () => _selectVariant(variant.id),
+                        indented: false,
+                      ),
+                  ],
                   if (!isCombo && extras.isNotEmpty) ...[
                     _SectionLabel(l10n.addOnsLabel),
                     for (final mod in extras)
@@ -343,7 +372,8 @@ class _ItemDetailsState extends State<ItemDetails> {
                     : null,
                 onDecrement: _decrementQuantity,
                 onIncrement: _incrementQuantity,
-                onAdd: _handleAddToCart,
+                onAdd: _portionChosen ? _handleAddToCart : null,
+                disabledHint: _portionChosen ? null : l10n.portionRequired,
               ),
           ],
         ),
@@ -777,19 +807,23 @@ class _ExtraRow extends StatelessWidget {
   }
 }
 
-/// One alternative for a combo slot, while the swap list is open.
+/// One choice in a radio list: an alternative for a combo slot while the swap
+/// list is open, or one of a dish's portions. Indented under the dish it
+/// belongs to for the first, flush left for the second.
 class _SwapRow extends StatelessWidget {
   const _SwapRow({
     required this.name,
     required this.priceDelta,
     required this.isSelected,
     required this.onTap,
+    this.indented = true,
   });
 
   final String name;
   final double priceDelta;
   final bool isSelected;
   final VoidCallback onTap;
+  final bool indented;
 
   @override
   Widget build(BuildContext context) {
@@ -798,7 +832,7 @@ class _SwapRow extends StatelessWidget {
       borderRadius: BorderRadius.zero,
       child: Container(
         height: 52,
-        padding: const EdgeInsets.only(left: 80, right: 20),
+        padding: EdgeInsets.only(left: indented ? 80 : 20, right: 20),
         color: isSelected ? AppColors.primary50 : Colors.transparent,
         child: Row(
           children: [
@@ -918,6 +952,7 @@ class _Footer extends StatelessWidget {
     required this.onDecrement,
     required this.onIncrement,
     required this.onAdd,
+    this.disabledHint,
   });
 
   final int quantity;
@@ -930,7 +965,14 @@ class _Footer extends StatelessWidget {
 
   final VoidCallback onDecrement;
   final VoidCallback onIncrement;
-  final VoidCallback onAdd;
+
+  /// Null while the dish still needs a choice — a size. The button goes flat
+  /// and says what is missing rather than letting the till send a line the
+  /// backend will refuse.
+  final VoidCallback? onAdd;
+
+  /// What is missing, shown in place of the price while [onAdd] is null.
+  final String? disabledHint;
 
   @override
   Widget build(BuildContext context) {
@@ -1021,7 +1063,9 @@ class _Footer extends StatelessWidget {
                     height: 56,
                     padding: const EdgeInsets.symmetric(horizontal: 18),
                     decoration: BoxDecoration(
-                      color: AppColors.accentBrand,
+                      color: onAdd == null
+                          ? AppColors.borderStrong
+                          : AppColors.accentBrand,
                       borderRadius: BorderRadius.circular(AppRadius.r14),
                     ),
                     child: Row(
@@ -1035,7 +1079,7 @@ class _Footer extends StatelessWidget {
                         // the button in Russian.
                         Flexible(
                           child: Text(
-                            l10n.addToCartShort,
+                            disabledHint ?? l10n.addToCartShort,
                             style: AppStyle.b1Semibold.copyWith(
                               color: AppColors.textOnBrand,
                             ),
@@ -1043,13 +1087,15 @@ class _Footer extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
-                        const SizedBox(width: 12),
-                        Text(
-                          Money.format(total),
-                          style: AppStyle.b1Semibold.copyWith(
-                            color: AppColors.textOnBrand,
+                        if (disabledHint == null) ...[
+                          const SizedBox(width: 12),
+                          Text(
+                            Money.format(total),
+                            style: AppStyle.b1Semibold.copyWith(
+                              color: AppColors.textOnBrand,
+                            ),
                           ),
-                        ),
+                        ],
                       ],
                     ),
                   ),

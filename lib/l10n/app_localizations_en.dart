@@ -1588,6 +1588,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get addToCartShort => 'Add';
 
   @override
+  String get addPortion => 'Add portion';
+
+  @override
+  String get portionNameHint => 'Small / 30 cm';
+
+  @override
+  String get portionDeltaHint => 'Adds to the price';
+
+  @override
+  String get portionLabel => 'Portion';
+
+  @override
+  String get portionRequired => 'Choose a portion';
+
+  @override
   String get addOnsLabel => 'Add-ons';
 
   @override

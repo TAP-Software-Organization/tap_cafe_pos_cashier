@@ -113,6 +113,7 @@ class _MenuTabScreenState extends State<MenuTabScreen> {
                                     modificatorIds: line.modificatorIds,
                                     comboSlotSelections:
                                         line.comboSlotSelections,
+                                    variantId: line.variantId,
                                   ),
                                 );
                               }
@@ -131,6 +132,7 @@ class _MenuTabScreenState extends State<MenuTabScreen> {
                                   CartDecrementProduct(
                                     product.id,
                                     modificatorIds: line.modificatorIds,
+                                    variantId: line.variantId,
                                   ),
                                 );
                               }

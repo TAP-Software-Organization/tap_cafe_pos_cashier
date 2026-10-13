@@ -2878,6 +2878,36 @@ abstract class AppLocalizations {
   /// **'Add'**
   String get addToCartShort;
 
+  /// No description provided for @addPortion.
+  ///
+  /// In en, this message translates to:
+  /// **'Add portion'**
+  String get addPortion;
+
+  /// No description provided for @portionNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Small / 30 cm'**
+  String get portionNameHint;
+
+  /// No description provided for @portionDeltaHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Adds to the price'**
+  String get portionDeltaHint;
+
+  /// No description provided for @portionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Portion'**
+  String get portionLabel;
+
+  /// No description provided for @portionRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a portion'**
+  String get portionRequired;
+
   /// No description provided for @addOnsLabel.
   ///
   /// In en, this message translates to:

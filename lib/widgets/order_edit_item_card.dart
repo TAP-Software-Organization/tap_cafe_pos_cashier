@@ -82,6 +82,7 @@ class OrderEditItemCard extends StatelessWidget {
                                   CartRemoveProduct(
                                     item.product.id,
                                     modificatorIds: item.modificatorIds,
+                                    variantId: item.variantId,
                                   ),
                                 );
                               },
@@ -118,6 +119,7 @@ class OrderEditItemCard extends StatelessWidget {
                                   CartDecrementProduct(
                                     item.product.id,
                                     modificatorIds: item.modificatorIds,
+                                    variantId: item.variantId,
                                   ),
                                 );
                               },
@@ -159,6 +161,7 @@ class OrderEditItemCard extends StatelessWidget {
                                   CartIncrementProduct(
                                     item.product.id,
                                     modificatorIds: item.modificatorIds,
+                                    variantId: item.variantId,
                                   ),
                                 );
                               },
@@ -229,6 +232,7 @@ class OrderEditItemCard extends StatelessWidget {
                                 productId: item.product.id,
                                 modificatorIds: item.modificatorIds,
                                 modificatorIdToRemove: modId,
+                                variantId: item.variantId,
                               ),
                             );
                           },

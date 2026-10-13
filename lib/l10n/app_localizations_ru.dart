@@ -1602,6 +1602,21 @@ class AppLocalizationsRu extends AppLocalizations {
   String get addToCartShort => 'В корзину';
 
   @override
+  String get addPortion => 'Добавить порцию';
+
+  @override
+  String get portionNameHint => 'Маленькая / 30 см';
+
+  @override
+  String get portionDeltaHint => 'Надбавка к цене';
+
+  @override
+  String get portionLabel => 'Порция';
+
+  @override
+  String get portionRequired => 'Выберите порцию';
+
+  @override
   String get addOnsLabel => 'Добавки';
 
   @override

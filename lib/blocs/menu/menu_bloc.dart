@@ -153,6 +153,7 @@ class MenuBloc extends Bloc<MenuEvent, MenuState> {
           .where((extra) => extra.isActive)
           .map(_toModificator)
           .toList(),
+      variants: dish.variants,
     );
   }
 

@@ -13,6 +13,10 @@ class CartItem with _$CartItem {
     required int quantity,
     @Default([]) List<int> modificatorIds,
 
+    /// Which portion of the dish, by its own id. Null for a dish sold one way
+    /// only. Two lines of the same dish in different sizes are two lines.
+    String? variantId,
+
     /// Selected dishes per combo slot. Empty for regular dishes.
     @Default([]) List<CartComboSlotSelection> comboSlotSelections,
   }) = _CartItem;
@@ -29,8 +33,11 @@ extension CartItemPricing on CartItem {
       0,
       (sum, s) => sum + s.totalDelta,
     );
-    return withExtras + comboDelta;
+    return withExtras + comboDelta + product.variantDelta(variantId);
   }
+
+  /// The portion's name for the line on screen, or null when there is none.
+  String? get variantName => product.variantById(variantId)?.name;
 
   double get lineTotal => unitPrice * quantity;
 }
