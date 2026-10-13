@@ -439,7 +439,7 @@ class DishRowState extends State<DishRow> {
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    BistroButton(
+                    AppButton(
                       height: 28,
                       onPressed: _onAddExtraPressed,
                       color: AppColors.backgroundDefault,
@@ -624,7 +624,7 @@ class DishRowState extends State<DishRow> {
                         _selectedCategoryIds.contains(widget.categoryId))
                       Padding(
                         padding: const EdgeInsets.only(right: 12),
-                        child: BistroButton(
+                        child: AppButton(
                           onPressed: _isSaving
                               ? () {}
                               : _handleRemoveFromCategory,
@@ -645,7 +645,7 @@ class DishRowState extends State<DishRow> {
                         opacity: hasName ? 1 : 0.5,
                         child: IgnorePointer(
                           ignoring: !hasName,
-                          child: BistroButton.primary(
+                          child: AppButton.primary(
                             onPressed: _isSaving ? () {} : () => _handleSave(),
                             text: l10nOf(context).addDish,
                             style: AppStyle.b2Semibold,
@@ -658,7 +658,7 @@ class DishRowState extends State<DishRow> {
                         ),
                       )
                     else
-                      BistroButton.primary(
+                      AppButton.primary(
                         onPressed: _isSaving ? () {} : () => _handleSave(),
                         text: l10nOf(context).save,
                         style: AppStyle.b2Semibold,
@@ -669,7 +669,7 @@ class DishRowState extends State<DishRow> {
                         ),
                       ),
                     const SizedBox(width: 12),
-                    BistroButton(
+                    AppButton(
                       onPressed: _handleCancel,
                       text: l10nOf(context).cancel,
                       color: AppColors.backgroundDefault,
@@ -767,7 +767,7 @@ class DishRowState extends State<DishRow> {
               ],
             ),
           ),
-        BistroButton(
+        AppButton(
           height: 28,
           onPressed: () => setState(() => _variantDrafts.add(_VariantDraft())),
           color: AppColors.backgroundDefault,
@@ -1114,7 +1114,7 @@ class DishRowState extends State<DishRow> {
             children: [
               if (context.watch<AuthProvider>().user?.canManageMenu ??
                   false) ...[
-                BistroButton.secondary(
+                AppButton.secondary(
                   onPressed: () {
                     setState(() {
                       _isEditing = true;
@@ -1133,7 +1133,7 @@ class DishRowState extends State<DishRow> {
                   ),
                 ),
                 const SizedBox(width: 8),
-                BistroButton(
+                AppButton(
                   onPressed: _handleDelete,
                   text: l10nOf(context).delete,
                   style: AppStyle.b3Semibold.copyWith(

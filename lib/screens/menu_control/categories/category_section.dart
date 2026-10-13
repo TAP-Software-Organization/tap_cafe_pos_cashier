@@ -146,7 +146,7 @@ class CategorySectionState extends State<CategorySection> {
             ),
           ),
           const SizedBox(width: 12),
-          BistroButton.primary(
+          AppButton.primary(
             height: 40,
             onPressed: () {
               final nameTm = _nameTmController?.text.trim() ?? '';
@@ -175,7 +175,7 @@ class CategorySectionState extends State<CategorySection> {
             boxShadow: [],
           ),
           const SizedBox(width: 16),
-          BistroButton.secondary(
+          AppButton.secondary(
             onPressed: () {
               context.read<MenuControlBloc>().add(
                 MenuControlCancelEditCategory(widget.category.id),
@@ -237,7 +237,7 @@ class CategorySectionState extends State<CategorySection> {
             Container(height: 18, width: 1, color: AppColors.borderDefault),
             Spacer(),
             if (canManageMenu) ...[
-              BistroButton.primary(
+              AppButton.primary(
                 onPressed: _showAddDishDialog,
                 text: l10nOf(context).addDish,
                 style: AppStyle.b3Semibold,
@@ -249,7 +249,7 @@ class CategorySectionState extends State<CategorySection> {
               ),
               const SizedBox(width: 8),
               if (widget.onAddExisting != null) ...[
-                BistroButton.secondary(
+                AppButton.secondary(
                   onPressed: widget.onAddExisting!,
                   text: 'Add existing',
                   style: AppStyle.b3Semibold,
@@ -262,7 +262,7 @@ class CategorySectionState extends State<CategorySection> {
                 ),
                 const SizedBox(width: 8),
               ],
-              BistroButton.secondary(
+              AppButton.secondary(
                 onPressed: () {
                   context.read<MenuControlBloc>().add(
                     MenuControlStartEditingCategory(widget.category.id),
@@ -278,7 +278,7 @@ class CategorySectionState extends State<CategorySection> {
                 ),
               ),
               const SizedBox(width: 8),
-              BistroButton(
+              AppButton(
                 onPressed: () {
                   if (widget.category.id == kNewCategoryId) {
                     context.read<MenuControlBloc>().add(

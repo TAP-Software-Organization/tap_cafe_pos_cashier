@@ -61,7 +61,7 @@ Future<void> showOpenShiftDialog(BuildContext context) async {
                 buildWhen: (previous, current) =>
                     previous.isSaving != current.isSaving,
                 builder: (context, state) {
-                  return BistroButton.primary(
+                  return AppButton.primary(
                     onPressed: state.isSaving
                         ? () {}
                         : () => Navigator.of(ctx).pop(true),
@@ -75,7 +75,7 @@ Future<void> showOpenShiftDialog(BuildContext context) async {
                 },
               ),
               const SizedBox(height: 12),
-              BistroButton.secondary(
+              AppButton.secondary(
                 onPressed: () => Navigator.of(ctx).pop(false),
                 text: l10nOf(ctx).cancel,
                 style: AppStyle.b1Semibold,
@@ -171,7 +171,7 @@ Future<void> showCloseShiftDialog(BuildContext context) async {
                 buildWhen: (previous, current) =>
                     previous.isSaving != current.isSaving,
                 builder: (context, state) {
-                  return BistroButton.primary(
+                  return AppButton.primary(
                     onPressed: state.isSaving
                         ? () {}
                         : () => Navigator.of(ctx).pop(true),
@@ -185,7 +185,7 @@ Future<void> showCloseShiftDialog(BuildContext context) async {
                 },
               ),
               const SizedBox(height: 12),
-              BistroButton.secondary(
+              AppButton.secondary(
                 onPressed: () => Navigator.of(ctx).pop(false),
                 text: l10nOf(ctx).cancel,
                 style: AppStyle.b1Semibold,

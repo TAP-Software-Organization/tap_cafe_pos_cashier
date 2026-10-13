@@ -111,7 +111,7 @@ class OrderEditItemCard extends StatelessWidget {
                         Spacer(),
                         Row(
                           children: [
-                            BistroButton(
+                            AppButton(
                               height: 28,
                               width: 48,
                               onPressed: () {
@@ -153,7 +153,7 @@ class OrderEditItemCard extends StatelessWidget {
                                 ),
                               ),
                             ),
-                            BistroButton(
+                            AppButton(
                               height: 28,
                               width: 48,
                               onPressed: () {

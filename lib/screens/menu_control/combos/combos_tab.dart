@@ -63,7 +63,7 @@ class _MenuControlCombosTabState extends State<MenuControlCombosTab> {
                   ),
                   const Spacer(),
                   if (canManageMenu)
-                    BistroButton.primary(
+                    AppButton.primary(
                       onPressed: () => setState(() => _isCreating = true),
                       padding: const EdgeInsets.symmetric(
                         horizontal: 16,

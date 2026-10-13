@@ -375,7 +375,7 @@ class AddExtraDrawerState extends State<AddExtraDrawer> {
                                 Row(
                                   children: [
                                     Expanded(
-                                      child: BistroButton(
+                                      child: AppButton(
                                         onPressed: _isCreatingExtra
                                             ? () {}
                                             : () {
@@ -398,7 +398,7 @@ class AddExtraDrawerState extends State<AddExtraDrawer> {
                                     ),
                                     const SizedBox(width: 10),
                                     Expanded(
-                                      child: BistroButton.primary(
+                                      child: AppButton.primary(
                                         onPressed: _isCreatingExtra
                                             ? () {}
                                             : _submitNewExtra,
@@ -525,7 +525,7 @@ class AddExtraDrawerState extends State<AddExtraDrawer> {
               child: Row(
                 children: [
                   Expanded(
-                    child: BistroButton(
+                    child: AppButton(
                       height: 40,
                       onPressed: widget.onCancel,
                       text: l10nOf(context).cancel,
@@ -537,7 +537,7 @@ class AddExtraDrawerState extends State<AddExtraDrawer> {
                   ),
                   const SizedBox(width: 10),
                   Expanded(
-                    child: BistroButton.primary(
+                    child: AppButton.primary(
                       height: 40,
 
                       onPressed: () {

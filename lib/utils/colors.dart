@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 // Kept in step by hand with the copy in the sibling app: the guest tablet
 // and the till are meant to look like one product, so a token changed here
 // is changed there too.
-/// AlignUI palette, ported from the `Bistro POS v2` design.
+/// AlignUI palette, ported from the design the apps were drawn against.
 ///
 /// The scale names are unchanged from the previous theme so every screen picks
 /// the new palette up without edits; only the values moved.

@@ -63,7 +63,7 @@ Future<bool?> showConfirmDialog({
             // and could not be answered yes at all. Every caller happened
             // to be a deletion, so nobody had met it. The flag now picks
             // the colour and nothing else.
-            BistroButton.primary(
+            AppButton.primary(
               padding: const EdgeInsets.symmetric(
                 vertical: 10,
                 horizontal: 16,
@@ -77,7 +77,7 @@ Future<bool?> showConfirmDialog({
               style: AppStyle.b1Semibold,
             ),
             const SizedBox(height: 12),
-            BistroButton.secondary(
+            AppButton.secondary(
               padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 16),
               color: AppColors.backgroundSecondary,
               onPressed: () => Navigator.of(ctx).pop(false),

@@ -633,7 +633,7 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              BistroButton(
+                              AppButton(
                                 onPressed: () async {
                                   final picked = await showDatePicker(
                                     context: ctx,
@@ -666,7 +666,7 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
                                 ),
                               ),
                               SizedBox(height: 12),
-                              BistroButton(
+                              AppButton(
                                 onPressed: () async {
                                   final picked = await showDatePicker(
                                     context: ctx,
@@ -707,7 +707,7 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
                     Row(
                       children: [
                         Expanded(
-                          child: BistroButton.secondary(
+                          child: AppButton.secondary(
                             onPressed: () => Navigator.pop(ctx),
                             text: l10nOf(context).cancel,
                             style: AppStyle.b1Semibold,
@@ -717,7 +717,7 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
                         ),
                         SizedBox(width: 10),
                         Expanded(
-                          child: BistroButton.primary(
+                          child: AppButton.primary(
                             onPressed: () {
                               if (from != null && to != null) {
                                 Navigator.pop(ctx);

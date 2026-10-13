@@ -253,7 +253,7 @@ class _OpeningHoursTabState extends State<OpeningHoursTab> {
                           ),
                         ),
                       ),
-                    BistroButton.primary(
+                    AppButton.primary(
                       onPressed: _saving ? () {} : _save,
                       text: _saving ? '…' : l10n.save,
                       style: AppStyle.b1Semibold,

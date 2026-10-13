@@ -181,7 +181,7 @@ class _PromotionTargetPickerState extends State<PromotionTargetPicker> {
                   child: Text(l10n.promoPickerClear),
                 ),
               const SizedBox(width: 8),
-              BistroButton.primary(
+              AppButton.primary(
                 onPressed: () => widget.onDone(_selected),
                 text: l10n.promoPickerDone,
                 style: AppStyle.b1Semibold,

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 // Kept in step by hand with the copy in the sibling app: the guest tablet
 // and the till are meant to look like one product, so a token changed here
 // is changed there too.
-/// Type scale ported from the AlignUI design system used by `Bistro POS v2`.
+/// Type scale ported from the AlignUI design system the apps were drawn against.
 ///
 /// The existing H1–H5 / B1–B3 names are kept so screens do not have to change;
 /// their sizes already lined up with AlignUI's. What is new is that letter
