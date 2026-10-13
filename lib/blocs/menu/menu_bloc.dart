@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:tap_console/models/category.dart';
 import 'package:tap_console/models/menu_category.dart';
 import 'package:tap_console/models/menu_combo.dart';
@@ -11,6 +12,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../services/services.dart';
 import 'menu_event.dart';
 import 'menu_state.dart';
+import '../../services/socket_service.dart';
 
 class MenuBloc extends Bloc<MenuEvent, MenuState> {
   final MenuApiService _menuApiService;
@@ -24,11 +26,30 @@ class MenuBloc extends Bloc<MenuEvent, MenuState> {
   static const String promotionsCategoryUuid =
       '00000000-0000-0000-0000-0000000pr0mo';
 
-  MenuBloc({MenuApiService? menuApiService, MenuIdRegistry? idRegistry})
-    : _menuApiService = menuApiService ?? MenuApiService(),
-      _ids = idRegistry ?? MenuIdRegistry.instance,
-      super(const MenuState()) {
+  MenuBloc({
+    MenuApiService? menuApiService,
+    MenuIdRegistry? idRegistry,
+    SocketService? socketService,
+  }) : _menuApiService = menuApiService ?? MenuApiService(),
+       _ids = idRegistry ?? MenuIdRegistry.instance,
+       super(const MenuState()) {
     on<MenuLoadCategories>(_onLoadCategories);
+    // The kitchen says a dish ran out, or somebody puts one back. A cashier
+    // reading a menu that still lists it will key in an order the till then
+    // refuses, which looks like the till being broken.
+    _menuChanges = (socketService ?? SocketService.instance).eventStream.listen((
+      payload,
+    ) {
+      if (payload['type'] == 'MENU_CHANGED') add(const MenuLoadCategories());
+    });
+  }
+
+  StreamSubscription<Map<String, dynamic>>? _menuChanges;
+
+  @override
+  Future<void> close() {
+    _menuChanges?.cancel();
+    return super.close();
   }
 
   Future<void> _onLoadCategories(

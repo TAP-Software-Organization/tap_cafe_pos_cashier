@@ -112,6 +112,15 @@ class SocketService {
 
     socket.on('waiter-event', handlePayload);
     socket.on('staff-event', handlePayload);
+    // The menu moved under us — the kitchen ran out of something, or
+    // somebody put a dish back. Its own event rather than a type on the
+    // order traffic: the till should not have to sift kitchen news to hear
+    // that what it is selling has changed.
+    socket.on('menu-changed', (_) {
+      if (!_eventController.isClosed) {
+        _eventController.add(const {'type': 'MENU_CHANGED'});
+      }
+    });
 
     _socket = socket;
     debugPrint('[Socket] connecting (websocket) to $url ...');
