@@ -2,6 +2,7 @@ import 'package:tap_console/models/product.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 import 'cart_combo_slot_selection.dart';
+import 'dish_variant.dart';
 
 part 'cart_item.freezed.dart';
 part 'cart_item.g.dart';
@@ -36,8 +37,10 @@ extension CartItemPricing on CartItem {
     return withExtras + comboDelta + product.variantDelta(variantId);
   }
 
-  /// The portion's name for the line on screen, or null when there is none.
-  String? get variantName => product.variantById(variantId)?.name;
+  /// The portion's name for the line on screen in [lang], or null when the
+  /// dish is sold one way only.
+  String? variantNameForLang(String lang) =>
+      product.variantById(variantId)?.getNameForLang(lang);
 
   double get lineTotal => unitPrice * quantity;
 }

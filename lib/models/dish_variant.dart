@@ -10,18 +10,35 @@ part 'dish_variant.g.dart';
 /// dish's price raises every size with it. The backend stores and reads them
 /// the same way, which is why nothing here converts between the two.
 ///
-/// One name, not three. The column behind it is a single `name`, so a portion
-/// reads the same in every language — which is what cafes write anyway: S, M,
-/// L, 30 cm.
+/// Named in three languages like the dish itself: "S" and "30 cm" read the
+/// same everywhere, "Большая порция" does not, and the till, the guest
+/// tablet and the kitchen screen each read in their own.
 @freezed
 class DishVariant with _$DishVariant {
   const factory DishVariant({
     required String id,
-    required String name,
+
+    /// The base name every screen falls back to.
+    required String nameEn,
+    String? nameRu,
+    String? nameTm,
     @Default(0) double priceDelta,
     @Default(0) int sortOrder,
   }) = _DishVariant;
 
   factory DishVariant.fromJson(Map<String, dynamic> json) =>
       _$DishVariantFromJson(json);
+}
+
+extension DishVariantNames on DishVariant {
+  /// The portion's name in [lang], falling back to the base one where the
+  /// cafe has not filled that language in.
+  String getNameForLang(String lang) {
+    final localized = switch (lang) {
+      'tm' => nameTm,
+      'ru' => nameRu,
+      _ => null,
+    };
+    return localized?.trim().isNotEmpty == true ? localized! : nameEn;
+  }
 }

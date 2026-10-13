@@ -7,6 +7,7 @@ import 'package:tap_console/models/menu_combo_option.dart';
 import 'package:tap_console/models/menu_combo_slot.dart';
 import 'package:tap_console/models/menu_dish.dart';
 import 'package:tap_console/models/menu_extra.dart';
+import 'package:tap_console/models/dish_variant.dart';
 import 'package:tap_console/models/modificator.dart';
 import 'package:tap_console/models/product.dart';
 import 'package:tap_console/providers/language_provider.dart';
@@ -334,7 +335,7 @@ class _ItemDetailsState extends State<ItemDetails> {
                     _SectionLabel(l10n.portionLabel),
                     for (final variant in widget.product.variants)
                       _SwapRow(
-                        name: variant.name,
+                        name: variant.getNameForLang(lang),
                         priceDelta: variant.priceDelta,
                         isSelected: _selectedVariantId == variant.id,
                         onTap: () => _selectVariant(variant.id),

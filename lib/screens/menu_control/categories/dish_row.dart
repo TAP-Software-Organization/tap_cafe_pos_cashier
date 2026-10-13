@@ -168,24 +168,38 @@ class DishRowState extends State<DishRow> {
       ..clear()
       ..addAll(
         (widget.product?.variants ?? const []).map(
-          (v) => _VariantDraft(name: v.name, priceDelta: v.priceDelta),
+          (v) => _VariantDraft(
+            nameEn: v.nameEn,
+            nameRu: v.nameRu,
+            nameTm: v.nameTm,
+            priceDelta: v.priceDelta,
+          ),
         ),
       );
   }
 
-  /// The portions as they would be saved. A row with no name is not a
-  /// portion — it is a row somebody started and left, and sending it would
-  /// put a nameless size on the menu.
+  /// The portions as they would be saved. A row with nothing typed in any
+  /// language is not a portion — it is a row somebody started and left, and
+  /// sending it would put a nameless size on the menu.
+  ///
+  /// The base name falls back the way a dish's own does: a cafe that writes
+  /// only Russian still has something every screen can read.
   List<DishVariant> _buildVariants() {
     final out = <DishVariant>[];
     for (final draft in _variantDrafts) {
-      final name = draft.name.text.trim();
-      if (name.isEmpty) continue;
+      final en = draft.nameEn.text.trim();
+      final ru = draft.nameRu.text.trim();
+      final tm = draft.nameTm.text.trim();
+      final base = en.isNotEmpty ? en : (ru.isNotEmpty ? ru : tm);
+      if (base.isEmpty) continue;
       out.add(
         DishVariant(
           id: '',
-          name: name,
-          priceDelta: double.tryParse(draft.priceDelta.text.trim().replaceAll(',', '.')) ?? 0,
+          nameEn: base,
+          nameRu: ru.isEmpty ? null : ru,
+          nameTm: tm.isEmpty ? null : tm,
+          priceDelta:
+              double.tryParse(draft.priceDelta.text.trim().replaceAll(',', '.')) ?? 0,
           sortOrder: out.length,
         ),
       );
@@ -694,11 +708,32 @@ class DishRowState extends State<DishRow> {
             padding: const EdgeInsets.only(bottom: 8),
             child: Row(
               children: [
+                // One field per language, like the dish's own name above.
+                // A cafe that fills only one still has a portion: the base
+                // falls back to whatever was typed.
                 Expanded(
                   child: TextField(
-                    controller: _variantDrafts[i].name,
+                    controller: _variantDrafts[i].nameEn,
                     maxLength: 120,
-                    decoration: _portionFieldDecoration(l10n.portionNameHint),
+                    decoration: _portionFieldDecoration('EN · ${l10n.portionNameHint}'),
+                    style: AppStyle.b2Medium,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: TextField(
+                    controller: _variantDrafts[i].nameRu,
+                    maxLength: 120,
+                    decoration: _portionFieldDecoration('RU'),
+                    style: AppStyle.b2Medium,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: TextField(
+                    controller: _variantDrafts[i].nameTm,
+                    maxLength: 120,
+                    decoration: _portionFieldDecoration('TM'),
                     style: AppStyle.b2Medium,
                   ),
                 ),
@@ -1447,19 +1482,29 @@ class DishRowState extends State<DishRow> {
 /// A portion is not saved until it has a name, so a half-filled row is a
 /// pair of controllers rather than a [DishVariant] with an empty name.
 class _VariantDraft {
-  _VariantDraft({String name = '', double? priceDelta})
-    : name = TextEditingController(text: name),
-      priceDelta = TextEditingController(
-        text: priceDelta == null || priceDelta == 0
-            ? ''
-            : priceDelta.toStringAsFixed(2),
-      );
+  _VariantDraft({
+    String nameEn = '',
+    String? nameRu,
+    String? nameTm,
+    double? priceDelta,
+  }) : nameEn = TextEditingController(text: nameEn),
+       nameRu = TextEditingController(text: nameRu ?? ''),
+       nameTm = TextEditingController(text: nameTm ?? ''),
+       priceDelta = TextEditingController(
+         text: priceDelta == null || priceDelta == 0
+             ? ''
+             : priceDelta.toStringAsFixed(2),
+       );
 
-  final TextEditingController name;
+  final TextEditingController nameEn;
+  final TextEditingController nameRu;
+  final TextEditingController nameTm;
   final TextEditingController priceDelta;
 
   void dispose() {
-    name.dispose();
+    nameEn.dispose();
+    nameRu.dispose();
+    nameTm.dispose();
     priceDelta.dispose();
   }
 }

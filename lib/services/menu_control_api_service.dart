@@ -8,6 +8,17 @@ import '../models/menu_extra.dart';
 import 'auth_service.dart';
 
 /// Authenticated menu management API (`/menu/*`).
+/// A portion as the backend takes it. The two names the cafe left blank go
+/// as null rather than echoing the base — an echoed string would look like a
+/// translation somebody checked.
+Map<String, dynamic> _variantJson(DishVariant v) => {
+  'nameEn': v.nameEn,
+  if (v.nameRu != null) 'nameRu': v.nameRu,
+  if (v.nameTm != null) 'nameTm': v.nameTm,
+  'priceDelta': v.priceDelta,
+  'sortOrder': v.sortOrder,
+};
+
 class MenuControlApiService {
   MenuControlApiService({AuthService? authService})
     : _authService = authService ?? AuthService.instance;
@@ -484,10 +495,7 @@ class MenuControlApiService {
       'isNew': isNew,
       'isComboOnly': isComboOnly,
       'extraIds': extraIds,
-      'variants': [
-        for (final v in variants)
-          {'name': v.name, 'priceDelta': v.priceDelta, 'sortOrder': v.sortOrder},
-      ],
+      'variants': [for (final v in variants) _variantJson(v)],
     };
 
     // Null is a value here, not an omission: it unroutes the dish. Only
@@ -579,10 +587,7 @@ class MenuControlApiService {
       'isComboOnly': isComboOnly,
       'isActive': isActive,
       'extraIds': extraIds,
-      'variants': [
-        for (final v in variants)
-          {'name': v.name, 'priceDelta': v.priceDelta, 'sortOrder': v.sortOrder},
-      ],
+      'variants': [for (final v in variants) _variantJson(v)],
     };
 
     // Null is a value here, not an omission: it unroutes the dish. Only

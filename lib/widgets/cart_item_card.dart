@@ -74,7 +74,7 @@ class CartItemCard extends StatelessWidget {
       ];
     }
 
-    final portion = item.variantName;
+    final portion = item.variantNameForLang(lang);
     return [
       // The size comes first and carries no id: it is what the dish *is*, not
       // something added to it, so it cannot be taken off on its own.

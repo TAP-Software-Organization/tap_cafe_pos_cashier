@@ -14,8 +14,13 @@ import 'package:flutter_test/flutter_test.dart';
 /// and the kitchen makes two different things.
 const _pizzaUuid = '11111111-1111-4111-8111-111111111111';
 
-const _small = DishVariant(id: 'v-s', name: 'Маленькая');
-const _large = DishVariant(id: 'v-l', name: 'Большая', priceDelta: 40);
+const _small = DishVariant(id: 'v-s', nameEn: 'Small', nameRu: 'Маленькая');
+const _large = DishVariant(
+  id: 'v-l',
+  nameEn: 'Large',
+  nameRu: 'Большая',
+  priceDelta: 40,
+);
 
 Product _pizza() {
   final registry = MenuIdRegistry.instance;
@@ -109,7 +114,7 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 20));
 
     expect(bloc.state.items.single.unitPrice, 120);
-    expect(bloc.state.items.single.variantName, 'Большая');
+    expect(bloc.state.items.single.variantNameForLang('ru'), 'Большая');
   });
 
   test('the size that adds nothing leaves the price alone', () async {

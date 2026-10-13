@@ -36,8 +36,14 @@ class _CashierAuth extends AuthProvider {
 const _pizzaUuid = '66666666-6666-4666-8666-666666666666';
 
 const _sizes = [
-  DishVariant(id: 'v-s', name: 'Маленькая'),
-  DishVariant(id: 'v-l', name: 'Большая', priceDelta: 40, sortOrder: 1),
+  DishVariant(id: 'v-s', nameEn: 'Small', nameRu: 'Маленькая'),
+  DishVariant(
+    id: 'v-l',
+    nameEn: 'Large',
+    nameRu: 'Большая',
+    priceDelta: 40,
+    sortOrder: 1,
+  ),
 ];
 
 Product _pizza({List<DishVariant> variants = _sizes}) {
@@ -169,6 +175,40 @@ void main() {
     await tester.pump();
 
     expect(find.textContaining('80'), findsWidgets);
+  });
+
+  testWidgets('names the size in the console language, not the one typed', (
+    tester,
+  ) async {
+    await _pump(tester, _pizza());
+
+    // The console is in Russian; the base name on the row is English.
+    expect(find.text('Большая'), findsOneWidget);
+    expect(find.text('Large'), findsNothing);
+  });
+
+  testWidgets('falls back to the base name where a language is blank', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      _pizza(variants: const [DishVariant(id: 'v1', nameEn: '30 cm')]),
+    );
+
+    expect(find.text('30 cm'), findsOneWidget);
+  });
+
+  testWidgets('treats an empty translation as no translation', (tester) async {
+    // Null is what this app writes, but a row arriving over sync from the
+    // website can carry an empty string, and a blank chip is unpickable.
+    await _pump(
+      tester,
+      _pizza(
+        variants: const [DishVariant(id: 'v1', nameEn: '30 cm', nameRu: '  ')],
+      ),
+    );
+
+    expect(find.text('30 cm'), findsOneWidget);
   });
 
   testWidgets('a dish with no sizes adds as it always did', (tester) async {

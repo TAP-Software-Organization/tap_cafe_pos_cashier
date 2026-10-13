@@ -22,7 +22,11 @@ DishVariant _$DishVariantFromJson(Map<String, dynamic> json) {
 /// @nodoc
 mixin _$DishVariant {
   String get id => throw _privateConstructorUsedError;
-  String get name => throw _privateConstructorUsedError;
+
+  /// The base name every screen falls back to.
+  String get nameEn => throw _privateConstructorUsedError;
+  String? get nameRu => throw _privateConstructorUsedError;
+  String? get nameTm => throw _privateConstructorUsedError;
   double get priceDelta => throw _privateConstructorUsedError;
   int get sortOrder => throw _privateConstructorUsedError;
 
@@ -43,7 +47,14 @@ abstract class $DishVariantCopyWith<$Res> {
     $Res Function(DishVariant) then,
   ) = _$DishVariantCopyWithImpl<$Res, DishVariant>;
   @useResult
-  $Res call({String id, String name, double priceDelta, int sortOrder});
+  $Res call({
+    String id,
+    String nameEn,
+    String? nameRu,
+    String? nameTm,
+    double priceDelta,
+    int sortOrder,
+  });
 }
 
 /// @nodoc
@@ -62,7 +73,9 @@ class _$DishVariantCopyWithImpl<$Res, $Val extends DishVariant>
   @override
   $Res call({
     Object? id = null,
-    Object? name = null,
+    Object? nameEn = null,
+    Object? nameRu = freezed,
+    Object? nameTm = freezed,
     Object? priceDelta = null,
     Object? sortOrder = null,
   }) {
@@ -72,10 +85,18 @@ class _$DishVariantCopyWithImpl<$Res, $Val extends DishVariant>
                 ? _value.id
                 : id // ignore: cast_nullable_to_non_nullable
                       as String,
-            name: null == name
-                ? _value.name
-                : name // ignore: cast_nullable_to_non_nullable
+            nameEn: null == nameEn
+                ? _value.nameEn
+                : nameEn // ignore: cast_nullable_to_non_nullable
                       as String,
+            nameRu: freezed == nameRu
+                ? _value.nameRu
+                : nameRu // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            nameTm: freezed == nameTm
+                ? _value.nameTm
+                : nameTm // ignore: cast_nullable_to_non_nullable
+                      as String?,
             priceDelta: null == priceDelta
                 ? _value.priceDelta
                 : priceDelta // ignore: cast_nullable_to_non_nullable
@@ -99,7 +120,14 @@ abstract class _$$DishVariantImplCopyWith<$Res>
   ) = __$$DishVariantImplCopyWithImpl<$Res>;
   @override
   @useResult
-  $Res call({String id, String name, double priceDelta, int sortOrder});
+  $Res call({
+    String id,
+    String nameEn,
+    String? nameRu,
+    String? nameTm,
+    double priceDelta,
+    int sortOrder,
+  });
 }
 
 /// @nodoc
@@ -117,7 +145,9 @@ class __$$DishVariantImplCopyWithImpl<$Res>
   @override
   $Res call({
     Object? id = null,
-    Object? name = null,
+    Object? nameEn = null,
+    Object? nameRu = freezed,
+    Object? nameTm = freezed,
     Object? priceDelta = null,
     Object? sortOrder = null,
   }) {
@@ -127,10 +157,18 @@ class __$$DishVariantImplCopyWithImpl<$Res>
             ? _value.id
             : id // ignore: cast_nullable_to_non_nullable
                   as String,
-        name: null == name
-            ? _value.name
-            : name // ignore: cast_nullable_to_non_nullable
+        nameEn: null == nameEn
+            ? _value.nameEn
+            : nameEn // ignore: cast_nullable_to_non_nullable
                   as String,
+        nameRu: freezed == nameRu
+            ? _value.nameRu
+            : nameRu // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        nameTm: freezed == nameTm
+            ? _value.nameTm
+            : nameTm // ignore: cast_nullable_to_non_nullable
+                  as String?,
         priceDelta: null == priceDelta
             ? _value.priceDelta
             : priceDelta // ignore: cast_nullable_to_non_nullable
@@ -149,7 +187,9 @@ class __$$DishVariantImplCopyWithImpl<$Res>
 class _$DishVariantImpl implements _DishVariant {
   const _$DishVariantImpl({
     required this.id,
-    required this.name,
+    required this.nameEn,
+    this.nameRu,
+    this.nameTm,
     this.priceDelta = 0,
     this.sortOrder = 0,
   });
@@ -159,8 +199,14 @@ class _$DishVariantImpl implements _DishVariant {
 
   @override
   final String id;
+
+  /// The base name every screen falls back to.
   @override
-  final String name;
+  final String nameEn;
+  @override
+  final String? nameRu;
+  @override
+  final String? nameTm;
   @override
   @JsonKey()
   final double priceDelta;
@@ -170,7 +216,7 @@ class _$DishVariantImpl implements _DishVariant {
 
   @override
   String toString() {
-    return 'DishVariant(id: $id, name: $name, priceDelta: $priceDelta, sortOrder: $sortOrder)';
+    return 'DishVariant(id: $id, nameEn: $nameEn, nameRu: $nameRu, nameTm: $nameTm, priceDelta: $priceDelta, sortOrder: $sortOrder)';
   }
 
   @override
@@ -179,7 +225,9 @@ class _$DishVariantImpl implements _DishVariant {
         (other.runtimeType == runtimeType &&
             other is _$DishVariantImpl &&
             (identical(other.id, id) || other.id == id) &&
-            (identical(other.name, name) || other.name == name) &&
+            (identical(other.nameEn, nameEn) || other.nameEn == nameEn) &&
+            (identical(other.nameRu, nameRu) || other.nameRu == nameRu) &&
+            (identical(other.nameTm, nameTm) || other.nameTm == nameTm) &&
             (identical(other.priceDelta, priceDelta) ||
                 other.priceDelta == priceDelta) &&
             (identical(other.sortOrder, sortOrder) ||
@@ -188,7 +236,15 @@ class _$DishVariantImpl implements _DishVariant {
 
   @JsonKey(includeFromJson: false, includeToJson: false)
   @override
-  int get hashCode => Object.hash(runtimeType, id, name, priceDelta, sortOrder);
+  int get hashCode => Object.hash(
+    runtimeType,
+    id,
+    nameEn,
+    nameRu,
+    nameTm,
+    priceDelta,
+    sortOrder,
+  );
 
   /// Create a copy of DishVariant
   /// with the given fields replaced by the non-null parameter values.
@@ -207,7 +263,9 @@ class _$DishVariantImpl implements _DishVariant {
 abstract class _DishVariant implements DishVariant {
   const factory _DishVariant({
     required final String id,
-    required final String name,
+    required final String nameEn,
+    final String? nameRu,
+    final String? nameTm,
     final double priceDelta,
     final int sortOrder,
   }) = _$DishVariantImpl;
@@ -217,8 +275,14 @@ abstract class _DishVariant implements DishVariant {
 
   @override
   String get id;
+
+  /// The base name every screen falls back to.
   @override
-  String get name;
+  String get nameEn;
+  @override
+  String? get nameRu;
+  @override
+  String? get nameTm;
   @override
   double get priceDelta;
   @override
