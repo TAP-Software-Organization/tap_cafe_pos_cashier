@@ -42,6 +42,11 @@ class CategoryNavBar extends StatelessWidget {
                     selectedCategoryId == categories[i].id ||
                     (selectedCategoryId == null && i == 0),
                 count: categories[i].products.length,
+                offer: categories[i].sectionOffers.isEmpty
+                    ? null
+                    : categories[i].sectionOffers.first.label(
+                        LanguageProvider.instance.lang,
+                      ),
                 onTap: () => onCategorySelected(categories[i].id),
               ),
             ),

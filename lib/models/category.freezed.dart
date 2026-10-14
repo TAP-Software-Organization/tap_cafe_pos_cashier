@@ -33,6 +33,11 @@ mixin _$Category {
   @JsonKey(includeFromJson: false, includeToJson: false)
   List<MenuPromotion> get promotions => throw _privateConstructorUsedError;
 
+  /// What covers the whole section — for the pill on its tab. Built from
+  /// the catalog, like [promotions] above.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  List<PromoBadge> get sectionOffers => throw _privateConstructorUsedError;
+
   /// Serializes this Category to a JSON map.
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
 
@@ -58,6 +63,8 @@ abstract class $CategoryCopyWith<$Res> {
     String? nameEn,
     @JsonKey(includeFromJson: false, includeToJson: false)
     List<MenuPromotion> promotions,
+    @JsonKey(includeFromJson: false, includeToJson: false)
+    List<PromoBadge> sectionOffers,
   });
 }
 
@@ -84,6 +91,7 @@ class _$CategoryCopyWithImpl<$Res, $Val extends Category>
     Object? nameRu = freezed,
     Object? nameEn = freezed,
     Object? promotions = null,
+    Object? sectionOffers = null,
   }) {
     return _then(
       _value.copyWith(
@@ -119,6 +127,10 @@ class _$CategoryCopyWithImpl<$Res, $Val extends Category>
                 ? _value.promotions
                 : promotions // ignore: cast_nullable_to_non_nullable
                       as List<MenuPromotion>,
+            sectionOffers: null == sectionOffers
+                ? _value.sectionOffers
+                : sectionOffers // ignore: cast_nullable_to_non_nullable
+                      as List<PromoBadge>,
           )
           as $Val,
     );
@@ -144,6 +156,8 @@ abstract class _$$CategoryImplCopyWith<$Res>
     String? nameEn,
     @JsonKey(includeFromJson: false, includeToJson: false)
     List<MenuPromotion> promotions,
+    @JsonKey(includeFromJson: false, includeToJson: false)
+    List<PromoBadge> sectionOffers,
   });
 }
 
@@ -169,6 +183,7 @@ class __$$CategoryImplCopyWithImpl<$Res>
     Object? nameRu = freezed,
     Object? nameEn = freezed,
     Object? promotions = null,
+    Object? sectionOffers = null,
   }) {
     return _then(
       _$CategoryImpl(
@@ -204,6 +219,10 @@ class __$$CategoryImplCopyWithImpl<$Res>
             ? _value._promotions
             : promotions // ignore: cast_nullable_to_non_nullable
                   as List<MenuPromotion>,
+        sectionOffers: null == sectionOffers
+            ? _value._sectionOffers
+            : sectionOffers // ignore: cast_nullable_to_non_nullable
+                  as List<PromoBadge>,
       ),
     );
   }
@@ -222,8 +241,11 @@ class _$CategoryImpl implements _Category {
     this.nameEn,
     @JsonKey(includeFromJson: false, includeToJson: false)
     final List<MenuPromotion> promotions = const <MenuPromotion>[],
+    @JsonKey(includeFromJson: false, includeToJson: false)
+    final List<PromoBadge> sectionOffers = const <PromoBadge>[],
   }) : _products = products,
-       _promotions = promotions;
+       _promotions = promotions,
+       _sectionOffers = sectionOffers;
 
   factory _$CategoryImpl.fromJson(Map<String, dynamic> json) =>
       _$$CategoryImplFromJson(json);
@@ -262,9 +284,23 @@ class _$CategoryImpl implements _Category {
     return EqualUnmodifiableListView(_promotions);
   }
 
+  /// What covers the whole section — for the pill on its tab. Built from
+  /// the catalog, like [promotions] above.
+  final List<PromoBadge> _sectionOffers;
+
+  /// What covers the whole section — for the pill on its tab. Built from
+  /// the catalog, like [promotions] above.
+  @override
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  List<PromoBadge> get sectionOffers {
+    if (_sectionOffers is EqualUnmodifiableListView) return _sectionOffers;
+    // ignore: implicit_dynamic_type
+    return EqualUnmodifiableListView(_sectionOffers);
+  }
+
   @override
   String toString() {
-    return 'Category(id: $id, name: $name, products: $products, isAvailable: $isAvailable, nameTm: $nameTm, nameRu: $nameRu, nameEn: $nameEn, promotions: $promotions)';
+    return 'Category(id: $id, name: $name, products: $products, isAvailable: $isAvailable, nameTm: $nameTm, nameRu: $nameRu, nameEn: $nameEn, promotions: $promotions, sectionOffers: $sectionOffers)';
   }
 
   @override
@@ -283,6 +319,10 @@ class _$CategoryImpl implements _Category {
             const DeepCollectionEquality().equals(
               other._promotions,
               _promotions,
+            ) &&
+            const DeepCollectionEquality().equals(
+              other._sectionOffers,
+              _sectionOffers,
             ));
   }
 
@@ -298,6 +338,7 @@ class _$CategoryImpl implements _Category {
     nameRu,
     nameEn,
     const DeepCollectionEquality().hash(_promotions),
+    const DeepCollectionEquality().hash(_sectionOffers),
   );
 
   /// Create a copy of Category
@@ -325,6 +366,8 @@ abstract class _Category implements Category {
     final String? nameEn,
     @JsonKey(includeFromJson: false, includeToJson: false)
     final List<MenuPromotion> promotions,
+    @JsonKey(includeFromJson: false, includeToJson: false)
+    final List<PromoBadge> sectionOffers,
   }) = _$CategoryImpl;
 
   factory _Category.fromJson(Map<String, dynamic> json) =
@@ -348,6 +391,12 @@ abstract class _Category implements Category {
   @override
   @JsonKey(includeFromJson: false, includeToJson: false)
   List<MenuPromotion> get promotions;
+
+  /// What covers the whole section — for the pill on its tab. Built from
+  /// the catalog, like [promotions] above.
+  @override
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  List<PromoBadge> get sectionOffers;
 
   /// Create a copy of Category
   /// with the given fields replaced by the non-null parameter values.

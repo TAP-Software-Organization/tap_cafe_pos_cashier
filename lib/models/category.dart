@@ -2,6 +2,7 @@ import 'package:tap_console/models/product.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 import 'menu_promotion.dart';
+import 'promo_badge.dart';
 
 part 'category.freezed.dart';
 part 'category.g.dart';
@@ -21,6 +22,11 @@ class Category with _$Category {
     @JsonKey(includeFromJson: false, includeToJson: false)
     @Default(<MenuPromotion>[])
     List<MenuPromotion> promotions,
+    /// What covers the whole section — for the pill on its tab. Built from
+    /// the catalog, like [promotions] above.
+    @JsonKey(includeFromJson: false, includeToJson: false)
+    @Default(<PromoBadge>[])
+    List<PromoBadge> sectionOffers,
   }) = _Category;
 
   factory Category.fromJson(Map<String, dynamic> json) =>

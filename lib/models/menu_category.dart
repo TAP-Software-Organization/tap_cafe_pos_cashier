@@ -1,4 +1,5 @@
 import 'localized_strings.dart';
+import 'promo_badge.dart';
 import 'menu_combo.dart';
 import 'menu_dish.dart';
 
@@ -24,6 +25,7 @@ class MenuCategory {
     this.isActive = true,
     this.dishes = const [],
     this.combos = const [],
+    this.promotions = const [],
   });
 
   final String id;
@@ -39,6 +41,11 @@ class MenuCategory {
   final bool isActive;
   final List<MenuDish> dishes;
   final List<MenuCombo> combos;
+
+  /// What is on offer across the whole section — for the pill on the tab.
+  /// The catalog has always carried it; this app used to drop it on the
+  /// floor, so a category on promotion looked like any other.
+  final List<PromoBadge> promotions;
 
   factory MenuCategory.fromJson(Map<String, dynamic> json) {
     final localized = LocalizedStrings.fromJson(json);
@@ -64,6 +71,9 @@ class MenuCategory {
           .toList(),
       combos: combosJson
           .map((e) => MenuCombo.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      promotions: ((json['promotions'] as List<dynamic>?) ?? const [])
+          .map((e) => PromoBadge.fromJson(Map<String, dynamic>.from(e as Map)))
           .toList(),
     );
   }

@@ -125,6 +125,7 @@ class MenuBloc extends Bloc<MenuEvent, MenuState> {
       nameEn: menuCategory.nameEn,
       products: products,
       isAvailable: true,
+      sectionOffers: menuCategory.promotions,
     );
   }
 

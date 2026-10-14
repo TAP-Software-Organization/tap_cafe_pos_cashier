@@ -147,12 +147,18 @@ class DsChoiceChip extends StatelessWidget {
     required this.selected,
     required this.onTap,
     this.count,
+    this.offer,
   });
 
   final String label;
   final bool selected;
   final VoidCallback onTap;
   final int? count;
+
+  /// What the whole section is on offer for — "−20%", "2 + 1". Null when
+  /// nothing covers it. One pill: a tab is read at a glance, and two offers
+  /// on it read as none.
+  final String? offer;
 
   @override
   Widget build(BuildContext context) {
@@ -190,6 +196,27 @@ class DsChoiceChip extends StatelessWidget {
                       color: selected
                           ? AppColors.textOnBrand.withValues(alpha: 0.7)
                           : AppColors.textFaint,
+                    ),
+                  ),
+                ],
+                if (offer != null) ...[
+                  const SizedBox(width: AppSpace.s2),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 7,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      // Its own colour on a selected tab too: the pill has to
+                      // read as an offer, not as part of the tab it sits on.
+                      color: AppColors.accentBrand,
+                      borderRadius: BorderRadius.circular(AppRadius.full),
+                    ),
+                    child: Text(
+                      offer!,
+                      style: AppStyle.b3Semibold.copyWith(
+                        color: AppColors.white,
+                      ),
                     ),
                   ),
                 ],
