@@ -55,6 +55,13 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
   /// screen opens the list that order lives in and lights its card up long
   /// enough to be found among the others.
   String? _focusedOrderId;
+
+  /// Which cards the cashier has folded away, by order id rather than by
+  /// position: the list reorders itself whenever an order moves, and a set
+  /// keyed on position would fold whichever order happened to slide into
+  /// that row. Lives here rather than in the card because the list rebuilds
+  /// on every realtime event and would otherwise unfold everything.
+  final Set<String> _collapsed = {};
   int _handledFocusSeq = 0;
 
   /// A focus request is waiting for the floor plan to load before it can be
@@ -302,6 +309,18 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
                         itemBuilder: (context, index) {
                           final order = orders[index];
                           final focused = order.id == _focusedOrderId;
+                          final id = order.id;
+                          final card = PosOrderCard(
+                            order: order,
+                            expanded: id == null || !_collapsed.contains(id),
+                            onToggleExpanded: id == null
+                                ? null
+                                : () => setState(
+                                    () => _collapsed.contains(id)
+                                        ? _collapsed.remove(id)
+                                        : _collapsed.add(id),
+                                  ),
+                          );
                           return Padding(
                             key: focused ? _focusedCardKey : null,
                             padding: const EdgeInsets.only(bottom: 16),
@@ -322,10 +341,10 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
                                     ),
                                     child: Padding(
                                       padding: const EdgeInsets.all(3),
-                                      child: PosOrderCard(order: order),
+                                      child: card,
                                     ),
                                   )
-                                : PosOrderCard(order: order),
+                                : card,
                           );
                         },
                       ),

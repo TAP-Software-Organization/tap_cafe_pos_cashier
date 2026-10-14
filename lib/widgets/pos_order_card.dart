@@ -49,9 +49,24 @@ class _AddonRow {
 }
 
 class PosOrderCard extends StatelessWidget {
-  const PosOrderCard({super.key, required this.order});
+  const PosOrderCard({
+    super.key,
+    required this.order,
+    this.expanded = true,
+    this.onToggleExpanded,
+  });
 
   final PosOrder order;
+
+  /// Whether the dishes, the money and the buttons are showing. The header
+  /// always is: collapsed, a card still says which order it is, whose table,
+  /// when, and what state it is in — which is all a cashier scanning the
+  /// list needs before they decide to open one.
+  final bool expanded;
+
+  /// Null leaves the card uncollapsible, which is what every surface other
+  /// than the orders list wants.
+  final VoidCallback? onToggleExpanded;
 
   String _formatOrderDateTime(DateTime? dateTime) {
     if (dateTime == null) return '';
@@ -148,9 +163,11 @@ class PosOrderCard extends StatelessWidget {
       child: Column(
         children: [
           _buildHeader(context),
-          const Divider(height: 1, color: AppColors.borderDefault),
-          ?_buildCancelReason(context),
-          _buildContent(context),
+          if (expanded) ...[
+            const Divider(height: 1, color: AppColors.borderDefault),
+            ?_buildCancelReason(context),
+            _buildContent(context),
+          ],
         ],
       ),
     );
@@ -215,7 +232,7 @@ class PosOrderCard extends StatelessWidget {
         ),
     ];
 
-    return Padding(
+    final header = Padding(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpace.s4,
         vertical: AppSpace.s3,
@@ -241,8 +258,25 @@ class PosOrderCard extends StatelessWidget {
             tone: _statusTone(order.orderStatus),
             icon: _statusIcon(order.orderStatus),
           ),
+          if (onToggleExpanded != null) ...[
+            const SizedBox(width: AppSpace.s2),
+            Icon(
+              expanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
+              size: 22,
+              color: AppColors.textSecondary,
+            ),
+          ],
         ],
       ),
+    );
+
+    if (onToggleExpanded == null) return header;
+
+    // The whole header, not just the chevron: a row this wide with a target
+    // that small is a row that gets missed.
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(onTap: onToggleExpanded, child: header),
     );
   }
 
