@@ -1,4 +1,5 @@
 import 'package:tap_console/l10n/app_localizations.dart';
+import 'package:tap_console/models/dish_variant.dart';
 import 'package:tap_console/models/models.dart';
 import 'package:tap_console/providers/language_provider.dart';
 import 'package:tap_console/widgets/ds/ds.dart';
@@ -12,6 +13,7 @@ import 'package:provider/provider.dart';
 Product _dish({
   bool available = true,
   List<Modificator> modificators = const [],
+  List<DishVariant> variants = const [],
   double? promoPrice,
   int? promoPercent,
 }) => Product(
@@ -21,6 +23,7 @@ Product _dish({
   price: 25,
   isAvailable: available,
   modificators: modificators,
+  variants: variants,
   promoPrice: promoPrice,
   promoDiscountPercent: promoPercent,
 );
@@ -84,11 +87,39 @@ void main() {
     expect(opened, 0);
   });
 
-  testWidgets('a dish with modifiers opens the drawer instead of adding', (
+  testWidgets('a dish sold in sizes opens the drawer instead of adding', (
     tester,
   ) async {
-    // Quick-adding a configurable dish would put a half-specified line on the
-    // ticket, so the button has to route to the picker.
+    // Quick-adding it would put a line on the ticket with no size and no
+    // price, which the backend refuses outright.
+    var added = 0;
+    var opened = 0;
+    await _pump(
+      tester,
+      MenuProductCard(
+        product: _dish(
+          variants: const [
+            DishVariant(id: 'v-s', nameEn: 'S', nameRu: 'Маленький'),
+            DishVariant(id: 'v-l', nameEn: 'L', nameRu: 'Большой'),
+          ],
+        ),
+        onAdd: () => added++,
+        onCardTap: (_) => opened++,
+      ),
+    );
+
+    expect(find.text('Выбрать состав'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.add));
+    await tester.pump();
+    expect(added, 0);
+    expect(opened, 1);
+  });
+
+  testWidgets('a dish that only offers extras is added as it comes', (
+    tester,
+  ) async {
+    // Extras default to none, so the plus means "one of those". Opening the
+    // drawer here was a second tap on every coffee that offered oat milk.
     var added = 0;
     var opened = 0;
     await _pump(
@@ -110,11 +141,10 @@ void main() {
       ),
     );
 
-    expect(find.text('Выбрать состав'), findsOneWidget);
     await tester.tap(find.byIcon(Icons.add));
     await tester.pump();
-    expect(added, 0);
-    expect(opened, 1);
+    expect(added, 1);
+    expect(opened, 0);
   });
 
   testWidgets('an unavailable dish cannot be added', (tester) async {
@@ -243,8 +273,9 @@ void main() {
     );
 
     expect(find.text('Комбо'), findsNothing);
-    // It still needs the picker, because the extras have to be chosen.
-    expect(find.text('Выбрать состав'), findsOneWidget);
+    // And it does not need the picker either: extras are optional, so the
+    // card offers the plain "add to basket".
+    expect(find.text('Выбрать состав'), findsNothing);
   });
 
   testWidgets('a plain dish is not badged either', (tester) async {

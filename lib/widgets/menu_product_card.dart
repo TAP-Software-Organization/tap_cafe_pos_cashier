@@ -47,7 +47,13 @@ class MenuProductCard extends StatelessWidget {
   final VoidCallback? onIncrement;
   final void Function(Product)? onCardTap;
 
-  bool get _needsOptions => product.modificators.isNotEmpty || _isCombo;
+  /// Whether this card has to be opened before the dish can be sold.
+  ///
+  /// A size, or a combo's slots — both required, and the backend refuses the
+  /// line without them. Extras used to be on this list too, which meant the
+  /// plus opened the drawer on every coffee that offered oat milk: a second
+  /// tap on a line that had a perfectly good default of none.
+  bool get _needsOptions => product.variants.isNotEmpty || _isCombo;
 
   /// Combos are their own catalog entries with slots to fill. Extras are a
   /// different thing entirely — reading them as "combo" put the badge on

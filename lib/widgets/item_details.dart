@@ -55,9 +55,12 @@ class _ItemDetailsState extends State<ItemDetails> {
   int _quantity = 1;
   final Set<int> _selectedModificatorIds = {};
 
-  /// Which portion the guest asked for. Deliberately not preselected: a
-  /// cashier in a hurry taps Add, and a silently-chosen Small sold against a
-  /// Large costs a remade dish. One tap is cheaper than that.
+  /// Which portion the guest asked for.
+  ///
+  /// Starts on the first size the cafe arranged, so the drawer opens with a
+  /// price on it. Safe to preselect now that the plus on a dish with sizes
+  /// opens this drawer rather than adding: the sizes are always put in
+  /// front of the cashier before anything is sold.
   String? _selectedVariantId;
 
   /// slotId → selected dishId
@@ -83,6 +86,11 @@ class _ItemDetailsState extends State<ItemDetails> {
   void initState() {
     super.initState();
     _applyDefaultSlotSelections();
+    // Ordered by the cafe's own sortOrder, so "first" is the one they put
+    // first — usually the small one.
+    if (widget.product.variants.isNotEmpty) {
+      _selectedVariantId = widget.product.variants.first.id;
+    }
   }
 
   void _applyDefaultSlotSelections() {

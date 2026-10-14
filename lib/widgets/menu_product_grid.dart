@@ -13,6 +13,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../models/menu_promotion.dart';
 import '../models/models.dart';
+import '../utils/menu_id_registry.dart';
 import 'menu_product_card.dart';
 import '../utils/money.dart';
 import '../utils/tokens.dart';
@@ -172,7 +173,27 @@ class _MenuProductGridState extends State<MenuProductGrid> {
     }
   }
 
+  /// Whether the cashier has something they *must* decide before this can
+  /// go on the bill.
+  ///
+  /// A size, or a combo whose slots have to be filled. Both are required: a
+  /// dish sold in sizes has no price until one is picked, and the backend
+  /// refuses the line without it.
+  ///
+  /// Extras are not on this list. They default to none, so the plus can
+  /// mean "one of those, as it comes"; a cashier who needs something on it
+  /// taps the card. The till used to open the drawer for every dish alike,
+  /// which is a second tap on every single line of every order.
+  bool _needsChoosing(Product product) =>
+      product.variants.isNotEmpty ||
+      MenuIdRegistry.instance.isComboProduct(product.id);
+
   void _onAddProduct(BuildContext context, Product product) {
+    if (!_needsChoosing(product)) {
+      widget.onProductAdded(product);
+      return;
+    }
+
     // If onShowProductDetails callback is provided, use it (for drawer)
     if (widget.onShowProductDetails != null) {
       widget.onShowProductDetails!(product);

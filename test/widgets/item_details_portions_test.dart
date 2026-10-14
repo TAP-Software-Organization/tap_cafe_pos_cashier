@@ -117,7 +117,11 @@ void main() {
     expect(find.text('Большая'), findsOneWidget);
   });
 
-  testWidgets('will not add the dish until a size is chosen', (tester) async {
+  testWidgets('opens on the first size, ready to add', (tester) async {
+    // The drawer used to open with nothing picked and a dead button. It is
+    // reached from the plus now — a dish sold in sizes never goes on the
+    // bill without this drawer being shown — so starting on the first size
+    // is safe, and saves a tap on every line.
     String? sent;
     var added = false;
     await _pump(
@@ -129,23 +133,13 @@ void main() {
       },
     );
 
-    expect(find.text('Выберите порцию'), findsOneWidget);
+    expect(find.text('Выберите порцию'), findsNothing);
 
-    // Dead, not merely ignored: a button that depresses and does nothing
-    // reads as a broken till, and the cashier presses it again.
-    final button = tester.widget<AppPressable>(
-      find.ancestor(
-        of: find.text('Выберите порцию'),
-        matching: find.byType(AppPressable),
-      ),
-    );
-    expect(button.onPressed, isNull);
-
-    await tester.tap(find.text('Выберите порцию'));
+    await tester.tap(find.text('В корзину'));
     await tester.pump();
 
-    expect(added, isFalse, reason: 'the sheet must not send a sizeless line');
-    expect(sent, isNull);
+    expect(added, isTrue);
+    expect(sent, 'v-s');
   });
 
   testWidgets('sends the chosen size and charges what it adds', (tester) async {
