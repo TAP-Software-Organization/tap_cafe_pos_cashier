@@ -1418,6 +1418,16 @@ class AppLocalizationsTk extends AppLocalizations {
   String get tableReserved => 'Bron edilen';
 
   @override
+  String tableReservedAt(String time) {
+    return 'Bron $time';
+  }
+
+  @override
+  String tableReservedSeated(String name) {
+    return 'Otyr $name';
+  }
+
+  @override
   String get noTablesMatch => 'Stol tapylmady';
 
   @override

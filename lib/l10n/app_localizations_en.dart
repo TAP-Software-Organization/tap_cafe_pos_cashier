@@ -1417,6 +1417,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tableReserved => 'Reserved';
 
   @override
+  String tableReservedAt(String time) {
+    return 'Booked $time';
+  }
+
+  @override
+  String tableReservedSeated(String name) {
+    return 'Seated $name';
+  }
+
+  @override
   String get noTablesMatch => 'No tables match';
 
   @override

@@ -206,4 +206,100 @@ void main() {
       expect(renamed.floorStatus, TableFloorStatus.reserved);
     });
   });
+
+  group('a booking on the card', () {
+    Map<String, dynamic> withBooking(Map<String, dynamic> booking) => {
+      'id': 't9',
+      'hallId': 'h1',
+      'name': 'Table 9',
+      'openOrdersCount': 0,
+      'dueTotal': '0.00',
+      'booking': booking,
+    };
+
+    final booking = {
+      'id': 'b1',
+      'reservedFor': '2026-10-14T06:00:00.000Z',
+      'durationMinutes': 90,
+      'guestName': 'Maral',
+      'guestsCount': 4,
+      'seated': false,
+    };
+
+    test('reads the booking the backend worked out', () {
+      // The table row itself says nothing about bookings — it never has. The
+      // floor plan answers the question per request instead.
+      final table = RestaurantTable.fromJson(withBooking(booking));
+
+      expect(table.booking!.id, 'b1');
+      expect(table.booking!.guestName, 'Maral');
+      expect(table.booking!.guestsCount, 4);
+      expect(table.booking!.seated, isFalse);
+      expect(
+        table.booking!.reservedFor.toUtc(),
+        DateTime.utc(2026, 10, 14, 6),
+      );
+    });
+
+    test('a booked table reads as reserved without any stored status', () {
+      final table = RestaurantTable.fromJson(withBooking(booking));
+
+      expect(table.status, TableFloorStatus.free);
+      expect(table.floorStatus, TableFloorStatus.reserved);
+    });
+
+    test('a live bill still wins over a booking', () {
+      // Whoever is about to add a round needs the money before the booking.
+      final table = RestaurantTable.fromJson({
+        ...withBooking(booking),
+        'openOrdersCount': 1,
+        'dueTotal': '12.00',
+      });
+
+      expect(table.floorStatus, TableFloorStatus.occupied);
+    });
+
+    test('a backend that does not send one leaves the card as it was', () {
+      final table = RestaurantTable.fromJson(const {
+        'id': 't9',
+        'hallId': 'h1',
+        'name': 'Table 9',
+        'openOrdersCount': 0,
+        'dueTotal': '0.00',
+      });
+
+      expect(table.booking, isNull);
+      expect(table.floorStatus, TableFloorStatus.free);
+    });
+
+    test('the hand-set hold still shows, booking or no booking', () {
+      final table = RestaurantTable.fromJson(const {
+        'id': 't9',
+        'hallId': 'h1',
+        'name': 'Table 9',
+        'openOrdersCount': 0,
+        'dueTotal': '0.00',
+        'status': 'RESERVED',
+      });
+
+      expect(table.booking, isNull);
+      expect(table.floorStatus, TableFloorStatus.reserved);
+    });
+
+    test('a booking with no hour is not drawn at all', () {
+      // Rather than an exception on a card, or a pill reading 00:00.
+      final table = RestaurantTable.fromJson(
+        withBooking({...booking, 'reservedFor': ''}),
+      );
+
+      expect(table.booking, isNull);
+      expect(table.floorStatus, TableFloorStatus.free);
+    });
+
+    test('copyWith keeps it', () {
+      final table = RestaurantTable.fromJson(withBooking(booking));
+
+      expect(table.copyWith(name: 'Table 10').booking!.id, 'b1');
+    });
+  });
 }

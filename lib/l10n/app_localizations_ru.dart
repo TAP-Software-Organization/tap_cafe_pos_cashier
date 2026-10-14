@@ -1421,6 +1421,16 @@ class AppLocalizationsRu extends AppLocalizations {
   String get tableReserved => 'Забронирован';
 
   @override
+  String tableReservedAt(String time) {
+    return 'Бронь $time';
+  }
+
+  @override
+  String tableReservedSeated(String name) {
+    return 'Сидят $name';
+  }
+
+  @override
   String get noTablesMatch => 'Столы не найдены';
 
   @override

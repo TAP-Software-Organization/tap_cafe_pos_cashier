@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:intl/intl.dart';
 
 import '../blocs/staff_control/staff_control.dart';
 import '../blocs/tables_control/tables_control.dart';
 import '../l10n/app_l10n.dart';
+import '../l10n/app_localizations.dart';
 import '../models/models.dart';
 import '../utils/colors.dart';
 import '../utils/money.dart';
@@ -505,6 +507,20 @@ class _TableCard extends StatelessWidget {
     return names.join(', ');
   }
 
+  /// What a held table says about itself.
+  ///
+  /// The hour matters more than the word: a host looking at an amber card
+  /// needs to know whether the guests are due in ten minutes or already
+  /// sitting there. Falls back to the bare word for a table somebody flipped
+  /// to reserved by hand, which has no booking behind it.
+  static String _bookingLine(AppLocalizations l10n, TableBooking? booking) {
+    if (booking == null) return l10n.tableReserved;
+    if (booking.seated && booking.guestName.isNotEmpty) {
+      return l10n.tableReservedSeated(booking.guestName);
+    }
+    return l10n.tableReservedAt(DateFormat('HH:mm').format(booking.reservedFor));
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = l10nOf(context);
@@ -659,7 +675,7 @@ class _TableCard extends StatelessWidget {
                         busy
                             ? l10n.tapToOpen
                             : booked
-                            ? l10n.tableReserved
+                            ? _bookingLine(l10n, table.booking)
                             : l10n.tableFree,
                         style: AppStyle.paraXs.copyWith(
                           color: busy

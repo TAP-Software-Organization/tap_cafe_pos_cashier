@@ -21,6 +21,52 @@ enum TableFloorStatus {
   };
 }
 
+/// The booking a table is spoken for by right now, as the backend works it
+/// out: open two hours before the hour booked and closed when the booking's
+/// own time runs out.
+///
+/// It is not stored on the table, and that is the point — an evening booking
+/// must not paint the table red all afternoon, so the backend answers the
+/// question per request instead of leaving a flag somebody has to clear.
+class TableBooking {
+  const TableBooking({
+    required this.id,
+    required this.reservedFor,
+    required this.durationMinutes,
+    required this.guestName,
+    required this.guestsCount,
+    required this.seated,
+  });
+
+  final String id;
+  final DateTime reservedFor;
+  final int durationMinutes;
+  final String guestName;
+  final int guestsCount;
+
+  /// The party has been sat down. The table is theirs either way; this tells
+  /// "they are here" from "we are holding it for them".
+  final bool seated;
+
+  static TableBooking? fromJson(Object? raw) {
+    if (raw is! Map) return null;
+    final json = Map<String, dynamic>.from(raw);
+    final reservedFor = DateTime.tryParse(json['reservedFor'] as String? ?? '');
+    final id = json['id'] as String?;
+    // A booking with no id or no hour is nothing a card can draw; a backend
+    // that has not shipped this yet simply sends null and lands here too.
+    if (id == null || reservedFor == null) return null;
+    return TableBooking(
+      id: id,
+      reservedFor: reservedFor.toLocal(),
+      durationMinutes: (json['durationMinutes'] as num?)?.toInt() ?? 0,
+      guestName: (json['guestName'] as String?) ?? '',
+      guestsCount: (json['guestsCount'] as num?)?.toInt() ?? 0,
+      seated: json['seated'] == true,
+    );
+  }
+}
+
 class RestaurantTable {
   const RestaurantTable({
     required this.id,
@@ -34,6 +80,7 @@ class RestaurantTable {
     this.dueTotal = 0,
     this.joinedTables = const [],
     this.status = TableFloorStatus.free,
+    this.booking,
     int? seats,
   }) : _seats = seats;
 
@@ -62,6 +109,11 @@ class RestaurantTable {
   /// when showing it to anyone — this one can disagree with the bills.
   final TableFloorStatus status;
 
+  /// The booking sitting on this table right now, or null when none is.
+  /// Null too on a backend old enough not to send it, which reads as "no
+  /// booking" and leaves the card exactly as it was before.
+  final TableBooking? booking;
+
   final int? _seats;
 
   /// How many people the party seats: this table's own places plus every
@@ -88,6 +140,10 @@ class RestaurantTable {
   /// know about the money first and the booking second.
   TableFloorStatus get floorStatus {
     if (isBusy) return TableFloorStatus.occupied;
+    // A live booking, or the hand-set flag for a table somebody is holding
+    // without a booking behind it — the cashier who flips the switch means
+    // the same thing by it.
+    if (booking != null) return TableFloorStatus.reserved;
     if (status == TableFloorStatus.reserved) return TableFloorStatus.reserved;
     return TableFloorStatus.free;
   }
@@ -110,6 +166,7 @@ class RestaurantTable {
           .toList(),
       seats: (json['seats'] as num?)?.toInt(),
       status: TableFloorStatus.parse(json['status']),
+      booking: TableBooking.fromJson(json['booking']),
     );
   }
 
@@ -130,6 +187,7 @@ class RestaurantTable {
       dueTotal: dueTotal,
       joinedTables: joinedTables,
       status: status,
+      booking: booking,
       seats: _seats,
     );
   }

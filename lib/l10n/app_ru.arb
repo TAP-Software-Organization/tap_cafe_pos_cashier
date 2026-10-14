@@ -424,6 +424,8 @@
   "tableFree": "Свободен",
   "tableOccupied": "Занят",
   "tableReserved": "Забронирован",
+  "tableReservedAt": "Бронь {time}",
+  "tableReservedSeated": "Сидят {name}",
   "noTablesMatch": "Столы не найдены",
   "noTablesMatchHint": "Очистите поиск или смените фильтр",
   "backToTables": "Столы",

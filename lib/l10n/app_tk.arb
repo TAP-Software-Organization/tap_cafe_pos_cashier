@@ -424,6 +424,8 @@
   "tableFree": "Boş",
   "tableOccupied": "Band",
   "tableReserved": "Bron edilen",
+  "tableReservedAt": "Bron {time}",
+  "tableReservedSeated": "Otyr {name}",
   "noTablesMatch": "Stol tapylmady",
   "noTablesMatchHint": "Gözlegi arassalaň ýa-da filtri çalşyň",
   "backToTables": "Stollar",

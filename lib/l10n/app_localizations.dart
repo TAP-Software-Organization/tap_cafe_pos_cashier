@@ -2632,6 +2632,18 @@ abstract class AppLocalizations {
   /// **'Reserved'**
   String get tableReserved;
 
+  /// Table card state line when a booking is holding the table; {time} is the hour it was booked for
+  ///
+  /// In en, this message translates to:
+  /// **'Booked {time}'**
+  String tableReservedAt(String time);
+
+  /// Table card state line once the booked party has been sat down
+  ///
+  /// In en, this message translates to:
+  /// **'Seated {name}'**
+  String tableReservedSeated(String name);
+
   /// No description provided for @noTablesMatch.
   ///
   /// In en, this message translates to:
