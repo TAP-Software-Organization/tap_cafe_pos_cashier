@@ -30,7 +30,7 @@ class MenuControlBloc extends Bloc<MenuControlEvent, MenuControlState> {
     on<MenuControlUpdateProduct>(_onUpdateProduct);
     on<MenuControlDeleteProduct>(_onDeleteProduct);
     on<MenuControlToggleAvailability>(_onToggleAvailability);
-    on<MenuControlReorderProducts>(_onReorderProductsLocal);
+    on<MenuControlReorderProducts>(_onReorderProducts);
     on<MenuControlAddCategory>(_onAddCategory);
     on<MenuControlUpdateCategoryName>(_onUpdateCategoryName);
     on<MenuControlCancelEditCategory>(_onCancelEditCategory);
@@ -943,10 +943,16 @@ class MenuControlBloc extends Bloc<MenuControlEvent, MenuControlState> {
     }
   }
 
-  Future<void> _onReorderProductsLocal(
+  /// Dragging a dish used to move it on screen and nowhere else — the new
+  /// order lived in this bloc until the next refresh threw it away, and the
+  /// guest tablet never heard about it at all. Written down now, the same
+  /// way a reordered category is.
+  Future<void> _onReorderProducts(
     MenuControlReorderProducts event,
     Emitter<MenuControlState> emit,
   ) async {
+    List<Product>? moved;
+
     final categories = state.categories.map((category) {
       if (category.id != event.categoryId) return category;
 
@@ -960,9 +966,28 @@ class MenuControlBloc extends Bloc<MenuControlEvent, MenuControlState> {
 
       final item = products.removeAt(event.oldIndex);
       products.insert(event.newIndex, item);
+      moved = products;
       return category.copyWith(products: products);
     }).toList();
 
+    // On screen first: the drag has to land under the finger whether or not
+    // the box is reachable.
     emit(state.copyWith(categories: categories));
+
+    final ordered = moved;
+    if (ordered == null) return;
+
+    try {
+      for (var i = 0; i < ordered.length; i++) {
+        final uuid = _ids.productIds.uuidFor(ordered[i].id);
+        if (uuid == null) continue;
+        await _apiService.setDishSortOrder(id: uuid, sortOrder: i);
+      }
+    } catch (e) {
+      // Put back what the box actually holds rather than leave the screen
+      // showing an order nobody else will ever see.
+      emit(state.copyWith(error: e.toString()));
+      add(const MenuControlFetchCategories());
+    }
   }
 }

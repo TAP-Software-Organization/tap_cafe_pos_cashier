@@ -108,6 +108,32 @@ class MenuControlApiService {
     }
   }
 
+  /// Where a dish sits in its category, and nothing else.
+  ///
+  /// Deliberately not [updateDish], which takes the whole dish and replaces
+  /// its portions, extras and categories as it goes — far too much to send
+  /// because somebody dragged a row two places up.
+  Future<void> setDishSortOrder({
+    required String id,
+    required int sortOrder,
+  }) async {
+    if (_authService.accessToken == null) {
+      throw StateError('Not authenticated');
+    }
+
+    try {
+      await _authService.authenticatedDio.patch(
+        '/menu/dishes/$id',
+        data: {'sortOrder': sortOrder},
+      );
+    } on DioException catch (error) {
+      final message = error.response?.data is Map
+          ? ((error.response?.data as Map)['message'] ?? error.message)
+          : error.message;
+      throw Exception('Failed to save the dish order: $message');
+    }
+  }
+
   Future<void> deleteCategory(String id) async {
     if (_authService.accessToken == null) {
       throw StateError('Not authenticated');
