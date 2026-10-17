@@ -11,6 +11,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../blocs/blocs.dart';
 import '../providers/providers.dart';
 import '../services/orders_api_service.dart' show kOrdersLive;
+import '../widgets/delivery_stage.dart';
 import '../widgets/pos_order_card.dart';
 import '../utils/money.dart';
 import '../utils/tokens.dart';
@@ -44,6 +45,15 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
   /// Which status chip is picked in that list. Null is every order;
   /// [kOrdersLive] is the ones still going, which is not one status.
   String? _status;
+
+  /// The delivery list's "Не доставлены" chip. A failed run is the run's
+  /// status, not the order's — the order goes back to READY — so this is
+  /// picked out here, from the live list, rather than asked of the server.
+  bool _onlyFailed = false;
+
+  /// Delivery orders this screen has already asked the runs of, so a list
+  /// that rebuilds on every event does not ask again each time.
+  final Set<String> _runsAsked = {};
   RestaurantHall? _hall;
   final TextEditingController _searchController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
@@ -114,16 +124,21 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
   }
 
   /// Delivery and takeaway sit on no table, so they are opened by type.
+  ///
+  /// The delivery pile opens on the ones still going: it used to open on
+  /// everything ever delivered or cancelled, mixed in with the live ones.
   void _openOrderType(String orderType) {
+    final status = orderType == 'DELIVERY' ? kOrdersLive : null;
     setState(() {
       _table = null;
       _hall = null;
       _showingType = orderType;
       _showingAll = false;
-      _status = null;
+      _status = status;
+      _onlyFailed = false;
       _searchController.clear();
     });
-    context.read<OrderProvider>().showOrderType(orderType);
+    context.read<OrderProvider>().showOrderType(orderType, status: status);
   }
 
   /// Off the floor plan and into everything the branch has open.
@@ -279,83 +294,146 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
                 );
               }
 
-              final orders = provider.orders;
-
-              if (orders.isEmpty) {
-                return RefreshIndicator(
-                  onRefresh: () => provider.refreshOrders(),
-                  child: ListView(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    children: [
-                      SizedBox(
-                        height: MediaQuery.of(context).size.height * 0.5,
-                        child: _buildEmptyState(),
-                      ),
-                    ],
-                  ),
+              if (_showingType == 'DELIVERY') {
+                return BlocBuilder<CouriersBloc, CouriersState>(
+                  builder: (context, couriers) =>
+                      _buildOrderList(provider, couriers),
                 );
               }
-
-              return Column(
-                children: [
-                  Expanded(
-                    child: RefreshIndicator(
-                      onRefresh: () => provider.refreshOrders(),
-                      child: ListView.builder(
-                        controller: _scrollController,
-                        physics: const AlwaysScrollableScrollPhysics(),
-                        padding: const EdgeInsets.all(24),
-                        itemCount: orders.length,
-                        itemBuilder: (context, index) {
-                          final order = orders[index];
-                          final focused = order.id == _focusedOrderId;
-                          final id = order.id;
-                          final card = PosOrderCard(
-                            order: order,
-                            expanded: id == null || !_collapsed.contains(id),
-                            onToggleExpanded: id == null
-                                ? null
-                                : () => setState(
-                                    () => _collapsed.contains(id)
-                                        ? _collapsed.remove(id)
-                                        : _collapsed.add(id),
-                                  ),
-                          );
-                          return Padding(
-                            key: focused ? _focusedCardKey : null,
-                            padding: const EdgeInsets.only(bottom: 16),
-                            child: focused
-                                // A ring rather than a different card: the
-                                // cashier is looking for one bill among
-                                // several, and it should still look like the
-                                // others once they have found it.
-                                ? DecoratedBox(
-                                    decoration: BoxDecoration(
-                                      borderRadius: BorderRadius.circular(
-                                        AppRadius.r14 + 3,
-                                      ),
-                                      border: Border.all(
-                                        color: AppColors.accentBrand,
-                                        width: 3,
-                                      ),
-                                    ),
-                                    child: Padding(
-                                      padding: const EdgeInsets.all(3),
-                                      child: card,
-                                    ),
-                                  )
-                                : card,
-                          );
-                        },
-                      ),
-                    ),
-                  ),
-                  _PaginationBar(provider: provider),
-                ],
-              );
+              return _buildOrderList(provider, null);
             },
           ),
         ),
+      ],
+    );
+  }
+
+  /// The delivery list as the cashier needs it: the most urgent first —
+  /// failed runs, couriers gone without paying, couriers waiting to pay — and
+  /// only what the chip asks for. A page of live deliveries is shorter than a
+  /// page, so sorting it here is enough.
+  ///
+  /// Every delivery's run is asked for up front: a card folded or scrolled
+  /// out of sight still has to sort and filter by it.
+  List<PosOrder> _deliveryOrders(List<PosOrder> orders, CouriersState runs) {
+    final unasked = [
+      for (final order in orders)
+        if (isCourierPrepayDelivery(order) &&
+            !runs.knows(order.id) &&
+            _runsAsked.add(order.id))
+          order.id,
+    ];
+    if (unasked.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final bloc = context.read<CouriersBloc>();
+        for (final id in unasked) {
+          bloc.add(CouriersLoadForOrder(id));
+        }
+      });
+    }
+
+    DeliveryStage? stageOf(PosOrder order) =>
+        deliveryStage(order, runs.deliveryFor(order.id));
+
+    if (_onlyFailed) {
+      return [
+        for (final order in orders)
+          if (stageOf(order) == DeliveryStage.failed) order,
+      ];
+    }
+    if (_status != kOrdersLive) return orders;
+
+    // A box that does not send courierDue gets no stage, and its list stays
+    // exactly as the server ordered it.
+    final indexed = [
+      for (var i = 0; i < orders.length; i++)
+        (order: orders[i], stage: stageOf(orders[i]), at: i),
+    ].where((e) => e.stage?.isActive ?? true).toList();
+    indexed.sort((a, b) {
+      final byUrgency =
+          (a.stage?.urgency ?? DeliveryStage.noCourier.urgency) -
+          (b.stage?.urgency ?? DeliveryStage.noCourier.urgency);
+      return byUrgency != 0 ? byUrgency : a.at - b.at;
+    });
+    return [for (final e in indexed) e.order];
+  }
+
+  Widget _buildOrderList(OrderProvider provider, CouriersState? runs) {
+    final orders = runs == null
+        ? provider.orders
+        : _deliveryOrders(provider.orders, runs);
+
+    if (orders.isEmpty) {
+      return RefreshIndicator(
+        onRefresh: () => provider.refreshOrders(),
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          children: [
+            SizedBox(
+              height: MediaQuery.of(context).size.height * 0.5,
+              child: _buildEmptyState(),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Column(
+      children: [
+        Expanded(
+          child: RefreshIndicator(
+            onRefresh: () => provider.refreshOrders(),
+            child: ListView.builder(
+              controller: _scrollController,
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.all(24),
+              itemCount: orders.length,
+              itemBuilder: (context, index) {
+                final order = orders[index];
+                final focused = order.id == _focusedOrderId;
+                final id = order.id;
+                final card = PosOrderCard(
+                  order: order,
+                  expanded: id == null || !_collapsed.contains(id),
+                  onToggleExpanded: id == null
+                      ? null
+                      : () => setState(
+                          () => _collapsed.contains(id)
+                              ? _collapsed.remove(id)
+                              : _collapsed.add(id),
+                        ),
+                );
+                return Padding(
+                  key: focused ? _focusedCardKey : null,
+                  padding: const EdgeInsets.only(bottom: 16),
+                  child: focused
+                      // A ring rather than a different card: the
+                      // cashier is looking for one bill among
+                      // several, and it should still look like the
+                      // others once they have found it.
+                      ? DecoratedBox(
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(
+                              AppRadius.r14 + 3,
+                            ),
+                            border: Border.all(
+                              color: AppColors.accentBrand,
+                              width: 3,
+                            ),
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.all(3),
+                            child: card,
+                          ),
+                        )
+                      : card,
+                );
+              },
+            ),
+          ),
+        ),
+        _PaginationBar(provider: provider),
       ],
     );
   }
@@ -474,10 +552,14 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
   Widget _buildTypeHeader() {
     final l10n = l10nOf(context);
     final orders = context.watch<OrderProvider>().orders;
-    final active = orders
-        .where((o) => !const {'CLOSED', 'CANCELLED'}
-            .contains(o.orderStatus.toUpperCase()))
-        .length;
+    final isDelivery = _showingType == 'DELIVERY';
+
+    Widget summary(int active) => Text(
+      l10n.deliveryOrdersSummary(active),
+      style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+    );
 
     return Container(
       padding: const EdgeInsets.fromLTRB(
@@ -486,41 +568,96 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
         AppSpace.s6,
         AppSpace.s4,
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          DsButton(
-            label: l10n.backToTables,
-            icon: Icons.arrow_back,
-            onPressed: _backToTables,
+          Row(
+            children: [
+              DsButton(
+                label: l10n.backToTables,
+                icon: Icons.arrow_back,
+                onPressed: _backToTables,
+              ),
+              const SizedBox(width: AppSpace.s4),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      isDelivery
+                          ? l10n.orderTypeDelivery
+                          : l10n.orderTypeTakeaway,
+                      style: AppStyle.labelMd.copyWith(
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                    // A delivered order is not in progress any more, even
+                    // before the box has closed it — the stage says so.
+                    if (isDelivery)
+                      BlocBuilder<CouriersBloc, CouriersState>(
+                        builder: (context, runs) => summary(
+                          orders.where((o) {
+                            final stage = deliveryStage(
+                              o,
+                              runs.deliveryFor(o.id),
+                            );
+                            return stage?.isActive ?? _isLiveLegacy(o);
+                          }).length,
+                        ),
+                      )
+                    else
+                      summary(orders.where(_isLiveLegacy).length),
+                  ],
+                ),
+              ),
+            ],
           ),
-          const SizedBox(width: AppSpace.s4),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  _showingType == 'DELIVERY'
-                      ? l10n.orderTypeDelivery
-                      : l10n.orderTypeTakeaway,
-                  style: AppStyle.labelMd.copyWith(
-                    color: AppColors.textPrimary,
-                  ),
-                ),
-                Text(
-                  l10n.deliveryOrdersSummary(active),
-                  style: AppStyle.paraXs.copyWith(
-                    color: AppColors.textTertiary,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
+          if (isDelivery) ...[
+            const SizedBox(height: AppSpace.s3),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (final (status, failed, label)
+                      in <(String?, bool, String)>[
+                        (kOrdersLive, false, l10n.ordersFilterLive),
+                        (kOrdersLive, true, l10n.deliveryFilterFailed),
+                        ('CLOSED', false, l10n.deliveryFilterDelivered),
+                        ('CANCELLED', false, l10n.orderStatusCancelled),
+                        (null, false, l10n.all),
+                      ]) ...[
+                    DsChoiceChip(
+                      label: label,
+                      selected: _status == status && _onlyFailed == failed,
+                      onTap: () => _pickDeliveryChip(status, failed),
+                    ),
+                    const SizedBox(width: AppSpace.s2),
+                  ],
+                ],
+              ),
             ),
-          ),
+          ],
         ],
       ),
     );
+  }
+
+  /// Still going, by the order status alone — what the type list always
+  /// counted, and still counts for takeaway and for an older box.
+  static bool _isLiveLegacy(PosOrder order) =>
+      !const {'CLOSED', 'CANCELLED'}.contains(order.orderStatus.toUpperCase());
+
+  /// "Доставлены" asks the server for CLOSED: a delivery only closes once it
+  /// is delivered and paid for, and one delivered but unpaid is still live.
+  void _pickDeliveryChip(String? status, bool onlyFailed) {
+    if (_status == status && _onlyFailed == onlyFailed) return;
+    final refetch = _status != status;
+    setState(() {
+      _status = status;
+      _onlyFailed = onlyFailed;
+    });
+    if (refetch) context.read<OrderProvider>().setStatusFilter(status);
   }
 
   Widget _buildTableHeader() {
@@ -778,11 +915,22 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
   }
 
   Widget _buildEmptyState() {
-    // This screen only ever shows one table's bills now, so there is a single
-    // thing it can be empty of.
+    final l10n = l10nOf(context);
+    if (_showingType == 'DELIVERY') {
+      return DsEmptyState(
+        icon: Icons.delivery_dining_outlined,
+        title: _onlyFailed
+            ? l10n.noDeliveriesFailed
+            : _status == kOrdersLive
+            ? l10n.noDeliveriesLive
+            : l10n.noDeliveryOrders,
+      );
+    }
+    // Otherwise one table's bills, so there is a single thing it can be
+    // empty of.
     return DsEmptyState(
       icon: Icons.inbox_outlined,
-      title: l10nOf(context).noOrdersForTable,
+      title: l10n.noOrdersForTable,
     );
   }
 }

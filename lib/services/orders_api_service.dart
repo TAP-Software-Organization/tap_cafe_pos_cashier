@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 
 import '../models/paginated_orders.dart';
+import '../utils/api_error_message.dart';
 import 'auth_service.dart';
 
 /// The status chip that is not a status.
@@ -529,10 +530,51 @@ class OrdersApiService {
         },
       );
     } on DioException catch (error) {
-      final message = error.response?.data is Map
-          ? ((error.response?.data as Map)['message'] ?? error.message)
-          : error.message;
-      throw Exception('Failed to pay order: $message');
+      final data = error.response?.data;
+      // The box answered — "no open shift" and the like. Kept apart from a
+      // request that never arrived: the courier's payment screen says the
+      // box's words for one and "try again" for the other.
+      if (data is Map && data['message'] != null) {
+        final m = data['message'];
+        throw ApiRefusal(
+          'Failed to pay order',
+          m is List ? m.join(', ') : '$m',
+        );
+      }
+      throw Exception('Failed to pay order: ${error.message}');
+    }
+  }
+
+  /// The food of a failed delivery is back at the counter.
+  ///
+  /// One move on the box: every payment the courier made is refunded into
+  /// the open shift, then the order is cancelled — or, with [cancel] false,
+  /// kept for another courier, who pays at pickup. Only for a delivery whose
+  /// run is FAILED; the box refuses anything else.
+  Future<void> courierReturned({
+    required String orderId,
+    bool cancel = true,
+  }) async {
+    if (_authService.accessToken == null) {
+      throw StateError('Not authenticated');
+    }
+    try {
+      await _authService.authenticatedDio.post(
+        '/orders/$orderId/courier-returned',
+        data: {'cancel': cancel},
+      );
+    } on DioException catch (error) {
+      final data = error.response?.data;
+      if (data is Map && data['message'] != null) {
+        final m = data['message'];
+        throw ApiRefusal(
+          'Failed to return the courier\'s money',
+          m is List ? m.join(', ') : '$m',
+        );
+      }
+      throw Exception(
+        'Failed to return the courier\'s money: ${error.message}',
+      );
     }
   }
 }

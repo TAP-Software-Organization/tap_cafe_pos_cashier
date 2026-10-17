@@ -29,6 +29,9 @@ class PosOrder {
     this.deliveryAddress,
     this.deliveryFee = 0,
     this.bookingFee = 0,
+    this.courierDue,
+    this.courierDueLeft,
+    this.paymentMethod,
     required this.items,
     this.tableId,
     this.tableName,
@@ -135,6 +138,27 @@ class PosOrder {
   /// discount — like the delivery fee, and like it the service percent is not
   /// taken on it.
   final double bookingFee;
+
+  /// What the courier pays the cafe at pickup for a delivery: the bill
+  /// without the delivery fee, which they collect from the guest and keep.
+  /// Worked out by the box, so the till never does the sum itself.
+  ///
+  /// Null for anything that is not a delivery — and for every order from a
+  /// box older than the courier-prepay change, which does not send it. That
+  /// null is what keeps this till drawing a delivery the old way for such a
+  /// box. Zero for a delivery the guest already paid online by card.
+  final double? courierDue;
+
+  /// What is still to take from the courier, given what has been paid.
+  final double? courierDueLeft;
+
+  /// How the guest is paying — `CASH` or `CARD` on the wire. Only CARD
+  /// matters here: a delivery paid online by card owes nothing at pickup.
+  /// Null on a box that does not send it.
+  final String? paymentMethod;
+
+  /// The guest paid online by card, so the courier owes nothing at pickup.
+  bool get isCardPayment => paymentMethod?.toUpperCase() == 'CARD';
 
   bool get hasMoneyBreakdown =>
       discountTotal > 0 ||
@@ -245,6 +269,13 @@ class PosOrder {
       deliveryAddress: json['deliveryAddress'] as String?,
       deliveryFee: parseApiDecimal(json['deliveryFee']),
       bookingFee: parseApiDecimal(json['bookingFee']),
+      courierDue: json['courierDue'] == null
+          ? null
+          : parseApiDecimal(json['courierDue']),
+      courierDueLeft: json['courierDueLeft'] == null
+          ? null
+          : parseApiDecimal(json['courierDueLeft']),
+      paymentMethod: json['paymentMethod'] as String?,
       createdAt: json['createdAt'] != null
           ? DateTime.tryParse(json['createdAt'] as String)
           : null,

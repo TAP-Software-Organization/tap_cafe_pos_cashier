@@ -2705,4 +2705,162 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get syncOffNote => 'Sinhronizasiýa öçürilen';
+
+  @override
+  String courierPaidAction(String amount) {
+    return 'Kurýer töledi $amount';
+  }
+
+  @override
+  String courierWillCollect(String amount) {
+    return 'Myhmandan $amount alar';
+  }
+
+  @override
+  String courierWillPayOnPickup(String amount) {
+    return 'Kurýer alanda $amount töleýär';
+  }
+
+  @override
+  String get courierPaysCafe => 'Kurýer kafä töleýär';
+
+  @override
+  String courierPaidConfirmTitle(String amount) {
+    return 'Kurýerden $amount kabul etmelimi?';
+  }
+
+  @override
+  String courierPaidConfirmBody(String courier, String guestAmount) {
+    return 'Nagt, şu smena. $courier myhmandan $guestAmount alar.';
+  }
+
+  @override
+  String get stageCourierToPay => 'Taýýar · kurýeriň tölegine garaşýar';
+
+  @override
+  String get stageTakenUnpaid => 'Tölegsiz alyp gitdi';
+
+  @override
+  String stageTakenUnpaidOwes(String courier, String amount) {
+    return '$courier $amount bergili';
+  }
+
+  @override
+  String get stagePaidOnTheWay => 'Kurýer töledi · ýolda';
+
+  @override
+  String get stagePaidWaiting => 'Kurýer töledi';
+
+  @override
+  String stagePaidWaitingSub(String amount) {
+    return '$amount · sargyda garaşýar';
+  }
+
+  @override
+  String stageOnTheWayFor(String amount, int minutes) {
+    return '$amount · ýolda $minutes min';
+  }
+
+  @override
+  String get stagePaidOnline => 'Onlaýn tölendi';
+
+  @override
+  String stageNotDelivered(String reason) {
+    return 'Eltilmedi · $reason';
+  }
+
+  @override
+  String get failReasonNoAnswer => 'Jogap bermeýär';
+
+  @override
+  String get failReasonWrongAddress => 'Salgy nädogry';
+
+  @override
+  String get failReasonRefused => 'Myhman ýüz öwürdi';
+
+  @override
+  String get failReasonOther => 'Başga';
+
+  @override
+  String deliveredSummary(String courier, String amount, String time) {
+    return '$courier · $amount töledi · $time eltildi';
+  }
+
+  @override
+  String deliveredAtTime(String time) {
+    return '$time eltildi';
+  }
+
+  @override
+  String get foodReturned => 'Nahar yzyna geldi';
+
+  @override
+  String foodReturnedCaption(String amount) {
+    return 'Kurýere $amount gaýtaryp ber, sargyt ýatyrylar';
+  }
+
+  @override
+  String get foodReturnedCaptionNoMoney => 'Sargyt ýatyrylar';
+
+  @override
+  String get waitingForFoodBack => 'Kurýer nahary yzyna getirýänçä garaşyň';
+
+  @override
+  String foodReturnedConfirmTitle(String amount) {
+    return 'Kurýere $amount gaýtarmalymy?';
+  }
+
+  @override
+  String get foodReturnedConfirmBody =>
+      'Diňe nahar kassa gaýdyp gelen bolsa. Pul şu smenadan çykar, sargyt ýatyrylar.';
+
+  @override
+  String get foodReturnedConfirmBodyNoMoney =>
+      'Diňe nahar kassa gaýdyp gelen bolsa. Sargyt ýatyrylar.';
+
+  @override
+  String giveBack(String amount) {
+    return '$amount gaýtar';
+  }
+
+  @override
+  String reassignRefundBody(String amount, String courier) {
+    return '$courier kurýere $amount gaýtarmalymy? Täze kurýer alanda töleýär.';
+  }
+
+  @override
+  String get paidByCourierRow => 'Kurýer töledi';
+
+  @override
+  String get courierKeepsFeeRow => 'Eltip bermegi kurýer myhmandan alýar';
+
+  @override
+  String get otherPayment => 'Başga töleg';
+
+  @override
+  String get moneyNotSaved => 'Geçmedi, pul ýazylmady. Gaýtadan synanyşyň.';
+
+  @override
+  String get courierLoadFailed => 'Kurýer ýüklenmedi';
+
+  @override
+  String get deliveryFilterFailed => 'Eltilmedikler';
+
+  @override
+  String get deliveryFilterDelivered => 'Eltilenler';
+
+  @override
+  String get noDeliveriesLive => 'Işde eltip bermek ýok';
+
+  @override
+  String get noDeliveriesFailed => 'Ähli eltip bermeler tertipde';
+
+  @override
+  String get needsPaymentRight => 'Töleg kabul etmek hukugy gerek';
+
+  @override
+  String get cancelOrderAction => 'Sargydy ýatyr';
+
+  @override
+  String get needsAssignRight => 'Kurýer bellemek hukugy gerek';
 }

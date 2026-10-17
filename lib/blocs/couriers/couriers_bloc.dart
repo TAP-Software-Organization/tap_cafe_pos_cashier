@@ -91,17 +91,31 @@ class CouriersBloc extends Bloc<CouriersEvent, CouriersState> {
     }
   }
 
+  /// Orders whose delivery is being read right now. Every delivery card and
+  /// the delivery list both ask on their first build; one request is enough.
+  final Set<String> _inFlight = {};
+
   Future<void> _onLoadForOrder(
     CouriersLoadForOrder event,
     Emitter<CouriersState> emit,
   ) async {
     if (!event.force && state.knows(event.orderId)) return;
+    if (!event.force && _inFlight.contains(event.orderId)) return;
+    _inFlight.add(event.orderId);
     try {
       _remember(emit, await _api.fetchForOrder(event.orderId));
     } catch (error) {
-      // A card that cannot read its delivery says nothing rather than
-      // shouting: the order itself is still perfectly usable.
-      emit(state.copyWith(error: apiErrorMessage(error)));
+      // No shouting — the order itself is still perfectly usable — but the
+      // card is told, so it can say so and offer a retry instead of quietly
+      // dropping the courier's payment button.
+      emit(
+        state.copyWith(
+          error: apiErrorMessage(error),
+          loadFailed: {...state.loadFailed, event.orderId},
+        ),
+      );
+    } finally {
+      _inFlight.remove(event.orderId);
     }
   }
 
@@ -156,6 +170,9 @@ class CouriersBloc extends Bloc<CouriersEvent, CouriersState> {
     emit(
       state.copyWith(
         byOrder: {...state.byOrder, delivery.orderId: delivery},
+        loadFailed: state.loadFailed.contains(delivery.orderId)
+            ? ({...state.loadFailed}..remove(delivery.orderId))
+            : null,
         isSaving: saving ?? state.isSaving,
       ),
     );

@@ -47,6 +47,18 @@ extension AuthUserPermissionChecks on AuthUser {
 
   bool get canCapturePayments => hasPermission(AppPermissions.paymentsCapture);
 
+  /// May take money back — void a payment or refund it.
+  bool get canReturnPayments =>
+      hasPermission(AppPermissions.paymentsVoid) ||
+      hasPermission(AppPermissions.paymentsRefund);
+
+  /// May give a courier their money back when a failed delivery's food comes
+  /// back, or hand it to another courier after a failure. Whoever takes the
+  /// courier's money at the till may give it back (Rasul, 17 Oct 2026) — the
+  /// box allows `courier-returned` to payments.capture as well as to
+  /// payments.void / payments.refund.
+  bool get canReturnCourierMoney => canCapturePayments || canReturnPayments;
+
   bool get canManageMenu => hasPermission(AppPermissions.menuManage);
 
   bool get canSetActive => hasPermission(AppPermissions.menuSetActive);

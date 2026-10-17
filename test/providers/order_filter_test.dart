@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 class _SlowOrdersApi implements OrdersApiService {
   final List<String?> askedFor = [];
   final List<String?> askedForType = [];
+  final List<String?> askedForStatus = [];
   final Map<String?, Duration> delays = {};
 
   @override
@@ -24,6 +25,7 @@ class _SlowOrdersApi implements OrdersApiService {
   }) async {
     askedFor.add(tableId);
     askedForType.add(orderType);
+    askedForStatus.add(status);
     await Future<void>.delayed(delays[tableId] ?? Duration.zero);
     return PaginatedOrders(
       items: [
@@ -121,6 +123,22 @@ void main() {
       await provider.showTable('table-2');
       expect(api.askedForType.last, isNull);
       expect(api.askedFor.last, 'table-2');
+    });
+
+    test('the delivery pile can open on the live ones in one request',
+        () async {
+      // It used to open on everything ever delivered or cancelled.
+      final api = _SlowOrdersApi();
+      final provider = OrderProvider(ordersApiService: api);
+
+      await provider.setSearch('kebab');
+      await provider.showOrderType('DELIVERY', status: kOrdersLive);
+
+      expect(api.askedForStatus, hasLength(2));
+      expect(api.askedForStatus.last, kOrdersLive);
+      expect(api.askedForType.last, 'DELIVERY');
+      expect(provider.statusFilter, kOrdersLive);
+      expect(provider.searchQuery, isNull);
     });
   });
 }

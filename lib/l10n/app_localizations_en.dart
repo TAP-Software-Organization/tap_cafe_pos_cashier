@@ -2720,4 +2720,164 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get syncOffNote => 'Syncing is switched off';
+
+  @override
+  String courierPaidAction(String amount) {
+    return 'Courier paid $amount';
+  }
+
+  @override
+  String courierWillCollect(String amount) {
+    return 'Collects $amount from the guest';
+  }
+
+  @override
+  String courierWillPayOnPickup(String amount) {
+    return 'Courier pays $amount on pickup';
+  }
+
+  @override
+  String get courierPaysCafe => 'Courier pays the cafe';
+
+  @override
+  String courierPaidConfirmTitle(String amount) {
+    return 'Take $amount from the courier?';
+  }
+
+  @override
+  String courierPaidConfirmBody(String courier, String guestAmount) {
+    return 'Cash, into this shift. $courier collects $guestAmount from the guest.';
+  }
+
+  @override
+  String get stageCourierToPay => 'Ready · courier to pay';
+
+  @override
+  String get stageTakenUnpaid => 'Taken unpaid';
+
+  @override
+  String stageTakenUnpaidOwes(String courier, String amount) {
+    return '$courier owes $amount';
+  }
+
+  @override
+  String get stagePaidOnTheWay => 'Paid by courier · on the way';
+
+  @override
+  String get stagePaidWaiting => 'Paid by courier';
+
+  @override
+  String stagePaidWaitingSub(String amount) {
+    return '$amount · waiting for the food';
+  }
+
+  @override
+  String stageOnTheWayFor(String amount, int minutes) {
+    return '$amount · on the way $minutes min';
+  }
+
+  @override
+  String get stagePaidOnline => 'Paid online';
+
+  @override
+  String stageNotDelivered(String reason) {
+    return 'Not delivered · $reason';
+  }
+
+  @override
+  String get failReasonNoAnswer => 'No answer';
+
+  @override
+  String get failReasonWrongAddress => 'Wrong address';
+
+  @override
+  String get failReasonRefused => 'Guest refused';
+
+  @override
+  String get failReasonOther => 'Other';
+
+  @override
+  String deliveredSummary(String courier, String amount, String time) {
+    return '$courier · paid $amount · delivered $time';
+  }
+
+  @override
+  String deliveredAtTime(String time) {
+    return 'Delivered $time';
+  }
+
+  @override
+  String get foodReturned => 'Food is back';
+
+  @override
+  String foodReturnedCaption(String amount) {
+    return 'Give the courier $amount back; the order is cancelled';
+  }
+
+  @override
+  String get foodReturnedCaptionNoMoney => 'The order is cancelled';
+
+  @override
+  String get waitingForFoodBack =>
+      'Wait until the courier brings the food back';
+
+  @override
+  String foodReturnedConfirmTitle(String amount) {
+    return 'Give $amount back to the courier?';
+  }
+
+  @override
+  String get foodReturnedConfirmBody =>
+      'Only once the food is back at the counter. The cash comes out of this shift and the order is cancelled.';
+
+  @override
+  String get foodReturnedConfirmBodyNoMoney =>
+      'Only once the food is back at the counter. The order is cancelled.';
+
+  @override
+  String giveBack(String amount) {
+    return 'Give back $amount';
+  }
+
+  @override
+  String reassignRefundBody(String amount, String courier) {
+    return 'Give $amount back to $courier? The new courier pays on pickup.';
+  }
+
+  @override
+  String get paidByCourierRow => 'Paid by courier';
+
+  @override
+  String get courierKeepsFeeRow => 'Delivery, collected by courier';
+
+  @override
+  String get otherPayment => 'Other payment';
+
+  @override
+  String get moneyNotSaved =>
+      'Didn\'t go through, no money recorded. Try again.';
+
+  @override
+  String get courierLoadFailed => 'Couldn\'t load the courier';
+
+  @override
+  String get deliveryFilterFailed => 'Not delivered';
+
+  @override
+  String get deliveryFilterDelivered => 'Delivered';
+
+  @override
+  String get noDeliveriesLive => 'No deliveries in progress';
+
+  @override
+  String get noDeliveriesFailed => 'Every delivery is on track';
+
+  @override
+  String get needsPaymentRight => 'Needs the right to take payments';
+
+  @override
+  String get cancelOrderAction => 'Cancel the order';
+
+  @override
+  String get needsAssignRight => 'Needs the right to assign couriers';
 }

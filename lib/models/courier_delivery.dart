@@ -48,6 +48,7 @@ class CourierDelivery {
     this.pickedUpAt,
     this.deliveredAt,
     this.failedAt,
+    this.failReason,
     this.courier,
   });
 
@@ -57,6 +58,12 @@ class CourierDelivery {
   final DateTime? pickedUpAt;
   final DateTime? deliveredAt;
   final DateTime? failedAt;
+
+  /// Why the courier could not deliver, as the server writes it: NO_ANSWER,
+  /// WRONG_ADDRESS, REFUSED or OTHER. Null until the run failed, and always
+  /// null from a box that does not send it — the card then just says "not
+  /// delivered".
+  final String? failReason;
   final Courier? courier;
 
   bool get hasCourier => courier != null;
@@ -70,6 +77,7 @@ class CourierDelivery {
       pickedUpAt: _date(json['pickedUpAt']),
       deliveredAt: _date(json['deliveredAt']),
       failedAt: _date(json['failedAt']),
+      failReason: json['failReason'] as String?,
       courier: courier is Map<String, dynamic>
           ? Courier.fromJson(courier)
           : null,

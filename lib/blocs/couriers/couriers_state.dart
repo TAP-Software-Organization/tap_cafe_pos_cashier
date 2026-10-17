@@ -7,6 +7,7 @@ class CouriersState extends Equatable {
   const CouriersState({
     this.couriers = const [],
     this.byOrder = const {},
+    this.loadFailed = const {},
     this.isLoading = false,
     this.isSaving = false,
     this.isShowingAddForm = false,
@@ -20,6 +21,11 @@ class CouriersState extends Equatable {
   /// [CourierDelivery] whose status is null means the backend answered and
   /// nobody is carrying it — different from not having asked yet.
   final Map<String, CourierDelivery> byOrder;
+
+  /// Orders whose delivery could not be read on the last try. The card says
+  /// so and offers to retry — a silent card would hide the courier's money
+  /// button along with everything else.
+  final Set<String> loadFailed;
 
   final bool isLoading;
   final bool isSaving;
@@ -35,9 +41,13 @@ class CouriersState extends Equatable {
 
   bool knows(String orderId) => byOrder.containsKey(orderId);
 
+  bool failedToLoad(String orderId) =>
+      !knows(orderId) && loadFailed.contains(orderId);
+
   CouriersState copyWith({
     List<Courier>? couriers,
     Map<String, CourierDelivery>? byOrder,
+    Set<String>? loadFailed,
     bool? isLoading,
     bool? isSaving,
     bool? isShowingAddForm,
@@ -47,6 +57,7 @@ class CouriersState extends Equatable {
     return CouriersState(
       couriers: couriers ?? this.couriers,
       byOrder: byOrder ?? this.byOrder,
+      loadFailed: loadFailed ?? this.loadFailed,
       isLoading: isLoading ?? this.isLoading,
       isSaving: isSaving ?? this.isSaving,
       isShowingAddForm: isShowingAddForm ?? this.isShowingAddForm,
@@ -58,6 +69,7 @@ class CouriersState extends Equatable {
   List<Object?> get props => [
     couriers,
     byOrder,
+    loadFailed,
     isLoading,
     isSaving,
     isShowingAddForm,
