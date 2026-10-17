@@ -183,6 +183,55 @@ void main() {
     expect(find.text('Свободен'), findsOneWidget);
   });
 
+  testWidgets('a seated booking is a taken table, not a booked one', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      floor: TablesControlState(
+        halls: const [RestaurantHall(id: 'h1', branchId: 'b1', name: 'Зал')],
+        tables: [
+          RestaurantTable(
+            id: 't5',
+            hallId: 'h1',
+            name: '5',
+            booking: TableBooking(
+              id: 'b1',
+              reservedFor: DateTime(2026, 10, 17, 20),
+              durationMinutes: 90,
+              guestName: 'Aýna',
+              guestsCount: 4,
+              seated: true,
+            ),
+          ),
+        ],
+      ),
+    );
+
+    // No bill yet, so the word stands where the money will be — in brick.
+    expect(find.text('Забронирован'), findsNothing);
+    final word = tester.widget<Text>(find.text('Занят'));
+    expect(word.style!.color, AppColors.tableBusyText);
+
+    // The block and the number in the busy colours too.
+    final number = tester.widget<Text>(find.text('5'));
+    expect(number.style!.color, AppColors.tableBusy);
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is ColoredBox && w.color == AppColors.tableBusyTint,
+      ),
+      findsOneWidget,
+    );
+
+    // Who sat down stays on the card, in the grey of the other metadata.
+    final seated = tester.widget<Text>(find.text('Сидят Aýna'));
+    expect(seated.style!.color, AppColors.textTertiary);
+
+    // And the "Busy" filter and the hall's count agree with the card.
+    expect(find.text('1 из 1 столов заняты'), findsOneWidget);
+    expect(find.text('1 из 1 заняты'), findsOneWidget);
+  });
+
   /// The number is what a cashier looks for, so it is pulled out of a name
   /// typed as free text in the admin — and left alone when it is not there.
   group('splitTableName', () {

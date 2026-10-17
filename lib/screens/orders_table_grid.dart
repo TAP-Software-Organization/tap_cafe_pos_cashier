@@ -18,6 +18,7 @@ import '../utils/tokens.dart';
 import '../widgets/ds/ds.dart';
 import '../widgets/join_tables_drawer.dart';
 import '../widgets/reservations_drawer.dart';
+import '../widgets/table_status.dart';
 
 /// Which tables the grid shows.
 enum TableFilter { all, busy, free }
@@ -77,12 +78,17 @@ class _OrdersTableGridState extends State<OrdersTableGrid> {
     super.dispose();
   }
 
+  /// Taken as the cards draw it: a seated booking with no bill yet is busy
+  /// here too, or the "Busy" filter would hide a red card.
+  static bool _taken(RestaurantTable table) =>
+      table.floorStatus == TableFloorStatus.occupied;
+
   bool _matches(RestaurantTable table) {
     switch (_filter) {
       case TableFilter.busy:
-        if (!table.isBusy) return false;
+        if (!_taken(table)) return false;
       case TableFilter.free:
-        if (table.isBusy) return false;
+        if (_taken(table)) return false;
       case TableFilter.all:
         break;
     }
@@ -114,7 +120,7 @@ class _OrdersTableGridState extends State<OrdersTableGrid> {
             .toList();
 
         final allTables = [for (final h in state.halls) ...tablesOf(h)];
-        final busy = allTables.where((t) => t.isBusy).length;
+        final busy = allTables.where(_taken).length;
         final visible = {
           for (final hall in state.halls)
             hall: tablesOf(hall).where(_matches).toList(),
@@ -200,7 +206,7 @@ class _OrdersTableGridState extends State<OrdersTableGrid> {
                           _HallHeader(
                             name: entry.key.name,
                             summary: l10n.hallBusySummary(
-                              tablesOf(entry.key).where((t) => t.isBusy).length,
+                              tablesOf(entry.key).where(_taken).length,
                               tablesOf(entry.key).length,
                             ),
                           ),
@@ -500,33 +506,6 @@ class _NoTableCard extends StatelessWidget {
   return (label: label, number: match.group(2)!);
 }
 
-/// The colours of the status block at the left of a table card: a pale
-/// tint behind, the number in the status colour, and the small words a step
-/// darker so they still read.
-///
-/// Muted rather than loud — brick, violet, green; the measured ratios are
-/// beside the tokens in [AppColors]. A free table is green, not grey: grey
-/// read as a disabled card.
-typedef _StatusColors = ({Color tint, Color strong, Color label});
-
-_StatusColors _statusColors(TableFloorStatus status) => switch (status) {
-  TableFloorStatus.free => (
-    tint: AppColors.tableFreeTint,
-    strong: AppColors.tableFree,
-    label: AppColors.tableFreeLabel,
-  ),
-  TableFloorStatus.occupied => (
-    tint: AppColors.tableBusyTint,
-    strong: AppColors.tableBusy,
-    label: AppColors.tableBusyLabel,
-  ),
-  TableFloorStatus.reserved => (
-    tint: AppColors.tableBookedTint,
-    strong: AppColors.tableBooked,
-    label: AppColors.tableBookedLabel,
-  ),
-};
-
 /// A table on the floor: its number large, in the colour of its status on a
 /// pale tint of it, and what the cashier needs about it beside that.
 ///
@@ -623,7 +602,7 @@ class _TableCardState extends State<_TableCard> {
                     children: [
                       Expanded(
                         child: ColoredBox(
-                          color: _statusColors(status).tint,
+                          color: tableStatusColors(status).tint,
                           child: Padding(
                             padding: const EdgeInsets.symmetric(
                               horizontal: AppSpace.s2,
@@ -677,7 +656,7 @@ class _TableNumber extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = _statusColors(table.floorStatus);
+    final colors = tableStatusColors(table.floorStatus);
     final parts = splitTableName(table.name);
     // A banquet is drawn once, on the head table, with the tables it took
     // in named under its number — by their own numbers where they have one.
@@ -855,7 +834,7 @@ class _TableDetails extends StatelessWidget {
 
   /// When a held table's guests are due, or that they are already sitting.
   ///
-  /// The hour matters more than the word: a host looking at an amber card
+  /// The hour matters more than the word: a host looking at a booked card
   /// needs to know whether the guests come in ten minutes or are already
   /// there. Nothing for a table somebody flipped to reserved by hand, which
   /// has no booking behind it.
@@ -879,6 +858,8 @@ class _TableDetails extends StatelessWidget {
 
     // Orders nobody has accepted yet outrank the count of open ones — one
     // pill, never both.
+    // A party sat down from a booking is busy before its first order: no
+    // count to show yet, and the word stands where the money will be.
     final Widget? badge = !busy
         ? null
         : table.pendingOrdersCount > 0
@@ -887,9 +868,18 @@ class _TableDetails extends StatelessWidget {
             tone: DsTone.info,
             icon: Icons.notifications_active_outlined,
           )
-        : DsPill(label: '${table.openOrdersCount}', tone: DsTone.brand);
+        : table.openOrdersCount > 0
+        ? DsPill(label: '${table.openOrdersCount}', tone: DsTone.brand)
+        : null;
 
-    final subline = booked ? _bookingLine(l10n, table.booking) : null;
+    // A booking's line: in its violet while it is a hold, in the grey of the
+    // rest of the card's metadata once the party is seated and the table is
+    // simply taken.
+    final seated = table.booking?.seated ?? false;
+    final subline = booked || seated ? _bookingLine(l10n, table.booking) : null;
+    final sublineColor = booked
+        ? AppColors.tableBookedText
+        : AppColors.textTertiary;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -962,7 +952,7 @@ class _TableDetails extends StatelessWidget {
         ),
         const Spacer(),
         // The figure never loses a digit to an ellipsis; it shrinks instead.
-        if (busy)
+        if (busy && table.isBusy)
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
@@ -976,24 +966,28 @@ class _TableDetails extends StatelessWidget {
             ),
           )
         else
-          // The word, as well as the colour: violet and green alone are no
-          // use to whoever cannot tell them apart.
+          // The word, as well as the colour: brick, violet and green alone
+          // are no use to whoever cannot tell them apart.
           Text(
-            booked ? l10n.tableReserved : l10n.tableFree,
+            switch (status) {
+              TableFloorStatus.occupied => l10n.tableOccupied,
+              TableFloorStatus.reserved => l10n.tableReserved,
+              TableFloorStatus.free => l10n.tableFree,
+            },
             style: AppStyle.labelSm.copyWith(
-              color: booked
-                  ? AppColors.tableBookedText
-                  : AppColors.tableFreeText,
+              color: switch (status) {
+                TableFloorStatus.occupied => AppColors.tableBusyText,
+                TableFloorStatus.reserved => AppColors.tableBookedText,
+                TableFloorStatus.free => AppColors.tableFreeText,
+              },
             ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
-        // Only a booking has one, so it is in the booking's colour: the time
-        // is what the cashier reads off a held table.
         if (subline != null)
           Text(
             subline,
-            style: meta.copyWith(color: AppColors.tableBookedText),
+            style: meta.copyWith(color: sublineColor),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),

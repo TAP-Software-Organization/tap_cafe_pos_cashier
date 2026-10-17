@@ -4,6 +4,7 @@ import 'package:tap_console/models/models.dart';
 import 'package:tap_console/providers/auth_provider.dart';
 import 'package:tap_console/providers/language_provider.dart';
 import 'package:tap_console/services/orders_api_service.dart';
+import 'package:tap_console/utils/colors.dart';
 import 'package:tap_console/utils/menu_id_registry.dart';
 import 'package:tap_console/widgets/ds/ds.dart';
 import 'package:tap_console/widgets/menu_cart_sidebar.dart';
@@ -100,6 +101,7 @@ RestaurantTable _table({
   int openOrders = 0,
   double due = 0,
   TableFloorStatus status = TableFloorStatus.free,
+  TableBooking? booking,
 }) => RestaurantTable(
   id: id,
   hallId: 'h1',
@@ -107,7 +109,20 @@ RestaurantTable _table({
   openOrdersCount: openOrders,
   dueTotal: due,
   status: status,
+  booking: booking,
 );
+
+/// The pill's fill and the colour of its word, to hold them to the floor's.
+({Color? fill, Color? text}) _pillColors(WidgetTester tester, String word) {
+  final text = tester.widget<Text>(find.text(word));
+  final box = tester.widget<Container>(
+    find.ancestor(of: find.text(word), matching: find.byType(Container)).first,
+  );
+  return (
+    fill: (box.decoration as BoxDecoration?)?.color,
+    text: text.style?.color,
+  );
+}
 
 Future<CartBloc> _openTablePicker(
   WidgetTester tester,
@@ -244,6 +259,51 @@ void main() {
 
     expect(find.text('Занят'), findsOneWidget);
     expect(find.text('Забронирован'), findsNothing);
+  });
+
+  testWidgets('a seated booking is taken here too, as on the floor', (
+    tester,
+  ) async {
+    // One rule for both places: the party has sat down, so the table is
+    // theirs before any bill — the floor card already draws it busy.
+    await _openTablePicker(tester, [
+      _table(
+        id: 't7',
+        name: 'Стол 7',
+        booking: TableBooking(
+          id: 'b1',
+          reservedFor: DateTime(2026, 10, 17, 20),
+          durationMinutes: 90,
+          guestName: 'Aýna',
+          guestsCount: 4,
+          seated: true,
+        ),
+      ),
+    ]);
+
+    expect(find.text('Занят'), findsOneWidget);
+    expect(find.text('Забронирован'), findsNothing);
+  });
+
+  testWidgets('the pills wear the floor card\'s colours', (tester) async {
+    await _openTablePicker(tester, [
+      _table(id: 't1', name: 'Стол 1', openOrders: 1, due: 12),
+      _table(id: 't2', name: 'Стол 2'),
+      _table(id: 't3', name: 'Стол 3', status: TableFloorStatus.reserved),
+    ]);
+
+    expect(_pillColors(tester, 'Занят'), (
+      fill: AppColors.tableBusyTint,
+      text: AppColors.tableBusyLabel,
+    ));
+    expect(_pillColors(tester, 'Свободен'), (
+      fill: AppColors.tableFreeTint,
+      text: AppColors.tableFreeLabel,
+    ));
+    expect(_pillColors(tester, 'Забронирован'), (
+      fill: AppColors.tableBookedTint,
+      text: AppColors.tableBookedLabel,
+    ));
   });
 
   testWidgets('a taken table can still be chosen', (tester) async {

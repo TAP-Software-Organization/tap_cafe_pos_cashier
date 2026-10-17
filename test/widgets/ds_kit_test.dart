@@ -234,6 +234,10 @@ void main() {
           AppColors.tableBookedText,
           AppColors.backgroundTertiary,
         ),
+        'busy word on white': (
+          AppColors.tableBusyText,
+          AppColors.backgroundTertiary,
+        ),
         'free word on white': (
           AppColors.tableFreeText,
           AppColors.backgroundTertiary,
