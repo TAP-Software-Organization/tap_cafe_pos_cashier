@@ -2800,7 +2800,8 @@ class AppLocalizationsTk extends AppLocalizations {
   }
 
   @override
-  String get foodReturnedCaptionNoMoney => 'Sargyt ýatyrylar';
+  String get foodReturnedCaptionNoMoney =>
+      'Kurýer tölemedi — sargydy ýöne ýatyr';
 
   @override
   String get waitingForFoodBack => 'Kurýer nahary yzyna getirýänçä garaşyň';

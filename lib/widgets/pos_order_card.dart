@@ -897,8 +897,13 @@ class PosOrderCard extends StatelessWidget {
           DeliveryStage.takenUnpaid,
         }.contains(stage);
 
+    // The box refuses to cancel a delivery with money on it: once anything
+    // is paid, the only way out is "Еда вернулась", which gives it back
+    // first. Nor once the courier is on the road.
     final cancellable =
         canCancel &&
+        order.amountPaid <= 0.005 &&
+        beforeTheRoad &&
         (const {
               DeliveryStage.noCourier,
               DeliveryStage.cooking,

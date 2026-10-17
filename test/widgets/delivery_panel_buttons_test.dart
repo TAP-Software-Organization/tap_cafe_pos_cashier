@@ -71,6 +71,8 @@ void main() {
       // The general "Pay" is gone for a cash delivery.
       expect(find.text('Оплатить'), findsNothing);
       expect(find.text('Другая оплата'), findsOneWidget);
+      // Nothing paid yet: it can still be cancelled.
+      expect(find.text('Отмена'), findsOneWidget);
 
       await tester.tap(find.byKey(const ValueKey('courier-paid')));
       await tester.pumpAndSettle();
@@ -241,7 +243,10 @@ void main() {
       tester,
     ) async {
       final harness = await _pump(tester, deliveryOrder(), delivery: failed);
-      expect(find.text('Заказ отменится'), findsOneWidget);
+      expect(
+        find.text('Курьер не платил — просто отменить заказ'),
+        findsOneWidget,
+      );
       await tester.tap(find.byKey(const ValueKey('food-returned')));
       await tester.pumpAndSettle();
       expect(find.text('Отменить заказ?'), findsOneWidget);
@@ -355,6 +360,67 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Не доставлен · Не отвечает'), findsOneWidget);
+    });
+  });
+
+  group('cancelling', () {
+    testWidgets('part-paid: no cancel, the box would refuse it', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        deliveryOrder(paid: 50),
+        delivery: run(DeliveryRunStatus.assigned),
+      );
+      // Still owes the rest, and the till still asks for it…
+      expect(find.text('Курьер оплатил 70.00 TMT'), findsOneWidget);
+      // …but with money on the order the only way out is "Еда вернулась".
+      expect(find.text('Отмена'), findsNothing);
+    });
+
+    testWidgets('unpaid before READY: cancel stays', (tester) async {
+      await _pump(
+        tester,
+        deliveryOrder(status: 'COOKING'),
+        delivery: run(DeliveryRunStatus.assigned),
+      );
+      expect(find.text('Отмена'), findsOneWidget);
+    });
+  });
+
+  group('paid by card', () {
+    testWidgets('the courier pays nothing: no money button', (tester) async {
+      await _pump(
+        tester,
+        deliveryOrder(paymentMethod: 'CARD'),
+        delivery: run(DeliveryRunStatus.assigned),
+      );
+      expect(find.byKey(const ValueKey('courier-paid')), findsNothing);
+      expect(find.textContaining('Курьер оплатил'), findsNothing);
+      expect(find.text('Курьер платит кафе'), findsNothing);
+    });
+
+    testWidgets('food back after a failed run gives nothing back', (
+      tester,
+    ) async {
+      final harness = await _pump(
+        tester,
+        deliveryOrder(paymentMethod: 'CARD', paid: 135),
+        delivery: run(DeliveryRunStatus.failed, failReason: 'REFUSED'),
+      );
+      expect(
+        find.text('Курьер не платил — просто отменить заказ'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('0.00 TMT, заказ'), findsNothing);
+
+      await tester.tap(find.byKey(const ValueKey('food-returned')));
+      await tester.pumpAndSettle();
+      expect(find.text('Отменить заказ?'), findsOneWidget);
+      expect(find.textContaining('Вернуть'), findsNothing);
+      await tester.tap(find.text('Отменить заказ'));
+      await tester.pumpAndSettle();
+      expect(harness.ordersApi.returns, [(orderId: 'o1', cancel: true)]);
     });
   });
 

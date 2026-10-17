@@ -96,6 +96,52 @@ void main() {
       expect(deliveryStage(order, null), DeliveryStage.paidOnline);
     });
 
+    test('card, not paid yet: the courier owes nothing at any point', () {
+      final order = deliveryOrder(paymentMethod: 'CARD');
+      expect(order.courierDue, 0);
+      expect(DeliveryMoney.of(order).toPay, 0);
+      expect(DeliveryMoney.of(order).due, 0);
+      expect(DeliveryMoney.of(order).paidByCourier, 0);
+      expect(deliveryStage(order, run(null)), DeliveryStage.noCourier);
+      expect(
+        deliveryStage(order, run(DeliveryRunStatus.assigned)),
+        DeliveryStage.cooking,
+        reason: 'never "courier to pay"',
+      );
+      expect(
+        deliveryStage(order, run(DeliveryRunStatus.onTheRoad)),
+        DeliveryStage.cooking,
+        reason: 'never "taken unpaid"',
+      );
+      expect(
+        deliveryStage(
+          deliveryOrder(paymentMethod: 'CARD', status: 'DELIVERED'),
+          run(DeliveryRunStatus.delivered),
+        ),
+        DeliveryStage.delivered,
+      );
+    });
+
+    test('card: a stale order still asking for money is not believed', () {
+      final stale = PosOrder.fromJson({
+        'id': 'o9',
+        'orderNumber': 9,
+        'orderType': 'DELIVERY',
+        'orderStatus': 'READY',
+        'paymentMethod': 'CARD',
+        'total': '135.00',
+        'deliveryFee': '15.00',
+        'courierDue': '120.00',
+        'courierDueLeft': '120.00',
+        'items': const [],
+      });
+      expect(DeliveryMoney.of(stale).toPay, 0);
+      expect(
+        deliveryStage(stale, run(DeliveryRunStatus.assigned, orderId: 'o9')),
+        DeliveryStage.cooking,
+      );
+    });
+
     test('paid by the courier and on the road', () {
       final order = deliveryOrder(status: 'OUT_FOR_DELIVERY', paid: 120);
       expect(

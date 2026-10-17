@@ -982,7 +982,7 @@
   "deliveredAtTime": "{time} eltildi",
   "foodReturned": "Nahar yzyna geldi",
   "foodReturnedCaption": "Kurýere {amount} gaýtaryp ber, sargyt ýatyrylar",
-  "foodReturnedCaptionNoMoney": "Sargyt ýatyrylar",
+  "foodReturnedCaptionNoMoney": "Kurýer tölemedi — sargydy ýöne ýatyr",
   "waitingForFoodBack": "Kurýer nahary yzyna getirýänçä garaşyň",
   "foodReturnedConfirmTitle": "Kurýere {amount} gaýtarmalymy?",
   "foodReturnedConfirmBody": "Diňe nahar kassa gaýdyp gelen bolsa. Pul şu smenadan çykar, sargyt ýatyrylar.",

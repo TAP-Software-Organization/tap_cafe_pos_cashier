@@ -57,7 +57,8 @@ PosOrder deliveryOrder({
   double fee = 15,
   String? cancelledReason,
 }) {
-  final due = paymentMethod == 'CARD' && paid >= total ? 0.0 : total - fee;
+  // The box's rule: a card order owes nothing from the courier, paid or not.
+  final due = paymentMethod == 'CARD' ? 0.0 : total - fee;
   final left = (due - paid) < 0 ? 0.0 : due - paid;
   return PosOrder.fromJson({
     'id': id,

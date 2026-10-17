@@ -1580,7 +1580,7 @@
       }
     }
   },
-  "foodReturnedCaptionNoMoney": "The order is cancelled",
+  "foodReturnedCaptionNoMoney": "The courier paid nothing — just cancel the order",
   "waitingForFoodBack": "Wait until the courier brings the food back",
   "foodReturnedConfirmTitle": "Give {amount} back to the courier?",
   "@foodReturnedConfirmTitle": {

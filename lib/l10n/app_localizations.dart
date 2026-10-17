@@ -5059,7 +5059,7 @@ abstract class AppLocalizations {
   /// No description provided for @foodReturnedCaptionNoMoney.
   ///
   /// In en, this message translates to:
-  /// **'The order is cancelled'**
+  /// **'The courier paid nothing — just cancel the order'**
   String get foodReturnedCaptionNoMoney;
 
   /// No description provided for @waitingForFoodBack.

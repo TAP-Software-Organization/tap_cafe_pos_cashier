@@ -2833,7 +2833,8 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
-  String get foodReturnedCaptionNoMoney => 'Заказ отменится';
+  String get foodReturnedCaptionNoMoney =>
+      'Курьер не платил — просто отменить заказ';
 
   @override
   String get waitingForFoodBack => 'Ждём, пока курьер привезёт еду';

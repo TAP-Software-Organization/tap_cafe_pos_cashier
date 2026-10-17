@@ -94,6 +94,17 @@ class DeliveryMoney {
   });
 
   factory DeliveryMoney.of(PosOrder order) {
+    // Paid by card: the courier pays nothing at pickup, whether or not the
+    // card payment has gone through — the box says 0 and so does the cloud.
+    // Forced here too, so a stale copy of the order cannot ask for money.
+    if (order.isCardPayment) {
+      return DeliveryMoney(
+        toPay: 0,
+        due: 0,
+        fee: order.deliveryFee,
+        paidByCourier: 0,
+      );
+    }
     final due = order.courierDue ?? 0;
     final left = order.courierDueLeft ?? due;
     return DeliveryMoney(
@@ -101,9 +112,8 @@ class DeliveryMoney {
       due: due < 0 ? 0 : due,
       fee: order.deliveryFee,
       // What a "food is back" refund gives the courier: the box refunds every
-      // captured payment. Nothing for an order paid online — that money is
-      // the guest's, and outside this flow.
-      paidByCourier: order.isCardPayment ? 0 : order.amountPaid,
+      // captured payment.
+      paidByCourier: order.amountPaid,
     );
   }
 
@@ -160,8 +170,9 @@ DeliveryStage? deliveryStage(PosOrder order, CourierDelivery? delivery) {
       run == DeliveryRunStatus.delivered;
   if (delivered) {
     // A delivered order the courier never paid for is not history: the box
-    // keeps it open until the money is in, and so does the till.
-    if (status != 'CLOSED' && !prepaid && !paidOnline) {
+    // keeps it open until the money is in, and so does the till. A card
+    // order owes nothing from the courier, so it is done.
+    if (status != 'CLOSED' && !isCard && !prepaid) {
       return DeliveryStage.takenUnpaid;
     }
     return DeliveryStage.delivered;
@@ -178,13 +189,23 @@ DeliveryStage? deliveryStage(PosOrder order, CourierDelivery? delivery) {
   if (prepaid) {
     return onTheRoad ? DeliveryStage.paidOnTheWay : DeliveryStage.paidWaiting;
   }
-  if (onTheRoad) return DeliveryStage.takenUnpaid;
 
   final courierNamed =
       delivery != null &&
       delivery.hasCourier &&
       (run == DeliveryRunStatus.pendingAcceptance ||
           run == DeliveryRunStatus.assigned);
+
+  // Card, not paid yet: the courier owes nothing, so there is no money
+  // stage — only whether someone is carrying it. The order's own status
+  // ("В пути") speaks for a courier on the road.
+  if (isCard) {
+    return courierNamed || onTheRoad
+        ? DeliveryStage.cooking
+        : DeliveryStage.noCourier;
+  }
+
+  if (onTheRoad) return DeliveryStage.takenUnpaid;
   if (!courierNamed) return DeliveryStage.noCourier;
 
   return status == 'READY' ? DeliveryStage.courierToPay : DeliveryStage.cooking;

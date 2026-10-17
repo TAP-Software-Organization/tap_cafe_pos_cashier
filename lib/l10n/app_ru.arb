@@ -982,7 +982,7 @@
   "deliveredAtTime": "Доставлен {time}",
   "foodReturned": "Еда вернулась",
   "foodReturnedCaption": "Вернуть курьеру {amount}, заказ отменится",
-  "foodReturnedCaptionNoMoney": "Заказ отменится",
+  "foodReturnedCaptionNoMoney": "Курьер не платил — просто отменить заказ",
   "waitingForFoodBack": "Ждём, пока курьер привезёт еду",
   "foodReturnedConfirmTitle": "Вернуть курьеру {amount}?",
   "foodReturnedConfirmBody": "Только если еда уже на кассе. Деньги выйдут из текущей смены, заказ отменится.",

@@ -2815,7 +2815,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get foodReturnedCaptionNoMoney => 'The order is cancelled';
+  String get foodReturnedCaptionNoMoney =>
+      'The courier paid nothing — just cancel the order';
 
   @override
   String get waitingForFoodBack =>
