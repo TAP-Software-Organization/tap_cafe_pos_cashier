@@ -500,22 +500,35 @@ class _NoTableCard extends StatelessWidget {
   return (label: label, number: match.group(2)!);
 }
 
-/// The colours of the status block at the left of a table card.
+/// The colours of the status block at the left of a table card: a pale
+/// tint behind, the number in the status colour, and the small words a step
+/// darker so they still read.
 ///
-/// Muted rather than loud — brick, orange, green — with white text on all
-/// three; the measured ratios are beside the tokens in [AppColors]. A free
-/// table is green, not grey: grey read as a disabled card.
-Color _statusFill(TableFloorStatus status) => switch (status) {
-  TableFloorStatus.free => AppColors.tableFreeFill,
-  TableFloorStatus.occupied => AppColors.tableBusyFill,
-  TableFloorStatus.reserved => AppColors.tableBookedFill,
+/// Muted rather than loud — brick, orange, green; the measured ratios are
+/// beside the tokens in [AppColors]. A free table is green, not grey: grey
+/// read as a disabled card.
+typedef _StatusColors = ({Color tint, Color strong, Color label});
+
+_StatusColors _statusColors(TableFloorStatus status) => switch (status) {
+  TableFloorStatus.free => (
+    tint: AppColors.tableFreeTint,
+    strong: AppColors.tableFree,
+    label: AppColors.tableFreeLabel,
+  ),
+  TableFloorStatus.occupied => (
+    tint: AppColors.tableBusyTint,
+    strong: AppColors.tableBusy,
+    label: AppColors.tableBusyLabel,
+  ),
+  TableFloorStatus.reserved => (
+    tint: AppColors.tableBookedTint,
+    strong: AppColors.tableBooked,
+    label: AppColors.tableBookedLabel,
+  ),
 };
 
-/// The text on the status block, the same on every fill.
-const _onStatus = AppColors.textOnAccent;
-
-/// A table on the floor: its number large on a block the colour of its
-/// status, and what the cashier needs about it beside that.
+/// A table on the floor: its number large, in the colour of its status on a
+/// pale tint of it, and what the cashier needs about it beside that.
 ///
 /// The number is what a cashier looks for — "the bill on table 4" — so it
 /// takes a third of the card, and the status is the colour behind it rather
@@ -595,8 +608,8 @@ class _TableCardState extends State<_TableCard> {
               // The card's own rounding clips the status block, so the block
               // needs no radius of its own.
               clipBehavior: Clip.antiAlias,
-              // A hairline for every status: the block carries the colour
-              // now, and a red edge round a red block was too loud.
+              // A hairline for every status: the block carries the colour,
+              // and a red edge round a red block was too loud.
               shape: RoundedRectangleBorder(
                 borderRadius: radius,
                 side: _focused
@@ -610,7 +623,7 @@ class _TableCardState extends State<_TableCard> {
                     children: [
                       Expanded(
                         child: ColoredBox(
-                          color: _statusFill(status),
+                          color: _statusColors(status).tint,
                           child: Padding(
                             padding: const EdgeInsets.symmetric(
                               horizontal: AppSpace.s2,
@@ -630,8 +643,8 @@ class _TableCardState extends State<_TableCard> {
                     ],
                   ),
                   // Over the content, not under it: a coloured box paints
-                  // over an ink splash beneath it, and the press would show
-                  // on the white two thirds only.
+                  // over an ink splash beneath it, and the press would not
+                  // show on the tinted third.
                   Positioned.fill(
                     child: Material(
                       type: MaterialType.transparency,
@@ -664,6 +677,7 @@ class _TableNumber extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = _statusColors(table.floorStatus);
     final parts = splitTableName(table.name);
     // A banquet is drawn once, on the head table, with the tables it took
     // in named under its number — by their own numbers where they have one.
@@ -687,12 +701,12 @@ class _TableNumber extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 if (parts != null && parts.label.isNotEmpty) ...[
-                  // Bold and no smaller than 12: white on the orange and the
-                  // green is under 4.5:1, so the small words lean on weight.
+                  // The darker tone: the status colour itself is under 4.5:1
+                  // on its tint, which small text needs.
                   Text(
                     parts.label.toUpperCase(),
                     style: AppStyle.subXs.copyWith(
-                      color: _onStatus,
+                      color: colors.label,
                       fontWeight: FontWeight.w700,
                     ),
                     textAlign: TextAlign.center,
@@ -708,7 +722,7 @@ class _TableNumber extends StatelessWidget {
                     child: Text(
                       parts.number,
                       style: AppStyle.h1Bold.copyWith(
-                        color: _onStatus,
+                        color: colors.strong,
                         height: 1.0,
                         fontFeatures: const [FontFeature.tabularFigures()],
                       ),
@@ -716,18 +730,18 @@ class _TableNumber extends StatelessWidget {
                     ),
                   )
                 else
-                  _WholeName(name: table.name, color: _onStatus),
+                  _WholeName(name: table.name, color: colors.strong),
                 if (joined != null) ...[
                   const SizedBox(height: 2),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const Icon(Icons.link, size: 12, color: _onStatus),
+                      Icon(Icons.link, size: 12, color: colors.label),
                       const SizedBox(width: 2),
                       Flexible(
                         child: Text(
                           '+ $joined',
-                          style: AppStyle.b3Bold.copyWith(color: _onStatus),
+                          style: AppStyle.b3Bold.copyWith(color: colors.label),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),

@@ -244,14 +244,12 @@ void main() {
       ),
     );
 
-    // In the number's place, in white on the status block — the waiter
+    // In the number's place, in the status green on its tint — the waiter
     // line has a dash of its own in grey.
     expect(
       find.byWidgetPredicate(
         (w) =>
-            w is Text &&
-            w.data == '—' &&
-            w.style?.color == AppColors.textOnAccent,
+            w is Text && w.data == '—' && w.style?.color == AppColors.tableFree,
       ),
       findsOneWidget,
     );

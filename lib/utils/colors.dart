@@ -187,19 +187,34 @@ class AppColors {
   // Semantic - Table floor (the till's floor plan only; the guest tablet has
   // no floor, so these have no twin in the sibling app).
   //
-  // The status block at the left of a table card, white text on all three.
-  // Muted on purpose: the brand red, the amber and a grey "free" were too
-  // bright on a floor looked at all shift, and the grey read as disabled.
-  // The 40 px bold number passes on all three as large text. The small words
-  // on the block are bold and 12 px at least: on busy they clear 4.5:1, on
-  // free and booked they fall short of it, which was taken knowingly for
-  // calmer colours — the right side says the status again in readable text.
-  static const tableBusyFill = Color(0xFFB9473A); // brick, white 5.22:1
-  static const tableBookedFill = Color(0xFFC2691F); // orange, white 3.94:1
-  static const tableFreeFill = Color(0xFF2E8A5F); // green, white 4.27:1
+  // The status block at the left of a table card: a pale tint of the status
+  // colour, with the number in the status colour itself. A solid block was
+  // too heavy on a floor looked at all shift. Muted hues on purpose: the
+  // brand red, the amber and a grey "free" were too bright, and the grey
+  // read as disabled.
+  //
+  // The tints are the status colour at 12% over white, kept opaque so they
+  // do not shift with whatever sits behind the card. Ratios are WCAG 2.1.
+
+  /// Status colour: the 40 px number and a name with no number in it. Large
+  /// text, so 3:1 is the bar.
+  static const tableBusy = Color(0xFFB9473A); // brick, 4.41:1 on its tint
+  static const tableBooked = Color(0xFFC2691F); // orange, 3.42:1 on its tint
+  static const tableFree = Color(0xFF2E8A5F); // green, 3.69:1 on its tint
+
+  /// Block background, the status colour at 12% over white.
+  static const tableBusyTint = Color(0xFFF7E9E7);
+  static const tableBookedTint = Color(0xFFF8EDE4);
+  static const tableFreeTint = Color(0xFFE6F1EC);
+
+  /// Small text on the tint — the word over the number, a banquet's tables.
+  /// A step darker than the status colour, which is under 4.5:1 there.
+  static const tableBusyLabel = Color(0xFFB44539); // 4.61:1 on its tint
+  static const tableBookedLabel = Color(0xFFA35719); // 4.63:1 on its tint
+  static const tableFreeLabel = Color(0xFF287852); // 4.66:1 on its tint
 
   /// The status word on the white two thirds of a card. A step darker than
-  /// the fills, which are short of 4.5:1 as text on white.
+  /// the status colours, which are short of 4.5:1 as text on white.
   static const tableBookedText = Color(0xFFA85A1A); // 5.07:1 on white
   static const tableFreeText = Color(0xFF2A7F57); // 4.92:1 on white
 
