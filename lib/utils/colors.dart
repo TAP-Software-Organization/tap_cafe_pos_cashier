@@ -184,6 +184,25 @@ class AppColors {
   ); // yellow @ 14% on white
   static const backgroundInfoSoft = Color(0xFFE7EBFF); // blue @ 12% on white
 
+  // Semantic - Table floor (the till's floor plan only; the guest tablet has
+  // no floor, so these have no twin in the sibling app).
+  //
+  // The status block at the left of a table card, white text on all three.
+  // Muted on purpose: the brand red, the amber and a grey "free" were too
+  // bright on a floor looked at all shift, and the grey read as disabled.
+  // The 40 px bold number passes on all three as large text. The small words
+  // on the block are bold and 12 px at least: on busy they clear 4.5:1, on
+  // free and booked they fall short of it, which was taken knowingly for
+  // calmer colours — the right side says the status again in readable text.
+  static const tableBusyFill = Color(0xFFB9473A); // brick, white 5.22:1
+  static const tableBookedFill = Color(0xFFC2691F); // orange, white 3.94:1
+  static const tableFreeFill = Color(0xFF2E8A5F); // green, white 4.27:1
+
+  /// The status word on the white two thirds of a card. A step darker than
+  /// the fills, which are short of 4.5:1 as text on white.
+  static const tableBookedText = Color(0xFFA85A1A); // 5.07:1 on white
+  static const tableFreeText = Color(0xFF2A7F57); // 4.92:1 on white
+
   // Legacy compatibility (keeping old names for backward compatibility)
   static const primary = backgroundBrand;
   static const primaryShadow = primary900;

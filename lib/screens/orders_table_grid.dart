@@ -489,43 +489,30 @@ class _NoTableCard extends StatelessWidget {
 /// ("Bar", "Table 10A"), which the card then shows whole.
 @visibleForTesting
 ({String label, String number})? splitTableName(String name) {
-  final match = RegExp(r'^(.*?)[\s\-–#№]*(\d{1,4})$').firstMatch(name.trim());
+  final match = RegExp(r'^(.*?)[\s\-–—#№]*(\d{1,4})$').firstMatch(name.trim());
   if (match == null) return null;
   final label = match.group(1)!.trim();
-  // A run of five digits or more would come apart in the middle —
-  // "Table12345" as "Table1" and "2345". Better whole than wrong.
-  if (RegExp(r'\d$').hasMatch(label)) return null;
+  // A number before the number means the name is not "word + number":
+  // "Table 1/2" or "Стол 3.1" would come apart as "TABLE 1/" over "2", and
+  // a run of five digits or more in the middle — "Table12345" as "Table1"
+  // and "2345". Better whole than wrong.
+  if (RegExp(r'\d[\s./,\-–—]*$').hasMatch(label)) return null;
   return (label: label, number: match.group(2)!);
 }
 
 /// The colours of the status block at the left of a table card.
 ///
-/// [fill] is the block itself, [ink] the number on it, [soft] the small words
-/// around the number. Every pair clears 4.5:1, the small 11 px words included:
-/// white on the brand red would not, so a busy table is the darker red.
-typedef _StatusPalette = ({Color fill, Color ink, Color soft});
-
-_StatusPalette _paletteFor(TableFloorStatus status) => switch (status) {
-  // Grey, not green: at the start of a shift nearly every table is free, and
-  // a green floor would shout. The eye should catch on red and amber.
-  TableFloorStatus.free => (
-    fill: AppColors.backgroundSub,
-    ink: AppColors.textPrimary,
-    soft: AppColors.textSecondary,
-  ),
-  TableFloorStatus.occupied => (
-    fill: AppColors.primary700,
-    ink: AppColors.textOnBrand,
-    soft: AppColors.textOnBrand,
-  ),
-  // Dark on amber — white on it cannot be read. Amber for booked is the
-  // console's own convention: the table picker in the basket uses it too.
-  TableFloorStatus.reserved => (
-    fill: AppColors.backgroundWarning,
-    ink: AppColors.textPrimary,
-    soft: AppColors.textPrimary,
-  ),
+/// Muted rather than loud — brick, orange, green — with white text on all
+/// three; the measured ratios are beside the tokens in [AppColors]. A free
+/// table is green, not grey: grey read as a disabled card.
+Color _statusFill(TableFloorStatus status) => switch (status) {
+  TableFloorStatus.free => AppColors.tableFreeFill,
+  TableFloorStatus.occupied => AppColors.tableBusyFill,
+  TableFloorStatus.reserved => AppColors.tableBookedFill,
 };
+
+/// The text on the status block, the same on every fill.
+const _onStatus = AppColors.textOnAccent;
 
 /// A table on the floor: its number large on a block the colour of its
 /// status, and what the cashier needs about it beside that.
@@ -562,22 +549,37 @@ class _TableCardState extends State<_TableCard> {
         TableFloorStatus.reserved => l10n.tableReserved,
       };
 
+  /// Held rather than tapped: a tap opens the bill, pushing tables together
+  /// happens once an evening.
+  void _hold() {
+    HapticFeedback.mediumImpact();
+    widget.onHold();
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = l10nOf(context);
     final table = widget.table;
     final status = table.floorStatus;
-    final palette = _paletteFor(status);
+    final name = table.name.trim();
     final radius = BorderRadius.circular(AppRadius.r12);
 
     // The height is fixed, so the system font size cannot be allowed to grow
     // without limit — a tablet set to large text would overflow every card.
     return MediaQuery.withClampedTextScaling(
       maxScaleFactor: 1.15,
+      // One node for the whole card, with the actions on it: the InkWell
+      // inside would otherwise make a second, unlabelled button.
       child: Semantics(
         container: true,
         button: true,
-        label: '${table.name}, ${_statusWord(l10n, status)}',
+        label: [
+          if (name.isNotEmpty) name,
+          _statusWord(l10n, status),
+        ].join(', '),
+        onTap: widget.onTap,
+        onLongPress: _hold,
+        excludeSemantics: true,
         child: SizedBox(
           height: _TableCard.height,
           child: DecoratedBox(
@@ -608,13 +610,13 @@ class _TableCardState extends State<_TableCard> {
                     children: [
                       Expanded(
                         child: ColoredBox(
-                          color: palette.fill,
+                          color: _statusFill(status),
                           child: Padding(
                             padding: const EdgeInsets.symmetric(
                               horizontal: AppSpace.s2,
                               vertical: AppSpace.s3,
                             ),
-                            child: _TableNumber(table: table, palette: palette),
+                            child: _TableNumber(table: table),
                           ),
                         ),
                       ),
@@ -635,12 +637,7 @@ class _TableCardState extends State<_TableCard> {
                       type: MaterialType.transparency,
                       child: InkWell(
                         onTap: widget.onTap,
-                        // Held rather than tapped: a tap opens the bill,
-                        // pushing tables together happens once an evening.
-                        onLongPress: () {
-                          HapticFeedback.mediumImpact();
-                          widget.onHold();
-                        },
+                        onLongPress: _hold,
                         onFocusChange: (focused) =>
                             setState(() => _focused = focused),
                         highlightColor: const Color(0x14000000),
@@ -661,10 +658,9 @@ class _TableCardState extends State<_TableCard> {
 /// The left third of a table card: the number, the word above it, and the
 /// tables a banquet swallowed below it.
 class _TableNumber extends StatelessWidget {
-  const _TableNumber({required this.table, required this.palette});
+  const _TableNumber({required this.table});
 
   final RestaurantTable table;
-  final _StatusPalette palette;
 
   @override
   Widget build(BuildContext context) {
@@ -691,9 +687,14 @@ class _TableNumber extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 if (parts != null && parts.label.isNotEmpty) ...[
+                  // Bold and no smaller than 12: white on the orange and the
+                  // green is under 4.5:1, so the small words lean on weight.
                   Text(
                     parts.label.toUpperCase(),
-                    style: AppStyle.sub2xs.copyWith(color: palette.soft),
+                    style: AppStyle.subXs.copyWith(
+                      color: _onStatus,
+                      fontWeight: FontWeight.w700,
+                    ),
                     textAlign: TextAlign.center,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -707,7 +708,7 @@ class _TableNumber extends StatelessWidget {
                     child: Text(
                       parts.number,
                       style: AppStyle.h1Bold.copyWith(
-                        color: palette.ink,
+                        color: _onStatus,
                         height: 1.0,
                         fontFeatures: const [FontFeature.tabularFigures()],
                       ),
@@ -715,20 +716,18 @@ class _TableNumber extends StatelessWidget {
                     ),
                   )
                 else
-                  _WholeName(name: table.name, color: palette.ink),
+                  _WholeName(name: table.name, color: _onStatus),
                 if (joined != null) ...[
                   const SizedBox(height: 2),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(Icons.link, size: 12, color: palette.soft),
+                      const Icon(Icons.link, size: 12, color: _onStatus),
                       const SizedBox(width: 2),
                       Flexible(
                         child: Text(
                           '+ $joined',
-                          style: AppStyle.b4Medium.copyWith(
-                            color: palette.soft,
-                          ),
+                          style: AppStyle.b3Bold.copyWith(color: _onStatus),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -756,7 +755,8 @@ class _WholeName extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final style = AppStyle.h4Bold.copyWith(color: color);
-    final trimmed = name.trim();
+    // A table saved with no name still needs something in its place.
+    final trimmed = name.trim().isEmpty ? '—' : name.trim();
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -913,7 +913,15 @@ class _TableDetails extends StatelessWidget {
                 ),
               ),
             ),
-            if (badge != null) ...[const SizedBox(width: AppSpace.s2), badge],
+            // Capped, so a long "N new" ellipsizes inside the pill instead
+            // of taking the row from the seats and the waiter.
+            if (badge != null) ...[
+              const SizedBox(width: AppSpace.s2),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 88),
+                child: badge,
+              ),
+            ],
           ],
         ),
         const Spacer(),
@@ -932,12 +940,14 @@ class _TableDetails extends StatelessWidget {
             ),
           )
         else
-          // The word, as well as the colour: amber alone is no use to
-          // whoever cannot tell it from grey.
+          // The word, as well as the colour: orange and green alone are no
+          // use to whoever cannot tell them apart.
           Text(
             booked ? l10n.tableReserved : l10n.tableFree,
             style: AppStyle.labelSm.copyWith(
-              color: booked ? AppColors.textWarning : AppColors.textTertiary,
+              color: booked
+                  ? AppColors.tableBookedText
+                  : AppColors.tableFreeText,
             ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,

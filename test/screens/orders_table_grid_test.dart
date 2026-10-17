@@ -11,6 +11,7 @@ import 'package:tap_console/providers/language_provider.dart';
 import 'package:tap_console/providers/order_provider.dart';
 import 'package:tap_console/providers/reservation_provider.dart';
 import 'package:tap_console/screens/orders_table_grid.dart';
+import 'package:tap_console/utils/colors.dart';
 
 /// The floor as the grid was handed it. No events are ever added, so the
 /// bloc never leaves this state and never reaches for a service.
@@ -43,6 +44,7 @@ TablesControlState _floor() {
 Future<int> pump(
   WidgetTester tester, {
   Size size = const Size(1280, 900),
+  TablesControlState? floor,
 }) async {
   var opened = 0;
 
@@ -62,7 +64,9 @@ Future<int> pump(
         ChangeNotifierProvider<ReservationProvider>(
           create: (_) => ReservationProvider(),
         ),
-        BlocProvider<TablesControlBloc>(create: (_) => _SeededTables(_floor())),
+        BlocProvider<TablesControlBloc>(
+          create: (_) => _SeededTables(floor ?? _floor()),
+        ),
         BlocProvider<StaffControlBloc>(create: (_) => StaffControlBloc()),
       ],
       child: MaterialApp(
@@ -188,6 +192,8 @@ void main() {
       expect(splitTableName('VIP-3'), (label: 'VIP', number: '3'));
       expect(splitTableName('Стол 5'), (label: 'Стол', number: '5'));
       expect(splitTableName('Stol №7'), (label: 'Stol', number: '7'));
+      expect(splitTableName('VIP — 4'), (label: 'VIP', number: '4'));
+      expect(splitTableName('Bar–2'), (label: 'Bar', number: '2'));
       expect(splitTableName('  Table 4 '), (label: 'Table', number: '4'));
     });
 
@@ -199,6 +205,15 @@ void main() {
       expect(splitTableName('Bar'), isNull);
       expect(splitTableName('Table 10A'), isNull);
       expect(splitTableName(''), isNull);
+      expect(splitTableName('   '), isNull);
+    });
+
+    test('a number before the number is not taken apart', () {
+      expect(splitTableName('Table 1/2'), isNull);
+      expect(splitTableName('Стол 3.1'), isNull);
+      expect(splitTableName('Table 1-2'), isNull);
+      expect(splitTableName('Table 1 — 2'), isNull);
+      expect(splitTableName('Table 1, 2'), isNull);
     });
 
     test('five digits or more are not cut in the middle', () {
@@ -217,13 +232,91 @@ void main() {
     expect(find.text('0.00 TMT'), findsOneWidget);
   });
 
+  testWidgets('a table with no name shows a dash, and reads cleanly', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await pump(
+      tester,
+      floor: const TablesControlState(
+        halls: [RestaurantHall(id: 'h1', branchId: 'b1', name: 'Зал')],
+        tables: [RestaurantTable(id: 't1', hallId: 'h1', name: '  ')],
+      ),
+    );
+
+    // In the number's place, in white on the status block — the waiter
+    // line has a dash of its own in grey.
+    expect(
+      find.byWidgetPredicate(
+        (w) =>
+            w is Text &&
+            w.data == '—' &&
+            w.style?.color == AppColors.textOnAccent,
+      ),
+      findsOneWidget,
+    );
+    // One button for the card, named by its status alone — no ", Свободен".
+    expect(
+      find.bySemanticsLabel('Свободен'),
+      findsOneWidget,
+      reason: 'у стола без имени подпись для чтения с экрана с запятой',
+    );
+    semantics.dispose();
+  });
+
+  testWidgets('a card is one button to a screen reader, tap and hold on it', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await pump(tester);
+
+    final card = find.bySemanticsLabel('2, Занят');
+    expect(card, findsOneWidget);
+    expect(
+      tester.getSemantics(card),
+      containsSemantics(
+        isButton: true,
+        hasTapAction: true,
+        hasLongPressAction: true,
+      ),
+    );
+    // The InkWell under it no longer adds a button of its own.
+    expect(find.bySemanticsLabel(RegExp('^2')), findsOneWidget);
+    semantics.dispose();
+  });
+
   testWidgets('the cards hold their height with the system font turned up', (
     tester,
   ) async {
     tester.platformDispatcher.textScaleFactorTestValue = 1.6;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
 
-    await pump(tester, size: const Size(930, 900));
+    // The worst card there is, on the narrowest floor: a long word over the
+    // number, a banquet line under it, and the "N new" pill in the meta row.
+    await pump(
+      tester,
+      size: const Size(700, 900),
+      floor: const TablesControlState(
+        halls: [RestaurantHall(id: 'h1', branchId: 'b1', name: 'Терраса')],
+        tables: [
+          RestaurantTable(
+            id: 't12',
+            hallId: 'h1',
+            name: 'Терраса 12',
+            seats: 12,
+            openOrdersCount: 3,
+            pendingOrdersCount: 2,
+            dueTotal: 12840.5,
+            assignedWaiterIds: ['w1', 'w2'],
+            joinedTables: [
+              JoinedTable(id: 't13', name: 'Терраса 13', maxPeople: 4),
+              JoinedTable(id: 't14', name: 'Терраса 14', maxPeople: 4),
+            ],
+          ),
+          RestaurantTable(id: 't1', hallId: 'h1', name: 'Window corner'),
+        ],
+      ),
+    );
 
     expect(
       tester.takeException(),
