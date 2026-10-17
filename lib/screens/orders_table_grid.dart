@@ -730,7 +730,11 @@ class _TableNumber extends StatelessWidget {
                     ),
                   )
                 else
-                  _WholeName(name: table.name, color: colors.strong),
+                  _WholeName(
+                    name: table.name,
+                    color: colors.strong,
+                    smallColor: colors.label,
+                  ),
                 if (joined != null) ...[
                   const SizedBox(height: 2),
                   Row(
@@ -761,10 +765,24 @@ class _TableNumber extends StatelessWidget {
 /// A table name with no number to pull out of it — "Bar", "Table 10A" —
 /// shown whole, in the place the number would take.
 class _WholeName extends StatelessWidget {
-  const _WholeName({required this.name, required this.color});
+  const _WholeName({
+    required this.name,
+    required this.color,
+    required this.smallColor,
+  });
 
   final String name;
+
+  /// The colour while the name is still large text.
   final Color color;
+
+  /// The colour once the name has shrunk below large text, where the status
+  /// colour no longer reaches 4.5:1 on its tint.
+  final Color smallColor;
+
+  /// WCAG's large text for a bold face: 14 pt, in logical pixels. Below it
+  /// the bar is 4.5:1, not 3:1.
+  static const double largeBold = 18.66;
 
   @override
   Widget build(BuildContext context) {
@@ -790,11 +808,15 @@ class _WholeName extends StatelessWidget {
           painter.dispose();
         }
         final room = constraints.maxWidth;
-        final fitted = widest <= room
+        var fitted = widest <= room
             ? style
             // A hair under the exact ratio, so rounding cannot push the
             // word a fraction over and break it after all.
             : style.copyWith(fontSize: style.fontSize! * room / widest * 0.98);
+        // Measured as drawn, with the system text size in: a long name
+        // shrunk to fit is small text, and takes the darker tone.
+        final drawn = MediaQuery.textScalerOf(context).scale(fitted.fontSize!);
+        if (drawn < largeBold) fitted = fitted.copyWith(color: smallColor);
 
         return Text(
           trimmed,

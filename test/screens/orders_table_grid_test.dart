@@ -262,6 +262,39 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets('a name shrunk below large text takes the darker tone', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      floor: const TablesControlState(
+        halls: [RestaurantHall(id: 'h1', branchId: 'b1', name: 'Зал')],
+        tables: [
+          RestaurantTable(id: 't1', hallId: 'h1', name: 'Bar'),
+          RestaurantTable(
+            id: 't2',
+            hallId: 'h1',
+            name: 'Window corner',
+            status: TableFloorStatus.reserved,
+          ),
+        ],
+      ),
+    );
+
+    Text named(String name) => tester.widget<Text>(find.text(name));
+
+    // Short enough to stay large: the status colour, 3:1 is enough.
+    final bar = named('Bar').style!;
+    expect(bar.fontSize, greaterThanOrEqualTo(18.66));
+    expect(bar.color, AppColors.tableFree);
+
+    // Shrunk to fit the block: small text, so the tone that clears 4.5:1 —
+    // the booked orange itself is 3.42:1 on its tint.
+    final corner = named('Window corner').style!;
+    expect(corner.fontSize, lessThan(18.66));
+    expect(corner.color, AppColors.tableBookedLabel);
+  });
+
   testWidgets('a card is one button to a screen reader, tap and hold on it', (
     tester,
   ) async {
