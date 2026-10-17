@@ -8,6 +8,7 @@ import '../utils/colors.dart';
 import '../utils/style.dart';
 import '../utils/tokens.dart';
 import 'ds/ds.dart';
+import 'zakazet_brand.dart';
 
 /// Icon and copy for one console section.
 ///
@@ -214,20 +215,7 @@ class _SidebarBrand extends StatelessWidget {
       padding: EdgeInsets.symmetric(horizontal: expanded ? 6 : 0),
       child: Row(
         children: [
-          Container(
-            width: 36,
-            height: 36,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: AppColors.accentBrand,
-              borderRadius: BorderRadius.circular(AppRadius.r10),
-            ),
-            child: const Icon(
-              Icons.local_cafe,
-              size: 19,
-              color: AppColors.white,
-            ),
-          ),
+          const ZakazetAppIcon(size: 36, radius: AppRadius.r10),
           if (expanded) ...[
             const SizedBox(width: AppSpace.s3),
             Expanded(
@@ -235,9 +223,8 @@ class _SidebarBrand extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  // Placeholder until there is real branding.
                   Text(
-                    'Лого',
+                    'Zakazet',
                     style: AppStyle.labelSm.copyWith(
                       color: AppColors.textPrimary,
                     ),

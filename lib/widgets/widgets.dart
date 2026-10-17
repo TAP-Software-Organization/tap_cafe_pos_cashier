@@ -15,3 +15,4 @@ export 'placeholder_image.dart';
 export 'product_detail_drawer.dart';
 export 'section_switcher.dart';
 export 'shift_status_chip.dart';
+export 'zakazet_brand.dart';
