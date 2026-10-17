@@ -1431,6 +1431,19 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String tableNewOrders(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count новых',
+      many: '$count новых',
+      few: '$count новых',
+      one: '$count новый',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get noTablesMatch => 'Столы не найдены';
 
   @override

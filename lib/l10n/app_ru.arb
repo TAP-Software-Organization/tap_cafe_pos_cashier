@@ -426,6 +426,7 @@
   "tableReserved": "Забронирован",
   "tableReservedAt": "Бронь {time}",
   "tableReservedSeated": "Сидят {name}",
+  "tableNewOrders": "{count, plural, one{{count} новый} few{{count} новых} many{{count} новых} other{{count} новых}}",
   "noTablesMatch": "Столы не найдены",
   "noTablesMatchHint": "Очистите поиск или смените фильтр",
   "backToTables": "Столы",

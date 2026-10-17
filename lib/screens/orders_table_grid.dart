@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 
@@ -480,7 +481,59 @@ class _NoTableCard extends StatelessWidget {
   }
 }
 
-class _TableCard extends StatelessWidget {
+/// A table's name split into the word on it and the number it is called by:
+/// "Table 12" is ("Table", "12"), "VIP-3" is ("VIP", "3"), "12" is ("", "12").
+///
+/// Names are free text typed in the admin, so this is a guess, and it says
+/// when it cannot make one: null for a name that does not end in a number
+/// ("Bar", "Table 10A"), which the card then shows whole.
+@visibleForTesting
+({String label, String number})? splitTableName(String name) {
+  final match = RegExp(r'^(.*?)[\s\-–#№]*(\d{1,4})$').firstMatch(name.trim());
+  if (match == null) return null;
+  final label = match.group(1)!.trim();
+  // A run of five digits or more would come apart in the middle —
+  // "Table12345" as "Table1" and "2345". Better whole than wrong.
+  if (RegExp(r'\d$').hasMatch(label)) return null;
+  return (label: label, number: match.group(2)!);
+}
+
+/// The colours of the status block at the left of a table card.
+///
+/// [fill] is the block itself, [ink] the number on it, [soft] the small words
+/// around the number. Every pair clears 4.5:1, the small 11 px words included:
+/// white on the brand red would not, so a busy table is the darker red.
+typedef _StatusPalette = ({Color fill, Color ink, Color soft});
+
+_StatusPalette _paletteFor(TableFloorStatus status) => switch (status) {
+  // Grey, not green: at the start of a shift nearly every table is free, and
+  // a green floor would shout. The eye should catch on red and amber.
+  TableFloorStatus.free => (
+    fill: AppColors.backgroundSub,
+    ink: AppColors.textPrimary,
+    soft: AppColors.textSecondary,
+  ),
+  TableFloorStatus.occupied => (
+    fill: AppColors.primary700,
+    ink: AppColors.textOnBrand,
+    soft: AppColors.textOnBrand,
+  ),
+  // Dark on amber — white on it cannot be read. Amber for booked is the
+  // console's own convention: the table picker in the basket uses it too.
+  TableFloorStatus.reserved => (
+    fill: AppColors.backgroundWarning,
+    ink: AppColors.textPrimary,
+    soft: AppColors.textPrimary,
+  ),
+};
+
+/// A table on the floor: its number large on a block the colour of its
+/// status, and what the cashier needs about it beside that.
+///
+/// The number is what a cashier looks for — "the bill on table 4" — so it
+/// takes a third of the card, and the status is the colour behind it rather
+/// than a dot beside a line of text.
+class _TableCard extends StatefulWidget {
   const _TableCard({
     required this.table,
     required this.onTap,
@@ -491,153 +544,190 @@ class _TableCard extends StatelessWidget {
   final VoidCallback onTap;
   final VoidCallback onHold;
 
-  /// Names of the waiters this table is assigned to, from the staff list the
-  /// Staff tab loads. Falls back to a count when that list is not in hand.
-  String _waiterLabel(BuildContext context, StaffControlState staff) {
-    final l10n = l10nOf(context);
-    if (table.assignedWaiterIds.isEmpty) return l10n.noWaiterAssigned;
+  /// One height for every card, so the rows of the grid line up whatever a
+  /// card has to say.
+  static const double height = 104;
 
-    final names = [
-      for (final id in table.assignedWaiterIds)
-        for (final member in staff.staff)
-          if (member.id == id) member.displayName,
-    ];
-    if (names.isEmpty)
-      return l10n.assignedWaitersCount(table.assignedWaiterIds.length);
-    return names.join(', ');
-  }
+  @override
+  State<_TableCard> createState() => _TableCardState();
+}
 
-  /// What a held table says about itself.
-  ///
-  /// The hour matters more than the word: a host looking at an amber card
-  /// needs to know whether the guests are due in ten minutes or already
-  /// sitting there. Falls back to the bare word for a table somebody flipped
-  /// to reserved by hand, which has no booking behind it.
-  static String _bookingLine(AppLocalizations l10n, TableBooking? booking) {
-    if (booking == null) return l10n.tableReserved;
-    if (booking.seated && booking.guestName.isNotEmpty) {
-      return l10n.tableReservedSeated(booking.guestName);
-    }
-    return l10n.tableReservedAt(DateFormat('HH:mm').format(booking.reservedFor));
-  }
+class _TableCardState extends State<_TableCard> {
+  bool _focused = false;
+
+  static String _statusWord(AppLocalizations l10n, TableFloorStatus status) =>
+      switch (status) {
+        TableFloorStatus.free => l10n.tableFree,
+        TableFloorStatus.occupied => l10n.tableOccupied,
+        TableFloorStatus.reserved => l10n.tableReserved,
+      };
 
   @override
   Widget build(BuildContext context) {
     final l10n = l10nOf(context);
-    final busy = table.isBusy;
-    // A booked table used to look exactly like a free one: the card read
-    // isBusy and nothing else, so the one fact a host needs before seating
-    // anybody was the one it did not show. Amber for booked is the console's
-    // own convention — the table picker in the basket has used it all along.
-    final booked = table.floorStatus == TableFloorStatus.reserved;
-    final edge = busy
-        ? AppColors.accentBrand
-        : booked
-        ? AppColors.borderWarning
-        : AppColors.borderDefault;
+    final table = widget.table;
+    final status = table.floorStatus;
+    final palette = _paletteFor(status);
+    final radius = BorderRadius.circular(AppRadius.r12);
 
-    return Material(
-      color: Colors.transparent,
-      // Material 3 tints a surface by its elevation, which quietly pulled the
-      // white card toward the page grey — so the fill is set on the box below
-      // and the tint switched off here.
-      surfaceTintColor: Colors.transparent,
-      borderRadius: BorderRadius.circular(AppRadius.r12),
-      child: InkWell(
-        onTap: onTap,
-        onLongPress: onHold,
-        borderRadius: BorderRadius.circular(AppRadius.r12),
-        child: Ink(
-          decoration: BoxDecoration(
-            // White for a free table, a soft brand wash for a busy one — a
-            // real fill, so the card is a card and not a bare outline on a
-            // same-coloured page.
-            // White for every card; the orange lives on the edge, not in the
-            // body. The brand-wash fill made a busy card glow, which was
-            // louder than it needed to be.
-            color: AppColors.white,
-            borderRadius: BorderRadius.circular(AppRadius.r12),
-            // The brand edge marks a busy table, amber a booked one; a free
-            // one keeps the hairline.
-            border: Border.all(
-              color: edge,
-              width: busy || booked ? 1.5 : 1,
+    // The height is fixed, so the system font size cannot be allowed to grow
+    // without limit — a tablet set to large text would overflow every card.
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.15,
+      child: Semantics(
+        container: true,
+        button: true,
+        label: '${table.name}, ${_statusWord(l10n, status)}',
+        child: SizedBox(
+          height: _TableCard.height,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: radius,
+              boxShadow: AppShadow.xs,
             ),
-            boxShadow: AppShadow.xs,
-          ),
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpace.s3),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 9,
-                      height: 9,
-                      decoration: BoxDecoration(
-                        color: busy || booked
-                            ? edge
-                            : AppColors.borderStrong,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                    const SizedBox(width: AppSpace.s2),
-                    Expanded(
-                      child: Text(
-                        // A banquet is drawn once, under the head table's
-                        // name, with the tables it swallowed named after it.
-                        table.hasJoinedTables
-                            ? '${table.name} + '
-                                  '${table.joinedTables.map((t) => t.name).join(', ')}'
-                            : table.name,
-                        style: AppStyle.labelMd.copyWith(
-                          color: AppColors.textPrimary,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    if (table.hasJoinedTables) ...[
-                      const DsBadge(label: '⛓', tone: DsTone.brand),
-                      const SizedBox(width: AppSpace.s2),
-                    ],
-                    if (busy)
-                      DsPill(
-                        label: '${table.openOrdersCount}',
-                        tone: DsTone.brand,
-                      ),
-                  ],
-                ),
-                const SizedBox(height: AppSpace.s2),
-                BlocBuilder<StaffControlBloc, StaffControlState>(
-                  builder: (context, staff) => Row(
+            child: Material(
+              color: AppColors.white,
+              // Material 3 tints a surface by its elevation, which quietly
+              // pulled the white card toward the page grey.
+              surfaceTintColor: Colors.transparent,
+              // The card's own rounding clips the status block, so the block
+              // needs no radius of its own.
+              clipBehavior: Clip.antiAlias,
+              // A hairline for every status: the block carries the colour
+              // now, and a red edge round a red block was too loud.
+              shape: RoundedRectangleBorder(
+                borderRadius: radius,
+                side: _focused
+                    ? const BorderSide(color: AppColors.borderFocus, width: 2)
+                    : const BorderSide(color: AppColors.borderDefault),
+              ),
+              child: Stack(
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const Icon(
-                        Icons.person_outline,
-                        size: 14,
-                        color: AppColors.textTertiary,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        l10n.seatsCount(table.seats),
-                        style: AppStyle.paraXs.copyWith(
-                          color: AppColors.textTertiary,
+                      Expanded(
+                        child: ColoredBox(
+                          color: palette.fill,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppSpace.s2,
+                              vertical: AppSpace.s3,
+                            ),
+                            child: _TableNumber(table: table, palette: palette),
+                          ),
                         ),
                       ),
-                      const SizedBox(width: AppSpace.s2),
-                      Container(
-                        width: 1,
-                        height: 12,
-                        color: AppColors.borderDefault,
-                      ),
-                      const SizedBox(width: AppSpace.s2),
                       Expanded(
+                        flex: 2,
+                        child: Padding(
+                          padding: const EdgeInsets.all(AppSpace.s3),
+                          child: _TableDetails(table: table),
+                        ),
+                      ),
+                    ],
+                  ),
+                  // Over the content, not under it: a coloured box paints
+                  // over an ink splash beneath it, and the press would show
+                  // on the white two thirds only.
+                  Positioned.fill(
+                    child: Material(
+                      type: MaterialType.transparency,
+                      child: InkWell(
+                        onTap: widget.onTap,
+                        // Held rather than tapped: a tap opens the bill,
+                        // pushing tables together happens once an evening.
+                        onLongPress: () {
+                          HapticFeedback.mediumImpact();
+                          widget.onHold();
+                        },
+                        onFocusChange: (focused) =>
+                            setState(() => _focused = focused),
+                        highlightColor: const Color(0x14000000),
+                        borderRadius: radius,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The left third of a table card: the number, the word above it, and the
+/// tables a banquet swallowed below it.
+class _TableNumber extends StatelessWidget {
+  const _TableNumber({required this.table, required this.palette});
+
+  final RestaurantTable table;
+  final _StatusPalette palette;
+
+  @override
+  Widget build(BuildContext context) {
+    final parts = splitTableName(table.name);
+    // A banquet is drawn once, on the head table, with the tables it took
+    // in named under its number — by their own numbers where they have one.
+    final joined = table.hasJoinedTables
+        ? table.joinedTables
+              .map((t) => splitTableName(t.name)?.number ?? t.name)
+              .join(', ')
+        : null;
+
+    return LayoutBuilder(
+      builder: (context, constraints) => Center(
+        // Shrinks as a whole, rather than overflowing, in the one case the
+        // block cannot hold it: a two-line name over a banquet line with
+        // the system font turned up.
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: SizedBox(
+            width: constraints.maxWidth,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (parts != null && parts.label.isNotEmpty) ...[
+                  Text(
+                    parts.label.toUpperCase(),
+                    style: AppStyle.sub2xs.copyWith(color: palette.soft),
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 2),
+                ],
+                if (parts != null)
+                  // Two digits at full size; three or four shrink to fit.
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      parts.number,
+                      style: AppStyle.h1Bold.copyWith(
+                        color: palette.ink,
+                        height: 1.0,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                      maxLines: 1,
+                    ),
+                  )
+                else
+                  _WholeName(name: table.name, color: palette.ink),
+                if (joined != null) ...[
+                  const SizedBox(height: 2),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.link, size: 12, color: palette.soft),
+                      const SizedBox(width: 2),
+                      Flexible(
                         child: Text(
-                          _waiterLabel(context, staff),
-                          style: AppStyle.paraXs.copyWith(
-                            color: AppColors.textTertiary,
+                          '+ $joined',
+                          style: AppStyle.b4Medium.copyWith(
+                            color: palette.soft,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -645,56 +735,221 @@ class _TableCard extends StatelessWidget {
                       ),
                     ],
                   ),
-                ),
-                const SizedBox(height: AppSpace.s2),
-                const Divider(height: 1, color: AppColors.borderDefault),
-                const SizedBox(height: AppSpace.s2),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.baseline,
-                  textBaseline: TextBaseline.alphabetic,
-                  children: [
-                    Text(
-                      busy ? Money.format(table.dueTotal) : '—',
-                      style: AppStyle.labelMd.copyWith(
-                        color: busy
-                            ? AppColors.textPrimary
-                            : AppColors.textDisabled,
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                      ),
-                    ),
-                    const Spacer(),
-                    // The words give way, never the figure. Three cards to a
-                    // row on the tablet with the menu open leaves this line
-                    // about thirty pixels short, and what was being clipped
-                    // was whichever of the two sat on the right.
-                    Flexible(
-                      child: Text(
-                        // The state line carries the word, as it does for
-                        // free and busy. Amber alone is no use to whoever
-                        // cannot tell it from grey.
-                        busy
-                            ? l10n.tapToOpen
-                            : booked
-                            ? _bookingLine(l10n, table.booking)
-                            : l10n.tableFree,
-                        style: AppStyle.paraXs.copyWith(
-                          color: busy
-                              ? AppColors.textBrand
-                              : booked
-                              ? AppColors.textWarning
-                              : AppColors.textTertiary,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ],
-                ),
+                ],
               ],
             ),
           ),
         ),
       ),
+    );
+  }
+}
+
+/// A table name with no number to pull out of it — "Bar", "Table 10A" —
+/// shown whole, in the place the number would take.
+class _WholeName extends StatelessWidget {
+  const _WholeName({required this.name, required this.color});
+
+  final String name;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = AppStyle.h4Bold.copyWith(color: color);
+    final trimmed = name.trim();
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // Lines break between words, never inside one: "Window corner" is
+        // two lines, not "Wind" over "ow…". So the size comes down until the
+        // longest word fits the block, and the words then take up to two
+        // lines at that size.
+        var widest = 0.0;
+        for (final word in trimmed.split(RegExp(r'\s+'))) {
+          final painter = TextPainter(
+            text: TextSpan(text: word, style: style),
+            textDirection: Directionality.of(context),
+            textScaler: MediaQuery.textScalerOf(context),
+            maxLines: 1,
+          )..layout();
+          if (painter.width > widest) widest = painter.width;
+          painter.dispose();
+        }
+        final room = constraints.maxWidth;
+        final fitted = widest <= room
+            ? style
+            // A hair under the exact ratio, so rounding cannot push the
+            // word a fraction over and break it after all.
+            : style.copyWith(fontSize: style.fontSize! * room / widest * 0.98);
+
+        return Text(
+          trimmed,
+          style: fitted,
+          textAlign: TextAlign.center,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+        );
+      },
+    );
+  }
+}
+
+/// The right two thirds of a table card: seats and waiter on top, then the
+/// one thing that matters — the money on a busy table, the word on any other.
+class _TableDetails extends StatelessWidget {
+  const _TableDetails({required this.table});
+
+  final RestaurantTable table;
+
+  /// Names of the waiters this table is assigned to, from the staff list the
+  /// Staff tab loads. Falls back to a count when that list is not in hand.
+  String _waiterLabel(AppLocalizations l10n, StaffControlState staff) {
+    if (table.assignedWaiterIds.isEmpty) return l10n.noWaiterAssigned;
+
+    final names = [
+      for (final id in table.assignedWaiterIds)
+        for (final member in staff.staff)
+          if (member.id == id) member.displayName,
+    ];
+    if (names.isEmpty) {
+      return l10n.assignedWaitersCount(table.assignedWaiterIds.length);
+    }
+    return names.join(', ');
+  }
+
+  /// When a held table's guests are due, or that they are already sitting.
+  ///
+  /// The hour matters more than the word: a host looking at an amber card
+  /// needs to know whether the guests come in ten minutes or are already
+  /// there. Nothing for a table somebody flipped to reserved by hand, which
+  /// has no booking behind it.
+  static String? _bookingLine(AppLocalizations l10n, TableBooking? booking) {
+    if (booking == null) return null;
+    if (booking.seated && booking.guestName.isNotEmpty) {
+      return l10n.tableReservedSeated(booking.guestName);
+    }
+    return l10n.tableReservedAt(
+      DateFormat('HH:mm').format(booking.reservedFor),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = l10nOf(context);
+    final status = table.floorStatus;
+    final busy = status == TableFloorStatus.occupied;
+    final booked = status == TableFloorStatus.reserved;
+    final meta = AppStyle.paraXs.copyWith(color: AppColors.textTertiary);
+
+    // Orders nobody has accepted yet outrank the count of open ones — one
+    // pill, never both.
+    final Widget? badge = !busy
+        ? null
+        : table.pendingOrdersCount > 0
+        ? DsPill(
+            label: l10n.tableNewOrders(table.pendingOrdersCount),
+            tone: DsTone.info,
+            icon: Icons.notifications_active_outlined,
+          )
+        : DsPill(label: '${table.openOrdersCount}', tone: DsTone.brand);
+
+    final subline = booked ? _bookingLine(l10n, table.booking) : null;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            // One line of text with the icons inside it, so that when the
+            // card is narrow the waiter's name gives way first and nothing
+            // spills out of the row.
+            Expanded(
+              child: BlocBuilder<StaffControlBloc, StaffControlState>(
+                builder: (context, staff) => Text.rich(
+                  TextSpan(
+                    children: [
+                      const WidgetSpan(
+                        alignment: PlaceholderAlignment.middle,
+                        child: Padding(
+                          padding: EdgeInsets.only(right: 4),
+                          child: Icon(
+                            Icons.event_seat_outlined,
+                            size: 14,
+                            color: AppColors.textTertiary,
+                          ),
+                        ),
+                      ),
+                      TextSpan(text: '${table.seats}'),
+                      const WidgetSpan(
+                        alignment: PlaceholderAlignment.middle,
+                        child: Padding(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: AppSpace.s2,
+                          ),
+                          child: SizedBox(
+                            width: 1,
+                            height: 12,
+                            child: ColoredBox(color: AppColors.borderDefault),
+                          ),
+                        ),
+                      ),
+                      const WidgetSpan(
+                        alignment: PlaceholderAlignment.middle,
+                        child: Padding(
+                          padding: EdgeInsets.only(right: 4),
+                          child: Icon(
+                            Icons.person_outline,
+                            size: 14,
+                            color: AppColors.textTertiary,
+                          ),
+                        ),
+                      ),
+                      TextSpan(text: _waiterLabel(l10n, staff)),
+                    ],
+                  ),
+                  style: meta,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ),
+            if (badge != null) ...[const SizedBox(width: AppSpace.s2), badge],
+          ],
+        ),
+        const Spacer(),
+        // The figure never loses a digit to an ellipsis; it shrinks instead.
+        if (busy)
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              Money.format(table.dueTotal),
+              style: AppStyle.labelLg.copyWith(
+                color: AppColors.textPrimary,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+              maxLines: 1,
+            ),
+          )
+        else
+          // The word, as well as the colour: amber alone is no use to
+          // whoever cannot tell it from grey.
+          Text(
+            booked ? l10n.tableReserved : l10n.tableFree,
+            style: AppStyle.labelSm.copyWith(
+              color: booked ? AppColors.textWarning : AppColors.textTertiary,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        if (subline != null)
+          Text(
+            subline,
+            style: meta,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+      ],
     );
   }
 }

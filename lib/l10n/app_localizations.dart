@@ -2644,6 +2644,12 @@ abstract class AppLocalizations {
   /// **'Seated {name}'**
   String tableReservedSeated(String name);
 
+  /// Pill on a busy table card: orders on it nobody has accepted yet
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} new} other{{count} new}}'**
+  String tableNewOrders(int count);
+
   /// No description provided for @noTablesMatch.
   ///
   /// In en, this message translates to:

@@ -178,4 +178,57 @@ void main() {
     expect(find.text('Забронирован'), findsOneWidget);
     expect(find.text('Свободен'), findsOneWidget);
   });
+
+  /// The number is what a cashier looks for, so it is pulled out of a name
+  /// typed as free text in the admin — and left alone when it is not there.
+  group('splitTableName', () {
+    test('takes the number off the end, and the word before it', () {
+      expect(splitTableName('Table 12'), (label: 'Table', number: '12'));
+      expect(splitTableName('Terrace 1'), (label: 'Terrace', number: '1'));
+      expect(splitTableName('VIP-3'), (label: 'VIP', number: '3'));
+      expect(splitTableName('Стол 5'), (label: 'Стол', number: '5'));
+      expect(splitTableName('Stol №7'), (label: 'Stol', number: '7'));
+      expect(splitTableName('  Table 4 '), (label: 'Table', number: '4'));
+    });
+
+    test('a bare number has no word over it', () {
+      expect(splitTableName('12'), (label: '', number: '12'));
+    });
+
+    test('a name with no number at the end is left whole', () {
+      expect(splitTableName('Bar'), isNull);
+      expect(splitTableName('Table 10A'), isNull);
+      expect(splitTableName(''), isNull);
+    });
+
+    test('five digits or more are not cut in the middle', () {
+      expect(splitTableName('Table12345'), isNull);
+      expect(splitTableName('12345'), isNull);
+    });
+  });
+
+  testWidgets('a busy table shows its money, not an instruction to tap it', (
+    tester,
+  ) async {
+    await pump(tester);
+
+    // "Открыть" was the line clipped at the edge of every busy card.
+    expect(find.text('Открыть'), findsNothing);
+    expect(find.text('0.00 TMT'), findsOneWidget);
+  });
+
+  testWidgets('the cards hold their height with the system font turned up', (
+    tester,
+  ) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    await pump(tester, size: const Size(930, 900));
+
+    expect(
+      tester.takeException(),
+      isNull,
+      reason: 'карточка стола переполнилась при крупном шрифте',
+    );
+  });
 }

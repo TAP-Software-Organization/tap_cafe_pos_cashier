@@ -1428,6 +1428,17 @@ class AppLocalizationsTk extends AppLocalizations {
   }
 
   @override
+  String tableNewOrders(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count täze',
+      one: '$count täze',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get noTablesMatch => 'Stol tapylmady';
 
   @override
