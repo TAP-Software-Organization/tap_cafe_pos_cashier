@@ -504,7 +504,7 @@ class _NoTableCard extends StatelessWidget {
 /// tint behind, the number in the status colour, and the small words a step
 /// darker so they still read.
 ///
-/// Muted rather than loud — brick, orange, green; the measured ratios are
+/// Muted rather than loud — brick, violet, green; the measured ratios are
 /// beside the tokens in [AppColors]. A free table is green, not grey: grey
 /// read as a disabled card.
 typedef _StatusColors = ({Color tint, Color strong, Color label});
@@ -976,7 +976,7 @@ class _TableDetails extends StatelessWidget {
             ),
           )
         else
-          // The word, as well as the colour: orange and green alone are no
+          // The word, as well as the colour: violet and green alone are no
           // use to whoever cannot tell them apart.
           Text(
             booked ? l10n.tableReserved : l10n.tableFree,
@@ -988,10 +988,12 @@ class _TableDetails extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
+        // Only a booking has one, so it is in the booking's colour: the time
+        // is what the cashier reads off a held table.
         if (subline != null)
           Text(
             subline,
-            style: meta,
+            style: meta.copyWith(color: AppColors.tableBookedText),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),

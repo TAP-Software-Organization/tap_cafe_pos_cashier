@@ -230,7 +230,7 @@ void main() {
         'busy label': (AppColors.tableBusyLabel, AppColors.tableBusyTint),
         'booked label': (AppColors.tableBookedLabel, AppColors.tableBookedTint),
         'free label': (AppColors.tableFreeLabel, AppColors.tableFreeTint),
-        'booked word on white': (
+        'booked word and time on white': (
           AppColors.tableBookedText,
           AppColors.backgroundTertiary,
         ),
@@ -248,6 +248,21 @@ void main() {
         final (fg, bg) = entry.value;
         expect(_contrast(fg, bg), greaterThanOrEqualTo(4.5), reason: entry.key);
       }
+
+      // Booked is violet, chosen so it cannot be taken for the brick of a
+      // busy table; the ratios the spec quotes, held to the token values.
+      expect(
+        _contrast(AppColors.tableBooked, AppColors.tableBookedTint),
+        closeTo(4.75, 0.01),
+      );
+      expect(
+        _contrast(AppColors.tableBookedLabel, AppColors.tableBookedTint),
+        closeTo(5.89, 0.01),
+      );
+      expect(
+        _contrast(AppColors.tableBookedText, AppColors.backgroundTertiary),
+        closeTo(6.96, 0.01),
+      );
     });
 
     test('white on the brand fill clears the large-text bar, not AA', () {

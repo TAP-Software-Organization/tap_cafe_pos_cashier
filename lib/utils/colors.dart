@@ -191,7 +191,8 @@ class AppColors {
   // colour, with the number in the status colour itself. A solid block was
   // too heavy on a floor looked at all shift. Muted hues on purpose: the
   // brand red, the amber and a grey "free" were too bright, and the grey
-  // read as disabled.
+  // read as disabled. Booked is violet, not orange: an orange beside the
+  // brick of a busy table read as the same status at a glance.
   //
   // The tints are the status colour at 12% over white, kept opaque so they
   // do not shift with whatever sits behind the card. Ratios are WCAG 2.1.
@@ -199,23 +200,25 @@ class AppColors {
   /// Status colour: the 40 px number and a name with no number in it. Large
   /// text, so 3:1 is the bar.
   static const tableBusy = Color(0xFFB9473A); // brick, 4.41:1 on its tint
-  static const tableBooked = Color(0xFFC2691F); // orange, 3.42:1 on its tint
+  static const tableBooked = Color(0xFF7A4FC4); // violet, 4.75:1 on its tint
   static const tableFree = Color(0xFF2E8A5F); // green, 3.69:1 on its tint
 
   /// Block background, the status colour at 12% over white.
   static const tableBusyTint = Color(0xFFF7E9E7);
-  static const tableBookedTint = Color(0xFFF8EDE4);
+  static const tableBookedTint = Color(0xFFEFEAF8);
   static const tableFreeTint = Color(0xFFE6F1EC);
 
-  /// Small text on the tint — the word over the number, a banquet's tables.
-  /// A step darker than the status colour, which is under 4.5:1 there.
+  /// Small text on the tint — the word over the number, a banquet's tables,
+  /// a name shrunk to fit. A step darker than the status colour, which on
+  /// busy and free is under 4.5:1 there.
   static const tableBusyLabel = Color(0xFFB44539); // 4.61:1 on its tint
-  static const tableBookedLabel = Color(0xFFA35719); // 4.63:1 on its tint
+  static const tableBookedLabel = Color(0xFF6A42B0); // 5.89:1 on its tint
   static const tableFreeLabel = Color(0xFF287852); // 4.66:1 on its tint
 
-  /// The status word on the white two thirds of a card. A step darker than
-  /// the status colours, which are short of 4.5:1 as text on white.
-  static const tableBookedText = Color(0xFFA85A1A); // 5.07:1 on white
+  /// The status word on the white two thirds of a card, and the booking time
+  /// under it. A step darker than the status colours, so both statuses read
+  /// the same weight there; booked shares the tone on its tint.
+  static const tableBookedText = tableBookedLabel; // 6.96:1 on white
   static const tableFreeText = Color(0xFF2A7F57); // 4.92:1 on white
 
   // Legacy compatibility (keeping old names for backward compatibility)

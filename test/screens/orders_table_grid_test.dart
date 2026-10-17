@@ -289,7 +289,7 @@ void main() {
     expect(bar.color, AppColors.tableFree);
 
     // Shrunk to fit the block: small text, so the tone that clears 4.5:1 —
-    // the booked orange itself is 3.42:1 on its tint.
+    // the same rule on every status, whatever the strong colour measures.
     final corner = named('Window corner').style!;
     expect(corner.fontSize, lessThan(18.66));
     expect(corner.color, AppColors.tableBookedLabel);
