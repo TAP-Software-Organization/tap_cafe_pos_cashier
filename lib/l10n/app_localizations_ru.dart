@@ -2897,4 +2897,24 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get needsAssignRight => 'Нужно право назначать курьеров';
+
+  @override
+  String get stageDeliveredAwaitingCard => 'Доставлен · ждёт оплаты картой';
+
+  @override
+  String get cardPaymentReceivedAction => 'Оплата картой получена';
+
+  @override
+  String cardPaymentConfirmTitle(String amount) {
+    return 'Принять $amount картой?';
+  }
+
+  @override
+  String get cardPaymentConfirmBody =>
+      'Гость оплатил картой у двери. Заказ закроется.';
+
+  @override
+  String cardPaymentAmountCaption(String amount) {
+    return '$amount — вся сумма заказа';
+  }
 }

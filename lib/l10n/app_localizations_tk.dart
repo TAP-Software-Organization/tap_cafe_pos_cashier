@@ -2864,4 +2864,24 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get needsAssignRight => 'Kurýer bellemek hukugy gerek';
+
+  @override
+  String get stageDeliveredAwaitingCard => 'Eltildi · kart tölegine garaşýar';
+
+  @override
+  String get cardPaymentReceivedAction => 'Kart tölegi alyndy';
+
+  @override
+  String cardPaymentConfirmTitle(String amount) {
+    return '$amount kart bilen kabul etmelimi?';
+  }
+
+  @override
+  String get cardPaymentConfirmBody =>
+      'Myhman gapyda kart bilen töledi. Sargyt ýapylar.';
+
+  @override
+  String cardPaymentAmountCaption(String amount) {
+    return '$amount — sargydyň doly bahasy';
+  }
 }

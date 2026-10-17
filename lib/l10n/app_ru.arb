@@ -1000,5 +1000,10 @@
   "noDeliveriesFailed": "Все доставки в порядке",
   "needsPaymentRight": "Нужно право принимать оплату",
   "cancelOrderAction": "Отменить заказ",
-  "needsAssignRight": "Нужно право назначать курьеров"
+  "needsAssignRight": "Нужно право назначать курьеров",
+  "stageDeliveredAwaitingCard": "Доставлен · ждёт оплаты картой",
+  "cardPaymentReceivedAction": "Оплата картой получена",
+  "cardPaymentConfirmTitle": "Принять {amount} картой?",
+  "cardPaymentConfirmBody": "Гость оплатил картой у двери. Заказ закроется.",
+  "cardPaymentAmountCaption": "{amount} — вся сумма заказа"
 }

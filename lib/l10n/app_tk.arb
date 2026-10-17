@@ -1000,5 +1000,10 @@
   "noDeliveriesFailed": "Ähli eltip bermeler tertipde",
   "needsPaymentRight": "Töleg kabul etmek hukugy gerek",
   "cancelOrderAction": "Sargydy ýatyr",
-  "needsAssignRight": "Kurýer bellemek hukugy gerek"
+  "needsAssignRight": "Kurýer bellemek hukugy gerek",
+  "stageDeliveredAwaitingCard": "Eltildi · kart tölegine garaşýar",
+  "cardPaymentReceivedAction": "Kart tölegi alyndy",
+  "cardPaymentConfirmTitle": "{amount} kart bilen kabul etmelimi?",
+  "cardPaymentConfirmBody": "Myhman gapyda kart bilen töledi. Sargyt ýapylar.",
+  "cardPaymentAmountCaption": "{amount} — sargydyň doly bahasy"
 }

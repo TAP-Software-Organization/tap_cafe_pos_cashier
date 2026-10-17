@@ -1622,5 +1622,24 @@
   "noDeliveriesFailed": "Every delivery is on track",
   "needsPaymentRight": "Needs the right to take payments",
   "cancelOrderAction": "Cancel the order",
-  "needsAssignRight": "Needs the right to assign couriers"
+  "needsAssignRight": "Needs the right to assign couriers",
+  "stageDeliveredAwaitingCard": "Delivered · awaiting card payment",
+  "cardPaymentReceivedAction": "Card payment received",
+  "cardPaymentConfirmTitle": "Take {amount} by card?",
+  "@cardPaymentConfirmTitle": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "cardPaymentConfirmBody": "The guest paid by card at the door. The order closes.",
+  "cardPaymentAmountCaption": "{amount} — the whole order",
+  "@cardPaymentAmountCaption": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  }
 }

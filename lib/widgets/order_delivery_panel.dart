@@ -85,7 +85,7 @@ class _DeliveryStageBuilderState extends State<DeliveryStageBuilder> {
 }
 
 /// What is going on in the work this panel can be busy with.
-enum _Busy { pay, foodBack, reassign }
+enum _Busy { pay, card, foodBack, reassign }
 
 /// Everything about the delivery on the order's own card: who carries it,
 /// where it has got to, the money, and the one thing to press next.
@@ -253,6 +253,14 @@ class _OrderDeliveryPanelState extends State<OrderDeliveryPanel> {
     final money = DeliveryMoney.of(_order);
     final courier = delivery.courier?.name ?? '';
     switch (stage) {
+      case DeliveryStage.deliveredAwaitingCard:
+        final at = delivery.deliveredAt;
+        return _stageLine(
+          DsTone.warning,
+          Icons.credit_card,
+          l10n.stageDeliveredAwaitingCard,
+          at == null ? null : DateFormat('HH:mm').format(at.toLocal()),
+        );
       case DeliveryStage.takenUnpaid:
         return _stageLine(
           DsTone.warning,
@@ -377,6 +385,8 @@ class _OrderDeliveryPanelState extends State<OrderDeliveryPanel> {
         ];
       case DeliveryStage.takenUnpaid:
         return _courierPaidButton(l10n, money, primary: true, allowed: canPay);
+      case DeliveryStage.deliveredAwaitingCard:
+        return _cardReceivedButton(l10n, allowed: canPay);
       case DeliveryStage.paidOnline:
         return _courierControls(l10n, delivery, canAssign);
       case DeliveryStage.paidWaiting:
@@ -465,6 +475,38 @@ class _OrderDeliveryPanelState extends State<OrderDeliveryPanel> {
       ),
       const SizedBox(height: AppSpace.s1),
       _caption(l10n.courierWillCollect(Money.format(money.fromGuest))),
+    ];
+  }
+
+  /// A card order delivered and paid at the door: record the card payment
+  /// for what is still due — the whole total on an unpaid order — and the
+  /// box closes it.
+  List<Widget> _cardReceivedButton(
+    AppLocalizations l10n, {
+    required bool allowed,
+  }) {
+    final amount = _order.amountDue;
+    if (amount <= 0) return const [];
+    return [
+      const SizedBox(height: AppSpace.s3),
+      _gated(
+        allowed: allowed,
+        hint: l10n.needsPaymentRight,
+        button: DsButton.primary(
+          key: const ValueKey('card-received'),
+          // The sum goes underneath: "Оплата картой получена — 1250.00 TMT"
+          // is cut short in the 280px column, and the figure is what matters.
+          label: l10n.cardPaymentReceivedAction,
+          expand: true,
+          busy: _busy == _Busy.card,
+          onPressed: allowed && _busy == null ? _cardReceived : null,
+        ),
+      ),
+      const SizedBox(height: AppSpace.s1),
+      _caption(
+        l10n.cardPaymentAmountCaption(Money.format(amount)),
+        color: AppColors.textSecondary,
+      ),
     ];
   }
 
@@ -686,6 +728,27 @@ class _OrderDeliveryPanelState extends State<OrderDeliveryPanel> {
       _Busy.pay,
       () =>
           orders.payOrder(_order.id, amount, type: 'CASH', givenAmount: amount),
+    );
+  }
+
+  Future<void> _cardReceived() async {
+    final l10n = l10nOfRead(context);
+    final orders = context.read<OrderProvider>();
+    final amount = _order.amountDue;
+
+    final ok = await showConfirmDialog(
+      context: context,
+      title: l10n.cardPaymentConfirmTitle(Money.format(amount)),
+      message: l10n.cardPaymentConfirmBody,
+      cancelLabel: l10n.cancel,
+      confirmLabel: l10n.paymentTake(Money.format(amount)),
+    );
+    if (ok != true || !mounted) return;
+    // The ordinary card payment on the box. Once the whole total is in, the
+    // box closes a delivered card order by itself.
+    await _run(
+      _Busy.card,
+      () => orders.payOrder(_order.id, amount, type: 'CARD'),
     );
   }
 

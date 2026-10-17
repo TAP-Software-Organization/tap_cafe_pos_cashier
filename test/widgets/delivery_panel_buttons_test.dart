@@ -400,6 +400,66 @@ void main() {
       expect(find.text('Курьер платит кафе'), findsNothing);
     });
 
+    testWidgets('delivered, card not on the till: take it, by card', (
+      tester,
+    ) async {
+      final harness = await _pump(
+        tester,
+        deliveryOrder(paymentMethod: 'CARD', status: 'DELIVERED'),
+        delivery: run(DeliveryRunStatus.delivered),
+      );
+
+      expect(find.text('Доставлен · ждёт оплаты картой'), findsWidgets);
+      expect(
+        find.byKey(const ValueKey('delivery-history')),
+        findsNothing,
+        reason: 'not history while the money is not in',
+      );
+      expect(find.text('Другая оплата'), findsOneWidget);
+      expect(find.text('Отмена'), findsNothing);
+
+      await tester.tap(find.byKey(const ValueKey('card-received')));
+      await tester.pumpAndSettle();
+      expect(find.text('Принять 135.00 TMT картой?'), findsOneWidget);
+      await tester.tap(find.text('Принять 135.00 TMT'));
+      await tester.pumpAndSettle();
+
+      expect(harness.ordersApi.payments, hasLength(1));
+      final payment = harness.ordersApi.payments.single;
+      expect(payment.amount, 135);
+      expect(payment.type, 'CARD');
+      expect(payment.given, isNull);
+    });
+
+    testWidgets('the card button says the whole total under it', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        deliveryOrder(paymentMethod: 'CARD', status: 'DELIVERED'),
+        delivery: run(DeliveryRunStatus.delivered),
+      );
+      final button = tester.widget<DsButton>(
+        find.byKey(const ValueKey('card-received')),
+      );
+      expect(button.label, 'Оплата картой получена');
+      expect(find.text('135.00 TMT — вся сумма заказа'), findsOneWidget);
+      expect(button.variant, DsButtonVariant.primary);
+    });
+
+    testWidgets('card button without the right to take payments: greyed', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        deliveryOrder(paymentMethod: 'CARD', status: 'DELIVERED'),
+        delivery: run(DeliveryRunStatus.delivered),
+        permissions: const [AppPermissions.ordersCreate],
+      );
+      expect(_button(tester, 'card-received').onPressed, isNull);
+      expect(find.text('Нужно право принимать оплату'), findsOneWidget);
+    });
+
     testWidgets('food back after a failed run gives nothing back', (
       tester,
     ) async {

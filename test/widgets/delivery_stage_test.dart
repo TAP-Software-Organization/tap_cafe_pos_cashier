@@ -113,10 +113,38 @@ void main() {
         DeliveryStage.cooking,
         reason: 'never "taken unpaid"',
       );
+    });
+
+    test('card at the door, delivered and not paid: stays live', () {
+      final stage = deliveryStage(
+        deliveryOrder(paymentMethod: 'CARD', status: 'DELIVERED'),
+        run(DeliveryRunStatus.delivered),
+      );
+      expect(stage, DeliveryStage.deliveredAwaitingCard);
+      expect(stage!.isActive, isTrue);
+      expect(stage.urgency, DeliveryStage.takenUnpaid.urgency);
+      // The run alone saying delivered is enough.
       expect(
         deliveryStage(
-          deliveryOrder(paymentMethod: 'CARD', status: 'DELIVERED'),
+          deliveryOrder(paymentMethod: 'CARD', status: 'OUT_FOR_DELIVERY'),
           run(DeliveryRunStatus.delivered),
+        ),
+        DeliveryStage.deliveredAwaitingCard,
+      );
+    });
+
+    test('card at the door, delivered and paid: history', () {
+      expect(
+        deliveryStage(
+          deliveryOrder(paymentMethod: 'CARD', status: 'DELIVERED', paid: 135),
+          run(DeliveryRunStatus.delivered),
+        ),
+        DeliveryStage.delivered,
+      );
+      expect(
+        deliveryStage(
+          deliveryOrder(paymentMethod: 'CARD', status: 'CLOSED', paid: 135),
+          null,
         ),
         DeliveryStage.delivered,
       );
@@ -250,8 +278,14 @@ void main() {
     final sorted = [...DeliveryStage.values]
       ..sort((a, b) => a.urgency - b.urgency);
     expect(sorted.first, DeliveryStage.failed);
-    expect(sorted[1], DeliveryStage.takenUnpaid);
-    expect(sorted[2], DeliveryStage.courierToPay);
+    expect(
+      sorted.sublist(1, 3),
+      containsAll([
+        DeliveryStage.takenUnpaid,
+        DeliveryStage.deliveredAwaitingCard,
+      ]),
+    );
+    expect(sorted[3], DeliveryStage.courierToPay);
     expect(sorted.last, DeliveryStage.cancelled);
     expect(DeliveryStage.delivered.isHistory, isTrue);
     expect(DeliveryStage.paidOnTheWay.isActive, isTrue);

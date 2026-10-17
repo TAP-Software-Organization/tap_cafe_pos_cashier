@@ -889,13 +889,16 @@ class PosOrderCard extends StatelessWidget {
 
     final otherPayment =
         canPay &&
-        !order.isCardPayment &&
-        const {
-          DeliveryStage.noCourier,
-          DeliveryStage.cooking,
-          DeliveryStage.courierToPay,
-          DeliveryStage.takenUnpaid,
-        }.contains(stage);
+        ((!order.isCardPayment &&
+                const {
+                  DeliveryStage.noCourier,
+                  DeliveryStage.cooking,
+                  DeliveryStage.courierToPay,
+                  DeliveryStage.takenUnpaid,
+                }.contains(stage)) ||
+            // The card at the door did not work and the guest paid another
+            // way.
+            stage == DeliveryStage.deliveredAwaitingCard);
 
     // The box refuses to cancel a delivery with money on it: once anything
     // is paid, the only way out is "Еда вернулась", which gives it back

@@ -5169,6 +5169,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Needs the right to assign couriers'**
   String get needsAssignRight;
+
+  /// No description provided for @stageDeliveredAwaitingCard.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivered · awaiting card payment'**
+  String get stageDeliveredAwaitingCard;
+
+  /// No description provided for @cardPaymentReceivedAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Card payment received'**
+  String get cardPaymentReceivedAction;
+
+  /// No description provided for @cardPaymentConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Take {amount} by card?'**
+  String cardPaymentConfirmTitle(String amount);
+
+  /// No description provided for @cardPaymentConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The guest paid by card at the door. The order closes.'**
+  String get cardPaymentConfirmBody;
+
+  /// No description provided for @cardPaymentAmountCaption.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} — the whole order'**
+  String cardPaymentAmountCaption(String amount);
 }
 
 class _AppLocalizationsDelegate

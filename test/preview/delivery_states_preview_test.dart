@@ -122,6 +122,13 @@ List<_Case> _cases() {
       failedAt: DateTime(2026, 10, 17, 12, 5),
     ),
     c(
+      '4! · delivered, card at the door not on the till',
+      'DELIVERED',
+      DeliveryRunStatus.delivered,
+      paymentMethod: 'CARD',
+      deliveredAt: DateTime(2026, 10, 17, 12, 50),
+    ),
+    c(
       '4 · delivered (history)',
       'CLOSED',
       DeliveryRunStatus.delivered,
@@ -143,7 +150,7 @@ void main() {
 
   testWidgets('delivery order card, every stage', (tester) async {
     const columnWidth = 760.0;
-    tester.view.physicalSize = const Size(columnWidth * 2 + 72, 3700);
+    tester.view.physicalSize = const Size(columnWidth * 2 + 72, 4300);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
 

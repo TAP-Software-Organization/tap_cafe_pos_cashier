@@ -2881,4 +2881,24 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get needsAssignRight => 'Needs the right to assign couriers';
+
+  @override
+  String get stageDeliveredAwaitingCard => 'Delivered · awaiting card payment';
+
+  @override
+  String get cardPaymentReceivedAction => 'Card payment received';
+
+  @override
+  String cardPaymentConfirmTitle(String amount) {
+    return 'Take $amount by card?';
+  }
+
+  @override
+  String get cardPaymentConfirmBody =>
+      'The guest paid by card at the door. The order closes.';
+
+  @override
+  String cardPaymentAmountCaption(String amount) {
+    return '$amount — the whole order';
+  }
 }

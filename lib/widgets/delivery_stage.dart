@@ -38,6 +38,11 @@ enum DeliveryStage {
   /// The courier is on the road — or has even delivered — without paying.
   takenUnpaid,
 
+  /// Delivered, paid by card at the door, and the card payment is not on
+  /// the till yet. The courier owes nothing; the cashier records the card
+  /// payment, and the box closes the order once the whole total is in.
+  deliveredAwaitingCard,
+
   /// The food is ready and a courier is named: take their money.
   courierToPay,
 
@@ -65,6 +70,7 @@ enum DeliveryStage {
   int get urgency => switch (this) {
     DeliveryStage.failed => 0,
     DeliveryStage.takenUnpaid => 1,
+    DeliveryStage.deliveredAwaitingCard => 1,
     DeliveryStage.courierToPay => 2,
     DeliveryStage.noCourier => 3,
     DeliveryStage.cooking => 4,
@@ -170,10 +176,15 @@ DeliveryStage? deliveryStage(PosOrder order, CourierDelivery? delivery) {
       run == DeliveryRunStatus.delivered;
   if (delivered) {
     // A delivered order the courier never paid for is not history: the box
-    // keeps it open until the money is in, and so does the till. A card
-    // order owes nothing from the courier, so it is done.
+    // keeps it open until the money is in, and so does the till.
     if (status != 'CLOSED' && !isCard && !prepaid) {
       return DeliveryStage.takenUnpaid;
+    }
+    // Card at the door: the courier owes nothing, but the guest's card
+    // payment still has to reach the till. Until it does the box keeps the
+    // order DELIVERED and unpaid — sent to history here, the money was lost.
+    if (status != 'CLOSED' && isCard && !paidOnline) {
+      return DeliveryStage.deliveredAwaitingCard;
     }
     return DeliveryStage.delivered;
   }
@@ -274,6 +285,12 @@ String? failReasonLabel(AppLocalizations l10n, String? reason) {
         tone: DsTone.success,
         icon: Icons.check_circle,
       );
+    case DeliveryStage.deliveredAwaitingCard:
+      return (
+        label: l10n.stageDeliveredAwaitingCard,
+        tone: DsTone.warning,
+        icon: Icons.credit_card,
+      );
     case DeliveryStage.takenUnpaid:
       return (
         label: l10n.stageTakenUnpaid,
@@ -292,7 +309,8 @@ String? failReasonLabel(AppLocalizations l10n, String? reason) {
 /// The tone the delivery panel is tinted with; null keeps it the plain grey
 /// of a stage where nothing has happened to the money yet.
 DsTone? deliveryStagePanelTone(DeliveryStage stage) => switch (stage) {
-  DeliveryStage.takenUnpaid => DsTone.warning,
+  DeliveryStage.takenUnpaid ||
+  DeliveryStage.deliveredAwaitingCard => DsTone.warning,
   DeliveryStage.paidOnTheWay ||
   DeliveryStage.paidWaiting ||
   DeliveryStage.paidOnline => DsTone.success,
