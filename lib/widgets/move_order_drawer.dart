@@ -12,8 +12,10 @@ import 'ds/ds.dart';
 
 /// The guests moved. Pick where to.
 ///
-/// Only free tables are offered: a table with a bill of its own already has
-/// somebody at it, and two parties cannot share one order.
+/// Only free tables are offered, free as the floor shows it
+/// ([RestaurantTable.floorStatus]): a table with a bill of its own already
+/// has somebody at it, a seated booking has its party there before any bill,
+/// and a booked one is being kept for guests on their way.
 Future<void> showMoveOrderDrawer(
   BuildContext context, {
   required PosOrder order,
@@ -78,7 +80,7 @@ class _MoveOrderDrawerState extends State<MoveOrderDrawer> {
         final free = state.tables
             .where(
               (t) =>
-                  !t.isBusy &&
+                  t.floorStatus == TableFloorStatus.free &&
                   !t.isJoinedToAnother &&
                   t.id != widget.order.tableId,
             )
