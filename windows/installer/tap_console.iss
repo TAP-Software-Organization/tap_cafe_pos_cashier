@@ -17,8 +17,10 @@
 ; Без него iscc откажется компилировать: это не украшение, а рантайм, без
 ; которого приложение не стартует на чистой Windows.
 
-#define AppName "TAP Console"
-#define AppPublisher "TAP Software"
+#define AppName "Zakazet Cashier"
+#define AppPublisher "Zakazet"
+; Имя exe не меняется: его помнит уже установленная версия, и переименование
+; превратило бы обновление в установку рядом со старой.
 #define AppExeName "tap_console.exe"
 
 ; Версию передаёт сборщик: iscc /DAppVersion=1.0.5 ... — иначе берём
@@ -38,13 +40,16 @@ AppName={#AppName}
 AppVersion={#AppVersion}
 AppVerName={#AppName} {#AppVersion}
 AppPublisher={#AppPublisher}
+; Папка меняется вместе с именем только для новой установки: при обновлении
+; Inno берёт прежний путь по AppId (UsePreviousAppDir по умолчанию включён),
+; так что установленная касса остаётся там, где стояла.
 DefaultDirName={autopf}\{#AppName}
 DefaultGroupName={#AppName}
 DisableProgramGroupPage=yes
 ; Касса ставится один раз и на всю машину, а не в профиль кассира.
 PrivilegesRequired=admin
 OutputDir=..\..\build\windows\installer
-OutputBaseFilename=TAPConsole-{#AppVersion}-setup
+OutputBaseFilename=ZakazetCashier-{#AppVersion}-setup
 SetupIconFile=..\runner\resources\app_icon.ico
 UninstallDisplayIcon={app}\{#AppExeName}
 Compression=lzma2

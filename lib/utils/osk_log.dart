@@ -53,7 +53,7 @@ void enableOskFileLog({required String version}) {
 
     _sink = file.openWrite(mode: FileMode.append);
     oskLogPath = file.path;
-    _sink!.writeln('=== tap console $version — ${DateTime.now()} ===');
+    _sink!.writeln('=== Zakazet Cashier $version — ${DateTime.now()} ===');
 
     final previous = debugPrint;
     debugPrint = (String? message, {int? wrapWidth}) {
