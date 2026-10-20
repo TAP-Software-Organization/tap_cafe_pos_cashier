@@ -22,6 +22,7 @@ import '../../../widgets/ds/ds.dart';
 import 'add_extra_drawer.dart';
 import '../../../utils/money.dart';
 import '../../../models/menu_dish.dart';
+import '../../../widgets/dish_photo_placeholder.dart';
 
 class DishRow extends StatefulWidget {
   final Product? product;
@@ -290,8 +291,8 @@ class DishRowState extends State<DishRow> {
                           width: 74,
                           height: 74,
                           fit: BoxFit.contain,
-                          placeholder: (_, __) => _buildImagePlaceholder(),
-                          errorWidget: (_, __, ___) => _buildImagePlaceholder(),
+                          placeholder: (_, __) => _buildPhotoMissing(),
+                          errorWidget: (_, __, ___) => _buildPhotoMissing(),
                         ),
                         Positioned(
                           bottom: -18,
@@ -1026,8 +1027,8 @@ class DishRowState extends State<DishRow> {
                         width: 48,
                         height: 48,
                         fit: BoxFit.contain,
-                        placeholder: (_, __) => _buildImagePlaceholder(),
-                        errorWidget: (_, __, ___) => _buildImagePlaceholder(),
+                        placeholder: (_, __) => _buildPhotoMissing(),
+                        errorWidget: (_, __, ___) => _buildPhotoMissing(),
                       ),
                     ),
                   )
@@ -1168,6 +1169,8 @@ class DishRowState extends State<DishRow> {
     );
   }
 
+  /// Nothing has been uploaded yet, and tapping the slot opens the picker —
+  /// so the slot asks for a photo rather than standing in for one.
   Widget _buildImagePlaceholder() {
     return Center(
       child: SvgPicture.asset(
@@ -1177,6 +1180,10 @@ class DishRowState extends State<DishRow> {
       ),
     );
   }
+
+  /// A photo this dish does have, which has not arrived. A camera here would
+  /// say there is none and invite a second upload over the first.
+  Widget _buildPhotoMissing() => const Center(child: ZakazetMark());
 
   /// Minutes as typed, or null when the box is empty — which is how a wrong
   /// estimate gets cleared rather than frozen at its old value.

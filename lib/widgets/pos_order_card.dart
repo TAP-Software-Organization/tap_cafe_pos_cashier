@@ -25,6 +25,7 @@ import '../providers/language_provider.dart';
 import '../l10n/app_localizations.dart';
 import '../utils/bill_discounts.dart';
 import '../blocs/couriers/couriers_state.dart';
+import 'dish_photo_placeholder.dart';
 
 /// A delivery drawn the courier-prepay way: its stage, and the runs the
 /// couriers bloc holds. Null for every other order — and for a delivery from
@@ -1362,13 +1363,7 @@ class _ItemThumb extends StatelessWidget {
   final String? imageUrl;
   final bool dimmed;
 
-  static const _fallback = Center(
-    child: Icon(
-      Icons.restaurant_outlined,
-      size: 22,
-      color: AppColors.textDisabled,
-    ),
-  );
+  static const _fallback = Center(child: ZakazetMark(size: 22));
 
   @override
   Widget build(BuildContext context) {

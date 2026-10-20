@@ -23,6 +23,7 @@ import 'package:provider/provider.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import '../utils/money.dart';
+import 'dish_photo_placeholder.dart';
 
 class ItemDetails extends StatefulWidget {
   final Product product;
@@ -589,11 +590,11 @@ class _Hero extends StatelessWidget {
             CachedNetworkImage(
               imageUrl: '${ApiConfig.baseUrl}$url',
               fit: BoxFit.cover,
-              placeholder: (_, _) => const _HeroFallback(),
-              errorWidget: (_, _, _) => const _HeroFallback(),
+              placeholder: (_, _) => const DishPhotoPlaceholder(markSize: 64),
+              errorWidget: (_, _, _) => const DishPhotoPlaceholder(markSize: 64),
             )
           else
-            const _HeroFallback(),
+            const DishPhotoPlaceholder(markSize: 64),
           // Without it white text on a pale dish is unreadable, and the
           // gradient has to start well above the text to not look like a bar.
           const DecoratedBox(
@@ -715,22 +716,6 @@ class _Hero extends StatelessWidget {
       ),
     );
   }
-}
-
-class _HeroFallback extends StatelessWidget {
-  const _HeroFallback();
-
-  @override
-  Widget build(BuildContext context) => const ColoredBox(
-    color: AppColors.backgroundSecondary,
-    child: Center(
-      child: Icon(
-        Icons.restaurant_outlined,
-        size: 64,
-        color: AppColors.textDisabled,
-      ),
-    ),
-  );
 }
 
 /// A tracked-out uppercase label over a list of extras.
@@ -922,29 +907,13 @@ class _SlotThumb extends StatelessWidget {
             ? CachedNetworkImage(
                 imageUrl: '${ApiConfig.baseUrl}$url',
                 fit: BoxFit.cover,
-                placeholder: (_, _) => const _ThumbFallback(),
-                errorWidget: (_, _, _) => const _ThumbFallback(),
+                placeholder: (_, _) => const DishPhotoPlaceholder(markSize: 20),
+                errorWidget: (_, _, _) => const DishPhotoPlaceholder(markSize: 20),
               )
-            : const _ThumbFallback(),
+            : const DishPhotoPlaceholder(markSize: 20),
       ),
     );
   }
-}
-
-class _ThumbFallback extends StatelessWidget {
-  const _ThumbFallback();
-
-  @override
-  Widget build(BuildContext context) => const ColoredBox(
-    color: AppColors.backgroundSecondary,
-    child: Center(
-      child: Icon(
-        Icons.restaurant_outlined,
-        size: 20,
-        color: AppColors.textDisabled,
-      ),
-    ),
-  );
 }
 
 /// Quantity and the running total, on the button that acts on them.

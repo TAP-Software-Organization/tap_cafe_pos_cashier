@@ -12,6 +12,7 @@ import '../utils/money.dart';
 import '../utils/style.dart';
 import '../utils/tokens.dart';
 import 'ds/ds.dart';
+import 'dish_photo_placeholder.dart';
 
 /// One dish at the till — the guest tablet's card, 268 tall and photo first.
 ///
@@ -275,11 +276,11 @@ class _Photo extends StatelessWidget {
             CachedNetworkImage(
               imageUrl: '${ApiConfig.baseUrl}$url',
               fit: BoxFit.cover,
-              placeholder: (_, _) => const _PhotoFallback(),
-              errorWidget: (_, _, _) => const _PhotoFallback(),
+              placeholder: (_, _) => const DishPhotoPlaceholder(markSize: 34),
+              errorWidget: (_, _, _) => const DishPhotoPlaceholder(markSize: 34),
             )
           else
-            const _PhotoFallback(),
+            const DishPhotoPlaceholder(markSize: 34),
           if (badges.isNotEmpty)
             Positioned(
               top: 10,
@@ -326,22 +327,6 @@ class _Photo extends StatelessWidget {
       ),
     );
   }
-}
-
-class _PhotoFallback extends StatelessWidget {
-  const _PhotoFallback();
-
-  @override
-  Widget build(BuildContext context) => const ColoredBox(
-    color: AppColors.backgroundSecondary,
-    child: Center(
-      child: Icon(
-        Icons.restaurant_outlined,
-        size: 34,
-        color: AppColors.textDisabled,
-      ),
-    ),
-  );
 }
 
 /// The price, on the photo rather than under it — it belongs to the dish in

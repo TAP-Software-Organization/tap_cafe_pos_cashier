@@ -14,6 +14,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../l10n/app_l10n.dart';
 import '../utils/money.dart';
+import 'dish_photo_placeholder.dart';
 
 /// One line of the basket: a single 64px row.
 ///
@@ -376,16 +377,8 @@ class _ThumbFallback extends StatelessWidget {
   final double size;
 
   @override
-  Widget build(BuildContext context) => ColoredBox(
-    color: AppColors.backgroundSecondary,
-    child: Center(
-      child: Icon(
-        Icons.restaurant_outlined,
-        size: size * 0.42,
-        color: AppColors.textDisabled,
-      ),
-    ),
-  );
+  Widget build(BuildContext context) =>
+      DishPhotoPlaceholder(markSize: size * 0.42);
 }
 
 class _Stepper extends StatelessWidget {

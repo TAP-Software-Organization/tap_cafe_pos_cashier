@@ -12,6 +12,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
+import 'package:tap_console/widgets/dish_photo_placeholder.dart';
 
 /// A cashier: the action block — and the banner inside it — is gated on being
 /// able to take money or cancel.
@@ -345,14 +346,16 @@ void main() {
     });
 
     /// A dish with no photo, and a photo that will not load, both fall back
-    /// to the plate — the corner count has to stay where it is either way.
-    testWidgets('falls back to the plate when the line has no picture', (
+    /// to the app's mark — the corner count has to stay where it is either
+    /// way.
+    testWidgets('falls back to the mark when the line has no picture', (
       tester,
     ) async {
       await _pump(tester, _order(lines: 1), const Size(1280, 1400));
 
       expect(find.byType(CachedNetworkImage), findsNothing);
-      expect(find.byIcon(Icons.restaurant_outlined), findsWidgets);
+      expect(find.byType(ZakazetMark), findsWidgets);
+      expect(find.byIcon(Icons.restaurant_outlined), findsNothing);
     });
   });
 
