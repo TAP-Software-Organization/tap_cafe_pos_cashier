@@ -1,4 +1,6 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:tap_console/blocs/blocs.dart';
+import 'package:tap_console/config/api_config.dart';
 import 'package:tap_console/l10n/app_l10n.dart';
 import 'package:tap_console/models/models.dart';
 import 'package:tap_console/providers/auth_provider.dart';
@@ -17,6 +19,7 @@ import 'package:provider/provider.dart';
 
 import 'slot_draft.dart';
 import '../../../utils/money.dart';
+import '../../../widgets/dish_photo_placeholder.dart';
 
 class ComboEditor extends StatefulWidget {
   const ComboEditor({
@@ -509,15 +512,17 @@ class ComboEditorState extends State<ComboEditor> {
                   color: AppColors.textFaint,
                 ),
               )
-            : Image.network(
-                url,
+            // The box hands back a path, not an address — `/images/combos/…`.
+            // Without the server in front of it every combo that has a photo
+            // showed a broken-image icon here, which read as a lost upload.
+            : CachedNetworkImage(
+                imageUrl: '${ApiConfig.baseUrl}$url',
                 fit: BoxFit.cover,
-                errorBuilder: (_, _, _) => const Center(
-                  child: Icon(
-                    Icons.broken_image_outlined,
-                    size: 24,
-                    color: AppColors.textFaint,
-                  ),
+                placeholder: (_, _) => const Center(
+                  child: ZakazetMark(size: 24),
+                ),
+                errorWidget: (_, _, _) => const Center(
+                  child: ZakazetMark(size: 24),
                 ),
               ),
       ),

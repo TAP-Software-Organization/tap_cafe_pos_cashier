@@ -129,15 +129,20 @@ void main() {
   });
 
   testWidgets('a slot with no bounds still draws it', (tester) async {
-    // Some slots are a row with no width of its own; asking for a share of
-    // infinity there would blow up the layout.
+    // A row inside a bounded page still has a height to take a share of, so
+    // it proves nothing: the slot has to be unbounded in both directions
+    // before the fallback is the only answer left.
     await _pump(
       tester,
-      const Row(mainAxisSize: MainAxisSize.min, children: [ZakazetMark()]),
+      const OverflowBox(
+        maxWidth: double.infinity,
+        maxHeight: double.infinity,
+        child: ZakazetMark(),
+      ),
     );
 
     expect(tester.takeException(), isNull);
-    expect(_markSide(tester), inInclusiveRange(18, 64));
+    expect(_markSide(tester), 22);
   });
 
   testWidgets('a fixed size is used as given', (tester) async {

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 
 import '../utils/colors.dart';
+import 'zakazet_brand.dart';
 
 /// The app icon, drawn small enough to stand in for something else.
 ///
@@ -11,10 +11,6 @@ class ZakazetMark extends StatelessWidget {
   const ZakazetMark({super.key, this.size});
 
   final double? size;
-
-  /// The same file the launcher icon is cut from, so the slot and the icon on
-  /// the home screen are one thing.
-  static const asset = 'assets/brand/zakazet_app_icon.svg';
 
   @override
   Widget build(BuildContext context) {
@@ -41,10 +37,7 @@ class ZakazetMark extends StatelessWidget {
     child: SizedBox(
       width: side,
       height: side,
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(side * 0.22),
-        child: SvgPicture.asset(asset, width: side, height: side),
-      ),
+      child: ZakazetAppIcon(size: side, radius: side * 0.22),
     ),
   );
 }

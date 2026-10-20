@@ -50,15 +50,21 @@ class OrderEditItemCard extends StatelessWidget {
                       color: AppColors.backgroundDefault,
                       borderRadius: BorderRadius.circular(20),
                     ),
+                    // A line with no photo used to ask the box for
+                    // «…:3000null» and wait for it to fail before drawing the
+                    // mark. Now it does not ask.
                     child: Center(
-                      child: CachedNetworkImage(
-                        imageUrl:
-                            '${ApiConfig.baseUrl}${item.product.imageUrl}',
-                        fit: BoxFit.contain,
-                        placeholder: (context, url) => PlaceholderImage(),
-                        errorWidget: (context, error, stackTrace) =>
-                            PlaceholderImage(),
-                      ),
+                      child: (item.product.imageUrl?.isNotEmpty ?? false)
+                          ? CachedNetworkImage(
+                              imageUrl:
+                                  '${ApiConfig.baseUrl}${item.product.imageUrl}',
+                              fit: BoxFit.contain,
+                              placeholder: (context, url) =>
+                                  const PlaceholderImage(),
+                              errorWidget: (context, error, stackTrace) =>
+                                  const PlaceholderImage(),
+                            )
+                          : const PlaceholderImage(),
                     ),
                   ),
                   SizedBox(width: 14),
