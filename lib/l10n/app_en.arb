@@ -1458,5 +1458,189 @@
     }
   },
   "syncUnknown": "Link not checked yet",
-  "syncOffNote": "Syncing is switched off"
+  "syncOffNote": "Syncing is switched off",
+  "courierPaidAction": "Courier paid {amount}",
+  "@courierPaidAction": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "courierWillCollect": "Collects {amount} from the guest",
+  "@courierWillCollect": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "courierWillPayOnPickup": "Courier pays {amount} on pickup",
+  "@courierWillPayOnPickup": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "courierPaysCafe": "Courier pays the cafe",
+  "courierPaidConfirmTitle": "Take {amount} from the courier?",
+  "@courierPaidConfirmTitle": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "courierPaidConfirmBody": "Cash, into this shift. {courier} collects {guestAmount} from the guest.",
+  "@courierPaidConfirmBody": {
+    "placeholders": {
+      "courier": {
+        "type": "String"
+      },
+      "guestAmount": {
+        "type": "String"
+      }
+    }
+  },
+  "stageCourierToPay": "Ready · courier to pay",
+  "stageTakenUnpaid": "Taken unpaid",
+  "stageTakenUnpaidOwes": "{courier} owes {amount}",
+  "@stageTakenUnpaidOwes": {
+    "placeholders": {
+      "courier": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "stagePaidOnTheWay": "Paid by courier · on the way",
+  "stagePaidWaiting": "Paid by courier",
+  "stagePaidWaitingSub": "{amount} · waiting for the food",
+  "@stagePaidWaitingSub": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "stageOnTheWayFor": "{amount} · on the way {minutes} min",
+  "@stageOnTheWayFor": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "stagePaidOnline": "Paid online",
+  "stageNotDelivered": "Not delivered · {reason}",
+  "@stageNotDelivered": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "failReasonNoAnswer": "No answer",
+  "failReasonWrongAddress": "Wrong address",
+  "failReasonRefused": "Guest refused",
+  "failReasonOther": "Other",
+  "deliveredSummary": "{courier} · paid {amount} · delivered {time}",
+  "@deliveredSummary": {
+    "placeholders": {
+      "courier": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "deliveredAtTime": "Delivered {time}",
+  "@deliveredAtTime": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "foodReturned": "Food is back",
+  "foodReturnedCaption": "Give the courier {amount} back; the order is cancelled",
+  "@foodReturnedCaption": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "foodReturnedCaptionNoMoney": "The courier paid nothing — just cancel the order",
+  "waitingForFoodBack": "Wait until the courier brings the food back",
+  "foodReturnedConfirmTitle": "Give {amount} back to the courier?",
+  "@foodReturnedConfirmTitle": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "foodReturnedConfirmBody": "Only once the food is back at the counter. The cash comes out of this shift and the order is cancelled.",
+  "foodReturnedConfirmBodyNoMoney": "Only once the food is back at the counter. The order is cancelled.",
+  "giveBack": "Give back {amount}",
+  "@giveBack": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "reassignRefundBody": "Give {amount} back to {courier}? The new courier pays on pickup.",
+  "@reassignRefundBody": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "courier": {
+        "type": "String"
+      }
+    }
+  },
+  "paidByCourierRow": "Paid by courier",
+  "courierKeepsFeeRow": "Delivery, collected by courier",
+  "otherPayment": "Other payment",
+  "moneyNotSaved": "Didn't go through, no money recorded. Try again.",
+  "courierLoadFailed": "Couldn't load the courier",
+  "deliveryFilterFailed": "Not delivered",
+  "deliveryFilterDelivered": "Delivered",
+  "noDeliveriesLive": "No deliveries in progress",
+  "noDeliveriesFailed": "Every delivery is on track",
+  "needsPaymentRight": "Needs the right to take payments",
+  "cancelOrderAction": "Cancel the order",
+  "needsAssignRight": "Needs the right to assign couriers",
+  "stageDeliveredAwaitingCard": "Delivered · awaiting card payment",
+  "cardPaymentReceivedAction": "Card payment received",
+  "cardPaymentConfirmTitle": "Take {amount} by card?",
+  "@cardPaymentConfirmTitle": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "cardPaymentConfirmBody": "The guest paid by card at the door. The order closes.",
+  "cardPaymentAmountCaption": "{amount} — the whole order",
+  "@cardPaymentAmountCaption": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  }
 }

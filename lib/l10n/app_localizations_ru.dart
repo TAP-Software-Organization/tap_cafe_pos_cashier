@@ -2738,4 +2738,183 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get syncOffNote => 'Синхронизация выключена';
+
+  @override
+  String courierPaidAction(String amount) {
+    return 'Курьер оплатил $amount';
+  }
+
+  @override
+  String courierWillCollect(String amount) {
+    return 'С гостя возьмёт $amount';
+  }
+
+  @override
+  String courierWillPayOnPickup(String amount) {
+    return 'Курьер заплатит $amount при получении';
+  }
+
+  @override
+  String get courierPaysCafe => 'Курьер платит кафе';
+
+  @override
+  String courierPaidConfirmTitle(String amount) {
+    return 'Принять $amount от курьера?';
+  }
+
+  @override
+  String courierPaidConfirmBody(String courier, String guestAmount) {
+    return 'Наличными, в текущую смену. $courier возьмёт с гостя $guestAmount.';
+  }
+
+  @override
+  String get stageCourierToPay => 'Готов · ждёт оплаты курьера';
+
+  @override
+  String get stageTakenUnpaid => 'Забрал без оплаты';
+
+  @override
+  String stageTakenUnpaidOwes(String courier, String amount) {
+    return '$courier должен $amount';
+  }
+
+  @override
+  String get stagePaidOnTheWay => 'Оплачено курьером · в пути';
+
+  @override
+  String get stagePaidWaiting => 'Оплачено курьером';
+
+  @override
+  String stagePaidWaitingSub(String amount) {
+    return '$amount · ждёт заказ';
+  }
+
+  @override
+  String stageOnTheWayFor(String amount, int minutes) {
+    return '$amount · в пути $minutes мин';
+  }
+
+  @override
+  String get stagePaidOnline => 'Оплачено онлайн';
+
+  @override
+  String stageNotDelivered(String reason) {
+    return 'Не доставлен · $reason';
+  }
+
+  @override
+  String get failReasonNoAnswer => 'Не отвечает';
+
+  @override
+  String get failReasonWrongAddress => 'Неверный адрес';
+
+  @override
+  String get failReasonRefused => 'Гость отказался';
+
+  @override
+  String get failReasonOther => 'Другое';
+
+  @override
+  String deliveredSummary(String courier, String amount, String time) {
+    return '$courier · оплатил $amount · доставлен $time';
+  }
+
+  @override
+  String deliveredAtTime(String time) {
+    return 'Доставлен $time';
+  }
+
+  @override
+  String get foodReturned => 'Еда вернулась';
+
+  @override
+  String foodReturnedCaption(String amount) {
+    return 'Вернуть курьеру $amount, заказ отменится';
+  }
+
+  @override
+  String get foodReturnedCaptionNoMoney =>
+      'Курьер не платил — просто отменить заказ';
+
+  @override
+  String get waitingForFoodBack => 'Ждём, пока курьер привезёт еду';
+
+  @override
+  String foodReturnedConfirmTitle(String amount) {
+    return 'Вернуть курьеру $amount?';
+  }
+
+  @override
+  String get foodReturnedConfirmBody =>
+      'Только если еда уже на кассе. Деньги выйдут из текущей смены, заказ отменится.';
+
+  @override
+  String get foodReturnedConfirmBodyNoMoney =>
+      'Только если еда уже на кассе. Заказ отменится.';
+
+  @override
+  String giveBack(String amount) {
+    return 'Вернуть $amount';
+  }
+
+  @override
+  String reassignRefundBody(String amount, String courier) {
+    return 'Вернуть $amount курьеру $courier? Новый курьер заплатит при получении.';
+  }
+
+  @override
+  String get paidByCourierRow => 'Оплачено курьером';
+
+  @override
+  String get courierKeepsFeeRow => 'Доставку курьер берёт с гостя';
+
+  @override
+  String get otherPayment => 'Другая оплата';
+
+  @override
+  String get moneyNotSaved => 'Не прошло, деньги не записаны. Повторите.';
+
+  @override
+  String get courierLoadFailed => 'Не удалось загрузить курьера';
+
+  @override
+  String get deliveryFilterFailed => 'Не доставлены';
+
+  @override
+  String get deliveryFilterDelivered => 'Доставлены';
+
+  @override
+  String get noDeliveriesLive => 'Доставок в работе нет';
+
+  @override
+  String get noDeliveriesFailed => 'Все доставки в порядке';
+
+  @override
+  String get needsPaymentRight => 'Нужно право принимать оплату';
+
+  @override
+  String get cancelOrderAction => 'Отменить заказ';
+
+  @override
+  String get needsAssignRight => 'Нужно право назначать курьеров';
+
+  @override
+  String get stageDeliveredAwaitingCard => 'Доставлен · ждёт оплаты картой';
+
+  @override
+  String get cardPaymentReceivedAction => 'Оплата картой получена';
+
+  @override
+  String cardPaymentConfirmTitle(String amount) {
+    return 'Принять $amount картой?';
+  }
+
+  @override
+  String get cardPaymentConfirmBody =>
+      'Гость оплатил картой у двери. Заказ закроется.';
+
+  @override
+  String cardPaymentAmountCaption(String amount) {
+    return '$amount — вся сумма заказа';
+  }
 }

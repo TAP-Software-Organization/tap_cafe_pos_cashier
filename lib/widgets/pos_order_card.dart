@@ -15,13 +15,21 @@ import 'ds/ds.dart';
 import 'move_order_drawer.dart';
 import 'bill_picker_drawer.dart';
 import 'confirm_dialog.dart';
+import 'delivery_stage.dart';
 import 'order_courier_block.dart';
+import 'order_delivery_panel.dart';
 import 'order_line_editor.dart';
 import 'order_money_dialog.dart';
 import 'payment_drawer.dart';
 import '../providers/language_provider.dart';
 import '../l10n/app_localizations.dart';
 import '../utils/bill_discounts.dart';
+import '../blocs/couriers/couriers_state.dart';
+
+/// A delivery drawn the courier-prepay way: its stage, and the runs the
+/// couriers bloc holds. Null for every other order — and for a delivery from
+/// a box that does not send `courierDue`, which is drawn as it always was.
+typedef _DeliveryView = ({DeliveryStage stage, CouriersState couriers});
 
 /// The reason a line was refused, in the console's language.
 String cancelReasonLabel(AppLocalizations l10n, String? reason) {
@@ -152,6 +160,17 @@ class PosOrderCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (isCourierPrepayDelivery(order)) {
+      return DeliveryStageBuilder(
+        order: order,
+        builder: (context, stage, couriers) =>
+            _buildCard(context, (stage: stage, couriers: couriers)),
+      );
+    }
+    return _buildCard(context, null);
+  }
+
+  Widget _buildCard(BuildContext context, _DeliveryView? delivery) {
     return Container(
       decoration: BoxDecoration(
         color: AppColors.backgroundTertiary,
@@ -162,18 +181,18 @@ class PosOrderCard extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: Column(
         children: [
-          _buildHeader(context),
+          _buildHeader(context, delivery),
           if (expanded) ...[
             const Divider(height: 1, color: AppColors.borderDefault),
             ?_buildCancelReason(context),
-            _buildContent(context),
+            _buildContent(context, delivery),
           ],
         ],
       ),
     );
   }
 
-  Widget _buildHeader(BuildContext context) {
+  Widget _buildHeader(BuildContext context, _DeliveryView? delivery) {
     // The leading facts, joined by dividers rather than each carrying one, so
     // a takeaway order — which has no table — does not leave a dangling
     // separator behind.
@@ -253,11 +272,7 @@ class PosOrderCard extends StatelessWidget {
             style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
           ),
           const SizedBox(width: AppSpace.s4),
-          DsBadge(
-            label: _statusLabel(context),
-            tone: _statusTone(order.orderStatus),
-            icon: _statusIcon(order.orderStatus),
-          ),
+          _buildStatusBadge(context, delivery),
           if (onToggleExpanded != null) ...[
             const SizedBox(width: AppSpace.s2),
             Icon(
@@ -277,6 +292,39 @@ class PosOrderCard extends StatelessWidget {
     return Material(
       color: Colors.transparent,
       child: InkWell(onTap: onToggleExpanded, child: header),
+    );
+  }
+
+  /// The badge at the end of the header. A delivery drawn the new way says
+  /// its stage — "Оплачено курьером · в пути", "Не доставлен · …" — because
+  /// the order status alone no longer tells a paid order from an unpaid one.
+  /// An order nobody has taken yet still says so first, and the stages where
+  /// nothing has happened to the money keep the order's own status.
+  Widget _buildStatusBadge(BuildContext context, _DeliveryView? delivery) {
+    final waiting =
+        order.orderStatus.toUpperCase() == 'PENDING' ||
+        order.awaitingAcceptance;
+    final stageBadge = delivery == null || waiting
+        ? null
+        : deliveryStageBadge(
+            l10nOf(context),
+            delivery.stage,
+            delivery.couriers.deliveryFor(order.id),
+          );
+    if (stageBadge != null) {
+      return DsBadge(
+        key: const ValueKey('delivery-stage-badge'),
+        label: stageBadge.label,
+        tone: stageBadge.tone,
+        icon: stageBadge.icon,
+        // The fail reason is what gets cut first; the panel has it in full.
+        maxWidth: 300,
+      );
+    }
+    return DsBadge(
+      label: _statusLabel(context),
+      tone: _statusTone(order.orderStatus),
+      icon: _statusIcon(order.orderStatus),
     );
   }
 
@@ -324,7 +372,7 @@ class PosOrderCard extends StatelessWidget {
   Widget _headerDivider() =>
       Container(height: 20, width: 1, color: AppColors.borderDefault);
 
-  Widget _buildContent(BuildContext context) {
+  Widget _buildContent(BuildContext context, _DeliveryView? delivery) {
     return Container(
       padding: const EdgeInsets.all(20),
       child: Row(
@@ -405,11 +453,19 @@ class PosOrderCard extends StatelessWidget {
                 // Outside the action block on purpose: a closed or cancelled
                 // order has no buttons left, and what it came to is still the
                 // first thing anyone asks about it.
-                _buildMoneySummary(context),
-                if (_canShowActions) ...[
+                _buildMoneySummary(context, delivery),
+                if (_canShowActions(delivery)) ...[
                   const SizedBox(height: AppSpace.s4),
-                  _buildActionButtons(context),
+                  _buildActionButtons(context, delivery),
                 ],
+                // A delivered order has nothing left to press, only a line
+                // saying who carried it and when.
+                if (delivery?.stage == DeliveryStage.delivered)
+                  OrderDeliveryPanel(
+                    order: order,
+                    stage: delivery!.stage,
+                    couriers: delivery.couriers,
+                  ),
               ],
             ),
           ),
@@ -418,7 +474,10 @@ class PosOrderCard extends StatelessWidget {
     );
   }
 
-  bool get _canShowActions {
+  bool _canShowActions(_DeliveryView? delivery) {
+    // Delivered and cancelled are history; every other stage is live, even
+    // once the courier's money is in.
+    if (delivery != null) return delivery.stage.isActive;
     final status = order.orderStatus.toUpperCase();
     if (status == 'CANCELLED') return false;
     // A paid order has nothing left to press — except a takeaway nobody has
@@ -436,6 +495,7 @@ class PosOrderCard extends StatelessWidget {
     String label,
     String value, {
     Color? color,
+    int labelLines = 1,
   }) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 4),
@@ -450,7 +510,7 @@ class PosOrderCard extends StatelessWidget {
               style: AppStyle.b2Regular.copyWith(
                 color: AppColors.textSecondary,
               ),
-              maxLines: 1,
+              maxLines: labelLines,
               overflow: TextOverflow.ellipsis,
             ),
           ),
@@ -470,9 +530,18 @@ class PosOrderCard extends StatelessWidget {
   /// came off, the service that went on — and then gets out of the way: the
   /// figure the cashier reads out is set two sizes larger than anything else
   /// on the card.
-  Widget _buildMoneySummary(BuildContext context) {
+  Widget _buildMoneySummary(BuildContext context, _DeliveryView? delivery) {
     final l10n = l10nOf(context);
-    final partly = order.isPartlyPaid;
+    // A cash delivery says what the courier pays the cafe instead. After the
+    // courier pays, "К оплате" would be the delivery fee — which the courier
+    // collects from the guest — and read as a debt.
+    final courierRows =
+        delivery == null ||
+            order.isCardPayment ||
+            delivery.stage == DeliveryStage.cancelled
+        ? null
+        : _courierMoneyRows(context, delivery.stage);
+    final partly = courierRows == null && order.isPartlyPaid;
 
     // Tappable: the card has room for the running figures, but where the
     // money actually came from lives in the payments table, and until now
@@ -569,6 +638,10 @@ class PosOrderCard extends StatelessWidget {
                 ),
               ],
             ),
+            if (courierRows != null) ...[
+              const SizedBox(height: AppSpace.s2),
+              ...courierRows,
+            ],
             // Only once a part payment has been taken — on everything else the
             // total is the amount owed and repeating it reads as a second bill.
             if (partly) ...[
@@ -608,7 +681,48 @@ class PosOrderCard extends StatelessWidget {
     );
   }
 
-  Widget _buildActionButtons(BuildContext context) {
+  /// The money rows under "Итого" for a cash delivery: what the courier is
+  /// to pay the cafe, or what they paid and what they keep.
+  List<Widget> _courierMoneyRows(BuildContext context, DeliveryStage stage) {
+    final l10n = l10nOf(context);
+    final money = DeliveryMoney.of(order);
+    final paid =
+        stage == DeliveryStage.paidWaiting ||
+        stage == DeliveryStage.paidOnTheWay ||
+        stage == DeliveryStage.delivered ||
+        (stage == DeliveryStage.failed && money.toPay <= 0);
+    if (!paid) {
+      return [
+        _moneyRow(
+          context,
+          l10n.courierPaysCafe,
+          Money.amount(money.toPay),
+          color: AppColors.textPrimary,
+        ),
+      ];
+    }
+    return [
+      _moneyRow(
+        context,
+        l10n.paidByCourierRow,
+        Money.amount(money.due),
+        color: AppColors.textSuccess,
+      ),
+      if (money.fee > 0)
+        _moneyRow(
+          context,
+          l10n.courierKeepsFeeRow,
+          Money.amount(money.fee),
+          color: AppColors.textTertiary,
+          // A sentence, not a label: cut to one line it said nothing.
+          labelLines: 2,
+        ),
+    ];
+  }
+
+  Widget _buildActionButtons(BuildContext context, _DeliveryView? delivery) {
+    if (delivery != null) return _buildDeliveryActions(context, delivery);
+
     final user = context.watch<AuthProvider>().user;
     final canPay = user?.canCapturePayments ?? false;
     final canCancel = user?.canCancelOrders ?? false;
@@ -669,55 +783,7 @@ class PosOrderCard extends StatelessWidget {
         // first. Sits above bill/pay because you would not close a bill with
         // dishes still unsent.
         if (order.hasItemsAwaitingAcceptance) ...[
-          Container(
-            padding: const EdgeInsets.all(AppSpace.s3),
-            decoration: BoxDecoration(
-              color: AppColors.backgroundWarningSoft,
-              borderRadius: BorderRadius.circular(AppRadius.r10),
-              border: Border.all(color: AppColors.warning200),
-            ),
-            // Stacked, not side by side. The button's label is a sentence of
-            // its own ("Accept and send to the kitchen"), and in a 280px
-            // column it left the message beside it about ten pixels to live
-            // in — which printed it one character per line.
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Icon(
-                      Icons.room_service_outlined,
-                      size: 18,
-                      color: AppColors.textWarning,
-                    ),
-                    const SizedBox(width: AppSpace.s2),
-                    Expanded(
-                      child: Text(
-                        l10nOf(context).newItemsFromGuest(
-                          order.itemsAwaitingAcceptance.fold(
-                            0,
-                            (sum, item) => sum + item.quantity,
-                          ),
-                        ),
-                        style: AppStyle.labelSm.copyWith(
-                          color: AppColors.textWarning,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: AppSpace.s2),
-                DsButton.primary(
-                  label: l10nOf(context).acceptNewItems,
-                  size: DsButtonSize.sm,
-                  expand: true,
-                  onPressed: () => _acceptPendingItems(context),
-                ),
-              ],
-            ),
-          ),
+          _buildNewItemsBanner(context),
           const SizedBox(height: AppSpace.s2),
         ],
         if (canPay)
@@ -793,6 +859,179 @@ class PosOrderCard extends StatelessWidget {
             onPressed: () => _cancelOrder(context),
           ),
       ],
+    );
+  }
+
+  /// The buttons of a delivery drawn the courier-prepay way.
+  ///
+  /// The money is the courier's to hand over at pickup, so the general "Pay"
+  /// is gone: the delivery panel carries "Курьер оплатил X" instead, and a
+  /// small "Другая оплата" is left for the rare guest who pays at the counter.
+  /// Cancelling is offered only while none of the courier's money is in —
+  /// after a failed run "Еда вернулась" does it, giving the money back first.
+  Widget _buildDeliveryActions(BuildContext context, _DeliveryView delivery) {
+    final l10n = l10nOf(context);
+    final user = context.watch<AuthProvider>().user;
+    final canPay = user?.canCapturePayments ?? false;
+    final canCancel = user?.canCancelOrders ?? false;
+    final needsAnswer =
+        (user?.canCreateOrders ?? false) && order.orderStatus == 'PENDING';
+    final stage = delivery.stage;
+    final run = delivery.couriers.deliveryFor(order.id)?.status;
+    final beforeTheRoad =
+        (run == null || run.isBeforeTheRoad) &&
+        order.orderStatus.toUpperCase() != 'OUT_FOR_DELIVERY';
+
+    // Not before the kitchen has it, as before: the box refuses a courier for
+    // food nobody is cooking. Once money or a failed run is in the picture
+    // the panel is there regardless.
+    final showsPanel = order.inTheKitchen || stage != DeliveryStage.noCourier;
+
+    final otherPayment =
+        canPay &&
+        ((!order.isCardPayment &&
+                const {
+                  DeliveryStage.noCourier,
+                  DeliveryStage.cooking,
+                  DeliveryStage.courierToPay,
+                  DeliveryStage.takenUnpaid,
+                }.contains(stage)) ||
+            // The card at the door did not work and the guest paid another
+            // way.
+            stage == DeliveryStage.deliveredAwaitingCard);
+
+    // The box refuses to cancel a delivery with money on it: once anything
+    // is paid, the only way out is "Еда вернулась", which gives it back
+    // first. Nor once the courier is on the road.
+    final cancellable =
+        canCancel &&
+        order.amountPaid <= 0.005 &&
+        beforeTheRoad &&
+        (const {
+              DeliveryStage.noCourier,
+              DeliveryStage.cooking,
+              DeliveryStage.courierToPay,
+            }.contains(stage) ||
+            (stage == DeliveryStage.paidOnline && beforeTheRoad));
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (needsAnswer) ...[
+          DsButton.primary(
+            label: l10n.accept,
+            icon: Icons.check,
+            expand: true,
+            onPressed: () => _acceptOrder(context),
+          ),
+          const SizedBox(height: AppSpace.s2),
+        ],
+        if (showsPanel)
+          OrderDeliveryPanel(
+            order: order,
+            stage: stage,
+            couriers: delivery.couriers,
+          ),
+        if (order.hasItemsAwaitingCancelDecision) ...[
+          for (final item in order.itemsAwaitingCancelDecision)
+            Padding(
+              padding: const EdgeInsets.only(bottom: AppSpace.s2),
+              child: _CancelDecisionRow(order: order, item: item),
+            ),
+        ],
+        if (order.hasItemsAwaitingAcceptance) ...[
+          _buildNewItemsBanner(context),
+          const SizedBox(height: AppSpace.s2),
+        ],
+        // The bill travels in the bag, so it stays.
+        if (canPay)
+          DsButton(
+            label: !order.billRequested
+                ? l10n.requestBill
+                : order.hasUnbilledItems
+                ? l10n.billRest
+                : l10n.billAgain,
+            icon: order.billRequested && !order.hasUnbilledItems
+                ? Icons.check
+                : Icons.receipt_long,
+            expand: true,
+            onPressed: () => _requestBill(context),
+          ),
+        if (otherPayment) ...[
+          const SizedBox(height: AppSpace.s2),
+          DsButton(
+            key: const ValueKey('delivery-other-payment'),
+            label: l10n.otherPayment,
+            variant: DsButtonVariant.ghost,
+            size: DsButtonSize.sm,
+            expand: true,
+            onPressed: () => _payOrder(context),
+          ),
+        ],
+        if (cancellable) ...[
+          const SizedBox(height: AppSpace.s2),
+          DsButton(
+            label: l10n.cancelOrder,
+            variant: DsButtonVariant.danger,
+            expand: true,
+            onPressed: () => _cancelOrder(context),
+          ),
+        ],
+      ],
+    );
+  }
+
+  /// Guest-added lines waiting for someone to accept them and send them to
+  /// the kitchen.
+  Widget _buildNewItemsBanner(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(AppSpace.s3),
+      decoration: BoxDecoration(
+        color: AppColors.backgroundWarningSoft,
+        borderRadius: BorderRadius.circular(AppRadius.r10),
+        border: Border.all(color: AppColors.warning200),
+      ),
+      // Stacked, not side by side. The button's label is a sentence of
+      // its own ("Accept and send to the kitchen"), and in a 280px
+      // column it left the message beside it about ten pixels to live
+      // in — which printed it one character per line.
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(
+                Icons.room_service_outlined,
+                size: 18,
+                color: AppColors.textWarning,
+              ),
+              const SizedBox(width: AppSpace.s2),
+              Expanded(
+                child: Text(
+                  l10nOf(context).newItemsFromGuest(
+                    order.itemsAwaitingAcceptance.fold(
+                      0,
+                      (sum, item) => sum + item.quantity,
+                    ),
+                  ),
+                  style: AppStyle.labelSm.copyWith(
+                    color: AppColors.textWarning,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpace.s2),
+          DsButton.primary(
+            label: l10nOf(context).acceptNewItems,
+            size: DsButtonSize.sm,
+            expand: true,
+            onPressed: () => _acceptPendingItems(context),
+          ),
+        ],
+      ),
     );
   }
 

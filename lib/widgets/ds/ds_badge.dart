@@ -60,6 +60,7 @@ class DsBadge extends StatelessWidget {
     this.tone = DsTone.neutral,
     this.showDot = false,
     this.icon,
+    this.maxWidth,
   });
 
   final String label;
@@ -69,10 +70,20 @@ class DsBadge extends StatelessWidget {
   final bool showDot;
   final IconData? icon;
 
+  /// Caps the badge's width; the label is cut short with an ellipsis rather
+  /// than overflowing. Null hugs the label, as every badge always has.
+  final double? maxWidth;
+
   @override
   Widget build(BuildContext context) {
     final fg = tone.foreground;
-    return Container(
+    final text = Text(
+      label,
+      style: AppStyle.b4Medium.copyWith(color: fg),
+      maxLines: maxWidth == null ? null : 1,
+      overflow: maxWidth == null ? null : TextOverflow.ellipsis,
+    );
+    final badge = Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
         color: tone.fill,
@@ -93,9 +104,14 @@ class DsBadge extends StatelessWidget {
             Icon(icon, size: 12, color: fg),
             const SizedBox(width: 4),
           ],
-          Text(label, style: AppStyle.b4Medium.copyWith(color: fg)),
+          if (maxWidth == null) text else Flexible(child: text),
         ],
       ),
+    );
+    if (maxWidth == null) return badge;
+    return ConstrainedBox(
+      constraints: BoxConstraints(maxWidth: maxWidth!),
+      child: badge,
     );
   }
 }

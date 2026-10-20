@@ -4899,6 +4899,288 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Syncing is switched off'**
   String get syncOffNote;
+
+  /// No description provided for @courierPaidAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Courier paid {amount}'**
+  String courierPaidAction(String amount);
+
+  /// No description provided for @courierWillCollect.
+  ///
+  /// In en, this message translates to:
+  /// **'Collects {amount} from the guest'**
+  String courierWillCollect(String amount);
+
+  /// No description provided for @courierWillPayOnPickup.
+  ///
+  /// In en, this message translates to:
+  /// **'Courier pays {amount} on pickup'**
+  String courierWillPayOnPickup(String amount);
+
+  /// No description provided for @courierPaysCafe.
+  ///
+  /// In en, this message translates to:
+  /// **'Courier pays the cafe'**
+  String get courierPaysCafe;
+
+  /// No description provided for @courierPaidConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Take {amount} from the courier?'**
+  String courierPaidConfirmTitle(String amount);
+
+  /// No description provided for @courierPaidConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash, into this shift. {courier} collects {guestAmount} from the guest.'**
+  String courierPaidConfirmBody(String courier, String guestAmount);
+
+  /// No description provided for @stageCourierToPay.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready · courier to pay'**
+  String get stageCourierToPay;
+
+  /// No description provided for @stageTakenUnpaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Taken unpaid'**
+  String get stageTakenUnpaid;
+
+  /// No description provided for @stageTakenUnpaidOwes.
+  ///
+  /// In en, this message translates to:
+  /// **'{courier} owes {amount}'**
+  String stageTakenUnpaidOwes(String courier, String amount);
+
+  /// No description provided for @stagePaidOnTheWay.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid by courier · on the way'**
+  String get stagePaidOnTheWay;
+
+  /// No description provided for @stagePaidWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid by courier'**
+  String get stagePaidWaiting;
+
+  /// No description provided for @stagePaidWaitingSub.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} · waiting for the food'**
+  String stagePaidWaitingSub(String amount);
+
+  /// No description provided for @stageOnTheWayFor.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} · on the way {minutes} min'**
+  String stageOnTheWayFor(String amount, int minutes);
+
+  /// No description provided for @stagePaidOnline.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid online'**
+  String get stagePaidOnline;
+
+  /// No description provided for @stageNotDelivered.
+  ///
+  /// In en, this message translates to:
+  /// **'Not delivered · {reason}'**
+  String stageNotDelivered(String reason);
+
+  /// No description provided for @failReasonNoAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'No answer'**
+  String get failReasonNoAnswer;
+
+  /// No description provided for @failReasonWrongAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong address'**
+  String get failReasonWrongAddress;
+
+  /// No description provided for @failReasonRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'Guest refused'**
+  String get failReasonRefused;
+
+  /// No description provided for @failReasonOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get failReasonOther;
+
+  /// No description provided for @deliveredSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{courier} · paid {amount} · delivered {time}'**
+  String deliveredSummary(String courier, String amount, String time);
+
+  /// No description provided for @deliveredAtTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivered {time}'**
+  String deliveredAtTime(String time);
+
+  /// No description provided for @foodReturned.
+  ///
+  /// In en, this message translates to:
+  /// **'Food is back'**
+  String get foodReturned;
+
+  /// No description provided for @foodReturnedCaption.
+  ///
+  /// In en, this message translates to:
+  /// **'Give the courier {amount} back; the order is cancelled'**
+  String foodReturnedCaption(String amount);
+
+  /// No description provided for @foodReturnedCaptionNoMoney.
+  ///
+  /// In en, this message translates to:
+  /// **'The courier paid nothing — just cancel the order'**
+  String get foodReturnedCaptionNoMoney;
+
+  /// No description provided for @waitingForFoodBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Wait until the courier brings the food back'**
+  String get waitingForFoodBack;
+
+  /// No description provided for @foodReturnedConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Give {amount} back to the courier?'**
+  String foodReturnedConfirmTitle(String amount);
+
+  /// No description provided for @foodReturnedConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Only once the food is back at the counter. The cash comes out of this shift and the order is cancelled.'**
+  String get foodReturnedConfirmBody;
+
+  /// No description provided for @foodReturnedConfirmBodyNoMoney.
+  ///
+  /// In en, this message translates to:
+  /// **'Only once the food is back at the counter. The order is cancelled.'**
+  String get foodReturnedConfirmBodyNoMoney;
+
+  /// No description provided for @giveBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Give back {amount}'**
+  String giveBack(String amount);
+
+  /// No description provided for @reassignRefundBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Give {amount} back to {courier}? The new courier pays on pickup.'**
+  String reassignRefundBody(String amount, String courier);
+
+  /// No description provided for @paidByCourierRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid by courier'**
+  String get paidByCourierRow;
+
+  /// No description provided for @courierKeepsFeeRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery, collected by courier'**
+  String get courierKeepsFeeRow;
+
+  /// No description provided for @otherPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Other payment'**
+  String get otherPayment;
+
+  /// No description provided for @moneyNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Didn\'t go through, no money recorded. Try again.'**
+  String get moneyNotSaved;
+
+  /// No description provided for @courierLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load the courier'**
+  String get courierLoadFailed;
+
+  /// No description provided for @deliveryFilterFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Not delivered'**
+  String get deliveryFilterFailed;
+
+  /// No description provided for @deliveryFilterDelivered.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivered'**
+  String get deliveryFilterDelivered;
+
+  /// No description provided for @noDeliveriesLive.
+  ///
+  /// In en, this message translates to:
+  /// **'No deliveries in progress'**
+  String get noDeliveriesLive;
+
+  /// No description provided for @noDeliveriesFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Every delivery is on track'**
+  String get noDeliveriesFailed;
+
+  /// No description provided for @needsPaymentRight.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs the right to take payments'**
+  String get needsPaymentRight;
+
+  /// No description provided for @cancelOrderAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel the order'**
+  String get cancelOrderAction;
+
+  /// No description provided for @needsAssignRight.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs the right to assign couriers'**
+  String get needsAssignRight;
+
+  /// No description provided for @stageDeliveredAwaitingCard.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivered · awaiting card payment'**
+  String get stageDeliveredAwaitingCard;
+
+  /// No description provided for @cardPaymentReceivedAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Card payment received'**
+  String get cardPaymentReceivedAction;
+
+  /// No description provided for @cardPaymentConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Take {amount} by card?'**
+  String cardPaymentConfirmTitle(String amount);
+
+  /// No description provided for @cardPaymentConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The guest paid by card at the door. The order closes.'**
+  String get cardPaymentConfirmBody;
+
+  /// No description provided for @cardPaymentAmountCaption.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} — the whole order'**
+  String cardPaymentAmountCaption(String amount);
 }
 
 class _AppLocalizationsDelegate

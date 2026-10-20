@@ -1,7 +1,29 @@
 import 'package:dio/dio.dart';
 
+/// The box answered and said no, in its own words — "no open shift", "only a
+/// delivery the courier could not complete can come back".
+///
+/// Thrown instead of a plain [Exception] where a screen has to tell that
+/// from the request never arriving: for money, "the box refused, here is why"
+/// and "it did not go through, try again" are different instructions. Reads
+/// exactly like the plain exception it replaces, so nothing that only prints
+/// it changes.
+class ApiRefusal implements Exception {
+  const ApiRefusal(this.action, this.message);
+
+  /// What was being attempted, e.g. "Failed to pay order".
+  final String action;
+
+  /// What the box said.
+  final String message;
+
+  @override
+  String toString() => 'Exception: $action: $message';
+}
+
 /// Returns a user-facing message from API/service exceptions.
 String apiErrorMessage(Object error) {
+  if (error is ApiRefusal) return error.message;
   // The server's own words come first. Dio's toString() is a paragraph about
   // status codes with a link to MDN — true, useless, and what the receipt-logo
   // card showed whoever picked the wrong kind of file instead of "that file is

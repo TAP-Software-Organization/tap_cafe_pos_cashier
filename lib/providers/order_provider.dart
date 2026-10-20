@@ -290,10 +290,13 @@ class OrderProvider extends ChangeNotifier {
   ///
   /// A delivery has no table, so it cannot be opened the way every other
   /// order is — through the table grid. This is the way in.
-  Future<void> showOrderType(String? orderType) async {
+  ///
+  /// [status] is where the list opens: the delivery pile opens on the ones
+  /// still going, the rest on everything.
+  Future<void> showOrderType(String? orderType, {String? status}) async {
     _orderTypeFilter = orderType;
     _tableFilter = null;
-    _statusFilter = null;
+    _statusFilter = status;
     _searchQuery = null;
     _page = 1;
     await fetchOrders();
@@ -527,6 +530,14 @@ class OrderProvider extends ChangeNotifier {
       givenAmount: givenAmount,
       cardLastFour: cardLastFour,
     );
+    await fetchOrders();
+  }
+
+  /// The food of a failed delivery came back: the courier gets their money
+  /// back, and the order is cancelled — or, with [cancel] false, kept for
+  /// another courier.
+  Future<void> courierReturned(String orderId, {bool cancel = true}) async {
+    await _ordersApiService.courierReturned(orderId: orderId, cancel: cancel);
     await fetchOrders();
   }
 
