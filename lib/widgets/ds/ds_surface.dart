@@ -382,15 +382,20 @@ class DsDrawerSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     return Align(
       alignment: Alignment.centerRight,
-      child: Material(
-        color: AppColors.backgroundTertiary,
-        child: Container(
-          width: width,
-          height: double.infinity,
-          decoration: const BoxDecoration(
-            color: AppColors.backgroundTertiary,
-            boxShadow: AppShadow.overlay,
-          ),
+      child: Container(
+        width: width,
+        height: double.infinity,
+        decoration: const BoxDecoration(
+          color: AppColors.backgroundTertiary,
+          boxShadow: AppShadow.overlay,
+        ),
+        // The ink surface sits inside the painted box, not around it. A
+        // ListTile draws its selection and its tap ripple on the nearest
+        // Material above it, so a Material outside this decoration would
+        // have the decoration paint straight over both — rows that do not
+        // answer the finger, and an assertion in a debug build.
+        child: Material(
+          type: MaterialType.transparency,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

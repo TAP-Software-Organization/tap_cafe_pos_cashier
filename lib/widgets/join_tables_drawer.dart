@@ -14,7 +14,8 @@ import 'ds/ds.dart';
 /// The bill stays on the table this was opened from: joining does not move
 /// money, it only says where the party is sitting. Which is also why a table
 /// that already has a bill is not offered — the server refuses it, and
-/// offering it would be a promise the till cannot keep.
+/// offering it would be a promise the till cannot keep. Nor is one a booked
+/// party is sitting at or on its way to: only tables the floor shows free.
 Future<void> showJoinTablesDrawer(
   BuildContext context, {
   required RestaurantTable table,
@@ -37,15 +38,15 @@ class JoinTablesDrawer extends StatefulWidget {
 class _JoinTablesDrawerState extends State<JoinTablesDrawer> {
   final Set<String> _picked = {};
 
-  /// What can still be pushed into this party: the same hall, free, and not
-  /// already part of somebody else's.
+  /// What can still be pushed into this party: the same hall, free as the
+  /// floor shows it, and not already part of somebody else's.
   List<RestaurantTable> _candidates(TablesControlState state) {
     return state.tables
         .where(
           (t) =>
               t.id != widget.table.id &&
               t.hallId == widget.table.hallId &&
-              !t.isBusy &&
+              t.floorStatus == TableFloorStatus.free &&
               !t.isJoinedToAnother &&
               !t.hasJoinedTables,
         )

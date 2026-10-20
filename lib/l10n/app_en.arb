@@ -680,6 +680,11 @@
     "description": "Table card state line once the booked party has been sat down",
     "placeholders": { "name": { "type": "String" } }
   },
+  "tableNewOrders": "{count, plural, one{{count} new} other{{count} new}}",
+  "@tableNewOrders": {
+    "description": "Pill on a busy table card: orders on it nobody has accepted yet",
+    "placeholders": { "count": { "type": "int" } }
+  },
   "noTablesMatch": "No tables match",
   "noTablesMatchHint": "Clear the search or switch the filter",
   "backToTables": "Tables",

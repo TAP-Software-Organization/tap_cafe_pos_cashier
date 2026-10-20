@@ -259,6 +259,18 @@ void main() {
       expect(table.floorStatus, TableFloorStatus.occupied);
     });
 
+    test('a seated party makes the table taken, before any bill', () {
+      // Sat down from a booking, the party is not being waited for any more:
+      // the table is theirs, and the floor says so with no order on it yet.
+      final table = RestaurantTable.fromJson(
+        withBooking({...booking, 'seated': true}),
+      );
+
+      expect(table.isBusy, isFalse);
+      expect(table.booking!.seated, isTrue);
+      expect(table.floorStatus, TableFloorStatus.occupied);
+    });
+
     test('a backend that does not send one leaves the card as it was', () {
       final table = RestaurantTable.fromJson(const {
         'id': 't9',

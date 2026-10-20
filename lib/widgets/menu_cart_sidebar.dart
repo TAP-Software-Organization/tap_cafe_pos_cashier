@@ -9,6 +9,7 @@ import 'package:tap_console/widgets/buttons.dart';
 import 'package:tap_console/widgets/cart_item_card.dart';
 import 'package:tap_console/widgets/ds/ds.dart';
 import 'package:tap_console/widgets/order_sent_dialog.dart';
+import 'package:tap_console/widgets/table_status.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:provider/provider.dart';
@@ -1216,8 +1217,9 @@ String _tableCaption(
       '${l10n.openOrdersDue(table.openOrdersCount, Money.format(table.dueTotal))}';
 }
 
-/// Free, taken or held, in the floor grid's colours so the same table reads
-/// the same way in both places.
+/// Free, taken or held, in the floor grid's colours and by the same rule
+/// ([RestaurantTable.floorStatus]), so the same table reads the same way in
+/// both places — a seated booking is taken in both.
 class _TableStatusPill extends StatelessWidget {
   const _TableStatusPill(this.table);
 
@@ -1226,19 +1228,14 @@ class _TableStatusPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = l10nOf(context);
-    return switch (table.floorStatus) {
-      TableFloorStatus.occupied => DsPill(
-        label: l10n.tableOccupied,
-        tone: DsTone.brand,
-      ),
-      TableFloorStatus.reserved => DsPill(
-        label: l10n.tableReserved,
-        tone: DsTone.warning,
-      ),
-      TableFloorStatus.free => DsPill(
-        label: l10n.tableFree,
-        tone: DsTone.neutral,
-      ),
-    };
+    final status = table.floorStatus;
+    return TableStatusPill(
+      status: status,
+      label: switch (status) {
+        TableFloorStatus.occupied => l10n.tableOccupied,
+        TableFloorStatus.reserved => l10n.tableReserved,
+        TableFloorStatus.free => l10n.tableFree,
+      },
+    );
   }
 }

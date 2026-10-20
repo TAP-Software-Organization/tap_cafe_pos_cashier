@@ -435,6 +435,7 @@
   "tableReserved": "Bron edilen",
   "tableReservedAt": "Bron {time}",
   "tableReservedSeated": "Otyr {name}",
+  "tableNewOrders": "{count, plural, one{{count} täze} other{{count} täze}}",
   "noTablesMatch": "Stol tapylmady",
   "noTablesMatchHint": "Gözlegi arassalaň ýa-da filtri çalşyň",
   "backToTables": "Stollar",

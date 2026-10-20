@@ -217,6 +217,58 @@ void main() {
       }
     });
 
+    test('a table card\'s status block reads on its tint', () {
+      // The tints are opaque on purpose, so these are the real pairs. The
+      // number is 40 px bold — large text, 3:1. The word over it and the
+      // banquet line are 12 px, so they take the darker label tone at AA.
+      final large = <String, (Color, Color)>{
+        'busy number': (AppColors.tableBusy, AppColors.tableBusyTint),
+        'booked number': (AppColors.tableBooked, AppColors.tableBookedTint),
+        'free number': (AppColors.tableFree, AppColors.tableFreeTint),
+      };
+      final small = <String, (Color, Color)>{
+        'busy label': (AppColors.tableBusyLabel, AppColors.tableBusyTint),
+        'booked label': (AppColors.tableBookedLabel, AppColors.tableBookedTint),
+        'free label': (AppColors.tableFreeLabel, AppColors.tableFreeTint),
+        'booked word and time on white': (
+          AppColors.tableBookedText,
+          AppColors.backgroundTertiary,
+        ),
+        'busy word on white': (
+          AppColors.tableBusyText,
+          AppColors.backgroundTertiary,
+        ),
+        'free word on white': (
+          AppColors.tableFreeText,
+          AppColors.backgroundTertiary,
+        ),
+      };
+
+      for (final entry in large.entries) {
+        final (fg, bg) = entry.value;
+        expect(_contrast(fg, bg), greaterThanOrEqualTo(3.0), reason: entry.key);
+      }
+      for (final entry in small.entries) {
+        final (fg, bg) = entry.value;
+        expect(_contrast(fg, bg), greaterThanOrEqualTo(4.5), reason: entry.key);
+      }
+
+      // Booked is violet, chosen so it cannot be taken for the brick of a
+      // busy table; the ratios the spec quotes, held to the token values.
+      expect(
+        _contrast(AppColors.tableBooked, AppColors.tableBookedTint),
+        closeTo(4.75, 0.01),
+      );
+      expect(
+        _contrast(AppColors.tableBookedLabel, AppColors.tableBookedTint),
+        closeTo(5.89, 0.01),
+      );
+      expect(
+        _contrast(AppColors.tableBookedText, AppColors.backgroundTertiary),
+        closeTo(6.96, 0.01),
+      );
+    });
+
     test('white on the brand fill clears the large-text bar, not AA', () {
       // Stated rather than hidden. The brand fill is #FF352B, the red the
       // app icon is painted in, and white sits on it for large, bold labels

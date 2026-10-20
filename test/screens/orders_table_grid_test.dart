@@ -11,6 +11,7 @@ import 'package:tap_console/providers/language_provider.dart';
 import 'package:tap_console/providers/order_provider.dart';
 import 'package:tap_console/providers/reservation_provider.dart';
 import 'package:tap_console/screens/orders_table_grid.dart';
+import 'package:tap_console/utils/colors.dart';
 
 /// The floor as the grid was handed it. No events are ever added, so the
 /// bloc never leaves this state and never reaches for a service.
@@ -43,6 +44,7 @@ TablesControlState _floor() {
 Future<int> pump(
   WidgetTester tester, {
   Size size = const Size(1280, 900),
+  TablesControlState? floor,
 }) async {
   var opened = 0;
 
@@ -62,7 +64,9 @@ Future<int> pump(
         ChangeNotifierProvider<ReservationProvider>(
           create: (_) => ReservationProvider(),
         ),
-        BlocProvider<TablesControlBloc>(create: (_) => _SeededTables(_floor())),
+        BlocProvider<TablesControlBloc>(
+          create: (_) => _SeededTables(floor ?? _floor()),
+        ),
         BlocProvider<StaffControlBloc>(create: (_) => StaffControlBloc()),
       ],
       child: MaterialApp(
@@ -177,5 +181,227 @@ void main() {
 
     expect(find.text('Забронирован'), findsOneWidget);
     expect(find.text('Свободен'), findsOneWidget);
+  });
+
+  testWidgets('a seated booking is a taken table, not a booked one', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      floor: TablesControlState(
+        halls: const [RestaurantHall(id: 'h1', branchId: 'b1', name: 'Зал')],
+        tables: [
+          RestaurantTable(
+            id: 't5',
+            hallId: 'h1',
+            name: '5',
+            booking: TableBooking(
+              id: 'b1',
+              reservedFor: DateTime(2026, 10, 17, 20),
+              durationMinutes: 90,
+              guestName: 'Aýna',
+              guestsCount: 4,
+              seated: true,
+            ),
+          ),
+        ],
+      ),
+    );
+
+    // No bill yet, so the word stands where the money will be — in brick.
+    expect(find.text('Забронирован'), findsNothing);
+    final word = tester.widget<Text>(find.text('Занят'));
+    expect(word.style!.color, AppColors.tableBusyText);
+
+    // The block and the number in the busy colours too.
+    final number = tester.widget<Text>(find.text('5'));
+    expect(number.style!.color, AppColors.tableBusy);
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is ColoredBox && w.color == AppColors.tableBusyTint,
+      ),
+      findsOneWidget,
+    );
+
+    // Who sat down stays on the card, in the grey of the other metadata.
+    final seated = tester.widget<Text>(find.text('Сидят Aýna'));
+    expect(seated.style!.color, AppColors.textTertiary);
+
+    // And the "Busy" filter and the hall's count agree with the card.
+    expect(find.text('1 из 1 столов заняты'), findsOneWidget);
+    expect(find.text('1 из 1 заняты'), findsOneWidget);
+  });
+
+  /// The number is what a cashier looks for, so it is pulled out of a name
+  /// typed as free text in the admin — and left alone when it is not there.
+  group('splitTableName', () {
+    test('takes the number off the end, and the word before it', () {
+      expect(splitTableName('Table 12'), (label: 'Table', number: '12'));
+      expect(splitTableName('Terrace 1'), (label: 'Terrace', number: '1'));
+      expect(splitTableName('VIP-3'), (label: 'VIP', number: '3'));
+      expect(splitTableName('Стол 5'), (label: 'Стол', number: '5'));
+      expect(splitTableName('Stol №7'), (label: 'Stol', number: '7'));
+      expect(splitTableName('VIP — 4'), (label: 'VIP', number: '4'));
+      expect(splitTableName('Bar–2'), (label: 'Bar', number: '2'));
+      expect(splitTableName('  Table 4 '), (label: 'Table', number: '4'));
+    });
+
+    test('a bare number has no word over it', () {
+      expect(splitTableName('12'), (label: '', number: '12'));
+    });
+
+    test('a name with no number at the end is left whole', () {
+      expect(splitTableName('Bar'), isNull);
+      expect(splitTableName('Table 10A'), isNull);
+      expect(splitTableName(''), isNull);
+      expect(splitTableName('   '), isNull);
+    });
+
+    test('a number before the number is not taken apart', () {
+      expect(splitTableName('Table 1/2'), isNull);
+      expect(splitTableName('Стол 3.1'), isNull);
+      expect(splitTableName('Table 1-2'), isNull);
+      expect(splitTableName('Table 1 — 2'), isNull);
+      expect(splitTableName('Table 1, 2'), isNull);
+    });
+
+    test('five digits or more are not cut in the middle', () {
+      expect(splitTableName('Table12345'), isNull);
+      expect(splitTableName('12345'), isNull);
+    });
+  });
+
+  testWidgets('a busy table shows its money, not an instruction to tap it', (
+    tester,
+  ) async {
+    await pump(tester);
+
+    // "Открыть" was the line clipped at the edge of every busy card.
+    expect(find.text('Открыть'), findsNothing);
+    expect(find.text('0.00 TMT'), findsOneWidget);
+  });
+
+  testWidgets('a table with no name shows a dash, and reads cleanly', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await pump(
+      tester,
+      floor: const TablesControlState(
+        halls: [RestaurantHall(id: 'h1', branchId: 'b1', name: 'Зал')],
+        tables: [RestaurantTable(id: 't1', hallId: 'h1', name: '  ')],
+      ),
+    );
+
+    // In the number's place, in the status green on its tint — the waiter
+    // line has a dash of its own in grey.
+    expect(
+      find.byWidgetPredicate(
+        (w) =>
+            w is Text && w.data == '—' && w.style?.color == AppColors.tableFree,
+      ),
+      findsOneWidget,
+    );
+    // One button for the card, named by its status alone — no ", Свободен".
+    expect(
+      find.bySemanticsLabel('Свободен'),
+      findsOneWidget,
+      reason: 'у стола без имени подпись для чтения с экрана с запятой',
+    );
+    semantics.dispose();
+  });
+
+  testWidgets('a name shrunk below large text takes the darker tone', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      floor: const TablesControlState(
+        halls: [RestaurantHall(id: 'h1', branchId: 'b1', name: 'Зал')],
+        tables: [
+          RestaurantTable(id: 't1', hallId: 'h1', name: 'Bar'),
+          RestaurantTable(
+            id: 't2',
+            hallId: 'h1',
+            name: 'Window corner',
+            status: TableFloorStatus.reserved,
+          ),
+        ],
+      ),
+    );
+
+    Text named(String name) => tester.widget<Text>(find.text(name));
+
+    // Short enough to stay large: the status colour, 3:1 is enough.
+    final bar = named('Bar').style!;
+    expect(bar.fontSize, greaterThanOrEqualTo(18.66));
+    expect(bar.color, AppColors.tableFree);
+
+    // Shrunk to fit the block: small text, so the tone that clears 4.5:1 —
+    // the same rule on every status, whatever the strong colour measures.
+    final corner = named('Window corner').style!;
+    expect(corner.fontSize, lessThan(18.66));
+    expect(corner.color, AppColors.tableBookedLabel);
+  });
+
+  testWidgets('a card is one button to a screen reader, tap and hold on it', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await pump(tester);
+
+    final card = find.bySemanticsLabel('2, Занят');
+    expect(card, findsOneWidget);
+    expect(
+      tester.getSemantics(card),
+      containsSemantics(
+        isButton: true,
+        hasTapAction: true,
+        hasLongPressAction: true,
+      ),
+    );
+    // The InkWell under it no longer adds a button of its own.
+    expect(find.bySemanticsLabel(RegExp('^2')), findsOneWidget);
+    semantics.dispose();
+  });
+
+  testWidgets('the cards hold their height with the system font turned up', (
+    tester,
+  ) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    // The worst card there is, on the narrowest floor: a long word over the
+    // number, a banquet line under it, and the "N new" pill in the meta row.
+    await pump(
+      tester,
+      size: const Size(700, 900),
+      floor: const TablesControlState(
+        halls: [RestaurantHall(id: 'h1', branchId: 'b1', name: 'Терраса')],
+        tables: [
+          RestaurantTable(
+            id: 't12',
+            hallId: 'h1',
+            name: 'Терраса 12',
+            seats: 12,
+            openOrdersCount: 3,
+            pendingOrdersCount: 2,
+            dueTotal: 12840.5,
+            assignedWaiterIds: ['w1', 'w2'],
+            joinedTables: [
+              JoinedTable(id: 't13', name: 'Терраса 13', maxPeople: 4),
+              JoinedTable(id: 't14', name: 'Терраса 14', maxPeople: 4),
+            ],
+          ),
+          RestaurantTable(id: 't1', hallId: 'h1', name: 'Window corner'),
+        ],
+      ),
+    );
+
+    expect(
+      tester.takeException(),
+      isNull,
+      reason: 'карточка стола переполнилась при крупном шрифте',
+    );
   });
 }

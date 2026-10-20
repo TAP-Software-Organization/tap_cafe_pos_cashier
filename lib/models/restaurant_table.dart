@@ -138,8 +138,14 @@ class RestaurantTable {
   /// A reservation has no second source, so it is believed — but only while
   /// nobody is sitting there, because a cashier about to add a round needs to
   /// know about the money first and the booking second.
+  ///
+  /// A booking whose party has been sat down is no longer a hold: the table
+  /// is taken, bill or no bill yet, and reads as [TableFloorStatus.occupied].
+  /// The floor card and the cart's table picker both draw from this, so the
+  /// rule lives here and nowhere else.
   TableFloorStatus get floorStatus {
     if (isBusy) return TableFloorStatus.occupied;
+    if (booking?.seated ?? false) return TableFloorStatus.occupied;
     // A live booking, or the hand-set flag for a table somebody is holding
     // without a booking behind it — the cashier who flips the switch means
     // the same thing by it.
