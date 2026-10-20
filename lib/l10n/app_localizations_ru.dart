@@ -367,50 +367,37 @@ class AppLocalizationsRu extends AppLocalizations {
   String get notesPlaceholder => 'Напишите комментарий';
 
   @override
-  String get deliveryPrice => 'Delivery price';
-
-  @override
-  String get man => 'man';
-
-  @override
-  String get dishView => 'Dish view';
+  String get deliveryPrice => 'Цена доставки';
 
   @override
   String get addToCart => 'Добавить в корзину';
 
   @override
-  String get addedToCart => 'Added to Cart';
+  String get addedToCart => 'Добавлено в корзину';
 
   @override
-  String get orderSubmitted => 'Your order has been submitted!';
+  String get orderSubmitted => 'Заказ отправлен';
 
   @override
-  String get orderCreated => 'Your order has been created!';
+  String get checkOrderInOrdersPage => 'Заказ виден в разделе «Заказы»';
 
   @override
-  String get proceedToCashier => 'Please proceed to cashier for payment.';
-
-  @override
-  String get checkOrderInOrdersPage =>
-      'You can check the order in orders page.';
-
-  @override
-  String get trackOrder => 'Track Order';
+  String get trackOrder => 'Следить за заказом';
 
   @override
   String get addToBasket => 'В корзину';
 
   @override
-  String get addOnsOptional => 'Add-ons (optional)';
+  String get addOnsOptional => 'Добавки (необязательно)';
 
   @override
-  String get editOrder => 'Edit order';
+  String get editOrder => 'Редактирование заказа';
 
   @override
-  String get saveChanges => 'Save changes';
+  String get saveChanges => 'Сохранить изменения';
 
   @override
-  String get orderUpdatedSuccess => 'Order updated successfully';
+  String get orderUpdatedSuccess => 'Заказ успешно обновлён';
 
   @override
   String get adminPasswordTitle => 'Доступ администратора';

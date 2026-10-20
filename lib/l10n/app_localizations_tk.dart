@@ -369,50 +369,37 @@ class AppLocalizationsTk extends AppLocalizations {
   String get notesPlaceholder => 'Teswir';
 
   @override
-  String get deliveryPrice => 'Delivery price';
-
-  @override
-  String get man => 'man';
-
-  @override
-  String get dishView => 'Dish view';
+  String get deliveryPrice => 'Eltip bermek bahasy';
 
   @override
   String get addToCart => 'Sebede goş';
 
   @override
-  String get addedToCart => 'Added to Cart';
+  String get addedToCart => 'Sebede goşuldy';
 
   @override
-  String get orderSubmitted => 'Your order has been submitted!';
+  String get orderSubmitted => 'Sargyt iberildi';
 
   @override
-  String get orderCreated => 'Your order has been created!';
+  String get checkOrderInOrdersPage => 'Sargyt «Sargytlar» bölüminde görünýär';
 
   @override
-  String get proceedToCashier => 'Please proceed to cashier for payment.';
-
-  @override
-  String get checkOrderInOrdersPage =>
-      'You can check the order in orders page.';
-
-  @override
-  String get trackOrder => 'Track Order';
+  String get trackOrder => 'Sargydy yzarla';
 
   @override
   String get addToBasket => 'Sebede goş';
 
   @override
-  String get addOnsOptional => 'Add-ons (optional)';
+  String get addOnsOptional => 'Goşundylar (hökman däl)';
 
   @override
-  String get editOrder => 'Edit order';
+  String get editOrder => 'Sargydy üýtgetmek';
 
   @override
-  String get saveChanges => 'Save changes';
+  String get saveChanges => 'Üýtgeşmeleri ýatda sakla';
 
   @override
-  String get orderUpdatedSuccess => 'Order updated successfully';
+  String get orderUpdatedSuccess => 'Sargyt üstünlikli täzelendi';
 
   @override
   String get adminPasswordTitle => 'Admin girmek';

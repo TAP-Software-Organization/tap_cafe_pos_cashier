@@ -742,18 +742,6 @@ abstract class AppLocalizations {
   /// **'Delivery price'**
   String get deliveryPrice;
 
-  /// No description provided for @man.
-  ///
-  /// In en, this message translates to:
-  /// **'man'**
-  String get man;
-
-  /// No description provided for @dishView.
-  ///
-  /// In en, this message translates to:
-  /// **'Dish view'**
-  String get dishView;
-
   /// No description provided for @addToCart.
   ///
   /// In en, this message translates to:
@@ -771,18 +759,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your order has been submitted!'**
   String get orderSubmitted;
-
-  /// No description provided for @orderCreated.
-  ///
-  /// In en, this message translates to:
-  /// **'Your order has been created!'**
-  String get orderCreated;
-
-  /// No description provided for @proceedToCashier.
-  ///
-  /// In en, this message translates to:
-  /// **'Please proceed to cashier for payment.'**
-  String get proceedToCashier;
 
   /// No description provided for @checkOrderInOrdersPage.
   ///

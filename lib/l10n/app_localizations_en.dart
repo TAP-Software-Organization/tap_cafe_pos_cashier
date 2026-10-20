@@ -370,12 +370,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deliveryPrice => 'Delivery price';
 
   @override
-  String get man => 'man';
-
-  @override
-  String get dishView => 'Dish view';
-
-  @override
   String get addToCart => 'Add to Cart';
 
   @override
@@ -383,12 +377,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get orderSubmitted => 'Your order has been submitted!';
-
-  @override
-  String get orderCreated => 'Your order has been created!';
-
-  @override
-  String get proceedToCashier => 'Please proceed to cashier for payment.';
 
   @override
   String get checkOrderInOrdersPage =>
