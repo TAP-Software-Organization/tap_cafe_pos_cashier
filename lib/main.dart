@@ -64,7 +64,7 @@ void main() async {
       // "Manager", which matches neither the installer, the Start menu entry
       // nor the name on the exe — three names for one program is three
       // things to fail to find.
-      title: 'TAP Console',
+      title: 'Zakazet Cashier',
     );
     await windowManager.waitUntilReadyToShow(windowOptions, () async {
       await windowManager.show();
@@ -125,7 +125,7 @@ class _AppTree extends StatelessWidget {
         ],
         child: Consumer<LanguageProvider>(
           builder: (context, langProvider, _) => MaterialApp(
-            title: 'Tap Console',
+            title: 'Zakazet Cashier',
             debugShowCheckedModeBanner: false,
             theme: AppTheme.light,
             locale: langProvider.flutterLocale,

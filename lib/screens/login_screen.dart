@@ -12,6 +12,7 @@ import '../utils/phone_input_formatter.dart';
 import '../utils/style.dart';
 import '../utils/tokens.dart';
 import '../widgets/ds/ds.dart';
+import '../widgets/zakazet_brand.dart';
 
 /// Shortest PIN the server accepts, and the number of dots the keypad shows
 /// when nothing longer has been typed. The design draws four.
@@ -167,21 +168,8 @@ class _LoginScreenState extends State<LoginScreen> {
               children: [
                 Column(
                   children: [
-                    Container(
-                      width: 44,
-                      height: 44,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: AppColors.accentBrand,
-                        borderRadius: BorderRadius.circular(AppRadius.r12),
-                      ),
-                      child: const Icon(
-                        Icons.local_cafe,
-                        size: 22,
-                        color: AppColors.white,
-                      ),
-                    ),
-                    const SizedBox(height: AppSpace.s3),
+                    const ZakazetLogo(height: 40),
+                    const SizedBox(height: AppSpace.s4),
                     Text(
                       l10n.signInTitle,
                       style: AppStyle.h4Semibold.copyWith(

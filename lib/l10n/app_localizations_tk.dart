@@ -9,7 +9,7 @@ class AppLocalizationsTk extends AppLocalizations {
   AppLocalizationsTk([String locale = 'tk']) : super(locale);
 
   @override
-  String get appTitle => 'Лого';
+  String get appTitle => 'Zakazet Cashier';
 
   @override
   String get menu => 'Menu';
