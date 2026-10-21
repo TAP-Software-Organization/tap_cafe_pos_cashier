@@ -5181,6 +5181,108 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{amount} — the whole order'**
   String cardPaymentAmountCaption(String amount);
+
+  /// No description provided for @stockTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock'**
+  String get stockTab;
+
+  /// No description provided for @navSubStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Batches and what is on hand'**
+  String get navSubStock;
+
+  /// No description provided for @stockOnHand.
+  ///
+  /// In en, this message translates to:
+  /// **'On hand'**
+  String get stockOnHand;
+
+  /// No description provided for @productionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Record a batch'**
+  String get productionTitle;
+
+  /// No description provided for @productionBatches.
+  ///
+  /// In en, this message translates to:
+  /// **'Batches'**
+  String get productionBatches;
+
+  /// No description provided for @productionOutput.
+  ///
+  /// In en, this message translates to:
+  /// **'Came out'**
+  String get productionOutput;
+
+  /// No description provided for @productionOutputHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Weighed it? Correct the number'**
+  String get productionOutputHint;
+
+  /// No description provided for @productionOutputRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Say how much came out'**
+  String get productionOutputRequired;
+
+  /// No description provided for @productionWillTake.
+  ///
+  /// In en, this message translates to:
+  /// **'This takes off the shelf'**
+  String get productionWillTake;
+
+  /// No description provided for @productionSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get productionSave;
+
+  /// No description provided for @productionSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: written down'**
+  String productionSaved(String name);
+
+  /// No description provided for @productionNothingToMake.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to make yet'**
+  String get productionNothingToMake;
+
+  /// No description provided for @productionNothingToMakeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A broth, a marinade, a dough — give one a recipe in the admin and it appears here'**
+  String get productionNothingToMakeHint;
+
+  /// No description provided for @productionLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load what the kitchen can make'**
+  String get productionLoadFailed;
+
+  /// No description provided for @unitG.
+  ///
+  /// In en, this message translates to:
+  /// **'g'**
+  String get unitG;
+
+  /// No description provided for @unitMl.
+  ///
+  /// In en, this message translates to:
+  /// **'ml'**
+  String get unitMl;
+
+  /// No description provided for @unitPcs.
+  ///
+  /// In en, this message translates to:
+  /// **'pcs'**
+  String get unitPcs;
 }
 
 class _AppLocalizationsDelegate

@@ -1015,5 +1015,22 @@
   "cardPaymentReceivedAction": "Оплата картой получена",
   "cardPaymentConfirmTitle": "Принять {amount} картой?",
   "cardPaymentConfirmBody": "Гость оплатил картой у двери. Заказ закроется.",
-  "cardPaymentAmountCaption": "{amount} — вся сумма заказа"
+  "cardPaymentAmountCaption": "{amount} — вся сумма заказа",
+  "stockTab": "Склад",
+  "navSubStock": "Заготовки и остатки",
+  "stockOnHand": "На остатке",
+  "productionTitle": "Отметить приготовление",
+  "productionBatches": "Закладок",
+  "productionOutput": "Получилось",
+  "productionOutputHint": "Взвесили? Поправьте число",
+  "productionOutputRequired": "Укажите, сколько получилось",
+  "productionWillTake": "Спишется со склада",
+  "productionSave": "Готово",
+  "productionSaved": "{name}: записано",
+  "productionNothingToMake": "Готовить пока нечего",
+  "productionNothingToMakeHint": "Бульон, маринад, тесто — заведите техкарту в админке, и они появятся здесь",
+  "productionLoadFailed": "Не удалось загрузить список заготовок",
+  "unitG": "г",
+  "unitMl": "мл",
+  "unitPcs": "шт"
 }
