@@ -20,7 +20,7 @@ class _FakeStock extends StockApiService {
   String? failWith;
 
   @override
-  Future<List<Producible>> producibles({String lang = 'en'}) async => items;
+  Future<List<Producible>> producibles() async => items;
 
   @override
   Future<void> produce({
@@ -36,12 +36,13 @@ class _FakeStock extends StockApiService {
 
 Producible _broth({double onHand = 0, double? plannedYield = 10000}) => Producible(
   id: 'p-broth',
-  name: 'Бульон',
+  nameEn: 'Broth',
+  nameRu: 'Бульон',
   unit: 'ML',
   onHand: onHand,
   plannedYield: plannedYield,
   recipe: const [
-    RecipeLine(productId: 'p-bones', name: 'Кости', unit: 'G', grossQty: 3000),
+    RecipeLine(productId: 'p-bones', nameEn: 'Bones', nameRu: 'Кости', unit: 'G', grossQty: 3000),
   ],
 );
 
@@ -63,7 +64,10 @@ Future<void> _pump(WidgetTester tester, _FakeStock api) async {
           GlobalCupertinoLocalizations.delegate,
         ],
         supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(body: ProductionTabScreen(api: api)),
+        // A key per fake: pumping the same widget type again keeps the old
+        // State, and the screen loads its list in initState — without this the
+        // second pump quietly shows the first fake's data.
+        home: Scaffold(body: ProductionTabScreen(key: ValueKey(api), api: api)),
       ),
     ),
   );
@@ -76,6 +80,43 @@ void main() {
 
     expect(find.text('Бульон'), findsOneWidget);
     expect(find.textContaining('4000'), findsOneWidget);
+  });
+
+  testWidgets('follows the language the cafe switched to, without reloading', (
+    tester,
+  ) async {
+    // The list is loaded once. Resolving the name at fetch time left the old
+    // language on screen until something else happened to reload it — which
+    // is exactly what a cafe switching to Russian saw.
+    final api = _FakeStock([_broth()]);
+    await _pump(tester, api);
+    expect(find.text('Бульон'), findsOneWidget);
+
+    LanguageProvider.instance.setLanguage('en');
+    await tester.pumpAndSettle();
+
+    expect(find.text('Broth'), findsOneWidget);
+    expect(find.text('Бульон'), findsNothing);
+    // One fetch, two languages.
+    LanguageProvider.instance.setLanguage('ru');
+  });
+
+  testWidgets('red means sold more than was made, not simply none left', (
+    tester,
+  ) async {
+    Color? colourOf(WidgetTester t) =>
+        t.widget<Text>(find.textContaining('На остатке')).style?.color;
+
+    await _pump(tester, _FakeStock([_broth(onHand: 0)]));
+    final atZero = colourOf(tester);
+
+    await _pump(tester, _FakeStock([_broth(onHand: -600)]));
+    final belowZero = colourOf(tester);
+
+    // Nothing on the shelf is ordinary — a batch not boiled yet reads zero.
+    // Colouring that like a fault teaches the cook to ignore the colour,
+    // and then the real case, a batch sold but never recorded, goes unseen.
+    expect(atZero, isNot(belowZero));
   });
 
   testWidgets('says plainly when there is nothing to make', (tester) async {

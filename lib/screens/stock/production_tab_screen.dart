@@ -48,8 +48,7 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
       _error = null;
     });
     try {
-      final lang = context.read<LanguageProvider>().lang;
-      final items = await _api.producibles(lang: lang);
+      final items = await _api.producibles();
       if (!mounted) return;
       setState(() {
         _items = items;
@@ -73,8 +72,9 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
       await _load();
       if (!mounted) return;
       final l10n = l10nOfRead(context);
+      final lang = context.read<LanguageProvider>().lang;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.productionSaved(item.name))),
+        SnackBar(content: Text(l10n.productionSaved(item.name(lang)))),
       );
     }
   }
@@ -129,7 +129,11 @@ class _ProducibleCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = l10nOf(context);
-    final short = item.onHand <= 0;
+    final lang = context.watch<LanguageProvider>().lang;
+    // Red means «sold more than was made», not «we are out of it». Nothing on
+    // the shelf is ordinary — a batch that has not been boiled yet reads zero
+    // — and colouring it like a fault teaches the cook to ignore the colour.
+    final short = item.onHand < 0;
     return DsRow(
       onTap: onTap,
       padding: const EdgeInsets.all(AppSpace.s4),
@@ -139,7 +143,7 @@ class _ProducibleCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(item.name, style: AppStyle.labelMd),
+              Text(item.name(lang), style: AppStyle.labelMd),
               const SizedBox(height: AppSpace.s1),
               Text(
                 '${l10n.stockOnHand}: ${_qty(item.onHand)} ${unitLabel(l10n, item.unit)}',
@@ -237,10 +241,11 @@ class _ProductionSheetState extends State<_ProductionSheet> {
   @override
   Widget build(BuildContext context) {
     final l10n = l10nOf(context);
+    final lang = context.watch<LanguageProvider>().lang;
     final item = widget.item;
 
     return DsDrawerSheet(
-      title: item.name,
+      title: item.name(lang),
       subtitle: l10n.productionTitle,
       onClose: () => Navigator.of(context).pop(false),
       child: Column(
@@ -283,7 +288,7 @@ class _ProductionSheetState extends State<_ProductionSheet> {
               child: Row(
                 children: [
                   Expanded(
-                    child: Text(line.name, style: AppStyle.paraSm),
+                    child: Text(line.name(lang), style: AppStyle.paraSm),
                   ),
                   Text(
                     '${_qty(line.grossQty * _batches)} ${unitLabel(l10n, line.unit)}',
