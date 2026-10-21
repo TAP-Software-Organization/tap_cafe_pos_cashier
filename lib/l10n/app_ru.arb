@@ -1032,5 +1032,18 @@
   "productionLoadFailed": "Не удалось загрузить список заготовок",
   "unitG": "г",
   "unitMl": "мл",
-  "unitPcs": "шт"
+  "unitPcs": "шт",
+  "receivingTitle": "Приход",
+  "receivingSubtitle": "Что привёз поставщик",
+  "receivingNumber": "Номер накладной",
+  "receivingNumberHint": "Как в бумаге",
+  "receivingSupplier": "Поставщик",
+  "receivingSearch": "Найти продукт",
+  "receivingQty": "Сколько",
+  "receivingPrice": "Цена за единицу",
+  "receivingTotal": "Итого по накладной",
+  "receivingPost": "Принять",
+  "receivingNothingTyped": "Проставьте количество против того, что привезли",
+  "receivingNoProducts": "Такого продукта нет",
+  "receivingDone": "Принято"
 }

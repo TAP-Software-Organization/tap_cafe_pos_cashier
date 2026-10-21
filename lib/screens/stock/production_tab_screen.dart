@@ -6,6 +6,7 @@ import '../../l10n/app_localizations.dart';
 import '../../models/producible.dart';
 import '../../providers/language_provider.dart';
 import '../../services/stock_api_service.dart';
+import 'receiving_sheet.dart';
 import '../../utils/colors.dart';
 import '../../utils/style.dart';
 import '../../utils/tokens.dart';
@@ -79,6 +80,21 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
     }
   }
 
+  Future<void> _receive() async {
+    final taken = await showDsDrawer<bool>(
+      context: context,
+      builder: (_) => ReceivingSheet(api: _api),
+    );
+    if (taken == true && mounted) {
+      await _load();
+      if (!mounted) return;
+      final l10n = l10nOfRead(context);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.receivingDone)),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = l10nOf(context);
@@ -105,17 +121,36 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
       );
     }
 
-    return RefreshIndicator(
-      onRefresh: _load,
-      child: ListView.separated(
-        padding: const EdgeInsets.all(AppSpace.s4),
-        itemCount: items.length,
-        separatorBuilder: (_, _) => const SizedBox(height: AppSpace.s3),
-        itemBuilder: (_, i) => _ProducibleCard(
-          item: items[i],
-          onTap: () => _open(items[i]),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(AppSpace.s4, AppSpace.s4, AppSpace.s4, 0),
+          child: Row(
+            children: [
+              DsButton(
+                label: l10n.receivingTitle,
+                icon: Icons.local_shipping_outlined,
+                onPressed: _receive,
+              ),
+            ],
+          ),
         ),
-      ),
+        Expanded(
+          child: RefreshIndicator(
+            onRefresh: _load,
+            child: ListView.separated(
+              padding: const EdgeInsets.all(AppSpace.s4),
+              itemCount: items.length,
+              separatorBuilder: (_, _) => const SizedBox(height: AppSpace.s3),
+              itemBuilder: (_, i) => _ProducibleCard(
+                item: items[i],
+                onTap: () => _open(items[i]),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

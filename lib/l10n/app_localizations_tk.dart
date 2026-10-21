@@ -2936,4 +2936,43 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get unitPcs => 'sany';
+
+  @override
+  String get receivingTitle => 'Girdeji';
+
+  @override
+  String get receivingSubtitle => 'Üpjünçiden gelen zat';
+
+  @override
+  String get receivingNumber => 'Nakladnoý belgisi';
+
+  @override
+  String get receivingNumberHint => 'Kagyzdaky ýaly';
+
+  @override
+  String get receivingSupplier => 'Üpjünçi';
+
+  @override
+  String get receivingSearch => 'Haryt tap';
+
+  @override
+  String get receivingQty => 'Näçe';
+
+  @override
+  String get receivingPrice => 'Birligiň bahasy';
+
+  @override
+  String get receivingTotal => 'Nakladnoý jemi';
+
+  @override
+  String get receivingPost => 'Kabul et';
+
+  @override
+  String get receivingNothingTyped => 'Gelen zadyň sanyny ýazyň';
+
+  @override
+  String get receivingNoProducts => 'Beýle haryt ýok';
+
+  @override
+  String get receivingDone => 'Kabul edildi';
 }

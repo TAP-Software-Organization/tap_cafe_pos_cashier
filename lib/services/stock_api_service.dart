@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 
 import '../models/producible.dart';
+import '../models/receiving.dart';
 import 'auth_service.dart';
 
 /// The till's window on the stock ledger (`/stock`).
@@ -42,6 +43,36 @@ class StockApiService {
           'batches': batches,
           'outputQty': outputQty,
           if (note != null && note.isNotEmpty) 'note': note,
+        },
+      );
+    } on DioException catch (error) {
+      throw Exception(_message(error));
+    }
+  }
+
+  /// What a receiving line can name: products, their purchase units, suppliers.
+  Future<ReceivingOptions> receivingOptions() async {
+    try {
+      final response = await _authService.authenticatedDio.get('/stock/receiving-options');
+      return ReceivingOptions.fromJson(response.data as Map<String, dynamic>);
+    } on DioException catch (error) {
+      throw Exception('Failed to load receiving options: ${_message(error)}');
+    }
+  }
+
+  /// Goods came in: the invoice and the stock move together, or neither does.
+  Future<void> receive({
+    String? supplierId,
+    String? number,
+    required List<Map<String, dynamic>> lines,
+  }) async {
+    try {
+      await _authService.authenticatedDio.post(
+        '/stock/receive',
+        data: {
+          if (supplierId != null) 'supplierId': supplierId,
+          if (number != null && number.isNotEmpty) 'number': number,
+          'lines': lines,
         },
       );
     } on DioException catch (error) {

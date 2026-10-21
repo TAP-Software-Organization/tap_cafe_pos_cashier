@@ -1032,5 +1032,18 @@
   "productionLoadFailed": "Taýýarlyklaryň sanawyny ýükläp bolmady",
   "unitG": "g",
   "unitMl": "ml",
-  "unitPcs": "sany"
+  "unitPcs": "sany",
+  "receivingTitle": "Girdeji",
+  "receivingSubtitle": "Üpjünçiden gelen zat",
+  "receivingNumber": "Nakladnoý belgisi",
+  "receivingNumberHint": "Kagyzdaky ýaly",
+  "receivingSupplier": "Üpjünçi",
+  "receivingSearch": "Haryt tap",
+  "receivingQty": "Näçe",
+  "receivingPrice": "Birligiň bahasy",
+  "receivingTotal": "Nakladnoý jemi",
+  "receivingPost": "Kabul et",
+  "receivingNothingTyped": "Gelen zadyň sanyny ýazyň",
+  "receivingNoProducts": "Beýle haryt ýok",
+  "receivingDone": "Kabul edildi"
 }

@@ -2971,4 +2971,44 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get unitPcs => 'шт';
+
+  @override
+  String get receivingTitle => 'Приход';
+
+  @override
+  String get receivingSubtitle => 'Что привёз поставщик';
+
+  @override
+  String get receivingNumber => 'Номер накладной';
+
+  @override
+  String get receivingNumberHint => 'Как в бумаге';
+
+  @override
+  String get receivingSupplier => 'Поставщик';
+
+  @override
+  String get receivingSearch => 'Найти продукт';
+
+  @override
+  String get receivingQty => 'Сколько';
+
+  @override
+  String get receivingPrice => 'Цена за единицу';
+
+  @override
+  String get receivingTotal => 'Итого по накладной';
+
+  @override
+  String get receivingPost => 'Принять';
+
+  @override
+  String get receivingNothingTyped =>
+      'Проставьте количество против того, что привезли';
+
+  @override
+  String get receivingNoProducts => 'Такого продукта нет';
+
+  @override
+  String get receivingDone => 'Принято';
 }
