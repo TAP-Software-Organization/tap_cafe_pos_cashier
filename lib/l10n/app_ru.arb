@@ -958,5 +958,22 @@
     }
   },
   "syncUnknown": "Связь не проверена",
-  "syncOffNote": "Синхронизация выключена"
+  "syncOffNote": "Синхронизация выключена",
+  "stockTab": "Склад",
+  "navSubStock": "Заготовки и остатки",
+  "stockOnHand": "На остатке",
+  "productionTitle": "Отметить приготовление",
+  "productionBatches": "Закладок",
+  "productionOutput": "Получилось",
+  "productionOutputHint": "Взвесили? Поправьте число",
+  "productionOutputRequired": "Укажите, сколько получилось",
+  "productionWillTake": "Спишется со склада",
+  "productionSave": "Готово",
+  "productionSaved": "{name}: записано",
+  "productionNothingToMake": "Готовить пока нечего",
+  "productionNothingToMakeHint": "Бульон, маринад, тесто — заведите техкарту в админке, и они появятся здесь",
+  "productionLoadFailed": "Не удалось загрузить список заготовок",
+  "unitG": "г",
+  "unitMl": "мл",
+  "unitPcs": "шт"
 }

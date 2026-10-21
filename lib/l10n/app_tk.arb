@@ -958,5 +958,22 @@
     }
   },
   "syncUnknown": "Baglanyşyk barlanmady",
-  "syncOffNote": "Sinhronizasiýa öçürilen"
+  "syncOffNote": "Sinhronizasiýa öçürilen",
+  "stockTab": "Ammar",
+  "navSubStock": "Taýýarlyklar we galyndylar",
+  "stockOnHand": "Galyndy",
+  "productionTitle": "Taýýarlanyşy bellemek",
+  "productionBatches": "Gezek",
+  "productionOutput": "Çykdy",
+  "productionOutputHint": "Çekdiňizmi? Sany düzediň",
+  "productionOutputRequired": "Näçe çykanyny ýazyň",
+  "productionWillTake": "Ammardan aýrylar",
+  "productionSave": "Taýýar",
+  "productionSaved": "{name}: ýazyldy",
+  "productionNothingToMake": "Entek taýýarlajak zat ýok",
+  "productionNothingToMakeHint": "Çorba suwy, marinad, hamyr — admin bölüminde tehkarta beriň, şonda bu ýerde peýda bolar",
+  "productionLoadFailed": "Taýýarlyklaryň sanawyny ýükläp bolmady",
+  "unitG": "g",
+  "unitMl": "ml",
+  "unitPcs": "sany"
 }

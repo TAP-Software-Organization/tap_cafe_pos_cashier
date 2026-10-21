@@ -37,6 +37,7 @@ import 'summary_tab_screen.dart';
 import 'menu_control/menu_control_tab_screen.dart';
 import 'printers_control_tab_screen.dart';
 import 'staff_control/staff_control_tab_screen.dart';
+import 'stock/production_tab_screen.dart';
 import 'promotions_control/promotions_control_tab_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
@@ -118,6 +119,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
       if (user?.canViewReports ?? false) DashboardTab.summary,
       if (user?.canViewMenu ?? false) DashboardTab.menu,
       if (user?.canViewOrders ?? false) DashboardTab.orders,
+      // The same permission the box guards /stock with: the branch admin who
+      // keeps the recipes is the one who records what was made.
+      if (user?.canManageMenu ?? false) DashboardTab.stock,
       if (user?.canOpenSettings ?? false) DashboardTab.settings,
       // Kitchen stations come from /kitchen/stations, which needs menu.view;
       // without it the tab could only ever show a permission error.
@@ -144,6 +148,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
     switch (tab) {
       case DashboardTab.summary:
         context.read<ReportProvider>().load();
+      case DashboardTab.stock:
+        // The screen loads its own list: what the kitchen can make changes
+        // with the recipes, not with anything this dashboard already holds.
+        break;
       case DashboardTab.menu:
         // Keep existing catalog; pull-to-refresh / language switch reloads.
         break;
@@ -480,6 +488,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
         return const MenuControlTabScreen();
       case DashboardTab.printers:
         return const PrintersControlTabScreen();
+      case DashboardTab.stock:
+        return const ProductionTabScreen();
       case DashboardTab.staff:
         return const StaffControlTabScreen();
       case DashboardTab.promotions:

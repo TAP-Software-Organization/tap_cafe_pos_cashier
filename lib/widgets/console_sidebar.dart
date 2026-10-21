@@ -25,6 +25,7 @@ class ConsoleTabInfo {
     DashboardTab.orders: ConsoleTabInfo(Icons.receipt_long_outlined),
     DashboardTab.settings: ConsoleTabInfo(Icons.storefront_outlined),
     DashboardTab.printers: ConsoleTabInfo(Icons.settings_outlined),
+    DashboardTab.stock: ConsoleTabInfo(Icons.inventory_2_outlined),
     DashboardTab.staff: ConsoleTabInfo(Icons.groups_outlined),
     DashboardTab.promotions: ConsoleTabInfo(Icons.sell_outlined),
   };
@@ -47,6 +48,8 @@ class ConsoleTabInfo {
         return l10n.manageTab;
       case DashboardTab.printers:
         return l10n.systemSettings;
+      case DashboardTab.stock:
+        return l10n.stockTab;
       case DashboardTab.staff:
         return l10n.staff;
       case DashboardTab.promotions:
@@ -67,6 +70,8 @@ class ConsoleTabInfo {
         return l10n.navSubSettings;
       case DashboardTab.printers:
         return l10n.navSubSystem;
+      case DashboardTab.stock:
+        return l10n.navSubStock;
       case DashboardTab.staff:
         return l10n.navSubStaff;
       case DashboardTab.promotions:

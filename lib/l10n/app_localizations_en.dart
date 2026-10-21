@@ -2720,4 +2720,58 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get syncOffNote => 'Syncing is switched off';
+
+  @override
+  String get stockTab => 'Stock';
+
+  @override
+  String get navSubStock => 'Batches and what is on hand';
+
+  @override
+  String get stockOnHand => 'On hand';
+
+  @override
+  String get productionTitle => 'Record a batch';
+
+  @override
+  String get productionBatches => 'Batches';
+
+  @override
+  String get productionOutput => 'Came out';
+
+  @override
+  String get productionOutputHint => 'Weighed it? Correct the number';
+
+  @override
+  String get productionOutputRequired => 'Say how much came out';
+
+  @override
+  String get productionWillTake => 'This takes off the shelf';
+
+  @override
+  String get productionSave => 'Done';
+
+  @override
+  String productionSaved(String name) {
+    return '$name: written down';
+  }
+
+  @override
+  String get productionNothingToMake => 'Nothing to make yet';
+
+  @override
+  String get productionNothingToMakeHint =>
+      'A broth, a marinade, a dough — give one a recipe in the admin and it appears here';
+
+  @override
+  String get productionLoadFailed => 'Could not load what the kitchen can make';
+
+  @override
+  String get unitG => 'g';
+
+  @override
+  String get unitMl => 'ml';
+
+  @override
+  String get unitPcs => 'pcs';
 }

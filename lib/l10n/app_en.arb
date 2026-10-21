@@ -677,12 +677,20 @@
   "tableReservedAt": "Booked {time}",
   "@tableReservedAt": {
     "description": "Table card state line when a booking is holding the table; {time} is the hour it was booked for",
-    "placeholders": { "time": { "type": "String" } }
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
   },
   "tableReservedSeated": "Seated {name}",
   "@tableReservedSeated": {
     "description": "Table card state line once the booked party has been sat down",
-    "placeholders": { "name": { "type": "String" } }
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   },
   "noTablesMatch": "No tables match",
   "noTablesMatchHint": "Clear the search or switch the filter",
@@ -1457,5 +1465,29 @@
     }
   },
   "syncUnknown": "Link not checked yet",
-  "syncOffNote": "Syncing is switched off"
+  "syncOffNote": "Syncing is switched off",
+  "stockTab": "Stock",
+  "navSubStock": "Batches and what is on hand",
+  "stockOnHand": "On hand",
+  "productionTitle": "Record a batch",
+  "productionBatches": "Batches",
+  "productionOutput": "Came out",
+  "productionOutputHint": "Weighed it? Correct the number",
+  "productionOutputRequired": "Say how much came out",
+  "productionWillTake": "This takes off the shelf",
+  "productionSave": "Done",
+  "productionSaved": "{name}: written down",
+  "@productionSaved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "productionNothingToMake": "Nothing to make yet",
+  "productionNothingToMakeHint": "A broth, a marinade, a dough — give one a recipe in the admin and it appears here",
+  "productionLoadFailed": "Could not load what the kitchen can make",
+  "unitG": "g",
+  "unitMl": "ml",
+  "unitPcs": "pcs"
 }

@@ -2705,4 +2705,58 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get syncOffNote => 'Sinhronizasiýa öçürilen';
+
+  @override
+  String get stockTab => 'Ammar';
+
+  @override
+  String get navSubStock => 'Taýýarlyklar we galyndylar';
+
+  @override
+  String get stockOnHand => 'Galyndy';
+
+  @override
+  String get productionTitle => 'Taýýarlanyşy bellemek';
+
+  @override
+  String get productionBatches => 'Gezek';
+
+  @override
+  String get productionOutput => 'Çykdy';
+
+  @override
+  String get productionOutputHint => 'Çekdiňizmi? Sany düzediň';
+
+  @override
+  String get productionOutputRequired => 'Näçe çykanyny ýazyň';
+
+  @override
+  String get productionWillTake => 'Ammardan aýrylar';
+
+  @override
+  String get productionSave => 'Taýýar';
+
+  @override
+  String productionSaved(String name) {
+    return '$name: ýazyldy';
+  }
+
+  @override
+  String get productionNothingToMake => 'Entek taýýarlajak zat ýok';
+
+  @override
+  String get productionNothingToMakeHint =>
+      'Çorba suwy, marinad, hamyr — admin bölüminde tehkarta beriň, şonda bu ýerde peýda bolar';
+
+  @override
+  String get productionLoadFailed => 'Taýýarlyklaryň sanawyny ýükläp bolmady';
+
+  @override
+  String get unitG => 'g';
+
+  @override
+  String get unitMl => 'ml';
+
+  @override
+  String get unitPcs => 'sany';
 }

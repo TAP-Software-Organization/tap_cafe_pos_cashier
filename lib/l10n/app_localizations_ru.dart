@@ -2738,4 +2738,58 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get syncOffNote => 'Синхронизация выключена';
+
+  @override
+  String get stockTab => 'Склад';
+
+  @override
+  String get navSubStock => 'Заготовки и остатки';
+
+  @override
+  String get stockOnHand => 'На остатке';
+
+  @override
+  String get productionTitle => 'Отметить приготовление';
+
+  @override
+  String get productionBatches => 'Закладок';
+
+  @override
+  String get productionOutput => 'Получилось';
+
+  @override
+  String get productionOutputHint => 'Взвесили? Поправьте число';
+
+  @override
+  String get productionOutputRequired => 'Укажите, сколько получилось';
+
+  @override
+  String get productionWillTake => 'Спишется со склада';
+
+  @override
+  String get productionSave => 'Готово';
+
+  @override
+  String productionSaved(String name) {
+    return '$name: записано';
+  }
+
+  @override
+  String get productionNothingToMake => 'Готовить пока нечего';
+
+  @override
+  String get productionNothingToMakeHint =>
+      'Бульон, маринад, тесто — заведите техкарту в админке, и они появятся здесь';
+
+  @override
+  String get productionLoadFailed => 'Не удалось загрузить список заготовок';
+
+  @override
+  String get unitG => 'г';
+
+  @override
+  String get unitMl => 'мл';
+
+  @override
+  String get unitPcs => 'шт';
 }

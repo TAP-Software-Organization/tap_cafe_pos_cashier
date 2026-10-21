@@ -1,0 +1,54 @@
+import 'package:dio/dio.dart';
+
+import '../models/producible.dart';
+import 'auth_service.dart';
+
+/// The till's window on the stock ledger (`/stock`).
+class StockApiService {
+  StockApiService({AuthService? authService})
+    : _authService = authService ?? AuthService.instance;
+
+  final AuthService _authService;
+
+  /// What the kitchen can make, with its recipe and what is on hand.
+  Future<List<Producible>> producibles({String lang = 'en'}) async {
+    try {
+      final response = await _authService.authenticatedDio.get('/stock/producibles');
+      final data = response.data;
+      if (data is! List) throw Exception('Unexpected producibles response format');
+      return data
+          .map((e) => Producible.fromJson(e as Map<String, dynamic>, lang))
+          .toList();
+    } on DioException catch (error) {
+      throw Exception('Failed to load producibles: ${_message(error)}');
+    }
+  }
+
+  /// Record a batch. The ingredients leave and the batch arrives together.
+  Future<void> produce({
+    required String productId,
+    required int batches,
+    required double outputQty,
+    String? note,
+  }) async {
+    try {
+      await _authService.authenticatedDio.post(
+        '/stock/production',
+        data: {
+          'productId': productId,
+          'batches': batches,
+          'outputQty': outputQty,
+          if (note != null && note.isNotEmpty) 'note': note,
+        },
+      );
+    } on DioException catch (error) {
+      throw Exception(_message(error));
+    }
+  }
+
+  String _message(DioException error) {
+    final data = error.response?.data;
+    if (data is Map && data['message'] != null) return '${data['message']}';
+    return error.message ?? 'Network error';
+  }
+}
