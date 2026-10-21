@@ -1,0 +1,190 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
+import 'package:tap_console/l10n/app_localizations.dart';
+import 'package:tap_console/models/receiving.dart';
+import 'package:tap_console/providers/language_provider.dart';
+import 'package:tap_console/screens/stock/receiving_sheet.dart';
+import 'package:tap_console/services/stock_api_service.dart';
+
+/// Typing in a delivery while the driver waits (card #114).
+///
+/// The sheet is the piece of paper it replaces: every product in one list,
+/// and a quantity only against what actually came.
+class _FakeStock extends StockApiService {
+  _FakeStock(this.options);
+
+  final ReceivingOptions options;
+  final List<Map<String, dynamic>> posted = [];
+  String? failWith;
+
+  @override
+  Future<ReceivingOptions> receivingOptions() async => options;
+
+  @override
+  Future<void> receive({
+    String? supplierId,
+    String? number,
+    required List<Map<String, dynamic>> lines,
+  }) async {
+    if (failWith != null) throw Exception(failWith);
+    posted.add({'supplierId': supplierId, 'number': number, 'lines': lines});
+  }
+}
+
+ReceivingOptions _options() => ReceivingOptions(
+  products: const [
+    StockProductOption(
+      id: 'p-rice',
+      nameEn: 'Rice',
+      nameRu: 'Рис',
+      baseUnit: 'G',
+      units: [PurchaseUnit(id: 'u-sack', code: 'мешок', factorToBase: 25000, isDefault: true)],
+    ),
+    StockProductOption(
+      id: 'p-salt',
+      nameEn: 'Salt',
+      nameRu: 'Соль',
+      baseUnit: 'G',
+      units: [],
+    ),
+  ],
+  suppliers: const [SupplierOption(id: 's-1', name: 'Ак Йол')],
+);
+
+Future<void> _pump(WidgetTester tester, _FakeStock api) async {
+  LanguageProvider.instance.setLanguage('ru');
+  tester.view.physicalSize = const Size(1600, 1200);
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.reset);
+
+  await tester.pumpWidget(
+    ChangeNotifierProvider<LanguageProvider>.value(
+      value: LanguageProvider.instance,
+      child: MaterialApp(
+        locale: const Locale('ru'),
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(body: ReceivingSheet(key: ValueKey(api), api: api)),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+/// The quantity box of one product row.
+Finder _qtyOf(String product) => find.descendant(
+  of: find.ancestor(of: find.text(product), matching: find.byType(Row)).first,
+  matching: find.byType(TextField),
+);
+
+void main() {
+  testWidgets('lists every product with what it is bought by', (tester) async {
+    await _pump(tester, _FakeStock(_options()));
+
+    expect(find.text('Рис'), findsOneWidget);
+    // Says plainly what one unit means on the shelf, so nobody types sacks
+    // into a box that counts grams.
+    expect(find.text('мешок · 25000 г'), findsOneWidget);
+    expect(find.text('Соль'), findsOneWidget);
+    expect(find.text('г'), findsOneWidget);
+  });
+
+  testWidgets('sends only the rows somebody filled in', (tester) async {
+    final api = _FakeStock(_options());
+    await _pump(tester, api);
+
+    await tester.enterText(_qtyOf('Рис').first, '2');
+    await tester.enterText(_qtyOf('Рис').last, '120');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Принять'));
+    await tester.pumpAndSettle();
+
+    expect(api.posted.single['lines'], [
+      {'productId': 'p-rice', 'quantity': 2.0, 'unitId': 'u-sack', 'unitPrice': 120.0},
+    ]);
+  });
+
+  testWidgets('leaves the unit out for something bought as it is counted', (
+    tester,
+  ) async {
+    final api = _FakeStock(_options());
+    await _pump(tester, api);
+
+    await tester.enterText(_qtyOf('Соль').first, '500');
+    await tester.enterText(_qtyOf('Соль').last, '0.02');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Принять'));
+    await tester.pumpAndSettle();
+
+    final line = (api.posted.single['lines'] as List).single as Map;
+    expect(line.containsKey('unitId'), isFalse);
+    expect(line['quantity'], 500.0);
+  });
+
+  testWidgets('adds the invoice up as it is typed', (tester) async {
+    await _pump(tester, _FakeStock(_options()));
+
+    await tester.enterText(_qtyOf('Рис').first, '2');
+    await tester.enterText(_qtyOf('Рис').last, '120');
+    await tester.pumpAndSettle();
+
+    // The cashier checks this against the paper before pressing anything.
+    expect(find.textContaining('240'), findsWidgets);
+  });
+
+  testWidgets('refuses an empty invoice and says what to do', (tester) async {
+    final api = _FakeStock(_options());
+    await _pump(tester, api);
+
+    await tester.tap(find.text('Принять'));
+    await tester.pumpAndSettle();
+
+    expect(api.posted, isEmpty);
+    expect(find.textContaining('количество против того'), findsOneWidget);
+  });
+
+  testWidgets('carries the supplier when one is chosen', (tester) async {
+    final api = _FakeStock(_options());
+    await _pump(tester, api);
+
+    await tester.tap(find.text('Ак Йол'));
+    await tester.pumpAndSettle();
+    await tester.enterText(_qtyOf('Рис').first, '1');
+    await tester.enterText(_qtyOf('Рис').last, '120');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Принять'));
+    await tester.pumpAndSettle();
+
+    expect(api.posted.single['supplierId'], 's-1');
+  });
+
+  testWidgets('shows what the box said when it refuses', (tester) async {
+    final api = _FakeStock(_options())..failWith = 'That purchase unit does not belong';
+    await _pump(tester, api);
+
+    await tester.enterText(_qtyOf('Рис').first, '1');
+    await tester.enterText(_qtyOf('Рис').last, '120');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Принять'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('does not belong'), findsOneWidget);
+  });
+
+  testWidgets('narrows the list as the cashier searches', (tester) async {
+    await _pump(tester, _FakeStock(_options()));
+
+    await tester.enterText(find.byType(TextField).at(1), 'сол');
+    await tester.pumpAndSettle();
+
+    expect(find.text('Соль'), findsOneWidget);
+    expect(find.text('Рис'), findsNothing);
+  });
+}

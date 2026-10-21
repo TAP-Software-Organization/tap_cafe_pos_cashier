@@ -2954,4 +2954,43 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get unitPcs => 'pcs';
+
+  @override
+  String get receivingTitle => 'Goods in';
+
+  @override
+  String get receivingSubtitle => 'What came from the supplier';
+
+  @override
+  String get receivingNumber => 'Invoice number';
+
+  @override
+  String get receivingNumberHint => 'As written on the paper';
+
+  @override
+  String get receivingSupplier => 'Supplier';
+
+  @override
+  String get receivingSearch => 'Find a product';
+
+  @override
+  String get receivingQty => 'How many';
+
+  @override
+  String get receivingPrice => 'Price each';
+
+  @override
+  String get receivingTotal => 'Invoice total';
+
+  @override
+  String get receivingPost => 'Take it in';
+
+  @override
+  String get receivingNothingTyped => 'Put a quantity against what came';
+
+  @override
+  String get receivingNoProducts => 'No product by that name';
+
+  @override
+  String get receivingDone => 'Taken in';
 }

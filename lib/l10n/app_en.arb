@@ -1678,5 +1678,18 @@
   "productionLoadFailed": "Could not load what the kitchen can make",
   "unitG": "g",
   "unitMl": "ml",
-  "unitPcs": "pcs"
+  "unitPcs": "pcs",
+  "receivingTitle": "Goods in",
+  "receivingSubtitle": "What came from the supplier",
+  "receivingNumber": "Invoice number",
+  "receivingNumberHint": "As written on the paper",
+  "receivingSupplier": "Supplier",
+  "receivingSearch": "Find a product",
+  "receivingQty": "How many",
+  "receivingPrice": "Price each",
+  "receivingTotal": "Invoice total",
+  "receivingPost": "Take it in",
+  "receivingNothingTyped": "Put a quantity against what came",
+  "receivingNoProducts": "No product by that name",
+  "receivingDone": "Taken in"
 }

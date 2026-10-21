@@ -5283,6 +5283,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'pcs'**
   String get unitPcs;
+
+  /// No description provided for @receivingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Goods in'**
+  String get receivingTitle;
+
+  /// No description provided for @receivingSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What came from the supplier'**
+  String get receivingSubtitle;
+
+  /// No description provided for @receivingNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoice number'**
+  String get receivingNumber;
+
+  /// No description provided for @receivingNumberHint.
+  ///
+  /// In en, this message translates to:
+  /// **'As written on the paper'**
+  String get receivingNumberHint;
+
+  /// No description provided for @receivingSupplier.
+  ///
+  /// In en, this message translates to:
+  /// **'Supplier'**
+  String get receivingSupplier;
+
+  /// No description provided for @receivingSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Find a product'**
+  String get receivingSearch;
+
+  /// No description provided for @receivingQty.
+  ///
+  /// In en, this message translates to:
+  /// **'How many'**
+  String get receivingQty;
+
+  /// No description provided for @receivingPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Price each'**
+  String get receivingPrice;
+
+  /// No description provided for @receivingTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoice total'**
+  String get receivingTotal;
+
+  /// No description provided for @receivingPost.
+  ///
+  /// In en, this message translates to:
+  /// **'Take it in'**
+  String get receivingPost;
+
+  /// No description provided for @receivingNothingTyped.
+  ///
+  /// In en, this message translates to:
+  /// **'Put a quantity against what came'**
+  String get receivingNothingTyped;
+
+  /// No description provided for @receivingNoProducts.
+  ///
+  /// In en, this message translates to:
+  /// **'No product by that name'**
+  String get receivingNoProducts;
+
+  /// No description provided for @receivingDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Taken in'**
+  String get receivingDone;
 }
 
 class _AppLocalizationsDelegate
