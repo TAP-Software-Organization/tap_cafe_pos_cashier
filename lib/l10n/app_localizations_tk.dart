@@ -2975,4 +2975,83 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get receivingDone => 'Kabul edildi';
+
+  @override
+  String get stockBalances => 'Galyndylar';
+
+  @override
+  String get stockSemiFinished => 'Taýýarlyklar';
+
+  @override
+  String get stockValue => 'Jemi baha';
+
+  @override
+  String get stockLow => 'Gutarýar';
+
+  @override
+  String get stockNothingHeld => 'Entek hiç zat ýok';
+
+  @override
+  String get stockNothingHeldHint =>
+      'Nakladnoýy kabul ediň, şonda harytlar bu ýerde peýda bolar';
+
+  @override
+  String get stockWriteOffTitle => 'Hasapdan aýyrmak';
+
+  @override
+  String get stockWriteOffSubtitle => 'Ýitdi, hiç kim satmady';
+
+  @override
+  String get stockWriteOffReason => 'Sebäbi';
+
+  @override
+  String get stockWriteOffNote => 'Bellik';
+
+  @override
+  String get stockWriteOffNoteHint => 'Näme bolanyny gysgaça ýazyň';
+
+  @override
+  String get stockWriteOffPost => 'Aýyr';
+
+  @override
+  String get stockWrittenOff => 'Aýryldy';
+
+  @override
+  String get stockTransferTitle => 'Geçirmek';
+
+  @override
+  String get stockTransferSubtitle => 'Şol bir şahamça, başga ýer';
+
+  @override
+  String get stockTransferFrom => 'Nireden';
+
+  @override
+  String get stockTransferTo => 'Nirä';
+
+  @override
+  String get stockTransferPost => 'Geçir';
+
+  @override
+  String get stockTransferred => 'Geçirildi';
+
+  @override
+  String get stockMoveQty => 'Näçe';
+
+  @override
+  String get stockMoveQtyRequired => 'Sanyny ýazyň';
+
+  @override
+  String get stockMovePickProduct => 'Ilki haryt saýlaň';
+
+  @override
+  String get wasteSpoiled => 'Zaýalandy';
+
+  @override
+  String get wasteExpired => 'Möhleti geçdi';
+
+  @override
+  String get wasteBroken => 'Döwüldi';
+
+  @override
+  String get wasteOther => 'Başga';
 }

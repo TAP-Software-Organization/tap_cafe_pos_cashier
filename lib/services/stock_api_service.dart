@@ -50,6 +50,58 @@ class StockApiService {
     }
   }
 
+  /// What the branch holds, what it is worth, and what is running low.
+  Future<List<StockBalance>> balances() async {
+    try {
+      final response = await _authService.authenticatedDio.get('/stock/balances');
+      final data = response.data;
+      if (data is! List) throw Exception('Unexpected balances response format');
+      return data.map((e) => StockBalance.fromJson(e as Map<String, dynamic>)).toList();
+    } on DioException catch (error) {
+      throw Exception('Failed to load balances: ${_message(error)}');
+    }
+  }
+
+  /// Something is gone and nobody sold it.
+  Future<void> writeOff({
+    required String productId,
+    required double quantity,
+    required String reason,
+    String? storagePlaceId,
+    String? note,
+  }) async {
+    try {
+      await _authService.authenticatedDio.post('/stock/write-off', data: {
+        'productId': productId,
+        'quantity': quantity,
+        'reason': reason,
+        if (storagePlaceId != null) 'storagePlaceId': storagePlaceId,
+        if (note != null && note.isNotEmpty) 'note': note,
+      });
+    } on DioException catch (error) {
+      throw Exception(_message(error));
+    }
+  }
+
+  /// Stock moves from one place in the branch to another.
+  Future<void> transfer({
+    required String productId,
+    required double quantity,
+    required String fromPlaceId,
+    required String toPlaceId,
+  }) async {
+    try {
+      await _authService.authenticatedDio.post('/stock/transfer', data: {
+        'productId': productId,
+        'quantity': quantity,
+        'fromPlaceId': fromPlaceId,
+        'toPlaceId': toPlaceId,
+      });
+    } on DioException catch (error) {
+      throw Exception(_message(error));
+    }
+  }
+
   /// What a receiving line can name: products, their purchase units, suppliers.
   Future<ReceivingOptions> receivingOptions() async {
     try {

@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:tap_console/l10n/app_localizations.dart';
 import 'package:tap_console/models/producible.dart';
+import 'package:tap_console/models/receiving.dart';
 import 'package:tap_console/providers/language_provider.dart';
 import 'package:tap_console/screens/stock/production_tab_screen.dart';
 import 'package:tap_console/services/stock_api_service.dart';
@@ -21,6 +22,15 @@ class _FakeStock extends StockApiService {
 
   @override
   Future<List<Producible>> producibles() async => items;
+
+  // The screen asks for all three at once; a fake that answers one leaves it
+  // in its error state and the test measures nothing.
+  @override
+  Future<List<StockBalance>> balances() async => const [];
+
+  @override
+  Future<ReceivingOptions> receivingOptions() async =>
+      const ReceivingOptions(products: [], suppliers: []);
 
   @override
   Future<void> produce({
@@ -71,6 +81,9 @@ Future<void> _pump(WidgetTester tester, _FakeStock api) async {
       ),
     ),
   );
+  await tester.pumpAndSettle();
+  // The tab opens on what is held; these tests are about what can be made.
+  await tester.tap(find.text('Заготовки'));
   await tester.pumpAndSettle();
 }
 

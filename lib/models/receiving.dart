@@ -77,10 +77,15 @@ class SupplierOption {
 
 /// Everything the receiving sheet needs to be filled in.
 class ReceivingOptions {
-  const ReceivingOptions({required this.products, required this.suppliers});
+  const ReceivingOptions({
+    required this.products,
+    required this.suppliers,
+    this.places = const [],
+  });
 
   final List<StockProductOption> products;
   final List<SupplierOption> suppliers;
+  final List<StoragePlaceOption> places;
 
   factory ReceivingOptions.fromJson(Map<String, dynamic> json) => ReceivingOptions(
     products: ((json['products'] as List<dynamic>?) ?? const [])
@@ -89,5 +94,80 @@ class ReceivingOptions {
     suppliers: ((json['suppliers'] as List<dynamic>?) ?? const [])
         .map((e) => SupplierOption.fromJson(e as Map<String, dynamic>))
         .toList(),
+    places: ((json['places'] as List<dynamic>?) ?? const [])
+        .map((e) => StoragePlaceOption.fromJson(e as Map<String, dynamic>))
+        .toList(),
+  );
+}
+
+/// A product with what the branch holds of it, and what that is worth.
+class StockBalance {
+  const StockBalance({
+    required this.id,
+    required this.nameEn,
+    required this.unit,
+    required this.onHand,
+    required this.value,
+    required this.low,
+    this.nameRu,
+    this.nameTm,
+    this.minQty,
+  });
+
+  final String id;
+  final String nameEn;
+  final String? nameRu;
+  final String? nameTm;
+  final String unit;
+  final double onHand;
+
+  /// What is on the shelf at what it has cost.
+  final double value;
+
+  /// Below the minimum the cafe set. Nobody set one: never low.
+  final bool low;
+  final double? minQty;
+
+  String name(String lang) => pickName(lang, nameEn, nameRu, nameTm);
+
+  static double _num(dynamic v) => v == null ? 0 : double.tryParse('$v') ?? 0;
+
+  factory StockBalance.fromJson(Map<String, dynamic> json) => StockBalance(
+    id: json['id'] as String,
+    nameEn: json['nameEn'] as String,
+    nameRu: json['nameRu'] as String?,
+    nameTm: json['nameTm'] as String?,
+    unit: json['baseUnit'] as String? ?? 'G',
+    onHand: _num(json['onHand']),
+    value: _num(json['value']),
+    low: json['low'] as bool? ?? false,
+    minQty: json['minQty'] == null ? null : _num(json['minQty']),
+  );
+}
+
+/// Somewhere stock sits: the kitchen, the bar, the store room.
+class StoragePlaceOption {
+  const StoragePlaceOption({
+    required this.id,
+    required this.nameEn,
+    required this.isDefault,
+    this.nameRu,
+    this.nameTm,
+  });
+
+  final String id;
+  final String nameEn;
+  final String? nameRu;
+  final String? nameTm;
+  final bool isDefault;
+
+  String name(String lang) => pickName(lang, nameEn, nameRu, nameTm);
+
+  factory StoragePlaceOption.fromJson(Map<String, dynamic> json) => StoragePlaceOption(
+    id: json['id'] as String,
+    nameEn: json['nameEn'] as String,
+    nameRu: json['nameRu'] as String?,
+    nameTm: json['nameTm'] as String?,
+    isDefault: json['isDefault'] as bool? ?? false,
   );
 }

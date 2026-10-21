@@ -1,0 +1,189 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
+import 'package:tap_console/l10n/app_localizations.dart';
+import 'package:tap_console/models/receiving.dart';
+import 'package:tap_console/providers/language_provider.dart';
+import 'package:tap_console/screens/stock/stock_move_sheet.dart';
+import 'package:tap_console/services/stock_api_service.dart';
+
+/// Writing stock off and carrying it between places (card #114).
+class _FakeStock extends StockApiService {
+  final List<Map<String, Object?>> wroteOff = [];
+  final List<Map<String, Object?>> moved = [];
+  String? failWith;
+
+  @override
+  Future<void> writeOff({
+    required String productId,
+    required double quantity,
+    required String reason,
+    String? storagePlaceId,
+    String? note,
+  }) async {
+    if (failWith != null) throw Exception(failWith);
+    wroteOff.add({'productId': productId, 'quantity': quantity, 'reason': reason, 'note': note});
+  }
+
+  @override
+  Future<void> transfer({
+    required String productId,
+    required double quantity,
+    required String fromPlaceId,
+    required String toPlaceId,
+  }) async {
+    if (failWith != null) throw Exception(failWith);
+    moved.add({
+      'productId': productId,
+      'quantity': quantity,
+      'fromPlaceId': fromPlaceId,
+      'toPlaceId': toPlaceId,
+    });
+  }
+}
+
+const _rice = StockBalance(
+  id: 'p-rice',
+  nameEn: 'Rice',
+  nameRu: 'Рис',
+  unit: 'G',
+  onHand: 50000,
+  value: 240,
+  low: false,
+);
+
+const _places = [
+  StoragePlaceOption(id: 'pl-store', nameEn: 'Store', nameRu: 'Склад', isDefault: true),
+  StoragePlaceOption(id: 'pl-kitchen', nameEn: 'Kitchen', nameRu: 'Кухня', isDefault: false),
+];
+
+Future<void> _pump(WidgetTester tester, _FakeStock api, StockMove move) async {
+  LanguageProvider.instance.setLanguage('ru');
+  tester.view.physicalSize = const Size(1600, 1200);
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.reset);
+
+  await tester.pumpWidget(
+    ChangeNotifierProvider<LanguageProvider>.value(
+      value: LanguageProvider.instance,
+      child: MaterialApp(
+        locale: const Locale('ru'),
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: StockMoveSheet(
+            key: ValueKey('$move'),
+            api: api,
+            move: move,
+            balances: const [_rice],
+            places: _places,
+          ),
+        ),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+Future<void> _pickRice(WidgetTester tester) async {
+  await tester.tap(find.text('Рис'));
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  group('writing stock off', () {
+    testWidgets('sends the quantity with the reason attached', (tester) async {
+      final api = _FakeStock();
+      await _pump(tester, api, StockMove.writeOff);
+      await _pickRice(tester);
+
+      await tester.enterText(find.byType(TextField).first, '2000');
+      await tester.tap(find.text('Просрочено'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Списать'));
+      await tester.pumpAndSettle();
+
+      expect(api.wroteOff.single['quantity'], 2000.0);
+      expect(api.wroteOff.single['reason'], 'EXPIRED');
+    });
+
+    testWidgets('will not write off without a quantity', (tester) async {
+      final api = _FakeStock();
+      await _pump(tester, api, StockMove.writeOff);
+      await _pickRice(tester);
+
+      await tester.tap(find.text('Списать'));
+      await tester.pumpAndSettle();
+
+      expect(api.wroteOff, isEmpty);
+      expect(find.text('Укажите количество'), findsOneWidget);
+    });
+
+    testWidgets('will not write off without a product', (tester) async {
+      final api = _FakeStock();
+      await _pump(tester, api, StockMove.writeOff);
+
+      await tester.tap(find.text('Списать'));
+      await tester.pumpAndSettle();
+
+      expect(api.wroteOff, isEmpty);
+      expect(find.text('Сначала выберите продукт'), findsOneWidget);
+    });
+
+    testWidgets('lets a wrong pick be undone without closing the sheet', (
+      tester,
+    ) async {
+      await _pump(tester, _FakeStock(), StockMove.writeOff);
+      await _pickRice(tester);
+      expect(find.text('Причина'), findsOneWidget);
+
+      await tester.tap(find.text('Рис'));
+      await tester.pumpAndSettle();
+
+      // Back to the list, with the search still there.
+      expect(find.text('Причина'), findsNothing);
+      expect(find.text('Рис'), findsOneWidget);
+    });
+  });
+
+  group('moving stock between places', () {
+    testWidgets('sends both ends of the move', (tester) async {
+      final api = _FakeStock();
+      await _pump(tester, api, StockMove.transfer);
+      await _pickRice(tester);
+
+      await tester.enterText(find.byType(TextField).first, '20000');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Переместить'));
+      await tester.pumpAndSettle();
+
+      // Defaults: out of the default place, into the other one — which is the
+      // move a cafe makes all day.
+      expect(api.moved.single, {
+        'productId': 'p-rice',
+        'quantity': 20000.0,
+        'fromPlaceId': 'pl-store',
+        'toPlaceId': 'pl-kitchen',
+      });
+    });
+
+    testWidgets('shows what the box said when it refuses', (tester) async {
+      final api = _FakeStock()..failWith = 'Moving it to where it already is changes nothing';
+      await _pump(tester, api, StockMove.transfer);
+      await _pickRice(tester);
+
+      await tester.enterText(find.byType(TextField).first, '100');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Переместить'));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('changes nothing'), findsOneWidget);
+    });
+  });
+}
