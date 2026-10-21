@@ -11,13 +11,16 @@ class StockApiService {
   final AuthService _authService;
 
   /// What the kitchen can make, with its recipe and what is on hand.
-  Future<List<Producible>> producibles({String lang = 'en'}) async {
+  ///
+  /// Every name comes back in all three languages; which one is shown is the
+  /// screen's business, and it changes the moment the cafe switches language.
+  Future<List<Producible>> producibles() async {
     try {
       final response = await _authService.authenticatedDio.get('/stock/producibles');
       final data = response.data;
       if (data is! List) throw Exception('Unexpected producibles response format');
       return data
-          .map((e) => Producible.fromJson(e as Map<String, dynamic>, lang))
+          .map((e) => Producible.fromJson(e as Map<String, dynamic>))
           .toList();
     } on DioException catch (error) {
       throw Exception('Failed to load producibles: ${_message(error)}');
