@@ -5361,6 +5361,162 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Taken in'**
   String get receivingDone;
+
+  /// No description provided for @stockBalances.
+  ///
+  /// In en, this message translates to:
+  /// **'On hand'**
+  String get stockBalances;
+
+  /// No description provided for @stockSemiFinished.
+  ///
+  /// In en, this message translates to:
+  /// **'Batches'**
+  String get stockSemiFinished;
+
+  /// No description provided for @stockValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Worth'**
+  String get stockValue;
+
+  /// No description provided for @stockLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Running low'**
+  String get stockLow;
+
+  /// No description provided for @stockNothingHeld.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is held yet'**
+  String get stockNothingHeld;
+
+  /// No description provided for @stockNothingHeldHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Take a delivery in and it appears here'**
+  String get stockNothingHeldHint;
+
+  /// No description provided for @stockWriteOffTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Write off'**
+  String get stockWriteOffTitle;
+
+  /// No description provided for @stockWriteOffSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Gone, and nobody sold it'**
+  String get stockWriteOffSubtitle;
+
+  /// No description provided for @stockWriteOffReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Why'**
+  String get stockWriteOffReason;
+
+  /// No description provided for @stockWriteOffNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get stockWriteOffNote;
+
+  /// No description provided for @stockWriteOffNoteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What happened, in a few words'**
+  String get stockWriteOffNoteHint;
+
+  /// No description provided for @stockWriteOffPost.
+  ///
+  /// In en, this message translates to:
+  /// **'Write it off'**
+  String get stockWriteOffPost;
+
+  /// No description provided for @stockWrittenOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Written off'**
+  String get stockWrittenOff;
+
+  /// No description provided for @stockTransferTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Move it'**
+  String get stockTransferTitle;
+
+  /// No description provided for @stockTransferSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Same branch, another place'**
+  String get stockTransferSubtitle;
+
+  /// No description provided for @stockTransferFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'From'**
+  String get stockTransferFrom;
+
+  /// No description provided for @stockTransferTo.
+  ///
+  /// In en, this message translates to:
+  /// **'To'**
+  String get stockTransferTo;
+
+  /// No description provided for @stockTransferPost.
+  ///
+  /// In en, this message translates to:
+  /// **'Move'**
+  String get stockTransferPost;
+
+  /// No description provided for @stockTransferred.
+  ///
+  /// In en, this message translates to:
+  /// **'Moved'**
+  String get stockTransferred;
+
+  /// No description provided for @stockMoveQty.
+  ///
+  /// In en, this message translates to:
+  /// **'How much'**
+  String get stockMoveQty;
+
+  /// No description provided for @stockMoveQtyRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Say how much'**
+  String get stockMoveQtyRequired;
+
+  /// No description provided for @stockMovePickProduct.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a product first'**
+  String get stockMovePickProduct;
+
+  /// No description provided for @wasteSpoiled.
+  ///
+  /// In en, this message translates to:
+  /// **'Spoiled'**
+  String get wasteSpoiled;
+
+  /// No description provided for @wasteExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Out of date'**
+  String get wasteExpired;
+
+  /// No description provided for @wasteBroken.
+  ///
+  /// In en, this message translates to:
+  /// **'Broken'**
+  String get wasteBroken;
+
+  /// No description provided for @wasteOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Something else'**
+  String get wasteOther;
 }
 
 class _AppLocalizationsDelegate

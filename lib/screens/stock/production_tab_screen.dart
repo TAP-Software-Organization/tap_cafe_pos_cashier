@@ -4,10 +4,13 @@ import 'package:provider/provider.dart';
 import '../../l10n/app_l10n.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/producible.dart';
+import '../../models/receiving.dart';
 import '../../providers/language_provider.dart';
 import '../../services/stock_api_service.dart';
 import 'receiving_sheet.dart';
+import 'stock_move_sheet.dart';
 import '../../utils/colors.dart';
+import '../../utils/money.dart';
 import '../../utils/style.dart';
 import '../../utils/tokens.dart';
 import '../../widgets/ds/ds.dart';
@@ -34,6 +37,10 @@ class ProductionTabScreen extends StatefulWidget {
 class _ProductionTabScreenState extends State<ProductionTabScreen> {
   late final StockApiService _api = widget._api ?? StockApiService();
   List<Producible>? _items;
+  List<StockBalance> _balances = const [];
+  List<StoragePlaceOption> _places = const [];
+  /// Which half of the tab is showing: what is held, or what can be made.
+  bool _showBalances = true;
   String? _error;
   bool _loading = false;
 
@@ -49,10 +56,18 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
       _error = null;
     });
     try {
-      final items = await _api.producibles();
+      // Three questions, one round trip each, asked together: the screen is
+      // useless with any of them missing.
+      final results = await Future.wait([
+        _api.producibles(),
+        _api.balances(),
+        _api.receivingOptions(),
+      ]);
       if (!mounted) return;
       setState(() {
-        _items = items;
+        _items = results[0] as List<Producible>;
+        _balances = results[1] as List<StockBalance>;
+        _places = (results[2] as ReceivingOptions).places;
         _loading = false;
       });
     } catch (e) {
@@ -76,6 +91,30 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
       final lang = context.read<LanguageProvider>().lang;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(l10n.productionSaved(item.name(lang)))),
+      );
+    }
+  }
+
+  Future<void> _move(StockMove move) async {
+    final done = await showDsDrawer<bool>(
+      context: context,
+      builder: (_) => StockMoveSheet(
+        api: _api,
+        move: move,
+        balances: _balances,
+        places: _places,
+      ),
+    );
+    if (done == true && mounted) {
+      await _load();
+      if (!mounted) return;
+      final l10n = l10nOfRead(context);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            move == StockMove.writeOff ? l10n.stockWrittenOff : l10n.stockTransferred,
+          ),
+        ),
       );
     }
   }
@@ -111,46 +150,121 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
         action: DsButton(label: l10n.retry, onPressed: _load),
       );
     }
-    if (items == null || items.isEmpty) {
-      // Nothing to make is not an error: the cafe has not written a recipe
-      // for a semi-finished good yet, and the admin is where that is done.
-      return DsEmptyState(
-        icon: Icons.soup_kitchen_outlined,
-        title: l10n.productionNothingToMake,
-        message: l10n.productionNothingToMakeHint,
-      );
-    }
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(AppSpace.s4, AppSpace.s4, AppSpace.s4, 0),
-          child: Row(
+          child: Wrap(
+            spacing: AppSpace.s2,
+            runSpacing: AppSpace.s2,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
+              DsSegment<bool>(
+                value: _showBalances,
+                onChanged: (v) => setState(() => _showBalances = v),
+                items: [
+                  DsSegmentItem(value: true, label: l10n.stockBalances),
+                  DsSegmentItem(value: false, label: l10n.stockSemiFinished),
+                ],
+              ),
               DsButton(
                 label: l10n.receivingTitle,
                 icon: Icons.local_shipping_outlined,
                 onPressed: _receive,
               ),
+              DsButton(
+                label: l10n.stockWriteOffTitle,
+                icon: Icons.delete_outline,
+                onPressed: () => _move(StockMove.writeOff),
+              ),
+              if (_places.length > 1)
+                DsButton(
+                  label: l10n.stockTransferTitle,
+                  icon: Icons.swap_horiz,
+                  onPressed: () => _move(StockMove.transfer),
+                ),
             ],
           ),
         ),
         Expanded(
           child: RefreshIndicator(
             onRefresh: _load,
-            child: ListView.separated(
-              padding: const EdgeInsets.all(AppSpace.s4),
-              itemCount: items.length,
-              separatorBuilder: (_, _) => const SizedBox(height: AppSpace.s3),
-              itemBuilder: (_, i) => _ProducibleCard(
-                item: items[i],
-                onTap: () => _open(items[i]),
-              ),
-            ),
+            child: _showBalances
+                ? _balancesList(l10n)
+                : (items == null || items.isEmpty)
+                // Nothing to make is not an error: the cafe has not written a
+                // recipe for a semi-finished good yet, and the admin is where
+                // that is done.
+                ? DsEmptyState(
+                    icon: Icons.soup_kitchen_outlined,
+                    title: l10n.productionNothingToMake,
+                    message: l10n.productionNothingToMakeHint,
+                  )
+                : ListView.separated(
+                    padding: const EdgeInsets.all(AppSpace.s4),
+                    itemCount: items?.length ?? 0,
+                    separatorBuilder: (_, _) => const SizedBox(height: AppSpace.s3),
+                    itemBuilder: (_, i) => _ProducibleCard(
+                      item: items![i],
+                      onTap: () => _open(items[i]),
+                    ),
+                  ),
           ),
         ),
       ],
+    );
+  }
+
+  /// What the branch holds. The first thing a cashier wants from this tab,
+  /// which is why it is the half that opens.
+  Widget _balancesList(AppLocalizations l10n) {
+    if (_balances.isEmpty) {
+      return DsEmptyState(
+        icon: Icons.inventory_2_outlined,
+        title: l10n.stockNothingHeld,
+        message: l10n.stockNothingHeldHint,
+      );
+    }
+    final lang = context.watch<LanguageProvider>().lang;
+    return ListView.separated(
+      padding: const EdgeInsets.all(AppSpace.s4),
+      itemCount: _balances.length,
+      separatorBuilder: (_, _) => const SizedBox(height: AppSpace.s2),
+      itemBuilder: (_, i) {
+        final b = _balances[i];
+        return DsRow(
+          padding: const EdgeInsets.all(AppSpace.s4),
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(b.name(lang), style: AppStyle.labelMd),
+                  const SizedBox(height: AppSpace.s1),
+                  Text(
+                    '${l10n.stockValue}: ${Money.format(b.value)}',
+                    style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
+                  ),
+                ],
+              ),
+            ),
+            if (b.low) ...[
+              DsBadge(label: l10n.stockLow, tone: DsTone.warning),
+              const SizedBox(width: AppSpace.s3),
+            ],
+            Text(
+              '${_qty(b.onHand)} ${unitLabel(l10n, b.unit)}',
+              style: AppStyle.labelMd.copyWith(
+                // Below zero means something was sold or used that the books
+                // never saw arrive; it is worth seeing rather than hiding.
+                color: b.onHand < 0 ? AppColors.textError : AppColors.textPrimary,
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }

@@ -3011,4 +3011,83 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get receivingDone => 'Принято';
+
+  @override
+  String get stockBalances => 'Остатки';
+
+  @override
+  String get stockSemiFinished => 'Заготовки';
+
+  @override
+  String get stockValue => 'На сумму';
+
+  @override
+  String get stockLow => 'Заканчивается';
+
+  @override
+  String get stockNothingHeld => 'Пока ничего нет';
+
+  @override
+  String get stockNothingHeldHint =>
+      'Примите накладную, и продукты появятся здесь';
+
+  @override
+  String get stockWriteOffTitle => 'Списание';
+
+  @override
+  String get stockWriteOffSubtitle => 'Пропало, и никто не продал';
+
+  @override
+  String get stockWriteOffReason => 'Причина';
+
+  @override
+  String get stockWriteOffNote => 'Комментарий';
+
+  @override
+  String get stockWriteOffNoteHint => 'Что случилось, в двух словах';
+
+  @override
+  String get stockWriteOffPost => 'Списать';
+
+  @override
+  String get stockWrittenOff => 'Списано';
+
+  @override
+  String get stockTransferTitle => 'Перемещение';
+
+  @override
+  String get stockTransferSubtitle => 'Тот же филиал, другое место';
+
+  @override
+  String get stockTransferFrom => 'Откуда';
+
+  @override
+  String get stockTransferTo => 'Куда';
+
+  @override
+  String get stockTransferPost => 'Переместить';
+
+  @override
+  String get stockTransferred => 'Перемещено';
+
+  @override
+  String get stockMoveQty => 'Сколько';
+
+  @override
+  String get stockMoveQtyRequired => 'Укажите количество';
+
+  @override
+  String get stockMovePickProduct => 'Сначала выберите продукт';
+
+  @override
+  String get wasteSpoiled => 'Испортилось';
+
+  @override
+  String get wasteExpired => 'Просрочено';
+
+  @override
+  String get wasteBroken => 'Бой';
+
+  @override
+  String get wasteOther => 'Другое';
 }

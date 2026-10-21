@@ -2993,4 +2993,82 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get receivingDone => 'Taken in';
+
+  @override
+  String get stockBalances => 'On hand';
+
+  @override
+  String get stockSemiFinished => 'Batches';
+
+  @override
+  String get stockValue => 'Worth';
+
+  @override
+  String get stockLow => 'Running low';
+
+  @override
+  String get stockNothingHeld => 'Nothing is held yet';
+
+  @override
+  String get stockNothingHeldHint => 'Take a delivery in and it appears here';
+
+  @override
+  String get stockWriteOffTitle => 'Write off';
+
+  @override
+  String get stockWriteOffSubtitle => 'Gone, and nobody sold it';
+
+  @override
+  String get stockWriteOffReason => 'Why';
+
+  @override
+  String get stockWriteOffNote => 'Note';
+
+  @override
+  String get stockWriteOffNoteHint => 'What happened, in a few words';
+
+  @override
+  String get stockWriteOffPost => 'Write it off';
+
+  @override
+  String get stockWrittenOff => 'Written off';
+
+  @override
+  String get stockTransferTitle => 'Move it';
+
+  @override
+  String get stockTransferSubtitle => 'Same branch, another place';
+
+  @override
+  String get stockTransferFrom => 'From';
+
+  @override
+  String get stockTransferTo => 'To';
+
+  @override
+  String get stockTransferPost => 'Move';
+
+  @override
+  String get stockTransferred => 'Moved';
+
+  @override
+  String get stockMoveQty => 'How much';
+
+  @override
+  String get stockMoveQtyRequired => 'Say how much';
+
+  @override
+  String get stockMovePickProduct => 'Pick a product first';
+
+  @override
+  String get wasteSpoiled => 'Spoiled';
+
+  @override
+  String get wasteExpired => 'Out of date';
+
+  @override
+  String get wasteBroken => 'Broken';
+
+  @override
+  String get wasteOther => 'Something else';
 }
