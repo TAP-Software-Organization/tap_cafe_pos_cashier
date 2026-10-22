@@ -203,10 +203,10 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
                   )
                 : ListView.separated(
                     padding: const EdgeInsets.all(AppSpace.s4),
-                    itemCount: items?.length ?? 0,
+                    itemCount: items.length,
                     separatorBuilder: (_, _) => const SizedBox(height: AppSpace.s3),
                     itemBuilder: (_, i) => _ProducibleCard(
-                      item: items![i],
+                      item: items[i],
                       onTap: () => _open(items[i]),
                     ),
                   ),

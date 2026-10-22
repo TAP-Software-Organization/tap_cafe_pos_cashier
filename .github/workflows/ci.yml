@@ -1,0 +1,44 @@
+# Тесты кассы на каждый пуш в dev и main и на каждый PR в них.
+#
+# Сборка установщика живёт в windows.yml — она тяжёлая, идёт на
+# windows-раннере и нужна на релизе. Здесь то, что должно отвечать быстро:
+# 689 тестов, включая golden-тесты экранов.
+#
+# Анализатора здесь пока нет намеренно: в проекте 93 замечания, из них 19
+# warning (неиспользованные импорты, мёртвый код). Шаг, который заведомо
+# красный или которому отключили зубы, — хуже, чем его отсутствие. Чистка и
+# включение анализатора — отдельной карточкой.
+name: CI
+
+on:
+  pull_request:
+    branches: [main, dev]
+  push:
+    branches: [main, dev]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Касса — тесты
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          # Тот же Flutter, что в windows.yml и на планшетах: golden-тесты
+          # рисуются движком, и другая версия даёт другие пиксели.
+          flutter-version: 3.44.0
+          cache: true
+
+      - run: flutter pub get
+
+      # Строки интерфейса собираются из трёх .arb — без этого шага тесты
+      # видят вчерашний словарь.
+      - run: flutter gen-l10n
+
+      - run: flutter test
