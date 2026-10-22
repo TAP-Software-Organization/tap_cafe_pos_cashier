@@ -3007,6 +3007,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String get stockLow => 'Running low';
 
   @override
+  String stockBelowZero(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count products are in the minus — batches nobody recorded?',
+      one: '$count product is in the minus — a batch nobody recorded?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get stockShowThem => 'Show them';
+
+  @override
+  String get stockShowAll => 'Show all';
+
+  @override
   String get stockNothingHeld => 'Nothing is held yet';
 
   @override

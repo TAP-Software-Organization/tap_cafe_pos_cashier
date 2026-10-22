@@ -295,17 +295,18 @@ void main() {
     expect(button.left, greaterThan(card.center.dx));
   });
 
-  group('on the stop list', () {
-    // The server carries `isStoplisted` and never filters on it — the kitchen
-    // ran out, and every app decides what to do. The till keeps the dish on
-    // screen and stops it being ordered.
+  group('out of stock', () {
+    // The server answers `isAvailable` from the stock ledger, by the dish's
+    // tech card (card #115). The till keeps the dish on screen and stops it
+    // being ordered, because a cashier asking "why can't I add it" is worse
+    // than seeing it greyed with a reason.
     testWidgets('says why the card is greyed', (tester) async {
       await _pump(
         tester,
         MenuProductCard(product: _dish(available: false), onAdd: () {}),
       );
 
-      expect(find.text('Стоп-лист'), findsOneWidget);
+      expect(find.text('Закончилось'), findsOneWidget);
     });
 
     testWidgets('and cannot be added or opened', (tester) async {

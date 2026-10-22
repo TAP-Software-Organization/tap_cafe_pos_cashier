@@ -27,7 +27,7 @@ class MenuDish {
     this.isActive = true,
     this.isNew = false,
     this.isComboOnly = false,
-    this.isStoplisted = false,
+    this.isAvailable = true,
     this.prepMinutes,
     this.deletedAt,
     this.extras = const [],
@@ -63,12 +63,14 @@ class MenuDish {
   final bool isNew;
   final bool isComboOnly;
 
-  /// Off the menu today without being deleted — the kitchen ran out. The
-  /// server carries the flag and never filters on it, so every app decides
-  /// what to do with it; here the dish stays visible and stops being
-  /// orderable, because staff asked "why can't I add it" is worse than seeing
-  /// it greyed.
-  final bool isStoplisted;
+  /// Whether the kitchen can still make it: the server answers this from the
+  /// stock ledger, by the dish's tech card, and nobody sets it by hand
+  /// (card #115). The dish stays visible and stops being orderable, because
+  /// staff asking "why can't I add it" is worse than seeing it greyed.
+  ///
+  /// Defaults to true, which is what an older server — one that does not keep
+  /// stock yet — must mean when it sends nothing.
+  final bool isAvailable;
 
   /// How long the kitchen needs, in whole minutes. Null means nobody has
   /// timed this dish — which is not the same as "ready instantly", so every
@@ -128,7 +130,7 @@ class MenuDish {
       isActive: (json['isActive'] as bool?) ?? true,
       isNew: (json['isNew'] as bool?) ?? false,
       isComboOnly: (json['isComboOnly'] as bool?) ?? false,
-      isStoplisted: (json['isStoplisted'] as bool?) ?? false,
+      isAvailable: (json['isAvailable'] as bool?) ?? true,
       prepMinutes: (json['prepMinutes'] as num?)?.toInt(),
       deletedAt: json['deletedAt'] != null
           ? DateTime.tryParse(json['deletedAt'] as String)

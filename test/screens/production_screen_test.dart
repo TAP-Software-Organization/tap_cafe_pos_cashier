@@ -14,9 +14,10 @@ import 'package:tap_console/services/stock_api_service.dart';
 /// The number that matters is the one the cook types: the recipe's planned
 /// yield is an offer, and a pot that came out short has to be able to say so.
 class _FakeStock extends StockApiService {
-  _FakeStock(this.items);
+  _FakeStock(this.items, {this.held = const []});
 
   final List<Producible> items;
+  final List<StockBalance> held;
   final List<Map<String, Object?>> posted = [];
   String? failWith;
 
@@ -26,7 +27,7 @@ class _FakeStock extends StockApiService {
   // The screen asks for all three at once; a fake that answers one leaves it
   // in its error state and the test measures nothing.
   @override
-  Future<List<StockBalance>> balances() async => const [];
+  Future<List<StockBalance>> balances() async => held;
 
   @override
   Future<ReceivingOptions> receivingOptions() async =>
@@ -218,5 +219,63 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.textContaining('write the ingredients off'), findsOneWidget);
+  });
+
+  group('a product in the minus', () {
+    /// `_pump` leaves the screen on «Заготовки»; what is held is the other tab.
+    Future<void> openBalances(WidgetTester tester) async {
+      await tester.tap(find.text('Остатки'));
+      await tester.pumpAndSettle();
+    }
+
+    StockBalance held(String nameRu, double onHand) => StockBalance(
+      id: nameRu,
+      nameEn: nameRu,
+      nameRu: nameRu,
+      unit: 'G',
+      onHand: onHand,
+      value: 0,
+      low: false,
+    );
+
+    testWidgets('says how many, and what it usually means', (tester) async {
+      await _pump(
+        tester,
+        _FakeStock(const [], held: [held('Кости', -600), held('Рис', 5000)]),
+      );
+      await openBalances(tester);
+
+      // A minus is almost always a batch the cook made without recording it,
+      // and the cafe otherwise just wonders where a dish went.
+      expect(find.textContaining('не оформили приготовление'), findsOneWidget);
+      expect(find.textContaining('1 продукт'), findsOneWidget);
+    });
+
+    testWidgets('narrows the list to them when tapped, and back again', (tester) async {
+      await _pump(
+        tester,
+        _FakeStock(const [], held: [held('Кости', -600), held('Рис', 5000)]),
+      );
+      await openBalances(tester);
+      expect(find.text('Рис'), findsOneWidget);
+
+      await tester.tap(find.textContaining('не оформили приготовление'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Кости'), findsOneWidget);
+      expect(find.text('Рис'), findsNothing);
+
+      await tester.tap(find.textContaining('не оформили приготовление'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Рис'), findsOneWidget);
+    });
+
+    testWidgets('stays quiet when nothing is below zero', (tester) async {
+      await _pump(tester, _FakeStock(const [], held: [held('Рис', 5000)]));
+      await openBalances(tester);
+
+      expect(find.textContaining('не оформили приготовление'), findsNothing);
+    });
   });
 }

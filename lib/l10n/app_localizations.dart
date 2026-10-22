@@ -5386,6 +5386,24 @@ abstract class AppLocalizations {
   /// **'Running low'**
   String get stockLow;
 
+  /// Warning above the stock list: how many products are below zero
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} product is in the minus — a batch nobody recorded?} other{{count} products are in the minus — batches nobody recorded?}}'**
+  String stockBelowZero(int count);
+
+  /// No description provided for @stockShowThem.
+  ///
+  /// In en, this message translates to:
+  /// **'Show them'**
+  String get stockShowThem;
+
+  /// No description provided for @stockShowAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Show all'**
+  String get stockShowAll;
+
   /// No description provided for @stockNothingHeld.
   ///
   /// In en, this message translates to:

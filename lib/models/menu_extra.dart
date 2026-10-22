@@ -12,6 +12,7 @@ class MenuExtra {
     this.nameRu,
     this.nameEn,
     this.isActive = true,
+    this.isAvailable = true,
   });
 
   final String id;
@@ -22,6 +23,10 @@ class MenuExtra {
   final String? nameEn;
   final double priceDelta;
   final bool isActive;
+
+  /// Whether the kitchen still has what it is made of (card #115). An older
+  /// server that keeps no stock sends nothing, and nothing means yes.
+  final bool isAvailable;
 
   factory MenuExtra.fromJson(Map<String, dynamic> json) {
     final localized = LocalizedStrings.fromJson(json);
@@ -34,6 +39,7 @@ class MenuExtra {
       nameEn: localized.nameEn,
       priceDelta: _parseDouble(json['priceDelta']),
       isActive: (json['isActive'] as bool?) ?? true,
+      isAvailable: (json['isAvailable'] as bool?) ?? true,
     );
   }
 
