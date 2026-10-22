@@ -132,6 +132,45 @@ class StockApiService {
     }
   }
 
+  // ----- stocktaking (card #115) -----
+
+  /// Open a count sheet: every product, and what the books say right now.
+  Future<StockCount> startCount({String? storagePlaceId}) async {
+    try {
+      final response = await _authService.authenticatedDio.post(
+        '/stock/counts',
+        data: {if (storagePlaceId != null) 'storagePlaceId': storagePlaceId},
+      );
+      return StockCount.fromJson(response.data as Map<String, dynamic>);
+    } on DioException catch (error) {
+      throw Exception('Failed to start the count: ${_message(error)}');
+    }
+  }
+
+  /// Save the sheet as it stands — the whole sheet, every time, so a till
+  /// that was offline needs to know nothing about what the box already has.
+  Future<StockCount> saveCount(String id, List<Map<String, dynamic>> lines) async {
+    try {
+      final response = await _authService.authenticatedDio.patch(
+        '/stock/counts/$id',
+        data: {'lines': lines},
+      );
+      return StockCount.fromJson(response.data as Map<String, dynamic>);
+    } on DioException catch (error) {
+      throw Exception('Failed to save the count: ${_message(error)}');
+    }
+  }
+
+  /// Post it: one movement per difference, each with its reason.
+  Future<StockCount> postCount(String id) async {
+    try {
+      final response = await _authService.authenticatedDio.post('/stock/counts/$id/post');
+      return StockCount.fromJson(response.data as Map<String, dynamic>);
+    } on DioException catch (error) {
+      throw Exception('Failed to post the count: ${_message(error)}');
+    }
+  }
+
   String _message(DioException error) {
     final data = error.response?.data;
     if (data is Map && data['message'] != null) return '${data['message']}';
