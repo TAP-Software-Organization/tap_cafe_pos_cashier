@@ -9,6 +9,7 @@ import '../../providers/language_provider.dart';
 import '../../services/stock_api_service.dart';
 import 'receiving_sheet.dart';
 import 'stock_move_sheet.dart';
+import 'stocktake_sheet.dart';
 import '../../utils/colors.dart';
 import '../../utils/money.dart';
 import '../../utils/style.dart';
@@ -122,6 +123,21 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
     }
   }
 
+  /// Walking round with a sheet. Nothing is frozen while it is open: the
+  /// kitchen goes on selling, and those sales belong to the next count.
+  Future<void> _stocktake() async {
+    final done = await showDsDrawer<bool>(
+      context: context,
+      builder: (_) => StocktakeSheet(api: _api, places: _places),
+    );
+    if (done == true && mounted) {
+      await _load();
+      if (!mounted) return;
+      final l10n = l10nOfRead(context);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.countDone)));
+    }
+  }
+
   Future<void> _receive() async {
     final taken = await showDsDrawer<bool>(
       context: context,
@@ -187,6 +203,11 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
                   icon: Icons.swap_horiz,
                   onPressed: () => _move(StockMove.transfer),
                 ),
+              DsButton(
+                label: l10n.countOpen,
+                icon: Icons.fact_check_outlined,
+                onPressed: _stocktake,
+              ),
             ],
           ),
         ),

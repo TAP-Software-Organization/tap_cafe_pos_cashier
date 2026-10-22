@@ -1,0 +1,320 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../../l10n/app_l10n.dart';
+import '../../l10n/app_localizations.dart';
+import '../../models/receiving.dart';
+import '../../providers/language_provider.dart';
+import '../../services/stock_api_service.dart';
+import '../../utils/colors.dart';
+import '../../utils/style.dart';
+import '../../utils/tokens.dart';
+import '../../widgets/ds/ds.dart';
+import 'receiving_sheet.dart' show unitLabelOf;
+
+/// Walking round with a sheet (card #115).
+///
+/// The sheet shows what the books expect, because a counter who has no idea
+/// what to expect writes down what they hope. It is still the counted number
+/// that wins: the difference is worked out by the box, at the moment the
+/// count was opened, and goes into the ledger once with a reason.
+///
+/// Nothing is frozen while this is open. The kitchen goes on selling, and
+/// those sales belong to the next count.
+class StocktakeSheet extends StatefulWidget {
+  const StocktakeSheet({
+    super.key,
+    required this.api,
+    required this.places,
+  });
+
+  final StockApiService api;
+  final List<StoragePlaceOption> places;
+
+  @override
+  State<StocktakeSheet> createState() => _StocktakeSheetState();
+}
+
+class _StocktakeSheetState extends State<StocktakeSheet> {
+  final _search = TextEditingController();
+  final Map<String, TextEditingController> _counted = {};
+  final Map<String, String> _reason = {};
+
+  StockCount? _count;
+  String? _placeId;
+  String? _error;
+  bool _loading = true;
+  bool _busy = false;
+
+  /// The reasons a shelf and a book disagree, in the order a cafe meets them.
+  static const _reasons = ['MISPOSTED', 'SHRINKAGE', 'SPOILED', 'BROKEN', 'OTHER'];
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _open());
+  }
+
+  @override
+  void dispose() {
+    _search.dispose();
+    for (final c in _counted.values) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> _open({String? placeId}) async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final count = await widget.api.startCount(storagePlaceId: placeId);
+      if (!mounted) return;
+      setState(() {
+        _count = count;
+        _placeId = placeId;
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = '$e'.replaceFirst('Exception: ', '');
+        _loading = false;
+      });
+    }
+  }
+
+  TextEditingController _field(String productId) =>
+      _counted.putIfAbsent(productId, () => TextEditingController()..addListener(_recount));
+
+  void _recount() => setState(() {});
+
+  double? _typed(String productId) {
+    final raw = _counted[productId]?.text.trim().replaceAll(',', '.') ?? '';
+    if (raw.isEmpty) return null;
+    return double.tryParse(raw);
+  }
+
+  /// Lines somebody has written a number against.
+  List<CountLine> get _filled =>
+      (_count?.lines ?? const <CountLine>[]).where((l) => _typed(l.productId) != null).toList();
+
+  /// Lines where the shelf and the books disagree — the ones that need a
+  /// reason before this can be posted.
+  List<CountLine> get _differing =>
+      _filled.where((l) => _typed(l.productId) != l.expectedQty).toList();
+
+  Future<void> _post() async {
+    final l10n = l10nOfRead(context);
+    final count = _count;
+    if (count == null) return;
+    final filled = _filled;
+    if (filled.isEmpty) {
+      setState(() => _error = l10n.countNothingTyped);
+      return;
+    }
+    for (final line in _differing) {
+      if (_reason[line.productId] == null) {
+        setState(() => _error = l10n.countReasonNeeded(line.name(LanguageProvider.instance.lang)));
+        return;
+      }
+    }
+
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await widget.api.saveCount(count.id, [
+        for (final line in filled)
+          {
+            'productId': line.productId,
+            'countedQty': _typed(line.productId),
+            if (_reason[line.productId] != null) 'reason': _reason[line.productId],
+          },
+      ]);
+      await widget.api.postCount(count.id);
+      if (mounted) Navigator.of(context).pop(true);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _error = '$e'.replaceFirst('Exception: ', '');
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = l10nOf(context);
+    final lang = context.watch<LanguageProvider>().lang;
+    final needle = _search.text.trim().toLowerCase();
+    final lines = (_count?.lines ?? const <CountLine>[])
+        .where((l) => needle.isEmpty || l.name(lang).toLowerCase().contains(needle))
+        .toList();
+
+    return DsDrawerSheet(
+      title: l10n.countTitle,
+      subtitle: l10n.countSubtitle,
+      width: 640,
+      onClose: () => Navigator.of(context).pop(false),
+      child: _loading
+          ? const Center(
+              child: Padding(padding: EdgeInsets.all(AppSpace.s8), child: CircularProgressIndicator()),
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (widget.places.length > 1) ...[
+                  Text(l10n.countPlace, style: AppStyle.labelSm),
+                  const SizedBox(height: AppSpace.s2),
+                  Wrap(
+                    spacing: AppSpace.s2,
+                    runSpacing: AppSpace.s2,
+                    children: [
+                      // Counting one place at a time is how a cafe actually
+                      // does it: the bar at midnight, the store room on Monday.
+                      _placeChip(l10n.countWholeBranch, null),
+                      for (final p in widget.places) _placeChip(p.name(lang), p.id),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpace.s4),
+                ],
+                DsSearchField(
+                  controller: _search,
+                  hintText: l10n.receivingSearch,
+                  width: double.infinity,
+                  onChanged: (_) => setState(() {}),
+                ),
+                const SizedBox(height: AppSpace.s3),
+                for (final line in lines) _row(line, lang, l10n),
+                if (lines.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: AppSpace.s5),
+                    child: Text(
+                      l10n.receivingNoProducts,
+                      style: AppStyle.paraSm.copyWith(color: AppColors.textTertiary),
+                    ),
+                  ),
+                if (_error != null) ...[
+                  const SizedBox(height: AppSpace.s3),
+                  Text(_error!, style: AppStyle.paraXs.copyWith(color: AppColors.textError)),
+                ],
+                const SizedBox(height: AppSpace.s4),
+                Row(
+                  children: [
+                    Text(l10n.countDifferences, style: AppStyle.labelSm),
+                    const Spacer(),
+                    Text('${_differing.length}', style: AppStyle.h4Semibold),
+                  ],
+                ),
+                const SizedBox(height: AppSpace.s3),
+                DsButton.primary(
+                  label: l10n.countPost,
+                  expand: true,
+                  busy: _busy,
+                  onPressed: _busy ? null : _post,
+                ),
+              ],
+            ),
+    );
+  }
+
+  Widget _placeChip(String label, String? id) => _placeId == id
+      ? DsButton.primary(label: label, onPressed: _busy ? null : () => _open(placeId: id))
+      : DsButton(label: label, onPressed: _busy ? null : () => _open(placeId: id));
+
+  /// One product: what the books say, what was found, and — only when those
+  /// two disagree — why.
+  Widget _row(CountLine line, String lang, AppLocalizations l10n) {
+    final typed = _typed(line.productId);
+    final differs = typed != null && typed != line.expectedQty;
+    final unit = unitLabelOf(l10n, line.unit);
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpace.s2),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                flex: 3,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(line.name(lang), style: AppStyle.labelSm),
+                    Text(
+                      '${l10n.countExpected}: ${_short(line.expectedQty)} $unit',
+                      style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: AppSpace.s2),
+              Expanded(
+                flex: 2,
+                child: DsField(
+                  label: '${l10n.countFound}, $unit',
+                  controller: _field(line.productId),
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  enabled: !_busy,
+                ),
+              ),
+              const SizedBox(width: AppSpace.s2),
+              SizedBox(
+                width: 84,
+                child: Text(
+                  differs ? _signed(typed - line.expectedQty) : '',
+                  textAlign: TextAlign.right,
+                  style: AppStyle.labelSm.copyWith(
+                    color: differs && typed < line.expectedQty
+                        ? AppColors.textError
+                        : AppColors.textPrimary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (differs) ...[
+            const SizedBox(height: AppSpace.s2),
+            Wrap(
+              spacing: AppSpace.s2,
+              runSpacing: AppSpace.s2,
+              children: [
+                for (final r in _reasons)
+                  _reason[line.productId] == r
+                      ? DsButton.primary(
+                          label: _reasonLabel(l10n, r),
+                          onPressed: _busy ? null : () => setState(() => _reason.remove(line.productId)),
+                        )
+                      : DsButton(
+                          label: _reasonLabel(l10n, r),
+                          onPressed: _busy ? null : () => setState(() => _reason[line.productId] = r),
+                        ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  String _reasonLabel(AppLocalizations l10n, String reason) => switch (reason) {
+    'MISPOSTED' => l10n.countReasonMisposted,
+    'SHRINKAGE' => l10n.countReasonShrinkage,
+    'SPOILED' => l10n.wasteSpoiled,
+    'BROKEN' => l10n.wasteBroken,
+    _ => l10n.wasteOther,
+  };
+
+  String _short(double v) => v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(2);
+
+  String _signed(double v) => v > 0 ? '+${_short(v)}' : _short(v);
+}

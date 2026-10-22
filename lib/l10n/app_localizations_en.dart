@@ -2995,6 +2995,50 @@ class AppLocalizationsEn extends AppLocalizations {
   String get receivingDone => 'Taken in';
 
   @override
+  String get countTitle => 'Stocktake';
+
+  @override
+  String get countSubtitle => 'What is actually on the shelf';
+
+  @override
+  String get countPlace => 'Where';
+
+  @override
+  String get countWholeBranch => 'Everywhere';
+
+  @override
+  String get countExpected => 'Books say';
+
+  @override
+  String get countFound => 'Found';
+
+  @override
+  String get countDifferences => 'Lines that differ';
+
+  @override
+  String get countPost => 'Post the count';
+
+  @override
+  String get countNothingTyped => 'Write down what you counted';
+
+  @override
+  String countReasonNeeded(String product) {
+    return 'Say why $product differs';
+  }
+
+  @override
+  String get countReasonMisposted => 'Typed in wrong';
+
+  @override
+  String get countReasonShrinkage => 'Dried out';
+
+  @override
+  String get countOpen => 'Stocktake';
+
+  @override
+  String get countDone => 'Count posted';
+
+  @override
   String get stockBalances => 'On hand';
 
   @override

@@ -171,3 +171,74 @@ class StoragePlaceOption {
     isDefault: json['isDefault'] as bool? ?? false,
   );
 }
+
+/// A line of a stocktake sheet: one product, what the books say, what was
+/// found (card #115).
+class CountLine {
+  const CountLine({
+    required this.productId,
+    required this.nameEn,
+    required this.unit,
+    required this.expectedQty,
+    this.nameRu,
+    this.nameTm,
+    this.countedQty,
+    this.reason,
+  });
+
+  final String productId;
+  final String nameEn;
+  final String? nameRu;
+  final String? nameTm;
+  final String unit;
+
+  /// What the ledger says should be there — for the counter's eyes. What the
+  /// difference is measured against is worked out again when the count is
+  /// posted, because by then the shelf has moved and the sheet has not.
+  final double expectedQty;
+
+  /// What was actually found. Null until somebody writes a number down.
+  final double? countedQty;
+  final String? reason;
+
+  String name(String lang) => pickName(lang, nameEn, nameRu, nameTm);
+
+  static double _num(dynamic v) => v == null ? 0 : double.tryParse('$v') ?? 0;
+
+  factory CountLine.fromJson(Map<String, dynamic> json) => CountLine(
+    productId: json['productId'] as String,
+    nameEn: json['nameEn'] as String? ?? '',
+    nameRu: json['nameRu'] as String?,
+    nameTm: json['nameTm'] as String?,
+    unit: json['unit'] as String? ?? 'G',
+    expectedQty: _num(json['expectedQty']),
+    countedQty: json['countedQty'] == null ? null : _num(json['countedQty']),
+    reason: json['reason'] as String?,
+  );
+}
+
+/// A stocktake document.
+class StockCount {
+  const StockCount({
+    required this.id,
+    required this.status,
+    required this.lines,
+    this.storagePlaceId,
+  });
+
+  final String id;
+  final String status;
+  final String? storagePlaceId;
+  final List<CountLine> lines;
+
+  bool get isPosted => status == 'POSTED';
+
+  factory StockCount.fromJson(Map<String, dynamic> json) => StockCount(
+    id: json['id'] as String,
+    status: json['status'] as String? ?? 'DRAFT',
+    storagePlaceId: json['storagePlaceId'] as String?,
+    lines: ((json['lines'] as List?) ?? const [])
+        .map((e) => CountLine.fromJson(e as Map<String, dynamic>))
+        .toList(),
+  );
+}

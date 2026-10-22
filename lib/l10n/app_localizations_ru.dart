@@ -3013,6 +3013,50 @@ class AppLocalizationsRu extends AppLocalizations {
   String get receivingDone => 'Принято';
 
   @override
+  String get countTitle => 'Инвентаризация';
+
+  @override
+  String get countSubtitle => 'Что на самом деле лежит на полке';
+
+  @override
+  String get countPlace => 'Где считаем';
+
+  @override
+  String get countWholeBranch => 'Везде';
+
+  @override
+  String get countExpected => 'По учёту';
+
+  @override
+  String get countFound => 'Насчитано';
+
+  @override
+  String get countDifferences => 'Строк с расхождением';
+
+  @override
+  String get countPost => 'Провести';
+
+  @override
+  String get countNothingTyped => 'Впишите, сколько насчитали';
+
+  @override
+  String countReasonNeeded(String product) {
+    return 'Укажите причину расхождения: $product';
+  }
+
+  @override
+  String get countReasonMisposted => 'Ошибка проводки';
+
+  @override
+  String get countReasonShrinkage => 'Усушка';
+
+  @override
+  String get countOpen => 'Инвентаризация';
+
+  @override
+  String get countDone => 'Инвентаризация проведена';
+
+  @override
   String get stockBalances => 'Остатки';
 
   @override

@@ -2977,6 +2977,50 @@ class AppLocalizationsTk extends AppLocalizations {
   String get receivingDone => 'Kabul edildi';
 
   @override
+  String get countTitle => 'Inwentarizasiýa';
+
+  @override
+  String get countSubtitle => 'Tekjede hakykatda näme bar';
+
+  @override
+  String get countPlace => 'Nirede';
+
+  @override
+  String get countWholeBranch => 'Ählisinde';
+
+  @override
+  String get countExpected => 'Hasapda';
+
+  @override
+  String get countFound => 'Tapyldy';
+
+  @override
+  String get countDifferences => 'Tapawutly setir';
+
+  @override
+  String get countPost => 'Geçir';
+
+  @override
+  String get countNothingTyped => 'Näçe sanandygyňyzy ýazyň';
+
+  @override
+  String countReasonNeeded(String product) {
+    return 'Tapawudyň sebäbini görkeziň: $product';
+  }
+
+  @override
+  String get countReasonMisposted => 'Ýazgy ýalňyşlygy';
+
+  @override
+  String get countReasonShrinkage => 'Guramak';
+
+  @override
+  String get countOpen => 'Inwentarizasiýa';
+
+  @override
+  String get countDone => 'Inwentarizasiýa geçirildi';
+
+  @override
   String get stockBalances => 'Galyndylar';
 
   @override

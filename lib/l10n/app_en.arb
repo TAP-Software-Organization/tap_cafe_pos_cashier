@@ -1692,6 +1692,28 @@
   "receivingNothingTyped": "Put a quantity against what came",
   "receivingNoProducts": "No product by that name",
   "receivingDone": "Taken in",
+  "countTitle": "Stocktake",
+  "countSubtitle": "What is actually on the shelf",
+  "countPlace": "Where",
+  "countWholeBranch": "Everywhere",
+  "countExpected": "Books say",
+  "countFound": "Found",
+  "countDifferences": "Lines that differ",
+  "countPost": "Post the count",
+  "countNothingTyped": "Write down what you counted",
+  "countReasonNeeded": "Say why {product} differs",
+  "countReasonMisposted": "Typed in wrong",
+  "countReasonShrinkage": "Dried out",
+  "countOpen": "Stocktake",
+  "countDone": "Count posted",
+  "@countReasonNeeded": {
+      "description": "Asks the counter to explain one line's difference",
+      "placeholders": {
+          "product": {
+              "type": "String"
+          }
+      }
+  },
   "stockBalances": "On hand",
   "stockSemiFinished": "Batches",
   "stockValue": "Worth",

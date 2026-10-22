@@ -5362,6 +5362,90 @@ abstract class AppLocalizations {
   /// **'Taken in'**
   String get receivingDone;
 
+  /// No description provided for @countTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Stocktake'**
+  String get countTitle;
+
+  /// No description provided for @countSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What is actually on the shelf'**
+  String get countSubtitle;
+
+  /// No description provided for @countPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'Where'**
+  String get countPlace;
+
+  /// No description provided for @countWholeBranch.
+  ///
+  /// In en, this message translates to:
+  /// **'Everywhere'**
+  String get countWholeBranch;
+
+  /// No description provided for @countExpected.
+  ///
+  /// In en, this message translates to:
+  /// **'Books say'**
+  String get countExpected;
+
+  /// No description provided for @countFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Found'**
+  String get countFound;
+
+  /// No description provided for @countDifferences.
+  ///
+  /// In en, this message translates to:
+  /// **'Lines that differ'**
+  String get countDifferences;
+
+  /// No description provided for @countPost.
+  ///
+  /// In en, this message translates to:
+  /// **'Post the count'**
+  String get countPost;
+
+  /// No description provided for @countNothingTyped.
+  ///
+  /// In en, this message translates to:
+  /// **'Write down what you counted'**
+  String get countNothingTyped;
+
+  /// Asks the counter to explain one line's difference
+  ///
+  /// In en, this message translates to:
+  /// **'Say why {product} differs'**
+  String countReasonNeeded(String product);
+
+  /// No description provided for @countReasonMisposted.
+  ///
+  /// In en, this message translates to:
+  /// **'Typed in wrong'**
+  String get countReasonMisposted;
+
+  /// No description provided for @countReasonShrinkage.
+  ///
+  /// In en, this message translates to:
+  /// **'Dried out'**
+  String get countReasonShrinkage;
+
+  /// No description provided for @countOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Stocktake'**
+  String get countOpen;
+
+  /// No description provided for @countDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Count posted'**
+  String get countDone;
+
   /// No description provided for @stockBalances.
   ///
   /// In en, this message translates to:
