@@ -12,6 +12,7 @@ import '../../../utils/style.dart';
 import '../../../widgets/buttons.dart';
 import '../../../widgets/confirm_dialog.dart';
 import '../../../widgets/ds/ds.dart';
+import '../dish_edit_screen.dart';
 import 'dish_row.dart';
 import '../../../utils/tokens.dart';
 
@@ -38,7 +39,6 @@ class CategorySectionState extends State<CategorySection> {
   TextEditingController? _nameTmController;
   TextEditingController? _nameRuController;
   TextEditingController? _nameEnController;
-  bool _isAddingDish = false;
 
   bool get _isEditing =>
       widget.editingCategoryId != null &&
@@ -354,23 +354,6 @@ class CategorySectionState extends State<CategorySection> {
             if (_isExpanded && !_isEditing)
               Column(
                 children: [
-                  // Прямо под шапкой, в которой нажали кнопку. Раньше форма
-                  // рисовалась после всего списка: в категории на три блюда
-                  // это незаметно, а в настоящем меню админ жал «Добавить
-                  // блюдо» и оставался смотреть на тот же экран — поля ждали
-                  // его экраном ниже.
-                  if (_isAddingDish && canManageMenu)
-                    DishRow(
-                      key: const ValueKey('new_product'),
-                      isCreating: true,
-                      categoryId: widget.category.id,
-                      index: -1,
-                      onCancelCreate: () {
-                        setState(() {
-                          _isAddingDish = false;
-                        });
-                      },
-                    ),
                   if (canManageMenu)
                     ReorderableListView(
                       shrinkWrap: true,
@@ -399,11 +382,6 @@ class CategorySectionState extends State<CategorySection> {
                             product: product,
                             categoryId: widget.category.id,
                             index: index,
-                            onCancelCreate: () {
-                              setState(() {
-                                _isAddingDish = false;
-                              });
-                            },
                           );
                         }),
                       ],
@@ -429,13 +407,11 @@ class CategorySectionState extends State<CategorySection> {
     );
   }
 
+  /// Открывает отдельный экран, а не форму внутри списка: раньше поля
+  /// разворачивались прямо в строке категории, и в меню на тридцать категорий
+  /// одна стена чипов занимала весь экран. Экран ещё и работает у свёрнутой
+  /// категории — разворачивать её для этого больше не нужно.
   void _showAddDishDialog() {
-    setState(() {
-      _isAddingDish = true;
-      // Кнопка живёт в шапке и видна даже у свёрнутой категории, а форма —
-      // внутри раскрытой. Без этого нажатие на свёрнутой категории не делало
-      // ровно ничего.
-      _isExpanded = true;
-    });
+    openDishEditor(context, categoryId: widget.category.id);
   }
 }

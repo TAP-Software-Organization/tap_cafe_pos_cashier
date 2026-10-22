@@ -9,6 +9,7 @@ import 'package:tap_console/utils/colors.dart';
 import 'package:tap_console/utils/menu_id_registry.dart';
 import 'package:tap_console/utils/style.dart';
 import 'package:tap_console/widgets/buttons.dart';
+import 'package:tap_console/widgets/ds/ds.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:tap_console/services/menu_control_api_service.dart';
 import 'package:tap_console/utils/tokens.dart';
@@ -649,17 +650,15 @@ class ComboEditorState extends State<ComboEditor> {
             );
             if (uuid == null) return const SizedBox.shrink();
             final selected = _selectedCategoryIds.contains(uuid);
-            return FilterChip(
-              label: Text(
-                category.getNameForLang(LanguageProvider.instance.lang),
-              ),
+            return DsTagChip(
+              label: category.getNameForLang(LanguageProvider.instance.lang),
               selected: selected,
-              onSelected: (value) {
+              onTap: () {
                 setState(() {
-                  if (value) {
-                    _selectedCategoryIds.add(uuid);
-                  } else {
+                  if (selected) {
                     _selectedCategoryIds.remove(uuid);
+                  } else {
+                    _selectedCategoryIds.add(uuid);
                   }
                 });
               },

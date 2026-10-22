@@ -3115,4 +3115,70 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get wasteOther => 'Başga';
+
+  @override
+  String get editDish => 'Nahary üýtgetmek';
+
+  @override
+  String get newDish => 'Täze nahar';
+
+  @override
+  String get dishPhotoAndName => 'Suraty we ady';
+
+  @override
+  String get dishPhotoHint => 'Surat goşmak üçin basyň';
+
+  @override
+  String get dishIngredientsSection => 'Düzümi';
+
+  @override
+  String get dishPriceSection => 'Bahasy we taýýarlanyş wagty';
+
+  @override
+  String get dishWhereShown => 'Nirede görkezilýär';
+
+  @override
+  String get dishWhereShownHint => 'Nahar hemişe azyndan bir bölümde durýar.';
+
+  @override
+  String get dishPortionsSection => 'Paýlar';
+
+  @override
+  String get dishExtrasSection => 'Goşmaçalar';
+
+  @override
+  String get searchCategoryHint => 'Bölümleri gözle';
+
+  @override
+  String get removeFromCategory => 'Bölümden aýyr';
+
+  @override
+  String removeFromCategoryConfirm(String category) {
+    return 'Nahary «$category» bölüminden aýyrmaly? Beýlekilerde galar.';
+  }
+
+  @override
+  String get removeFromCategoryConfirmPlain => 'Nahary bu bölümden aýyrmaly?';
+
+  @override
+  String get remove => 'Aýyr';
+
+  @override
+  String get discardChangesTitle => 'Ýatda saklamazdan çykmaly?';
+
+  @override
+  String get discardChangesMessage => 'Ýazylanlar ýitýär.';
+
+  @override
+  String get discardChanges => 'Çyk';
+
+  @override
+  String get keepEditing => 'Galmak';
+
+  @override
+  String get dishPortionsHint =>
+      'Ölçeg we onuň baha goşýany. Paý ýok bolsa, nahar bir görnüşde satylýar.';
+
+  @override
+  String get addAction => 'Goş';
 }

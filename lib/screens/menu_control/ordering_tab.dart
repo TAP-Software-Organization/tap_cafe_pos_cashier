@@ -5,6 +5,7 @@ import '../../services/settings_api_service.dart';
 import '../../utils/colors.dart';
 import '../../utils/style.dart';
 import '../../widgets/buttons.dart';
+import '../../widgets/ds/ds.dart';
 import 'shared/menu_control_section.dart';
 import 'shared/menu_control_section_switcher.dart';
 import 'shared/settings_card.dart';
@@ -308,12 +309,12 @@ class _OrderingTabState extends State<OrderingTab> {
                           spacing: 8,
                           children: [
                             for (final slot in [15, 30, 60])
-                              ChoiceChip(
-                                label: Text('$slot'),
+                              DsTagChip(
+                                label: '$slot',
                                 selected: s.bookingSlotMinutes == slot,
-                                onSelected: _saving
+                                onTap: _saving
                                     ? null
-                                    : (_) => _patch(
+                                    : () => _patch(
                                         () => _api.update(
                                           bookingSlotMinutes: slot,
                                         ),

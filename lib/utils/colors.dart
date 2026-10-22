@@ -142,6 +142,11 @@ class AppColors {
   static const borderSubtle = Color(0xFFF5F5F5);
   static const borderStrong = Color(0xFFD1D1D1); // stroke-sub-300
   static const borderFocus = primary500;
+
+  /// The ring on a brand-tinted surface — a chosen chip, a highlighted card.
+  /// Lighter than [borderFocus], which is the brand at full strength and
+  /// belongs to the field that currently has the keyboard.
+  static const borderBrand = primary200;
   static const borderSuccess = success500;
   static const borderError = error500;
   static const borderWarning = warning500;

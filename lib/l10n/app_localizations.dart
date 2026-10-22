@@ -5619,6 +5619,132 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Something else'**
   String get wasteOther;
+
+  /// No description provided for @editDish.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit dish'**
+  String get editDish;
+
+  /// No description provided for @newDish.
+  ///
+  /// In en, this message translates to:
+  /// **'New dish'**
+  String get newDish;
+
+  /// No description provided for @dishPhotoAndName.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo and name'**
+  String get dishPhotoAndName;
+
+  /// No description provided for @dishPhotoHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to add a photo'**
+  String get dishPhotoHint;
+
+  /// No description provided for @dishIngredientsSection.
+  ///
+  /// In en, this message translates to:
+  /// **'What is in it'**
+  String get dishIngredientsSection;
+
+  /// No description provided for @dishPriceSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Price and prep time'**
+  String get dishPriceSection;
+
+  /// No description provided for @dishWhereShown.
+  ///
+  /// In en, this message translates to:
+  /// **'Where it is shown'**
+  String get dishWhereShown;
+
+  /// No description provided for @dishWhereShownHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A dish is always in at least one category.'**
+  String get dishWhereShownHint;
+
+  /// No description provided for @dishPortionsSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Portions'**
+  String get dishPortionsSection;
+
+  /// No description provided for @dishExtrasSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Extras'**
+  String get dishExtrasSection;
+
+  /// No description provided for @searchCategoryHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search categories'**
+  String get searchCategoryHint;
+
+  /// No description provided for @removeFromCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from category'**
+  String get removeFromCategory;
+
+  /// No description provided for @removeFromCategoryConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this dish from «{category}»? It stays in the others.'**
+  String removeFromCategoryConfirm(String category);
+
+  /// No description provided for @removeFromCategoryConfirmPlain.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this dish from this category?'**
+  String get removeFromCategoryConfirmPlain;
+
+  /// No description provided for @remove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get remove;
+
+  /// No description provided for @discardChangesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave without saving?'**
+  String get discardChangesTitle;
+
+  /// No description provided for @discardChangesMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'What has been typed will be lost.'**
+  String get discardChangesMessage;
+
+  /// No description provided for @discardChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave'**
+  String get discardChanges;
+
+  /// No description provided for @keepEditing.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep editing'**
+  String get keepEditing;
+
+  /// No description provided for @dishPortionsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A size and what it adds to the price. No portions means the dish is sold one way.'**
+  String get dishPortionsHint;
+
+  /// No description provided for @addAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get addAction;
 }
 
 class _AppLocalizationsDelegate

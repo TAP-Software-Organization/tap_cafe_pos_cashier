@@ -1707,12 +1707,12 @@
   "countOpen": "Stocktake",
   "countDone": "Count posted",
   "@countReasonNeeded": {
-      "description": "Asks the counter to explain one line's difference",
-      "placeholders": {
-          "product": {
-              "type": "String"
-          }
+    "description": "Asks the counter to explain one line's difference",
+    "placeholders": {
+      "product": {
+        "type": "String"
       }
+    }
   },
   "stockBalances": "On hand",
   "stockSemiFinished": "Batches",
@@ -1722,12 +1722,12 @@
   "stockShowThem": "Show them",
   "stockShowAll": "Show all",
   "@stockBelowZero": {
-      "description": "Warning above the stock list: how many products are below zero",
-      "placeholders": {
-          "count": {
-              "type": "int"
-          }
+    "description": "Warning above the stock list: how many products are below zero",
+    "placeholders": {
+      "count": {
+        "type": "int"
       }
+    }
   },
   "stockNothingHeld": "Nothing is held yet",
   "stockNothingHeldHint": "Take a delivery in and it appears here",
@@ -1750,5 +1750,33 @@
   "wasteSpoiled": "Spoiled",
   "wasteExpired": "Out of date",
   "wasteBroken": "Broken",
-  "wasteOther": "Something else"
+  "wasteOther": "Something else",
+  "editDish": "Edit dish",
+  "newDish": "New dish",
+  "dishPhotoAndName": "Photo and name",
+  "dishPhotoHint": "Tap to add a photo",
+  "dishIngredientsSection": "What is in it",
+  "dishPriceSection": "Price and prep time",
+  "dishWhereShown": "Where it is shown",
+  "dishWhereShownHint": "A dish is always in at least one category.",
+  "dishPortionsSection": "Portions",
+  "dishExtrasSection": "Extras",
+  "searchCategoryHint": "Search categories",
+  "removeFromCategory": "Remove from category",
+  "removeFromCategoryConfirm": "Remove this dish from «{category}»? It stays in the others.",
+  "removeFromCategoryConfirmPlain": "Remove this dish from this category?",
+  "remove": "Remove",
+  "discardChangesTitle": "Leave without saving?",
+  "discardChangesMessage": "What has been typed will be lost.",
+  "discardChanges": "Leave",
+  "keepEditing": "Keep editing",
+  "@removeFromCategoryConfirm": {
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "dishPortionsHint": "A size and what it adds to the price. No portions means the dish is sold one way.",
+  "addAction": "Add"
 }

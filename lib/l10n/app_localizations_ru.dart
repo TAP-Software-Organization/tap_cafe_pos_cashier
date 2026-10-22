@@ -3153,4 +3153,71 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get wasteOther => 'Другое';
+
+  @override
+  String get editDish => 'Редактирование блюда';
+
+  @override
+  String get newDish => 'Новое блюдо';
+
+  @override
+  String get dishPhotoAndName => 'Фото и название';
+
+  @override
+  String get dishPhotoHint => 'Нажмите, чтобы добавить фото';
+
+  @override
+  String get dishIngredientsSection => 'Из чего состоит';
+
+  @override
+  String get dishPriceSection => 'Цена и время приготовления';
+
+  @override
+  String get dishWhereShown => 'Где показывать';
+
+  @override
+  String get dishWhereShownHint => 'Блюдо всегда хотя бы в одной категории.';
+
+  @override
+  String get dishPortionsSection => 'Порции';
+
+  @override
+  String get dishExtrasSection => 'Добавки';
+
+  @override
+  String get searchCategoryHint => 'Поиск по категориям';
+
+  @override
+  String get removeFromCategory => 'Убрать из категории';
+
+  @override
+  String removeFromCategoryConfirm(String category) {
+    return 'Убрать блюдо из «$category»? В остальных оно останется.';
+  }
+
+  @override
+  String get removeFromCategoryConfirmPlain =>
+      'Убрать блюдо из этой категории?';
+
+  @override
+  String get remove => 'Убрать';
+
+  @override
+  String get discardChangesTitle => 'Выйти без сохранения?';
+
+  @override
+  String get discardChangesMessage => 'Введённое пропадёт.';
+
+  @override
+  String get discardChanges => 'Выйти';
+
+  @override
+  String get keepEditing => 'Остаться';
+
+  @override
+  String get dishPortionsHint =>
+      'Размер и сколько он добавляет к цене. Без порций блюдо продаётся одним видом.';
+
+  @override
+  String get addAction => 'Добавить';
 }

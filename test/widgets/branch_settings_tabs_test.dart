@@ -316,7 +316,12 @@ void main() {
         ),
       );
 
-      await tester.tap(find.byIcon(Icons.close).first);
+      // Кнопка стоит в самом низу карточки и легко уезжает за край экрана:
+      // без прокрутки tap() попадает мимо и молча ничего не удаляет.
+      final drop = find.byIcon(Icons.close).first;
+      await tester.ensureVisible(drop);
+      await tester.pumpAndSettle();
+      await tester.tap(drop);
       await tester.pumpAndSettle();
 
       expect(api.specialDays.map((d) => d.date), ['2027-03-08']);

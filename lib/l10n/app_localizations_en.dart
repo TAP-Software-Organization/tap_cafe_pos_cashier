@@ -3132,4 +3132,71 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get wasteOther => 'Something else';
+
+  @override
+  String get editDish => 'Edit dish';
+
+  @override
+  String get newDish => 'New dish';
+
+  @override
+  String get dishPhotoAndName => 'Photo and name';
+
+  @override
+  String get dishPhotoHint => 'Tap to add a photo';
+
+  @override
+  String get dishIngredientsSection => 'What is in it';
+
+  @override
+  String get dishPriceSection => 'Price and prep time';
+
+  @override
+  String get dishWhereShown => 'Where it is shown';
+
+  @override
+  String get dishWhereShownHint => 'A dish is always in at least one category.';
+
+  @override
+  String get dishPortionsSection => 'Portions';
+
+  @override
+  String get dishExtrasSection => 'Extras';
+
+  @override
+  String get searchCategoryHint => 'Search categories';
+
+  @override
+  String get removeFromCategory => 'Remove from category';
+
+  @override
+  String removeFromCategoryConfirm(String category) {
+    return 'Remove this dish from «$category»? It stays in the others.';
+  }
+
+  @override
+  String get removeFromCategoryConfirmPlain =>
+      'Remove this dish from this category?';
+
+  @override
+  String get remove => 'Remove';
+
+  @override
+  String get discardChangesTitle => 'Leave without saving?';
+
+  @override
+  String get discardChangesMessage => 'What has been typed will be lost.';
+
+  @override
+  String get discardChanges => 'Leave';
+
+  @override
+  String get keepEditing => 'Keep editing';
+
+  @override
+  String get dishPortionsHint =>
+      'A size and what it adds to the price. No portions means the dish is sold one way.';
+
+  @override
+  String get addAction => 'Add';
 }

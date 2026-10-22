@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../utils/colors.dart';
 import '../../utils/style.dart';
@@ -225,6 +226,9 @@ class DsField extends StatelessWidget {
     this.errorText,
     this.maxLength,
     this.enabled = true,
+    this.inputFormatters,
+    this.minLines,
+    this.maxLines = 1,
   });
 
   final String label;
@@ -235,6 +239,16 @@ class DsField extends StatelessWidget {
   final String? errorText;
   final int? maxLength;
   final bool enabled;
+
+  /// What the box refuses while it is being typed into — digits only, two
+  /// decimals. Kept here rather than in the caller so a price field looks and
+  /// behaves the same wherever it turns up.
+  final List<TextInputFormatter>? inputFormatters;
+
+  /// Room for more than one line, for the few fields that are prose: what is
+  /// in a dish, a note on a write-off.
+  final int? minLines;
+  final int? maxLines;
 
   @override
   Widget build(BuildContext context) {
@@ -258,6 +272,9 @@ class DsField extends StatelessWidget {
           onChanged: onChanged,
           enabled: enabled,
           maxLength: maxLength,
+          inputFormatters: inputFormatters,
+          minLines: minLines,
+          maxLines: maxLines,
           style: AppStyle.paraSm.copyWith(color: AppColors.textPrimary),
           cursorColor: AppColors.accentBrand,
           decoration: InputDecoration(

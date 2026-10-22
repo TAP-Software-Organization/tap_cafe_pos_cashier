@@ -8,6 +8,7 @@ import '../../services/promotions_api_service.dart';
 import '../../utils/colors.dart';
 import '../../utils/style.dart';
 import '../../widgets/buttons.dart';
+import '../../widgets/ds/ds.dart';
 import 'promotion_pick_entity.dart';
 import 'promotion_target_picker.dart';
 
@@ -853,17 +854,15 @@ class _PromotionEditorDrawerState extends State<PromotionEditorDrawer> {
           runSpacing: 6,
           children: List.generate(7, (i) {
             final iso = i + 1;
-            return FilterChip(
-              label: Text(weekdays[i]),
+            return DsTagChip(
+              label: weekdays[i],
               selected: _days.contains(iso),
-              showCheckmark: false,
-              backgroundColor: AppColors.cardBackground,
-              selectedColor: AppColors.backgroundBrandSoft,
-              onSelected: (sel) => setState(() {
-                if (sel) {
-                  _days.add(iso);
-                } else {
+              showCheck: false,
+              onTap: () => setState(() {
+                if (_days.contains(iso)) {
                   _days.remove(iso);
+                } else {
+                  _days.add(iso);
                 }
               }),
             );
