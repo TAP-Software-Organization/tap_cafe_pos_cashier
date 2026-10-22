@@ -2989,6 +2989,23 @@ class AppLocalizationsTk extends AppLocalizations {
   String get stockLow => 'Gutarýar';
 
   @override
+  String stockBelowZero(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count önüm minusda — taýýarlamak resmileşdirilmedimi?',
+      one: '$count önüm minusda — taýýarlamak resmileşdirilmedimi?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get stockShowThem => 'Görkez';
+
+  @override
+  String get stockShowAll => 'Ählisini görkez';
+
+  @override
   String get stockNothingHeld => 'Entek hiç zat ýok';
 
   @override

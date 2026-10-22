@@ -1696,6 +1696,17 @@
   "stockSemiFinished": "Batches",
   "stockValue": "Worth",
   "stockLow": "Running low",
+  "stockBelowZero": "{count, plural, one{{count} product is in the minus — a batch nobody recorded?} other{{count} products are in the minus — batches nobody recorded?}}",
+  "stockShowThem": "Show them",
+  "stockShowAll": "Show all",
+  "@stockBelowZero": {
+      "description": "Warning above the stock list: how many products are below zero",
+      "placeholders": {
+          "count": {
+              "type": "int"
+          }
+      }
+  },
   "stockNothingHeld": "Nothing is held yet",
   "stockNothingHeldHint": "Take a delivery in and it appears here",
   "stockWriteOffTitle": "Write off",

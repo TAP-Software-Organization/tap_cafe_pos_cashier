@@ -41,6 +41,9 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
   List<StoragePlaceOption> _places = const [];
   /// Which half of the tab is showing: what is held, or what can be made.
   bool _showBalances = true;
+
+  /// Narrowed to what is in the minus, after the cashier tapped the warning.
+  bool _onlyNegative = false;
   String? _error;
   bool _loading = false;
 
@@ -227,12 +230,37 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
       );
     }
     final lang = context.watch<LanguageProvider>().lang;
+    // Below zero means the kitchen used something the books never saw arrive
+    // — nearly always a batch somebody cooked without recording it. Worth a
+    // line at the top, because the cafe otherwise wonders where a dish went.
+    final negative = _balances.where((b) => b.onHand < 0).toList();
+    final shown = _onlyNegative ? negative : _balances;
     return ListView.separated(
       padding: const EdgeInsets.all(AppSpace.s4),
-      itemCount: _balances.length,
+      itemCount: shown.length + (negative.isEmpty ? 0 : 1),
       separatorBuilder: (_, _) => const SizedBox(height: AppSpace.s2),
-      itemBuilder: (_, i) {
-        final b = _balances[i];
+      itemBuilder: (_, rawIndex) {
+        if (negative.isNotEmpty && rawIndex == 0) {
+          return DsRow(
+            onTap: () => setState(() => _onlyNegative = !_onlyNegative),
+            padding: const EdgeInsets.all(AppSpace.s4),
+            children: [
+              const Icon(Icons.error_outline, size: 18, color: AppColors.textError),
+              const SizedBox(width: AppSpace.s3),
+              Expanded(
+                child: Text(
+                  l10n.stockBelowZero(negative.length),
+                  style: AppStyle.labelSm.copyWith(color: AppColors.textError),
+                ),
+              ),
+              Text(
+                _onlyNegative ? l10n.stockShowAll : l10n.stockShowThem,
+                style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
+              ),
+            ],
+          );
+        }
+        final b = shown[rawIndex - (negative.isEmpty ? 0 : 1)];
         return DsRow(
           padding: const EdgeInsets.all(AppSpace.s4),
           children: [

@@ -165,14 +165,15 @@ class MenuBloc extends Bloc<MenuEvent, MenuState> {
       nameEn: dish.nameEn,
       price: dish.price,
       imageUrl: dish.imageUrl,
-      // On the stop list: still on screen, no longer orderable.
-      isAvailable: !dish.isStoplisted,
+      // What the kitchen can still make, by the stock ledger (card #115):
+      // still on screen, no longer orderable.
+      isAvailable: dish.isAvailable,
       promoPrice: dish.promoPrice,
       promoDiscountPercent: dish.promoDiscountPercent,
       badge: dish.badge,
       offer: dish.offer,
       modificators: dish.extras
-          .where((extra) => extra.isActive)
+          .where((extra) => extra.isActive && extra.isAvailable)
           .map(_toModificator)
           .toList(),
       variants: dish.variants,

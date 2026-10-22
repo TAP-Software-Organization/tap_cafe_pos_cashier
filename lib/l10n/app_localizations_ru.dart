@@ -1762,7 +1762,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get statusServed => 'Подано';
 
   @override
-  String get stoplisted => 'Стоп-лист';
+  String get stoplisted => 'Закончилось';
 
   @override
   String get printerRoleLabel => 'Роль';
@@ -3023,6 +3023,25 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get stockLow => 'Заканчивается';
+
+  @override
+  String stockBelowZero(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count продуктов в минусе — не оформили приготовление?',
+      many: '$count продуктов в минусе — не оформили приготовление?',
+      few: '$count продукта в минусе — не оформили приготовление?',
+      one: '$count продукт в минусе — не оформили приготовление?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get stockShowThem => 'Показать';
+
+  @override
+  String get stockShowAll => 'Показать все';
 
   @override
   String get stockNothingHeld => 'Пока ничего нет';
