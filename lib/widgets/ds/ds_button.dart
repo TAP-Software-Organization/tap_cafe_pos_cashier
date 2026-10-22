@@ -170,7 +170,11 @@ class DsButton extends StatelessWidget {
           child: Container(
             height: _height,
             padding: _padding,
-            alignment: Alignment.center,
+            // Only an expanding button centres its content: a Container with
+            // an alignment grows to whatever width the parent allows, so a
+            // hugging button inside a Wrap or a stretched Column quietly took
+            // the whole line. The row of stock actions is where that showed.
+            alignment: expand ? Alignment.center : null,
             child: content,
           ),
         ),
