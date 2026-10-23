@@ -1,0 +1,127 @@
+import 'producible.dart' show pickName;
+
+/// One line of the warehouse catalogue, as the till sees it (card #134).
+///
+/// The same row the cafe admin edits in the browser: a synced table carrying
+/// this branch's id, so an ingredient named on the tablet is the ingredient
+/// the cloud reports on. What a product costs and what is on hand are read
+/// from the ledger, not kept on the row — the box and the cloud must not be
+/// free to hold two different answers.
+class CatalogProduct {
+  const CatalogProduct({
+    required this.id,
+    required this.nameEn,
+    required this.baseUnit,
+    required this.isActive,
+    required this.isSemiFinished,
+    required this.avgCost,
+    required this.onHand,
+    this.nameRu,
+    this.nameTm,
+    this.minQty,
+    this.plannedYield,
+  });
+
+  final String id;
+  final String nameEn;
+  final String? nameRu;
+  final String? nameTm;
+
+  /// G, ML or PCS — what it is held and counted in.
+  final String baseUnit;
+
+  /// Below this the branch is warned. Null: no warning.
+  final double? minQty;
+
+  /// What one run of its recipe is expected to yield. Only a batch has one.
+  final double? plannedYield;
+
+  final bool isActive;
+
+  /// A product with a recipe. The recipe is the difference, not a flag.
+  final bool isSemiFinished;
+
+  final double avgCost;
+  final double onHand;
+
+  String name(String lang) => pickName(lang, nameEn, nameRu, nameTm);
+
+  static double _num(dynamic v) => v == null ? 0 : double.tryParse('$v') ?? 0;
+
+  factory CatalogProduct.fromJson(Map<String, dynamic> json) => CatalogProduct(
+    id: json['id'] as String,
+    nameEn: json['nameEn'] as String,
+    nameRu: json['nameRu'] as String?,
+    nameTm: json['nameTm'] as String?,
+    baseUnit: json['baseUnit'] as String? ?? 'G',
+    minQty: json['minQty'] == null ? null : _num(json['minQty']),
+    plannedYield: json['plannedYield'] == null ? null : _num(json['plannedYield']),
+    isActive: json['isActive'] as bool? ?? true,
+    isSemiFinished: json['isSemiFinished'] as bool? ?? false,
+    avgCost: _num(json['avgCost']),
+    onHand: _num(json['onHand']),
+  );
+}
+
+/// A tech card as it comes back from the box: what one of something takes out
+/// of the store room, and what that costs at today's average.
+class CatalogRecipe {
+  const CatalogRecipe({required this.lines, required this.cost});
+
+  final List<CatalogRecipeLine> lines;
+  final double cost;
+
+  static double _num(dynamic v) => v == null ? 0 : double.tryParse('$v') ?? 0;
+
+  factory CatalogRecipe.fromJson(Map<String, dynamic> json) => CatalogRecipe(
+    lines: ((json['lines'] as List<dynamic>?) ?? const [])
+        .map((e) => CatalogRecipeLine.fromJson(e as Map<String, dynamic>))
+        .toList(),
+    cost: _num(json['cost']),
+  );
+}
+
+class CatalogRecipeLine {
+  const CatalogRecipeLine({
+    required this.productId,
+    required this.grossQty,
+    required this.netQty,
+    required this.cost,
+    this.nameEn,
+    this.nameRu,
+    this.nameTm,
+    this.baseUnit,
+  });
+
+  final String productId;
+
+  /// What leaves the shelf, and what the cost is counted from.
+  final double grossQty;
+
+  /// What is left after peeling and trimming.
+  final double netQty;
+
+  final double cost;
+  final String? nameEn;
+  final String? nameRu;
+  final String? nameTm;
+  final String? baseUnit;
+
+  String name(String lang) => pickName(lang, nameEn ?? '', nameRu, nameTm);
+
+  static double _num(dynamic v) => v == null ? 0 : double.tryParse('$v') ?? 0;
+
+  factory CatalogRecipeLine.fromJson(Map<String, dynamic> json) {
+    final product = json['product'] as Map<String, dynamic>?;
+    return CatalogRecipeLine(
+      productId: json['productId'] as String,
+      grossQty: _num(json['grossQty']),
+      netQty: _num(json['netQty']),
+      cost: _num(json['cost']),
+      nameEn: product?['nameEn'] as String?,
+      nameRu: product?['nameRu'] as String?,
+      nameTm: product?['nameTm'] as String?,
+      baseUnit: product?['baseUnit'] as String?,
+    );
+  }
+}

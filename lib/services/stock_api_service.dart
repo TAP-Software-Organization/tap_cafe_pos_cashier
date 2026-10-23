@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 
 import '../models/producible.dart';
 import '../models/receiving.dart';
+import '../models/stock_catalog.dart';
 import 'auth_service.dart';
 
 /// The till's window on the stock ledger (`/stock`).
@@ -168,6 +169,85 @@ class StockApiService {
       return StockCount.fromJson(response.data as Map<String, dynamic>);
     } on DioException catch (error) {
       throw Exception('Failed to post the count: ${_message(error)}');
+    }
+  }
+
+  // ----- the catalogue (card #134) -----
+
+  /// Every ingredient and batch the branch has named, with what it costs and
+  /// what is on hand. Retired ones only when asked for.
+  Future<List<CatalogProduct>> catalogProducts({bool includeInactive = false}) async {
+    try {
+      final response = await _authService.authenticatedDio.get(
+        '/stock/products',
+        queryParameters: includeInactive ? {'includeInactive': 'true'} : null,
+      );
+      final data = response.data;
+      if (data is! List) throw Exception('Unexpected products response format');
+      return data
+          .map((e) => CatalogProduct.fromJson(e as Map<String, dynamic>))
+          .toList();
+    } on DioException catch (error) {
+      throw Exception('Failed to load the catalogue: ${_message(error)}');
+    }
+  }
+
+  /// Name a new ingredient or batch.
+  Future<CatalogProduct> createProduct(Map<String, dynamic> body) async {
+    try {
+      final response = await _authService.authenticatedDio.post('/stock/products', data: body);
+      return CatalogProduct.fromJson(response.data as Map<String, dynamic>);
+    } on DioException catch (error) {
+      throw Exception(_message(error));
+    }
+  }
+
+  Future<CatalogProduct> updateProduct(String id, Map<String, dynamic> body) async {
+    try {
+      final response = await _authService.authenticatedDio.patch('/stock/products/$id', data: body);
+      return CatalogProduct.fromJson(response.data as Map<String, dynamic>);
+    } on DioException catch (error) {
+      throw Exception(_message(error));
+    }
+  }
+
+  /// Retire it. Never deleted: every movement ever written points at it, and
+  /// a deleted product would take its own history with it.
+  Future<void> retireProduct(String id) async {
+    try {
+      await _authService.authenticatedDio.delete('/stock/products/$id');
+    } on DioException catch (error) {
+      throw Exception(_message(error));
+    }
+  }
+
+  /// What one of something takes out of the store room.
+  Future<CatalogRecipe> recipe(String ownerKind, String ownerId) async {
+    try {
+      final response = await _authService.authenticatedDio.get(
+        '/stock/recipes/$ownerKind/$ownerId',
+      );
+      return CatalogRecipe.fromJson(response.data as Map<String, dynamic>);
+    } on DioException catch (error) {
+      throw Exception('Failed to load the tech card: ${_message(error)}');
+    }
+  }
+
+  /// The whole card at once — the server replaces what was there, because
+  /// half a saved recipe would deduct half a dish at the next sale.
+  Future<CatalogRecipe> setRecipe({
+    required String ownerKind,
+    required String ownerId,
+    required List<Map<String, dynamic>> lines,
+  }) async {
+    try {
+      final response = await _authService.authenticatedDio.post(
+        '/stock/recipes',
+        data: {'ownerKind': ownerKind, 'ownerId': ownerId, 'lines': lines},
+      );
+      return CatalogRecipe.fromJson(response.data as Map<String, dynamic>);
+    } on DioException catch (error) {
+      throw Exception(_message(error));
     }
   }
 

@@ -119,9 +119,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
       if (user?.canViewReports ?? false) DashboardTab.summary,
       if (user?.canViewMenu ?? false) DashboardTab.menu,
       if (user?.canViewOrders ?? false) DashboardTab.orders,
-      // The same permission the box guards /stock with: the branch admin who
-      // keeps the recipes is the one who records what was made.
-      if (user?.canManageMenu ?? false) DashboardTab.stock,
+      // Whoever may look at the shelf at all. What they can do once they are
+      // there — move goods, name new ingredients — the screen itself decides
+      // (card #134).
+      if (user?.canViewStock ?? false) DashboardTab.stock,
       if (user?.canOpenSettings ?? false) DashboardTab.settings,
       // Kitchen stations come from /kitchen/stations, which needs menu.view;
       // without it the tab could only ever show a permission error.

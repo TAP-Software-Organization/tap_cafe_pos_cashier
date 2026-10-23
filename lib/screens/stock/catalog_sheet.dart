@@ -1,0 +1,601 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../../l10n/app_l10n.dart';
+import '../../l10n/app_localizations.dart';
+import '../../models/stock_catalog.dart';
+import '../../providers/language_provider.dart';
+import '../../services/stock_api_service.dart';
+import '../../utils/colors.dart';
+import '../../utils/money.dart';
+import '../../utils/style.dart';
+import '../../utils/tokens.dart';
+import '../../widgets/confirm_dialog.dart';
+import '../../widgets/ds/ds.dart';
+import 'receiving_sheet.dart' show unitLabelOf;
+
+/// Naming an ingredient, from the till (card #134).
+///
+/// The catalogue used to be the browser's alone, and the person who needs it
+/// most — the admin of a branch, standing in the kitchen with a delivery that
+/// brought something new — does not have a browser open. The row this writes
+/// is the same synced row the cafe admin writes, so neither side is the
+/// authority and both see the same shelf.
+class ProductSheet extends StatefulWidget {
+  const ProductSheet({super.key, required this.api, this.product});
+
+  final StockApiService api;
+
+  /// Null when naming something new.
+  final CatalogProduct? product;
+
+  @override
+  State<ProductSheet> createState() => _ProductSheetState();
+}
+
+class _ProductSheetState extends State<ProductSheet> {
+  late final TextEditingController _nameEn;
+  late final TextEditingController _nameRu;
+  late final TextEditingController _nameTm;
+  late final TextEditingController _minQty;
+  late final TextEditingController _plannedYield;
+
+  /// What it is held and counted in. Fixed once movements exist — changing it
+  /// would reinterpret every number already written against it.
+  late String _unit;
+
+  bool _busy = false;
+  String? _error;
+
+  bool get _isNew => widget.product == null;
+
+  @override
+  void initState() {
+    super.initState();
+    final p = widget.product;
+    _nameEn = TextEditingController(text: p?.nameEn ?? '');
+    _nameRu = TextEditingController(text: p?.nameRu ?? '');
+    _nameTm = TextEditingController(text: p?.nameTm ?? '');
+    _minQty = TextEditingController(text: _plain(p?.minQty));
+    _plannedYield = TextEditingController(text: _plain(p?.plannedYield));
+    _unit = p?.baseUnit ?? 'G';
+  }
+
+  @override
+  void dispose() {
+    _nameEn.dispose();
+    _nameRu.dispose();
+    _nameTm.dispose();
+    _minQty.dispose();
+    _plannedYield.dispose();
+    super.dispose();
+  }
+
+  static String _plain(double? v) {
+    if (v == null || v == 0) return '';
+    return v == v.roundToDouble() ? v.round().toString() : v.toString();
+  }
+
+  double? _number(TextEditingController c) {
+    final text = c.text.trim().replaceAll(',', '.');
+    if (text.isEmpty) return null;
+    final value = double.tryParse(text);
+    return value == null || value <= 0 ? null : value;
+  }
+
+  Future<void> _save() async {
+    final l10n = l10nOfRead(context);
+    final en = _nameEn.text.trim();
+    final ru = _nameRu.text.trim();
+    final tm = _nameTm.text.trim();
+    // One name in any language is a product; none is a row nobody can find.
+    // The base name falls back the way a dish's does.
+    final base = en.isNotEmpty ? en : (ru.isNotEmpty ? ru : tm);
+    if (base.isEmpty) {
+      setState(() => _error = l10n.catalogNameRequired);
+      return;
+    }
+
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    final body = <String, dynamic>{
+      'nameEn': base,
+      if (ru.isNotEmpty) 'nameRu': ru,
+      if (tm.isNotEmpty) 'nameTm': tm,
+      'baseUnit': _unit,
+      if (_number(_minQty) != null) 'minQty': _number(_minQty),
+      if (_number(_plannedYield) != null) 'plannedYield': _number(_plannedYield),
+    };
+    try {
+      if (_isNew) {
+        await widget.api.createProduct(body);
+      } else {
+        await widget.api.updateProduct(widget.product!.id, body);
+      }
+      if (!mounted) return;
+      Navigator.of(context).pop(true);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _error = '$e';
+      });
+    }
+  }
+
+  /// Retire it rather than delete it: every movement ever written points at
+  /// this row, and deleting it would take the branch's own history with it.
+  Future<void> _retire() async {
+    final l10n = l10nOfRead(context);
+    showConfirmDialog(
+      context: context,
+      title: l10n.catalogRetire,
+      message: l10n.catalogRetireConfirm(
+        widget.product!.name(LanguageProvider.instance.lang),
+      ),
+      cancelLabel: l10n.cancel,
+      confirmLabel: l10n.catalogRetire,
+      confirmIsDestructive: true,
+      onConfirm: () async {
+        if (!mounted) return;
+        setState(() => _busy = true);
+        try {
+          await widget.api.retireProduct(widget.product!.id);
+          if (!mounted) return;
+          Navigator.of(context).pop(true);
+        } catch (e) {
+          if (!mounted) return;
+          setState(() {
+            _busy = false;
+            _error = '$e';
+          });
+        }
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = l10nOf(context);
+    final product = widget.product;
+
+    return DsDrawerSheet(
+      title: _isNew ? l10n.catalogNewProduct : l10n.catalogEditProduct,
+      subtitle: _isNew ? l10n.catalogNewProductHint : product!.name(context.watch<LanguageProvider>().lang),
+      onClose: () => Navigator.of(context).pop(false),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          DsField(
+            label: l10n.turkmenName,
+            controller: _nameTm,
+            hintText: 'Tüwi',
+            enabled: !_busy,
+          ),
+          const SizedBox(height: AppSpace.s3),
+          DsField(
+            label: l10n.russianName,
+            controller: _nameRu,
+            hintText: 'Рис',
+            enabled: !_busy,
+          ),
+          const SizedBox(height: AppSpace.s3),
+          DsField(
+            label: l10n.englishName,
+            controller: _nameEn,
+            hintText: 'Rice',
+            enabled: !_busy,
+          ),
+          const SizedBox(height: AppSpace.s4),
+
+          Text(
+            l10n.catalogCountedIn,
+            style: AppStyle.labelXs.copyWith(color: AppColors.textSecondary),
+          ),
+          const SizedBox(height: 6),
+          // Grams, millilitres or pieces — the three the ledger knows. A
+          // product that has moved keeps its unit: every number already
+          // written against it means something only in that unit.
+          DsSegment<String>(
+            value: _unit,
+            onChanged: (v) => setState(() => _unit = v),
+            items: [
+              DsSegmentItem(value: 'G', label: l10n.unitG),
+              DsSegmentItem(value: 'ML', label: l10n.unitMl),
+              DsSegmentItem(value: 'PCS', label: l10n.unitPcs),
+            ],
+          ),
+          if (product != null && product.onHand != 0) ...[
+            const SizedBox(height: 6),
+            Text(
+              l10n.catalogUnitLocked,
+              style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
+            ),
+          ],
+          const SizedBox(height: AppSpace.s4),
+
+          DsField(
+            label: '${l10n.catalogMinQty}, ${unitLabelOf(l10n, _unit)}',
+            controller: _minQty,
+            hintText: l10n.catalogMinQtyHint,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            enabled: !_busy,
+          ),
+          const SizedBox(height: AppSpace.s4),
+          // Only a batch has a yield, but filling it in is what tells the
+          // production screen how much one run is expected to make.
+          DsField(
+            label: '${l10n.catalogPlannedYield}, ${unitLabelOf(l10n, _unit)}',
+            controller: _plannedYield,
+            hintText: l10n.catalogPlannedYieldHint,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            enabled: !_busy,
+          ),
+
+          if (product != null) ...[
+            const SizedBox(height: AppSpace.s4),
+            DsRow(
+              padding: const EdgeInsets.all(AppSpace.s3),
+              children: [
+                Expanded(
+                  child: Text(
+                    '${l10n.stockOnHand}: ${_short(product.onHand)} ${unitLabelOf(l10n, product.baseUnit)}',
+                    style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
+                  ),
+                ),
+                Text(
+                  '${Money.format(product.avgCost)} / ${unitLabelOf(l10n, product.baseUnit)}',
+                  style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
+                ),
+              ],
+            ),
+          ],
+
+          if (_error != null) ...[
+            const SizedBox(height: AppSpace.s3),
+            Text(_error!, style: AppStyle.paraXs.copyWith(color: AppColors.textError)),
+          ],
+
+          const SizedBox(height: AppSpace.s5),
+          DsButton.primary(
+            label: _isNew ? l10n.catalogAdd : l10n.save,
+            expand: true,
+            busy: _busy,
+            onPressed: _busy ? null : _save,
+          ),
+          if (product != null && product.isActive) ...[
+            const SizedBox(height: AppSpace.s2),
+            DsButton(
+              label: l10n.catalogRetire,
+              variant: DsButtonVariant.danger,
+              expand: true,
+              onPressed: _busy ? null : _retire,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// A tech card for a batch: what one run of it takes off the shelf.
+///
+/// The same card the cafe admin writes for a dish, hanging off a product
+/// instead — which is all a semi-finished good is. «3 kg of bones and half a
+/// kilo of onion make 10 kg of broth» is the same sentence as a plov recipe,
+/// so it is the same editor.
+class RecipeSheet extends StatefulWidget {
+  const RecipeSheet({
+    super.key,
+    required this.api,
+    required this.product,
+    required this.choices,
+  });
+
+  final StockApiService api;
+  final CatalogProduct product;
+
+  /// What a line may name. The product itself is left out — a batch that
+  /// contains itself is a loop, and the box refuses longer rings too.
+  final List<CatalogProduct> choices;
+
+  @override
+  State<RecipeSheet> createState() => _RecipeSheetState();
+}
+
+class _RecipeSheetState extends State<RecipeSheet> {
+  final List<_LineDraft> _lines = [];
+  final TextEditingController _search = TextEditingController();
+  bool _picking = false;
+  bool _loading = true;
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void dispose() {
+    for (final line in _lines) {
+      line.dispose();
+    }
+    _search.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    try {
+      final recipe = await widget.api.recipe('PRODUCT', widget.product.id);
+      if (!mounted) return;
+      setState(() {
+        _lines
+          ..clear()
+          ..addAll(
+            recipe.lines.map(
+              (l) => _LineDraft(
+                productId: l.productId,
+                gross: l.grossQty,
+                net: l.netQty,
+              ),
+            ),
+          );
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = '$e';
+        _loading = false;
+      });
+    }
+  }
+
+  CatalogProduct? _productOf(String id) {
+    for (final p in widget.choices) {
+      if (p.id == id) return p;
+    }
+    return null;
+  }
+
+  Future<void> _save() async {
+    final l10n = l10nOfRead(context);
+    for (final line in _lines) {
+      if ((line.grossValue ?? 0) <= 0) {
+        setState(() => _error = l10n.catalogLineNeedsQty);
+        return;
+      }
+      if ((line.netValue ?? line.grossValue!) > line.grossValue!) {
+        setState(() => _error = l10n.catalogNetOverGross);
+        return;
+      }
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await widget.api.setRecipe(
+        ownerKind: 'PRODUCT',
+        ownerId: widget.product.id,
+        lines: [
+          for (final line in _lines)
+            {
+              'productId': line.productId,
+              'grossQty': line.grossValue,
+              'netQty': line.netValue ?? line.grossValue,
+            },
+        ],
+      );
+      if (!mounted) return;
+      Navigator.of(context).pop(true);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _error = '$e';
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = l10nOf(context);
+    final lang = context.watch<LanguageProvider>().lang;
+    final needle = _search.text.trim().toLowerCase();
+    final taken = _lines.map((l) => l.productId).toSet();
+    final choices = widget.choices
+        .where((p) => p.id != widget.product.id && !taken.contains(p.id))
+        .where((p) => needle.isEmpty || p.name(lang).toLowerCase().contains(needle))
+        .take(8)
+        .toList();
+
+    return DsDrawerSheet(
+      title: l10n.catalogTechCard,
+      subtitle: widget.product.name(lang),
+      onClose: () => Navigator.of(context).pop(false),
+      child: _loading
+          ? const Padding(
+              padding: EdgeInsets.all(AppSpace.s6),
+              child: Center(child: CircularProgressIndicator()),
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (_lines.isEmpty)
+                  Text(
+                    l10n.catalogNoLines,
+                    style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
+                  ),
+                for (var i = 0; i < _lines.length; i++)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: AppSpace.s3),
+                    child: _lineCard(l10n, lang, i),
+                  ),
+
+                const SizedBox(height: AppSpace.s2),
+                if (_picking) ...[
+                  DsSearchField(
+                    controller: _search,
+                    hintText: l10n.receivingSearch,
+                    width: double.infinity,
+                    onChanged: (_) => setState(() {}),
+                  ),
+                  const SizedBox(height: AppSpace.s2),
+                  for (final p in choices)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: AppSpace.s2),
+                      child: DsRow(
+                        onTap: () => setState(() {
+                          _lines.add(_LineDraft(productId: p.id));
+                          _picking = false;
+                          _search.clear();
+                        }),
+                        padding: const EdgeInsets.all(AppSpace.s3),
+                        children: [
+                          Expanded(child: Text(p.name(lang), style: AppStyle.labelSm)),
+                          Text(
+                            '${_short(p.onHand)} ${unitLabelOf(l10n, p.baseUnit)}',
+                            style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
+                          ),
+                        ],
+                      ),
+                    ),
+                ] else
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: DsButton(
+                      label: l10n.catalogAddLine,
+                      icon: Icons.add,
+                      size: DsButtonSize.sm,
+                      onPressed: _busy ? null : () => setState(() => _picking = true),
+                    ),
+                  ),
+
+                const SizedBox(height: AppSpace.s3),
+                Text(
+                  l10n.catalogGrossNetHint,
+                  style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
+                ),
+
+                if (_error != null) ...[
+                  const SizedBox(height: AppSpace.s3),
+                  Text(_error!, style: AppStyle.paraXs.copyWith(color: AppColors.textError)),
+                ],
+
+                const SizedBox(height: AppSpace.s5),
+                DsButton.primary(
+                  label: l10n.save,
+                  expand: true,
+                  busy: _busy,
+                  onPressed: _busy ? null : _save,
+                ),
+              ],
+            ),
+    );
+  }
+
+  Widget _lineCard(AppLocalizations l10n, String lang, int i) {
+    final line = _lines[i];
+    final product = _productOf(line.productId);
+    final unit = unitLabelOf(l10n, product?.baseUnit ?? 'G');
+    return Container(
+      padding: const EdgeInsets.all(AppSpace.s3),
+      decoration: BoxDecoration(
+        color: AppColors.backgroundDefault,
+        borderRadius: BorderRadius.circular(AppRadius.r12),
+        border: Border.all(color: AppColors.borderDefault),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  product?.name(lang) ?? line.productId,
+                  style: AppStyle.labelSm,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              DsIconButton(
+                icon: Icons.close,
+                size: 28,
+                iconSize: 16,
+                onPressed: _busy
+                    ? null
+                    : () => setState(() => _lines.removeAt(i).dispose()),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpace.s2),
+          Row(
+            children: [
+              Expanded(
+                child: DsField(
+                  label: '${l10n.catalogGross}, $unit',
+                  controller: line.gross,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  enabled: !_busy,
+                  onChanged: (_) => setState(() {}),
+                ),
+              ),
+              const SizedBox(width: AppSpace.s2),
+              Expanded(
+                child: DsField(
+                  label: '${l10n.catalogNet}, $unit',
+                  controller: line.net,
+                  hintText: line.gross.text,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  enabled: !_busy,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// One line of the tech card while it is being typed into.
+class _LineDraft {
+  _LineDraft({required this.productId, double? gross, double? net})
+    : gross = TextEditingController(text: _plain(gross)),
+      net = TextEditingController(text: net == gross ? '' : _plain(net));
+
+  final String productId;
+  final TextEditingController gross;
+  final TextEditingController net;
+
+  double? get grossValue => _parse(gross.text);
+  double? get netValue => _parse(net.text);
+
+  static double? _parse(String raw) {
+    final text = raw.trim().replaceAll(',', '.');
+    if (text.isEmpty) return null;
+    return double.tryParse(text);
+  }
+
+  static String _plain(double? v) {
+    if (v == null || v == 0) return '';
+    return v == v.roundToDouble() ? v.round().toString() : v.toString();
+  }
+
+  void dispose() {
+    gross.dispose();
+    net.dispose();
+  }
+}
+
+/// Quantities carry six decimals in the database and none of them on screen.
+String _short(double v) =>
+    v == v.roundToDouble() ? v.round().toString() : v.toStringAsFixed(2);

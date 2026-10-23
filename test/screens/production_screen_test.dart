@@ -3,8 +3,12 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:tap_console/l10n/app_localizations.dart';
+import 'package:tap_console/models/app_permissions.dart';
+import 'package:tap_console/models/auth_user.dart';
 import 'package:tap_console/models/producible.dart';
 import 'package:tap_console/models/receiving.dart';
+import 'package:tap_console/models/stock_catalog.dart';
+import 'package:tap_console/providers/auth_provider.dart';
 import 'package:tap_console/providers/language_provider.dart';
 import 'package:tap_console/screens/stock/production_tab_screen.dart';
 import 'package:tap_console/services/stock_api_service.dart';
@@ -13,11 +17,40 @@ import 'package:tap_console/services/stock_api_service.dart';
 ///
 /// The number that matters is the one the cook types: the recipe's planned
 /// yield is an offer, and a pot that came out short has to be able to say so.
+/// Whoever is looking at the tab. The three stock permissions are three
+/// different jobs (card #134), and which of them a person holds decides
+/// whether the buttons are there at all.
+class _StockUser extends AuthProvider {
+  _StockUser(this.permissions);
+
+  _StockUser.keeper()
+    : permissions = const [
+        AppPermissions.stockView,
+        AppPermissions.stockMove,
+        AppPermissions.stockManage,
+      ];
+
+  final List<String> permissions;
+
+  @override
+  AuthUser? get user => AuthUser(
+    id: 'u1',
+    phone: '+99312000001',
+    username: 'admin',
+    roleId: 'r1',
+    roleName: 'BRANCH_ADMIN',
+    branchId: 'b1',
+    mustChangePin: false,
+    permissions: permissions,
+  );
+}
+
 class _FakeStock extends StockApiService {
-  _FakeStock(this.items, {this.held = const []});
+  _FakeStock(this.items, {this.held = const [], this.catalog = const []});
 
   final List<Producible> items;
   final List<StockBalance> held;
+  final List<CatalogProduct> catalog;
   final List<Map<String, Object?>> posted = [];
   String? failWith;
 
@@ -32,6 +65,10 @@ class _FakeStock extends StockApiService {
   @override
   Future<ReceivingOptions> receivingOptions() async =>
       const ReceivingOptions(products: [], suppliers: []);
+
+  @override
+  Future<List<CatalogProduct>> catalogProducts({bool includeInactive = false}) async =>
+      catalog;
 
   @override
   Future<void> produce({
@@ -57,15 +94,25 @@ Producible _broth({double onHand = 0, double? plannedYield = 10000}) => Producib
   ],
 );
 
-Future<void> _pump(WidgetTester tester, _FakeStock api) async {
+Future<void> _pump(
+  WidgetTester tester,
+  _FakeStock api, {
+  AuthProvider? as,
+  bool openBatches = true,
+}) async {
   LanguageProvider.instance.setLanguage('ru');
   tester.view.physicalSize = const Size(1280, 900);
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
 
   await tester.pumpWidget(
-    ChangeNotifierProvider<LanguageProvider>.value(
-      value: LanguageProvider.instance,
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider<LanguageProvider>.value(
+          value: LanguageProvider.instance,
+        ),
+        ChangeNotifierProvider<AuthProvider>(create: (_) => as ?? _StockUser.keeper()),
+      ],
       child: MaterialApp(
         locale: const Locale('ru'),
         localizationsDelegates: const [
@@ -83,9 +130,12 @@ Future<void> _pump(WidgetTester tester, _FakeStock api) async {
     ),
   );
   await tester.pumpAndSettle();
-  // The tab opens on what is held; these tests are about what can be made.
-  await tester.tap(find.text('Заготовки'));
-  await tester.pumpAndSettle();
+  // The tab opens on what is held; most of these tests are about what can be
+  // made, so they start by switching across.
+  if (openBatches) {
+    await tester.tap(find.text('Заготовки'));
+    await tester.pumpAndSettle();
+  }
 }
 
 void main() {
@@ -277,5 +327,105 @@ void main() {
 
       expect(find.textContaining('не оформили приготовление'), findsNothing);
     });
+  });
+
+  // ----- who may do what (card #134) -----
+
+  CatalogProduct _rice({bool active = true, bool batch = false}) => CatalogProduct(
+    id: 'p-rice',
+    nameEn: 'Rice',
+    nameRu: 'Рис',
+    baseUnit: 'G',
+    isActive: active,
+    isSemiFinished: batch,
+    avgCost: 0.02,
+    onHand: 4000,
+  );
+
+  testWidgets('stock.view looks at the shelf and is offered no buttons', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      _FakeStock([_broth()], catalog: [_rice()]),
+      as: _StockUser(const [AppPermissions.stockView]),
+      openBatches: false,
+    );
+
+    // The three segments are there — a cashier may look at all of it.
+    expect(find.text('Остатки'), findsOneWidget);
+    expect(find.text('Справочник'), findsOneWidget);
+    // The four that write a movement are not.
+    expect(find.text('Приход'), findsNothing);
+    expect(find.text('Списание'), findsNothing);
+    expect(find.text('Инвентаризация'), findsNothing);
+    expect(find.text('Новый ингредиент'), findsNothing);
+  });
+
+  testWidgets('stock.move carries goods but names nothing', (tester) async {
+    await _pump(
+      tester,
+      _FakeStock([_broth()], catalog: [_rice()]),
+      as: _StockUser(const [AppPermissions.stockView, AppPermissions.stockMove]),
+      openBatches: false,
+    );
+
+    expect(find.text('Приход'), findsOneWidget);
+    expect(find.text('Списание'), findsOneWidget);
+
+    await tester.tap(find.text('Справочник'));
+    await tester.pumpAndSettle();
+    // The catalogue is readable; opening a row and adding one are not.
+    expect(find.text('Рис'), findsOneWidget);
+    expect(find.text('Новый ингредиент'), findsNothing);
+    expect(find.text('Техкарта'), findsNothing);
+  });
+
+  testWidgets('stock.manage names ingredients and writes their tech cards', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      _FakeStock([_broth()], catalog: [_rice()]),
+      openBatches: false,
+    );
+
+    await tester.tap(find.text('Справочник'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Новый ингредиент'), findsOneWidget);
+    expect(find.text('Техкарта'), findsOneWidget);
+
+    await tester.tap(find.text('Новый ингредиент'));
+    await tester.pumpAndSettle();
+    // The sheet asks for a name in each language and what it is counted in.
+    expect(find.textContaining('СЧИТАЕТСЯ В'), findsOneWidget);
+    expect(find.text('г'), findsOneWidget);
+    expect(find.text('мл'), findsOneWidget);
+    expect(find.text('шт'), findsOneWidget);
+  });
+
+  testWidgets('a batch says so in the list, and a retired one hides until asked', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      _FakeStock(
+        [_broth()],
+        catalog: [_rice(batch: true), _rice(active: false)],
+      ),
+      openBatches: false,
+    );
+    await tester.tap(find.text('Справочник'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Заготовка'), findsOneWidget);
+    // One row, not two: the retired one waits behind its own line.
+    expect(find.text('Рис'), findsOneWidget);
+    expect(find.text('Показать архив'), findsOneWidget);
+
+    await tester.tap(find.text('Показать архив'));
+    await tester.pumpAndSettle();
+    expect(find.text('Рис'), findsNWidgets(2));
   });
 }

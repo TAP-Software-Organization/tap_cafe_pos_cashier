@@ -3,10 +3,14 @@ import 'package:provider/provider.dart';
 
 import '../../l10n/app_l10n.dart';
 import '../../l10n/app_localizations.dart';
+import '../../models/app_permissions.dart';
 import '../../models/producible.dart';
 import '../../models/receiving.dart';
+import '../../models/stock_catalog.dart';
+import '../../providers/auth_provider.dart';
 import '../../providers/language_provider.dart';
 import '../../services/stock_api_service.dart';
+import 'catalog_sheet.dart';
 import 'receiving_sheet.dart';
 import 'stock_move_sheet.dart';
 import 'stocktake_sheet.dart';
@@ -40,8 +44,16 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
   List<Producible>? _items;
   List<StockBalance> _balances = const [];
   List<StoragePlaceOption> _places = const [];
-  /// Which half of the tab is showing: what is held, or what can be made.
-  bool _showBalances = true;
+  /// Which third of the tab is showing: what is held, what can be made, or
+  /// the catalogue the other two are written in terms of.
+  _StockView _view = _StockView.balances;
+
+  /// The catalogue, loaded with the rest. Empty for anyone who may look at
+  /// the shelf but not keep it — the box answers 403 and the tab says so.
+  List<CatalogProduct> _catalog = const [];
+
+  /// Retired products are out of the way until somebody asks for them.
+  bool _showRetired = false;
 
   /// Narrowed to what is in the minus, after the cashier tapped the warning.
   bool _onlyNegative = false;
@@ -66,12 +78,16 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
         _api.producibles(),
         _api.balances(),
         _api.receivingOptions(),
+        // Retired rows come down too: a product taken out of use still has to
+        // be findable to be put back.
+        _api.catalogProducts(includeInactive: true),
       ]);
       if (!mounted) return;
       setState(() {
         _items = results[0] as List<Producible>;
         _balances = results[1] as List<StockBalance>;
         _places = (results[2] as ReceivingOptions).places;
+        _catalog = results[3] as List<CatalogProduct>;
         _loading = false;
       });
     } catch (e) {
@@ -153,6 +169,30 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
     }
   }
 
+  /// Naming an ingredient, or renaming one. The catalogue is reloaded whole
+  /// afterwards: a new row changes what receiving and the tech cards offer.
+  Future<void> _editProduct([CatalogProduct? product]) async {
+    final saved = await showDsDrawer<bool>(
+      context: context,
+      builder: (_) => ProductSheet(api: _api, product: product),
+    );
+    if (saved == true && mounted) await _load();
+  }
+
+  /// A tech card turns an ingredient into a batch — the kitchen can make it,
+  /// and making it is what takes its ingredients off the shelf.
+  Future<void> _editRecipe(CatalogProduct product) async {
+    final saved = await showDsDrawer<bool>(
+      context: context,
+      builder: (_) => RecipeSheet(
+        api: _api,
+        product: product,
+        choices: _catalog.where((p) => p.isActive).toList(),
+      ),
+    );
+    if (saved == true && mounted) await _load();
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = l10nOf(context);
@@ -161,6 +201,10 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
     if (_loading && items == null) {
       return const Center(child: CircularProgressIndicator());
     }
+    final user = context.watch<AuthProvider>().user;
+    final canMove = user?.canMoveStock ?? false;
+    final canManage = user?.canManageStock ?? false;
+
     if (_error != null) {
       return DsEmptyState(
         icon: Icons.error_outline,
@@ -179,42 +223,56 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
             runSpacing: AppSpace.s2,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              DsSegment<bool>(
-                value: _showBalances,
-                onChanged: (v) => setState(() => _showBalances = v),
+              DsSegment<_StockView>(
+                value: _view,
+                onChanged: (v) => setState(() => _view = v),
                 items: [
-                  DsSegmentItem(value: true, label: l10n.stockBalances),
-                  DsSegmentItem(value: false, label: l10n.stockSemiFinished),
+                  DsSegmentItem(value: _StockView.balances, label: l10n.stockBalances),
+                  DsSegmentItem(value: _StockView.batches, label: l10n.stockSemiFinished),
+                  DsSegmentItem(value: _StockView.catalog, label: l10n.stockCatalog),
                 ],
               ),
-              DsButton(
-                label: l10n.receivingTitle,
-                icon: Icons.local_shipping_outlined,
-                onPressed: _receive,
-              ),
-              DsButton(
-                label: l10n.stockWriteOffTitle,
-                icon: Icons.delete_outline,
-                onPressed: () => _move(StockMove.writeOff),
-              ),
-              if (_places.length > 1)
+              // Moving goods is one key and naming them is another (card
+              // #134): a cashier takes the delivery, the branch admin says
+              // what a new ingredient is called.
+              if (canMove) ...[
                 DsButton(
-                  label: l10n.stockTransferTitle,
-                  icon: Icons.swap_horiz,
-                  onPressed: () => _move(StockMove.transfer),
+                  label: l10n.receivingTitle,
+                  icon: Icons.local_shipping_outlined,
+                  onPressed: _receive,
                 ),
-              DsButton(
-                label: l10n.countOpen,
-                icon: Icons.fact_check_outlined,
-                onPressed: _stocktake,
-              ),
+                DsButton(
+                  label: l10n.stockWriteOffTitle,
+                  icon: Icons.delete_outline,
+                  onPressed: () => _move(StockMove.writeOff),
+                ),
+                if (_places.length > 1)
+                  DsButton(
+                    label: l10n.stockTransferTitle,
+                    icon: Icons.swap_horiz,
+                    onPressed: () => _move(StockMove.transfer),
+                  ),
+                DsButton(
+                  label: l10n.countOpen,
+                  icon: Icons.fact_check_outlined,
+                  onPressed: _stocktake,
+                ),
+              ],
+              if (canManage && _view == _StockView.catalog)
+                DsButton.primary(
+                  label: l10n.catalogNewProduct,
+                  icon: Icons.add,
+                  onPressed: () => _editProduct(),
+                ),
             ],
           ),
         ),
         Expanded(
           child: RefreshIndicator(
             onRefresh: _load,
-            child: _showBalances
+            child: _view == _StockView.catalog
+                ? _catalogList(l10n, canManage)
+                : _view == _StockView.balances
                 ? _balancesList(l10n)
                 : (items == null || items.isEmpty)
                 // Nothing to make is not an error: the cafe has not written a
@@ -237,6 +295,111 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
           ),
         ),
       ],
+    );
+  }
+
+  /// Everything the branch has named: what it is counted in, what it costs,
+  /// and whether a tech card makes a batch of it.
+  ///
+  /// Read by anyone who may look at the shelf; only `stock.manage` opens a
+  /// row, which is why the rows are flat and quiet for everyone else.
+  Widget _catalogList(AppLocalizations l10n, bool canManage) {
+    final lang = context.watch<LanguageProvider>().lang;
+    final retired = _catalog.where((p) => !p.isActive).length;
+    final shown = _catalog.where((p) => _showRetired || p.isActive).toList();
+
+    if (shown.isEmpty) {
+      return DsEmptyState(
+        icon: Icons.inventory_2_outlined,
+        title: l10n.catalogEmpty,
+        message: l10n.catalogEmptyHint,
+        action: canManage
+            ? DsButton.primary(
+                label: l10n.catalogNewProduct,
+                icon: Icons.add,
+                onPressed: () => _editProduct(),
+              )
+            : null,
+      );
+    }
+
+    return ListView.separated(
+      padding: const EdgeInsets.all(AppSpace.s4),
+      itemCount: shown.length + (retired == 0 ? 0 : 1),
+      separatorBuilder: (_, _) => const SizedBox(height: AppSpace.s2),
+      itemBuilder: (_, rawIndex) {
+        if (retired != 0 && rawIndex == shown.length) {
+          return DsRow(
+            onTap: () => setState(() => _showRetired = !_showRetired),
+            padding: const EdgeInsets.all(AppSpace.s4),
+            children: [
+              const Icon(Icons.inventory_outlined, size: 18, color: AppColors.textTertiary),
+              const SizedBox(width: AppSpace.s3),
+              Expanded(
+                child: Text(
+                  _showRetired ? l10n.catalogRetired : l10n.catalogShowRetired,
+                  style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
+                ),
+              ),
+              Text('$retired', style: AppStyle.paraXs.copyWith(color: AppColors.textFaint)),
+            ],
+          );
+        }
+        final p = shown[rawIndex];
+        return DsRow(
+          onTap: canManage ? () => _editProduct(p) : null,
+          padding: const EdgeInsets.all(AppSpace.s4),
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          p.name(lang),
+                          style: AppStyle.labelSm.copyWith(
+                            color: p.isActive ? AppColors.textPrimary : AppColors.textTertiary,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      // A batch is a product with a recipe; the badge says so
+                      // rather than making the cook open the row to find out.
+                      if (p.isSemiFinished) ...[
+                        const SizedBox(width: AppSpace.s2),
+                        DsBadge(label: l10n.catalogBatch, tone: DsTone.brand),
+                      ],
+                      if (!p.isActive) ...[
+                        const SizedBox(width: AppSpace.s2),
+                        DsBadge(label: l10n.catalogRetired, tone: DsTone.neutral),
+                      ],
+                    ],
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    '${_qty(p.onHand)} ${unitLabel(l10n, p.baseUnit)}'
+                    '${p.avgCost == 0 ? '' : ' · ${Money.format(p.avgCost)}/${unitLabel(l10n, p.baseUnit)}'}',
+                    style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
+                  ),
+                ],
+              ),
+            ),
+            if (canManage) ...[
+              DsButton(
+                label: l10n.catalogTechCard,
+                size: DsButtonSize.sm,
+                onPressed: () => _editRecipe(p),
+              ),
+              const SizedBox(width: AppSpace.s2),
+              const Icon(Icons.chevron_right, size: 18, color: AppColors.textTertiary),
+            ],
+          ],
+        );
+      },
     );
   }
 
@@ -527,3 +690,16 @@ String unitLabel(AppLocalizations l10n, String unit) => switch (unit) {
   'PCS' => l10n.unitPcs,
   _ => l10n.unitG,
 };
+
+
+/// Which third of the stock tab is showing.
+enum _StockView {
+  /// What is on the shelf right now.
+  balances,
+
+  /// What the kitchen can make, and the button that records a batch.
+  batches,
+
+  /// The names behind the other two: ingredients, batches, their tech cards.
+  catalog,
+}

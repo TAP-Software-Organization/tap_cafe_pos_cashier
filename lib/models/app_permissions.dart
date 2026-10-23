@@ -26,6 +26,12 @@ class AppPermissions {
 
   static const iamManageUsers = 'iam.manage_users';
 
+  /// The store room, split three ways (card #134): looking at it, moving
+  /// goods through it, and naming what it holds.
+  static const stockView = 'stock.view';
+  static const stockMove = 'stock.move';
+  static const stockManage = 'stock.manage';
+
   static const deliveryAssign = 'delivery.assign';
   static const deliveryUpdateStatus = 'delivery.update_status';
 }
@@ -79,6 +85,29 @@ extension AuthUserPermissionChecks on AuthUser {
 
   bool get canUpdateDeliveryStatus =>
       hasPermission(AppPermissions.deliveryUpdateStatus);
+
+  /// Sees the shelf: balances, batches, the catalogue, a stocktake sheet.
+  ///
+  /// `menu.manage` counts for all three of these, because it is what guarded
+  /// the whole of stock before the split — an install whose roles have not
+  /// been re-seeded must not find its store room locked. The box answers the
+  /// same way, and the pair comes off together.
+  bool get canViewStock =>
+      hasPermission(AppPermissions.stockView) ||
+      hasPermission(AppPermissions.stockMove) ||
+      hasPermission(AppPermissions.stockManage) ||
+      hasPermission(AppPermissions.menuManage);
+
+  /// Takes a delivery in, writes a crate off, carries a sack to the bar,
+  /// records a batch, counts the shelf.
+  bool get canMoveStock =>
+      hasPermission(AppPermissions.stockMove) ||
+      hasPermission(AppPermissions.menuManage);
+
+  /// Names what the cafe holds: ingredients, batches and their tech cards.
+  bool get canManageStock =>
+      hasPermission(AppPermissions.stockManage) ||
+      hasPermission(AppPermissions.menuManage);
 
   bool get canOpenShift => hasPermission(AppPermissions.shiftsOpen);
 

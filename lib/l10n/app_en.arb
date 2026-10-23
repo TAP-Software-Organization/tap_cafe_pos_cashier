@@ -1779,5 +1779,39 @@
   },
   "dishPortionsHint": "A size and what it adds to the price. No portions means the dish is sold one way.",
   "addAction": "Add",
-  "dishPhotoChangeHint": "Tap to change the photo"
+  "dishPhotoChangeHint": "Tap to change the photo",
+  "stockCatalog": "Catalogue",
+  "catalogNewProduct": "New ingredient",
+  "catalogNewProductHint": "Something the kitchen holds and counts",
+  "catalogEditProduct": "Ingredient",
+  "catalogAdd": "Add it",
+  "catalogCountedIn": "COUNTED IN",
+  "catalogUnitLocked": "It has stock already — changing the unit would reinterpret every number written against it.",
+  "catalogMinQty": "Warn below",
+  "catalogMinQtyHint": "Empty: no warning",
+  "catalogPlannedYield": "One batch yields",
+  "catalogPlannedYieldHint": "Only for something the kitchen makes",
+  "catalogNameRequired": "Give it a name in at least one language",
+  "catalogRetire": "Retire",
+  "catalogRetireConfirm": "Retire «{name}»? It keeps its history and stops being offered on new lines.",
+  "catalogTechCard": "Tech card",
+  "catalogAddLine": "Add an ingredient",
+  "catalogNoLines": "Nothing yet — with no tech card this is an ingredient, not a batch.",
+  "catalogGross": "Gross",
+  "catalogNet": "Net",
+  "catalogGrossNetHint": "Gross is what leaves the shelf and what the cost is counted from; net is what is left after peeling and trimming.",
+  "catalogLineNeedsQty": "Every line needs a gross quantity",
+  "catalogNetOverGross": "Net cannot be more than gross",
+  "catalogEmpty": "Nothing named yet",
+  "catalogEmptyHint": "Add what the kitchen holds — flour, rice, a broth it boils itself",
+  "catalogBatch": "Batch",
+  "catalogRetired": "Retired",
+  "catalogShowRetired": "Show retired",
+  "@catalogRetireConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

@@ -3202,4 +3202,91 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dishPhotoChangeHint => 'Tap to change the photo';
+
+  @override
+  String get stockCatalog => 'Catalogue';
+
+  @override
+  String get catalogNewProduct => 'New ingredient';
+
+  @override
+  String get catalogNewProductHint => 'Something the kitchen holds and counts';
+
+  @override
+  String get catalogEditProduct => 'Ingredient';
+
+  @override
+  String get catalogAdd => 'Add it';
+
+  @override
+  String get catalogCountedIn => 'COUNTED IN';
+
+  @override
+  String get catalogUnitLocked =>
+      'It has stock already — changing the unit would reinterpret every number written against it.';
+
+  @override
+  String get catalogMinQty => 'Warn below';
+
+  @override
+  String get catalogMinQtyHint => 'Empty: no warning';
+
+  @override
+  String get catalogPlannedYield => 'One batch yields';
+
+  @override
+  String get catalogPlannedYieldHint => 'Only for something the kitchen makes';
+
+  @override
+  String get catalogNameRequired => 'Give it a name in at least one language';
+
+  @override
+  String get catalogRetire => 'Retire';
+
+  @override
+  String catalogRetireConfirm(String name) {
+    return 'Retire «$name»? It keeps its history and stops being offered on new lines.';
+  }
+
+  @override
+  String get catalogTechCard => 'Tech card';
+
+  @override
+  String get catalogAddLine => 'Add an ingredient';
+
+  @override
+  String get catalogNoLines =>
+      'Nothing yet — with no tech card this is an ingredient, not a batch.';
+
+  @override
+  String get catalogGross => 'Gross';
+
+  @override
+  String get catalogNet => 'Net';
+
+  @override
+  String get catalogGrossNetHint =>
+      'Gross is what leaves the shelf and what the cost is counted from; net is what is left after peeling and trimming.';
+
+  @override
+  String get catalogLineNeedsQty => 'Every line needs a gross quantity';
+
+  @override
+  String get catalogNetOverGross => 'Net cannot be more than gross';
+
+  @override
+  String get catalogEmpty => 'Nothing named yet';
+
+  @override
+  String get catalogEmptyHint =>
+      'Add what the kitchen holds — flour, rice, a broth it boils itself';
+
+  @override
+  String get catalogBatch => 'Batch';
+
+  @override
+  String get catalogRetired => 'Retired';
+
+  @override
+  String get catalogShowRetired => 'Show retired';
 }

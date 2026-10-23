@@ -3184,4 +3184,92 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get dishPhotoChangeHint => 'Suraty çalyşmak üçin basyň';
+
+  @override
+  String get stockCatalog => 'Sanaw';
+
+  @override
+  String get catalogNewProduct => 'Täze ingredient';
+
+  @override
+  String get catalogNewProductHint => 'Aşhananyň saklaýan we sanaýan zady';
+
+  @override
+  String get catalogEditProduct => 'Ingredient';
+
+  @override
+  String get catalogAdd => 'Goş';
+
+  @override
+  String get catalogCountedIn => 'NÄMEDE SANALÝAR';
+
+  @override
+  String get catalogUnitLocked =>
+      'Onuň galyndysy bar — ölçegi üýtgetmek ýazylan ähli sany başgaça okar.';
+
+  @override
+  String get catalogMinQty => 'Şundan az bolsa duýdur';
+
+  @override
+  String get catalogMinQtyHint => 'Boş — duýdurma ýok';
+
+  @override
+  String get catalogPlannedYield => 'Bir taýýarlyk berýär';
+
+  @override
+  String get catalogPlannedYieldHint =>
+      'Diňe aşhananyň özi taýýarlaýan zady üçin';
+
+  @override
+  String get catalogNameRequired => 'Azyndan bir dilde at beriň';
+
+  @override
+  String get catalogRetire => 'Arhiwe';
+
+  @override
+  String catalogRetireConfirm(String name) {
+    return '«$name» arhiwe geçirmeli? Taryhy galar, täze setirlerde teklip edilmez.';
+  }
+
+  @override
+  String get catalogTechCard => 'Tehkarta';
+
+  @override
+  String get catalogAddLine => 'Ingredient goş';
+
+  @override
+  String get catalogNoLines =>
+      'Heniz boş — tehkartasyz bu ingredient, taýýarlyk däl.';
+
+  @override
+  String get catalogGross => 'Brutto';
+
+  @override
+  String get catalogNet => 'Netto';
+
+  @override
+  String get catalogGrossNetHint =>
+      'Brutto — tekjeden gidýäni we özüne düşýän bahanyň hasaby; netto — arassalanandan soň galýany.';
+
+  @override
+  String get catalogLineNeedsQty => 'Her setirde brutto agram gerek';
+
+  @override
+  String get catalogNetOverGross => 'Netto bruttodan köp bolup bilmez';
+
+  @override
+  String get catalogEmpty => 'Heniz hiç zat girizilmedi';
+
+  @override
+  String get catalogEmptyHint =>
+      'Aşhananyň saklaýanyny giriziň — un, tüwi, özi gaýnadýan çorba suwy';
+
+  @override
+  String get catalogBatch => 'Taýýarlyk';
+
+  @override
+  String get catalogRetired => 'Arhiwde';
+
+  @override
+  String get catalogShowRetired => 'Arhiwi görkez';
 }

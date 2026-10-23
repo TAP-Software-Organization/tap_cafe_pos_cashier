@@ -3223,4 +3223,92 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get dishPhotoChangeHint => 'Нажмите, чтобы заменить фото';
+
+  @override
+  String get stockCatalog => 'Справочник';
+
+  @override
+  String get catalogNewProduct => 'Новый ингредиент';
+
+  @override
+  String get catalogNewProductHint => 'То, что кухня держит и считает';
+
+  @override
+  String get catalogEditProduct => 'Ингредиент';
+
+  @override
+  String get catalogAdd => 'Добавить';
+
+  @override
+  String get catalogCountedIn => 'СЧИТАЕТСЯ В';
+
+  @override
+  String get catalogUnitLocked =>
+      'По нему уже есть остаток — смена единицы переосмыслит все записанные числа.';
+
+  @override
+  String get catalogMinQty => 'Предупреждать ниже';
+
+  @override
+  String get catalogMinQtyHint => 'Пусто — не предупреждать';
+
+  @override
+  String get catalogPlannedYield => 'Одна партия даёт';
+
+  @override
+  String get catalogPlannedYieldHint =>
+      'Только для того, что кухня готовит сама';
+
+  @override
+  String get catalogNameRequired => 'Назовите хотя бы на одном языке';
+
+  @override
+  String get catalogRetire => 'В архив';
+
+  @override
+  String catalogRetireConfirm(String name) {
+    return 'Убрать «$name» в архив? История останется, в новых строках предлагаться не будет.';
+  }
+
+  @override
+  String get catalogTechCard => 'Техкарта';
+
+  @override
+  String get catalogAddLine => 'Добавить ингредиент';
+
+  @override
+  String get catalogNoLines =>
+      'Пока пусто — без техкарты это ингредиент, а не заготовка.';
+
+  @override
+  String get catalogGross => 'Брутто';
+
+  @override
+  String get catalogNet => 'Нетто';
+
+  @override
+  String get catalogGrossNetHint =>
+      'Брутто — что уходит со склада и из чего считается себестоимость; нетто — что остаётся после чистки.';
+
+  @override
+  String get catalogLineNeedsQty => 'В каждой строке нужен вес брутто';
+
+  @override
+  String get catalogNetOverGross => 'Нетто не может быть больше брутто';
+
+  @override
+  String get catalogEmpty => 'Пока ничего не заведено';
+
+  @override
+  String get catalogEmptyHint =>
+      'Заведите то, что держит кухня — муку, рис, бульон собственной варки';
+
+  @override
+  String get catalogBatch => 'Заготовка';
+
+  @override
+  String get catalogRetired => 'В архиве';
+
+  @override
+  String get catalogShowRetired => 'Показать архив';
 }

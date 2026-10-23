@@ -5751,6 +5751,168 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Tap to change the photo'**
   String get dishPhotoChangeHint;
+
+  /// No description provided for @stockCatalog.
+  ///
+  /// In en, this message translates to:
+  /// **'Catalogue'**
+  String get stockCatalog;
+
+  /// No description provided for @catalogNewProduct.
+  ///
+  /// In en, this message translates to:
+  /// **'New ingredient'**
+  String get catalogNewProduct;
+
+  /// No description provided for @catalogNewProductHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Something the kitchen holds and counts'**
+  String get catalogNewProductHint;
+
+  /// No description provided for @catalogEditProduct.
+  ///
+  /// In en, this message translates to:
+  /// **'Ingredient'**
+  String get catalogEditProduct;
+
+  /// No description provided for @catalogAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add it'**
+  String get catalogAdd;
+
+  /// No description provided for @catalogCountedIn.
+  ///
+  /// In en, this message translates to:
+  /// **'COUNTED IN'**
+  String get catalogCountedIn;
+
+  /// No description provided for @catalogUnitLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'It has stock already — changing the unit would reinterpret every number written against it.'**
+  String get catalogUnitLocked;
+
+  /// No description provided for @catalogMinQty.
+  ///
+  /// In en, this message translates to:
+  /// **'Warn below'**
+  String get catalogMinQty;
+
+  /// No description provided for @catalogMinQtyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty: no warning'**
+  String get catalogMinQtyHint;
+
+  /// No description provided for @catalogPlannedYield.
+  ///
+  /// In en, this message translates to:
+  /// **'One batch yields'**
+  String get catalogPlannedYield;
+
+  /// No description provided for @catalogPlannedYieldHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Only for something the kitchen makes'**
+  String get catalogPlannedYieldHint;
+
+  /// No description provided for @catalogNameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Give it a name in at least one language'**
+  String get catalogNameRequired;
+
+  /// No description provided for @catalogRetire.
+  ///
+  /// In en, this message translates to:
+  /// **'Retire'**
+  String get catalogRetire;
+
+  /// No description provided for @catalogRetireConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Retire «{name}»? It keeps its history and stops being offered on new lines.'**
+  String catalogRetireConfirm(String name);
+
+  /// No description provided for @catalogTechCard.
+  ///
+  /// In en, this message translates to:
+  /// **'Tech card'**
+  String get catalogTechCard;
+
+  /// No description provided for @catalogAddLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Add an ingredient'**
+  String get catalogAddLine;
+
+  /// No description provided for @catalogNoLines.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing yet — with no tech card this is an ingredient, not a batch.'**
+  String get catalogNoLines;
+
+  /// No description provided for @catalogGross.
+  ///
+  /// In en, this message translates to:
+  /// **'Gross'**
+  String get catalogGross;
+
+  /// No description provided for @catalogNet.
+  ///
+  /// In en, this message translates to:
+  /// **'Net'**
+  String get catalogNet;
+
+  /// No description provided for @catalogGrossNetHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Gross is what leaves the shelf and what the cost is counted from; net is what is left after peeling and trimming.'**
+  String get catalogGrossNetHint;
+
+  /// No description provided for @catalogLineNeedsQty.
+  ///
+  /// In en, this message translates to:
+  /// **'Every line needs a gross quantity'**
+  String get catalogLineNeedsQty;
+
+  /// No description provided for @catalogNetOverGross.
+  ///
+  /// In en, this message translates to:
+  /// **'Net cannot be more than gross'**
+  String get catalogNetOverGross;
+
+  /// No description provided for @catalogEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing named yet'**
+  String get catalogEmpty;
+
+  /// No description provided for @catalogEmptyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Add what the kitchen holds — flour, rice, a broth it boils itself'**
+  String get catalogEmptyHint;
+
+  /// No description provided for @catalogBatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Batch'**
+  String get catalogBatch;
+
+  /// No description provided for @catalogRetired.
+  ///
+  /// In en, this message translates to:
+  /// **'Retired'**
+  String get catalogRetired;
+
+  /// No description provided for @catalogShowRetired.
+  ///
+  /// In en, this message translates to:
+  /// **'Show retired'**
+  String get catalogShowRetired;
 }
 
 class _AppLocalizationsDelegate
