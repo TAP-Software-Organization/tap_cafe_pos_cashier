@@ -3181,4 +3181,7 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get addAction => 'Goş';
+
+  @override
+  String get dishPhotoChangeHint => 'Suraty çalyşmak üçin basyň';
 }

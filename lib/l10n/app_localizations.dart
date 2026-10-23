@@ -5745,6 +5745,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add'**
   String get addAction;
+
+  /// No description provided for @dishPhotoChangeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to change the photo'**
+  String get dishPhotoChangeHint;
 }
 
 class _AppLocalizationsDelegate

@@ -1109,5 +1109,6 @@
   "discardChanges": "Çyk",
   "keepEditing": "Galmak",
   "dishPortionsHint": "Ölçeg we onuň baha goşýany. Paý ýok bolsa, nahar bir görnüşde satylýar.",
-  "addAction": "Goş"
+  "addAction": "Goş",
+  "dishPhotoChangeHint": "Suraty çalyşmak üçin basyň"
 }

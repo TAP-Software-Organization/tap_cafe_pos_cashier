@@ -1109,5 +1109,6 @@
   "discardChanges": "Выйти",
   "keepEditing": "Остаться",
   "dishPortionsHint": "Размер и сколько он добавляет к цене. Без порций блюдо продаётся одним видом.",
-  "addAction": "Добавить"
+  "addAction": "Добавить",
+  "dishPhotoChangeHint": "Нажмите, чтобы заменить фото"
 }

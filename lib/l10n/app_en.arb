@@ -1778,5 +1778,6 @@
     }
   },
   "dishPortionsHint": "A size and what it adds to the price. No portions means the dish is sold one way.",
-  "addAction": "Add"
+  "addAction": "Add",
+  "dishPhotoChangeHint": "Tap to change the photo"
 }

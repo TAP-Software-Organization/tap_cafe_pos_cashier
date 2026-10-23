@@ -789,7 +789,11 @@ class _DishEditScreenState extends State<DishEditScreen> {
               const SizedBox(width: AppSpace.s4),
               Expanded(
                 child: Text(
-                  l10n.dishPhotoHint,
+                  // У блюда с фото кнопка меняет снимок, а не добавляет
+                  // второй — подпись должна говорить то же самое.
+                  _imageUrl == null
+                      ? l10n.dishPhotoHint
+                      : l10n.dishPhotoChangeHint,
                   style: AppStyle.paraXs.copyWith(
                     color: AppColors.textTertiary,
                   ),

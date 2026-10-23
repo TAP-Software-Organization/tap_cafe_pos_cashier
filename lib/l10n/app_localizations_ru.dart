@@ -3220,4 +3220,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get addAction => 'Добавить';
+
+  @override
+  String get dishPhotoChangeHint => 'Нажмите, чтобы заменить фото';
 }

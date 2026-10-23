@@ -15,6 +15,7 @@ import 'package:tap_console/l10n/app_localizations.dart';
 import 'package:tap_console/models/app_permissions.dart';
 import 'package:tap_console/models/auth_user.dart';
 import 'package:tap_console/models/category.dart';
+import 'package:tap_console/models/modificator.dart';
 import 'package:tap_console/models/product.dart';
 import 'package:tap_console/providers/auth_provider.dart';
 import 'package:tap_console/providers/language_provider.dart';
@@ -56,6 +57,18 @@ Category _category() => Category(
         name: 'Dish $i',
         nameRu: 'Блюдо $i',
         price: (10 + i).toDouble(),
+        // С добавкой: её название строка берёт через extension-метод, а он
+        // не находится, если тип элемента потерялся — блюдо тогда падает, и
+        // в релизе на его месте просто серый прямоугольник.
+        modificators: const [
+          Modificator(
+            id: 1,
+            nameTm: 'Goşmaça et',
+            nameRu: 'Доп. мясо',
+            nameEn: 'Extra meat',
+            price: 15,
+          ),
+        ],
       ),
   ],
 );
@@ -118,6 +131,15 @@ Future<void> _openFirstDish(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+/// Чипы в панели «Где показывать» — у добавок свои, и их считать не надо.
+Finder _categoryChips() => find.descendant(
+  of: find.ancestor(
+    of: find.text(_ru.dishWhereShown),
+    matching: find.byType(DsPanel),
+  ),
+  matching: find.byType(DsTagChip),
+);
+
 void main() {
   testWidgets('«Добавить блюдо» открывает экран, а не форму в списке', (
     tester,
@@ -170,7 +192,7 @@ void main() {
     // Двадцать четыре категории больше не висят стеной: видна только та, в
     // которой блюдо лежит.
     expect(find.text('Категория 7'), findsNothing);
-    expect(find.byType(DsTagChip), findsOneWidget);
+    expect(_categoryChips(), findsOneWidget);
 
     // «Добавить» есть и у добавок — берём кнопку именно из панели категорий.
     await tester.tap(
@@ -202,7 +224,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // Выбранное стало чипом рядом с исходной категорией.
-    expect(find.byType(DsTagChip), findsNWidgets(2));
+    expect(_categoryChips(), findsNWidgets(2));
   });
 
   testWidgets('выход с правками спрашивает, а без правок — нет', (

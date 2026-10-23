@@ -3199,4 +3199,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get addAction => 'Add';
+
+  @override
+  String get dishPhotoChangeHint => 'Tap to change the photo';
 }

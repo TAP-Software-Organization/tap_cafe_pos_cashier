@@ -134,7 +134,11 @@ class DishRow extends StatelessWidget {
                   spacing: 8,
                   runSpacing: 6,
                   children: [
-                    for (final extra in product?.modificators ?? const [])
+                    // Тип обязателен: getNameForLang — extension-метод, а на
+                    // dynamic расширения не ищутся, и строка падала на первом
+                    // же блюде с добавкой.
+                    for (final Modificator extra
+                        in product?.modificators ?? const <Modificator>[])
                       Container(
                         padding: const EdgeInsets.fromLTRB(8, 4, 6, 4),
                         decoration: BoxDecoration(
