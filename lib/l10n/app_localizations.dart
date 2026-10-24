@@ -5913,6 +5913,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Show retired'**
   String get catalogShowRetired;
+
+  /// No description provided for @catalogSuppliers.
+  ///
+  /// In en, this message translates to:
+  /// **'Suppliers'**
+  String get catalogSuppliers;
+
+  /// No description provided for @catalogPlaces.
+  ///
+  /// In en, this message translates to:
+  /// **'Storage places'**
+  String get catalogPlaces;
+
+  /// No description provided for @catalogNewSupplier.
+  ///
+  /// In en, this message translates to:
+  /// **'New supplier'**
+  String get catalogNewSupplier;
+
+  /// No description provided for @catalogNewPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'New storage place'**
+  String get catalogNewPlace;
+
+  /// No description provided for @catalogSupplierName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get catalogSupplierName;
+
+  /// No description provided for @catalogSupplierPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone'**
+  String get catalogSupplierPhone;
+
+  /// No description provided for @catalogSupplierNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get catalogSupplierNote;
+
+  /// No description provided for @catalogSupplierNoteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivers on Tuesdays'**
+  String get catalogSupplierNoteHint;
+
+  /// No description provided for @catalogStillDelivering.
+  ///
+  /// In en, this message translates to:
+  /// **'Still delivering'**
+  String get catalogStillDelivering;
+
+  /// No description provided for @catalogStillDeliveringHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Switched off, they stay on old invoices but are not offered on new ones.'**
+  String get catalogStillDeliveringHint;
+
+  /// No description provided for @catalogPlaceInUse.
+  ///
+  /// In en, this message translates to:
+  /// **'In use'**
+  String get catalogPlaceInUse;
+
+  /// No description provided for @catalogPlaceInUseHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Switched off, it keeps its history but takes nothing new.'**
+  String get catalogPlaceInUseHint;
+
+  /// No description provided for @catalogPlaceDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Goods arrive here by default'**
+  String get catalogPlaceDefault;
+
+  /// No description provided for @catalogDirectoryEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing here yet'**
+  String get catalogDirectoryEmpty;
 }
 
 class _AppLocalizationsDelegate

@@ -3272,4 +3272,48 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get catalogShowRetired => 'Arhiwi görkez';
+
+  @override
+  String get catalogSuppliers => 'Üpjün edijiler';
+
+  @override
+  String get catalogPlaces => 'Saklanýan ýerler';
+
+  @override
+  String get catalogNewSupplier => 'Täze üpjün ediji';
+
+  @override
+  String get catalogNewPlace => 'Täze saklanýan ýer';
+
+  @override
+  String get catalogSupplierName => 'Ady';
+
+  @override
+  String get catalogSupplierPhone => 'Telefon';
+
+  @override
+  String get catalogSupplierNote => 'Bellik';
+
+  @override
+  String get catalogSupplierNoteHint => 'Sişenbe günleri getirýär';
+
+  @override
+  String get catalogStillDelivering => 'Entek getirýär';
+
+  @override
+  String get catalogStillDeliveringHint =>
+      'Öçürilen köne hasaplarda galýar, täzelerinde teklip edilmeýär.';
+
+  @override
+  String get catalogPlaceInUse => 'Işleýär';
+
+  @override
+  String get catalogPlaceInUseHint =>
+      'Öçürilen taryhyny saklaýar, täze zat kabul etmeýär.';
+
+  @override
+  String get catalogPlaceDefault => 'Haryt öňünden şu ýere gelýär';
+
+  @override
+  String get catalogDirectoryEmpty => 'Heniz boş';
 }

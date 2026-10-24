@@ -3289,4 +3289,48 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get catalogShowRetired => 'Show retired';
+
+  @override
+  String get catalogSuppliers => 'Suppliers';
+
+  @override
+  String get catalogPlaces => 'Storage places';
+
+  @override
+  String get catalogNewSupplier => 'New supplier';
+
+  @override
+  String get catalogNewPlace => 'New storage place';
+
+  @override
+  String get catalogSupplierName => 'Name';
+
+  @override
+  String get catalogSupplierPhone => 'Phone';
+
+  @override
+  String get catalogSupplierNote => 'Note';
+
+  @override
+  String get catalogSupplierNoteHint => 'Delivers on Tuesdays';
+
+  @override
+  String get catalogStillDelivering => 'Still delivering';
+
+  @override
+  String get catalogStillDeliveringHint =>
+      'Switched off, they stay on old invoices but are not offered on new ones.';
+
+  @override
+  String get catalogPlaceInUse => 'In use';
+
+  @override
+  String get catalogPlaceInUseHint =>
+      'Switched off, it keeps its history but takes nothing new.';
+
+  @override
+  String get catalogPlaceDefault => 'Goods arrive here by default';
+
+  @override
+  String get catalogDirectoryEmpty => 'Nothing here yet';
 }

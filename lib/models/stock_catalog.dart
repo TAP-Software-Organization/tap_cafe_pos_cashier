@@ -125,3 +125,65 @@ class CatalogRecipeLine {
     );
   }
 }
+
+/// Whose name goes on a delivery note.
+class CatalogSupplier {
+  const CatalogSupplier({
+    required this.id,
+    required this.name,
+    required this.isActive,
+    this.phone,
+    this.note,
+  });
+
+  final String id;
+  final String name;
+  final String? phone;
+  final String? note;
+
+  /// Switched off, they stay on old invoices but are not offered on new ones.
+  final bool isActive;
+
+  factory CatalogSupplier.fromJson(Map<String, dynamic> json) => CatalogSupplier(
+    id: json['id'] as String,
+    name: json['name'] as String,
+    phone: json['phone'] as String?,
+    note: json['note'] as String?,
+    isActive: json['isActive'] as bool? ?? true,
+  );
+}
+
+/// Where stock sits: the store room, the kitchen, the bar.
+class CatalogPlace {
+  const CatalogPlace({
+    required this.id,
+    required this.nameEn,
+    required this.isDefault,
+    required this.isActive,
+    this.nameRu,
+    this.nameTm,
+  });
+
+  final String id;
+  final String nameEn;
+  final String? nameRu;
+  final String? nameTm;
+
+  /// Where a delivery lands unless the person taking it says otherwise.
+  /// Set when the branch's first place is created and not edited here:
+  /// moving it is a decision about where goods arrive, not a rename.
+  final bool isDefault;
+
+  final bool isActive;
+
+  String name(String lang) => pickName(lang, nameEn, nameRu, nameTm);
+
+  factory CatalogPlace.fromJson(Map<String, dynamic> json) => CatalogPlace(
+    id: json['id'] as String,
+    nameEn: json['nameEn'] as String,
+    nameRu: json['nameRu'] as String?,
+    nameTm: json['nameTm'] as String?,
+    isDefault: json['isDefault'] as bool? ?? false,
+    isActive: json['isActive'] as bool? ?? true,
+  );
+}

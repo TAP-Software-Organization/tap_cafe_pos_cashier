@@ -251,6 +251,56 @@ class StockApiService {
     }
   }
 
+  /// Whose name goes on a delivery note.
+  Future<List<CatalogSupplier>> catalogSuppliers() async {
+    try {
+      final response = await _authService.authenticatedDio.get('/stock/suppliers');
+      final data = response.data;
+      if (data is! List) throw Exception('Unexpected suppliers response format');
+      return data
+          .map((e) => CatalogSupplier.fromJson(e as Map<String, dynamic>))
+          .toList();
+    } on DioException catch (error) {
+      throw Exception('Failed to load suppliers: ${_message(error)}');
+    }
+  }
+
+  Future<CatalogSupplier> saveSupplier(String? id, Map<String, dynamic> body) async {
+    try {
+      final dio = _authService.authenticatedDio;
+      final response = id == null
+          ? await dio.post('/stock/suppliers', data: body)
+          : await dio.patch('/stock/suppliers/$id', data: body);
+      return CatalogSupplier.fromJson(response.data as Map<String, dynamic>);
+    } on DioException catch (error) {
+      throw Exception(_message(error));
+    }
+  }
+
+  /// The store room, the kitchen, the bar.
+  Future<List<CatalogPlace>> catalogPlaces() async {
+    try {
+      final response = await _authService.authenticatedDio.get('/stock/places');
+      final data = response.data;
+      if (data is! List) throw Exception('Unexpected places response format');
+      return data.map((e) => CatalogPlace.fromJson(e as Map<String, dynamic>)).toList();
+    } on DioException catch (error) {
+      throw Exception('Failed to load storage places: ${_message(error)}');
+    }
+  }
+
+  Future<CatalogPlace> savePlace(String? id, Map<String, dynamic> body) async {
+    try {
+      final dio = _authService.authenticatedDio;
+      final response = id == null
+          ? await dio.post('/stock/places', data: body)
+          : await dio.patch('/stock/places/$id', data: body);
+      return CatalogPlace.fromJson(response.data as Map<String, dynamic>);
+    } on DioException catch (error) {
+      throw Exception(_message(error));
+    }
+  }
+
   String _message(DioException error) {
     final data = error.response?.data;
     if (data is Map && data['message'] != null) return '${data['message']}';

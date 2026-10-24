@@ -3311,4 +3311,48 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get catalogShowRetired => 'Показать архив';
+
+  @override
+  String get catalogSuppliers => 'Поставщики';
+
+  @override
+  String get catalogPlaces => 'Места хранения';
+
+  @override
+  String get catalogNewSupplier => 'Новый поставщик';
+
+  @override
+  String get catalogNewPlace => 'Новое место хранения';
+
+  @override
+  String get catalogSupplierName => 'Название';
+
+  @override
+  String get catalogSupplierPhone => 'Телефон';
+
+  @override
+  String get catalogSupplierNote => 'Заметка';
+
+  @override
+  String get catalogSupplierNoteHint => 'Привозит по вторникам';
+
+  @override
+  String get catalogStillDelivering => 'Ещё возит';
+
+  @override
+  String get catalogStillDeliveringHint =>
+      'Выключенный остаётся в старых накладных, но в новых не предлагается.';
+
+  @override
+  String get catalogPlaceInUse => 'В работе';
+
+  @override
+  String get catalogPlaceInUseHint =>
+      'Выключенное сохраняет историю, но нового не принимает.';
+
+  @override
+  String get catalogPlaceDefault => 'Приход попадает сюда по умолчанию';
+
+  @override
+  String get catalogDirectoryEmpty => 'Пока пусто';
 }

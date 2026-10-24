@@ -1137,5 +1137,19 @@
   "catalogEmptyHint": "Заведите то, что держит кухня — муку, рис, бульон собственной варки",
   "catalogBatch": "Заготовка",
   "catalogRetired": "В архиве",
-  "catalogShowRetired": "Показать архив"
+  "catalogShowRetired": "Показать архив",
+  "catalogSuppliers": "Поставщики",
+  "catalogPlaces": "Места хранения",
+  "catalogNewSupplier": "Новый поставщик",
+  "catalogNewPlace": "Новое место хранения",
+  "catalogSupplierName": "Название",
+  "catalogSupplierPhone": "Телефон",
+  "catalogSupplierNote": "Заметка",
+  "catalogSupplierNoteHint": "Привозит по вторникам",
+  "catalogStillDelivering": "Ещё возит",
+  "catalogStillDeliveringHint": "Выключенный остаётся в старых накладных, но в новых не предлагается.",
+  "catalogPlaceInUse": "В работе",
+  "catalogPlaceInUseHint": "Выключенное сохраняет историю, но нового не принимает.",
+  "catalogPlaceDefault": "Приход попадает сюда по умолчанию",
+  "catalogDirectoryEmpty": "Пока пусто"
 }

@@ -46,11 +46,19 @@ class _StockUser extends AuthProvider {
 }
 
 class _FakeStock extends StockApiService {
-  _FakeStock(this.items, {this.held = const [], this.catalog = const []});
+  _FakeStock(
+    this.items, {
+    this.held = const [],
+    this.catalog = const [],
+    this.suppliers = const [],
+    this.places = const [],
+  });
 
   final List<Producible> items;
   final List<StockBalance> held;
   final List<CatalogProduct> catalog;
+  final List<CatalogSupplier> suppliers;
+  final List<CatalogPlace> places;
   final List<Map<String, Object?>> posted = [];
   String? failWith;
 
@@ -69,6 +77,12 @@ class _FakeStock extends StockApiService {
   @override
   Future<List<CatalogProduct>> catalogProducts({bool includeInactive = false}) async =>
       catalog;
+
+  @override
+  Future<List<CatalogSupplier>> catalogSuppliers() async => suppliers;
+
+  @override
+  Future<List<CatalogPlace>> catalogPlaces() async => places;
 
   @override
   Future<void> produce({
@@ -427,5 +441,35 @@ void main() {
     await tester.tap(find.text('Показать архив'));
     await tester.pumpAndSettle();
     expect(find.text('Рис'), findsNWidgets(2));
+  });
+
+  testWidgets('справочник ведёт и поставщиков, и места хранения', (tester) async {
+    await _pump(
+      tester,
+      _FakeStock(
+        [_broth()],
+        catalog: [_rice()],
+        suppliers: const [
+          CatalogSupplier(id: 's1', name: 'Ak Ýol', phone: '+99365000001', isActive: true),
+        ],
+        places: const [
+          CatalogPlace(id: 'pl1', nameEn: 'Store room', nameRu: 'Склад', isDefault: true, isActive: true),
+        ],
+      ),
+      openBatches: false,
+    );
+    await tester.tap(find.text('Справочник'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Поставщики'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ak Ýol'), findsOneWidget);
+    // Tapping the row opens the same panel as a form, not a second screen.
+    await tester.tap(find.text('Ak Ýol'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ещё возит'), findsOneWidget);
+    // The panel says whose row is open, not «New supplier».
+    expect(find.text('Новый поставщик'), findsNothing);
+    expect(find.text('Ak Ýol'), findsAtLeastNWidgets(2), reason: 'подзаголовок и поле');
   });
 }

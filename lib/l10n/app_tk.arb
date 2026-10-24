@@ -1137,5 +1137,19 @@
   "catalogEmptyHint": "Aşhananyň saklaýanyny giriziň — un, tüwi, özi gaýnadýan çorba suwy",
   "catalogBatch": "Taýýarlyk",
   "catalogRetired": "Arhiwde",
-  "catalogShowRetired": "Arhiwi görkez"
+  "catalogShowRetired": "Arhiwi görkez",
+  "catalogSuppliers": "Üpjün edijiler",
+  "catalogPlaces": "Saklanýan ýerler",
+  "catalogNewSupplier": "Täze üpjün ediji",
+  "catalogNewPlace": "Täze saklanýan ýer",
+  "catalogSupplierName": "Ady",
+  "catalogSupplierPhone": "Telefon",
+  "catalogSupplierNote": "Bellik",
+  "catalogSupplierNoteHint": "Sişenbe günleri getirýär",
+  "catalogStillDelivering": "Entek getirýär",
+  "catalogStillDeliveringHint": "Öçürilen köne hasaplarda galýar, täzelerinde teklip edilmeýär.",
+  "catalogPlaceInUse": "Işleýär",
+  "catalogPlaceInUseHint": "Öçürilen taryhyny saklaýar, täze zat kabul etmeýär.",
+  "catalogPlaceDefault": "Haryt öňünden şu ýere gelýär",
+  "catalogDirectoryEmpty": "Heniz boş"
 }

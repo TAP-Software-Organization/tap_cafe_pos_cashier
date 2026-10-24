@@ -1813,5 +1813,19 @@
         "type": "String"
       }
     }
-  }
+  },
+  "catalogSuppliers": "Suppliers",
+  "catalogPlaces": "Storage places",
+  "catalogNewSupplier": "New supplier",
+  "catalogNewPlace": "New storage place",
+  "catalogSupplierName": "Name",
+  "catalogSupplierPhone": "Phone",
+  "catalogSupplierNote": "Note",
+  "catalogSupplierNoteHint": "Delivers on Tuesdays",
+  "catalogStillDelivering": "Still delivering",
+  "catalogStillDeliveringHint": "Switched off, they stay on old invoices but are not offered on new ones.",
+  "catalogPlaceInUse": "In use",
+  "catalogPlaceInUseHint": "Switched off, it keeps its history but takes nothing new.",
+  "catalogPlaceDefault": "Goods arrive here by default",
+  "catalogDirectoryEmpty": "Nothing here yet"
 }

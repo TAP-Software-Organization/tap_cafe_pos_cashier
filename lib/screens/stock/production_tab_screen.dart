@@ -11,6 +11,7 @@ import '../../providers/auth_provider.dart';
 import '../../providers/language_provider.dart';
 import '../../services/stock_api_service.dart';
 import 'catalog_sheet.dart';
+import 'directory_sheet.dart';
 import 'receiving_sheet.dart';
 import 'stock_move_sheet.dart';
 import 'stocktake_sheet.dart';
@@ -193,6 +194,16 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
     if (saved == true && mounted) await _load();
   }
 
+  /// Who delivers, and where it is kept. Both are part of keeping the
+  /// catalogue, and both change what the receiving sheet can offer.
+  Future<void> _editDirectory(DirectoryKind kind) async {
+    final saved = await showDsDrawer<bool>(
+      context: context,
+      builder: (_) => DirectorySheet(api: _api, kind: kind),
+    );
+    if (saved == true && mounted) await _load();
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = l10nOf(context);
@@ -258,12 +269,23 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
                   onPressed: _stocktake,
                 ),
               ],
-              if (canManage && _view == _StockView.catalog)
+              if (canManage && _view == _StockView.catalog) ...[
                 DsButton.primary(
                   label: l10n.catalogNewProduct,
                   icon: Icons.add,
                   onPressed: () => _editProduct(),
                 ),
+                DsButton(
+                  label: l10n.catalogSuppliers,
+                  icon: Icons.local_shipping_outlined,
+                  onPressed: () => _editDirectory(DirectoryKind.suppliers),
+                ),
+                DsButton(
+                  label: l10n.catalogPlaces,
+                  icon: Icons.warehouse_outlined,
+                  onPressed: () => _editDirectory(DirectoryKind.places),
+                ),
+              ],
             ],
           ),
         ),
