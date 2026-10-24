@@ -85,7 +85,6 @@ class CatalogRecipeLine {
   const CatalogRecipeLine({
     required this.productId,
     required this.grossQty,
-    required this.netQty,
     required this.cost,
     this.nameEn,
     this.nameRu,
@@ -95,11 +94,8 @@ class CatalogRecipeLine {
 
   final String productId;
 
-  /// What leaves the shelf, and what the cost is counted from.
+  /// What one portion takes off the shelf, and what the cost is counted from.
   final double grossQty;
-
-  /// What is left after peeling and trimming.
-  final double netQty;
 
   final double cost;
   final String? nameEn;
@@ -116,7 +112,6 @@ class CatalogRecipeLine {
     return CatalogRecipeLine(
       productId: json['productId'] as String,
       grossQty: _num(json['grossQty']),
-      netQty: _num(json['netQty']),
       cost: _num(json['cost']),
       nameEn: product?['nameEn'] as String?,
       nameRu: product?['nameRu'] as String?,

@@ -338,11 +338,7 @@ class _RecipeSheetState extends State<RecipeSheet> {
           ..clear()
           ..addAll(
             recipe.lines.map(
-              (l) => _LineDraft(
-                productId: l.productId,
-                gross: l.grossQty,
-                net: l.netQty,
-              ),
+              (l) => _LineDraft(productId: l.productId, gross: l.grossQty),
             ),
           );
         _loading = false;
@@ -370,10 +366,6 @@ class _RecipeSheetState extends State<RecipeSheet> {
         setState(() => _error = l10n.catalogLineNeedsQty);
         return;
       }
-      if ((line.netValue ?? line.grossValue!) > line.grossValue!) {
-        setState(() => _error = l10n.catalogNetOverGross);
-        return;
-      }
     }
     setState(() {
       _busy = true;
@@ -388,7 +380,6 @@ class _RecipeSheetState extends State<RecipeSheet> {
             {
               'productId': line.productId,
               'grossQty': line.grossValue,
-              'netQty': line.netValue ?? line.grossValue,
             },
         ],
       );
@@ -480,7 +471,7 @@ class _RecipeSheetState extends State<RecipeSheet> {
 
                 const SizedBox(height: AppSpace.s3),
                 Text(
-                  l10n.catalogGrossNetHint,
+                  l10n.catalogPortionHint,
                   style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
                 ),
 
@@ -537,28 +528,12 @@ class _RecipeSheetState extends State<RecipeSheet> {
             ],
           ),
           const SizedBox(height: AppSpace.s2),
-          Row(
-            children: [
-              Expanded(
-                child: DsField(
-                  label: '${l10n.catalogGross}, $unit',
-                  controller: line.gross,
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  enabled: !_busy,
-                  onChanged: (_) => setState(() {}),
-                ),
-              ),
-              const SizedBox(width: AppSpace.s2),
-              Expanded(
-                child: DsField(
-                  label: '${l10n.catalogNet}, $unit',
-                  controller: line.net,
-                  hintText: line.gross.text,
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  enabled: !_busy,
-                ),
-              ),
-            ],
+          DsField(
+            label: '${l10n.catalogPerPortion}, $unit',
+            controller: line.gross,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            enabled: !_busy,
+            onChanged: (_) => setState(() {}),
           ),
         ],
       ),
@@ -568,16 +543,13 @@ class _RecipeSheetState extends State<RecipeSheet> {
 
 /// One line of the tech card while it is being typed into.
 class _LineDraft {
-  _LineDraft({required this.productId, double? gross, double? net})
-    : gross = TextEditingController(text: _plain(gross)),
-      net = TextEditingController(text: net == gross ? '' : _plain(net));
+  _LineDraft({required this.productId, double? gross})
+    : gross = TextEditingController(text: _plain(gross));
 
   final String productId;
   final TextEditingController gross;
-  final TextEditingController net;
 
   double? get grossValue => _parse(gross.text);
-  double? get netValue => _parse(net.text);
 
   static double? _parse(String raw) {
     final text = raw.trim().replaceAll(',', '.');
@@ -592,7 +564,6 @@ class _LineDraft {
 
   void dispose() {
     gross.dispose();
-    net.dispose();
   }
 }
 

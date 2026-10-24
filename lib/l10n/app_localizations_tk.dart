@@ -3242,20 +3242,14 @@ class AppLocalizationsTk extends AppLocalizations {
       'Heniz boş — tehkartasyz bu ingredient, taýýarlyk däl.';
 
   @override
-  String get catalogGross => 'Brutto';
+  String get catalogPerPortion => 'Bir porsiýa';
 
   @override
-  String get catalogNet => 'Netto';
-
-  @override
-  String get catalogGrossNetHint =>
-      'Brutto — tekjeden gidýäni we özüne düşýän bahanyň hasaby; netto — arassalanandan soň galýany.';
+  String get catalogPortionHint =>
+      'Bir porsiýa tekjeden näçe alýar — özüne düşýän baha şondan hasaplanýar, satuwda hem şonça hasapdan aýrylýar.';
 
   @override
   String get catalogLineNeedsQty => 'Her setirde brutto agram gerek';
-
-  @override
-  String get catalogNetOverGross => 'Netto bruttodan köp bolup bilmez';
 
   @override
   String get catalogEmpty => 'Heniz hiç zat girizilmedi';

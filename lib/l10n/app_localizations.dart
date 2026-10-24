@@ -5854,35 +5854,23 @@ abstract class AppLocalizations {
   /// **'Nothing yet — with no tech card this is an ingredient, not a batch.'**
   String get catalogNoLines;
 
-  /// No description provided for @catalogGross.
+  /// No description provided for @catalogPerPortion.
   ///
   /// In en, this message translates to:
-  /// **'Gross'**
-  String get catalogGross;
+  /// **'Per portion'**
+  String get catalogPerPortion;
 
-  /// No description provided for @catalogNet.
+  /// No description provided for @catalogPortionHint.
   ///
   /// In en, this message translates to:
-  /// **'Net'**
-  String get catalogNet;
-
-  /// No description provided for @catalogGrossNetHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Gross is what leaves the shelf and what the cost is counted from; net is what is left after peeling and trimming.'**
-  String get catalogGrossNetHint;
+  /// **'How much of it one portion takes off the shelf — that is what the cost is counted from, and what a sale writes off.'**
+  String get catalogPortionHint;
 
   /// No description provided for @catalogLineNeedsQty.
   ///
   /// In en, this message translates to:
   /// **'Every line needs a gross quantity'**
   String get catalogLineNeedsQty;
-
-  /// No description provided for @catalogNetOverGross.
-  ///
-  /// In en, this message translates to:
-  /// **'Net cannot be more than gross'**
-  String get catalogNetOverGross;
 
   /// No description provided for @catalogEmpty.
   ///

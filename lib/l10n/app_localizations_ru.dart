@@ -3281,20 +3281,14 @@ class AppLocalizationsRu extends AppLocalizations {
       'Пока пусто — без техкарты это ингредиент, а не заготовка.';
 
   @override
-  String get catalogGross => 'Брутто';
+  String get catalogPerPortion => 'На порцию';
 
   @override
-  String get catalogNet => 'Нетто';
-
-  @override
-  String get catalogGrossNetHint =>
-      'Брутто — что уходит со склада и из чего считается себестоимость; нетто — что остаётся после чистки.';
+  String get catalogPortionHint =>
+      'Сколько уходит с полки на одну порцию — из этого считается себестоимость, столько же списывается при продаже.';
 
   @override
   String get catalogLineNeedsQty => 'В каждой строке нужен вес брутто';
-
-  @override
-  String get catalogNetOverGross => 'Нетто не может быть больше брутто';
 
   @override
   String get catalogEmpty => 'Пока ничего не заведено';
