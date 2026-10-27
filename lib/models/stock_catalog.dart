@@ -157,6 +157,10 @@ class CatalogPlace {
     required this.isActive,
     this.nameRu,
     this.nameTm,
+    this.warehouseId,
+    this.warehouseEn,
+    this.warehouseRu,
+    this.warehouseTm,
   });
 
   final String id;
@@ -171,7 +175,18 @@ class CatalogPlace {
 
   final bool isActive;
 
+  /// The warehouse this place is in (card #138). A cafe with one warehouse
+  /// never needs to know; a cafe with a cellar as well as a kitchen store
+  /// would otherwise see two lists of names with nothing to tell them apart.
+  final String? warehouseId;
+  final String? warehouseEn;
+  final String? warehouseRu;
+  final String? warehouseTm;
+
   String name(String lang) => pickName(lang, nameEn, nameRu, nameTm);
+
+  String? warehouseName(String lang) =>
+      warehouseEn == null ? null : pickName(lang, warehouseEn!, warehouseRu, warehouseTm);
 
   factory CatalogPlace.fromJson(Map<String, dynamic> json) => CatalogPlace(
     id: json['id'] as String,
@@ -180,5 +195,9 @@ class CatalogPlace {
     nameTm: json['nameTm'] as String?,
     isDefault: json['isDefault'] as bool? ?? false,
     isActive: json['isActive'] as bool? ?? true,
+    warehouseId: json['warehouseId'] as String?,
+    warehouseEn: (json['warehouse'] as Map<String, dynamic>?)?['nameEn'] as String?,
+    warehouseRu: (json['warehouse'] as Map<String, dynamic>?)?['nameRu'] as String?,
+    warehouseTm: (json['warehouse'] as Map<String, dynamic>?)?['nameTm'] as String?,
   );
 }

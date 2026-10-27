@@ -41,6 +41,10 @@ class _DirectorySheetState extends State<DirectorySheet> {
   List<CatalogSupplier> _suppliers = const [];
   List<CatalogPlace> _places = const [];
 
+  /// Whether naming the warehouse under each place tells the cook anything.
+  bool get _manyWarehouses =>
+      _places.map((p) => p.warehouseId).whereType<String>().toSet().length > 1;
+
   /// Null while the list is showing. Empty-string id means a new row.
   String? _editingId;
   bool _isActive = true;
@@ -212,8 +216,11 @@ class _DirectorySheetState extends State<DirectorySheet> {
             for (final p in _places)
               (
                 id: p.id,
+                // Which warehouse it is in, but only when the cafe has more
+                // than one: with a single store the line would repeat the
+                // same word under every name and say nothing (card #138).
                 title: p.name(lang),
-                caption: null as String?,
+                caption: _manyWarehouses ? p.warehouseName(lang) : null,
                 active: p.isActive,
                 badge: p.isDefault ? l10n.catalogPlaceDefault : null,
               ),
