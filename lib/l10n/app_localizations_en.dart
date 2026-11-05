@@ -2737,4 +2737,27 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get syncOffNote => 'Syncing is switched off';
+
+  @override
+  String licenceBannerWarning(int days) {
+    return 'The licence ends soon. Days left: $days. Contact Zakazet.';
+  }
+
+  @override
+  String licenceBannerGrace(int days) {
+    return 'The licence has run out. Everything still works. Days left: $days. Contact Zakazet.';
+  }
+
+  @override
+  String licenceBannerLimited(int days) {
+    return 'The licence has run out and online services are off. Days until new orders close: $days. Contact Zakazet.';
+  }
+
+  @override
+  String get licenceBannerBlocked =>
+      'The licence has run out. New orders close from the next shift; open orders can still be paid and closed. Contact Zakazet.';
+
+  @override
+  String get licenceOrderRefused =>
+      'New orders are closed: the licence has run out. Open orders can still be paid and closed. Contact Zakazet.';
 }

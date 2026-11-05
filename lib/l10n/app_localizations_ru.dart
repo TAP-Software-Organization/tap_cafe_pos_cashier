@@ -2755,4 +2755,27 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get syncOffNote => 'Синхронизация выключена';
+
+  @override
+  String licenceBannerWarning(int days) {
+    return 'Лицензия скоро закончится. Осталось дней: $days. Свяжитесь с Zakazet.';
+  }
+
+  @override
+  String licenceBannerGrace(int days) {
+    return 'Срок лицензии истёк. Пока всё работает. Осталось дней: $days. Свяжитесь с Zakazet.';
+  }
+
+  @override
+  String licenceBannerLimited(int days) {
+    return 'Срок лицензии истёк, онлайн-сервисы отключены. Дней до закрытия новых заказов: $days. Свяжитесь с Zakazet.';
+  }
+
+  @override
+  String get licenceBannerBlocked =>
+      'Срок лицензии истёк. Новые заказы закрываются со следующей смены, открытые можно оплатить и закрыть. Свяжитесь с Zakazet.';
+
+  @override
+  String get licenceOrderRefused =>
+      'Новые заказы закрыты: срок лицензии истёк. Открытые заказы можно оплатить и закрыть. Свяжитесь с Zakazet.';
 }

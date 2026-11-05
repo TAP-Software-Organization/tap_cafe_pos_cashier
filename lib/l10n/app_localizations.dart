@@ -8,6 +8,7 @@ import 'package:intl/intl.dart' as intl;
 import 'app_localizations_en.dart';
 import 'app_localizations_ru.dart';
 import 'app_localizations_tk.dart';
+import 'app_localizations_tr.dart';
 
 // ignore_for_file: type=lint
 
@@ -98,6 +99,7 @@ abstract class AppLocalizations {
     Locale('en'),
     Locale('ru'),
     Locale('tk'),
+    Locale('tr'),
   ];
 
   /// No description provided for @appTitle.
@@ -4941,6 +4943,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Syncing is switched off'**
   String get syncOffNote;
+
+  /// No description provided for @licenceBannerWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'The licence ends soon. Days left: {days}. Contact Zakazet.'**
+  String licenceBannerWarning(int days);
+
+  /// No description provided for @licenceBannerGrace.
+  ///
+  /// In en, this message translates to:
+  /// **'The licence has run out. Everything still works. Days left: {days}. Contact Zakazet.'**
+  String licenceBannerGrace(int days);
+
+  /// No description provided for @licenceBannerLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'The licence has run out and online services are off. Days until new orders close: {days}. Contact Zakazet.'**
+  String licenceBannerLimited(int days);
+
+  /// No description provided for @licenceBannerBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'The licence has run out. New orders close from the next shift; open orders can still be paid and closed. Contact Zakazet.'**
+  String get licenceBannerBlocked;
+
+  /// No description provided for @licenceOrderRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'New orders are closed: the licence has run out. Open orders can still be paid and closed. Contact Zakazet.'**
+  String get licenceOrderRefused;
 }
 
 class _AppLocalizationsDelegate
@@ -4954,7 +4986,7 @@ class _AppLocalizationsDelegate
 
   @override
   bool isSupported(Locale locale) =>
-      <String>['en', 'ru', 'tk'].contains(locale.languageCode);
+      <String>['en', 'ru', 'tk', 'tr'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;
@@ -4969,6 +5001,8 @@ AppLocalizations lookupAppLocalizations(Locale locale) {
       return AppLocalizationsRu();
     case 'tk':
       return AppLocalizationsTk();
+    case 'tr':
+      return AppLocalizationsTr();
   }
 
   throw FlutterError(

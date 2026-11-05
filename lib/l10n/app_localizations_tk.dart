@@ -2722,4 +2722,27 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get syncOffNote => 'Sinhronizasiýa öçürilen';
+
+  @override
+  String licenceBannerWarning(int days) {
+    return 'Ygtyýarnamanyň möhleti gutarýar. Galan günler: $days. Zakazet bilen habarlaşyň.';
+  }
+
+  @override
+  String licenceBannerGrace(int days) {
+    return 'Ygtyýarnamanyň möhleti gutardy. Häzirlikçe hemme zat işleýär. Galan günler: $days. Zakazet bilen habarlaşyň.';
+  }
+
+  @override
+  String licenceBannerLimited(int days) {
+    return 'Ygtyýarnamanyň möhleti gutardy, onlaýn hyzmatlar öçürildi. Täze sargytlar ýapylýança galan günler: $days. Zakazet bilen habarlaşyň.';
+  }
+
+  @override
+  String get licenceBannerBlocked =>
+      'Ygtyýarnamanyň möhleti gutardy. Täze sargytlar indiki smenadan ýapylýar, açyk sargytlary töläp ýapmak bolýar. Zakazet bilen habarlaşyň.';
+
+  @override
+  String get licenceOrderRefused =>
+      'Täze sargytlar ýapyk: ygtyýarnamanyň möhleti gutardy. Açyk sargytlary töläp ýapmak bolýar. Zakazet bilen habarlaşyň.';
 }

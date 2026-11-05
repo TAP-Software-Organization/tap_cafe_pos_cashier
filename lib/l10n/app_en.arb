@@ -1462,5 +1462,31 @@
     }
   },
   "syncUnknown": "Link not checked yet",
-  "syncOffNote": "Syncing is switched off"
+  "syncOffNote": "Syncing is switched off",
+  "licenceBannerWarning": "The licence ends soon. Days left: {days}. Contact Zakazet.",
+  "@licenceBannerWarning": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "licenceBannerGrace": "The licence has run out. Everything still works. Days left: {days}. Contact Zakazet.",
+  "@licenceBannerGrace": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "licenceBannerLimited": "The licence has run out and online services are off. Days until new orders close: {days}. Contact Zakazet.",
+  "@licenceBannerLimited": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "licenceBannerBlocked": "The licence has run out. New orders close from the next shift; open orders can still be paid and closed. Contact Zakazet.",
+  "licenceOrderRefused": "New orders are closed: the licence has run out. Open orders can still be paid and closed. Contact Zakazet."
 }

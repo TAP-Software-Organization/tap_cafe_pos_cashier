@@ -962,5 +962,40 @@
     }
   },
   "syncUnknown": "Baglanyşyk barlanmady",
-  "syncOffNote": "Sinhronizasiýa öçürilen"
+  "syncOffNote": "Sinhronizasiýa öçürilen",
+  "licenceBannerWarning": "Ygtyýarnamanyň möhleti gutarýar. Galan günler: {days}. Zakazet bilen habarlaşyň.",
+  "@licenceBannerWarning": {
+    "description": "Turkmen draft, not yet checked by a native speaker",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "licenceBannerGrace": "Ygtyýarnamanyň möhleti gutardy. Häzirlikçe hemme zat işleýär. Galan günler: {days}. Zakazet bilen habarlaşyň.",
+  "@licenceBannerGrace": {
+    "description": "Turkmen draft, not yet checked by a native speaker",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "licenceBannerLimited": "Ygtyýarnamanyň möhleti gutardy, onlaýn hyzmatlar öçürildi. Täze sargytlar ýapylýança galan günler: {days}. Zakazet bilen habarlaşyň.",
+  "@licenceBannerLimited": {
+    "description": "Turkmen draft, not yet checked by a native speaker",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "licenceBannerBlocked": "Ygtyýarnamanyň möhleti gutardy. Täze sargytlar indiki smenadan ýapylýar, açyk sargytlary töläp ýapmak bolýar. Zakazet bilen habarlaşyň.",
+  "@licenceBannerBlocked": {
+    "description": "Turkmen draft, not yet checked by a native speaker"
+  },
+  "licenceOrderRefused": "Täze sargytlar ýapyk: ygtyýarnamanyň möhleti gutardy. Açyk sargytlary töläp ýapmak bolýar. Zakazet bilen habarlaşyň.",
+  "@licenceOrderRefused": {
+    "description": "Turkmen draft, not yet checked by a native speaker"
+  }
 }

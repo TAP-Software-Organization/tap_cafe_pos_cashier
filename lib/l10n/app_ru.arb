@@ -962,5 +962,31 @@
     }
   },
   "syncUnknown": "Связь не проверена",
-  "syncOffNote": "Синхронизация выключена"
+  "syncOffNote": "Синхронизация выключена",
+  "licenceBannerWarning": "Лицензия скоро закончится. Осталось дней: {days}. Свяжитесь с Zakazet.",
+  "@licenceBannerWarning": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "licenceBannerGrace": "Срок лицензии истёк. Пока всё работает. Осталось дней: {days}. Свяжитесь с Zakazet.",
+  "@licenceBannerGrace": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "licenceBannerLimited": "Срок лицензии истёк, онлайн-сервисы отключены. Дней до закрытия новых заказов: {days}. Свяжитесь с Zakazet.",
+  "@licenceBannerLimited": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "licenceBannerBlocked": "Срок лицензии истёк. Новые заказы закрываются со следующей смены, открытые можно оплатить и закрыть. Свяжитесь с Zakazet.",
+  "licenceOrderRefused": "Новые заказы закрыты: срок лицензии истёк. Открытые заказы можно оплатить и закрыть. Свяжитесь с Zakazet."
 }
