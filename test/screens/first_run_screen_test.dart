@@ -97,6 +97,51 @@ void main() {
     expect(find.textContaining('settings.manage'), findsNothing);
   });
 
+  testWidgets('a lost session is told to sign in, not to ask the manager', (
+    tester,
+  ) async {
+    final setup = SetupProvider(
+      api: _StubApi(
+        failure: const SetupFailure(
+          message: 'already bound',
+          wrongCredentials: false,
+          needsLogin: true,
+        ),
+      ),
+    );
+    await setup.provision(username: 'o', password: 'p');
+
+    await _pump(tester, const FirstRunScreen(), setup: setup);
+
+    expect(find.textContaining('Войдите снова'), findsOneWidget);
+    expect(find.textContaining('владелец или управляющий'), findsNothing);
+  });
+
+  testWidgets('says plainly that unsent orders go too', (tester) async {
+    await _pump(tester, const FirstRunScreen(), setup: SetupProvider(api: _StubApi()));
+
+    expect(find.textContaining('будут потеряны безвозвратно'), findsOneWidget);
+    expect(find.textContaining('неотправленные заказы потеряны'), findsOneWidget);
+  });
+
+  testWidgets('shows how much is unsent', (tester) async {
+    final setup = SetupProvider(api: _StubApi())..pendingOutbox = 12;
+
+    await _pump(tester, const FirstRunScreen(), setup: setup);
+
+    expect(find.textContaining('записей: 12'), findsOneWidget);
+  });
+
+  testWidgets('shows no count when nothing is unsent or nobody knows', (
+    tester,
+  ) async {
+    final setup = SetupProvider(api: _StubApi())..pendingOutbox = 0;
+
+    await _pump(tester, const FirstRunScreen(), setup: setup);
+
+    expect(find.textContaining('записей:'), findsNothing);
+  });
+
   testWidgets('finishing a bind signs out the session it ended', (tester) async {
     // Binding ends every session on the box. Staying signed in would bring the
     // dashboard back on a dead token.

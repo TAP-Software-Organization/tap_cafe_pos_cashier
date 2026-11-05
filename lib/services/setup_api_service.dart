@@ -6,6 +6,10 @@ import '../utils/api_logging_interceptor.dart';
 import 'api_rebase.dart';
 import 'auth_service.dart';
 
+/// The signed-in user's token for this request, if there is one. [lost] means
+/// somebody was signed in and the session could not be renewed.
+typedef SetupSession = ({String? token, bool lost});
+
 /// Binding this box to a branch.
 ///
 /// Its own Dio, not the authenticated one. An unprovisioned box has no users
@@ -16,25 +20,28 @@ import 'auth_service.dart';
 /// A box already bound asks for a signed-in user with `settings.manage`, so
 /// [provision] carries the session's token when there is one.
 class SetupApiService {
-  SetupApiService({Dio? dio, Future<String?> Function()? sessionToken})
+  SetupApiService({Dio? dio, Future<SetupSession> Function()? session})
     : _dio = dio ?? _plainDio(),
-      _sessionToken = sessionToken ?? _freshSessionToken;
+      _session = session ?? (() => sessionFrom(AuthService.instance));
 
   final Dio _dio;
-  final Future<String?> Function() _sessionToken;
+  final Future<SetupSession> Function() _session;
 
-  /// A token good for the next few minutes, or null with nobody signed in.
+  /// A token good for the next few minutes, or none with nobody signed in.
   ///
   /// Refreshed first because this request has no way to recover from an
   /// expired one: the box's 401 would reach the owner as a wrong password.
-  static Future<String?> _freshSessionToken() async {
-    final auth = AuthService.instance;
-    if ((auth.refreshToken ?? '').isEmpty) return null;
+  ///
+  /// A failed refresh does not stop the bind. A box out of the carton or one
+  /// that has stopped needs no token, and nobody can log in to some of those.
+  /// It only changes what a 403 means, so [SetupSession.lost] is carried along.
+  static Future<SetupSession> sessionFrom(AuthService auth) async {
+    if ((auth.refreshToken ?? '').isEmpty) return (token: null, lost: false);
     try {
       await auth.refreshTokens();
-      return auth.accessToken;
+      return (token: auth.accessToken, lost: false);
     } catch (_) {
-      return null;
+      return (token: null, lost: true);
     }
   }
 
@@ -68,7 +75,8 @@ class SetupApiService {
     required String password,
     String? branchId,
   }) async {
-    final token = await _sessionToken();
+    final session = await _session();
+    final token = session.token;
     try {
       final response = await _dio.post<Map<String, dynamic>>(
         '/setup/provision',
@@ -83,7 +91,7 @@ class SetupApiService {
       );
       return ProvisionResult.fromJson(response.data ?? const {});
     } on DioException catch (error) {
-      throw SetupFailure.from(error);
+      throw SetupFailure.from(error, sessionLost: session.lost);
     }
   }
 }
@@ -94,6 +102,7 @@ class SetupFailure implements Exception {
     required this.message,
     required this.wrongCredentials,
     this.needsManager = false,
+    this.needsLogin = false,
   });
 
   final String message;
@@ -106,7 +115,11 @@ class SetupFailure implements Exception {
   /// not help; somebody with `settings.manage` has to do it.
   final bool needsManager;
 
-  factory SetupFailure.from(DioException error) {
+  /// The box wants a signed-in user and this session could not be renewed.
+  /// This person may well be allowed; they have to sign in again first.
+  final bool needsLogin;
+
+  factory SetupFailure.from(DioException error, {bool sessionLost = false}) {
     final data = error.response?.data;
     final message = data is Map && data['message'] != null
         ? '${data['message']}'
@@ -114,7 +127,8 @@ class SetupFailure implements Exception {
     return SetupFailure(
       message: message,
       wrongCredentials: error.response?.statusCode == 401,
-      needsManager: error.response?.statusCode == 403,
+      needsManager: error.response?.statusCode == 403 && !sessionLost,
+      needsLogin: error.response?.statusCode == 403 && sessionLost,
     );
   }
 

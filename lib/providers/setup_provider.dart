@@ -52,6 +52,16 @@ class SetupProvider extends ChangeNotifier {
   /// True when this person may not bind this box, and has to ask someone who can.
   bool needsManager = false;
 
+  /// True when the session ran out, and signing in again is the way forward.
+  bool needsLogin = false;
+
+  /// Why the box has stopped syncing, when it has. Shown on the login.
+  String? suspended;
+
+  /// Changes the server has not had yet, which binding would lose. Null when
+  /// the box could not say.
+  int? pendingOutbox;
+
   /// Kept between the two passes: the owner types their password once, even
   /// when the first answer comes back asking which branch.
   String _username = '';
@@ -70,8 +80,21 @@ class SetupProvider extends ChangeNotifier {
     error = null;
     wrongCredentials = false;
     needsManager = false;
+    needsLogin = false;
     branches = const [];
     stage = SetupStage.needsOwner;
+    notifyListeners();
+    _refreshPending();
+  }
+
+  /// The count on screen is what someone is about to give up, so it is read
+  /// now and not when the app started. A box that will not say just shows none.
+  Future<void> _refreshPending() async {
+    try {
+      pendingOutbox = (await _api.status()).pendingOutbox;
+    } catch (_) {
+      pendingOutbox = null;
+    }
     notifyListeners();
   }
 
@@ -86,6 +109,8 @@ class SetupProvider extends ChangeNotifier {
     try {
       final status = await _api.status();
       branchName = status.branchName;
+      suspended = status.suspended;
+      pendingOutbox = status.pendingOutbox;
       // Knowing the branch is enough. Only a box with no branch at all has
       // nobody to log in as, which is the one case this screen is for.
       stage = status.knowsBranch ? SetupStage.ready : SetupStage.needsOwner;
@@ -109,6 +134,7 @@ class SetupProvider extends ChangeNotifier {
     error = null;
     wrongCredentials = false;
     needsManager = false;
+    needsLogin = false;
     notifyListeners();
 
     try {
@@ -122,6 +148,8 @@ class SetupProvider extends ChangeNotifier {
         stage = SetupStage.needsBranch;
       } else {
         branchName = result.branchName;
+        suspended = null;
+        pendingOutbox = null;
         stage = SetupStage.done;
         // The password has done its job; there is no reason to keep it in
         // memory while the tablet sits on a counter.
@@ -131,6 +159,7 @@ class SetupProvider extends ChangeNotifier {
       error = failure.message;
       wrongCredentials = failure.wrongCredentials;
       needsManager = failure.needsManager;
+      needsLogin = failure.needsLogin;
       stage = branches.isEmpty ? SetupStage.needsOwner : SetupStage.needsBranch;
     } catch (e) {
       error = e.toString();

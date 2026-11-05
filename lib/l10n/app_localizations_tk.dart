@@ -1975,10 +1975,11 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get setupWipeWarning =>
-      'Baglanyşyk gutudaky ähli zady pozar we şahamçany serwerden täzeden ýükler. Işleýän kassada muny etmäň.';
+      'Baglanyşyk gutudaky ähli zady pozar we şahamçany serwerden täzeden ýükler. Serwere entek iberilmedik sargytlar we tölegler yzyna gaýtarylmazdan ýiter. Işleýän kassada muny etmäň.';
 
   @override
-  String get setupWipeConfirm => 'Gutynyň pozuljakdygyna düşünýärin';
+  String get setupWipeConfirm =>
+      'Gutynyň pozuljakdygyna we iberilmedik sargytlaryň ýitjekdigine düşünýärin';
 
   @override
   String get setupOwnerLogin => 'Eýesiniň telefony';
@@ -2003,6 +2004,18 @@ class AppLocalizationsTk extends AppLocalizations {
   @override
   String get setupNeedsManager =>
       'Kassany diňe eýesi ýa-da dolandyryjy başga şahamça berip biler. Olardan ulgama girip, muny sazlamalarda etmegini haýyş ediň.';
+
+  @override
+  String get setupNeedsLogin =>
+      'Sessiýaňyz gutardy. Täzeden giriň we kassany bermegi gaýtalaň.';
+
+  @override
+  String setupUnsentCount(int count) {
+    return 'Serwere iberilmedik ýazgylar: $count';
+  }
+
+  @override
+  String get loginTillStopped => 'Kassa serwer bilen sinhronlaşmaýar';
 
   @override
   String get setupPickBranch => 'Bu haýsy şahamça?';
