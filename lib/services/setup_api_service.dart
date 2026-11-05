@@ -4,15 +4,39 @@ import '../config/api_config.dart';
 import '../models/setup_status.dart';
 import '../utils/api_logging_interceptor.dart';
 import 'api_rebase.dart';
+import 'auth_service.dart';
 
 /// Binding this box to a branch.
 ///
-/// Its own Dio, deliberately unauthenticated: an unprovisioned box has no
-/// users to hold a token, which is exactly the state this screen exists for.
+/// Its own Dio, not the authenticated one. An unprovisioned box has no users
+/// to hold a token, and the shared interceptor would be wrong here anyway: it
+/// answers a 401 by refreshing and sending the request again, and a 401 on
+/// this route is usually a mistyped password, which the box counts.
+///
+/// A box already bound asks for a signed-in user with `settings.manage`, so
+/// [provision] carries the session's token when there is one.
 class SetupApiService {
-  SetupApiService({Dio? dio}) : _dio = dio ?? _plainDio();
+  SetupApiService({Dio? dio, Future<String?> Function()? sessionToken})
+    : _dio = dio ?? _plainDio(),
+      _sessionToken = sessionToken ?? _freshSessionToken;
 
   final Dio _dio;
+  final Future<String?> Function() _sessionToken;
+
+  /// A token good for the next few minutes, or null with nobody signed in.
+  ///
+  /// Refreshed first because this request has no way to recover from an
+  /// expired one: the box's 401 would reach the owner as a wrong password.
+  static Future<String?> _freshSessionToken() async {
+    final auth = AuthService.instance;
+    if ((auth.refreshToken ?? '').isEmpty) return null;
+    try {
+      await auth.refreshTokens();
+      return auth.accessToken;
+    } catch (_) {
+      return null;
+    }
+  }
 
   static Dio _plainDio() => Dio(
     BaseOptions(
@@ -44,6 +68,7 @@ class SetupApiService {
     required String password,
     String? branchId,
   }) async {
+    final token = await _sessionToken();
     try {
       final response = await _dio.post<Map<String, dynamic>>(
         '/setup/provision',
@@ -52,6 +77,9 @@ class SetupApiService {
           'password': password,
           if (branchId != null) 'branchId': branchId,
         },
+        options: token == null
+            ? null
+            : Options(headers: {'Authorization': 'Bearer $token'}),
       );
       return ProvisionResult.fromJson(response.data ?? const {});
     } on DioException catch (error) {
@@ -62,13 +90,21 @@ class SetupApiService {
 
 /// Why the box could not be bound, in a shape the screen can tell apart.
 class SetupFailure implements Exception {
-  const SetupFailure({required this.message, required this.wrongCredentials});
+  const SetupFailure({
+    required this.message,
+    required this.wrongCredentials,
+    this.needsManager = false,
+  });
 
   final String message;
 
   /// The owner's username or password was refused — worth retyping, unlike a
   /// server that cannot be reached.
   final bool wrongCredentials;
+
+  /// The box is bound and this person may not bind it again. Retyping will
+  /// not help; somebody with `settings.manage` has to do it.
+  final bool needsManager;
 
   factory SetupFailure.from(DioException error) {
     final data = error.response?.data;
@@ -78,6 +114,7 @@ class SetupFailure implements Exception {
     return SetupFailure(
       message: message,
       wrongCredentials: error.response?.statusCode == 401,
+      needsManager: error.response?.statusCode == 403,
     );
   }
 

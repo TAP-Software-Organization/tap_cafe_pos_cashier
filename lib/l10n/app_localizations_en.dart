@@ -2007,6 +2007,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get setupFailed => 'Could not bind this box';
 
   @override
+  String get setupNeedsManager =>
+      'Only the owner or a manager can hand this till over. Ask them to sign in and do it in the settings.';
+
+  @override
   String get setupPickBranch => 'Which branch is this till?';
 
   @override

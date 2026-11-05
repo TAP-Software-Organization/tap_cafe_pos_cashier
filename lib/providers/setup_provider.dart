@@ -49,6 +49,9 @@ class SetupProvider extends ChangeNotifier {
   /// unlike a server that cannot be reached.
   bool wrongCredentials = false;
 
+  /// True when this person may not bind this box, and has to ask someone who can.
+  bool needsManager = false;
+
   /// Kept between the two passes: the owner types their password once, even
   /// when the first answer comes back asking which branch.
   String _username = '';
@@ -66,6 +69,7 @@ class SetupProvider extends ChangeNotifier {
     _openedByHand = true;
     error = null;
     wrongCredentials = false;
+    needsManager = false;
     branches = const [];
     stage = SetupStage.needsOwner;
     notifyListeners();
@@ -104,6 +108,7 @@ class SetupProvider extends ChangeNotifier {
     stage = SetupStage.working;
     error = null;
     wrongCredentials = false;
+    needsManager = false;
     notifyListeners();
 
     try {
@@ -125,6 +130,7 @@ class SetupProvider extends ChangeNotifier {
     } on SetupFailure catch (failure) {
       error = failure.message;
       wrongCredentials = failure.wrongCredentials;
+      needsManager = failure.needsManager;
       stage = branches.isEmpty ? SetupStage.needsOwner : SetupStage.needsBranch;
     } catch (e) {
       error = e.toString();

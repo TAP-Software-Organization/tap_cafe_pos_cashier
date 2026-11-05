@@ -5,6 +5,7 @@ import '../config/api_config.dart';
 import '../dev/dev_server_panel.dart';
 import '../l10n/app_l10n.dart';
 import '../l10n/app_localizations.dart';
+import '../providers/auth_provider.dart';
 import '../providers/setup_provider.dart';
 import '../utils/colors.dart';
 import '../utils/style.dart';
@@ -199,10 +200,14 @@ class _FirstRunScreenState extends State<FirstRunScreen> {
         const SizedBox(height: AppSpace.s3),
         DsAlertBanner(
           tone: DsTone.error,
-          title: setup.wrongCredentials
+          title: setup.needsManager
+              ? l10n.setupNeedsManager
+              : setup.wrongCredentials
               ? l10n.setupWrongCredentials
               : l10n.setupFailed,
-          message: setup.wrongCredentials ? null : setup.error,
+          message: setup.wrongCredentials || setup.needsManager
+              ? null
+              : setup.error,
           onDismissed: () {},
         ),
       ],
@@ -323,7 +328,13 @@ class _FirstRunScreenState extends State<FirstRunScreen> {
       DsButton.primary(
         label: l10n.setupContinue,
         expand: true,
-        onPressed: () => context.read<SetupProvider>().finish(),
+        // Binding ended every session on the box, this one included. Signed
+        // out here, or the dashboard comes back holding a dead token.
+        onPressed: () async {
+          final setup = context.read<SetupProvider>();
+          await context.read<AuthProvider>().logout();
+          setup.finish();
+        },
       ),
     ];
   }

@@ -1,0 +1,134 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:tap_console/l10n/app_localizations.dart';
+import 'package:tap_console/models/setup_status.dart';
+import 'package:tap_console/providers/auth_provider.dart';
+import 'package:tap_console/providers/language_provider.dart';
+import 'package:tap_console/providers/setup_provider.dart';
+import 'package:tap_console/screens/first_run_screen.dart';
+import 'package:tap_console/services/setup_api_service.dart';
+import 'package:tap_console/widgets/hand_over_till_panel.dart';
+
+class _RecordingAuth extends AuthProvider {
+  int logouts = 0;
+
+  @override
+  Future<void> logout() async => logouts++;
+}
+
+class _StubApi extends SetupApiService {
+  _StubApi({this.failure});
+
+  final SetupFailure? failure;
+
+  @override
+  Future<ProvisionResult> provision({
+    required String username,
+    required String password,
+    String? branchId,
+  }) async {
+    if (failure != null) throw failure!;
+    return const ProvisionResult(needsBranch: false, branchName: 'Mado');
+  }
+}
+
+Future<void> _pump(
+  WidgetTester tester,
+  Widget child, {
+  required SetupProvider setup,
+  AuthProvider? auth,
+}) async {
+  tester.view.physicalSize = const Size(1280, 800);
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.reset);
+
+  LanguageProvider.instance.setLanguage('ru');
+  await tester.pumpWidget(
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider<AuthProvider>.value(value: auth ?? _RecordingAuth()),
+        ChangeNotifierProvider<LanguageProvider>.value(
+          value: LanguageProvider.instance,
+        ),
+        ChangeNotifierProvider<SetupProvider>.value(value: setup),
+      ],
+      child: MaterialApp(
+        locale: const Locale('ru'),
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(body: child),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  testWidgets('someone without the right is told to ask, not that they failed', (
+    tester,
+  ) async {
+    final setup = SetupProvider(
+      api: _StubApi(
+        failure: const SetupFailure(
+          message: 'Missing permission: settings.manage',
+          wrongCredentials: false,
+          needsManager: true,
+        ),
+      ),
+    );
+    await setup.provision(username: 'o', password: 'p');
+
+    await _pump(tester, const FirstRunScreen(), setup: setup);
+
+    expect(
+      find.textContaining('только владелец или управляющий'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('settings.manage'), findsNothing);
+  });
+
+  testWidgets('finishing a bind signs out the session it ended', (tester) async {
+    // Binding ends every session on the box. Staying signed in would bring the
+    // dashboard back on a dead token.
+    final auth = _RecordingAuth();
+    final setup = SetupProvider(api: _StubApi());
+    await setup.provision(username: 'o', password: 'p');
+
+    await _pump(tester, const FirstRunScreen(), setup: setup, auth: auth);
+    await tester.tap(find.text('К входу'));
+    await tester.pumpAndSettle();
+
+    expect(auth.logouts, 1);
+    expect(setup.stage, SetupStage.ready);
+  });
+
+  testWidgets('settings offer the handover to someone who may do it', (
+    tester,
+  ) async {
+    final setup = SetupProvider(api: _StubApi());
+    await _pump(tester, const HandOverTillPanel(canManage: true), setup: setup);
+
+    await tester.tap(find.text('Передать кассу другому филиалу').last);
+    await tester.pumpAndSettle();
+
+    expect(setup.stage, SetupStage.needsOwner);
+    expect(setup.canCancel, isTrue);
+  });
+
+  testWidgets('and to nobody else', (tester) async {
+    final setup = SetupProvider(api: _StubApi());
+    await _pump(tester, const HandOverTillPanel(canManage: false), setup: setup);
+
+    expect(find.textContaining('Передать кассу'), findsNothing);
+  });
+}

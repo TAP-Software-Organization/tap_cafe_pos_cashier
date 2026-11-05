@@ -2001,6 +2001,10 @@ class AppLocalizationsTk extends AppLocalizations {
   String get setupFailed => 'Gutyny baglap bolmady';
 
   @override
+  String get setupNeedsManager =>
+      'Kassany diňe eýesi ýa-da dolandyryjy başga şahamça berip biler. Olardan ulgama girip, muny sazlamalarda etmegini haýyş ediň.';
+
+  @override
   String get setupPickBranch => 'Bu haýsy şahamça?';
 
   @override

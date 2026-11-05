@@ -3616,6 +3616,12 @@ abstract class AppLocalizations {
   /// **'Could not bind this box'**
   String get setupFailed;
 
+  /// No description provided for @setupNeedsManager.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the owner or a manager can hand this till over. Ask them to sign in and do it in the settings.'**
+  String get setupNeedsManager;
+
   /// No description provided for @setupPickBranch.
   ///
   /// In en, this message translates to:

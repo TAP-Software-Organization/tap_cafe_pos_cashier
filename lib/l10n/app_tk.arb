@@ -661,6 +661,7 @@
   "setupWorking": "Guty pozulýar we şahamça ýüklenýär. Bu birnäçe minut alyp biler.",
   "setupWrongCredentials": "Serwer bu telefony ýa-da paroly kabul etmedi",
   "setupFailed": "Gutyny baglap bolmady",
+  "setupNeedsManager": "Kassany diňe eýesi ýa-da dolandyryjy başga şahamça berip biler. Olardan ulgama girip, muny sazlamalarda etmegini haýyş ediň.",
   "setupPickBranch": "Bu haýsy şahamça?",
   "setupPickBranchHint": "Bu hasapda birnäçesi bar. Guty saýlanyňyzy saklar.",
   "setupBackToOwner": "Başga hasap bilen girmek",

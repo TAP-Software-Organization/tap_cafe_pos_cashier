@@ -136,6 +136,25 @@ void main() {
     expect(provider.wrongCredentials, isTrue);
   });
 
+  test('being refused by the box is not a wrong password either', () async {
+    final api = _StubSetup()
+      ..failWith = const SetupFailure(
+        message: 'Missing permission: settings.manage',
+        wrongCredentials: false,
+        needsManager: true,
+      );
+    final provider = SetupProvider(api: api);
+
+    await provider.provision(username: '+99312000001', password: 'secret');
+    expect(provider.needsManager, isTrue);
+    expect(provider.wrongCredentials, isFalse);
+
+    api.failWith = null;
+    api.answers.add(const ProvisionResult(needsBranch: false, branchName: 'Mado'));
+    await provider.provision();
+    expect(provider.needsManager, isFalse);
+  });
+
   test('a server that cannot be reached is not a wrong password', () async {
     final api = _StubSetup()
       ..failWith = const SetupFailure(

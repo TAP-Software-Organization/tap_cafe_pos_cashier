@@ -1097,6 +1097,7 @@
   "setupWorking": "Wiping the box and pulling the branch. This can take a few minutes.",
   "setupWrongCredentials": "The server did not accept that phone or password",
   "setupFailed": "Could not bind this box",
+  "setupNeedsManager": "Only the owner or a manager can hand this till over. Ask them to sign in and do it in the settings.",
   "setupPickBranch": "Which branch is this till?",
   "setupPickBranchHint": "This account runs several. The one you pick is the one this box will hold.",
   "setupBackToOwner": "Sign in as someone else",

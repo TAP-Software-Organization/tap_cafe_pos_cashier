@@ -10,6 +10,7 @@ import '../services/settings_api_service.dart';
 import '../utils/colors.dart';
 import '../utils/style.dart';
 import '../widgets/confirm_dialog.dart';
+import '../widgets/hand_over_till_panel.dart';
 import '../utils/tokens.dart';
 import '../widgets/ds/ds.dart';
 import '../widgets/receipt_design_card.dart';
@@ -317,6 +318,8 @@ class _PrintersControlTabScreenState extends State<PrintersControlTabScreen> {
             canManage: canManageReceipt,
             onChanged: _afterServerMoved,
           ),
+          const SizedBox(height: AppSpace.s5),
+          HandOverTillPanel(canManage: canManageReceipt),
         ],
       ),
     );

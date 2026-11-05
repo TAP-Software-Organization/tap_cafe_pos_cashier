@@ -2026,6 +2026,10 @@ class AppLocalizationsRu extends AppLocalizations {
   String get setupFailed => 'Не удалось привязать коробку';
 
   @override
+  String get setupNeedsManager =>
+      'Передать кассу может только владелец или управляющий. Попросите их войти в систему и сделать это в настройках.';
+
+  @override
   String get setupPickBranch => 'Какой это филиал?';
 
   @override
