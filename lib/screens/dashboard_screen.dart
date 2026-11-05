@@ -28,6 +28,7 @@ import 'package:provider/provider.dart';
 import '../providers/providers.dart';
 import '../widgets/order_edit_drawer.dart';
 import '../widgets/console_header.dart';
+import '../widgets/licence_banner.dart';
 import '../widgets/logout_button.dart';
 import '../widgets/console_sidebar.dart';
 import '../widgets/shift_status_chip.dart';
@@ -429,6 +430,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                     )
                                   : null,
                             ),
+                            const LicenceBanner(),
                             const ShiftClosedBanner(),
                             Expanded(child: _buildTabContent(selectedTab)),
                           ],
