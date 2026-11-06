@@ -24,6 +24,17 @@
       }
     }
   },
-  "licenceBannerBlocked": "Lisans süresi doldu. Yeni siparişler sonraki vardiyadan itibaren kapanıyor; açık siparişler ödenip kapatılabilir. Zakazet ile iletişime geçin.",
-  "licenceOrderRefused": "Yeni siparişler kapalı: lisans süresi doldu. Açık siparişler ödenip kapatılabilir. Zakazet ile iletişime geçin."
+  "licenceBannerBlocked": "Lisans süresi doldu. Yeni siparişler sonraki vardiyadan itibaren kapanıyor; açık siparişler ödenip kapatılabilir. Kasadaki tarihi kontrol edin. Zakazet ile iletişime geçin.",
+  "licenceOrderRefused": "Yeni siparişler kapalı: lisans süresi doldu. Açık siparişler ödenip kapatılabilir. Kasadaki tarihi kontrol edin. Zakazet ile iletişime geçin.",
+  "licenceImportTitle": "Lisans",
+  "licenceImportSubtitle": "Uzun süredir internetsiz kafe için: Zakazet'in gönderdiği lisansı yapıştırın",
+  "licenceImportField": "Lisans metni",
+  "licenceImportPaste": "Yapıştır",
+  "licenceImportAction": "Lisansı yükle",
+  "licenceImportDone": "Lisans yüklendi",
+  "licenceImportNotJson": "Bu bir lisans değil. Zakazet'in gönderdiği metnin tamamını kopyalayın.",
+  "licenceImportInvalid": "Bu lisans bu kafe için geçerli değil.",
+  "licenceImportShorter": "Bu kasada zaten daha uzun süreli bir lisans var.",
+  "licenceImportOff": "Bu kasada lisanslar açık değil.",
+  "licenceImportFailed": "Lisans yüklenemedi. Tekrar deneyin."
 }

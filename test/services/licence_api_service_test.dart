@@ -117,6 +117,60 @@ void main() {
     });
   });
 
+  group('handing a licence to the box', () {
+    test('sends what it was given', () async {
+      Object? sent;
+      final dio = _box(body: {'state': 'OK'});
+      dio.interceptors.insert(
+        0,
+        InterceptorsWrapper(
+          onRequest: (options, handler) {
+            sent = options.data;
+            handler.next(options);
+          },
+        ),
+      );
+
+      await LicenceApiService(
+        authService: _FakeAuth(dio),
+      ).importLicence(payload: 'p', signature: 's');
+
+      expect(sent, {'payload': 'p', 'signature': 's'});
+    });
+
+    test('passes on the box\'s reason for refusing', () async {
+      final api = LicenceApiService(
+        authService: _FakeAuth(
+          _box(statusCode: 409, body: {'code': 'LICENCE_SHORTER'}),
+        ),
+      );
+
+      await expectLater(
+        api.importLicence(payload: 'p', signature: 's'),
+        throwsA(
+          isA<LicenceImportRefused>().having(
+            (e) => e.code,
+            'code',
+            'LICENCE_SHORTER',
+          ),
+        ),
+      );
+    });
+
+    test('an older box refuses with no code at all', () async {
+      final api = LicenceApiService(
+        authService: _FakeAuth(_box(statusCode: 404, body: 'Not Found')),
+      );
+
+      await expectLater(
+        api.importLicence(payload: 'p', signature: 's'),
+        throwsA(
+          isA<LicenceImportRefused>().having((e) => e.code, 'code', null),
+        ),
+      );
+    });
+  });
+
   group('a new order the box refuses', () {
     test('comes back as the licence refusal, not the box\'s English', () async {
       final api = OrdersApiService(

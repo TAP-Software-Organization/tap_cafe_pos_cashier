@@ -2755,9 +2755,45 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get licenceBannerBlocked =>
-      'The licence has run out. New orders close from the next shift; open orders can still be paid and closed. Contact Zakazet.';
+      'The licence has run out. New orders close from the next shift; open orders can still be paid and closed. Check the date on the till. Contact Zakazet.';
 
   @override
   String get licenceOrderRefused =>
-      'New orders are closed: the licence has run out. Open orders can still be paid and closed. Contact Zakazet.';
+      'New orders are closed: the licence has run out. Open orders can still be paid and closed. Check the date on the till. Contact Zakazet.';
+
+  @override
+  String get licenceImportTitle => 'Licence';
+
+  @override
+  String get licenceImportSubtitle =>
+      'For a cafe long without internet: paste the licence Zakazet sent';
+
+  @override
+  String get licenceImportField => 'Licence text';
+
+  @override
+  String get licenceImportPaste => 'Paste';
+
+  @override
+  String get licenceImportAction => 'Load the licence';
+
+  @override
+  String get licenceImportDone => 'Licence loaded';
+
+  @override
+  String get licenceImportNotJson =>
+      'This is not a licence. Copy the whole text Zakazet sent.';
+
+  @override
+  String get licenceImportInvalid => 'This licence is not valid for this cafe.';
+
+  @override
+  String get licenceImportShorter =>
+      'This till already holds a longer licence.';
+
+  @override
+  String get licenceImportOff => 'Licences are not switched on for this till.';
+
+  @override
+  String get licenceImportFailed => 'The licence did not load. Try again.';
 }

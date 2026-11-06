@@ -4965,14 +4965,80 @@ abstract class AppLocalizations {
   /// No description provided for @licenceBannerBlocked.
   ///
   /// In en, this message translates to:
-  /// **'The licence has run out. New orders close from the next shift; open orders can still be paid and closed. Contact Zakazet.'**
+  /// **'The licence has run out. New orders close from the next shift; open orders can still be paid and closed. Check the date on the till. Contact Zakazet.'**
   String get licenceBannerBlocked;
 
   /// No description provided for @licenceOrderRefused.
   ///
   /// In en, this message translates to:
-  /// **'New orders are closed: the licence has run out. Open orders can still be paid and closed. Contact Zakazet.'**
+  /// **'New orders are closed: the licence has run out. Open orders can still be paid and closed. Check the date on the till. Contact Zakazet.'**
   String get licenceOrderRefused;
+
+  /// No description provided for @licenceImportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Licence'**
+  String get licenceImportTitle;
+
+  /// No description provided for @licenceImportSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'For a cafe long without internet: paste the licence Zakazet sent'**
+  String get licenceImportSubtitle;
+
+  /// No description provided for @licenceImportField.
+  ///
+  /// In en, this message translates to:
+  /// **'Licence text'**
+  String get licenceImportField;
+
+  /// No description provided for @licenceImportPaste.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste'**
+  String get licenceImportPaste;
+
+  /// No description provided for @licenceImportAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Load the licence'**
+  String get licenceImportAction;
+
+  /// No description provided for @licenceImportDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Licence loaded'**
+  String get licenceImportDone;
+
+  /// No description provided for @licenceImportNotJson.
+  ///
+  /// In en, this message translates to:
+  /// **'This is not a licence. Copy the whole text Zakazet sent.'**
+  String get licenceImportNotJson;
+
+  /// No description provided for @licenceImportInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'This licence is not valid for this cafe.'**
+  String get licenceImportInvalid;
+
+  /// No description provided for @licenceImportShorter.
+  ///
+  /// In en, this message translates to:
+  /// **'This till already holds a longer licence.'**
+  String get licenceImportShorter;
+
+  /// No description provided for @licenceImportOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Licences are not switched on for this till.'**
+  String get licenceImportOff;
+
+  /// No description provided for @licenceImportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The licence did not load. Try again.'**
+  String get licenceImportFailed;
 }
 
 class _AppLocalizationsDelegate

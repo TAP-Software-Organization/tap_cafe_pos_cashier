@@ -15,6 +15,7 @@ import '../utils/tokens.dart';
 import '../widgets/ds/ds.dart';
 import '../widgets/receipt_design_card.dart';
 import '../widgets/receipt_logo_card.dart';
+import '../widgets/licence_import_panel.dart';
 import '../widgets/menu_password_panel.dart';
 import '../widgets/server_address_panel.dart';
 
@@ -310,6 +311,7 @@ class _PrintersControlTabScreenState extends State<PrintersControlTabScreen> {
           ],
           const SizedBox(height: AppSpace.s5),
           MenuPasswordPanel(canManage: canManageReceipt),
+          if (canManageReceipt) const LicenceImportPanel(),
           // Last, and not because it matters least: it is the one thing here
           // that can take the till off the air, so it is not the first thing
           // a thumb lands on.

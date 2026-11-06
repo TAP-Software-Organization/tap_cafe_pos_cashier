@@ -1487,6 +1487,17 @@
       }
     }
   },
-  "licenceBannerBlocked": "The licence has run out. New orders close from the next shift; open orders can still be paid and closed. Contact Zakazet.",
-  "licenceOrderRefused": "New orders are closed: the licence has run out. Open orders can still be paid and closed. Contact Zakazet."
+  "licenceBannerBlocked": "The licence has run out. New orders close from the next shift; open orders can still be paid and closed. Check the date on the till. Contact Zakazet.",
+  "licenceOrderRefused": "New orders are closed: the licence has run out. Open orders can still be paid and closed. Check the date on the till. Contact Zakazet.",
+  "licenceImportTitle": "Licence",
+  "licenceImportSubtitle": "For a cafe long without internet: paste the licence Zakazet sent",
+  "licenceImportField": "Licence text",
+  "licenceImportPaste": "Paste",
+  "licenceImportAction": "Load the licence",
+  "licenceImportDone": "Licence loaded",
+  "licenceImportNotJson": "This is not a licence. Copy the whole text Zakazet sent.",
+  "licenceImportInvalid": "This licence is not valid for this cafe.",
+  "licenceImportShorter": "This till already holds a longer licence.",
+  "licenceImportOff": "Licences are not switched on for this till.",
+  "licenceImportFailed": "The licence did not load. Try again."
 }

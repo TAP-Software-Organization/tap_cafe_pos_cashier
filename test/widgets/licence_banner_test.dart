@@ -73,12 +73,19 @@ void main() {
       await _pump(tester, _FakeLicence(_at('BLOCKED', 0)));
 
       expect(find.textContaining('со следующей смены'), findsOneWidget);
+      expect(find.textContaining('Проверьте дату на кассе'), findsOneWidget);
       expect(find.textContaining('Свяжитесь с Zakazet'), findsOneWidget);
     });
   });
 
   group('says nothing', () {
-    for (final state in ['OK', 'OFF', 'NONE', 'SOMETHING_NEW']) {
+    for (final state in [
+      'OK',
+      'OFF',
+      'NONE',
+      'NOT_ENFORCED',
+      'SOMETHING_NEW',
+    ]) {
       testWidgets('at $state', (tester) async {
         await _pump(tester, _FakeLicence(_at(state, 30)));
 

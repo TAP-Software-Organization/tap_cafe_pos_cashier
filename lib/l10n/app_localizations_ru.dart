@@ -2773,9 +2773,46 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get licenceBannerBlocked =>
-      'Срок лицензии истёк. Новые заказы закрываются со следующей смены, открытые можно оплатить и закрыть. Свяжитесь с Zakazet.';
+      'Срок лицензии истёк. Новые заказы закрываются со следующей смены, открытые можно оплатить и закрыть. Проверьте дату на кассе. Свяжитесь с Zakazet.';
 
   @override
   String get licenceOrderRefused =>
-      'Новые заказы закрыты: срок лицензии истёк. Открытые заказы можно оплатить и закрыть. Свяжитесь с Zakazet.';
+      'Новые заказы закрыты: срок лицензии истёк. Открытые заказы можно оплатить и закрыть. Проверьте дату на кассе. Свяжитесь с Zakazet.';
+
+  @override
+  String get licenceImportTitle => 'Лицензия';
+
+  @override
+  String get licenceImportSubtitle =>
+      'Для кафе, которое давно без интернета: вставьте лицензию, присланную Zakazet';
+
+  @override
+  String get licenceImportField => 'Текст лицензии';
+
+  @override
+  String get licenceImportPaste => 'Вставить';
+
+  @override
+  String get licenceImportAction => 'Загрузить лицензию';
+
+  @override
+  String get licenceImportDone => 'Лицензия загружена';
+
+  @override
+  String get licenceImportNotJson =>
+      'Это не лицензия. Скопируйте весь текст, присланный Zakazet.';
+
+  @override
+  String get licenceImportInvalid => 'Эта лицензия не подходит для этого кафе.';
+
+  @override
+  String get licenceImportShorter =>
+      'На этой кассе уже есть лицензия с большим сроком.';
+
+  @override
+  String get licenceImportOff => 'На этой кассе лицензии не включены.';
+
+  @override
+  String get licenceImportFailed =>
+      'Лицензия не загрузилась. Попробуйте ещё раз.';
 }

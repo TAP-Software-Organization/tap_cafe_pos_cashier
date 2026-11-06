@@ -2755,9 +2755,45 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get licenceBannerBlocked =>
-      'Lisans süresi doldu. Yeni siparişler sonraki vardiyadan itibaren kapanıyor; açık siparişler ödenip kapatılabilir. Zakazet ile iletişime geçin.';
+      'Lisans süresi doldu. Yeni siparişler sonraki vardiyadan itibaren kapanıyor; açık siparişler ödenip kapatılabilir. Kasadaki tarihi kontrol edin. Zakazet ile iletişime geçin.';
 
   @override
   String get licenceOrderRefused =>
-      'Yeni siparişler kapalı: lisans süresi doldu. Açık siparişler ödenip kapatılabilir. Zakazet ile iletişime geçin.';
+      'Yeni siparişler kapalı: lisans süresi doldu. Açık siparişler ödenip kapatılabilir. Kasadaki tarihi kontrol edin. Zakazet ile iletişime geçin.';
+
+  @override
+  String get licenceImportTitle => 'Lisans';
+
+  @override
+  String get licenceImportSubtitle =>
+      'Uzun süredir internetsiz kafe için: Zakazet\'in gönderdiği lisansı yapıştırın';
+
+  @override
+  String get licenceImportField => 'Lisans metni';
+
+  @override
+  String get licenceImportPaste => 'Yapıştır';
+
+  @override
+  String get licenceImportAction => 'Lisansı yükle';
+
+  @override
+  String get licenceImportDone => 'Lisans yüklendi';
+
+  @override
+  String get licenceImportNotJson =>
+      'Bu bir lisans değil. Zakazet\'in gönderdiği metnin tamamını kopyalayın.';
+
+  @override
+  String get licenceImportInvalid => 'Bu lisans bu kafe için geçerli değil.';
+
+  @override
+  String get licenceImportShorter =>
+      'Bu kasada zaten daha uzun süreli bir lisans var.';
+
+  @override
+  String get licenceImportOff => 'Bu kasada lisanslar açık değil.';
+
+  @override
+  String get licenceImportFailed => 'Lisans yüklenemedi. Tekrar deneyin.';
 }

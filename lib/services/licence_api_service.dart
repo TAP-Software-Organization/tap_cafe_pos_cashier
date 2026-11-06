@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
 
 import 'auth_service.dart';
@@ -29,6 +31,29 @@ class LicenceStatus {
   );
 }
 
+/// Why a pasted licence did not load, for the panel to say in the cashier's
+/// language. [code] is the box's own word, or null if no answer came back.
+class LicenceImportRefused implements Exception {
+  const LicenceImportRefused(this.code);
+
+  final String? code;
+}
+
+/// The two fields out of what was pasted, or null if it is not a licence.
+/// Only these two go to the box, which turns down anything else in the body.
+({String payload, String signature})? parseLicenceText(String text) {
+  try {
+    final data = jsonDecode(text.trim());
+    if (data is! Map) return null;
+    final payload = data['payload'];
+    final signature = data['signature'];
+    if (payload is! String || signature is! String) return null;
+    return (payload: payload, signature: signature);
+  } on FormatException {
+    return null;
+  }
+}
+
 class LicenceApiService {
   LicenceApiService({AuthService? authService})
     : _authService = authService ?? AuthService.instance;
@@ -50,6 +75,22 @@ class LicenceApiService {
           : null;
     } on DioException {
       return null;
+    }
+  }
+
+  /// Hands a licence to the box, which checks it for itself.
+  Future<void> importLicence({
+    required String payload,
+    required String signature,
+  }) async {
+    try {
+      await _authService.authenticatedDio.post(
+        '/licence/import',
+        data: {'payload': payload, 'signature': signature},
+      );
+    } on DioException catch (error) {
+      final data = error.response?.data;
+      throw LicenceImportRefused(data is Map ? data['code'] as String? : null);
     }
   }
 }
