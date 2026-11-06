@@ -1981,10 +1981,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get setupWipeWarning =>
-      'Binding erases everything on this box and pulls the branch fresh from the server. Do not do this on a till that is working a shift.';
+      'Binding erases everything on this box and pulls the branch fresh from the server. Orders and payments not yet sent to the server are lost for good. Do not do this on a till that is working a shift.';
 
   @override
-  String get setupWipeConfirm => 'I understand this box will be wiped';
+  String get setupWipeConfirm =>
+      'I understand this box will be wiped and unsent orders lost';
 
   @override
   String get setupOwnerLogin => 'Owner phone';
@@ -2005,6 +2006,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get setupFailed => 'Could not bind this box';
+
+  @override
+  String get setupNeedsManager =>
+      'Only the owner or a manager can hand this till over. Ask them to sign in and do it in the settings.';
+
+  @override
+  String get setupNeedsLogin =>
+      'Your session has ended. Sign in again and repeat the handover.';
+
+  @override
+  String setupUnsentCount(int count) {
+    return 'Not yet sent to the server, records: $count';
+  }
+
+  @override
+  String get loginTillStopped => 'This till is not syncing with the server';
 
   @override
   String get setupPickBranch => 'Which branch is this till?';

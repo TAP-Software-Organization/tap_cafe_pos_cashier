@@ -3571,13 +3571,13 @@ abstract class AppLocalizations {
   /// No description provided for @setupWipeWarning.
   ///
   /// In en, this message translates to:
-  /// **'Binding erases everything on this box and pulls the branch fresh from the server. Do not do this on a till that is working a shift.'**
+  /// **'Binding erases everything on this box and pulls the branch fresh from the server. Orders and payments not yet sent to the server are lost for good. Do not do this on a till that is working a shift.'**
   String get setupWipeWarning;
 
   /// No description provided for @setupWipeConfirm.
   ///
   /// In en, this message translates to:
-  /// **'I understand this box will be wiped'**
+  /// **'I understand this box will be wiped and unsent orders lost'**
   String get setupWipeConfirm;
 
   /// No description provided for @setupOwnerLogin.
@@ -3615,6 +3615,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not bind this box'**
   String get setupFailed;
+
+  /// No description provided for @setupNeedsManager.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the owner or a manager can hand this till over. Ask them to sign in and do it in the settings.'**
+  String get setupNeedsManager;
+
+  /// No description provided for @setupNeedsLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'Your session has ended. Sign in again and repeat the handover.'**
+  String get setupNeedsLogin;
+
+  /// No description provided for @setupUnsentCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Not yet sent to the server, records: {count}'**
+  String setupUnsentCount(int count);
+
+  /// No description provided for @loginTillStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'This till is not syncing with the server'**
+  String get loginTillStopped;
 
   /// No description provided for @setupPickBranch.
   ///

@@ -2000,10 +2000,11 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get setupWipeWarning =>
-      'Привязка сотрёт с коробки всё и заново скачает филиал с сервера. Не делайте этого на кассе, которая работает смену.';
+      'Привязка сотрёт с коробки всё и заново скачает филиал с сервера. Заказы и оплаты, ещё не отправленные на сервер, будут потеряны безвозвратно. Не делайте этого на кассе, которая работает смену.';
 
   @override
-  String get setupWipeConfirm => 'Понимаю, что коробка будет очищена';
+  String get setupWipeConfirm =>
+      'Понимаю, что коробка будет очищена, а неотправленные заказы потеряны';
 
   @override
   String get setupOwnerLogin => 'Телефон владельца';
@@ -2024,6 +2025,22 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get setupFailed => 'Не удалось привязать коробку';
+
+  @override
+  String get setupNeedsManager =>
+      'Передать кассу может только владелец или управляющий. Попросите их войти в систему и сделать это в настройках.';
+
+  @override
+  String get setupNeedsLogin =>
+      'Сессия закончилась. Войдите снова и повторите передачу кассы.';
+
+  @override
+  String setupUnsentCount(int count) {
+    return 'Не отправлено на сервер, записей: $count';
+  }
+
+  @override
+  String get loginTillStopped => 'Касса не синхронизируется с сервером';
 
   @override
   String get setupPickBranch => 'Какой это филиал?';
