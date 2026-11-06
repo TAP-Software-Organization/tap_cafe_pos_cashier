@@ -962,5 +962,84 @@
     }
   },
   "syncUnknown": "Baglanyşyk barlanmady",
-  "syncOffNote": "Sinhronizasiýa öçürilen"
+  "syncOffNote": "Sinhronizasiýa öçürilen",
+  "licenceBannerWarning": "Ygtyýarnamanyň möhleti gutarýar. Galan günler: {days}. Zakazet bilen habarlaşyň.",
+  "@licenceBannerWarning": {
+    "description": "Turkmen draft, not yet checked by a native speaker",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "licenceBannerGrace": "Ygtyýarnamanyň möhleti gutardy. Häzirlikçe hemme zat işleýär. Galan günler: {days}. Zakazet bilen habarlaşyň.",
+  "@licenceBannerGrace": {
+    "description": "Turkmen draft, not yet checked by a native speaker",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "licenceBannerLimited": "Ygtyýarnamanyň möhleti gutardy, onlaýn hyzmatlar öçürildi. Täze sargytlar ýapylýança galan günler: {days}. Zakazet bilen habarlaşyň.",
+  "@licenceBannerLimited": {
+    "description": "Turkmen draft, not yet checked by a native speaker",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "licenceBannerBlocked": "Ygtyýarnamanyň möhleti gutardy. Täze sargytlar indiki smenadan ýapylýar, açyk sargytlary töläp ýapmak bolýar. Kassadaky senäni barlaň. Zakazet bilen habarlaşyň.",
+  "@licenceBannerBlocked": {
+    "description": "Turkmen draft, not yet checked by a native speaker"
+  },
+  "licenceOrderRefused": "Täze sargytlar ýapyk: ygtyýarnamanyň möhleti gutardy. Açyk sargytlary töläp ýapmak bolýar. Kassadaky senäni barlaň. Zakazet bilen habarlaşyň.",
+  "@licenceOrderRefused": {
+    "description": "Turkmen draft, not yet checked by a native speaker"
+  },
+  "licenceImportTitle": "Ygtyýarnama",
+  "@licenceImportTitle": {
+    "description": "Turkmen draft, not yet checked by a native speaker"
+  },
+  "licenceImportSubtitle": "Köpden bäri internetsiz kafe üçin: Zakazet iberen ygtyýarnamany goýuň",
+  "@licenceImportSubtitle": {
+    "description": "Turkmen draft, not yet checked by a native speaker"
+  },
+  "licenceImportField": "Ygtyýarnamanyň teksti",
+  "@licenceImportField": {
+    "description": "Turkmen draft, not yet checked by a native speaker"
+  },
+  "licenceImportPaste": "Goý",
+  "@licenceImportPaste": {
+    "description": "Turkmen draft, not yet checked by a native speaker"
+  },
+  "licenceImportAction": "Ygtyýarnamany ýükle",
+  "@licenceImportAction": {
+    "description": "Turkmen draft, not yet checked by a native speaker"
+  },
+  "licenceImportDone": "Ygtyýarnama ýüklendi",
+  "@licenceImportDone": {
+    "description": "Turkmen draft, not yet checked by a native speaker"
+  },
+  "licenceImportNotJson": "Bu ygtyýarnama däl. Zakazet iberen tekstiň hemmesini göçüriň.",
+  "@licenceImportNotJson": {
+    "description": "Turkmen draft, not yet checked by a native speaker"
+  },
+  "licenceImportInvalid": "Bu ygtyýarnama şu kafe üçin dogry däl.",
+  "@licenceImportInvalid": {
+    "description": "Turkmen draft, not yet checked by a native speaker"
+  },
+  "licenceImportShorter": "Bu kassada has uzak möhletli ygtyýarnama eýýäm bar.",
+  "@licenceImportShorter": {
+    "description": "Turkmen draft, not yet checked by a native speaker"
+  },
+  "licenceImportOff": "Bu kassada ygtyýarnamalar açylmadyk.",
+  "@licenceImportOff": {
+    "description": "Turkmen draft, not yet checked by a native speaker"
+  },
+  "licenceImportFailed": "Ygtyýarnama ýüklenmedi. Täzeden synanyşyň.",
+  "@licenceImportFailed": {
+    "description": "Turkmen draft, not yet checked by a native speaker"
+  }
 }

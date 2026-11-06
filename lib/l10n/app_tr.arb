@@ -1,0 +1,40 @@
+{
+  "@@locale": "tr",
+  "licenceBannerWarning": "Lisans süresi bitmek üzere. Kalan gün: {days}. Zakazet ile iletişime geçin.",
+  "@licenceBannerWarning": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "licenceBannerGrace": "Lisans süresi doldu. Şimdilik her şey çalışıyor. Kalan gün: {days}. Zakazet ile iletişime geçin.",
+  "@licenceBannerGrace": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "licenceBannerLimited": "Lisans süresi doldu, çevrimiçi hizmetler kapalı. Yeni siparişlerin kapanmasına kalan gün: {days}. Zakazet ile iletişime geçin.",
+  "@licenceBannerLimited": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "licenceBannerBlocked": "Lisans süresi doldu. Yeni siparişler sonraki vardiyadan itibaren kapanıyor; açık siparişler ödenip kapatılabilir. Kasadaki tarihi kontrol edin. Zakazet ile iletişime geçin.",
+  "licenceOrderRefused": "Yeni siparişler kapalı: lisans süresi doldu. Açık siparişler ödenip kapatılabilir. Kasadaki tarihi kontrol edin. Zakazet ile iletişime geçin.",
+  "licenceImportTitle": "Lisans",
+  "licenceImportSubtitle": "Uzun süredir internetsiz kafe için: Zakazet'in gönderdiği lisansı yapıştırın",
+  "licenceImportField": "Lisans metni",
+  "licenceImportPaste": "Yapıştır",
+  "licenceImportAction": "Lisansı yükle",
+  "licenceImportDone": "Lisans yüklendi",
+  "licenceImportNotJson": "Bu bir lisans değil. Zakazet'in gönderdiği metnin tamamını kopyalayın.",
+  "licenceImportInvalid": "Bu lisans bu kafe için geçerli değil.",
+  "licenceImportShorter": "Bu kasada zaten daha uzun süreli bir lisans var.",
+  "licenceImportOff": "Bu kasada lisanslar açık değil.",
+  "licenceImportFailed": "Lisans yüklenemedi. Tekrar deneyin."
+}

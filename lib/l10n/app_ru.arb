@@ -962,5 +962,42 @@
     }
   },
   "syncUnknown": "Связь не проверена",
-  "syncOffNote": "Синхронизация выключена"
+  "syncOffNote": "Синхронизация выключена",
+  "licenceBannerWarning": "Лицензия скоро закончится. Осталось дней: {days}. Свяжитесь с Zakazet.",
+  "@licenceBannerWarning": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "licenceBannerGrace": "Срок лицензии истёк. Пока всё работает. Осталось дней: {days}. Свяжитесь с Zakazet.",
+  "@licenceBannerGrace": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "licenceBannerLimited": "Срок лицензии истёк, онлайн-сервисы отключены. Дней до закрытия новых заказов: {days}. Свяжитесь с Zakazet.",
+  "@licenceBannerLimited": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "licenceBannerBlocked": "Срок лицензии истёк. Новые заказы закрываются со следующей смены, открытые можно оплатить и закрыть. Проверьте дату на кассе. Свяжитесь с Zakazet.",
+  "licenceOrderRefused": "Новые заказы закрыты: срок лицензии истёк. Открытые заказы можно оплатить и закрыть. Проверьте дату на кассе. Свяжитесь с Zakazet.",
+  "licenceImportTitle": "Лицензия",
+  "licenceImportSubtitle": "Для кафе, которое давно без интернета: вставьте лицензию, присланную Zakazet",
+  "licenceImportField": "Текст лицензии",
+  "licenceImportPaste": "Вставить",
+  "licenceImportAction": "Загрузить лицензию",
+  "licenceImportDone": "Лицензия загружена",
+  "licenceImportNotJson": "Это не лицензия. Скопируйте весь текст, присланный Zakazet.",
+  "licenceImportInvalid": "Эта лицензия не подходит для этого кафе.",
+  "licenceImportShorter": "На этой кассе уже есть лицензия с большим сроком.",
+  "licenceImportOff": "На этой кассе лицензии не включены.",
+  "licenceImportFailed": "Лицензия не загрузилась. Попробуйте ещё раз."
 }

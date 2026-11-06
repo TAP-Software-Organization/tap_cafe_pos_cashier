@@ -2722,4 +2722,64 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get syncOffNote => 'Sinhronizasiýa öçürilen';
+
+  @override
+  String licenceBannerWarning(int days) {
+    return 'Ygtyýarnamanyň möhleti gutarýar. Galan günler: $days. Zakazet bilen habarlaşyň.';
+  }
+
+  @override
+  String licenceBannerGrace(int days) {
+    return 'Ygtyýarnamanyň möhleti gutardy. Häzirlikçe hemme zat işleýär. Galan günler: $days. Zakazet bilen habarlaşyň.';
+  }
+
+  @override
+  String licenceBannerLimited(int days) {
+    return 'Ygtyýarnamanyň möhleti gutardy, onlaýn hyzmatlar öçürildi. Täze sargytlar ýapylýança galan günler: $days. Zakazet bilen habarlaşyň.';
+  }
+
+  @override
+  String get licenceBannerBlocked =>
+      'Ygtyýarnamanyň möhleti gutardy. Täze sargytlar indiki smenadan ýapylýar, açyk sargytlary töläp ýapmak bolýar. Kassadaky senäni barlaň. Zakazet bilen habarlaşyň.';
+
+  @override
+  String get licenceOrderRefused =>
+      'Täze sargytlar ýapyk: ygtyýarnamanyň möhleti gutardy. Açyk sargytlary töläp ýapmak bolýar. Kassadaky senäni barlaň. Zakazet bilen habarlaşyň.';
+
+  @override
+  String get licenceImportTitle => 'Ygtyýarnama';
+
+  @override
+  String get licenceImportSubtitle =>
+      'Köpden bäri internetsiz kafe üçin: Zakazet iberen ygtyýarnamany goýuň';
+
+  @override
+  String get licenceImportField => 'Ygtyýarnamanyň teksti';
+
+  @override
+  String get licenceImportPaste => 'Goý';
+
+  @override
+  String get licenceImportAction => 'Ygtyýarnamany ýükle';
+
+  @override
+  String get licenceImportDone => 'Ygtyýarnama ýüklendi';
+
+  @override
+  String get licenceImportNotJson =>
+      'Bu ygtyýarnama däl. Zakazet iberen tekstiň hemmesini göçüriň.';
+
+  @override
+  String get licenceImportInvalid => 'Bu ygtyýarnama şu kafe üçin dogry däl.';
+
+  @override
+  String get licenceImportShorter =>
+      'Bu kassada has uzak möhletli ygtyýarnama eýýäm bar.';
+
+  @override
+  String get licenceImportOff => 'Bu kassada ygtyýarnamalar açylmadyk.';
+
+  @override
+  String get licenceImportFailed =>
+      'Ygtyýarnama ýüklenmedi. Täzeden synanyşyň.';
 }
