@@ -208,4 +208,20 @@ void main() {
     expect(setup.canCancel, isTrue);
     expect(auth.attempts, 0);
   });
+
+  testWidgets('a stopped box says why on the login', (tester) async {
+    final setup = SetupProvider(api: _SilentSetupApi())
+      ..suspended = '410: Another device was set up for this branch.';
+
+    await _pump(tester, _RecordingAuthProvider(), setup: setup);
+
+    expect(find.text('Касса не синхронизируется с сервером'), findsOneWidget);
+    expect(find.textContaining('Another device'), findsOneWidget);
+  });
+
+  testWidgets('a working box says nothing of the kind', (tester) async {
+    await _pump(tester, _RecordingAuthProvider());
+
+    expect(find.text('Касса не синхронизируется с сервером'), findsNothing);
+  });
 }

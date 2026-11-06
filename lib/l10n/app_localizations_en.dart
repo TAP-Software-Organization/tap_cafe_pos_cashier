@@ -1980,10 +1980,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get setupWipeWarning =>
-      'Binding erases everything on this box and pulls the branch fresh from the server. Do not do this on a till that is working a shift.';
+      'Binding erases everything on this box and pulls the branch fresh from the server. Orders and payments not yet sent to the server are lost for good. Do not do this on a till that is working a shift.';
 
   @override
-  String get setupWipeConfirm => 'I understand this box will be wiped';
+  String get setupWipeConfirm =>
+      'I understand this box will be wiped and unsent orders lost';
 
   @override
   String get setupOwnerLogin => 'Owner phone';
@@ -2004,6 +2005,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get setupFailed => 'Could not bind this box';
+
+  @override
+  String get setupNeedsManager =>
+      'Only the owner or a manager can hand this till over. Ask them to sign in and do it in the settings.';
+
+  @override
+  String get setupNeedsLogin =>
+      'Your session has ended. Sign in again and repeat the handover.';
+
+  @override
+  String setupUnsentCount(int count) {
+    return 'Not yet sent to the server, records: $count';
+  }
+
+  @override
+  String get loginTillStopped => 'This till is not syncing with the server';
 
   @override
   String get setupPickBranch => 'Which branch is this till?';
@@ -3333,4 +3350,63 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get catalogDirectoryEmpty => 'Nothing here yet';
+
+  @override
+  String licenceBannerWarning(int days) {
+    return 'The licence ends soon. Days left: $days. Contact Zakazet.';
+  }
+
+  @override
+  String licenceBannerGrace(int days) {
+    return 'The licence has run out. Everything still works. Days left: $days. Contact Zakazet.';
+  }
+
+  @override
+  String licenceBannerLimited(int days) {
+    return 'The licence has run out and online services are off. Days until new orders close: $days. Contact Zakazet.';
+  }
+
+  @override
+  String get licenceBannerBlocked =>
+      'The licence has run out. New orders close from the next shift; open orders can still be paid and closed. Check the date on the till. Contact Zakazet.';
+
+  @override
+  String get licenceOrderRefused =>
+      'New orders are closed: the licence has run out. Open orders can still be paid and closed. Check the date on the till. Contact Zakazet.';
+
+  @override
+  String get licenceImportTitle => 'Licence';
+
+  @override
+  String get licenceImportSubtitle =>
+      'For a cafe long without internet: paste the licence Zakazet sent';
+
+  @override
+  String get licenceImportField => 'Licence text';
+
+  @override
+  String get licenceImportPaste => 'Paste';
+
+  @override
+  String get licenceImportAction => 'Load the licence';
+
+  @override
+  String get licenceImportDone => 'Licence loaded';
+
+  @override
+  String get licenceImportNotJson =>
+      'This is not a licence. Copy the whole text Zakazet sent.';
+
+  @override
+  String get licenceImportInvalid => 'This licence is not valid for this cafe.';
+
+  @override
+  String get licenceImportShorter =>
+      'This till already holds a longer licence.';
+
+  @override
+  String get licenceImportOff => 'Licences are not switched on for this till.';
+
+  @override
+  String get licenceImportFailed => 'The licence did not load. Try again.';
 }

@@ -1102,14 +1102,25 @@
   "setupHandoverSubtitle": "This till already belongs to a branch. Signing in with a different owner account erases it and pulls their branch instead.",
   "setupTitle": "Set up this till",
   "setupSubtitle": "This box does not belong to a branch yet. Sign in with the owner account to bind it.",
-  "setupWipeWarning": "Binding erases everything on this box and pulls the branch fresh from the server. Do not do this on a till that is working a shift.",
-  "setupWipeConfirm": "I understand this box will be wiped",
+  "setupWipeWarning": "Binding erases everything on this box and pulls the branch fresh from the server. Orders and payments not yet sent to the server are lost for good. Do not do this on a till that is working a shift.",
+  "setupWipeConfirm": "I understand this box will be wiped and unsent orders lost",
   "setupOwnerLogin": "Owner phone",
   "setupOwnerPassword": "Password",
   "setupBind": "Bind to a branch",
   "setupWorking": "Wiping the box and pulling the branch. This can take a few minutes.",
   "setupWrongCredentials": "The server did not accept that phone or password",
   "setupFailed": "Could not bind this box",
+  "setupNeedsManager": "Only the owner or a manager can hand this till over. Ask them to sign in and do it in the settings.",
+  "setupNeedsLogin": "Your session has ended. Sign in again and repeat the handover.",
+  "setupUnsentCount": "Not yet sent to the server, records: {count}",
+  "@setupUnsentCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "loginTillStopped": "This till is not syncing with the server",
   "setupPickBranch": "Which branch is this till?",
   "setupPickBranchHint": "This account runs several. The one you pick is the one this box will hold.",
   "setupBackToOwner": "Sign in as someone else",
@@ -1827,5 +1838,42 @@
   "catalogPlaceInUse": "In use",
   "catalogPlaceInUseHint": "Switched off, it keeps its history but takes nothing new.",
   "catalogPlaceDefault": "Goods arrive here by default",
-  "catalogDirectoryEmpty": "Nothing here yet"
+  "catalogDirectoryEmpty": "Nothing here yet",
+  "licenceBannerWarning": "The licence ends soon. Days left: {days}. Contact Zakazet.",
+  "@licenceBannerWarning": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "licenceBannerGrace": "The licence has run out. Everything still works. Days left: {days}. Contact Zakazet.",
+  "@licenceBannerGrace": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "licenceBannerLimited": "The licence has run out and online services are off. Days until new orders close: {days}. Contact Zakazet.",
+  "@licenceBannerLimited": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "licenceBannerBlocked": "The licence has run out. New orders close from the next shift; open orders can still be paid and closed. Check the date on the till. Contact Zakazet.",
+  "licenceOrderRefused": "New orders are closed: the licence has run out. Open orders can still be paid and closed. Check the date on the till. Contact Zakazet.",
+  "licenceImportTitle": "Licence",
+  "licenceImportSubtitle": "For a cafe long without internet: paste the licence Zakazet sent",
+  "licenceImportField": "Licence text",
+  "licenceImportPaste": "Paste",
+  "licenceImportAction": "Load the licence",
+  "licenceImportDone": "Licence loaded",
+  "licenceImportNotJson": "This is not a licence. Copy the whole text Zakazet sent.",
+  "licenceImportInvalid": "This licence is not valid for this cafe.",
+  "licenceImportShorter": "This till already holds a longer licence.",
+  "licenceImportOff": "Licences are not switched on for this till.",
+  "licenceImportFailed": "The licence did not load. Try again."
 }

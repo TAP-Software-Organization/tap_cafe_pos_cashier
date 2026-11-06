@@ -133,6 +133,7 @@ class _LoginScreenState extends State<LoginScreen> {
     final l10n = l10nOf(context);
     final authProvider = context.watch<AuthProvider>();
     final isPinLogin = _loginMethod == LoginMethod.pin;
+    final stoppedBecause = context.watch<SetupProvider>().suspended;
 
     return Scaffold(
       backgroundColor: AppColors.backgroundTertiary,
@@ -186,6 +187,10 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                   ],
                 ),
+                if (stoppedBecause != null) ...[
+                  const SizedBox(height: AppSpace.s4),
+                  _StoppedNotice(reason: stoppedBecause),
+                ],
                 const SizedBox(height: AppSpace.s5),
                 TextField(
                   controller: _phoneController,
@@ -464,5 +469,39 @@ class _KeypadKey extends StatelessWidget {
     return semanticLabel == null
         ? child
         : Semantics(button: true, label: semanticLabel, child: child);
+  }
+}
+
+/// This box has stopped syncing. The till still takes orders, so the login is
+/// the one place everybody passes where the reason can be seen.
+class _StoppedNotice extends StatelessWidget {
+  const _StoppedNotice({required this.reason});
+
+  final String reason;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(AppSpace.s3),
+      decoration: BoxDecoration(
+        color: AppColors.backgroundWarningSoft,
+        borderRadius: BorderRadius.circular(AppRadius.r12),
+        border: Border.all(color: AppColors.borderWarning),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            l10nOf(context).loginTillStopped,
+            style: AppStyle.labelSm.copyWith(color: AppColors.textWarning),
+          ),
+          const SizedBox(height: AppSpace.s1),
+          Text(
+            reason,
+            style: AppStyle.paraXs.copyWith(color: AppColors.textWarning),
+          ),
+        ],
+      ),
+    );
   }
 }
