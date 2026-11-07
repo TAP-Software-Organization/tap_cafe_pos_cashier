@@ -8,6 +8,7 @@ import 'package:intl/intl.dart' as intl;
 import 'app_localizations_en.dart';
 import 'app_localizations_ru.dart';
 import 'app_localizations_tk.dart';
+import 'app_localizations_tr.dart';
 
 // ignore_for_file: type=lint
 
@@ -98,6 +99,7 @@ abstract class AppLocalizations {
     Locale('en'),
     Locale('ru'),
     Locale('tk'),
+    Locale('tr'),
   ];
 
   /// No description provided for @appTitle.
@@ -3553,13 +3555,13 @@ abstract class AppLocalizations {
   /// No description provided for @setupWipeWarning.
   ///
   /// In en, this message translates to:
-  /// **'Binding erases everything on this box and pulls the branch fresh from the server. Do not do this on a till that is working a shift.'**
+  /// **'Binding erases everything on this box and pulls the branch fresh from the server. Orders and payments not yet sent to the server are lost for good. Do not do this on a till that is working a shift.'**
   String get setupWipeWarning;
 
   /// No description provided for @setupWipeConfirm.
   ///
   /// In en, this message translates to:
-  /// **'I understand this box will be wiped'**
+  /// **'I understand this box will be wiped and unsent orders lost'**
   String get setupWipeConfirm;
 
   /// No description provided for @setupOwnerLogin.
@@ -3597,6 +3599,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not bind this box'**
   String get setupFailed;
+
+  /// No description provided for @setupNeedsManager.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the owner or a manager can hand this till over. Ask them to sign in and do it in the settings.'**
+  String get setupNeedsManager;
+
+  /// No description provided for @setupNeedsLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'Your session has ended. Sign in again and repeat the handover.'**
+  String get setupNeedsLogin;
+
+  /// No description provided for @setupUnsentCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Not yet sent to the server, records: {count}'**
+  String setupUnsentCount(int count);
+
+  /// No description provided for @loginTillStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'This till is not syncing with the server'**
+  String get loginTillStopped;
 
   /// No description provided for @setupPickBranch.
   ///
@@ -5997,6 +6023,102 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Nothing here yet'**
   String get catalogDirectoryEmpty;
+
+  /// No description provided for @licenceBannerWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'The licence ends soon. Days left: {days}. Contact Zakazet.'**
+  String licenceBannerWarning(int days);
+
+  /// No description provided for @licenceBannerGrace.
+  ///
+  /// In en, this message translates to:
+  /// **'The licence has run out. Everything still works. Days left: {days}. Contact Zakazet.'**
+  String licenceBannerGrace(int days);
+
+  /// No description provided for @licenceBannerLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'The licence has run out and online services are off. Days until new orders close: {days}. Contact Zakazet.'**
+  String licenceBannerLimited(int days);
+
+  /// No description provided for @licenceBannerBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'The licence has run out. New orders close from the next shift; open orders can still be paid and closed. Check the date on the till. Contact Zakazet.'**
+  String get licenceBannerBlocked;
+
+  /// No description provided for @licenceOrderRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'New orders are closed: the licence has run out. Open orders can still be paid and closed. Check the date on the till. Contact Zakazet.'**
+  String get licenceOrderRefused;
+
+  /// No description provided for @licenceImportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Licence'**
+  String get licenceImportTitle;
+
+  /// No description provided for @licenceImportSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'For a cafe long without internet: paste the licence Zakazet sent'**
+  String get licenceImportSubtitle;
+
+  /// No description provided for @licenceImportField.
+  ///
+  /// In en, this message translates to:
+  /// **'Licence text'**
+  String get licenceImportField;
+
+  /// No description provided for @licenceImportPaste.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste'**
+  String get licenceImportPaste;
+
+  /// No description provided for @licenceImportAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Load the licence'**
+  String get licenceImportAction;
+
+  /// No description provided for @licenceImportDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Licence loaded'**
+  String get licenceImportDone;
+
+  /// No description provided for @licenceImportNotJson.
+  ///
+  /// In en, this message translates to:
+  /// **'This is not a licence. Copy the whole text Zakazet sent.'**
+  String get licenceImportNotJson;
+
+  /// No description provided for @licenceImportInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'This licence is not valid for this cafe.'**
+  String get licenceImportInvalid;
+
+  /// No description provided for @licenceImportShorter.
+  ///
+  /// In en, this message translates to:
+  /// **'This till already holds a longer licence.'**
+  String get licenceImportShorter;
+
+  /// No description provided for @licenceImportOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Licences are not switched on for this till.'**
+  String get licenceImportOff;
+
+  /// No description provided for @licenceImportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The licence did not load. Try again.'**
+  String get licenceImportFailed;
 }
 
 class _AppLocalizationsDelegate
@@ -6010,7 +6132,7 @@ class _AppLocalizationsDelegate
 
   @override
   bool isSupported(Locale locale) =>
-      <String>['en', 'ru', 'tk'].contains(locale.languageCode);
+      <String>['en', 'ru', 'tk', 'tr'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;
@@ -6025,6 +6147,8 @@ AppLocalizations lookupAppLocalizations(Locale locale) {
       return AppLocalizationsRu();
     case 'tk':
       return AppLocalizationsTk();
+    case 'tr':
+      return AppLocalizationsTr();
   }
 
   throw FlutterError(

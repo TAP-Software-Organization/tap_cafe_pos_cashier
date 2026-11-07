@@ -1,0 +1,3412 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Turkish (`tr`).
+class AppLocalizationsTr extends AppLocalizations {
+  AppLocalizationsTr([String locale = 'tr']) : super(locale);
+
+  @override
+  String get appTitle => 'Zakazet Cashier';
+
+  @override
+  String get menu => 'Menu';
+
+  @override
+  String get orders => 'Orders';
+
+  @override
+  String get settings => 'Settings';
+
+  @override
+  String get systemSettings => 'System settings';
+
+  @override
+  String get serverAddress => 'Server address';
+
+  @override
+  String get menuPassword => 'Menu tablet password';
+
+  @override
+  String get menuPasswordSub =>
+      'One for the whole cafe. The menu tablets ask for it before the table settings';
+
+  @override
+  String get menuPasswordSet => 'A password is set';
+
+  @override
+  String get menuPasswordUnset =>
+      'No password set — the tablets let nobody through';
+
+  @override
+  String get menuPasswordChange => 'Set';
+
+  @override
+  String get menuPasswordClear => 'Remove the password';
+
+  @override
+  String get menuPasswordField => 'New password';
+
+  @override
+  String get menuPasswordTooShort => 'Four characters at least';
+
+  @override
+  String get menuPasswordSaved => 'Password saved';
+
+  @override
+  String get menuPasswordNote =>
+      'It is never shown again: only a fingerprint of it is kept. Forgotten means set a new one.';
+
+  @override
+  String get serverAddressSub => 'Where this till goes for orders and the menu';
+
+  @override
+  String get serverAddressChange => 'Change';
+
+  @override
+  String get serverAddressHint => '192.168.2.110:3000';
+
+  @override
+  String get serverAddressCheck => 'Check';
+
+  @override
+  String get serverAddressReset => 'Back to the build\'s address';
+
+  @override
+  String get serverAddressReachable => 'The server answers';
+
+  @override
+  String get serverAddressUnreachable => 'Nothing answers at that address';
+
+  @override
+  String get serverAddressWarning =>
+      'Changing the address signs this till out: a session belongs to the machine that issued it.';
+
+  @override
+  String get navSubSystem => 'Printers and the server address';
+
+  @override
+  String get manageTab => 'Manage';
+
+  @override
+  String get all => 'All';
+
+  @override
+  String get categories => 'Categories';
+
+  @override
+  String get modificators => 'Modificators';
+
+  @override
+  String get addCategory => 'Add Category';
+
+  @override
+  String get addExtra => 'Add Extra';
+
+  @override
+  String get noCategoriesYet => 'No categories yet. Add your first category!';
+
+  @override
+  String get noModificatorsYet => 'No modificators yet. Add your first extra!';
+
+  @override
+  String get categoryName => 'Category name';
+
+  @override
+  String get modificatorName => 'Extra name';
+
+  @override
+  String get price => 'Price';
+
+  @override
+  String get enterCategoryName => 'Enter a category name';
+
+  @override
+  String get save => 'Save';
+
+  @override
+  String get cancel => 'Cancel';
+
+  @override
+  String get addDish => 'Add dish';
+
+  @override
+  String get edit => 'Edit';
+
+  @override
+  String get delete => 'Delete';
+
+  @override
+  String get deleteCategory => 'Delete category';
+
+  @override
+  String get deleteModificator => 'Delete Extra';
+
+  @override
+  String deleteCategoryConfirm(Object name) {
+    return 'Delete \"$name\"? Products in this category may be affected.';
+  }
+
+  @override
+  String deleteModificatorConfirm(Object name) {
+    return 'Are you sure you want to delete \"$name\"?';
+  }
+
+  @override
+  String get name => 'Name';
+
+  @override
+  String get pleaseEnterName => 'Please enter a name';
+
+  @override
+  String get deleteProduct => 'Delete Product';
+
+  @override
+  String deleteProductConfirm(Object name) {
+    return 'Are you sure you want to delete \"$name\"?';
+  }
+
+  @override
+  String items(Object count) {
+    return '$count items';
+  }
+
+  @override
+  String get comment => 'Comment';
+
+  @override
+  String get nothingInComments => 'Nothing in comments';
+
+  @override
+  String get reprint => 'Reprint';
+
+  @override
+  String get accept => 'Accept';
+
+  @override
+  String get cancelOrder => 'Cancel';
+
+  @override
+  String orderAccepted(Object orderId) {
+    return '$orderId accepted!';
+  }
+
+  @override
+  String orderRejected(Object orderId) {
+    return '$orderId rejected';
+  }
+
+  @override
+  String get cancelOrderTitle => 'Cancel Order?';
+
+  @override
+  String cancelOrderConfirm(Object orderId) {
+    return 'Are you sure you want to cancel $orderId?';
+  }
+
+  @override
+  String get no => 'No';
+
+  @override
+  String get yesCancel => 'Yes, Cancel';
+
+  @override
+  String orderCancelled(Object orderId) {
+    return '$orderId cancelled';
+  }
+
+  @override
+  String errorAcceptingOrder(Object error) {
+    return 'Error accepting order: $error';
+  }
+
+  @override
+  String errorRejectingOrder(Object error) {
+    return 'Error rejecting order: $error';
+  }
+
+  @override
+  String errorCancellingOrder(Object error) {
+    return 'Error cancelling order: $error';
+  }
+
+  @override
+  String printingOrder(Object orderId) {
+    return 'Printing $orderId...';
+  }
+
+  @override
+  String orderPrintedSuccess(Object orderId) {
+    return '✓ $orderId printed successfully';
+  }
+
+  @override
+  String printerError(Object message) {
+    return 'Printer error: $message';
+  }
+
+  @override
+  String get details => 'Details';
+
+  @override
+  String get printerErrorTitle => 'Printer Error';
+
+  @override
+  String get troubleshooting => 'Troubleshooting:';
+
+  @override
+  String get checkPrinterConnected => '• Check if printer is connected';
+
+  @override
+  String get verifyPrinterOn => '• Verify printer is powered on';
+
+  @override
+  String get checkCable => '• Check USB/Network cable';
+
+  @override
+  String get scanAgain => '• Try scanning for printers again';
+
+  @override
+  String get close => 'Close';
+
+  @override
+  String get scanAndRetry => 'Scan & Retry';
+
+  @override
+  String get scanningForPrinters => 'Scanning for printers...';
+
+  @override
+  String get noPrintersFound => 'No printers found';
+
+  @override
+  String foundPrintersRetry(Object count) {
+    return 'Found $count printer(s). Retrying...';
+  }
+
+  @override
+  String errorPrinting(Object error) {
+    return 'Error printing: $error';
+  }
+
+  @override
+  String scanFailed(Object error) {
+    return 'Scan failed: $error';
+  }
+
+  @override
+  String get basket => 'Basket';
+
+  @override
+  String get noDishes => 'No dishes';
+
+  @override
+  String get total => 'Total';
+
+  @override
+  String get searchById => 'Search by ID';
+
+  @override
+  String get sortByDate => 'Sort by date';
+
+  @override
+  String get retry => 'Retry';
+
+  @override
+  String errorLabel(Object error) {
+    return 'Error: $error';
+  }
+
+  @override
+  String get noPendingOrders => 'No pending orders';
+
+  @override
+  String get noAcceptedOrders => 'No accepted orders';
+
+  @override
+  String get noCancelledOrders => 'No cancelled orders';
+
+  @override
+  String get noOrders => 'No orders';
+
+  @override
+  String get pending => 'Pending';
+
+  @override
+  String get accepted => 'Accepted';
+
+  @override
+  String get cancelled => 'Cancelled';
+
+  @override
+  String get orderTypeDineIn => 'Dine In';
+
+  @override
+  String get orderTypeTakeaway => 'Takeaway';
+
+  @override
+  String get orderTypeDelivery => 'Delivery';
+
+  @override
+  String get productCreatedSuccess => 'Product created successfully';
+
+  @override
+  String get productUpdatedSuccess => 'Product updated successfully';
+
+  @override
+  String get productDeletedSuccess => 'Product deleted successfully';
+
+  @override
+  String get productMadeAvailable => 'Product made available';
+
+  @override
+  String get productMadeUnavailable => 'Product made unavailable';
+
+  @override
+  String get notesPlaceholder => 'Write your comment here';
+
+  @override
+  String get deliveryPrice => 'Delivery price';
+
+  @override
+  String get addToCart => 'Add to Cart';
+
+  @override
+  String get addedToCart => 'Added to Cart';
+
+  @override
+  String get orderSubmitted => 'Your order has been submitted!';
+
+  @override
+  String get checkOrderInOrdersPage =>
+      'You can check the order in orders page.';
+
+  @override
+  String get trackOrder => 'Track Order';
+
+  @override
+  String get addToBasket => 'Add to basket';
+
+  @override
+  String get addOnsOptional => 'Add-ons (optional)';
+
+  @override
+  String get editOrder => 'Edit order';
+
+  @override
+  String get saveChanges => 'Save changes';
+
+  @override
+  String get orderUpdatedSuccess => 'Order updated successfully';
+
+  @override
+  String get adminPasswordTitle => 'Admin access';
+
+  @override
+  String get adminPasswordPrompt => 'Enter password to switch to admin mode';
+
+  @override
+  String get enterPassword => 'Password';
+
+  @override
+  String get wrongPassword => 'Wrong password';
+
+  @override
+  String get unlock => 'Unlock';
+
+  @override
+  String get printers => 'Printers';
+
+  @override
+  String get allOrders => 'All orders';
+
+  @override
+  String allOrdersSummary(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count open',
+      one: '$count open',
+      zero: 'none open',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get ordersFilterLive => 'Still open';
+
+  @override
+  String ordersFound(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count orders',
+      one: '$count order',
+      zero: 'nothing found',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get allSales => 'All sales';
+
+  @override
+  String get allCancelled => 'All cancelled';
+
+  @override
+  String get todaysOrders => 'Today\'s orders';
+
+  @override
+  String get todaysSales => 'Today\'s sales';
+
+  @override
+  String get todaysCancelled => 'Today\'s cancelled';
+
+  @override
+  String get dateFrom => 'From:';
+
+  @override
+  String get dateTo => 'To:';
+
+  @override
+  String get select => 'Select';
+
+  @override
+  String get deletePrinter => 'Delete printer';
+
+  @override
+  String deletePrinterConfirm(Object name) {
+    return 'Are you sure you want to delete \"$name\"?';
+  }
+
+  @override
+  String deleteAllPrintersConfirm(Object count) {
+    return 'Delete all $count printers? This cannot be undone.';
+  }
+
+  @override
+  String get activePrinter => 'Active printer';
+
+  @override
+  String get none => 'None';
+
+  @override
+  String get addPrinter => 'Add printer';
+
+  @override
+  String get noPrintersYet => 'No printers yet. Add your first printer!';
+
+  @override
+  String get pleaseEnterPrinterName => 'Please enter a printer name';
+
+  @override
+  String get pleaseEnterIpAddress => 'Please enter an IP address';
+
+  @override
+  String get ipAddress => 'IP address';
+
+  @override
+  String get kitchen => 'Kitchen';
+
+  @override
+  String get receipt => 'Receipt';
+
+  @override
+  String errorLoadingPrinters(Object error) {
+    return 'Error loading printers: $error';
+  }
+
+  @override
+  String errorDeletingPrinter(Object error) {
+    return 'Error deleting printer: $error';
+  }
+
+  @override
+  String errorSaving(Object error) {
+    return 'Error saving: $error';
+  }
+
+  @override
+  String get extras => 'Extras';
+
+  @override
+  String get turkmenName => 'Turkmen Name';
+
+  @override
+  String get russianName => 'Russian name';
+
+  @override
+  String get englishName => 'English name';
+
+  @override
+  String get extraAdded => 'Extra added';
+
+  @override
+  String get addingExtra => 'Adding extra';
+
+  @override
+  String get addNewExtra => 'Add new extra';
+
+  @override
+  String get product => 'Product';
+
+  @override
+  String get imageUploaded => 'Image uploaded';
+
+  @override
+  String uploadFailed(Object error) {
+    return 'Upload failed: $error';
+  }
+
+  @override
+  String errorLoadingModificators(Object error) {
+    return 'Error loading modificators: $error';
+  }
+
+  @override
+  String errorDeletingModificator(Object error) {
+    return 'Error deleting modificator: $error';
+  }
+
+  @override
+  String deleteAllExtrasConfirm(Object count) {
+    return 'Delete all $count extras? This cannot be undone.';
+  }
+
+  @override
+  String get deleteAll => 'Delete All';
+
+  @override
+  String get choosePrinter => 'Choose printer';
+
+  @override
+  String get noPrinterFound =>
+      'No printer found. Please connect a thermal printer.';
+
+  @override
+  String get yes => 'Yes';
+
+  @override
+  String get mostSold => 'Most sold';
+
+  @override
+  String get productName => 'Product';
+
+  @override
+  String get quantity => 'Qty';
+
+  @override
+  String get logout => 'Logout';
+
+  @override
+  String get requestBill => 'Request bill';
+
+  @override
+  String get billNotAllServedTitle => 'Not everything has gone out';
+
+  @override
+  String billNotAllServedBody(int count) {
+    return '$count dish(es) on this order have not reached the guest yet. Print the bill?';
+  }
+
+  @override
+  String get billPrintAnyway => 'Print';
+
+  @override
+  String get payOrder => 'Pay';
+
+  @override
+  String get halls => 'Halls';
+
+  @override
+  String get addHall => 'Add hall';
+
+  @override
+  String get noHallsYet => 'No halls yet. Add your first hall!';
+
+  @override
+  String get hallName => 'Hall name';
+
+  @override
+  String get enterHallName => 'Enter a hall name';
+
+  @override
+  String get deleteHall => 'Delete hall';
+
+  @override
+  String deleteHallConfirm(Object name) {
+    return 'Delete \"$name\"? All tables in this hall will also be removed.';
+  }
+
+  @override
+  String get addTable => 'Add table';
+
+  @override
+  String get tableName => 'Table name';
+
+  @override
+  String get enterTableName => 'Enter a table name';
+
+  @override
+  String get deleteTable => 'Delete table';
+
+  @override
+  String deleteTableConfirm(Object name) {
+    return 'Delete table \"$name\"?';
+  }
+
+  @override
+  String get maxPeople => 'Seats';
+
+  @override
+  String get staff => 'Staff';
+
+  @override
+  String get addStaff => 'Add staff';
+
+  @override
+  String get noStaffYet => 'No staff yet. Add your first team member!';
+
+  @override
+  String get username => 'Username';
+
+  @override
+  String get enterUsername => 'Enter a username';
+
+  @override
+  String get phone => 'Phone';
+
+  @override
+  String get enterPhoneNumber => 'Enter phone number as +993 ## ######';
+
+  @override
+  String get role => 'Role';
+
+  @override
+  String get selectRole => 'Select a role';
+
+  @override
+  String get initialPin => 'Initial PIN';
+
+  @override
+  String get enterInitialPin => 'Enter a PIN (4–6 digits)';
+
+  @override
+  String get permissions => 'Permissions';
+
+  @override
+  String get permissionOverrides => 'Permission overrides';
+
+  @override
+  String get permissionDefault => 'Default';
+
+  @override
+  String get permissionGrant => 'Grant';
+
+  @override
+  String get permissionDeny => 'Deny';
+
+  @override
+  String get roleDefaultGranted => 'Role default: granted';
+
+  @override
+  String get roleDefaultDenied => 'Role default: denied';
+
+  @override
+  String get deactivateStaff => 'Deactivate staff';
+
+  @override
+  String deactivateStaffConfirm(Object name) {
+    return 'Deactivate \"$name\"? They will not be able to log in.';
+  }
+
+  @override
+  String get deactivate => 'Deactivate';
+
+  @override
+  String get mustChangePin => 'PIN change required';
+
+  @override
+  String get roleBranchAdmin => 'Branch admin';
+
+  @override
+  String get roleCashier => 'Cashier';
+
+  @override
+  String get roleWaiter => 'Waiter';
+
+  @override
+  String get roleKitchen => 'Kitchen';
+
+  @override
+  String get waiters => 'Waiters';
+
+  @override
+  String get assignWaiter => 'Assign waiter';
+
+  @override
+  String get noWaitersAssigned => 'No waiters assigned';
+
+  @override
+  String get noWaitersAvailable =>
+      'No waiters available. Create a waiter in Staff first.';
+
+  @override
+  String get assignTables => 'Assign tables';
+
+  @override
+  String get noTablesInHall => 'No tables in this hall';
+
+  @override
+  String get phoneAlreadyRegistered =>
+      'This phone number is already registered. Use a different number or assign the existing user on the backend.';
+
+  @override
+  String get noStaffForRole => 'No staff members with this role.';
+
+  @override
+  String get shiftOpen => 'Shift open';
+
+  @override
+  String get shiftClosed => 'Shift closed';
+
+  @override
+  String get openShift => 'Open shift';
+
+  @override
+  String get closeShift => 'Close shift';
+
+  @override
+  String get openShiftDescription =>
+      'Enter the opening cash amount in the register.';
+
+  @override
+  String get closeShiftDescription =>
+      'Enter the closing cash amount. Unfinished orders must be closed first.';
+
+  @override
+  String get openingCash => 'Opening cash';
+
+  @override
+  String get closingCash => 'Closing cash';
+
+  @override
+  String get shiftNotes => 'Notes (optional)';
+
+  @override
+  String get shiftClosedBanner =>
+      'Shift is closed. Open a shift to create orders.';
+
+  @override
+  String get promotions => 'Promotions';
+
+  @override
+  String get newPromotion => 'New promotion';
+
+  @override
+  String get editPromotion => 'Edit promotion';
+
+  @override
+  String get noPromotions => 'No promotions yet. Tap “New promotion”.';
+
+  @override
+  String deletePromotionConfirm(Object name) {
+    return 'Delete “$name”? Past orders keep their discount.';
+  }
+
+  @override
+  String get promoTypePercent => 'Percent (−%)';
+
+  @override
+  String get promoTypeFixedOff => 'Fixed discount';
+
+  @override
+  String get promoTypeFixedPrice => 'Fixed item price';
+
+  @override
+  String get promoTypeBuyGet => 'Buy X get Y';
+
+  @override
+  String get promoNameEnField => 'Name (EN) *';
+
+  @override
+  String get promoNameRuField => 'Name (RU)';
+
+  @override
+  String get promoNameTmField => 'Name (TM)';
+
+  @override
+  String get promoTypeField => 'Type';
+
+  @override
+  String get promoScopeField => 'Level';
+
+  @override
+  String get promoScopeItems => 'Per item';
+
+  @override
+  String get promoScopeOrder => 'Whole order';
+
+  @override
+  String get promoPercentField => 'Discount percent *';
+
+  @override
+  String get promoMaxDiscountField => 'Max discount amount (optional)';
+
+  @override
+  String get promoAmountField => 'Discount amount *';
+
+  @override
+  String get promoNewPriceField => 'New item price *';
+
+  @override
+  String get promoMaxRewardSetsField => 'Max reward sets per order (optional)';
+
+  @override
+  String get promoBuyGetHint =>
+      'The condition and reward are set by the BUY and GET targets below';
+
+  @override
+  String get promoDaysField => 'Days of week (empty = every day)';
+
+  @override
+  String promoTimeFromBtn(Object time) {
+    return 'From $time';
+  }
+
+  @override
+  String promoTimeToBtn(Object time) {
+    return 'To $time';
+  }
+
+  @override
+  String get promoResetTime => 'Reset time';
+
+  @override
+  String get promoMinOrderField => 'Min order amount';
+
+  @override
+  String get promoMaxUsesField => 'Usage limit';
+
+  @override
+  String get promoPriorityField => 'Priority';
+
+  @override
+  String get promoExclusiveField => 'Exclusive (does not combine)';
+
+  @override
+  String get promoActiveField => 'Active';
+
+  @override
+  String get promoTargetsBuyGet => 'Targets (BUY = condition, GET = reward)';
+
+  @override
+  String get promoAppliesTo => 'Applies to';
+
+  @override
+  String get promoAddBtn => 'Add';
+
+  @override
+  String get promoRoleField => 'Role';
+
+  @override
+  String get promoTargetItemField => 'Item / category';
+
+  @override
+  String get promoQtyField => 'Qty';
+
+  @override
+  String get promoGetPercentField => 'Discount %';
+
+  @override
+  String get promoFreeHint => '100 = free';
+
+  @override
+  String get promoEnterNumber => 'Enter a number';
+
+  @override
+  String get promoRequiredField => 'Required';
+
+  @override
+  String get promoNeedTarget => 'Add at least one target';
+
+  @override
+  String get promoOnOrder => 'order';
+
+  @override
+  String get promoOnItems => 'items';
+
+  @override
+  String get promoOffTag => 'off';
+
+  @override
+  String get promoExclusiveTag => 'exclusive';
+
+  @override
+  String get promoMaxTag => 'max';
+
+  @override
+  String get back => 'Back';
+
+  @override
+  String get promoSectionBasics => 'Promotion';
+
+  @override
+  String get promoSectionType => 'Discount type';
+
+  @override
+  String get promoSectionTargets => 'What it applies to';
+
+  @override
+  String get promoSectionTargetsBuyGet => 'Condition and reward';
+
+  @override
+  String get promoSectionSchedule => 'When it runs';
+
+  @override
+  String get promoSectionAdvanced => 'Advanced';
+
+  @override
+  String get promoTypePercentHint => 'Takes a percentage off the price';
+
+  @override
+  String get promoTypeFixedOffHint => 'Takes a fixed amount off the price';
+
+  @override
+  String get promoTypeFixedPriceHint => 'Sets a new price for the item';
+
+  @override
+  String get promoTypeBuyGetHint => 'Buy N items, get another at a discount';
+
+  @override
+  String get promoActiveOnHint => 'Applied to new orders right away';
+
+  @override
+  String get promoActiveOffHint => 'Saved but never applied';
+
+  @override
+  String get promoScopeItemsHint => 'Discount hits the chosen items';
+
+  @override
+  String get promoScopeOrderHint => 'Discount hits the order total';
+
+  @override
+  String get promoSelectItems => 'Select';
+
+  @override
+  String promoSelectedCount(int count) {
+    return '$count selected';
+  }
+
+  @override
+  String get promoTargetsEmpty => 'Nothing selected yet';
+
+  @override
+  String get promoBuyGroup => 'Customer buys';
+
+  @override
+  String get promoGetGroup => 'Customer gets';
+
+  @override
+  String get promoTargetMissing => 'no longer in the menu';
+
+  @override
+  String get promoTargetMissingHint => 'Remove it or pick a replacement';
+
+  @override
+  String get promoResolveMissingTargets =>
+      'Some targets are no longer in the menu — remove or replace them';
+
+  @override
+  String get promoNeedBuyTarget => 'Add what the customer has to buy';
+
+  @override
+  String get promoNeedGetTarget => 'Add what the customer gets';
+
+  @override
+  String get promoPickerTitle => 'Select items';
+
+  @override
+  String get promoPickerSearch => 'Search by name';
+
+  @override
+  String get promoTabCategories => 'Categories';
+
+  @override
+  String get promoTabDishes => 'Dishes';
+
+  @override
+  String get promoTabCombos => 'Combos';
+
+  @override
+  String get promoPickerNothing => 'Nothing found';
+
+  @override
+  String get promoPickerDone => 'Done';
+
+  @override
+  String get promoPickerClear => 'Clear';
+
+  @override
+  String get promoTimeField => 'Time of day (both or neither)';
+
+  @override
+  String get promoOvernightHint =>
+      'The window crosses midnight — that is allowed';
+
+  @override
+  String get promoTimeBothRequired =>
+      'Set both the start and the end time, or clear them';
+
+  @override
+  String get promoDateRangeField => 'Campaign period';
+
+  @override
+  String promoDateFromBtn(Object date) {
+    return 'From $date';
+  }
+
+  @override
+  String promoDateToBtn(Object date) {
+    return 'To $date';
+  }
+
+  @override
+  String get promoResetDates => 'Reset period';
+
+  @override
+  String get promoDateRangeInvalid => 'The end date is before the start date';
+
+  @override
+  String get promoPriorityHint =>
+      'Higher number wins when several promotions match';
+
+  @override
+  String get promoExclusiveHint => 'Blocks every other promotion on the order';
+
+  @override
+  String get promoSummaryNoValue => 'value not set';
+
+  @override
+  String get billPrinted => 'Bill printed';
+
+  @override
+  String get hallsAndTables => 'Halls & tables';
+
+  @override
+  String get serviceCharge => 'Service charge';
+
+  @override
+  String get bookingFee => 'Table booking fee';
+
+  @override
+  String get bookingFeeHint =>
+      'Charged once per booking, on top of the order and after any discount — like the delivery fee. The service percentage is not applied to it.';
+
+  @override
+  String get bookingFeeField => 'Amount';
+
+  @override
+  String get bookingFeeOff => 'Zero — a booking costs nothing.';
+
+  @override
+  String get bookingFeeSaved => 'Booking fee saved';
+
+  @override
+  String get bookingFeeInvalid => 'Enter an amount of zero or more';
+
+  @override
+  String bookingFeeCurrent(Object value) {
+    return 'Now: $value TMT';
+  }
+
+  @override
+  String get serviceChargeHint =>
+      'Added to every bill on top of what was ordered, after any discount.';
+
+  @override
+  String get serviceChargePercentField => 'Percent';
+
+  @override
+  String get serviceChargeInvalid => 'Enter a number from 0 to 100';
+
+  @override
+  String get serviceChargeSaved => 'Service charge saved';
+
+  @override
+  String get serviceChargeOff => 'At 0% nothing is added to the bill.';
+
+  @override
+  String serviceChargeCurrent(Object percent) {
+    return 'Currently in force: $percent%';
+  }
+
+  @override
+  String serviceChargeExample(Object order, Object charge, Object total) {
+    return 'An order of $order is charged $charge service — $total in total';
+  }
+
+  @override
+  String get subtotal => 'Subtotal';
+
+  @override
+  String get discount => 'Discount';
+
+  @override
+  String get youSave => 'You save';
+
+  @override
+  String promoAddMoreFree(Object count) {
+    return 'Add $count more for the reward';
+  }
+
+  @override
+  String promoSpendMore(Object amount, Object name) {
+    return '$amount more and $name';
+  }
+
+  @override
+  String get serviceChargeTab => 'Service';
+
+  @override
+  String get navSectionConsole => 'Console';
+
+  @override
+  String get navSubMenu => 'Take an order from the counter';
+
+  @override
+  String get navSubOrders => 'Live tickets, payment and refunds';
+
+  @override
+  String get navSubSettings => 'Categories, extras, combos and service charge';
+
+  @override
+  String get navSubPrinters => 'Kitchen stations on the cafe LAN';
+
+  @override
+  String get navSubStaff => 'People, roles, halls and tables';
+
+  @override
+  String get navSubPromotions => 'Discounts applied at every recalculation';
+
+  @override
+  String get signInTitle => 'Sign in';
+
+  @override
+  String get signInSubtitle => 'Phone and PIN · offline LAN';
+
+  @override
+  String get signInAction => 'Log in';
+
+  @override
+  String get signingIn => 'Signing in…';
+
+  @override
+  String get pinFourDigits => 'Enter your PIN — 4 to 6 digits.';
+
+  @override
+  String get usePasswordInstead => 'Use a password';
+
+  @override
+  String get usePinInstead => 'Use a PIN';
+
+  @override
+  String get clearEntry => 'Clear';
+
+  @override
+  String get deleteDigit => 'Delete digit';
+
+  @override
+  String get chooseOptions => 'Choose options';
+
+  @override
+  String get comboLabel => 'Combo';
+
+  @override
+  String get offersSection => 'Offers';
+
+  @override
+  String dishesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count dishes',
+      one: '$count dish',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String inCartTimes(int count) {
+    return '$count×';
+  }
+
+  @override
+  String get promoBuy => 'Buy';
+
+  @override
+  String get promoGet => 'Get';
+
+  @override
+  String get promoFree => 'free';
+
+  @override
+  String get searchOrders => 'Number, table, dish, guest';
+
+  @override
+  String get salesStats => 'Sales statistics';
+
+  @override
+  String get dateRange => 'Date range';
+
+  @override
+  String newItemsFromGuest(int count) {
+    return '$count new dishes from the guest';
+  }
+
+  @override
+  String get acceptNewItems => 'Accept and send to the kitchen';
+
+  @override
+  String get awaitingAcceptance => 'Waiting to be accepted';
+
+  @override
+  String get printerOnline => 'Configured';
+
+  @override
+  String get printerNoIp => 'No printer';
+
+  @override
+  String get printerDisabled => 'Disabled';
+
+  @override
+  String get stationName => 'Station name';
+
+  @override
+  String get printerPort => 'Port';
+
+  @override
+  String get stationActive => 'Active';
+
+  @override
+  String get deliveryAddressLabel => 'Delivery address';
+
+  @override
+  String get noTablesConfigured => 'No tables configured';
+
+  @override
+  String get chooseTable => 'Select a table';
+
+  @override
+  String get refusedDish => 'Refused dish';
+
+  @override
+  String get refusedByWaiter => 'The waiter asks to remove it';
+
+  @override
+  String get writeOff => 'Take off the bill';
+
+  @override
+  String get keepCharge => 'Keep on the bill';
+
+  @override
+  String get rejectRequest => 'Turn down';
+
+  @override
+  String get cancelledLabel => 'Removed';
+
+  @override
+  String get stillCharged => 'Billed';
+
+  @override
+  String get reasonLabel => 'Reason';
+
+  @override
+  String get cancelReasonGuestChangedMind => 'Changed their mind';
+
+  @override
+  String get cancelReasonTooSlow => 'Took too long';
+
+  @override
+  String get cancelReasonWrongItem => 'Wrong dish brought';
+
+  @override
+  String get cancelReasonQuality => 'Did not like it';
+
+  @override
+  String get cancelReasonOutOfStock => 'Ran out of ingredients';
+
+  @override
+  String get cancelReasonOther => 'Other';
+
+  @override
+  String get editLineSubtitle =>
+      'The kitchen already has this — changes go straight there';
+
+  @override
+  String get morePortionsAsNewLine =>
+      'More portions go on a separate line from the menu';
+
+  @override
+  String get comboSlotsEditFromMenu =>
+      'Change a combo by refusing it and adding a new line';
+
+  @override
+  String get editLine => 'Change';
+
+  @override
+  String get comboNotInCatalog =>
+      'This combo is not in the catalogue — its contents cannot be changed';
+
+  @override
+  String get collapseMenu => 'Collapse the menu';
+
+  @override
+  String get tablesTitle => 'Tables';
+
+  @override
+  String get searchTable => 'Search table';
+
+  @override
+  String get filterBusy => 'Busy';
+
+  @override
+  String get filterFree => 'Free';
+
+  @override
+  String tablesBusySummary(int busy, int total) {
+    return '$busy of $total tables busy';
+  }
+
+  @override
+  String hallBusySummary(int busy, int total) {
+    return '$busy of $total busy';
+  }
+
+  @override
+  String seatsCount(int count) {
+    return '$count seats';
+  }
+
+  @override
+  String get noWaiterAssigned => 'No waiter';
+
+  @override
+  String get tapToOpen => 'Tap to open';
+
+  @override
+  String get tableFree => 'Free';
+
+  @override
+  String get tableOccupied => 'Busy';
+
+  @override
+  String get tableReserved => 'Reserved';
+
+  @override
+  String tableReservedAt(String time) {
+    return 'Booked $time';
+  }
+
+  @override
+  String tableReservedSeated(String name) {
+    return 'Seated $name';
+  }
+
+  @override
+  String tableNewOrders(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count new',
+      one: '$count new',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get noTablesMatch => 'No tables match';
+
+  @override
+  String get noTablesMatchHint => 'Clear the search or switch the filter';
+
+  @override
+  String get backToTables => 'Tables';
+
+  @override
+  String get noOpenTicket => 'no open ticket';
+
+  @override
+  String openOrdersDue(int count, String due) {
+    return '$count open · $due due';
+  }
+
+  @override
+  String get noOrdersForTable => 'No orders on this table for this filter';
+
+  @override
+  String get searchTableOrOrder => 'Table or order number';
+
+  @override
+  String assignedWaitersCount(int count) {
+    return '$count waiters';
+  }
+
+  @override
+  String get billRest => 'Bill the rest';
+
+  @override
+  String get billAgain => 'Print the bill again';
+
+  @override
+  String get billPickerTitle => 'Print a bill';
+
+  @override
+  String get billPickerByRounds => 'bills print by round';
+
+  @override
+  String get billPickerAllInOne => 'Every round on one bill';
+
+  @override
+  String billPickerRound(int round) {
+    return 'Round $round';
+  }
+
+  @override
+  String billPickerRoundsCount(int count) {
+    return '$count rounds';
+  }
+
+  @override
+  String billPickerDishes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count dishes',
+      one: '$count dish',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String billPickerCancelled(int count) {
+    return '$count cancelled';
+  }
+
+  @override
+  String get billPickerAlreadyPrinted => 'already on a bill';
+
+  @override
+  String get billPickerReprint => 'Print it again';
+
+  @override
+  String get billPickerNothingPicked => 'Nothing picked';
+
+  @override
+  String billPickerService(int percent) {
+    return 'Service $percent%';
+  }
+
+  @override
+  String get billPickerDiscountShare => 'Discount (this round\'s share)';
+
+  @override
+  String get billPickerOnTheBill => 'On the bill';
+
+  @override
+  String get billPickerPrintAll => 'Print one bill for everything';
+
+  @override
+  String billPickerPrintRound(int round) {
+    return 'Print the bill for round $round';
+  }
+
+  @override
+  String billPickerPrintRounds(int count) {
+    return 'Print a bill · $count rounds';
+  }
+
+  @override
+  String billPickerAlready(int count) {
+    return '$count already billed';
+  }
+
+  @override
+  String get ingredientsHint => 'Ingredients (comma separated)';
+
+  @override
+  String get prepTimeHint => 'Prep time';
+
+  @override
+  String get minutesShort => 'min';
+
+  @override
+  String get cancelRequestBannerTitle => 'A dish refusal is waiting';
+
+  @override
+  String cancelRequestBannerBody(String dish, String table) {
+    return '$dish · $table';
+  }
+
+  @override
+  String cancelRequestBannerBodyNoTable(String dish) {
+    return '$dish';
+  }
+
+  @override
+  String comboOfDishes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Combo · $count dishes',
+      one: 'Combo · $count dish',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String comboSlotIncluded(int index, int total) {
+    return '$index of $total · included';
+  }
+
+  @override
+  String comboSlotChoice(int index, int total, String slot) {
+    return '$index of $total · $slot to choose';
+  }
+
+  @override
+  String get comboSwap => 'Change';
+
+  @override
+  String comboPrice(String price) {
+    return 'Combo $price';
+  }
+
+  @override
+  String comboPriceWithExtras(String price, String extras) {
+    return 'Combo $price + extras $extras';
+  }
+
+  @override
+  String comboSaving(String amount) {
+    return 'you save $amount';
+  }
+
+  @override
+  String get addToCartShort => 'Add';
+
+  @override
+  String get addPortion => 'Add portion';
+
+  @override
+  String get portionNameHint => 'Small / 30 cm';
+
+  @override
+  String get portionDeltaHint => 'Adds to the price';
+
+  @override
+  String get portionLabel => 'Portion';
+
+  @override
+  String get portionRequired => 'Choose a portion';
+
+  @override
+  String get addOnsLabel => 'Add-ons';
+
+  @override
+  String get basketEmpty => 'Basket is empty';
+
+  @override
+  String get orderDetails => 'Order details';
+
+  @override
+  String get orderDetailsUntouched => 'Dine in · no comment';
+
+  @override
+  String orderDetailsMissing(String what) {
+    return 'Please add $what';
+  }
+
+  @override
+  String get change => 'Change';
+
+  @override
+  String get servingMethod => 'Serving';
+
+  @override
+  String get fieldPhone => 'Phone';
+
+  @override
+  String get fieldAddress => 'address';
+
+  @override
+  String get done => 'Done';
+
+  @override
+  String orderNumberSent(int number) {
+    return 'Order № $number sent';
+  }
+
+  @override
+  String get fieldTable => 'Table';
+
+  @override
+  String get writeOffOpen => 'Close without paying';
+
+  @override
+  String writeOffExplain(String amount) {
+    return '$amount will not be collected. It is recorded against this order, with your name on it.';
+  }
+
+  @override
+  String get writeOffReason => 'Why';
+
+  @override
+  String get writeOffReasonHint => 'e.g. the manager ate on the house';
+
+  @override
+  String writeOffConfirm(String amount) {
+    return 'Write off $amount and close';
+  }
+
+  @override
+  String get moneyDialogTitle => 'Money on this bill';
+
+  @override
+  String get moneyDialogHowMuch => 'How it adds up';
+
+  @override
+  String get moneyDialogHowPaid => 'How it was paid';
+
+  @override
+  String get moneyDialogNothingPaid => 'Nothing has been taken yet';
+
+  @override
+  String get moneyDialogWrittenOff => 'Written off';
+
+  @override
+  String get moneyDialogOpen => 'Details';
+
+  @override
+  String roundLabel(int number) {
+    return 'ROUND $number';
+  }
+
+  @override
+  String get paymentReceived => 'Amount received';
+
+  @override
+  String get paymentReceivedHintCash =>
+      'More than owed — we work out the change';
+
+  @override
+  String get paymentReceivedHintCard => 'No more than the remainder';
+
+  @override
+  String get paymentCardTooBig => 'A card cannot be charged more than is owed';
+
+  @override
+  String get paymentApplied => 'Goes to the bill';
+
+  @override
+  String get paymentTitle => 'Payment';
+
+  @override
+  String get paymentCash => 'Cash';
+
+  @override
+  String get paymentCard => 'Card';
+
+  @override
+  String get paymentTotal => 'Total';
+
+  @override
+  String get paymentPaid => 'Paid';
+
+  @override
+  String get paymentDue => 'Due';
+
+  @override
+  String get paymentChange => 'Change';
+
+  @override
+  String get paymentCardLastFour => 'Last 4 digits';
+
+  @override
+  String paymentTake(String amount) {
+    return 'Take $amount';
+  }
+
+  @override
+  String get paymentHalf => 'Half';
+
+  @override
+  String get paymentAll => 'All';
+
+  @override
+  String get statusServed => 'Served';
+
+  @override
+  String get stoplisted => 'Out of stock';
+
+  @override
+  String get printerRoleLabel => 'Role';
+
+  @override
+  String get printerRoleKitchen => 'Kitchen station';
+
+  @override
+  String get printerRoleReceipt => 'Receipt printer';
+
+  @override
+  String get receiptPrinter => 'Receipt printer';
+
+  @override
+  String get oneReceiptPerBranch =>
+      'One receipt printer per branch — saving replaces the current one.';
+
+  @override
+  String get deleteReceiptPrinter => 'Remove the receipt printer';
+
+  @override
+  String get deleteReceiptPrinterConfirm =>
+      'Receipts will stop printing until another is set. Remove it?';
+
+  @override
+  String get pleaseEnterPrinterIp => 'Enter the printer IP address';
+
+  @override
+  String get invalidIpAddress => 'Enter a valid IPv4 address';
+
+  @override
+  String get invalidPort => 'Port must be between 1 and 65535';
+
+  @override
+  String deleteStationDetach(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count dishes route here and will be left without a printer.',
+      one: '$count dish routes here and will be left without a printer.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get kitchenStation => 'Kitchen station';
+
+  @override
+  String get kitchenStationHint => 'Where this dish\'s ticket prints';
+
+  @override
+  String get noKitchenStation => 'Not routed';
+
+  @override
+  String get noStationsConfigured => 'No stations yet — add one under Printers';
+
+  @override
+  String stationDishesNotPrinting(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count dishes route here and are not printing',
+      one: '$count dish routes here and is not printing',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get testPrinter => 'Test';
+
+  @override
+  String get printerReady => 'Ready';
+
+  @override
+  String get printerPaperLow => 'Paper low';
+
+  @override
+  String get printerFaultPaperOut => 'Out of paper';
+
+  @override
+  String get printerFaultCoverOpen => 'Cover open';
+
+  @override
+  String get printerFaultOffline => 'Offline';
+
+  @override
+  String get printerFaultUnreachable => 'Not answering';
+
+  @override
+  String get printerStatusUnknown => 'Answered, but reports no status';
+
+  @override
+  String get pleaseSelectStation => 'Choose where this dish is made';
+
+  @override
+  String get kitchenStationRequired => 'Every dish prints somewhere';
+
+  @override
+  String get stationHasDishes => 'Move its dishes to another station first';
+
+  @override
+  String get ticketDestination => 'Tickets go to';
+
+  @override
+  String get ticketModePrinter => 'Printer';
+
+  @override
+  String get ticketModeScreen => 'Screen';
+
+  @override
+  String get ticketModeBoth => 'Both';
+
+  @override
+  String get stationOnScreen => 'On screen';
+
+  @override
+  String get joinTables => 'Join tables';
+
+  @override
+  String get joinedTables => 'Joined tables';
+
+  @override
+  String joinTablesHint(String name) {
+    return 'Free tables in this hall. The bill stays on $name.';
+  }
+
+  @override
+  String get noFreeTablesToJoin => 'No free tables left in this hall';
+
+  @override
+  String get splitTables => 'Split them apart';
+
+  @override
+  String get joinAction => 'Join';
+
+  @override
+  String get moveOrder => 'Move to another table';
+
+  @override
+  String get moveOrderHint =>
+      'Free tables. The order keeps its number and everything on it.';
+
+  @override
+  String get noFreeTablesToMove => 'No free tables right now';
+
+  @override
+  String get moveAction => 'Move';
+
+  @override
+  String orderMoved(String name) {
+    return 'Order moved to $name';
+  }
+
+  @override
+  String get reservations => 'Bookings';
+
+  @override
+  String reservationsSummary(int count) {
+    return '$count today';
+  }
+
+  @override
+  String get bookingNew => 'New booking';
+
+  @override
+  String get bookingConfirm => 'Confirm';
+
+  @override
+  String get bookingDecline => 'Decline';
+
+  @override
+  String get bookingSeat => 'Seat them';
+
+  @override
+  String get bookingNoShow => 'No show';
+
+  @override
+  String get bookingAssignTable => 'Give it a table';
+
+  @override
+  String get bookingChangeTable => 'Change table';
+
+  @override
+  String get receiptLogoTitle => 'Logo on the bill';
+
+  @override
+  String get receiptLogoSubtitle => 'Printed at the top of the guest receipt';
+
+  @override
+  String get receiptLogoNone => 'No logo on the bill';
+
+  @override
+  String get receiptLogoHint =>
+      'A PNG, flat black on white. The printer has no grey: pale colours and thin lines disappear.';
+
+  @override
+  String get receiptLogoChoose => 'Choose a file';
+
+  @override
+  String get receiptLogoReplace => 'Replace';
+
+  @override
+  String get receiptLogoRemove => 'Remove';
+
+  @override
+  String receiptLogoSize(int width, int height) {
+    return '$width×$height dots on paper';
+  }
+
+  @override
+  String get loginOtherTenant => 'Hand this till to another branch';
+
+  @override
+  String get setupCancel => 'Leave it as it is';
+
+  @override
+  String get setupHandoverTitle => 'Hand this till to another branch';
+
+  @override
+  String get setupHandoverSubtitle =>
+      'This till already belongs to a branch. Signing in with a different owner account erases it and pulls their branch instead.';
+
+  @override
+  String get setupTitle => 'Set up this till';
+
+  @override
+  String get setupSubtitle =>
+      'This box does not belong to a branch yet. Sign in with the owner account to bind it.';
+
+  @override
+  String get setupWipeWarning =>
+      'Binding erases everything on this box and pulls the branch fresh from the server. Orders and payments not yet sent to the server are lost for good. Do not do this on a till that is working a shift.';
+
+  @override
+  String get setupWipeConfirm =>
+      'I understand this box will be wiped and unsent orders lost';
+
+  @override
+  String get setupOwnerLogin => 'Owner phone';
+
+  @override
+  String get setupOwnerPassword => 'Password';
+
+  @override
+  String get setupBind => 'Bind to a branch';
+
+  @override
+  String get setupWorking =>
+      'Wiping the box and pulling the branch. This can take a few minutes.';
+
+  @override
+  String get setupWrongCredentials =>
+      'The server did not accept that phone or password';
+
+  @override
+  String get setupFailed => 'Could not bind this box';
+
+  @override
+  String get setupNeedsManager =>
+      'Only the owner or a manager can hand this till over. Ask them to sign in and do it in the settings.';
+
+  @override
+  String get setupNeedsLogin =>
+      'Your session has ended. Sign in again and repeat the handover.';
+
+  @override
+  String setupUnsentCount(int count) {
+    return 'Not yet sent to the server, records: $count';
+  }
+
+  @override
+  String get loginTillStopped => 'This till is not syncing with the server';
+
+  @override
+  String get setupPickBranch => 'Which branch is this till?';
+
+  @override
+  String get setupPickBranchHint =>
+      'This account runs several. The one you pick is the one this box will hold.';
+
+  @override
+  String get setupBackToOwner => 'Sign in as someone else';
+
+  @override
+  String setupBound(String branch) {
+    return 'Bound to $branch';
+  }
+
+  @override
+  String get setupBoundHint =>
+      'The data is being pulled. Staff can sign in now.';
+
+  @override
+  String get setupContinue => 'Go to sign in';
+
+  @override
+  String get bookingOverrideTitle => 'Seated at a booked table';
+
+  @override
+  String bookingOverrideBody(String table, String name, String time) {
+    return '$table was held for $name at $time';
+  }
+
+  @override
+  String bookingOverrideBy(String who) {
+    return 'Seated by $who';
+  }
+
+  @override
+  String get bookingPreorder => 'Ordered ahead';
+
+  @override
+  String bookingPreorderWaiting(String time) {
+    return 'The kitchen is told at $time';
+  }
+
+  @override
+  String bookingPreorderCooking(String time) {
+    return 'With the kitchen since $time';
+  }
+
+  @override
+  String get bookingPreorderHeld => 'Waiting for its hour';
+
+  @override
+  String get bookingPreorderCancelled => 'Called off';
+
+  @override
+  String get bookingNoTable => 'no table yet';
+
+  @override
+  String bookingGuests(int count) {
+    return '$count guests';
+  }
+
+  @override
+  String get bookingsEmpty => 'Nothing booked yet';
+
+  @override
+  String bookingArrived(String name) {
+    return 'New booking: $name';
+  }
+
+  @override
+  String get bookingStatusPending => 'Not answered';
+
+  @override
+  String get bookingStatusConfirmed => 'Confirmed';
+
+  @override
+  String get bookingStatusSeated => 'Seated';
+
+  @override
+  String get bookingStatusCompleted => 'Done';
+
+  @override
+  String get bookingStatusCancelled => 'Cancelled';
+
+  @override
+  String get bookingStatusNoShow => 'Nobody came';
+
+  @override
+  String get bookingGuestName => 'Guest';
+
+  @override
+  String get bookingPhone => 'Phone';
+
+  @override
+  String get bookingWhen => 'When';
+
+  @override
+  String get bookingGuestsCount => 'Guests';
+
+  @override
+  String get bookingNotes => 'Notes';
+
+  @override
+  String get orderStatusPending => 'New';
+
+  @override
+  String get orderStatusAwaitingAcceptance => 'Waiting to be accepted';
+
+  @override
+  String get orderStatusAccepted => 'Accepted';
+
+  @override
+  String get orderStatusCooking => 'Cooking';
+
+  @override
+  String get orderStatusReady => 'Ready';
+
+  @override
+  String get orderStatusServed => 'Served';
+
+  @override
+  String get orderStatusOutForDelivery => 'On the way';
+
+  @override
+  String get orderStatusDelivered => 'Delivered';
+
+  @override
+  String get handOverOrder => 'Hand over';
+
+  @override
+  String get orderHandedOver => 'Handed over';
+
+  @override
+  String get orderStatusClosed => 'Completed';
+
+  @override
+  String get orderStatusCancelled => 'Cancelled';
+
+  @override
+  String get dishNote => 'Note for the kitchen';
+
+  @override
+  String get dishNoteHint => 'no onions, well done…';
+
+  @override
+  String get summary => 'Summary';
+
+  @override
+  String get navSubSummary => 'How the day is going';
+
+  @override
+  String get periodToday => 'Today';
+
+  @override
+  String get periodWeek => 'Week';
+
+  @override
+  String get periodMonth => 'Month';
+
+  @override
+  String get reportTurnover => 'Takings';
+
+  @override
+  String get reportRefresh => 'Refresh';
+
+  @override
+  String get reportOrders => 'Orders';
+
+  @override
+  String get reportAverageCheck => 'Average bill';
+
+  @override
+  String get reportServiceCharge => 'Service charge';
+
+  @override
+  String get reportDiscounts => 'Discounts';
+
+  @override
+  String get reportWriteOff => 'Written off';
+
+  @override
+  String get reportCancelled => 'Cancelled orders';
+
+  @override
+  String get reportByHour => 'When the room fills up';
+
+  @override
+  String get reportGroupHours => 'By hour';
+
+  @override
+  String get reportGroupWeekdays => 'By weekday';
+
+  @override
+  String get weekdayMonShort => 'Mon';
+
+  @override
+  String get weekdayTueShort => 'Tue';
+
+  @override
+  String get weekdayWedShort => 'Wed';
+
+  @override
+  String get weekdayThuShort => 'Thu';
+
+  @override
+  String get weekdayFriShort => 'Fri';
+
+  @override
+  String get weekdaySatShort => 'Sat';
+
+  @override
+  String get weekdaySunShort => 'Sun';
+
+  @override
+  String get reportTopDishes => 'What sells';
+
+  @override
+  String get reportKitchen => 'Kitchen';
+
+  @override
+  String get reportCookTime => 'Average time to ready';
+
+  @override
+  String get reportCooked => 'Dishes put up';
+
+  @override
+  String get reportRefusals => 'Refused by the kitchen';
+
+  @override
+  String get reportNoScreenKitchen =>
+      'No kitchen screen has answered in this period';
+
+  @override
+  String get reportNothingYet => 'Nothing has been settled in this period yet';
+
+  @override
+  String reportMinutes(int count) {
+    return '$count min';
+  }
+
+  @override
+  String reportPieces(int count) {
+    return '$count pcs';
+  }
+
+  @override
+  String get printerLanguage => 'Prints in';
+
+  @override
+  String deliveryOrdersSummary(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count orders in progress',
+      one: '$count order in progress',
+      zero: 'no orders in progress',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get noDeliveryOrders => 'No delivery orders yet';
+
+  @override
+  String get menuEmptyHint =>
+      'The catalog on this server has no active categories with dishes';
+
+  @override
+  String get needsSettingsRight =>
+      'Only a manager can change the receipt printer';
+
+  @override
+  String newOrderBannerTitle(String number) {
+    return 'New order #$number';
+  }
+
+  @override
+  String newOrderBannerBody(String where) {
+    return 'Arrived at $where';
+  }
+
+  @override
+  String get couriers => 'Couriers';
+
+  @override
+  String get courierPhone => 'Phone';
+
+  @override
+  String get courierName => 'Name';
+
+  @override
+  String get courierVehicle => 'Vehicle';
+
+  @override
+  String get vehicleBike => 'Bike';
+
+  @override
+  String get vehicleCar => 'Car';
+
+  @override
+  String get vehicleOnFoot => 'On foot';
+
+  @override
+  String get noCouriersYet => 'No couriers yet. Add the first one!';
+
+  @override
+  String get courierFree => 'Free';
+
+  @override
+  String get waitingForCourier => 'Waiting for a courier';
+
+  @override
+  String get assignCourier => 'Assign';
+
+  @override
+  String get pickCourier => 'Who takes it';
+
+  @override
+  String get statusPickedUp => 'On the way';
+
+  @override
+  String get statusDelivered => 'Delivered';
+
+  @override
+  String get statusFailed => 'Not delivered';
+
+  @override
+  String get reassignCourier => 'Hand to someone else';
+
+  @override
+  String get couriersInStaff => 'Couriers';
+
+  @override
+  String get pickCourierNote =>
+      'The courier gets a notification and accepts or declines';
+
+  @override
+  String get courierOffline => 'Offline';
+
+  @override
+  String get courierBusy => 'On a run';
+
+  @override
+  String get statusPendingAcceptance => 'Waiting for their answer';
+
+  @override
+  String get statusAccepted => 'Accepted';
+
+  @override
+  String get statusRejected => 'Declined';
+
+  @override
+  String get statusOnTheRoad => 'On the road';
+
+  @override
+  String get unassignCourier => 'Take off the order';
+
+  @override
+  String get addCourier => 'Add courier';
+
+  @override
+  String get addCourierNote =>
+      'A password, not a PIN — the courier signs in to their own app with it';
+
+  @override
+  String get courierPassword => 'Password';
+
+  @override
+  String get courierPasswordTooShort =>
+      'The password needs at least four characters';
+
+  @override
+  String get standCourierDown => 'Stand down';
+
+  @override
+  String standCourierDownConfirm(Object name) {
+    return 'Take $name off the roster? Their finished runs stay on record.';
+  }
+
+  @override
+  String get courierStoodDown => 'Off the line';
+
+  @override
+  String get bringCourierBack => 'Put back on';
+
+  @override
+  String get receiptDesign => 'Receipt design';
+
+  @override
+  String get receiptDesignSub =>
+      'The words around the order, as the printer will set them';
+
+  @override
+  String get receiptSlogan => 'Slogan';
+
+  @override
+  String get receiptSloganHint => 'Fresh every morning';
+
+  @override
+  String get receiptAddressField => 'Address';
+
+  @override
+  String get receiptAddressHint => 'Garassyzlyk 12, Ashgabat';
+
+  @override
+  String get receiptPhoneField => 'Phone';
+
+  @override
+  String get receiptFooterField => 'Last words';
+
+  @override
+  String get receiptFooterHint => 'Thank you — see you soon';
+
+  @override
+  String get receiptSizeNormal => 'Normal';
+
+  @override
+  String get receiptSizeTall => 'Tall';
+
+  @override
+  String get receiptSizeBig => 'Large';
+
+  @override
+  String get receiptShowLogo => 'Print the logo';
+
+  @override
+  String get receiptShowQr => 'Print the QR';
+
+  @override
+  String get receiptPreview => 'On paper';
+
+  @override
+  String get receiptPreviewQr => 'QR code';
+
+  @override
+  String receiptFontNote(int width) {
+    return 'A thermal printer prints with its own font, $width characters to the line. Size, bold and centring are all it can be told.';
+  }
+
+  @override
+  String get receiptSaved => 'Receipt design saved';
+
+  @override
+  String get receiptTapHint =>
+      'On the left, what prints; on the right, how it lands on paper';
+
+  @override
+  String get receiptSectionTop => 'Top';
+
+  @override
+  String get receiptSectionTopSub => 'Everything printed above the order';
+
+  @override
+  String get receiptSectionTable => 'The table';
+
+  @override
+  String get receiptSectionTableSub =>
+      'The dishes and the figures, inside the frame';
+
+  @override
+  String get receiptSectionBottom => 'Bottom';
+
+  @override
+  String get receiptSectionBottomSub => 'Everything printed below the figures';
+
+  @override
+  String get receiptSameWords =>
+      'The same words as above — they change together';
+
+  @override
+  String get receiptPrintHere => 'Print here';
+
+  @override
+  String get receiptNotPrinted => 'not printed';
+
+  @override
+  String get receiptStyleBoldShort => 'bold';
+
+  @override
+  String get receiptStyleBold => 'Bold';
+
+  @override
+  String get receiptStyleSize => 'Size';
+
+  @override
+  String get receiptStyleFramedNote =>
+      'This block sits inside the table frame. A bigger face is twice as wide and the columns stop lining up, so only the weight changes here.';
+
+  @override
+  String get receiptStyleReset => 'Back to default';
+
+  @override
+  String get receiptBlockName => 'Cafe name';
+
+  @override
+  String get receiptBlockSlogan => 'Slogan';
+
+  @override
+  String get receiptBlockAddress => 'Address';
+
+  @override
+  String get receiptBlockPhone => 'Phone';
+
+  @override
+  String get receiptBlockOrder => 'Order number and table';
+
+  @override
+  String get receiptBlockStamp => 'Date and time';
+
+  @override
+  String get receiptBlockTableHeader => 'Table header';
+
+  @override
+  String get receiptBlockItems => 'Order lines';
+
+  @override
+  String get receiptBlockSummary => 'Subtotals';
+
+  @override
+  String get receiptBlockTotal => 'Total';
+
+  @override
+  String get receiptBlockQrCaption => 'QR caption';
+
+  @override
+  String get receiptBlockFooter => 'The last words';
+
+  @override
+  String get deliveryTab => 'Delivery';
+
+  @override
+  String get orderingTab => 'Taking orders';
+
+  @override
+  String get openingHoursTab => 'Opening hours';
+
+  @override
+  String get deliveryHint =>
+      'Every delivery order is charged this. It used to be typed in by hand, so the same trip cost different amounts.';
+
+  @override
+  String get deliveryFeeField => 'Delivery fee';
+
+  @override
+  String get minOrderField => 'Smallest order';
+
+  @override
+  String get freeDeliveryFromField => 'Free from';
+
+  @override
+  String get freeDeliveryOff => 'Never free';
+
+  @override
+  String get freeDeliveryHint =>
+      'Empty means delivery is never free. Zero would make it free for everyone.';
+
+  @override
+  String get deliveryEtaField => 'Delivery time, min';
+
+  @override
+  String get deliveryEtaFrom => 'from';
+
+  @override
+  String get deliveryEtaTo => 'to';
+
+  @override
+  String get deliveryRadiusField => 'Delivery radius, km';
+
+  @override
+  String get courierFeeField => 'Courier fee';
+
+  @override
+  String get orderingChannels => 'Which orders we take';
+
+  @override
+  String get orderingChannelsHint =>
+      'These switches are about the guest — the tablets and the site. The till takes an order either way.';
+
+  @override
+  String get channelDineIn => 'At the table';
+
+  @override
+  String get channelDelivery => 'Delivery';
+
+  @override
+  String get channelTakeaway => 'Takeaway';
+
+  @override
+  String get pauseOrders => 'Pause new orders';
+
+  @override
+  String get pauseOrdersHint =>
+      'The pause lifts itself; nobody has to remember to turn ordering back on.';
+
+  @override
+  String pauseForMinutes(int minutes) {
+    return 'For $minutes min';
+  }
+
+  @override
+  String pausedUntil(String time) {
+    return 'Orders paused until $time';
+  }
+
+  @override
+  String get resumeOrders => 'Resume orders';
+
+  @override
+  String get bookingRules => 'Booking rules';
+
+  @override
+  String get acceptsReservationsLabel => 'Take bookings';
+
+  @override
+  String get allowsPreorderLabel => 'Allow preorder';
+
+  @override
+  String get guestOnlySetting => 'Applies on the guest side';
+
+  @override
+  String get bookingSlotLabel => 'Slot step';
+
+  @override
+  String get bookingHorizonLabel => 'Booked ahead, days';
+
+  @override
+  String get tableHoldLabel => 'Hold the table, min';
+
+  @override
+  String get lastSeatingLabel => 'Last seating, min before closing';
+
+  @override
+  String get hoursHint =>
+      'A day may hold several ranges — a lunch break, say. A range that closes before it opens runs past midnight.';
+
+  @override
+  String hoursOpenNow(String time) {
+    return 'Open now, until $time';
+  }
+
+  @override
+  String hoursClosedNow(String time) {
+    return 'Closed now, opens at $time';
+  }
+
+  @override
+  String get hoursNotSet => 'No hours set — the branch counts as open';
+
+  @override
+  String get hoursClosedDay => 'Closed';
+
+  @override
+  String get hoursAddRange => 'Another range';
+
+  @override
+  String get hoursSaved => 'Opening hours saved';
+
+  @override
+  String get settingsSavedToast => 'Settings saved';
+
+  @override
+  String get specialDays => 'Special dates';
+
+  @override
+  String get specialDaysHint =>
+      'Holidays and short days. They replace the weekly pattern on their own date.';
+
+  @override
+  String get specialDayAdd => 'Add a date';
+
+  @override
+  String get specialDayClosed => 'Closed all day';
+
+  @override
+  String get specialDayNote => 'Note';
+
+  @override
+  String get weekdaySun => 'Sunday';
+
+  @override
+  String get weekdayMon => 'Monday';
+
+  @override
+  String get weekdayTue => 'Tuesday';
+
+  @override
+  String get weekdayWed => 'Wednesday';
+
+  @override
+  String get weekdayThu => 'Thursday';
+
+  @override
+  String get weekdayFri => 'Friday';
+
+  @override
+  String get weekdaySat => 'Saturday';
+
+  @override
+  String get syncOnline => 'In sync';
+
+  @override
+  String get syncOffline => 'No link to the server';
+
+  @override
+  String syncPending(int count) {
+    return '$count waiting to send';
+  }
+
+  @override
+  String get syncUnknown => 'Link not checked yet';
+
+  @override
+  String get syncOffNote => 'Syncing is switched off';
+
+  @override
+  String courierPaidAction(String amount) {
+    return 'Courier paid $amount';
+  }
+
+  @override
+  String courierWillCollect(String amount) {
+    return 'Collects $amount from the guest';
+  }
+
+  @override
+  String courierWillPayOnPickup(String amount) {
+    return 'Courier pays $amount on pickup';
+  }
+
+  @override
+  String get courierPaysCafe => 'Courier pays the cafe';
+
+  @override
+  String courierPaidConfirmTitle(String amount) {
+    return 'Take $amount from the courier?';
+  }
+
+  @override
+  String courierPaidConfirmBody(String courier, String guestAmount) {
+    return 'Cash, into this shift. $courier collects $guestAmount from the guest.';
+  }
+
+  @override
+  String get stageCourierToPay => 'Ready · courier to pay';
+
+  @override
+  String get stageTakenUnpaid => 'Taken unpaid';
+
+  @override
+  String stageTakenUnpaidOwes(String courier, String amount) {
+    return '$courier owes $amount';
+  }
+
+  @override
+  String get stagePaidOnTheWay => 'Paid by courier · on the way';
+
+  @override
+  String get stagePaidWaiting => 'Paid by courier';
+
+  @override
+  String stagePaidWaitingSub(String amount) {
+    return '$amount · waiting for the food';
+  }
+
+  @override
+  String stageOnTheWayFor(String amount, int minutes) {
+    return '$amount · on the way $minutes min';
+  }
+
+  @override
+  String get stagePaidOnline => 'Paid online';
+
+  @override
+  String stageNotDelivered(String reason) {
+    return 'Not delivered · $reason';
+  }
+
+  @override
+  String get failReasonNoAnswer => 'No answer';
+
+  @override
+  String get failReasonWrongAddress => 'Wrong address';
+
+  @override
+  String get failReasonRefused => 'Guest refused';
+
+  @override
+  String get failReasonOther => 'Other';
+
+  @override
+  String deliveredSummary(String courier, String amount, String time) {
+    return '$courier · paid $amount · delivered $time';
+  }
+
+  @override
+  String deliveredAtTime(String time) {
+    return 'Delivered $time';
+  }
+
+  @override
+  String get foodReturned => 'Food is back';
+
+  @override
+  String foodReturnedCaption(String amount) {
+    return 'Give the courier $amount back; the order is cancelled';
+  }
+
+  @override
+  String get foodReturnedCaptionNoMoney =>
+      'The courier paid nothing — just cancel the order';
+
+  @override
+  String get waitingForFoodBack =>
+      'Wait until the courier brings the food back';
+
+  @override
+  String foodReturnedConfirmTitle(String amount) {
+    return 'Give $amount back to the courier?';
+  }
+
+  @override
+  String get foodReturnedConfirmBody =>
+      'Only once the food is back at the counter. The cash comes out of this shift and the order is cancelled.';
+
+  @override
+  String get foodReturnedConfirmBodyNoMoney =>
+      'Only once the food is back at the counter. The order is cancelled.';
+
+  @override
+  String giveBack(String amount) {
+    return 'Give back $amount';
+  }
+
+  @override
+  String reassignRefundBody(String amount, String courier) {
+    return 'Give $amount back to $courier? The new courier pays on pickup.';
+  }
+
+  @override
+  String get paidByCourierRow => 'Paid by courier';
+
+  @override
+  String get courierKeepsFeeRow => 'Delivery, collected by courier';
+
+  @override
+  String get otherPayment => 'Other payment';
+
+  @override
+  String get moneyNotSaved =>
+      'Didn\'t go through, no money recorded. Try again.';
+
+  @override
+  String get courierLoadFailed => 'Couldn\'t load the courier';
+
+  @override
+  String get deliveryFilterFailed => 'Not delivered';
+
+  @override
+  String get deliveryFilterDelivered => 'Delivered';
+
+  @override
+  String get noDeliveriesLive => 'No deliveries in progress';
+
+  @override
+  String get noDeliveriesFailed => 'Every delivery is on track';
+
+  @override
+  String get needsPaymentRight => 'Needs the right to take payments';
+
+  @override
+  String get cancelOrderAction => 'Cancel the order';
+
+  @override
+  String get needsAssignRight => 'Needs the right to assign couriers';
+
+  @override
+  String get stageDeliveredAwaitingCard => 'Delivered · awaiting card payment';
+
+  @override
+  String get cardPaymentReceivedAction => 'Card payment received';
+
+  @override
+  String cardPaymentConfirmTitle(String amount) {
+    return 'Take $amount by card?';
+  }
+
+  @override
+  String get cardPaymentConfirmBody =>
+      'The guest paid by card at the door. The order closes.';
+
+  @override
+  String cardPaymentAmountCaption(String amount) {
+    return '$amount — the whole order';
+  }
+
+  @override
+  String get stockTab => 'Stock';
+
+  @override
+  String get navSubStock => 'Batches and what is on hand';
+
+  @override
+  String get stockOnHand => 'On hand';
+
+  @override
+  String get productionTitle => 'Record a batch';
+
+  @override
+  String get productionBatches => 'Batches';
+
+  @override
+  String get productionOutput => 'Came out';
+
+  @override
+  String get productionOutputHint => 'Weighed it? Correct the number';
+
+  @override
+  String get productionOutputRequired => 'Say how much came out';
+
+  @override
+  String get productionWillTake => 'This takes off the shelf';
+
+  @override
+  String get productionSave => 'Done';
+
+  @override
+  String productionSaved(String name) {
+    return '$name: written down';
+  }
+
+  @override
+  String get productionNothingToMake => 'Nothing to make yet';
+
+  @override
+  String get productionNothingToMakeHint =>
+      'A broth, a marinade, a dough — give one a recipe in the admin and it appears here';
+
+  @override
+  String get productionLoadFailed => 'Could not load what the kitchen can make';
+
+  @override
+  String get unitG => 'g';
+
+  @override
+  String get unitMl => 'ml';
+
+  @override
+  String get unitPcs => 'pcs';
+
+  @override
+  String get receivingTitle => 'Goods in';
+
+  @override
+  String get receivingSubtitle => 'What came from the supplier';
+
+  @override
+  String get receivingNumber => 'Invoice number';
+
+  @override
+  String get receivingNumberHint => 'As written on the paper';
+
+  @override
+  String get receivingSupplier => 'Supplier';
+
+  @override
+  String get receivingSearch => 'Find a product';
+
+  @override
+  String get receivingQty => 'How many';
+
+  @override
+  String get receivingPrice => 'Price each';
+
+  @override
+  String get receivingTotal => 'Invoice total';
+
+  @override
+  String get receivingPost => 'Take it in';
+
+  @override
+  String get receivingNothingTyped => 'Put a quantity against what came';
+
+  @override
+  String get receivingNoProducts => 'No product by that name';
+
+  @override
+  String get receivingDone => 'Taken in';
+
+  @override
+  String get countTitle => 'Stocktake';
+
+  @override
+  String get countSubtitle => 'What is actually on the shelf';
+
+  @override
+  String get countPlace => 'Where';
+
+  @override
+  String get countWholeBranch => 'Everywhere';
+
+  @override
+  String get countExpected => 'Books say';
+
+  @override
+  String get countFound => 'Found';
+
+  @override
+  String get countDifferences => 'Lines that differ';
+
+  @override
+  String get countPost => 'Post the count';
+
+  @override
+  String get countNothingTyped => 'Write down what you counted';
+
+  @override
+  String countReasonNeeded(String product) {
+    return 'Say why $product differs';
+  }
+
+  @override
+  String get countReasonMisposted => 'Typed in wrong';
+
+  @override
+  String get countReasonShrinkage => 'Dried out';
+
+  @override
+  String get countOpen => 'Stocktake';
+
+  @override
+  String get countDone => 'Count posted';
+
+  @override
+  String get stockBalances => 'On hand';
+
+  @override
+  String get stockSemiFinished => 'Batches';
+
+  @override
+  String get stockValue => 'Worth';
+
+  @override
+  String get stockLow => 'Running low';
+
+  @override
+  String stockBelowZero(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count products are in the minus — batches nobody recorded?',
+      one: '$count product is in the minus — a batch nobody recorded?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get stockShowThem => 'Show them';
+
+  @override
+  String get stockShowAll => 'Show all';
+
+  @override
+  String get stockNothingHeld => 'Nothing is held yet';
+
+  @override
+  String get stockNothingHeldHint => 'Take a delivery in and it appears here';
+
+  @override
+  String get stockWriteOffTitle => 'Write off';
+
+  @override
+  String get stockWriteOffSubtitle => 'Gone, and nobody sold it';
+
+  @override
+  String get stockWriteOffReason => 'Why';
+
+  @override
+  String get stockWriteOffNote => 'Note';
+
+  @override
+  String get stockWriteOffNoteHint => 'What happened, in a few words';
+
+  @override
+  String get stockWriteOffPost => 'Write it off';
+
+  @override
+  String get stockWrittenOff => 'Written off';
+
+  @override
+  String get stockTransferTitle => 'Move it';
+
+  @override
+  String get stockTransferSubtitle => 'Same branch, another place';
+
+  @override
+  String get stockTransferFrom => 'From';
+
+  @override
+  String get stockTransferTo => 'To';
+
+  @override
+  String get stockTransferPost => 'Move';
+
+  @override
+  String get stockTransferred => 'Moved';
+
+  @override
+  String get stockMoveQty => 'How much';
+
+  @override
+  String get stockMoveQtyRequired => 'Say how much';
+
+  @override
+  String get stockMovePickProduct => 'Pick a product first';
+
+  @override
+  String get wasteSpoiled => 'Spoiled';
+
+  @override
+  String get wasteExpired => 'Out of date';
+
+  @override
+  String get wasteBroken => 'Broken';
+
+  @override
+  String get wasteOther => 'Something else';
+
+  @override
+  String get editDish => 'Edit dish';
+
+  @override
+  String get newDish => 'New dish';
+
+  @override
+  String get dishPhotoAndName => 'Photo and name';
+
+  @override
+  String get dishPhotoHint => 'Tap to add a photo';
+
+  @override
+  String get dishIngredientsSection => 'What is in it';
+
+  @override
+  String get dishPriceSection => 'Price and prep time';
+
+  @override
+  String get dishWhereShown => 'Where it is shown';
+
+  @override
+  String get dishWhereShownHint => 'A dish is always in at least one category.';
+
+  @override
+  String get dishPortionsSection => 'Portions';
+
+  @override
+  String get dishExtrasSection => 'Extras';
+
+  @override
+  String get searchCategoryHint => 'Search categories';
+
+  @override
+  String get removeFromCategory => 'Remove from category';
+
+  @override
+  String removeFromCategoryConfirm(String category) {
+    return 'Remove this dish from «$category»? It stays in the others.';
+  }
+
+  @override
+  String get removeFromCategoryConfirmPlain =>
+      'Remove this dish from this category?';
+
+  @override
+  String get remove => 'Remove';
+
+  @override
+  String get discardChangesTitle => 'Leave without saving?';
+
+  @override
+  String get discardChangesMessage => 'What has been typed will be lost.';
+
+  @override
+  String get discardChanges => 'Leave';
+
+  @override
+  String get keepEditing => 'Keep editing';
+
+  @override
+  String get dishPortionsHint =>
+      'A size and what it adds to the price. No portions means the dish is sold one way.';
+
+  @override
+  String get addAction => 'Add';
+
+  @override
+  String get dishPhotoChangeHint => 'Tap to change the photo';
+
+  @override
+  String get stockCatalog => 'Catalogue';
+
+  @override
+  String get catalogNewProduct => 'New ingredient';
+
+  @override
+  String get catalogNewProductHint => 'Something the kitchen holds and counts';
+
+  @override
+  String get catalogEditProduct => 'Ingredient';
+
+  @override
+  String get catalogAdd => 'Add it';
+
+  @override
+  String get catalogCountedIn => 'COUNTED IN';
+
+  @override
+  String get catalogUnitLocked =>
+      'It has stock already — changing the unit would reinterpret every number written against it.';
+
+  @override
+  String get catalogMinQty => 'Warn below';
+
+  @override
+  String get catalogMinQtyHint => 'Empty: no warning';
+
+  @override
+  String get catalogPlannedYield => 'One batch yields';
+
+  @override
+  String get catalogPlannedYieldHint => 'Only for something the kitchen makes';
+
+  @override
+  String get catalogNameRequired => 'Give it a name in at least one language';
+
+  @override
+  String get catalogRetire => 'Retire';
+
+  @override
+  String catalogRetireConfirm(String name) {
+    return 'Retire «$name»? It keeps its history and stops being offered on new lines.';
+  }
+
+  @override
+  String get catalogTechCard => 'Tech card';
+
+  @override
+  String get catalogAddLine => 'Add an ingredient';
+
+  @override
+  String get catalogNoLines =>
+      'Nothing yet — with no tech card this is an ingredient, not a batch.';
+
+  @override
+  String get catalogGross => 'Gross';
+
+  @override
+  String get catalogNet => 'Net';
+
+  @override
+  String get catalogGrossNetHint =>
+      'Gross is what leaves the shelf and what the cost is counted from; net is what is left after peeling and trimming.';
+
+  @override
+  String get catalogLineNeedsQty => 'Every line needs a gross quantity';
+
+  @override
+  String get catalogNetOverGross => 'Net cannot be more than gross';
+
+  @override
+  String get catalogEmpty => 'Nothing named yet';
+
+  @override
+  String get catalogEmptyHint =>
+      'Add what the kitchen holds — flour, rice, a broth it boils itself';
+
+  @override
+  String get catalogBatch => 'Batch';
+
+  @override
+  String get catalogRetired => 'Retired';
+
+  @override
+  String get catalogShowRetired => 'Show retired';
+
+  @override
+  String get catalogSuppliers => 'Suppliers';
+
+  @override
+  String get catalogPlaces => 'Storage places';
+
+  @override
+  String get catalogNewSupplier => 'New supplier';
+
+  @override
+  String get catalogNewPlace => 'New storage place';
+
+  @override
+  String get catalogSupplierName => 'Name';
+
+  @override
+  String get catalogSupplierPhone => 'Phone';
+
+  @override
+  String get catalogSupplierNote => 'Note';
+
+  @override
+  String get catalogSupplierNoteHint => 'Delivers on Tuesdays';
+
+  @override
+  String get catalogStillDelivering => 'Still delivering';
+
+  @override
+  String get catalogStillDeliveringHint =>
+      'Switched off, they stay on old invoices but are not offered on new ones.';
+
+  @override
+  String get catalogPlaceInUse => 'In use';
+
+  @override
+  String get catalogPlaceInUseHint =>
+      'Switched off, it keeps its history but takes nothing new.';
+
+  @override
+  String get catalogPlaceDefault => 'Goods arrive here by default';
+
+  @override
+  String get catalogDirectoryEmpty => 'Nothing here yet';
+
+  @override
+  String licenceBannerWarning(int days) {
+    return 'Lisans süresi bitmek üzere. Kalan gün: $days. Zakazet ile iletişime geçin.';
+  }
+
+  @override
+  String licenceBannerGrace(int days) {
+    return 'Lisans süresi doldu. Şimdilik her şey çalışıyor. Kalan gün: $days. Zakazet ile iletişime geçin.';
+  }
+
+  @override
+  String licenceBannerLimited(int days) {
+    return 'Lisans süresi doldu, çevrimiçi hizmetler kapalı. Yeni siparişlerin kapanmasına kalan gün: $days. Zakazet ile iletişime geçin.';
+  }
+
+  @override
+  String get licenceBannerBlocked =>
+      'Lisans süresi doldu. Yeni siparişler sonraki vardiyadan itibaren kapanıyor; açık siparişler ödenip kapatılabilir. Kasadaki tarihi kontrol edin. Zakazet ile iletişime geçin.';
+
+  @override
+  String get licenceOrderRefused =>
+      'Yeni siparişler kapalı: lisans süresi doldu. Açık siparişler ödenip kapatılabilir. Kasadaki tarihi kontrol edin. Zakazet ile iletişime geçin.';
+
+  @override
+  String get licenceImportTitle => 'Lisans';
+
+  @override
+  String get licenceImportSubtitle =>
+      'Uzun süredir internetsiz kafe için: Zakazet\'in gönderdiği lisansı yapıştırın';
+
+  @override
+  String get licenceImportField => 'Lisans metni';
+
+  @override
+  String get licenceImportPaste => 'Yapıştır';
+
+  @override
+  String get licenceImportAction => 'Lisansı yükle';
+
+  @override
+  String get licenceImportDone => 'Lisans yüklendi';
+
+  @override
+  String get licenceImportNotJson =>
+      'Bu bir lisans değil. Zakazet\'in gönderdiği metnin tamamını kopyalayın.';
+
+  @override
+  String get licenceImportInvalid => 'Bu lisans bu kafe için geçerli değil.';
+
+  @override
+  String get licenceImportShorter =>
+      'Bu kasada zaten daha uzun süreli bir lisans var.';
+
+  @override
+  String get licenceImportOff => 'Bu kasada lisanslar açık değil.';
+
+  @override
+  String get licenceImportFailed => 'Lisans yüklenemedi. Tekrar deneyin.';
+}

@@ -3,6 +3,7 @@ import 'package:dio/dio.dart';
 import '../models/paginated_orders.dart';
 import '../utils/api_error_message.dart';
 import 'auth_service.dart';
+import 'licence_api_service.dart';
 
 /// The status chip that is not a status.
 ///
@@ -171,6 +172,9 @@ class OrdersApiService {
       return (response.data as Map).cast<String, dynamic>();
     } on DioException catch (error) {
       final data = error.response?.data;
+      if (data is Map && data['code'] == licenceExpiredCode) {
+        throw Exception(licenceExpiredCode);
+      }
       final message = data is Map
           ? (data['message'] ?? error.message)
           : error.message;

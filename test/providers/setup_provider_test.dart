@@ -11,6 +11,8 @@ class _StubSetup extends SetupApiService {
 
   bool provisioned;
   String? branchId;
+  String? suspended;
+  int? pendingOutbox;
   bool throwOnStatus = false;
   Object? failWith;
 
@@ -25,6 +27,8 @@ class _StubSetup extends SetupApiService {
       provisioned: provisioned,
       branchId: branchId,
       branchName: provisioned ? 'Main Branch' : null,
+      suspended: suspended,
+      pendingOutbox: pendingOutbox,
     );
   }
 
@@ -134,6 +138,80 @@ void main() {
 
     expect(provider.stage, SetupStage.needsOwner);
     expect(provider.wrongCredentials, isTrue);
+  });
+
+  test('being refused by the box is not a wrong password either', () async {
+    final api = _StubSetup()
+      ..failWith = const SetupFailure(
+        message: 'Missing permission: settings.manage',
+        wrongCredentials: false,
+        needsManager: true,
+      );
+    final provider = SetupProvider(api: api);
+
+    await provider.provision(username: '+99312000001', password: 'secret');
+    expect(provider.needsManager, isTrue);
+    expect(provider.wrongCredentials, isFalse);
+
+    api.failWith = null;
+    api.answers.add(const ProvisionResult(needsBranch: false, branchName: 'Mado'));
+    await provider.provision();
+    expect(provider.needsManager, isFalse);
+  });
+
+  test('a lost session is told apart, and clears on the next try', () async {
+    final api = _StubSetup()
+      ..failWith = const SetupFailure(
+        message: 'already bound',
+        wrongCredentials: false,
+        needsLogin: true,
+      );
+    final provider = SetupProvider(api: api);
+
+    await provider.provision(username: '+99312000001', password: 'secret');
+    expect(provider.needsLogin, isTrue);
+    expect(provider.needsManager, isFalse);
+
+    api.failWith = null;
+    api.answers.add(const ProvisionResult(needsBranch: false, branchName: 'Mado'));
+    await provider.provision();
+    expect(provider.needsLogin, isFalse);
+  });
+
+  test('knows why the box stopped, until it is bound again', () async {
+    final api = _StubSetup(provisioned: true)..suspended = '410: replaced';
+    final provider = SetupProvider(api: api);
+
+    await provider.check();
+    expect(provider.suspended, '410: replaced');
+
+    api.answers.add(const ProvisionResult(needsBranch: false, branchName: 'Mado'));
+    await provider.provision(username: 'o', password: 'p');
+    expect(provider.suspended, isNull);
+  });
+
+  test('opening the handover reads what would be lost right then', () async {
+    final api = _StubSetup(provisioned: true)..pendingOutbox = 1;
+    final provider = SetupProvider(api: api);
+    await provider.check();
+
+    api.pendingOutbox = 7;
+    provider.openSetup();
+    await Future<void>.delayed(Duration.zero);
+
+    expect(provider.pendingOutbox, 7);
+  });
+
+  test('a box that will not say shows no count', () async {
+    final api = _StubSetup(provisioned: true)..pendingOutbox = 3;
+    final provider = SetupProvider(api: api);
+    await provider.check();
+
+    api.throwOnStatus = true;
+    provider.openSetup();
+    await Future<void>.delayed(Duration.zero);
+
+    expect(provider.pendingOutbox, isNull);
   });
 
   test('a server that cannot be reached is not a wrong password', () async {
