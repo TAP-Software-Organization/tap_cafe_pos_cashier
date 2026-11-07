@@ -3276,20 +3276,14 @@ class AppLocalizationsTr extends AppLocalizations {
       'Nothing yet — with no tech card this is an ingredient, not a batch.';
 
   @override
-  String get catalogGross => 'Gross';
+  String get catalogPerPortion => 'Per portion';
 
   @override
-  String get catalogNet => 'Net';
-
-  @override
-  String get catalogGrossNetHint =>
-      'Gross is what leaves the shelf and what the cost is counted from; net is what is left after peeling and trimming.';
+  String get catalogPortionHint =>
+      'How much of it one portion takes off the shelf — that is what the cost is counted from, and what a sale writes off.';
 
   @override
   String get catalogLineNeedsQty => 'Every line needs a gross quantity';
-
-  @override
-  String get catalogNetOverGross => 'Net cannot be more than gross';
 
   @override
   String get catalogEmpty => 'Nothing named yet';
