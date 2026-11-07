@@ -8,11 +8,20 @@ class SetupStatus {
     required this.provisioned,
     this.branchId,
     this.branchName,
+    this.suspended,
+    this.pendingOutbox,
   });
 
   final bool provisioned;
   final String? branchId;
   final String? branchName;
+
+  /// Why the box has stopped syncing, when it has. The till keeps working.
+  final String? suspended;
+
+  /// Changes on the box the server has not had yet, which binding would lose.
+  /// Null when the box could not say.
+  final int? pendingOutbox;
 
   /// Whether this box knows which branch it is at all.
   ///
@@ -26,6 +35,8 @@ class SetupStatus {
     provisioned: json['provisioned'] == true,
     branchId: json['branchId'] as String?,
     branchName: json['branchName'] as String?,
+    suspended: json['suspended'] as String?,
+    pendingOutbox: ((json['sync'] as Map?)?['pendingOutbox'] as num?)?.toInt(),
   );
 }
 

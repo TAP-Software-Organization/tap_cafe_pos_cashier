@@ -3,6 +3,7 @@ import 'package:tap_console/l10n/app_localizations.dart';
 import 'package:tap_console/models/models.dart';
 import 'package:tap_console/models/order_type.dart';
 import 'package:tap_console/providers/auth_provider.dart';
+import 'package:tap_console/services/licence_api_service.dart';
 import 'package:tap_console/utils/colors.dart';
 import 'package:tap_console/utils/style.dart';
 import 'package:tap_console/widgets/buttons.dart';
@@ -165,7 +166,16 @@ class _MenuCartSidebarState extends State<MenuCartSidebar>
     if (!mounted) return;
 
     if (result.orderError != null) {
-      messenger.showSnackBar(SnackBar(content: Text(result.orderError!)));
+      final refusedByLicence = result.orderError == licenceExpiredCode;
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            refusedByLicence ? l10n.licenceOrderRefused : result.orderError!,
+          ),
+          // Longer than a typo deserves: this one has a phone call in it.
+          duration: Duration(seconds: refusedByLicence ? 8 : 4),
+        ),
+      );
       return;
     }
 

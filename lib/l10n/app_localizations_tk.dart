@@ -1973,10 +1973,11 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get setupWipeWarning =>
-      'Baglanyşyk gutudaky ähli zady pozar we şahamçany serwerden täzeden ýükler. Işleýän kassada muny etmäň.';
+      'Baglanyşyk gutudaky ähli zady pozar we şahamçany serwerden täzeden ýükler. Serwere entek iberilmedik sargytlar we tölegler yzyna gaýtarylmazdan ýiter. Işleýän kassada muny etmäň.';
 
   @override
-  String get setupWipeConfirm => 'Gutynyň pozuljakdygyna düşünýärin';
+  String get setupWipeConfirm =>
+      'Gutynyň pozuljakdygyna we iberilmedik sargytlaryň ýitjekdigine düşünýärin';
 
   @override
   String get setupOwnerLogin => 'Eýesiniň telefony';
@@ -1997,6 +1998,22 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get setupFailed => 'Gutyny baglap bolmady';
+
+  @override
+  String get setupNeedsManager =>
+      'Kassany diňe eýesi ýa-da dolandyryjy başga şahamça berip biler. Olardan ulgama girip, muny sazlamalarda etmegini haýyş ediň.';
+
+  @override
+  String get setupNeedsLogin =>
+      'Sessiýaňyz gutardy. Täzeden giriň we kassany bermegi gaýtalaň.';
+
+  @override
+  String setupUnsentCount(int count) {
+    return 'Serwere iberilmedik ýazgylar: $count';
+  }
+
+  @override
+  String get loginTillStopped => 'Kassa serwer bilen sinhronlaşmaýar';
 
   @override
   String get setupPickBranch => 'Bu haýsy şahamça?';
@@ -3310,4 +3327,64 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get catalogDirectoryEmpty => 'Heniz boş';
+
+  @override
+  String licenceBannerWarning(int days) {
+    return 'Ygtyýarnamanyň möhleti gutarýar. Galan günler: $days. Zakazet bilen habarlaşyň.';
+  }
+
+  @override
+  String licenceBannerGrace(int days) {
+    return 'Ygtyýarnamanyň möhleti gutardy. Häzirlikçe hemme zat işleýär. Galan günler: $days. Zakazet bilen habarlaşyň.';
+  }
+
+  @override
+  String licenceBannerLimited(int days) {
+    return 'Ygtyýarnamanyň möhleti gutardy, onlaýn hyzmatlar öçürildi. Täze sargytlar ýapylýança galan günler: $days. Zakazet bilen habarlaşyň.';
+  }
+
+  @override
+  String get licenceBannerBlocked =>
+      'Ygtyýarnamanyň möhleti gutardy. Täze sargytlar indiki smenadan ýapylýar, açyk sargytlary töläp ýapmak bolýar. Kassadaky senäni barlaň. Zakazet bilen habarlaşyň.';
+
+  @override
+  String get licenceOrderRefused =>
+      'Täze sargytlar ýapyk: ygtyýarnamanyň möhleti gutardy. Açyk sargytlary töläp ýapmak bolýar. Kassadaky senäni barlaň. Zakazet bilen habarlaşyň.';
+
+  @override
+  String get licenceImportTitle => 'Ygtyýarnama';
+
+  @override
+  String get licenceImportSubtitle =>
+      'Köpden bäri internetsiz kafe üçin: Zakazet iberen ygtyýarnamany goýuň';
+
+  @override
+  String get licenceImportField => 'Ygtyýarnamanyň teksti';
+
+  @override
+  String get licenceImportPaste => 'Goý';
+
+  @override
+  String get licenceImportAction => 'Ygtyýarnamany ýükle';
+
+  @override
+  String get licenceImportDone => 'Ygtyýarnama ýüklendi';
+
+  @override
+  String get licenceImportNotJson =>
+      'Bu ygtyýarnama däl. Zakazet iberen tekstiň hemmesini göçüriň.';
+
+  @override
+  String get licenceImportInvalid => 'Bu ygtyýarnama şu kafe üçin dogry däl.';
+
+  @override
+  String get licenceImportShorter =>
+      'Bu kassada has uzak möhletli ygtyýarnama eýýäm bar.';
+
+  @override
+  String get licenceImportOff => 'Bu kassada ygtyýarnamalar açylmadyk.';
+
+  @override
+  String get licenceImportFailed =>
+      'Ygtyýarnama ýüklenmedi. Täzeden synanyşyň.';
 }

@@ -11,6 +11,7 @@ import 'package:tap_console/models/models.dart';
 import 'package:tap_console/utils/menu_id_registry.dart';
 import 'package:tap_console/providers/auth_provider.dart';
 import 'package:tap_console/providers/language_provider.dart';
+import 'package:tap_console/services/licence_api_service.dart';
 import 'package:tap_console/services/orders_api_service.dart';
 import 'package:tap_console/widgets/menu_cart_sidebar.dart';
 import 'package:flutter/material.dart';
@@ -46,9 +47,10 @@ Product _latte() {
 
 /// Stands in for the server, and records what actually went out.
 class _FakeOrdersApi implements OrdersApiService {
-  _FakeOrdersApi({this.fails = false, this.quoted});
+  _FakeOrdersApi({this.fails = false, this.refusedByLicence = false, this.quoted});
 
   final bool fails;
+  final bool refusedByLicence;
   Map<String, dynamic>? sent;
 
   /// What the server says the basket costs, or null for a till that cannot
@@ -65,6 +67,7 @@ class _FakeOrdersApi implements OrdersApiService {
   @override
   Future<Map<String, dynamic>> createOrder(Map<String, dynamic> body) async {
     if (fails) throw Exception('Стол уже занят другим заказом');
+    if (refusedByLicence) throw Exception(licenceExpiredCode);
     sent = body;
     return {'orderNumber': 12, 'orderStatus': 'OPEN'};
   }
@@ -316,6 +319,31 @@ void main() {
 
       expect(find.text('Заказ № 12 отправлен'), findsNothing);
       expect(find.textContaining('Стол уже занят'), findsOneWidget);
+    });
+
+    testWidgets('a licence refusal says what to do, in the cashier\'s words', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        expanded: true,
+        lines: 1,
+        withTable: true,
+        api: _FakeOrdersApi(refusedByLicence: true),
+      );
+
+      await tester.tap(find.text('Итого'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Заказ № 12 отправлен'), findsNothing);
+      expect(find.textContaining(licenceExpiredCode), findsNothing);
+      expect(
+        find.text(
+          'Новые заказы закрыты: срок лицензии истёк. Открытые заказы можно '
+          'оплатить и закрыть. Проверьте дату на кассе. Свяжитесь с Zakazet.',
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('an incomplete order opens the details instead of sending', (

@@ -2000,10 +2000,11 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get setupWipeWarning =>
-      'Привязка сотрёт с коробки всё и заново скачает филиал с сервера. Не делайте этого на кассе, которая работает смену.';
+      'Привязка сотрёт с коробки всё и заново скачает филиал с сервера. Заказы и оплаты, ещё не отправленные на сервер, будут потеряны безвозвратно. Не делайте этого на кассе, которая работает смену.';
 
   @override
-  String get setupWipeConfirm => 'Понимаю, что коробка будет очищена';
+  String get setupWipeConfirm =>
+      'Понимаю, что коробка будет очищена, а неотправленные заказы потеряны';
 
   @override
   String get setupOwnerLogin => 'Телефон владельца';
@@ -2024,6 +2025,22 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get setupFailed => 'Не удалось привязать коробку';
+
+  @override
+  String get setupNeedsManager =>
+      'Передать кассу может только владелец или управляющий. Попросите их войти в систему и сделать это в настройках.';
+
+  @override
+  String get setupNeedsLogin =>
+      'Сессия закончилась. Войдите снова и повторите передачу кассы.';
+
+  @override
+  String setupUnsentCount(int count) {
+    return 'Не отправлено на сервер, записей: $count';
+  }
+
+  @override
+  String get loginTillStopped => 'Касса не синхронизируется с сервером';
 
   @override
   String get setupPickBranch => 'Какой это филиал?';
@@ -3349,4 +3366,64 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get catalogDirectoryEmpty => 'Пока пусто';
+
+  @override
+  String licenceBannerWarning(int days) {
+    return 'Лицензия скоро закончится. Осталось дней: $days. Свяжитесь с Zakazet.';
+  }
+
+  @override
+  String licenceBannerGrace(int days) {
+    return 'Срок лицензии истёк. Пока всё работает. Осталось дней: $days. Свяжитесь с Zakazet.';
+  }
+
+  @override
+  String licenceBannerLimited(int days) {
+    return 'Срок лицензии истёк, онлайн-сервисы отключены. Дней до закрытия новых заказов: $days. Свяжитесь с Zakazet.';
+  }
+
+  @override
+  String get licenceBannerBlocked =>
+      'Срок лицензии истёк. Новые заказы закрываются со следующей смены, открытые можно оплатить и закрыть. Проверьте дату на кассе. Свяжитесь с Zakazet.';
+
+  @override
+  String get licenceOrderRefused =>
+      'Новые заказы закрыты: срок лицензии истёк. Открытые заказы можно оплатить и закрыть. Проверьте дату на кассе. Свяжитесь с Zakazet.';
+
+  @override
+  String get licenceImportTitle => 'Лицензия';
+
+  @override
+  String get licenceImportSubtitle =>
+      'Для кафе, которое давно без интернета: вставьте лицензию, присланную Zakazet';
+
+  @override
+  String get licenceImportField => 'Текст лицензии';
+
+  @override
+  String get licenceImportPaste => 'Вставить';
+
+  @override
+  String get licenceImportAction => 'Загрузить лицензию';
+
+  @override
+  String get licenceImportDone => 'Лицензия загружена';
+
+  @override
+  String get licenceImportNotJson =>
+      'Это не лицензия. Скопируйте весь текст, присланный Zakazet.';
+
+  @override
+  String get licenceImportInvalid => 'Эта лицензия не подходит для этого кафе.';
+
+  @override
+  String get licenceImportShorter =>
+      'На этой кассе уже есть лицензия с большим сроком.';
+
+  @override
+  String get licenceImportOff => 'На этой кассе лицензии не включены.';
+
+  @override
+  String get licenceImportFailed =>
+      'Лицензия не загрузилась. Попробуйте ещё раз.';
 }
