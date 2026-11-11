@@ -472,7 +472,10 @@ class _RecipeSheetState extends State<RecipeSheet> {
               children: [
                 if (_lines.isEmpty)
                   Text(
-                    l10n.catalogNoLines,
+                    // A product with no card is an ingredient; a dish with
+                    // no card is simply undescribed — one sentence cannot
+                    // stand for both.
+                    widget._kind == 'PRODUCT' ? l10n.catalogNoLines : l10n.dishTechCardEmpty,
                     style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
                   ),
                 for (var i = 0; i < _lines.length; i++)
