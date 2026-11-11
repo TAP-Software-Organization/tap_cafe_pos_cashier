@@ -1149,5 +1149,17 @@
   "catalogPlaceInUse": "Işleýär",
   "catalogPlaceInUseHint": "Öçürilen taryhyny saklaýar, täze zat kabul etmeýär.",
   "catalogPlaceDefault": "Haryt öňünden şu ýere gelýär",
-  "catalogDirectoryEmpty": "Heniz boş"
+  "catalogDirectoryEmpty": "Heniz boş",
+  "dishNeedsTechCard": "Täze tagama tehkarta gerek: ammardan nämäni aýyrýandygyny görkeziň",
+  "dishTechCard": "Tehkarta",
+  "dishTechCardEmpty": "Entek beýan edilmedik",
+  "dishTechCardLines": "{count} ingredient",
+  "dishTechCardNoShelf": "Ammarda entek ingredient ýok — ilki «Ammar» bölüminde dörediň",
+  "@dishTechCardLines": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

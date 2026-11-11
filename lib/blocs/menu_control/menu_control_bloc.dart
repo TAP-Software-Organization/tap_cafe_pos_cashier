@@ -365,6 +365,7 @@ class MenuControlBloc extends Bloc<MenuControlEvent, MenuControlState> {
         imageId: event.imageId,
         extraIds: extraUuids,
         variants: event.product.variants,
+        recipe: event.recipe,
       );
 
       final product = _toProduct(

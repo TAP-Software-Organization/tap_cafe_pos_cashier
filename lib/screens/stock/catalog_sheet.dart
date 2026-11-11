@@ -164,7 +164,7 @@ class _ProductSheetState extends State<ProductSheet> {
     return DsDrawerSheet(
       title: _isNew ? l10n.catalogNewProduct : l10n.catalogEditProduct,
       subtitle: _isNew ? l10n.catalogNewProductHint : product!.name(context.watch<LanguageProvider>().lang),
-      onClose: () => Navigator.of(context).pop(false),
+      onClose: () => Navigator.of(context).pop(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
@@ -291,12 +291,37 @@ class RecipeSheet extends StatefulWidget {
   const RecipeSheet({
     super.key,
     required this.api,
-    required this.product,
     required this.choices,
-  });
+    this.product,
+    this.ownerKind,
+    this.ownerId,
+    this.title,
+    this.startFrom = const <Map<String, Object?>>[],
+  }) : assert(
+         product != null || ownerKind != null,
+         'A card hangs off something: a product, or an owner named outright',
+       );
 
   final StockApiService api;
-  final CatalogProduct product;
+
+  /// The semi-finished good this card belongs to, when it is one.
+  final CatalogProduct? product;
+
+  /// Named outright for anything that is not a product — a dish, a portion,
+  /// an add-on. With [ownerId] null the owner does not exist yet: the sheet
+  /// then saves nothing and hands the lines back, which is how a dish gets a
+  /// card in the same breath as being created.
+  final String? ownerKind;
+  final String? ownerId;
+
+  /// What the sheet is called when it is not a product's own card.
+  final String? title;
+
+  /// Lines to start from when there is nothing to load.
+  final List<Map<String, Object?>> startFrom;
+
+  String get _kind => ownerKind ?? 'PRODUCT';
+  String? get _id => ownerId ?? product?.id;
 
   /// What a line may name. The product itself is left out — a batch that
   /// contains itself is a loop, and the box refuses longer rings too.
@@ -330,8 +355,28 @@ class _RecipeSheetState extends State<RecipeSheet> {
   }
 
   Future<void> _load() async {
+    // Nothing to load for an owner that does not exist yet: a dish being
+    // created has no card on the box to fetch, only whatever was picked here
+    // a moment ago.
+    final id = widget._id;
+    if (id == null) {
+      setState(() {
+        _lines
+          ..clear()
+          ..addAll(
+            widget.startFrom.map(
+              (l) => _LineDraft(
+                productId: l['productId']! as String,
+                gross: (l['grossQty'] as num?)?.toDouble() ?? 0,
+              ),
+            ),
+          );
+        _loading = false;
+      });
+      return;
+    }
     try {
-      final recipe = await widget.api.recipe('PRODUCT', widget.product.id);
+      final recipe = await widget.api.recipe(widget._kind, id);
       if (!mounted) return;
       setState(() {
         _lines
@@ -371,17 +416,22 @@ class _RecipeSheetState extends State<RecipeSheet> {
       _busy = true;
       _error = null;
     });
+    final lines = [
+      for (final line in _lines)
+        {'productId': line.productId, 'grossQty': line.grossValue},
+    ];
+    final id = widget._id;
+    if (id == null) {
+      // The owner is not born yet, so there is nothing to save against.
+      // Hand the lines back and let whoever opened this carry them.
+      Navigator.of(context).pop(lines);
+      return;
+    }
     try {
       await widget.api.setRecipe(
-        ownerKind: 'PRODUCT',
-        ownerId: widget.product.id,
-        lines: [
-          for (final line in _lines)
-            {
-              'productId': line.productId,
-              'grossQty': line.grossValue,
-            },
-        ],
+        ownerKind: widget._kind,
+        ownerId: id,
+        lines: lines,
       );
       if (!mounted) return;
       Navigator.of(context).pop(true);
@@ -401,14 +451,15 @@ class _RecipeSheetState extends State<RecipeSheet> {
     final needle = _search.text.trim().toLowerCase();
     final taken = _lines.map((l) => l.productId).toSet();
     final choices = widget.choices
-        .where((p) => p.id != widget.product.id && !taken.contains(p.id))
+        // A batch may not contain itself; a dish has no such twin.
+        .where((p) => p.id != widget.product?.id && !taken.contains(p.id))
         .where((p) => needle.isEmpty || p.name(lang).toLowerCase().contains(needle))
         .take(8)
         .toList();
 
     return DsDrawerSheet(
       title: l10n.catalogTechCard,
-      subtitle: widget.product.name(lang),
+      subtitle: widget.title ?? widget.product?.name(lang),
       onClose: () => Navigator.of(context).pop(false),
       child: _loading
           ? const Padding(

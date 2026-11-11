@@ -3310,4 +3310,23 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get catalogDirectoryEmpty => 'Heniz boş';
+
+  @override
+  String get dishNeedsTechCard =>
+      'Täze tagama tehkarta gerek: ammardan nämäni aýyrýandygyny görkeziň';
+
+  @override
+  String get dishTechCard => 'Tehkarta';
+
+  @override
+  String get dishTechCardEmpty => 'Entek beýan edilmedik';
+
+  @override
+  String dishTechCardLines(int count) {
+    return '$count ingredient';
+  }
+
+  @override
+  String get dishTechCardNoShelf =>
+      'Ammarda entek ingredient ýok — ilki «Ammar» bölüminde dörediň';
 }

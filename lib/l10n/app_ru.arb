@@ -1149,5 +1149,17 @@
   "catalogPlaceInUse": "В работе",
   "catalogPlaceInUseHint": "Выключенное сохраняет историю, но нового не принимает.",
   "catalogPlaceDefault": "Приход попадает сюда по умолчанию",
-  "catalogDirectoryEmpty": "Пока пусто"
+  "catalogDirectoryEmpty": "Пока пусто",
+  "dishNeedsTechCard": "Новому блюду нужна техкарта: укажите, что оно списывает со склада",
+  "dishTechCard": "Техкарта",
+  "dishTechCardEmpty": "Пока не описана",
+  "dishTechCardLines": "{count} ингредиентов",
+  "dishTechCardNoShelf": "На складе пока нет ингредиентов — заведите их в разделе «Склад»",
+  "@dishTechCardLines": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

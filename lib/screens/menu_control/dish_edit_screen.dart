@@ -20,7 +20,10 @@ import '../../utils/style.dart';
 import '../../utils/tokens.dart';
 import '../../widgets/confirm_dialog.dart';
 import '../../widgets/dish_photo_placeholder.dart';
+import '../../models/stock_catalog.dart';
+import '../../services/stock_api_service.dart';
 import '../../widgets/ds/ds.dart';
+import '../stock/catalog_sheet.dart';
 import 'categories/add_extra_drawer.dart';
 
 /// Opens the editor for [product], or for a dish about to be created in
@@ -97,6 +100,14 @@ class _DishEditScreenState extends State<DishEditScreen> {
   /// one the kitchen never sees — the ticket has nowhere to print and the
   /// order still advances, with nothing on paper.
   String? _stationId;
+
+  /// What this dish takes off the shelf. A new dish may not be saved without
+  /// it — the box refuses one, because a dish that sells and never deducts
+  /// makes the shelf drift from the day it is added.
+  List<Map<String, Object?>> _recipe = const [];
+  String? _recipeError;
+  late final StockApiService _stock = StockApiService();
+  List<CatalogProduct> _ingredients = const [];
   bool _stationSynced = false;
   String? _stationError;
 
@@ -109,9 +120,23 @@ class _DishEditScreenState extends State<DishEditScreen> {
 
   String? get _imageUrl => _pendingImageUrl ?? widget.product?.imageUrl;
 
+  /// The shelf this card may name. Fetched once: a dish editor that asks
+  /// the box on every rebuild would ask it dozens of times.
+  Future<void> _loadIngredients() async {
+    try {
+      final catalog = await _stock.catalogProducts();
+      if (!mounted) return;
+      setState(() => _ingredients = catalog.where((p) => p.isActive).toList());
+    } catch (_) {
+      // The card section says the shelf is empty either way, which is the
+      // same thing a cafe that has not set up stock would see.
+    }
+  }
+
   @override
   void initState() {
     super.initState();
+    _loadIngredients();
     final p = widget.product;
     _nameTm = TextEditingController(text: p?.nameTm ?? '');
     _nameRu = TextEditingController(text: p?.nameRu ?? '');
@@ -333,6 +358,13 @@ class _DishEditScreenState extends State<DishEditScreen> {
       return;
     }
 
+    // A new dish needs a tech card. Said here, under the section, rather
+    // than letting the box answer 400 into a snackbar.
+    if (widget.isCreating && _recipe.isEmpty) {
+      setState(() => _recipeError = l10nOfRead(context).dishNeedsTechCard);
+      return;
+    }
+
     final primaryName = nameEn.isNotEmpty
         ? nameEn
         : (nameRu.isNotEmpty ? nameRu : nameTm);
@@ -364,6 +396,7 @@ class _DishEditScreenState extends State<DishEditScreen> {
           setKitchenStation: _stationId != null,
           prepMinutes: _prepMinutesOrNull,
           setPrepMinutes: true,
+          recipe: _recipe,
         ),
       );
       await bloc.stream.firstWhere((state) => !state.isCreating);
@@ -706,6 +739,7 @@ class _DishEditScreenState extends State<DishEditScreen> {
     right: [
       _pricePanel(l10n),
       _stationPanel(l10n),
+      _techCardPanel(l10n),
       _categoriesPanel(l10n),
       _portionsPanel(l10n),
     ],
@@ -949,6 +983,74 @@ class _DishEditScreenState extends State<DishEditScreen> {
         ],
       ),
     );
+  }
+
+  /// What this dish takes off the shelf.
+  ///
+  /// Required for a new dish, and said here rather than by the box answering
+  /// 400: a dish that sells and never deducts makes the shelf drift from the
+  /// day it is added, and nobody finds out until a stocktake.
+  ///
+  /// For a dish that already exists the sheet saves itself — the card has an
+  /// owner to hang off. For one being created there is nothing to save
+  /// against yet, so the sheet hands the lines back and they ride along with
+  /// the dish.
+  Widget _techCardPanel(AppLocalizations l10n) {
+    final empty = _ingredients.isEmpty;
+    final count = _recipe.length;
+
+    return DsPanel(
+      title: l10n.dishTechCard,
+      subtitle: empty
+          ? l10n.dishTechCardNoShelf
+          : count == 0
+          ? l10n.dishTechCardEmpty
+          : l10n.dishTechCardLines(count),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (_recipeError != null) ...[
+            Text(
+              _recipeError!,
+              style: AppStyle.b3Regular.copyWith(color: AppColors.textError),
+            ),
+            const SizedBox(height: AppSpace.s3),
+          ],
+          DsButton(
+            label: l10n.dishTechCard,
+            onPressed: empty ? null : _editTechCard,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _editTechCard() async {
+    // A dish that already exists has an id the card can hang off; one being
+    // created does not, and the sheet hands its lines back instead.
+    final existing = widget.isCreating || widget.product == null
+        ? null
+        : MenuIdRegistry.instance.productIds.uuidFor(widget.product!.id);
+    final result = await showDsDrawer<Object?>(
+      context: context,
+      builder: (_) => RecipeSheet(
+        api: _stock,
+        choices: _ingredients,
+        ownerKind: 'DISH',
+        ownerId: existing,
+        title: _nameRu.text.trim().isEmpty ? _nameEn.text.trim() : _nameRu.text.trim(),
+        startFrom: _recipe,
+      ),
+    );
+    if (!mounted || result == null) return;
+    if (result is List) {
+      setState(() {
+        _recipe = result.cast<Map<String, Object?>>();
+        _recipeError = null;
+      });
+    } else if (result == true) {
+      setState(() => _recipeError = null);
+    }
   }
 
   /// Where this dish is made, and so where its ticket prints. One choice, and

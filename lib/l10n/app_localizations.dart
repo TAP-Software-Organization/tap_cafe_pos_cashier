@@ -5985,6 +5985,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Nothing here yet'**
   String get catalogDirectoryEmpty;
+
+  /// No description provided for @dishNeedsTechCard.
+  ///
+  /// In en, this message translates to:
+  /// **'A new dish needs a tech card: say what it takes off the shelf'**
+  String get dishNeedsTechCard;
+
+  /// No description provided for @dishTechCard.
+  ///
+  /// In en, this message translates to:
+  /// **'Tech card'**
+  String get dishTechCard;
+
+  /// No description provided for @dishTechCardEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Not described yet'**
+  String get dishTechCardEmpty;
+
+  /// No description provided for @dishTechCardLines.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} ingredients'**
+  String dishTechCardLines(int count);
+
+  /// No description provided for @dishTechCardNoShelf.
+  ///
+  /// In en, this message translates to:
+  /// **'No ingredients on the shelf yet — add them under Stock first'**
+  String get dishTechCardNoShelf;
 }
 
 class _AppLocalizationsDelegate

@@ -3349,4 +3349,23 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get catalogDirectoryEmpty => 'Пока пусто';
+
+  @override
+  String get dishNeedsTechCard =>
+      'Новому блюду нужна техкарта: укажите, что оно списывает со склада';
+
+  @override
+  String get dishTechCard => 'Техкарта';
+
+  @override
+  String get dishTechCardEmpty => 'Пока не описана';
+
+  @override
+  String dishTechCardLines(int count) {
+    return '$count ингредиентов';
+  }
+
+  @override
+  String get dishTechCardNoShelf =>
+      'На складе пока нет ингредиентов — заведите их в разделе «Склад»';
 }

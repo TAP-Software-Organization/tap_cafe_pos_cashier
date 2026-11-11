@@ -3327,4 +3327,23 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get catalogDirectoryEmpty => 'Nothing here yet';
+
+  @override
+  String get dishNeedsTechCard =>
+      'A new dish needs a tech card: say what it takes off the shelf';
+
+  @override
+  String get dishTechCard => 'Tech card';
+
+  @override
+  String get dishTechCardEmpty => 'Not described yet';
+
+  @override
+  String dishTechCardLines(int count) {
+    return '$count ingredients';
+  }
+
+  @override
+  String get dishTechCardNoShelf =>
+      'No ingredients on the shelf yet — add them under Stock first';
 }

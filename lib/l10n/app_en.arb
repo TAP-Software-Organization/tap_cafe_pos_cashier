@@ -1825,5 +1825,17 @@
   "catalogPlaceInUse": "In use",
   "catalogPlaceInUseHint": "Switched off, it keeps its history but takes nothing new.",
   "catalogPlaceDefault": "Goods arrive here by default",
-  "catalogDirectoryEmpty": "Nothing here yet"
+  "catalogDirectoryEmpty": "Nothing here yet",
+  "dishNeedsTechCard": "A new dish needs a tech card: say what it takes off the shelf",
+  "dishTechCard": "Tech card",
+  "dishTechCardEmpty": "Not described yet",
+  "dishTechCardLines": "{count} ingredients",
+  "dishTechCardNoShelf": "No ingredients on the shelf yet — add them under Stock first",
+  "@dishTechCardLines": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

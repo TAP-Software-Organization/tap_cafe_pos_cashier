@@ -501,6 +501,11 @@ class MenuControlApiService {
     /// is sent is what the dish ends up with, and an empty list takes every
     /// portion away.
     List<DishVariant> variants = const [],
+
+    /// What one of these takes off the shelf. The box refuses a new dish
+    /// without it: a dish that sells and never deducts makes the shelf drift
+    /// from the day it is added.
+    List<Map<String, Object?>> recipe = const [],
   }) async {
     if (_authService.accessToken == null) {
       throw StateError('Not authenticated');
@@ -518,6 +523,7 @@ class MenuControlApiService {
       'ingredientsRu': ingredientsRu ?? '',
       'ingredientsTm': ingredientsTm ?? '',
       'categoryIds': categoryIds,
+      if (recipe.isNotEmpty) 'recipe': recipe,
       'isNew': isNew,
       'isComboOnly': isComboOnly,
       'extraIds': extraIds,
@@ -592,6 +598,7 @@ class MenuControlApiService {
     /// is sent is what the dish ends up with, and an empty list takes every
     /// portion away.
     List<DishVariant> variants = const [],
+
   }) async {
     if (_authService.accessToken == null) {
       throw StateError('Not authenticated');
