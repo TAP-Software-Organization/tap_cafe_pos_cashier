@@ -1085,6 +1085,40 @@
   "stockMoveQty": "Сколько",
   "stockMoveQtyRequired": "Укажите количество",
   "stockMovePickProduct": "Сначала выберите продукт",
+  "stockHistory": "История",
+  "stockHistorySubtitle": "Все движения, сначала свежие",
+  "stockHistoryEmpty": "Пока ничего не двигалось",
+  "stockHistoryEmptyHint": "Приход, продажа или списание — и здесь появится строка",
+  "stockHistoryWeek": "7 дней",
+  "stockHistoryMonth": "30 дней",
+  "stockHistoryAll": "Всё время",
+  "stockHistoryIn": "Пришло",
+  "stockHistoryOut": "Ушло",
+  "stockHistoryWasted": "Списано",
+  "stockHistoryAllReasons": "Все причины",
+  "stockHistoryMore": "Показать ещё",
+  "stockHistoryShowing": "Показано {shown} из {total}",
+  "@stockHistoryShowing": {
+      "description": "How much of a long ledger is on screen",
+      "placeholders": {
+          "shown": {
+              "type": "int"
+          },
+          "total": {
+              "type": "int"
+          }
+      }
+  },
+  "stockHistoryNowHolding": "Сейчас на складе",
+  "moveReasonPurchase": "Приход",
+  "moveReasonSale": "Продажа",
+  "moveReasonSaleReturn": "Возврат с чека",
+  "moveReasonProductionIn": "Заготовка сделана",
+  "moveReasonProductionOut": "Ушло в заготовку",
+  "moveReasonWaste": "Списание",
+  "moveReasonTransferIn": "Перемещение, приход",
+  "moveReasonTransferOut": "Перемещение, расход",
+  "moveReasonCountAdj": "Инвентаризация",
   "wasteSpoiled": "Испортилось",
   "wasteExpired": "Просрочено",
   "wasteBroken": "Бой",

@@ -3122,6 +3122,78 @@ class AppLocalizationsEn extends AppLocalizations {
   String get stockMovePickProduct => 'Pick a product first';
 
   @override
+  String get stockHistory => 'History';
+
+  @override
+  String get stockHistorySubtitle => 'Every movement, newest first';
+
+  @override
+  String get stockHistoryEmpty => 'Nothing has moved yet';
+
+  @override
+  String get stockHistoryEmptyHint =>
+      'A delivery, a sale or a write-off and it appears here';
+
+  @override
+  String get stockHistoryWeek => '7 days';
+
+  @override
+  String get stockHistoryMonth => '30 days';
+
+  @override
+  String get stockHistoryAll => 'All of it';
+
+  @override
+  String get stockHistoryIn => 'Came in';
+
+  @override
+  String get stockHistoryOut => 'Went out';
+
+  @override
+  String get stockHistoryWasted => 'Written off';
+
+  @override
+  String get stockHistoryAllReasons => 'Everything';
+
+  @override
+  String get stockHistoryMore => 'Show more';
+
+  @override
+  String stockHistoryShowing(int shown, int total) {
+    return 'Showing $shown of $total';
+  }
+
+  @override
+  String get stockHistoryNowHolding => 'On hand now';
+
+  @override
+  String get moveReasonPurchase => 'Delivery';
+
+  @override
+  String get moveReasonSale => 'Sold';
+
+  @override
+  String get moveReasonSaleReturn => 'Back from a bill';
+
+  @override
+  String get moveReasonProductionIn => 'Made';
+
+  @override
+  String get moveReasonProductionOut => 'Into a batch';
+
+  @override
+  String get moveReasonWaste => 'Written off';
+
+  @override
+  String get moveReasonTransferIn => 'Moved in';
+
+  @override
+  String get moveReasonTransferOut => 'Moved out';
+
+  @override
+  String get moveReasonCountAdj => 'Stocktake';
+
+  @override
   String get wasteSpoiled => 'Spoiled';
 
   @override

@@ -1747,6 +1747,40 @@
   "stockMoveQty": "How much",
   "stockMoveQtyRequired": "Say how much",
   "stockMovePickProduct": "Pick a product first",
+  "stockHistory": "History",
+  "stockHistorySubtitle": "Every movement, newest first",
+  "stockHistoryEmpty": "Nothing has moved yet",
+  "stockHistoryEmptyHint": "A delivery, a sale or a write-off and it appears here",
+  "stockHistoryWeek": "7 days",
+  "stockHistoryMonth": "30 days",
+  "stockHistoryAll": "All of it",
+  "stockHistoryIn": "Came in",
+  "stockHistoryOut": "Went out",
+  "stockHistoryWasted": "Written off",
+  "stockHistoryAllReasons": "Everything",
+  "stockHistoryMore": "Show more",
+  "stockHistoryShowing": "Showing {shown} of {total}",
+  "@stockHistoryShowing": {
+      "description": "How much of a long ledger is on screen",
+      "placeholders": {
+          "shown": {
+              "type": "int"
+          },
+          "total": {
+              "type": "int"
+          }
+      }
+  },
+  "stockHistoryNowHolding": "On hand now",
+  "moveReasonPurchase": "Delivery",
+  "moveReasonSale": "Sold",
+  "moveReasonSaleReturn": "Back from a bill",
+  "moveReasonProductionIn": "Made",
+  "moveReasonProductionOut": "Into a batch",
+  "moveReasonWaste": "Written off",
+  "moveReasonTransferIn": "Moved in",
+  "moveReasonTransferOut": "Moved out",
+  "moveReasonCountAdj": "Stocktake",
   "wasteSpoiled": "Spoiled",
   "wasteExpired": "Out of date",
   "wasteBroken": "Broken",

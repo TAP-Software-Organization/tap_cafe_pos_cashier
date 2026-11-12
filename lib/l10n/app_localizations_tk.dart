@@ -3104,6 +3104,78 @@ class AppLocalizationsTk extends AppLocalizations {
   String get stockMovePickProduct => 'Ilki haryt saýlaň';
 
   @override
+  String get stockHistory => 'Taryhy';
+
+  @override
+  String get stockHistorySubtitle => 'Ähli hereketler, täzeden başlap';
+
+  @override
+  String get stockHistoryEmpty => 'Entek hiç zat hereket etmedi';
+
+  @override
+  String get stockHistoryEmptyHint =>
+      'Haryt geldi, satyldy ýa-da hasapdan öçürildi — şu ýerde görner';
+
+  @override
+  String get stockHistoryWeek => '7 gün';
+
+  @override
+  String get stockHistoryMonth => '30 gün';
+
+  @override
+  String get stockHistoryAll => 'Ählisi';
+
+  @override
+  String get stockHistoryIn => 'Geldi';
+
+  @override
+  String get stockHistoryOut => 'Gitdi';
+
+  @override
+  String get stockHistoryWasted => 'Hasapdan öçürildi';
+
+  @override
+  String get stockHistoryAllReasons => 'Ähli sebäpler';
+
+  @override
+  String get stockHistoryMore => 'Ýene görkez';
+
+  @override
+  String stockHistoryShowing(int shown, int total) {
+    return '$total sanyň $shown sanysy görkezilýär';
+  }
+
+  @override
+  String get stockHistoryNowHolding => 'Häzir ammarda';
+
+  @override
+  String get moveReasonPurchase => 'Geldi';
+
+  @override
+  String get moveReasonSale => 'Satyldy';
+
+  @override
+  String get moveReasonSaleReturn => 'Hasapdan yzyna';
+
+  @override
+  String get moveReasonProductionIn => 'Taýýarlanyldy';
+
+  @override
+  String get moveReasonProductionOut => 'Taýýarlyga gitdi';
+
+  @override
+  String get moveReasonWaste => 'Hasapdan öçürildi';
+
+  @override
+  String get moveReasonTransferIn => 'Geçirildi, geldi';
+
+  @override
+  String get moveReasonTransferOut => 'Geçirildi, gitdi';
+
+  @override
+  String get moveReasonCountAdj => 'Inwentarizasiýa';
+
+  @override
   String get wasteSpoiled => 'Zaýalandy';
 
   @override

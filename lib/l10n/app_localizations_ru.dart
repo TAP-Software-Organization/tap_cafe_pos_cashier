@@ -3143,6 +3143,78 @@ class AppLocalizationsRu extends AppLocalizations {
   String get stockMovePickProduct => 'Сначала выберите продукт';
 
   @override
+  String get stockHistory => 'История';
+
+  @override
+  String get stockHistorySubtitle => 'Все движения, сначала свежие';
+
+  @override
+  String get stockHistoryEmpty => 'Пока ничего не двигалось';
+
+  @override
+  String get stockHistoryEmptyHint =>
+      'Приход, продажа или списание — и здесь появится строка';
+
+  @override
+  String get stockHistoryWeek => '7 дней';
+
+  @override
+  String get stockHistoryMonth => '30 дней';
+
+  @override
+  String get stockHistoryAll => 'Всё время';
+
+  @override
+  String get stockHistoryIn => 'Пришло';
+
+  @override
+  String get stockHistoryOut => 'Ушло';
+
+  @override
+  String get stockHistoryWasted => 'Списано';
+
+  @override
+  String get stockHistoryAllReasons => 'Все причины';
+
+  @override
+  String get stockHistoryMore => 'Показать ещё';
+
+  @override
+  String stockHistoryShowing(int shown, int total) {
+    return 'Показано $shown из $total';
+  }
+
+  @override
+  String get stockHistoryNowHolding => 'Сейчас на складе';
+
+  @override
+  String get moveReasonPurchase => 'Приход';
+
+  @override
+  String get moveReasonSale => 'Продажа';
+
+  @override
+  String get moveReasonSaleReturn => 'Возврат с чека';
+
+  @override
+  String get moveReasonProductionIn => 'Заготовка сделана';
+
+  @override
+  String get moveReasonProductionOut => 'Ушло в заготовку';
+
+  @override
+  String get moveReasonWaste => 'Списание';
+
+  @override
+  String get moveReasonTransferIn => 'Перемещение, приход';
+
+  @override
+  String get moveReasonTransferOut => 'Перемещение, расход';
+
+  @override
+  String get moveReasonCountAdj => 'Инвентаризация';
+
+  @override
   String get wasteSpoiled => 'Испортилось';
 
   @override

@@ -1085,6 +1085,40 @@
   "stockMoveQty": "Näçe",
   "stockMoveQtyRequired": "Sanyny ýazyň",
   "stockMovePickProduct": "Ilki haryt saýlaň",
+  "stockHistory": "Taryhy",
+  "stockHistorySubtitle": "Ähli hereketler, täzeden başlap",
+  "stockHistoryEmpty": "Entek hiç zat hereket etmedi",
+  "stockHistoryEmptyHint": "Haryt geldi, satyldy ýa-da hasapdan öçürildi — şu ýerde görner",
+  "stockHistoryWeek": "7 gün",
+  "stockHistoryMonth": "30 gün",
+  "stockHistoryAll": "Ählisi",
+  "stockHistoryIn": "Geldi",
+  "stockHistoryOut": "Gitdi",
+  "stockHistoryWasted": "Hasapdan öçürildi",
+  "stockHistoryAllReasons": "Ähli sebäpler",
+  "stockHistoryMore": "Ýene görkez",
+  "stockHistoryShowing": "{total} sanyň {shown} sanysy görkezilýär",
+  "@stockHistoryShowing": {
+      "description": "How much of a long ledger is on screen",
+      "placeholders": {
+          "shown": {
+              "type": "int"
+          },
+          "total": {
+              "type": "int"
+          }
+      }
+  },
+  "stockHistoryNowHolding": "Häzir ammarda",
+  "moveReasonPurchase": "Geldi",
+  "moveReasonSale": "Satyldy",
+  "moveReasonSaleReturn": "Hasapdan yzyna",
+  "moveReasonProductionIn": "Taýýarlanyldy",
+  "moveReasonProductionOut": "Taýýarlyga gitdi",
+  "moveReasonWaste": "Hasapdan öçürildi",
+  "moveReasonTransferIn": "Geçirildi, geldi",
+  "moveReasonTransferOut": "Geçirildi, gitdi",
+  "moveReasonCountAdj": "Inwentarizasiýa",
   "wasteSpoiled": "Zaýalandy",
   "wasteExpired": "Möhleti geçdi",
   "wasteBroken": "Döwüldi",
