@@ -1,21 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../l10n/app_l10n.dart';
-import '../l10n/app_localizations.dart';
-import '../providers/providers.dart';
-import '../models/models.dart';
-import '../services/printers_api_service.dart';
-import '../services/settings_api_service.dart';
-import '../utils/colors.dart';
-import '../utils/style.dart';
-import '../widgets/confirm_dialog.dart';
-import '../utils/tokens.dart';
-import '../widgets/ds/ds.dart';
-import '../widgets/receipt_design_card.dart';
-import '../widgets/receipt_logo_card.dart';
-import '../widgets/menu_password_panel.dart';
-import '../widgets/server_address_panel.dart';
+import '../../l10n/app_l10n.dart';
+import '../../l10n/app_localizations.dart';
+import '../../providers/providers.dart';
+import '../../models/models.dart';
+import '../../services/printers_api_service.dart';
+import '../../services/settings_api_service.dart';
+import '../../utils/colors.dart';
+import '../../utils/style.dart';
+import '../../widgets/confirm_dialog.dart';
+import '../../utils/tokens.dart';
+import '../../widgets/ds/ds.dart';
+import '../../widgets/receipt_design_card.dart';
+import '../../widgets/receipt_logo_card.dart';
+import 'shared/system_settings_section.dart';
+import 'shared/system_settings_section_switcher.dart';
 
 /// What a printer is for.
 ///
@@ -25,7 +25,14 @@ import '../widgets/server_address_panel.dart';
 enum PrinterRole { kitchen, receipt }
 
 class PrintersControlTabScreen extends StatefulWidget {
-  const PrintersControlTabScreen({super.key});
+  const PrintersControlTabScreen({
+    super.key,
+    required this.onSectionSelected,
+    required this.visibleSections,
+  });
+
+  final ValueChanged<SystemSettingsSection> onSectionSelected;
+  final List<SystemSettingsSection> visibleSections;
 
   @override
   State<PrintersControlTabScreen> createState() =>
@@ -82,10 +89,6 @@ class _PrintersControlTabScreenState extends State<PrintersControlTabScreen> {
   /// till that has been pointed somewhere else has to sign in again. Doing it
   /// here, immediately, beats the alternative: every screen failing with 401
   /// and nobody able to say why.
-  Future<void> _afterServerMoved() async {
-    await context.read<AuthProvider>().logout();
-  }
-
   void _addNew() => setState(() => _isCreatingNew = true);
   void _cancelCreate() => setState(() => _isCreatingNew = false);
 
@@ -200,7 +203,26 @@ class _PrintersControlTabScreenState extends State<PrintersControlTabScreen> {
 
     final nothingYet = _stations.isEmpty && !_hasReceipt && !_isCreatingNew;
 
-    return SingleChildScrollView(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+          // In a Row like every other tab: on its own the switcher stretched
+          // to the full width and the chips drifted to the middle.
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              SystemSettingsSectionSwitcher(
+                selected: SystemSettingsSection.printers,
+                onSelected: widget.onSectionSelected,
+                visibleSections: widget.visibleSections,
+              ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: SingleChildScrollView(
       padding: const EdgeInsets.all(AppSpace.s6),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -307,18 +329,14 @@ class _PrintersControlTabScreenState extends State<PrintersControlTabScreen> {
             const SizedBox(height: AppSpace.s5),
             ReceiptDesignCard(canManage: canManageReceipt),
           ],
-          const SizedBox(height: AppSpace.s5),
-          MenuPasswordPanel(canManage: canManageReceipt),
-          // Last, and not because it matters least: it is the one thing here
-          // that can take the till off the air, so it is not the first thing
-          // a thumb lands on.
-          const SizedBox(height: AppSpace.s5),
-          ServerAddressPanel(
-            canManage: canManageReceipt,
-            onChanged: _afterServerMoved,
-          ),
+          // The menu password and the server address have tabs of their own
+          // now: both were questions somebody comes here to answer, and both
+          // were at the bottom of this page under the receipt design.
         ],
       ),
+          ),
+        ),
+      ],
     );
   }
 }

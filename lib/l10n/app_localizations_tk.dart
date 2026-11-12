@@ -86,7 +86,7 @@ class AppLocalizationsTk extends AppLocalizations {
       'Salgy üýtgese, kassa hasapdan çykar: giriş ony beren maşyna degişli.';
 
   @override
-  String get navSubSystem => 'Printerlar we serweriň salgysy';
+  String get navSubSystem => 'Kafe sazlamalary we enjamlar';
 
   @override
   String get manageTab => 'Dolandyryş';
@@ -1180,8 +1180,7 @@ class AppLocalizationsTk extends AppLocalizations {
   String get navSubOrders => 'Janly tiketler, töleg we yzyna gaýtarmak';
 
   @override
-  String get navSubSettings =>
-      'Kategoriýalar, goşmaçalar, kombolar we hyzmat tölegi';
+  String get navSubSettings => 'Kategoriýalar, goşmaçalar we kombolar';
 
   @override
   String get navSubPrinters => 'Kafeniň ýerli ulgamyndaky aşhana printerleri';

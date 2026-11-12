@@ -85,7 +85,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Changing the address signs this till out: a session belongs to the machine that issued it.';
 
   @override
-  String get navSubSystem => 'Printers and the server address';
+  String get navSubSystem => 'Cafe settings and hardware';
 
   @override
   String get manageTab => 'Manage';
@@ -1179,7 +1179,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navSubOrders => 'Live tickets, payment and refunds';
 
   @override
-  String get navSubSettings => 'Categories, extras, combos and service charge';
+  String get navSubSettings => 'Categories, extras and combos';
 
   @override
   String get navSubPrinters => 'Kitchen stations on the cafe LAN';

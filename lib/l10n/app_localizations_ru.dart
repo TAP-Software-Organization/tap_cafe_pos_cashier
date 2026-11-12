@@ -85,7 +85,7 @@ class AppLocalizationsRu extends AppLocalizations {
       'После смены адреса касса выйдет из учётной записи: вход принадлежит той машине, которая его выдала.';
 
   @override
-  String get navSubSystem => 'Принтеры и адрес сервера';
+  String get navSubSystem => 'Настройки кафе и техника';
 
   @override
   String get manageTab => 'Управление';
@@ -1180,7 +1180,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get navSubOrders => 'Живые тикеты, оплата и возвраты';
 
   @override
-  String get navSubSettings => 'Категории, экстра, комбо и плата за сервис';
+  String get navSubSettings => 'Категории, экстра и комбо';
 
   @override
   String get navSubPrinters => 'Кухонные станции в сети кафе';

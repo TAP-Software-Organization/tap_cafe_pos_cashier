@@ -247,7 +247,7 @@ abstract class AppLocalizations {
   /// No description provided for @navSubSystem.
   ///
   /// In en, this message translates to:
-  /// **'Printers and the server address'**
+  /// **'Cafe settings and hardware'**
   String get navSubSystem;
 
   /// No description provided for @manageTab.
@@ -2203,7 +2203,7 @@ abstract class AppLocalizations {
   /// No description provided for @navSubSettings.
   ///
   /// In en, this message translates to:
-  /// **'Categories, extras, combos and service charge'**
+  /// **'Categories, extras and combos'**
   String get navSubSettings;
 
   /// No description provided for @navSubPrinters.

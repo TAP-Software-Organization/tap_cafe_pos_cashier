@@ -5,8 +5,8 @@ import '../../services/settings_api_service.dart';
 import '../../utils/colors.dart';
 import '../../utils/style.dart';
 import '../../widgets/buttons.dart';
-import 'shared/menu_control_section.dart';
-import 'shared/menu_control_section_switcher.dart';
+import 'shared/system_settings_section.dart';
+import 'shared/system_settings_section_switcher.dart';
 import 'shared/settings_card.dart';
 
 /// When the doors are open.
@@ -22,8 +22,8 @@ class OpeningHoursTab extends StatefulWidget {
     this.api,
   });
 
-  final ValueChanged<MenuControlSection> onSectionSelected;
-  final List<MenuControlSection> visibleSections;
+  final ValueChanged<SystemSettingsSection> onSectionSelected;
+  final List<SystemSettingsSection> visibleSections;
 
   /// Injectable so the screen can be tested without a server.
   final SettingsApiService? api;
@@ -173,8 +173,8 @@ class _OpeningHoursTabState extends State<OpeningHoursTab> {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              MenuControlSectionSwitcher(
-                selected: MenuControlSection.openingHours,
+              SystemSettingsSectionSwitcher(
+                selected: SystemSettingsSection.openingHours,
                 onSelected: widget.onSectionSelected,
                 visibleSections: widget.visibleSections,
               ),

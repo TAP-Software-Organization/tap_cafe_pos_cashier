@@ -7,11 +7,7 @@ import '../../models/models.dart';
 import '../../providers/auth_provider.dart';
 import 'categories/categories_tab.dart';
 import 'combos/combos_tab.dart';
-import 'delivery_tab.dart';
 import 'extras/extras_tab.dart';
-import 'opening_hours_tab.dart';
-import 'ordering_tab.dart';
-import 'service_charge_tab.dart';
 import 'shared/menu_control_section.dart';
 
 class MenuControlTabScreen extends StatefulWidget {
@@ -31,10 +27,6 @@ class _MenuControlTabScreenState extends State<MenuControlTabScreen> {
       if (canManage || canSetActive) MenuControlSection.categories,
       if (canManage) MenuControlSection.extras,
       if (canManage || canSetActive) MenuControlSection.combos,
-      if (user?.canManageSettings ?? false) MenuControlSection.serviceCharge,
-      if (user?.canManageSettings ?? false) MenuControlSection.delivery,
-      if (user?.canManageSettings ?? false) MenuControlSection.openingHours,
-      if (user?.canManageSettings ?? false) MenuControlSection.ordering,
     ];
   }
 
@@ -102,26 +94,6 @@ class _MenuControlTabScreenState extends State<MenuControlTabScreen> {
         // Halls and tables moved under Staff — they are about who works where,
         // not about what the kitchen sells. Unreachable from here now.
         return const SizedBox.shrink();
-      case MenuControlSection.serviceCharge:
-        return ServiceChargeTab(
-          onSectionSelected: _onSectionSelected,
-          visibleSections: visible,
-        );
-      case MenuControlSection.delivery:
-        return DeliveryTab(
-          onSectionSelected: _onSectionSelected,
-          visibleSections: visible,
-        );
-      case MenuControlSection.openingHours:
-        return OpeningHoursTab(
-          onSectionSelected: _onSectionSelected,
-          visibleSections: visible,
-        );
-      case MenuControlSection.ordering:
-        return OrderingTab(
-          onSectionSelected: _onSectionSelected,
-          visibleSections: visible,
-        );
     }
   }
 }
