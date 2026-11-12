@@ -134,6 +134,27 @@ class DishRow extends StatelessWidget {
                   spacing: 8,
                   runSpacing: 6,
                   children: [
+                    // A dish nobody has described yet. It sells and deducts
+                    // nothing, so the shelf drifts from the day it appeared
+                    // — and a cafe only finds that out at a stocktake
+                    // unless the list says so where the dish is.
+                    if (product?.hasTechCard == false)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.backgroundErrorSoft,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          l10nOf(context).dishNoTechCard,
+                          style: AppStyle.b3Semibold.copyWith(
+                            color: AppColors.textError,
+                          ),
+                        ),
+                      ),
                     // Тип обязателен: getNameForLang — extension-метод, а на
                     // dynamic расширения не ищутся, и строка падала на первом
                     // же блюде с добавкой.

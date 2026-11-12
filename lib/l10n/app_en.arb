@@ -1831,6 +1831,7 @@
   "dishTechCardEmpty": "Not described yet",
   "dishTechCardLines": "{count} ingredients",
   "dishTechCardNoShelf": "No ingredients on the shelf yet — add them under Stock first",
+  "dishNoTechCard": "no tech card",
   "@dishTechCardLines": {
     "placeholders": {
       "count": {

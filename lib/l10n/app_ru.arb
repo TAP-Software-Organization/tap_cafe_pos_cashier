@@ -1155,6 +1155,7 @@
   "dishTechCardEmpty": "Пока не описана",
   "dishTechCardLines": "{count} ингредиентов",
   "dishTechCardNoShelf": "На складе пока нет ингредиентов — заведите их в разделе «Склад»",
+  "dishNoTechCard": "без техкарты",
   "@dishTechCardLines": {
     "placeholders": {
       "count": {

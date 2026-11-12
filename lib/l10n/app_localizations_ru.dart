@@ -3368,4 +3368,7 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get dishTechCardNoShelf =>
       'На складе пока нет ингредиентов — заведите их в разделе «Склад»';
+
+  @override
+  String get dishNoTechCard => 'без техкарты';
 }

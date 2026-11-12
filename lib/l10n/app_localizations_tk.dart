@@ -3329,4 +3329,7 @@ class AppLocalizationsTk extends AppLocalizations {
   @override
   String get dishTechCardNoShelf =>
       'Ammarda entek ingredient ýok — ilki «Ammar» bölüminde dörediň';
+
+  @override
+  String get dishNoTechCard => 'tehkarta ýok';
 }

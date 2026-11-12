@@ -1155,6 +1155,7 @@
   "dishTechCardEmpty": "Entek beýan edilmedik",
   "dishTechCardLines": "{count} ingredient",
   "dishTechCardNoShelf": "Ammarda entek ingredient ýok — ilki «Ammar» bölüminde dörediň",
+  "dishNoTechCard": "tehkarta ýok",
   "@dishTechCardLines": {
     "placeholders": {
       "count": {

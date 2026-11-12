@@ -21,6 +21,12 @@ class Product with _$Product {
     String? nameEn,
     @Default([]) List<Modificator> modificators,
 
+    /// Whether anything says what one portion takes off the shelf. True by
+    /// default: an older box does not send it, and a menu list shouting «no
+    /// card» at every dish because the box is a version behind would be
+    /// worse than saying nothing.
+    @Default(true) bool hasTechCard,
+
     /// The sizes this dish is sold in. Empty for a dish sold one way only;
     /// where there are any, one of them has to be chosen — the till refuses
     /// a line without one, and so does the backend.

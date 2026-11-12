@@ -133,10 +133,42 @@ class _DishEditScreenState extends State<DishEditScreen> {
     }
   }
 
+  /// The card an existing dish already has, so the panel can say how many
+  /// lines it holds instead of «not described yet» for every dish alike.
+  ///
+  /// The sheet reads the card itself when it opens — this is only so the
+  /// panel tells the truth before anybody opens it, which is also where a
+  /// dish from before the rule shows up as having none.
+  Future<void> _loadRecipe() async {
+    final id = widget.isCreating || widget.product == null
+        ? null
+        : MenuIdRegistry.instance.productIds.uuidFor(widget.product!.id);
+    if (id == null) return;
+    try {
+      final recipe = await _stock.recipe('DISH', id);
+      if (!mounted) return;
+      setState(() {
+        _recipe = recipe.lines
+            .map(
+              (l) => <String, Object?>{
+                'productId': l.productId,
+                'grossQty': l.grossQty,
+              },
+            )
+            .toList();
+      });
+    } catch (_) {
+      // Left empty, which is what the panel already says when nothing is
+      // known. Shouting about a card that could not be read would be worse
+      // than a count that appears a moment later.
+    }
+  }
+
   @override
   void initState() {
     super.initState();
     _loadIngredients();
+    _loadRecipe();
     final p = widget.product;
     _nameTm = TextEditingController(text: p?.nameTm ?? '');
     _nameRu = TextEditingController(text: p?.nameRu ?? '');

@@ -31,6 +31,12 @@ mixin _$Product {
   String? get nameEn => throw _privateConstructorUsedError;
   List<Modificator> get modificators => throw _privateConstructorUsedError;
 
+  /// Whether anything says what one portion takes off the shelf. True by
+  /// default: an older box does not send it, and a menu list shouting «no
+  /// card» at every dish because the box is a version behind would be
+  /// worse than saying nothing.
+  bool get hasTechCard => throw _privateConstructorUsedError;
+
   /// The sizes this dish is sold in. Empty for a dish sold one way only;
   /// where there are any, one of them has to be chosen — the till refuses
   /// a line without one, and so does the backend.
@@ -71,6 +77,7 @@ abstract class $ProductCopyWith<$Res> {
     String? nameRu,
     String? nameEn,
     List<Modificator> modificators,
+    bool hasTechCard,
     List<DishVariant> variants,
     double? promoPrice,
     int? promoDiscountPercent,
@@ -103,6 +110,7 @@ class _$ProductCopyWithImpl<$Res, $Val extends Product>
     Object? nameRu = freezed,
     Object? nameEn = freezed,
     Object? modificators = null,
+    Object? hasTechCard = null,
     Object? variants = null,
     Object? promoPrice = freezed,
     Object? promoDiscountPercent = freezed,
@@ -147,6 +155,10 @@ class _$ProductCopyWithImpl<$Res, $Val extends Product>
                 ? _value.modificators
                 : modificators // ignore: cast_nullable_to_non_nullable
                       as List<Modificator>,
+            hasTechCard: null == hasTechCard
+                ? _value.hasTechCard
+                : hasTechCard // ignore: cast_nullable_to_non_nullable
+                      as bool,
             variants: null == variants
                 ? _value.variants
                 : variants // ignore: cast_nullable_to_non_nullable
@@ -191,6 +203,7 @@ abstract class _$$ProductImplCopyWith<$Res> implements $ProductCopyWith<$Res> {
     String? nameRu,
     String? nameEn,
     List<Modificator> modificators,
+    bool hasTechCard,
     List<DishVariant> variants,
     double? promoPrice,
     int? promoDiscountPercent,
@@ -222,6 +235,7 @@ class __$$ProductImplCopyWithImpl<$Res>
     Object? nameRu = freezed,
     Object? nameEn = freezed,
     Object? modificators = null,
+    Object? hasTechCard = null,
     Object? variants = null,
     Object? promoPrice = freezed,
     Object? promoDiscountPercent = freezed,
@@ -266,6 +280,10 @@ class __$$ProductImplCopyWithImpl<$Res>
             ? _value._modificators
             : modificators // ignore: cast_nullable_to_non_nullable
                   as List<Modificator>,
+        hasTechCard: null == hasTechCard
+            ? _value.hasTechCard
+            : hasTechCard // ignore: cast_nullable_to_non_nullable
+                  as bool,
         variants: null == variants
             ? _value._variants
             : variants // ignore: cast_nullable_to_non_nullable
@@ -304,6 +322,7 @@ class _$ProductImpl implements _Product {
     this.nameRu,
     this.nameEn,
     final List<Modificator> modificators = const [],
+    this.hasTechCard = true,
     final List<DishVariant> variants = const [],
     this.promoPrice,
     this.promoDiscountPercent,
@@ -341,6 +360,14 @@ class _$ProductImpl implements _Product {
     return EqualUnmodifiableListView(_modificators);
   }
 
+  /// Whether anything says what one portion takes off the shelf. True by
+  /// default: an older box does not send it, and a menu list shouting «no
+  /// card» at every dish because the box is a version behind would be
+  /// worse than saying nothing.
+  @override
+  @JsonKey()
+  final bool hasTechCard;
+
   /// The sizes this dish is sold in. Empty for a dish sold one way only;
   /// where there are any, one of them has to be chosen — the till refuses
   /// a line without one, and so does the backend.
@@ -375,7 +402,7 @@ class _$ProductImpl implements _Product {
 
   @override
   String toString() {
-    return 'Product(id: $id, name: $name, price: $price, imageUrl: $imageUrl, isAvailable: $isAvailable, nameTm: $nameTm, nameRu: $nameRu, nameEn: $nameEn, modificators: $modificators, variants: $variants, promoPrice: $promoPrice, promoDiscountPercent: $promoDiscountPercent, badge: $badge, offer: $offer)';
+    return 'Product(id: $id, name: $name, price: $price, imageUrl: $imageUrl, isAvailable: $isAvailable, nameTm: $nameTm, nameRu: $nameRu, nameEn: $nameEn, modificators: $modificators, hasTechCard: $hasTechCard, variants: $variants, promoPrice: $promoPrice, promoDiscountPercent: $promoDiscountPercent, badge: $badge, offer: $offer)';
   }
 
   @override
@@ -397,6 +424,8 @@ class _$ProductImpl implements _Product {
               other._modificators,
               _modificators,
             ) &&
+            (identical(other.hasTechCard, hasTechCard) ||
+                other.hasTechCard == hasTechCard) &&
             const DeepCollectionEquality().equals(other._variants, _variants) &&
             (identical(other.promoPrice, promoPrice) ||
                 other.promoPrice == promoPrice) &&
@@ -419,6 +448,7 @@ class _$ProductImpl implements _Product {
     nameRu,
     nameEn,
     const DeepCollectionEquality().hash(_modificators),
+    hasTechCard,
     const DeepCollectionEquality().hash(_variants),
     promoPrice,
     promoDiscountPercent,
@@ -451,6 +481,7 @@ abstract class _Product implements Product {
     final String? nameRu,
     final String? nameEn,
     final List<Modificator> modificators,
+    final bool hasTechCard,
     final List<DishVariant> variants,
     final double? promoPrice,
     final int? promoDiscountPercent,
@@ -478,6 +509,13 @@ abstract class _Product implements Product {
   String? get nameEn;
   @override
   List<Modificator> get modificators;
+
+  /// Whether anything says what one portion takes off the shelf. True by
+  /// default: an older box does not send it, and a menu list shouting «no
+  /// card» at every dish because the box is a version behind would be
+  /// worse than saying nothing.
+  @override
+  bool get hasTechCard;
 
   /// The sizes this dish is sold in. Empty for a dish sold one way only;
   /// where there are any, one of them has to be chosen — the till refuses

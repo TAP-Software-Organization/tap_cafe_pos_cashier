@@ -536,6 +536,7 @@ class MenuControlBloc extends Bloc<MenuControlEvent, MenuControlState> {
       price: dish.price,
       imageUrl: dish.imageUrl,
       isAvailable: dish.isActive,
+      hasTechCard: dish.hasTechCard,
       modificators: modificators,
       // Straight off the dish: unlike extras, a portion has no local int id
       // and nothing addresses one except the dish it hangs off.

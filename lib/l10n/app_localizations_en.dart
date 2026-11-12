@@ -3346,4 +3346,7 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get dishTechCardNoShelf =>
       'No ingredients on the shelf yet — add them under Stock first';
+
+  @override
+  String get dishNoTechCard => 'no tech card';
 }

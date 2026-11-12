@@ -6015,6 +6015,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No ingredients on the shelf yet — add them under Stock first'**
   String get dishTechCardNoShelf;
+
+  /// No description provided for @dishNoTechCard.
+  ///
+  /// In en, this message translates to:
+  /// **'no tech card'**
+  String get dishNoTechCard;
 }
 
 class _AppLocalizationsDelegate
