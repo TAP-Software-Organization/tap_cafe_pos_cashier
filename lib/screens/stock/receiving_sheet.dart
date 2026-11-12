@@ -139,11 +139,45 @@ class _ReceivingSheetState extends State<ReceivingSheet> {
         .where((p) => needle.isEmpty || p.name(lang).toLowerCase().contains(needle))
         .toList();
 
+    // Pinned to the bottom, not left at the end of the list. Every product
+    // the cafe holds is on this sheet, so the driver's three lines sit
+    // somewhere in a hundred rows — and the running total is the thing being
+    // checked against the paper in the cashier's hand while they type.
+    final footer = _loading
+        ? null
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (_error != null) ...[
+                // Beside the button that was refused, rather than wherever
+                // the list happened to be scrolled to.
+                Text(_error!, style: AppStyle.paraXs.copyWith(color: AppColors.textError)),
+                const SizedBox(height: AppSpace.s3),
+              ],
+              Row(
+                children: [
+                  Text(l10n.receivingTotal, style: AppStyle.labelSm),
+                  const Spacer(),
+                  Text(Money.format(_total), style: AppStyle.h4Semibold),
+                ],
+              ),
+              const SizedBox(height: AppSpace.s3),
+              DsButton.primary(
+                label: l10n.receivingPost,
+                expand: true,
+                busy: _busy,
+                onPressed: _busy ? null : _post,
+              ),
+            ],
+          );
+
     return DsDrawerSheet(
       title: l10n.receivingTitle,
       subtitle: l10n.receivingSubtitle,
       width: 640,
       onClose: () => Navigator.of(context).pop(false),
+      footer: footer,
       child: _loading
           ? const Center(child: Padding(padding: EdgeInsets.all(AppSpace.s8), child: CircularProgressIndicator()))
           : Column(
@@ -194,25 +228,6 @@ class _ReceivingSheetState extends State<ReceivingSheet> {
                       style: AppStyle.paraSm.copyWith(color: AppColors.textTertiary),
                     ),
                   ),
-                if (_error != null) ...[
-                  const SizedBox(height: AppSpace.s3),
-                  Text(_error!, style: AppStyle.paraXs.copyWith(color: AppColors.textError)),
-                ],
-                const SizedBox(height: AppSpace.s4),
-                Row(
-                  children: [
-                    Text(l10n.receivingTotal, style: AppStyle.labelSm),
-                    const Spacer(),
-                    Text(Money.format(_total), style: AppStyle.h4Semibold),
-                  ],
-                ),
-                const SizedBox(height: AppSpace.s3),
-                DsButton.primary(
-                  label: l10n.receivingPost,
-                  expand: true,
-                  busy: _busy,
-                  onPressed: _busy ? null : _post,
-                ),
               ],
             ),
     );
