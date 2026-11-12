@@ -192,6 +192,9 @@ void main() {
     final api = _FakeStock();
     await _pump(tester, api);
 
+    // The reason chips scroll sideways; the write-off one sits off the edge.
+    await tester.ensureVisible(find.text('Списание').first);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Списание').first);
     await tester.pumpAndSettle();
 

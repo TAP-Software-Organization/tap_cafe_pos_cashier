@@ -207,40 +207,46 @@ class _MovementHistorySheetState extends State<MovementHistorySheet> {
     );
   }
 
-  Widget _periodChips(AppLocalizations l10n) => Wrap(
-    spacing: AppSpace.s2,
-    runSpacing: AppSpace.s2,
-    children: [
-      for (final p in _Period.values)
-        DsChoiceChip(
-          label: switch (p) {
-            _Period.week => l10n.stockHistoryWeek,
-            _Period.month => l10n.stockHistoryMonth,
-            _Period.all => l10n.stockHistoryAll,
-          },
-          selected: _period == p,
-          onTap: () => _setPeriod(p),
-        ),
-    ],
+  /// Chips in a scrolling row rather than a Wrap: nine reasons will not fit
+  /// across a drawer, and a chip given the drawer's width stretches to it.
+  Widget _chipRow(List<Widget> chips) => SingleChildScrollView(
+    scrollDirection: Axis.horizontal,
+    child: Row(
+      children: [
+        for (var i = 0; i < chips.length; i++) ...[
+          chips[i],
+          if (i < chips.length - 1) const SizedBox(width: AppSpace.s2),
+        ],
+      ],
+    ),
   );
 
-  Widget _reasonChips(AppLocalizations l10n) => Wrap(
-    spacing: AppSpace.s2,
-    runSpacing: AppSpace.s2,
-    children: [
+  Widget _periodChips(AppLocalizations l10n) => _chipRow([
+    for (final p in _Period.values)
       DsChoiceChip(
-        label: l10n.stockHistoryAllReasons,
-        selected: _reason == null,
-        onTap: () => _setReason(null),
+        label: switch (p) {
+          _Period.week => l10n.stockHistoryWeek,
+          _Period.month => l10n.stockHistoryMonth,
+          _Period.all => l10n.stockHistoryAll,
+        },
+        selected: _period == p,
+        onTap: () => _setPeriod(p),
       ),
-      for (final r in _reasons)
-        DsChoiceChip(
-          label: reasonWord(l10n, r),
-          selected: _reason == r,
-          onTap: () => _setReason(r),
-        ),
-    ],
-  );
+  ]);
+
+  Widget _reasonChips(AppLocalizations l10n) => _chipRow([
+    DsChoiceChip(
+      label: l10n.stockHistoryAllReasons,
+      selected: _reason == null,
+      onTap: () => _setReason(null),
+    ),
+    for (final r in _reasons)
+      DsChoiceChip(
+        label: reasonWord(l10n, r),
+        selected: _reason == r,
+        onTap: () => _setReason(r),
+      ),
+  ]);
 
   /// In, out, thrown away — over the whole period the box was asked about,
   /// not over the rows that happen to be on screen.
