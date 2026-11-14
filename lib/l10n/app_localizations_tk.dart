@@ -86,7 +86,7 @@ class AppLocalizationsTk extends AppLocalizations {
       'Salgy üýtgese, kassa hasapdan çykar: giriş ony beren maşyna degişli.';
 
   @override
-  String get navSubSystem => 'Printerlar we serweriň salgysy';
+  String get navSubSystem => 'Kafe sazlamalary we enjamlar';
 
   @override
   String get manageTab => 'Dolandyryş';
@@ -1180,8 +1180,7 @@ class AppLocalizationsTk extends AppLocalizations {
   String get navSubOrders => 'Janly tiketler, töleg we yzyna gaýtarmak';
 
   @override
-  String get navSubSettings =>
-      'Kategoriýalar, goşmaçalar, kombolar we hyzmat tölegi';
+  String get navSubSettings => 'Kategoriýalar, goşmaçalar we kombolar';
 
   @override
   String get navSubPrinters => 'Kafeniň ýerli ulgamyndaky aşhana printerleri';
@@ -3122,6 +3121,118 @@ class AppLocalizationsTk extends AppLocalizations {
   String get stockMovePickProduct => 'Ilki haryt saýlaň';
 
   @override
+  String get stockHistory => 'Taryhy';
+
+  @override
+  String get stockHistorySubtitle => 'Ähli hereketler, täzeden başlap';
+
+  @override
+  String get stockHistoryEmpty => 'Entek hiç zat hereket etmedi';
+
+  @override
+  String get stockHistoryEmptyHint =>
+      'Haryt geldi, satyldy ýa-da hasapdan öçürildi — şu ýerde görner';
+
+  @override
+  String get stockHistoryWeek => '7 gün';
+
+  @override
+  String get stockHistoryMonth => '30 gün';
+
+  @override
+  String get stockHistoryAll => 'Ählisi';
+
+  @override
+  String get stockHistoryIn => 'Geldi';
+
+  @override
+  String get stockHistoryOut => 'Gitdi';
+
+  @override
+  String get stockHistoryWasted => 'Hasapdan öçürildi';
+
+  @override
+  String get stockHistoryAllReasons => 'Ähli sebäpler';
+
+  @override
+  String get stockHistoryMore => 'Ýene görkez';
+
+  @override
+  String stockHistoryShowing(int shown, int total) {
+    return '$total sanyň $shown sanysy görkezilýär';
+  }
+
+  @override
+  String get stockHistoryNowHolding => 'Häzir ammarda';
+
+  @override
+  String get moveReasonPurchase => 'Geldi';
+
+  @override
+  String get moveReasonSale => 'Satyldy';
+
+  @override
+  String get moveReasonSaleReturn => 'Hasapdan yzyna';
+
+  @override
+  String get moveReasonProductionIn => 'Taýýarlanyldy';
+
+  @override
+  String get moveReasonProductionOut => 'Taýýarlyga gitdi';
+
+  @override
+  String get moveReasonWaste => 'Hasapdan öçürildi';
+
+  @override
+  String get moveReasonTransferIn => 'Geçirildi, geldi';
+
+  @override
+  String get moveReasonTransferOut => 'Geçirildi, gitdi';
+
+  @override
+  String get moveReasonCountAdj => 'Inwentarizasiýa';
+
+  @override
+  String get folderPickSubtitle => 'Haýsy bukjada ýerleşýär';
+
+  @override
+  String get folderTakeOut => 'Ýokarky dereje çykarmak';
+
+  @override
+  String get folderPutInto => 'Bukja salmak';
+
+  @override
+  String get folderNoCandidates => 'Saljak bukja ýok';
+
+  @override
+  String get folderNoCandidatesHint =>
+      'Bukja — boş kategoriýa: nahar goşman dörediň, soň şuny içine salyň';
+
+  @override
+  String get folderIsAFolderHint =>
+      'Bukjalar bir dereje: bukja → kategoriýa → naharlar';
+
+  @override
+  String folderIsAFolder(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Bu eýýäm bukja: içinde $count kategoriýa',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String folderHolds(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Bukja · $count kategoriýa',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get wasteSpoiled => 'Zaýalandy';
 
   @override
@@ -3387,4 +3498,26 @@ class AppLocalizationsTk extends AppLocalizations {
   @override
   String get licenceImportFailed =>
       'Ygtyýarnama ýüklenmedi. Täzeden synanyşyň.';
+
+  @override
+  String get dishNeedsTechCard =>
+      'Täze tagama tehkarta gerek: ammardan nämäni aýyrýandygyny görkeziň';
+
+  @override
+  String get dishTechCard => 'Tehkarta';
+
+  @override
+  String get dishTechCardEmpty => 'Entek beýan edilmedik';
+
+  @override
+  String dishTechCardLines(int count) {
+    return '$count ingredient';
+  }
+
+  @override
+  String get dishTechCardNoShelf =>
+      'Ammarda entek ingredient ýok — ilki «Ammar» bölüminde dörediň';
+
+  @override
+  String get dishNoTechCard => 'tehkarta ýok';
 }

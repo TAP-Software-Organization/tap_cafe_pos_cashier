@@ -72,6 +72,10 @@ class MenuControlApiService {
     int? sortOrder,
     bool? isActive,
     String? parentCategoryId,
+    /// Take it out of its folder. A null `parentCategoryId` cannot say this —
+    /// absent and «none» look the same on the wire — so clearing is its own
+    /// flag, and the server reads the explicit null.
+    bool clearParentCategory = false,
     String? imageId,
   }) async {
     if (_authService.accessToken == null) {
@@ -85,6 +89,7 @@ class MenuControlApiService {
     if (sortOrder != null) data['sortOrder'] = sortOrder;
     if (isActive != null) data['isActive'] = isActive;
     if (parentCategoryId != null) data['parentCategoryId'] = parentCategoryId;
+    if (clearParentCategory) data['parentCategoryId'] = null;
     if (imageId != null) data['imageId'] = imageId;
 
     try {
@@ -501,6 +506,11 @@ class MenuControlApiService {
     /// is sent is what the dish ends up with, and an empty list takes every
     /// portion away.
     List<DishVariant> variants = const [],
+
+    /// What one of these takes off the shelf. The box refuses a new dish
+    /// without it: a dish that sells and never deducts makes the shelf drift
+    /// from the day it is added.
+    List<Map<String, Object?>> recipe = const [],
   }) async {
     if (_authService.accessToken == null) {
       throw StateError('Not authenticated');
@@ -518,6 +528,7 @@ class MenuControlApiService {
       'ingredientsRu': ingredientsRu ?? '',
       'ingredientsTm': ingredientsTm ?? '',
       'categoryIds': categoryIds,
+      if (recipe.isNotEmpty) 'recipe': recipe,
       'isNew': isNew,
       'isComboOnly': isComboOnly,
       'extraIds': extraIds,
@@ -592,6 +603,7 @@ class MenuControlApiService {
     /// is sent is what the dish ends up with, and an empty list takes every
     /// portion away.
     List<DishVariant> variants = const [],
+
   }) async {
     if (_authService.accessToken == null) {
       throw StateError('Not authenticated');

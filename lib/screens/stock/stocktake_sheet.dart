@@ -155,11 +155,45 @@ class _StocktakeSheetState extends State<StocktakeSheet> {
         .where((l) => needle.isEmpty || l.name(lang).toLowerCase().contains(needle))
         .toList();
 
+    // Pinned, not at the end of the sheet. A stocktake lists everything the
+    // branch holds, so the count that has to be posted is a whole catalogue
+    // away from the button that posts it — and the number of lines that
+    // differ is what the counter is watching while they walk round.
+    final footer = _loading
+        ? null
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (_error != null) ...[
+                // Beside the button that was refused. A missing reason on
+                // line forty is otherwise explained on line forty.
+                Text(_error!, style: AppStyle.paraXs.copyWith(color: AppColors.textError)),
+                const SizedBox(height: AppSpace.s3),
+              ],
+              Row(
+                children: [
+                  Text(l10n.countDifferences, style: AppStyle.labelSm),
+                  const Spacer(),
+                  Text('${_differing.length}', style: AppStyle.h4Semibold),
+                ],
+              ),
+              const SizedBox(height: AppSpace.s3),
+              DsButton.primary(
+                label: l10n.countPost,
+                expand: true,
+                busy: _busy,
+                onPressed: _busy ? null : _post,
+              ),
+            ],
+          );
+
     return DsDrawerSheet(
       title: l10n.countTitle,
       subtitle: l10n.countSubtitle,
       width: 640,
       onClose: () => Navigator.of(context).pop(false),
+      footer: footer,
       child: _loading
           ? const Center(
               child: Padding(padding: EdgeInsets.all(AppSpace.s8), child: CircularProgressIndicator()),
@@ -199,25 +233,6 @@ class _StocktakeSheetState extends State<StocktakeSheet> {
                       style: AppStyle.paraSm.copyWith(color: AppColors.textTertiary),
                     ),
                   ),
-                if (_error != null) ...[
-                  const SizedBox(height: AppSpace.s3),
-                  Text(_error!, style: AppStyle.paraXs.copyWith(color: AppColors.textError)),
-                ],
-                const SizedBox(height: AppSpace.s4),
-                Row(
-                  children: [
-                    Text(l10n.countDifferences, style: AppStyle.labelSm),
-                    const Spacer(),
-                    Text('${_differing.length}', style: AppStyle.h4Semibold),
-                  ],
-                ),
-                const SizedBox(height: AppSpace.s3),
-                DsButton.primary(
-                  label: l10n.countPost,
-                  expand: true,
-                  busy: _busy,
-                  onPressed: _busy ? null : _post,
-                ),
               ],
             ),
     );

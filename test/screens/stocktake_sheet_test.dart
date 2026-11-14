@@ -15,9 +15,12 @@ import 'package:tap_console/services/stock_api_service.dart';
 /// just overwrites a number and the cafe learns nothing from having walked
 /// round.
 class _FakeStock extends StockApiService {
-  _FakeStock({this.failWith});
+  _FakeStock({this.failWith, this.lines});
 
   final String? failWith;
+
+  /// Override the two-line sheet with a longer one.
+  final List<CountLine>? lines;
   final List<Map<String, dynamic>> saved = [];
   final List<String> posted = [];
   String? startedPlace;
@@ -26,10 +29,11 @@ class _FakeStock extends StockApiService {
     id: 'c-1',
     status: 'DRAFT',
     storagePlaceId: startedPlace,
-    lines: const [
-      CountLine(productId: 'p-rice', nameEn: 'Rice', nameRu: 'Рис', unit: 'G', expectedQty: 50000),
-      CountLine(productId: 'p-oil', nameEn: 'Oil', nameRu: 'Масло', unit: 'ML', expectedQty: 3000),
-    ],
+    lines: lines ??
+        const [
+          CountLine(productId: 'p-rice', nameEn: 'Rice', nameRu: 'Рис', unit: 'G', expectedQty: 50000),
+          CountLine(productId: 'p-oil', nameEn: 'Oil', nameRu: 'Масло', unit: 'ML', expectedQty: 3000),
+        ],
   );
 
   @override
@@ -93,7 +97,29 @@ Finder _foundOf(String product) => find.descendant(
   matching: find.byType(TextField),
 );
 
+/// A branch with enough on its shelves that the sheet runs off the screen.
+List<CountLine> _longSheet() => [
+  for (var i = 0; i < 60; i++)
+    CountLine(productId: 'p-$i', nameEn: 'Product $i', nameRu: 'Товар $i', unit: 'G', expectedQty: 100),
+];
+
 void main() {
+  testWidgets('keeps the count and its button on screen however long the sheet', (tester) async {
+    // A stocktake lists everything the branch holds. If the button sat at
+    // the end of that, posting it would mean walking back down the whole
+    // catalogue — and the running count of lines that differ is what the
+    // counter is watching while they go.
+    await _pump(tester, _FakeStock(lines: _longSheet()));
+
+    final screen = tester.view.physicalSize.height / tester.view.devicePixelRatio;
+
+    expect(tester.getRect(find.text('Провести')).bottom, lessThanOrEqualTo(screen));
+    expect(tester.getRect(find.text('Строк с расхождением')).bottom, lessThanOrEqualTo(screen));
+    // The last line is below the fold, so the sheet really is longer.
+    expect(tester.getRect(find.text('Товар 59')).top, greaterThan(screen));
+  });
+
+
   testWidgets('shows every product with what the books say', (tester) async {
     await _pump(tester, _FakeStock());
 

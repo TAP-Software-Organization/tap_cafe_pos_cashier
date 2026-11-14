@@ -25,6 +25,15 @@ mixin _$Category {
   String get name => throw _privateConstructorUsedError;
   List<Product> get products => throw _privateConstructorUsedError;
   bool get isAvailable => throw _privateConstructorUsedError;
+
+  /// The folder this category sits in, or null at the top level. A category
+  /// is a folder because categories point at it, not because of a flag —
+  /// see the backends' `category-folders`.
+  int? get parentCategoryId => throw _privateConstructorUsedError;
+
+  /// The folder's picture. A folder is a screen the guest taps into, so it
+  /// is shown as a card and needs one; an ordinary category rarely has it.
+  String? get imageUrl => throw _privateConstructorUsedError;
   String? get nameTm => throw _privateConstructorUsedError;
   String? get nameRu => throw _privateConstructorUsedError;
   String? get nameEn =>
@@ -58,6 +67,8 @@ abstract class $CategoryCopyWith<$Res> {
     String name,
     List<Product> products,
     bool isAvailable,
+    int? parentCategoryId,
+    String? imageUrl,
     String? nameTm,
     String? nameRu,
     String? nameEn,
@@ -87,6 +98,8 @@ class _$CategoryCopyWithImpl<$Res, $Val extends Category>
     Object? name = null,
     Object? products = null,
     Object? isAvailable = null,
+    Object? parentCategoryId = freezed,
+    Object? imageUrl = freezed,
     Object? nameTm = freezed,
     Object? nameRu = freezed,
     Object? nameEn = freezed,
@@ -111,6 +124,14 @@ class _$CategoryCopyWithImpl<$Res, $Val extends Category>
                 ? _value.isAvailable
                 : isAvailable // ignore: cast_nullable_to_non_nullable
                       as bool,
+            parentCategoryId: freezed == parentCategoryId
+                ? _value.parentCategoryId
+                : parentCategoryId // ignore: cast_nullable_to_non_nullable
+                      as int?,
+            imageUrl: freezed == imageUrl
+                ? _value.imageUrl
+                : imageUrl // ignore: cast_nullable_to_non_nullable
+                      as String?,
             nameTm: freezed == nameTm
                 ? _value.nameTm
                 : nameTm // ignore: cast_nullable_to_non_nullable
@@ -151,6 +172,8 @@ abstract class _$$CategoryImplCopyWith<$Res>
     String name,
     List<Product> products,
     bool isAvailable,
+    int? parentCategoryId,
+    String? imageUrl,
     String? nameTm,
     String? nameRu,
     String? nameEn,
@@ -179,6 +202,8 @@ class __$$CategoryImplCopyWithImpl<$Res>
     Object? name = null,
     Object? products = null,
     Object? isAvailable = null,
+    Object? parentCategoryId = freezed,
+    Object? imageUrl = freezed,
     Object? nameTm = freezed,
     Object? nameRu = freezed,
     Object? nameEn = freezed,
@@ -203,6 +228,14 @@ class __$$CategoryImplCopyWithImpl<$Res>
             ? _value.isAvailable
             : isAvailable // ignore: cast_nullable_to_non_nullable
                   as bool,
+        parentCategoryId: freezed == parentCategoryId
+            ? _value.parentCategoryId
+            : parentCategoryId // ignore: cast_nullable_to_non_nullable
+                  as int?,
+        imageUrl: freezed == imageUrl
+            ? _value.imageUrl
+            : imageUrl // ignore: cast_nullable_to_non_nullable
+                  as String?,
         nameTm: freezed == nameTm
             ? _value.nameTm
             : nameTm // ignore: cast_nullable_to_non_nullable
@@ -236,6 +269,8 @@ class _$CategoryImpl implements _Category {
     required this.name,
     required final List<Product> products,
     this.isAvailable = true,
+    this.parentCategoryId,
+    this.imageUrl,
     this.nameTm,
     this.nameRu,
     this.nameEn,
@@ -265,6 +300,17 @@ class _$CategoryImpl implements _Category {
   @override
   @JsonKey()
   final bool isAvailable;
+
+  /// The folder this category sits in, or null at the top level. A category
+  /// is a folder because categories point at it, not because of a flag —
+  /// see the backends' `category-folders`.
+  @override
+  final int? parentCategoryId;
+
+  /// The folder's picture. A folder is a screen the guest taps into, so it
+  /// is shown as a card and needs one; an ordinary category rarely has it.
+  @override
+  final String? imageUrl;
   @override
   final String? nameTm;
   @override
@@ -300,7 +346,7 @@ class _$CategoryImpl implements _Category {
 
   @override
   String toString() {
-    return 'Category(id: $id, name: $name, products: $products, isAvailable: $isAvailable, nameTm: $nameTm, nameRu: $nameRu, nameEn: $nameEn, promotions: $promotions, sectionOffers: $sectionOffers)';
+    return 'Category(id: $id, name: $name, products: $products, isAvailable: $isAvailable, parentCategoryId: $parentCategoryId, imageUrl: $imageUrl, nameTm: $nameTm, nameRu: $nameRu, nameEn: $nameEn, promotions: $promotions, sectionOffers: $sectionOffers)';
   }
 
   @override
@@ -313,6 +359,10 @@ class _$CategoryImpl implements _Category {
             const DeepCollectionEquality().equals(other._products, _products) &&
             (identical(other.isAvailable, isAvailable) ||
                 other.isAvailable == isAvailable) &&
+            (identical(other.parentCategoryId, parentCategoryId) ||
+                other.parentCategoryId == parentCategoryId) &&
+            (identical(other.imageUrl, imageUrl) ||
+                other.imageUrl == imageUrl) &&
             (identical(other.nameTm, nameTm) || other.nameTm == nameTm) &&
             (identical(other.nameRu, nameRu) || other.nameRu == nameRu) &&
             (identical(other.nameEn, nameEn) || other.nameEn == nameEn) &&
@@ -334,6 +384,8 @@ class _$CategoryImpl implements _Category {
     name,
     const DeepCollectionEquality().hash(_products),
     isAvailable,
+    parentCategoryId,
+    imageUrl,
     nameTm,
     nameRu,
     nameEn,
@@ -361,6 +413,8 @@ abstract class _Category implements Category {
     required final String name,
     required final List<Product> products,
     final bool isAvailable,
+    final int? parentCategoryId,
+    final String? imageUrl,
     final String? nameTm,
     final String? nameRu,
     final String? nameEn,
@@ -381,6 +435,17 @@ abstract class _Category implements Category {
   List<Product> get products;
   @override
   bool get isAvailable;
+
+  /// The folder this category sits in, or null at the top level. A category
+  /// is a folder because categories point at it, not because of a flag —
+  /// see the backends' `category-folders`.
+  @override
+  int? get parentCategoryId;
+
+  /// The folder's picture. A folder is a screen the guest taps into, so it
+  /// is shown as a card and needs one; an ordinary category rarely has it.
+  @override
+  String? get imageUrl;
   @override
   String? get nameTm;
   @override

@@ -24,7 +24,7 @@
   "serverAddressReachable": "The server answers",
   "serverAddressUnreachable": "Nothing answers at that address",
   "serverAddressWarning": "Changing the address signs this till out: a session belongs to the machine that issued it.",
-  "navSubSystem": "Printers and the server address",
+  "navSubSystem": "Cafe settings and hardware",
   "manageTab": "Manage",
   "all": "All",
   "categories": "Categories",
@@ -581,7 +581,7 @@
   "navSectionConsole": "Console",
   "navSubMenu": "Take an order from the counter",
   "navSubOrders": "Live tickets, payment and refunds",
-  "navSubSettings": "Categories, extras, combos and service charge",
+  "navSubSettings": "Categories, extras and combos",
   "navSubPrinters": "Kitchen stations on the cafe LAN",
   "navSubStaff": "People, roles, halls and tables",
   "navSubPromotions": "Discounts applied at every recalculation",
@@ -1758,6 +1758,56 @@
   "stockMoveQty": "How much",
   "stockMoveQtyRequired": "Say how much",
   "stockMovePickProduct": "Pick a product first",
+  "stockHistory": "History",
+  "stockHistorySubtitle": "Every movement, newest first",
+  "stockHistoryEmpty": "Nothing has moved yet",
+  "stockHistoryEmptyHint": "A delivery, a sale or a write-off and it appears here",
+  "stockHistoryWeek": "7 days",
+  "stockHistoryMonth": "30 days",
+  "stockHistoryAll": "All of it",
+  "stockHistoryIn": "Came in",
+  "stockHistoryOut": "Went out",
+  "stockHistoryWasted": "Written off",
+  "stockHistoryAllReasons": "Everything",
+  "stockHistoryMore": "Show more",
+  "stockHistoryShowing": "Showing {shown} of {total}",
+  "@stockHistoryShowing": {
+      "description": "How much of a long ledger is on screen",
+      "placeholders": {
+          "shown": {
+              "type": "int"
+          },
+          "total": {
+              "type": "int"
+          }
+      }
+  },
+  "stockHistoryNowHolding": "On hand now",
+  "moveReasonPurchase": "Delivery",
+  "moveReasonSale": "Sold",
+  "moveReasonSaleReturn": "Back from a bill",
+  "moveReasonProductionIn": "Made",
+  "moveReasonProductionOut": "Into a batch",
+  "moveReasonWaste": "Written off",
+  "moveReasonTransferIn": "Moved in",
+  "moveReasonTransferOut": "Moved out",
+  "moveReasonCountAdj": "Stocktake",
+  "folderPickSubtitle": "Which folder it sits in",
+  "folderTakeOut": "Take out to the top level",
+  "folderPutInto": "Put into a folder",
+  "folderNoCandidates": "No folder to put it in",
+  "folderNoCandidatesHint": "A folder is an empty category: make one with no dishes, then put this inside it",
+  "folderIsAFolderHint": "Folders go one level deep: folder → category → dishes",
+  "folderIsAFolder": "{count, plural, one{This is already a folder: {count} category inside} other{This is already a folder: {count} categories inside}}",
+  "@folderIsAFolder": {
+    "description": "Said when the category being moved already holds others",
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "folderHolds": "{count, plural, one{Folder · {count} category} other{Folder · {count} categories}}",
+  "@folderHolds": {
+    "description": "The folder button: how many categories sit inside",
+    "placeholders": { "count": { "type": "int" } }
+  },
   "wasteSpoiled": "Spoiled",
   "wasteExpired": "Out of date",
   "wasteBroken": "Broken",
@@ -1873,5 +1923,18 @@
   "licenceImportInvalid": "This licence is not valid for this cafe.",
   "licenceImportShorter": "This till already holds a longer licence.",
   "licenceImportOff": "Licences are not switched on for this till.",
-  "licenceImportFailed": "The licence did not load. Try again."
+  "licenceImportFailed": "The licence did not load. Try again.",
+  "dishNeedsTechCard": "A new dish needs a tech card: say what it takes off the shelf",
+  "dishTechCard": "Tech card",
+  "dishTechCardEmpty": "Not described yet",
+  "dishTechCardLines": "{count} ingredients",
+  "dishTechCardNoShelf": "No ingredients on the shelf yet — add them under Stock first",
+  "dishNoTechCard": "no tech card",
+  "@dishTechCardLines": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

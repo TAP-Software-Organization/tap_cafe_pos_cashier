@@ -85,7 +85,7 @@ class AppLocalizationsRu extends AppLocalizations {
       'После смены адреса касса выйдет из учётной записи: вход принадлежит той машине, которая его выдала.';
 
   @override
-  String get navSubSystem => 'Принтеры и адрес сервера';
+  String get navSubSystem => 'Настройки кафе и техника';
 
   @override
   String get manageTab => 'Управление';
@@ -1180,7 +1180,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get navSubOrders => 'Живые тикеты, оплата и возвраты';
 
   @override
-  String get navSubSettings => 'Категории, экстра, комбо и плата за сервис';
+  String get navSubSettings => 'Категории, экстра и комбо';
 
   @override
   String get navSubPrinters => 'Кухонные станции в сети кафе';
@@ -3160,6 +3160,122 @@ class AppLocalizationsRu extends AppLocalizations {
   String get stockMovePickProduct => 'Сначала выберите продукт';
 
   @override
+  String get stockHistory => 'История';
+
+  @override
+  String get stockHistorySubtitle => 'Все движения, сначала свежие';
+
+  @override
+  String get stockHistoryEmpty => 'Пока ничего не двигалось';
+
+  @override
+  String get stockHistoryEmptyHint =>
+      'Приход, продажа или списание — и здесь появится строка';
+
+  @override
+  String get stockHistoryWeek => '7 дней';
+
+  @override
+  String get stockHistoryMonth => '30 дней';
+
+  @override
+  String get stockHistoryAll => 'Всё время';
+
+  @override
+  String get stockHistoryIn => 'Пришло';
+
+  @override
+  String get stockHistoryOut => 'Ушло';
+
+  @override
+  String get stockHistoryWasted => 'Списано';
+
+  @override
+  String get stockHistoryAllReasons => 'Все причины';
+
+  @override
+  String get stockHistoryMore => 'Показать ещё';
+
+  @override
+  String stockHistoryShowing(int shown, int total) {
+    return 'Показано $shown из $total';
+  }
+
+  @override
+  String get stockHistoryNowHolding => 'Сейчас на складе';
+
+  @override
+  String get moveReasonPurchase => 'Приход';
+
+  @override
+  String get moveReasonSale => 'Продажа';
+
+  @override
+  String get moveReasonSaleReturn => 'Возврат с чека';
+
+  @override
+  String get moveReasonProductionIn => 'Заготовка сделана';
+
+  @override
+  String get moveReasonProductionOut => 'Ушло в заготовку';
+
+  @override
+  String get moveReasonWaste => 'Списание';
+
+  @override
+  String get moveReasonTransferIn => 'Перемещение, приход';
+
+  @override
+  String get moveReasonTransferOut => 'Перемещение, расход';
+
+  @override
+  String get moveReasonCountAdj => 'Инвентаризация';
+
+  @override
+  String get folderPickSubtitle => 'В какой папке лежит';
+
+  @override
+  String get folderTakeOut => 'Вынести на верхний уровень';
+
+  @override
+  String get folderPutInto => 'Положить в папку';
+
+  @override
+  String get folderNoCandidates => 'Положить некуда';
+
+  @override
+  String get folderNoCandidatesHint =>
+      'Папка — это пустая категория: заведите её без блюд, и положите эту внутрь';
+
+  @override
+  String get folderIsAFolderHint =>
+      'Папки идут одним уровнем: папка → категория → блюда';
+
+  @override
+  String folderIsAFolder(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Это уже папка: внутри $count категорий',
+      few: 'Это уже папка: внутри $count категории',
+      one: 'Это уже папка: внутри $count категория',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String folderHolds(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Папка · $count категорий',
+      few: 'Папка · $count категории',
+      one: 'Папка · $count категория',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get wasteSpoiled => 'Испортилось';
 
   @override
@@ -3426,4 +3542,26 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get licenceImportFailed =>
       'Лицензия не загрузилась. Попробуйте ещё раз.';
+
+  @override
+  String get dishNeedsTechCard =>
+      'Новому блюду нужна техкарта: укажите, что оно списывает со склада';
+
+  @override
+  String get dishTechCard => 'Техкарта';
+
+  @override
+  String get dishTechCardEmpty => 'Пока не описана';
+
+  @override
+  String dishTechCardLines(int count) {
+    return '$count ингредиентов';
+  }
+
+  @override
+  String get dishTechCardNoShelf =>
+      'На складе пока нет ингредиентов — заведите их в разделе «Склад»';
+
+  @override
+  String get dishNoTechCard => 'без техкарты';
 }

@@ -4,10 +4,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:tap_console/l10n/app_localizations.dart';
 import 'package:tap_console/providers/language_provider.dart';
-import 'package:tap_console/screens/menu_control/delivery_tab.dart';
-import 'package:tap_console/screens/menu_control/opening_hours_tab.dart';
-import 'package:tap_console/screens/menu_control/ordering_tab.dart';
-import 'package:tap_console/screens/menu_control/shared/menu_control_section.dart';
+import 'package:tap_console/screens/system_settings/delivery_tab.dart';
+import 'package:tap_console/screens/system_settings/opening_hours_tab.dart';
+import 'package:tap_console/screens/system_settings/ordering_tab.dart';
+import 'package:tap_console/screens/system_settings/shared/system_settings_section.dart';
 import 'package:tap_console/services/settings_api_service.dart';
 
 /// The settings a cafe keeps about itself, as the console edits them.
@@ -152,9 +152,9 @@ Future<void> _pump(WidgetTester tester, Widget child) async {
 }
 
 const _sections = [
-  MenuControlSection.delivery,
-  MenuControlSection.openingHours,
-  MenuControlSection.ordering,
+  SystemSettingsSection.delivery,
+  SystemSettingsSection.openingHours,
+  SystemSettingsSection.ordering,
 ];
 
 void main() {

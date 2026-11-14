@@ -33,6 +33,7 @@ class MenuControlBloc extends Bloc<MenuControlEvent, MenuControlState> {
     on<MenuControlReorderProducts>(_onReorderProducts);
     on<MenuControlAddCategory>(_onAddCategory);
     on<MenuControlUpdateCategoryName>(_onUpdateCategoryName);
+    on<MenuControlSetCategoryParent>(_onSetCategoryParent);
     on<MenuControlCancelEditCategory>(_onCancelEditCategory);
     on<MenuControlStartEditingCategory>(_onStartEditingCategory);
     on<MenuControlReorderCategories>(_onReorderCategories);
@@ -365,6 +366,7 @@ class MenuControlBloc extends Bloc<MenuControlEvent, MenuControlState> {
         imageId: event.imageId,
         extraIds: extraUuids,
         variants: event.product.variants,
+        recipe: event.recipe,
       );
 
       final product = _toProduct(
@@ -492,12 +494,17 @@ class MenuControlBloc extends Bloc<MenuControlEvent, MenuControlState> {
     List<MenuDish> dishes = const [],
     Map<String, Modificator> extrasByUuid = const {},
   }) {
+    final parentUuid = menuCategory.parentCategoryId;
     return Category(
       id: _ids.categoryIds.idFor(menuCategory.id),
       name: menuCategory.name,
       nameTm: menuCategory.nameTm,
       nameRu: menuCategory.nameRu,
       nameEn: menuCategory.nameEn,
+      // Through the same map as the id itself, so a parent and the row it
+      // points at are the same number on this screen.
+      parentCategoryId: parentUuid == null ? null : _ids.categoryIds.idFor(parentUuid),
+      imageUrl: menuCategory.imageUrl,
       products: dishes
           .map((dish) => _toProduct(dish, extrasByUuid: extrasByUuid))
           .toList(),
@@ -535,6 +542,7 @@ class MenuControlBloc extends Bloc<MenuControlEvent, MenuControlState> {
       price: dish.price,
       imageUrl: dish.imageUrl,
       isAvailable: dish.isActive,
+      hasTechCard: dish.hasTechCard,
       modificators: modificators,
       // Straight off the dish: unlike extras, a portion has no local int id
       // and nothing addresses one except the dish it hangs off.
@@ -713,6 +721,47 @@ class MenuControlBloc extends Bloc<MenuControlEvent, MenuControlState> {
           extras: data.extras,
           isUpdating: false,
           clearEditingCategoryId: true,
+          clearError: true,
+        ),
+      );
+    } catch (e) {
+      emit(state.copyWith(isUpdating: false, error: e.toString()));
+    }
+  }
+
+  /// Put a category into a folder, or take it back out.
+  ///
+  /// The refusals that matter — a folder inside a folder, a folder with
+  /// dishes in it — are the backend's, and its message is what the cashier
+  /// sees. Repeating those rules here would mean two places to keep in step
+  /// and a second chance to get them different.
+  Future<void> _onSetCategoryParent(
+    MenuControlSetCategoryParent event,
+    Emitter<MenuControlState> emit,
+  ) async {
+    final uuid = _ids.categoryIds.uuidFor(event.categoryId);
+    if (uuid == null) {
+      emit(state.copyWith(error: 'Category not found'));
+      return;
+    }
+    final parentUuid = event.parentCategoryId == null
+        ? null
+        : _ids.categoryIds.uuidFor(event.parentCategoryId!);
+
+    emit(state.copyWith(isUpdating: true, clearError: true));
+    try {
+      await _apiService.updateCategory(
+        id: uuid,
+        parentCategoryId: parentUuid,
+        clearParentCategory: parentUuid == null,
+      );
+      final data = await _loadMenuData();
+      emit(
+        state.copyWith(
+          categories: data.categories,
+          dishes: data.dishes,
+          extras: data.extras,
+          isUpdating: false,
           clearError: true,
         ),
       );

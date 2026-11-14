@@ -36,7 +36,7 @@ import 'menu_tab_screen.dart';
 import 'orders_control_tab_screen.dart';
 import 'summary_tab_screen.dart';
 import 'menu_control/menu_control_tab_screen.dart';
-import 'printers_control_tab_screen.dart';
+import 'system_settings/system_settings_tab_screen.dart';
 import 'staff_control/staff_control_tab_screen.dart';
 import 'stock/production_tab_screen.dart';
 import 'promotions_control/promotions_control_tab_screen.dart';
@@ -125,9 +125,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
       // (card #134).
       if (user?.canViewStock ?? false) DashboardTab.stock,
       if (user?.canOpenSettings ?? false) DashboardTab.settings,
-      // Kitchen stations come from /kitchen/stations, which needs menu.view;
-      // without it the tab could only ever show a permission error.
-      if (user?.canViewMenu ?? false) DashboardTab.printers,
+      // Kitchen stations come from /kitchen/stations, which needs menu.view —
+      // without it the printers section could only ever show a permission
+      // error. The cafe's own settings came over from Manage and answer to
+      // settings.manage, so either right opens the tab now.
+      if ((user?.canViewMenu ?? false) || (user?.canManageSettings ?? false))
+        DashboardTab.printers,
       if (user?.canManageStaff ?? false) DashboardTab.staff,
       if (user?.hasPermission('promotions.manage') ?? false)
         DashboardTab.promotions,
@@ -490,7 +493,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       case DashboardTab.settings:
         return const MenuControlTabScreen();
       case DashboardTab.printers:
-        return const PrintersControlTabScreen();
+        return const SystemSettingsTabScreen();
       case DashboardTab.stock:
         return const ProductionTabScreen();
       case DashboardTab.staff:

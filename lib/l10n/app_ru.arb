@@ -24,7 +24,7 @@
   "serverAddressReachable": "Сервер отвечает",
   "serverAddressUnreachable": "Сервер не отвечает по этому адресу",
   "serverAddressWarning": "После смены адреса касса выйдет из учётной записи: вход принадлежит той машине, которая его выдала.",
-  "navSubSystem": "Принтеры и адрес сервера",
+  "navSubSystem": "Настройки кафе и техника",
   "manageTab": "Управление",
   "all": "Все",
   "categories": "Категории",
@@ -360,7 +360,7 @@
   "navSectionConsole": "Консоль",
   "navSubMenu": "Приём заказа за стойкой",
   "navSubOrders": "Живые тикеты, оплата и возвраты",
-  "navSubSettings": "Категории, экстра, комбо и плата за сервис",
+  "navSubSettings": "Категории, экстра и комбо",
   "navSubPrinters": "Кухонные станции в сети кафе",
   "navSubStaff": "Люди, роли, залы и столы",
   "navSubPromotions": "Скидки, применяемые при каждом пересчёте",
@@ -1089,6 +1089,48 @@
   "stockMoveQty": "Сколько",
   "stockMoveQtyRequired": "Укажите количество",
   "stockMovePickProduct": "Сначала выберите продукт",
+  "stockHistory": "История",
+  "stockHistorySubtitle": "Все движения, сначала свежие",
+  "stockHistoryEmpty": "Пока ничего не двигалось",
+  "stockHistoryEmptyHint": "Приход, продажа или списание — и здесь появится строка",
+  "stockHistoryWeek": "7 дней",
+  "stockHistoryMonth": "30 дней",
+  "stockHistoryAll": "Всё время",
+  "stockHistoryIn": "Пришло",
+  "stockHistoryOut": "Ушло",
+  "stockHistoryWasted": "Списано",
+  "stockHistoryAllReasons": "Все причины",
+  "stockHistoryMore": "Показать ещё",
+  "stockHistoryShowing": "Показано {shown} из {total}",
+  "@stockHistoryShowing": {
+      "description": "How much of a long ledger is on screen",
+      "placeholders": {
+          "shown": {
+              "type": "int"
+          },
+          "total": {
+              "type": "int"
+          }
+      }
+  },
+  "stockHistoryNowHolding": "Сейчас на складе",
+  "moveReasonPurchase": "Приход",
+  "moveReasonSale": "Продажа",
+  "moveReasonSaleReturn": "Возврат с чека",
+  "moveReasonProductionIn": "Заготовка сделана",
+  "moveReasonProductionOut": "Ушло в заготовку",
+  "moveReasonWaste": "Списание",
+  "moveReasonTransferIn": "Перемещение, приход",
+  "moveReasonTransferOut": "Перемещение, расход",
+  "moveReasonCountAdj": "Инвентаризация",
+  "folderPickSubtitle": "В какой папке лежит",
+  "folderTakeOut": "Вынести на верхний уровень",
+  "folderPutInto": "Положить в папку",
+  "folderNoCandidates": "Положить некуда",
+  "folderNoCandidatesHint": "Папка — это пустая категория: заведите её без блюд, и положите эту внутрь",
+  "folderIsAFolderHint": "Папки идут одним уровнем: папка → категория → блюда",
+  "folderIsAFolder": "{count, plural, one{Это уже папка: внутри {count} категория} few{Это уже папка: внутри {count} категории} other{Это уже папка: внутри {count} категорий}}",
+  "folderHolds": "{count, plural, one{Папка · {count} категория} few{Папка · {count} категории} other{Папка · {count} категорий}}",
   "wasteSpoiled": "Испортилось",
   "wasteExpired": "Просрочено",
   "wasteBroken": "Бой",
@@ -1190,5 +1232,18 @@
   "licenceImportInvalid": "Эта лицензия не подходит для этого кафе.",
   "licenceImportShorter": "На этой кассе уже есть лицензия с большим сроком.",
   "licenceImportOff": "На этой кассе лицензии не включены.",
-  "licenceImportFailed": "Лицензия не загрузилась. Попробуйте ещё раз."
+  "licenceImportFailed": "Лицензия не загрузилась. Попробуйте ещё раз.",
+  "dishNeedsTechCard": "Новому блюду нужна техкарта: укажите, что оно списывает со склада",
+  "dishTechCard": "Техкарта",
+  "dishTechCardEmpty": "Пока не описана",
+  "dishTechCardLines": "{count} ингредиентов",
+  "dishTechCardNoShelf": "На складе пока нет ингредиентов — заведите их в разделе «Склад»",
+  "dishNoTechCard": "без техкарты",
+  "@dishTechCardLines": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

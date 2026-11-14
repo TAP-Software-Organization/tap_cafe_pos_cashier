@@ -14,6 +14,7 @@ import '../../../widgets/confirm_dialog.dart';
 import '../../../widgets/ds/ds.dart';
 import '../dish_edit_screen.dart';
 import 'dish_row.dart';
+import 'folder_picker_drawer.dart';
 import '../../../utils/tokens.dart';
 
 class CategorySection extends StatefulWidget {
@@ -122,6 +123,42 @@ class CategorySectionState extends State<CategorySection> {
             style: AppStyle.b2Medium,
           ),
         ),
+      ),
+    );
+  }
+
+  /// The button's own label says where this category stands, so the shelf
+  /// can be read without opening anything: the folder's name when it is in
+  /// one, «Папка · N» when it is one, and the invitation otherwise.
+  String _folderLabel(BuildContext context) {
+    final l10n = l10nOf(context);
+    final all = context.read<MenuControlBloc>().state.categories;
+    final holds = all.where((c) => c.parentCategoryId == widget.category.id).length;
+    if (holds > 0) return l10n.folderHolds(holds);
+    final parentId = widget.category.parentCategoryId;
+    if (parentId == null) return l10n.folderPutInto;
+    final parent = all.where((c) => c.id == parentId);
+    return parent.isEmpty
+        ? l10n.folderPutInto
+        : parent.first.getNameForLang(LanguageProvider.instance.lang);
+  }
+
+  Future<void> _pickFolder() async {
+    final bloc = context.read<MenuControlBloc>();
+    await showDsDrawer<void>(
+      context: context,
+      builder: (sheetContext) => FolderPickerDrawer(
+        category: widget.category,
+        all: bloc.state.categories,
+        onPick: (parentId) {
+          Navigator.of(sheetContext).pop();
+          bloc.add(
+            MenuControlSetCategoryParent(
+              categoryId: widget.category.id,
+              parentCategoryId: parentId,
+            ),
+          );
+        },
       ),
     );
   }
@@ -257,6 +294,20 @@ class CategorySectionState extends State<CategorySection> {
                   boxShadow: [],
                   padding: const EdgeInsets.symmetric(
                     horizontal: 10,
+                    vertical: 7,
+                  ),
+                ),
+                const SizedBox(width: 8),
+              ],
+              if (widget.category.id != kNewCategoryId) ...[
+                AppButton.secondary(
+                  onPressed: _pickFolder,
+                  text: _folderLabel(context),
+                  style: AppStyle.b3Semibold,
+                  color: AppColors.backgroundDefault,
+                  boxShadow: [],
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
                     vertical: 7,
                   ),
                 ),

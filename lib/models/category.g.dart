@@ -14,6 +14,8 @@ _$CategoryImpl _$$CategoryImplFromJson(Map<String, dynamic> json) =>
           .map((e) => Product.fromJson(e as Map<String, dynamic>))
           .toList(),
       isAvailable: json['isAvailable'] as bool? ?? true,
+      parentCategoryId: (json['parentCategoryId'] as num?)?.toInt(),
+      imageUrl: json['imageUrl'] as String?,
       nameTm: json['nameTm'] as String?,
       nameRu: json['nameRu'] as String?,
       nameEn: json['nameEn'] as String?,
@@ -25,6 +27,8 @@ Map<String, dynamic> _$$CategoryImplToJson(_$CategoryImpl instance) =>
       'name': instance.name,
       'products': instance.products,
       'isAvailable': instance.isAvailable,
+      'parentCategoryId': instance.parentCategoryId,
+      'imageUrl': instance.imageUrl,
       'nameTm': instance.nameTm,
       'nameRu': instance.nameRu,
       'nameEn': instance.nameEn,

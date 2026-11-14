@@ -5,8 +5,8 @@ import '../../services/settings_api_service.dart';
 import '../../utils/colors.dart';
 import '../../utils/style.dart';
 import '../../widgets/buttons.dart';
-import 'shared/menu_control_section.dart';
-import 'shared/menu_control_section_switcher.dart';
+import 'shared/system_settings_section.dart';
+import 'shared/system_settings_section_switcher.dart';
 
 /// Where the service charge is set. The number here is added to every bill on
 /// top of what was ordered, after any discount — a 200-manat order at 10% is
@@ -19,8 +19,8 @@ class ServiceChargeTab extends StatefulWidget {
     required this.visibleSections,
   });
 
-  final ValueChanged<MenuControlSection> onSectionSelected;
-  final List<MenuControlSection> visibleSections;
+  final ValueChanged<SystemSettingsSection> onSectionSelected;
+  final List<SystemSettingsSection> visibleSections;
 
   @override
   State<ServiceChargeTab> createState() => _ServiceChargeTabState();
@@ -166,8 +166,8 @@ class _ServiceChargeTabState extends State<ServiceChargeTab> {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              MenuControlSectionSwitcher(
-                selected: MenuControlSection.serviceCharge,
+              SystemSettingsSectionSwitcher(
+                selected: SystemSettingsSection.serviceCharge,
                 onSelected: widget.onSectionSelected,
                 visibleSections: widget.visibleSections,
               ),

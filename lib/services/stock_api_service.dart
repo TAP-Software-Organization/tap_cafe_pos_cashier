@@ -3,6 +3,7 @@ import 'package:dio/dio.dart';
 import '../models/producible.dart';
 import '../models/receiving.dart';
 import '../models/stock_catalog.dart';
+import '../models/stock_movement.dart';
 import 'auth_service.dart';
 
 /// The till's window on the stock ledger (`/stock`).
@@ -60,6 +61,45 @@ class StockApiService {
       return data.map((e) => StockBalance.fromJson(e as Map<String, dynamic>)).toList();
     } on DioException catch (error) {
       throw Exception('Failed to load balances: ${_message(error)}');
+    }
+  }
+
+  /// What happened to the stock: every movement, newest first.
+  ///
+  /// With a [productId] this is one ingredient's life and the reply carries
+  /// the period's totals; without it, everything that moved, and no totals —
+  /// grams and millilitres do not add up.
+  Future<StockHistory> movements({
+    String? productId,
+    String? storagePlaceId,
+    String? reason,
+    DateTime? from,
+    DateTime? to,
+    int? take,
+    int? skip,
+  }) async {
+    try {
+      final response = await _authService.authenticatedDio.get(
+        '/stock/movements',
+        queryParameters: <String, dynamic>{
+          if (productId != null) 'productId': productId,
+          if (storagePlaceId != null) 'storagePlaceId': storagePlaceId,
+          if (reason != null) 'reason': reason,
+          // The box reads the period by when a movement happened, so both
+          // ends go over in UTC and come back in the till's own zone.
+          if (from != null) 'from': from.toUtc().toIso8601String(),
+          if (to != null) 'to': to.toUtc().toIso8601String(),
+          if (take != null) 'take': take,
+          if (skip != null) 'skip': skip,
+        },
+      );
+      final data = response.data;
+      if (data is! Map<String, dynamic>) {
+        throw Exception('Unexpected movements response format');
+      }
+      return StockHistory.fromJson(data);
+    } on DioException catch (error) {
+      throw Exception('Failed to load movements: ${_message(error)}');
     }
   }
 

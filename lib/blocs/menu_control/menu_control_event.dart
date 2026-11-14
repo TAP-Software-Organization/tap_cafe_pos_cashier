@@ -211,6 +211,11 @@ class MenuControlCreateProduct extends MenuControlEvent {
   final int? prepMinutes;
   final bool setPrepMinutes;
 
+  /// What one of these takes off the shelf. The box refuses a new dish
+  /// without it, so this is not optional in practice — it is a list here
+  /// only because the same event shape serves the edit path.
+  final List<Map<String, Object?>> recipe;
+
   const MenuControlCreateProduct({
     required this.product,
     required this.categoryId,
@@ -222,6 +227,7 @@ class MenuControlCreateProduct extends MenuControlEvent {
     this.setKitchenStation = false,
     this.prepMinutes,
     this.setPrepMinutes = false,
+    this.recipe = const [],
   });
 
   @override
@@ -236,6 +242,7 @@ class MenuControlCreateProduct extends MenuControlEvent {
     setKitchenStation,
     prepMinutes,
     setPrepMinutes,
+    recipe,
   ];
 }
 
@@ -372,6 +379,24 @@ class MenuControlReorderProducts extends MenuControlEvent {
 /// New categories use id -1 until saved via API.
 class MenuControlAddCategory extends MenuControlEvent {
   const MenuControlAddCategory();
+}
+
+/// Put a category into a folder, or take it back out to the top level.
+///
+/// A folder is just a category with categories inside it, so this event is
+/// the whole of «make a folder»: point one category at another and the first
+/// becomes a folder. [parentCategoryId] of null takes it out again.
+class MenuControlSetCategoryParent extends MenuControlEvent {
+  final int categoryId;
+  final int? parentCategoryId;
+
+  const MenuControlSetCategoryParent({
+    required this.categoryId,
+    required this.parentCategoryId,
+  });
+
+  @override
+  List<Object?> get props => [categoryId, parentCategoryId];
 }
 
 /// Update category names (while editing). All three languages.

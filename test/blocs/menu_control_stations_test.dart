@@ -75,6 +75,7 @@ class _FakeMenuApi extends MenuControlApiService {
     bool isComboOnly = false,
     List<String> extraIds = const [],
     List<DishVariant> variants = const [],
+    List<Map<String, Object?>> recipe = const [],
   }) async => _record(
     kitchenStationId,
     setKitchenStation,

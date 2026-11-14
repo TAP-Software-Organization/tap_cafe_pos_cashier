@@ -28,6 +28,7 @@ class MenuDish {
     this.isNew = false,
     this.isComboOnly = false,
     this.isAvailable = true,
+    this.hasTechCard = true,
     this.prepMinutes,
     this.deletedAt,
     this.extras = const [],
@@ -71,6 +72,19 @@ class MenuDish {
   /// Defaults to true, which is what an older server — one that does not keep
   /// stock yet — must mean when it sends nothing.
   final bool isAvailable;
+
+  /// Whether anything says what one portion takes off the shelf.
+  ///
+  /// A dish may not be created without a tech card, so for a cafe that
+  /// started after that rule this is always true. False means a dish from
+  /// before the rule, or one an old till wrote straight through replication,
+  /// where the rule deliberately stays silent rather than dropping a cafe's
+  /// menu. Until a card is written the dish sells and deducts nothing.
+  ///
+  /// Defaults to true, which is what an older box — one that does not send
+  /// this yet — has to mean: a list shouting «no card» at every dish because
+  /// the box is a version behind would be worse than saying nothing.
+  final bool hasTechCard;
 
   /// How long the kitchen needs, in whole minutes. Null means nobody has
   /// timed this dish — which is not the same as "ready instantly", so every
@@ -131,6 +145,7 @@ class MenuDish {
       isNew: (json['isNew'] as bool?) ?? false,
       isComboOnly: (json['isComboOnly'] as bool?) ?? false,
       isAvailable: (json['isAvailable'] as bool?) ?? true,
+      hasTechCard: (json['hasTechCard'] as bool?) ?? true,
       prepMinutes: (json['prepMinutes'] as num?)?.toInt(),
       deletedAt: json['deletedAt'] != null
           ? DateTime.tryParse(json['deletedAt'] as String)

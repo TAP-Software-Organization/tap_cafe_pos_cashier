@@ -153,7 +153,9 @@ void main() {
 
     expect(find.text('Управление'), findsOneWidget);
     expect(find.text('Настройки системы'), findsOneWidget);
-    expect(find.text('Принтеры и адрес сервера'), findsOneWidget);
+    // The subtitle stopped naming the printers and the address: both are
+    // sections of this tab now, next to the cafe's own settings.
+    expect(find.text('Настройки кафе и техника'), findsOneWidget);
     expect(find.text('Настройки'), findsNothing);
   });
 }

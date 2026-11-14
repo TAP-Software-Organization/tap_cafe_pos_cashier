@@ -24,7 +24,7 @@
   "serverAddressReachable": "Serwer jogap berýär",
   "serverAddressUnreachable": "Bu salgyda hiç kim jogap bermeýär",
   "serverAddressWarning": "Salgy üýtgese, kassa hasapdan çykar: giriş ony beren maşyna degişli.",
-  "navSubSystem": "Printerlar we serweriň salgysy",
+  "navSubSystem": "Kafe sazlamalary we enjamlar",
   "manageTab": "Dolandyryş",
   "all": "Hemmesi",
   "categories": "Kategoriýalar",
@@ -360,7 +360,7 @@
   "navSectionConsole": "Konsol",
   "navSubMenu": "Kassadan sargyt kabul etmek",
   "navSubOrders": "Janly tiketler, töleg we yzyna gaýtarmak",
-  "navSubSettings": "Kategoriýalar, goşmaçalar, kombolar we hyzmat tölegi",
+  "navSubSettings": "Kategoriýalar, goşmaçalar we kombolar",
   "navSubPrinters": "Kafeniň ýerli ulgamyndaky aşhana printerleri",
   "navSubStaff": "Adamlar, rollar, zallar we stollar",
   "navSubPromotions": "Her hasaplamada ulanylýan arzanladyşlar",
@@ -1089,6 +1089,48 @@
   "stockMoveQty": "Näçe",
   "stockMoveQtyRequired": "Sanyny ýazyň",
   "stockMovePickProduct": "Ilki haryt saýlaň",
+  "stockHistory": "Taryhy",
+  "stockHistorySubtitle": "Ähli hereketler, täzeden başlap",
+  "stockHistoryEmpty": "Entek hiç zat hereket etmedi",
+  "stockHistoryEmptyHint": "Haryt geldi, satyldy ýa-da hasapdan öçürildi — şu ýerde görner",
+  "stockHistoryWeek": "7 gün",
+  "stockHistoryMonth": "30 gün",
+  "stockHistoryAll": "Ählisi",
+  "stockHistoryIn": "Geldi",
+  "stockHistoryOut": "Gitdi",
+  "stockHistoryWasted": "Hasapdan öçürildi",
+  "stockHistoryAllReasons": "Ähli sebäpler",
+  "stockHistoryMore": "Ýene görkez",
+  "stockHistoryShowing": "{total} sanyň {shown} sanysy görkezilýär",
+  "@stockHistoryShowing": {
+      "description": "How much of a long ledger is on screen",
+      "placeholders": {
+          "shown": {
+              "type": "int"
+          },
+          "total": {
+              "type": "int"
+          }
+      }
+  },
+  "stockHistoryNowHolding": "Häzir ammarda",
+  "moveReasonPurchase": "Geldi",
+  "moveReasonSale": "Satyldy",
+  "moveReasonSaleReturn": "Hasapdan yzyna",
+  "moveReasonProductionIn": "Taýýarlanyldy",
+  "moveReasonProductionOut": "Taýýarlyga gitdi",
+  "moveReasonWaste": "Hasapdan öçürildi",
+  "moveReasonTransferIn": "Geçirildi, geldi",
+  "moveReasonTransferOut": "Geçirildi, gitdi",
+  "moveReasonCountAdj": "Inwentarizasiýa",
+  "folderPickSubtitle": "Haýsy bukjada ýerleşýär",
+  "folderTakeOut": "Ýokarky dereje çykarmak",
+  "folderPutInto": "Bukja salmak",
+  "folderNoCandidates": "Saljak bukja ýok",
+  "folderNoCandidatesHint": "Bukja — boş kategoriýa: nahar goşman dörediň, soň şuny içine salyň",
+  "folderIsAFolderHint": "Bukjalar bir dereje: bukja → kategoriýa → naharlar",
+  "folderIsAFolder": "{count, plural, other{Bu eýýäm bukja: içinde {count} kategoriýa}}",
+  "folderHolds": "{count, plural, other{Bukja · {count} kategoriýa}}",
   "wasteSpoiled": "Zaýalandy",
   "wasteExpired": "Möhleti geçdi",
   "wasteBroken": "Döwüldi",
@@ -1232,5 +1274,18 @@
   "licenceImportFailed": "Ygtyýarnama ýüklenmedi. Täzeden synanyşyň.",
   "@licenceImportFailed": {
     "description": "Turkmen draft, not yet checked by a native speaker"
+  },
+  "dishNeedsTechCard": "Täze tagama tehkarta gerek: ammardan nämäni aýyrýandygyny görkeziň",
+  "dishTechCard": "Tehkarta",
+  "dishTechCardEmpty": "Entek beýan edilmedik",
+  "dishTechCardLines": "{count} ingredient",
+  "dishTechCardNoShelf": "Ammarda entek ingredient ýok — ilki «Ammar» bölüminde dörediň",
+  "dishNoTechCard": "tehkarta ýok",
+  "@dishTechCardLines": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }

@@ -84,7 +84,51 @@ Finder _qtyOf(String product) => find.descendant(
   matching: find.byType(TextField),
 );
 
+/// A catalogue long enough that the list runs off the bottom of the screen.
+ReceivingOptions _longCatalogue() => ReceivingOptions(
+  products: [
+    for (var i = 0; i < 60; i++)
+      StockProductOption(
+        id: 'p-$i',
+        nameEn: 'Product $i',
+        nameRu: 'Товар $i',
+        baseUnit: 'G',
+        units: const [],
+      ),
+  ],
+  suppliers: const [],
+);
+
 void main() {
+  testWidgets('keeps the total and the button on screen however long the list', (tester) async {
+    // Every product the cafe holds is on this sheet. If the button sat at the
+    // end of it, a cashier with a hundred ingredients would scroll past
+    // ninety-seven of them to post three lines — with the driver waiting.
+    await _pump(tester, _FakeStock(_longCatalogue()));
+
+    final screen = tester.view.physicalSize.height / tester.view.devicePixelRatio;
+    final button = tester.getRect(find.text('Принять'));
+    final total = tester.getRect(find.text('Итого по накладной'));
+
+    expect(button.bottom, lessThanOrEqualTo(screen));
+    expect(total.bottom, lessThanOrEqualTo(screen));
+    // And the last product is below the fold, so the list really is longer
+    // than the sheet.
+    expect(tester.getRect(find.text('Товар 59')).top, greaterThan(screen));
+  });
+
+  testWidgets('posts without scrolling to the bottom of the catalogue', (tester) async {
+    final api = _FakeStock(_longCatalogue());
+    await _pump(tester, api);
+
+    await tester.enterText(_qtyOf('Товар 0').first, '5');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Принять'));
+    await tester.pumpAndSettle();
+
+    expect((api.posted.single['lines'] as List).length, 1);
+  });
+
   testWidgets('lists every product with what it is bought by', (tester) async {
     await _pump(tester, _FakeStock(_options()));
 

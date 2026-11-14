@@ -21,6 +21,7 @@ _$ProductImpl _$$ProductImplFromJson(Map<String, dynamic> json) =>
               ?.map((e) => Modificator.fromJson(e as Map<String, dynamic>))
               .toList() ??
           const [],
+      hasTechCard: json['hasTechCard'] as bool? ?? true,
       variants:
           (json['variants'] as List<dynamic>?)
               ?.map((e) => DishVariant.fromJson(e as Map<String, dynamic>))
@@ -47,6 +48,7 @@ Map<String, dynamic> _$$ProductImplToJson(_$ProductImpl instance) =>
       'nameRu': instance.nameRu,
       'nameEn': instance.nameEn,
       'modificators': instance.modificators,
+      'hasTechCard': instance.hasTechCard,
       'variants': instance.variants,
       'promoPrice': instance.promoPrice,
       'promoDiscountPercent': instance.promoDiscountPercent,

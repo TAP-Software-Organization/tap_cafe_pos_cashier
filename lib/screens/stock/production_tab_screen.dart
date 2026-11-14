@@ -12,6 +12,7 @@ import '../../providers/language_provider.dart';
 import '../../services/stock_api_service.dart';
 import 'catalog_sheet.dart';
 import 'directory_sheet.dart';
+import 'movement_history_sheet.dart';
 import 'receiving_sheet.dart';
 import 'stock_move_sheet.dart';
 import 'stocktake_sheet.dart';
@@ -138,6 +139,25 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
         ),
       );
     }
+  }
+
+  /// What happened to one ingredient, read back out of the ledger.
+  ///
+  /// The number on the row is a sum over exactly these movements, so this is
+  /// where a person goes when they disbelieve it. Nothing is written here, so
+  /// the list behind does not need reloading afterwards.
+  Future<void> _history(StockBalance b) async {
+    final lang = context.read<LanguageProvider>().lang;
+    await showDsDrawer<void>(
+      context: context,
+      builder: (_) => MovementHistorySheet(
+        api: _api,
+        productId: b.id,
+        productName: b.name(lang),
+        unit: b.unit,
+        onHand: b.onHand,
+      ),
+    );
   }
 
   /// Walking round with a sheet. Nothing is frozen while it is open: the
@@ -468,6 +488,9 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
         }
         final b = shown[rawIndex - (negative.isEmpty ? 0 : 1)];
         return DsRow(
+          // The row is the question «why is this number what it is», and the
+          // ledger is the answer; one tap is the whole distance between them.
+          onTap: () => _history(b),
           padding: const EdgeInsets.all(AppSpace.s4),
           children: [
             Expanded(
@@ -496,6 +519,8 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
                 color: b.onHand < 0 ? AppColors.textError : AppColors.textPrimary,
               ),
             ),
+            const SizedBox(width: AppSpace.s2),
+            const Icon(Icons.history, size: 18, color: AppColors.textTertiary),
           ],
         );
       },

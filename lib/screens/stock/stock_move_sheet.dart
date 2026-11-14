@@ -128,10 +128,32 @@ class _StockMoveSheetState extends State<StockMoveSheet> {
         .take(_product == null ? 8 : 0)
         .toList();
 
+    // Pinned, like the other two stock sheets. A write-off grows a reason
+    // picker and a note under the quantity, a transfer grows two place
+    // pickers, and on a short drawer either is enough to push the button
+    // under the fold.
+    final footer = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (_error != null) ...[
+          Text(_error!, style: AppStyle.paraXs.copyWith(color: AppColors.textError)),
+          const SizedBox(height: AppSpace.s3),
+        ],
+        DsButton.primary(
+          label: _isWriteOff ? l10n.stockWriteOffPost : l10n.stockTransferPost,
+          expand: true,
+          busy: _busy,
+          onPressed: _busy ? null : _save,
+        ),
+      ],
+    );
+
     return DsDrawerSheet(
       title: _isWriteOff ? l10n.stockWriteOffTitle : l10n.stockTransferTitle,
       subtitle: _isWriteOff ? l10n.stockWriteOffSubtitle : l10n.stockTransferSubtitle,
       onClose: () => Navigator.of(context).pop(false),
+      footer: footer,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
@@ -185,17 +207,6 @@ class _StockMoveSheetState extends State<StockMoveSheet> {
             const SizedBox(height: AppSpace.s4),
             if (_isWriteOff) ..._reasonPicker(l10n) else ..._placePicker(l10n, lang),
           ],
-          if (_error != null) ...[
-            const SizedBox(height: AppSpace.s3),
-            Text(_error!, style: AppStyle.paraXs.copyWith(color: AppColors.textError)),
-          ],
-          const SizedBox(height: AppSpace.s5),
-          DsButton.primary(
-            label: _isWriteOff ? l10n.stockWriteOffPost : l10n.stockTransferPost,
-            expand: true,
-            busy: _busy,
-            onPressed: _busy ? null : _save,
-          ),
         ],
       ),
     );

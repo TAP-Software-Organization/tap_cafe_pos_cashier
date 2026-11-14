@@ -249,7 +249,7 @@ abstract class AppLocalizations {
   /// No description provided for @navSubSystem.
   ///
   /// In en, this message translates to:
-  /// **'Printers and the server address'**
+  /// **'Cafe settings and hardware'**
   String get navSubSystem;
 
   /// No description provided for @manageTab.
@@ -2205,7 +2205,7 @@ abstract class AppLocalizations {
   /// No description provided for @navSubSettings.
   ///
   /// In en, this message translates to:
-  /// **'Categories, extras, combos and service charge'**
+  /// **'Categories, extras and combos'**
   String get navSubSettings;
 
   /// No description provided for @navSubPrinters.
@@ -5622,6 +5622,192 @@ abstract class AppLocalizations {
   /// **'Pick a product first'**
   String get stockMovePickProduct;
 
+  /// No description provided for @stockHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get stockHistory;
+
+  /// No description provided for @stockHistorySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Every movement, newest first'**
+  String get stockHistorySubtitle;
+
+  /// No description provided for @stockHistoryEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing has moved yet'**
+  String get stockHistoryEmpty;
+
+  /// No description provided for @stockHistoryEmptyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A delivery, a sale or a write-off and it appears here'**
+  String get stockHistoryEmptyHint;
+
+  /// No description provided for @stockHistoryWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'7 days'**
+  String get stockHistoryWeek;
+
+  /// No description provided for @stockHistoryMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'30 days'**
+  String get stockHistoryMonth;
+
+  /// No description provided for @stockHistoryAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All of it'**
+  String get stockHistoryAll;
+
+  /// No description provided for @stockHistoryIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Came in'**
+  String get stockHistoryIn;
+
+  /// No description provided for @stockHistoryOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Went out'**
+  String get stockHistoryOut;
+
+  /// No description provided for @stockHistoryWasted.
+  ///
+  /// In en, this message translates to:
+  /// **'Written off'**
+  String get stockHistoryWasted;
+
+  /// No description provided for @stockHistoryAllReasons.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything'**
+  String get stockHistoryAllReasons;
+
+  /// No description provided for @stockHistoryMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Show more'**
+  String get stockHistoryMore;
+
+  /// How much of a long ledger is on screen
+  ///
+  /// In en, this message translates to:
+  /// **'Showing {shown} of {total}'**
+  String stockHistoryShowing(int shown, int total);
+
+  /// No description provided for @stockHistoryNowHolding.
+  ///
+  /// In en, this message translates to:
+  /// **'On hand now'**
+  String get stockHistoryNowHolding;
+
+  /// No description provided for @moveReasonPurchase.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery'**
+  String get moveReasonPurchase;
+
+  /// No description provided for @moveReasonSale.
+  ///
+  /// In en, this message translates to:
+  /// **'Sold'**
+  String get moveReasonSale;
+
+  /// No description provided for @moveReasonSaleReturn.
+  ///
+  /// In en, this message translates to:
+  /// **'Back from a bill'**
+  String get moveReasonSaleReturn;
+
+  /// No description provided for @moveReasonProductionIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Made'**
+  String get moveReasonProductionIn;
+
+  /// No description provided for @moveReasonProductionOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Into a batch'**
+  String get moveReasonProductionOut;
+
+  /// No description provided for @moveReasonWaste.
+  ///
+  /// In en, this message translates to:
+  /// **'Written off'**
+  String get moveReasonWaste;
+
+  /// No description provided for @moveReasonTransferIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Moved in'**
+  String get moveReasonTransferIn;
+
+  /// No description provided for @moveReasonTransferOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Moved out'**
+  String get moveReasonTransferOut;
+
+  /// No description provided for @moveReasonCountAdj.
+  ///
+  /// In en, this message translates to:
+  /// **'Stocktake'**
+  String get moveReasonCountAdj;
+
+  /// No description provided for @folderPickSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Which folder it sits in'**
+  String get folderPickSubtitle;
+
+  /// No description provided for @folderTakeOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Take out to the top level'**
+  String get folderTakeOut;
+
+  /// No description provided for @folderPutInto.
+  ///
+  /// In en, this message translates to:
+  /// **'Put into a folder'**
+  String get folderPutInto;
+
+  /// No description provided for @folderNoCandidates.
+  ///
+  /// In en, this message translates to:
+  /// **'No folder to put it in'**
+  String get folderNoCandidates;
+
+  /// No description provided for @folderNoCandidatesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A folder is an empty category: make one with no dishes, then put this inside it'**
+  String get folderNoCandidatesHint;
+
+  /// No description provided for @folderIsAFolderHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Folders go one level deep: folder → category → dishes'**
+  String get folderIsAFolderHint;
+
+  /// Said when the category being moved already holds others
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{This is already a folder: {count} category inside} other{This is already a folder: {count} categories inside}}'**
+  String folderIsAFolder(int count);
+
+  /// The folder button: how many categories sit inside
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{Folder · {count} category} other{Folder · {count} categories}}'**
+  String folderHolds(int count);
+
   /// No description provided for @wasteSpoiled.
   ///
   /// In en, this message translates to:
@@ -6107,6 +6293,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The licence did not load. Try again.'**
   String get licenceImportFailed;
+
+  /// No description provided for @dishNeedsTechCard.
+  ///
+  /// In en, this message translates to:
+  /// **'A new dish needs a tech card: say what it takes off the shelf'**
+  String get dishNeedsTechCard;
+
+  /// No description provided for @dishTechCard.
+  ///
+  /// In en, this message translates to:
+  /// **'Tech card'**
+  String get dishTechCard;
+
+  /// No description provided for @dishTechCardEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Not described yet'**
+  String get dishTechCardEmpty;
+
+  /// No description provided for @dishTechCardLines.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} ingredients'**
+  String dishTechCardLines(int count);
+
+  /// No description provided for @dishTechCardNoShelf.
+  ///
+  /// In en, this message translates to:
+  /// **'No ingredients on the shelf yet — add them under Stock first'**
+  String get dishTechCardNoShelf;
+
+  /// No description provided for @dishNoTechCard.
+  ///
+  /// In en, this message translates to:
+  /// **'no tech card'**
+  String get dishNoTechCard;
 }
 
 class _AppLocalizationsDelegate

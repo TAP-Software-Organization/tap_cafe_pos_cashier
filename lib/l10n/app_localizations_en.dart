@@ -85,7 +85,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Changing the address signs this till out: a session belongs to the machine that issued it.';
 
   @override
-  String get navSubSystem => 'Printers and the server address';
+  String get navSubSystem => 'Cafe settings and hardware';
 
   @override
   String get manageTab => 'Manage';
@@ -1179,7 +1179,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navSubOrders => 'Live tickets, payment and refunds';
 
   @override
-  String get navSubSettings => 'Categories, extras, combos and service charge';
+  String get navSubSettings => 'Categories, extras and combos';
 
   @override
   String get navSubPrinters => 'Kitchen stations on the cafe LAN';
@@ -3139,6 +3139,120 @@ class AppLocalizationsEn extends AppLocalizations {
   String get stockMovePickProduct => 'Pick a product first';
 
   @override
+  String get stockHistory => 'History';
+
+  @override
+  String get stockHistorySubtitle => 'Every movement, newest first';
+
+  @override
+  String get stockHistoryEmpty => 'Nothing has moved yet';
+
+  @override
+  String get stockHistoryEmptyHint =>
+      'A delivery, a sale or a write-off and it appears here';
+
+  @override
+  String get stockHistoryWeek => '7 days';
+
+  @override
+  String get stockHistoryMonth => '30 days';
+
+  @override
+  String get stockHistoryAll => 'All of it';
+
+  @override
+  String get stockHistoryIn => 'Came in';
+
+  @override
+  String get stockHistoryOut => 'Went out';
+
+  @override
+  String get stockHistoryWasted => 'Written off';
+
+  @override
+  String get stockHistoryAllReasons => 'Everything';
+
+  @override
+  String get stockHistoryMore => 'Show more';
+
+  @override
+  String stockHistoryShowing(int shown, int total) {
+    return 'Showing $shown of $total';
+  }
+
+  @override
+  String get stockHistoryNowHolding => 'On hand now';
+
+  @override
+  String get moveReasonPurchase => 'Delivery';
+
+  @override
+  String get moveReasonSale => 'Sold';
+
+  @override
+  String get moveReasonSaleReturn => 'Back from a bill';
+
+  @override
+  String get moveReasonProductionIn => 'Made';
+
+  @override
+  String get moveReasonProductionOut => 'Into a batch';
+
+  @override
+  String get moveReasonWaste => 'Written off';
+
+  @override
+  String get moveReasonTransferIn => 'Moved in';
+
+  @override
+  String get moveReasonTransferOut => 'Moved out';
+
+  @override
+  String get moveReasonCountAdj => 'Stocktake';
+
+  @override
+  String get folderPickSubtitle => 'Which folder it sits in';
+
+  @override
+  String get folderTakeOut => 'Take out to the top level';
+
+  @override
+  String get folderPutInto => 'Put into a folder';
+
+  @override
+  String get folderNoCandidates => 'No folder to put it in';
+
+  @override
+  String get folderNoCandidatesHint =>
+      'A folder is an empty category: make one with no dishes, then put this inside it';
+
+  @override
+  String get folderIsAFolderHint =>
+      'Folders go one level deep: folder → category → dishes';
+
+  @override
+  String folderIsAFolder(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'This is already a folder: $count categories inside',
+      one: 'This is already a folder: $count category inside',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String folderHolds(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Folder · $count categories',
+      one: 'Folder · $count category',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get wasteSpoiled => 'Spoiled';
 
   @override
@@ -3403,4 +3517,26 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get licenceImportFailed => 'The licence did not load. Try again.';
+
+  @override
+  String get dishNeedsTechCard =>
+      'A new dish needs a tech card: say what it takes off the shelf';
+
+  @override
+  String get dishTechCard => 'Tech card';
+
+  @override
+  String get dishTechCardEmpty => 'Not described yet';
+
+  @override
+  String dishTechCardLines(int count) {
+    return '$count ingredients';
+  }
+
+  @override
+  String get dishTechCardNoShelf =>
+      'No ingredients on the shelf yet — add them under Stock first';
+
+  @override
+  String get dishNoTechCard => 'no tech card';
 }
