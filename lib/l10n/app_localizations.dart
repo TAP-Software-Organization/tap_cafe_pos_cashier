@@ -5734,6 +5734,54 @@ abstract class AppLocalizations {
   /// **'Stocktake'**
   String get moveReasonCountAdj;
 
+  /// No description provided for @folderPickSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Which folder it sits in'**
+  String get folderPickSubtitle;
+
+  /// No description provided for @folderTakeOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Take out to the top level'**
+  String get folderTakeOut;
+
+  /// No description provided for @folderPutInto.
+  ///
+  /// In en, this message translates to:
+  /// **'Put into a folder'**
+  String get folderPutInto;
+
+  /// No description provided for @folderNoCandidates.
+  ///
+  /// In en, this message translates to:
+  /// **'No folder to put it in'**
+  String get folderNoCandidates;
+
+  /// No description provided for @folderNoCandidatesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A folder is an empty category: make one with no dishes, then put this inside it'**
+  String get folderNoCandidatesHint;
+
+  /// No description provided for @folderIsAFolderHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Folders go one level deep: folder → category → dishes'**
+  String get folderIsAFolderHint;
+
+  /// Said when the category being moved already holds others
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{This is already a folder: {count} category inside} other{This is already a folder: {count} categories inside}}'**
+  String folderIsAFolder(int count);
+
+  /// The folder button: how many categories sit inside
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{Folder · {count} category} other{Folder · {count} categories}}'**
+  String folderHolds(int count);
+
   /// No description provided for @wasteSpoiled.
   ///
   /// In en, this message translates to:

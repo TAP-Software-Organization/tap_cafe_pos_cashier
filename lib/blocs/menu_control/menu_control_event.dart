@@ -381,6 +381,24 @@ class MenuControlAddCategory extends MenuControlEvent {
   const MenuControlAddCategory();
 }
 
+/// Put a category into a folder, or take it back out to the top level.
+///
+/// A folder is just a category with categories inside it, so this event is
+/// the whole of «make a folder»: point one category at another and the first
+/// becomes a folder. [parentCategoryId] of null takes it out again.
+class MenuControlSetCategoryParent extends MenuControlEvent {
+  final int categoryId;
+  final int? parentCategoryId;
+
+  const MenuControlSetCategoryParent({
+    required this.categoryId,
+    required this.parentCategoryId,
+  });
+
+  @override
+  List<Object?> get props => [categoryId, parentCategoryId];
+}
+
 /// Update category names (while editing). All three languages.
 class MenuControlUpdateCategoryName extends MenuControlEvent {
   final int categoryId;

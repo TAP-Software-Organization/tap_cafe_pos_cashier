@@ -3194,6 +3194,48 @@ class AppLocalizationsEn extends AppLocalizations {
   String get moveReasonCountAdj => 'Stocktake';
 
   @override
+  String get folderPickSubtitle => 'Which folder it sits in';
+
+  @override
+  String get folderTakeOut => 'Take out to the top level';
+
+  @override
+  String get folderPutInto => 'Put into a folder';
+
+  @override
+  String get folderNoCandidates => 'No folder to put it in';
+
+  @override
+  String get folderNoCandidatesHint =>
+      'A folder is an empty category: make one with no dishes, then put this inside it';
+
+  @override
+  String get folderIsAFolderHint =>
+      'Folders go one level deep: folder → category → dishes';
+
+  @override
+  String folderIsAFolder(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'This is already a folder: $count categories inside',
+      one: 'This is already a folder: $count category inside',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String folderHolds(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Folder · $count categories',
+      one: 'Folder · $count category',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get wasteSpoiled => 'Spoiled';
 
   @override

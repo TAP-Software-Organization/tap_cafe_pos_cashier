@@ -3176,6 +3176,46 @@ class AppLocalizationsTk extends AppLocalizations {
   String get moveReasonCountAdj => 'Inwentarizasiýa';
 
   @override
+  String get folderPickSubtitle => 'Haýsy bukjada ýerleşýär';
+
+  @override
+  String get folderTakeOut => 'Ýokarky dereje çykarmak';
+
+  @override
+  String get folderPutInto => 'Bukja salmak';
+
+  @override
+  String get folderNoCandidates => 'Saljak bukja ýok';
+
+  @override
+  String get folderNoCandidatesHint =>
+      'Bukja — boş kategoriýa: nahar goşman dörediň, soň şuny içine salyň';
+
+  @override
+  String get folderIsAFolderHint =>
+      'Bukjalar bir dereje: bukja → kategoriýa → naharlar';
+
+  @override
+  String folderIsAFolder(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Bu eýýäm bukja: içinde $count kategoriýa',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String folderHolds(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Bukja · $count kategoriýa',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get wasteSpoiled => 'Zaýalandy';
 
   @override

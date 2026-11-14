@@ -3215,6 +3215,50 @@ class AppLocalizationsRu extends AppLocalizations {
   String get moveReasonCountAdj => 'Инвентаризация';
 
   @override
+  String get folderPickSubtitle => 'В какой папке лежит';
+
+  @override
+  String get folderTakeOut => 'Вынести на верхний уровень';
+
+  @override
+  String get folderPutInto => 'Положить в папку';
+
+  @override
+  String get folderNoCandidates => 'Положить некуда';
+
+  @override
+  String get folderNoCandidatesHint =>
+      'Папка — это пустая категория: заведите её без блюд, и положите эту внутрь';
+
+  @override
+  String get folderIsAFolderHint =>
+      'Папки идут одним уровнем: папка → категория → блюда';
+
+  @override
+  String folderIsAFolder(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Это уже папка: внутри $count категорий',
+      few: 'Это уже папка: внутри $count категории',
+      one: 'Это уже папка: внутри $count категория',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String folderHolds(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Папка · $count категорий',
+      few: 'Папка · $count категории',
+      one: 'Папка · $count категория',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get wasteSpoiled => 'Испортилось';
 
   @override

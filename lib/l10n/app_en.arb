@@ -1781,6 +1781,22 @@
   "moveReasonTransferIn": "Moved in",
   "moveReasonTransferOut": "Moved out",
   "moveReasonCountAdj": "Stocktake",
+  "folderPickSubtitle": "Which folder it sits in",
+  "folderTakeOut": "Take out to the top level",
+  "folderPutInto": "Put into a folder",
+  "folderNoCandidates": "No folder to put it in",
+  "folderNoCandidatesHint": "A folder is an empty category: make one with no dishes, then put this inside it",
+  "folderIsAFolderHint": "Folders go one level deep: folder → category → dishes",
+  "folderIsAFolder": "{count, plural, one{This is already a folder: {count} category inside} other{This is already a folder: {count} categories inside}}",
+  "@folderIsAFolder": {
+    "description": "Said when the category being moved already holds others",
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "folderHolds": "{count, plural, one{Folder · {count} category} other{Folder · {count} categories}}",
+  "@folderHolds": {
+    "description": "The folder button: how many categories sit inside",
+    "placeholders": { "count": { "type": "int" } }
+  },
   "wasteSpoiled": "Spoiled",
   "wasteExpired": "Out of date",
   "wasteBroken": "Broken",
