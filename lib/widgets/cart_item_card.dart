@@ -128,8 +128,16 @@ class CartItemCard extends StatelessWidget {
       onInc();
       return;
     }
+    // Той же строке, что «−» и удаление: без добавок и слотов корзина
+    // берёт первую строку этого блюда, и «+» на втором комбо набора
+    // прибавлял к первому.
     context.read<CartBloc>().add(
-      CartIncrementProduct(item.product.id, variantId: item.variantId),
+      CartIncrementProduct(
+        item.product.id,
+        modificatorIds: item.modificatorIds,
+        comboSlotSelections: item.comboSlotSelections,
+        variantId: item.variantId,
+      ),
     );
   }
 
@@ -172,8 +180,7 @@ class CartItemCard extends StatelessWidget {
                       Text(
                         [
                           Money.format(item.lineTotal),
-                          if (item.quantity > 1)
-                            l10n.items(item.quantity),
+                          if (item.quantity > 1) l10n.items(item.quantity),
                           if (_isCombo)
                             l10n.dishesCount(item.comboSlotSelections.length),
                         ].join(' · '),

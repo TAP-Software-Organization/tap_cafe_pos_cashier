@@ -86,7 +86,9 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     Emitter<CartState> emit,
   ) async {
     final generation = _quoteGeneration;
-    final lines = state.items.map(_lineToJson).whereType<Map<String, dynamic>>();
+    final lines = state.items
+        .map(_lineToJson)
+        .whereType<Map<String, dynamic>>();
     if (lines.length != state.items.length || lines.isEmpty) {
       // A dish the catalog no longer knows cannot be priced by the server
       // either. Say nothing rather than a figure missing a line.
@@ -163,7 +165,31 @@ class CartBloc extends Bloc<CartEvent, CartState> {
   /// The line a +/- was meant for. A size names it exactly; without one,
   /// "the first line of this dish" is what a tap on the menu grid means, and
   /// that is the behaviour the grid has always had.
-  CartItem? _lineFor(int productId, String? variantId) {
+  CartItem? _lineFor(
+    int productId,
+    String? variantId, {
+    List<int>? modificatorIds,
+    List<CartComboSlotSelection>? comboSlotSelections,
+  }) {
+    // Нажатие, которое называет строку целиком — с добавками и слотами
+    // комбо, — попадает именно в неё. Без этого «первая строка этого
+    // блюда» прибавляла ко второму комбо набора первое: у двух комбо
+    // одного набора различаются только слоты.
+    if (modificatorIds != null || comboSlotSelections != null) {
+      for (final item in state.items) {
+        if (_sameLine(
+          item,
+          productId: productId,
+          modificatorIds: modificatorIds ?? const <int>[],
+          comboSlotSelections:
+              comboSlotSelections ?? const <CartComboSlotSelection>[],
+          variantId: variantId,
+        )) {
+          return item;
+        }
+      }
+      return null;
+    }
     if (variantId == null) return state.firstLineForProduct(productId);
     for (final item in state.items) {
       if (item.product.id == productId && item.variantId == variantId) {
@@ -259,7 +285,12 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     CartIncrementProduct event,
     Emitter<CartState> emit,
   ) {
-    final line = _lineFor(event.productId, event.variantId);
+    final line = _lineFor(
+      event.productId,
+      event.variantId,
+      modificatorIds: event.modificatorIds,
+      comboSlotSelections: event.comboSlotSelections,
+    );
     if (line == null) return;
     final modIds = event.modificatorIds ?? line.modificatorIds;
     final comboSelections =
@@ -279,7 +310,12 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     CartDecrementProduct event,
     Emitter<CartState> emit,
   ) {
-    final line = _lineFor(event.productId, event.variantId);
+    final line = _lineFor(
+      event.productId,
+      event.variantId,
+      modificatorIds: event.modificatorIds,
+      comboSlotSelections: event.comboSlotSelections,
+    );
     if (line == null) return;
     final modIds = event.modificatorIds ?? line.modificatorIds;
     final comboSelections =
