@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../utils/money.dart';
 
 import '../../l10n/app_l10n.dart';
 import '../../services/settings_api_service.dart';
@@ -281,10 +282,7 @@ class _ServiceChargeTabState extends State<ServiceChargeTab> {
                       // food, and a manager setting one is thinking about the
                       // other.
                       const SizedBox(height: 24),
-                      Container(
-                        height: 1,
-                        color: AppColors.borderDefault,
-                      ),
+                      Container(height: 1, color: AppColors.borderDefault),
                       const SizedBox(height: 24),
                       Text(l10n.bookingFee, style: AppStyle.h4Semibold),
                       const SizedBox(height: 6),
@@ -305,7 +303,7 @@ class _ServiceChargeTabState extends State<ServiceChargeTab> {
                           onChanged: (_) => setState(() => _feeError = null),
                           decoration: InputDecoration(
                             labelText: l10n.bookingFeeField,
-                            suffixText: 'TMT',
+                            suffixText: Money.currency,
                             filled: true,
                             fillColor: AppColors.backgroundSecondary,
                             border: OutlineInputBorder(

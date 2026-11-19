@@ -82,11 +82,11 @@ void main() {
       }),
     );
 
-    expect(find.text('188.00 TMT'), findsOneWidget); // subtotal
-    expect(find.text('-24.80 TMT'), findsOneWidget); // discount
+    expect(find.text('188.00 m'), findsOneWidget); // subtotal
+    expect(find.text('-24.80 m'), findsOneWidget); // discount
     expect(find.textContaining('10%'), findsOneWidget); // service charge
     // Total, and again as what is still owed on an untouched bill.
-    expect(find.text('179.52 TMT'), findsNWidgets(2));
+    expect(find.text('179.52 m'), findsNWidgets(2));
   });
 
   testWidgets('the discount says which offer took the money off', (
@@ -105,10 +105,10 @@ void main() {
     );
 
     expect(find.text('Счастливые часы'), findsOneWidget);
-    expect(find.text('-20.00 TMT'), findsOneWidget);
+    expect(find.text('-20.00 m'), findsOneWidget);
     // What the offers do not explain stays on a plain line, so the figures
     // still add up to the discount beside them.
-    expect(find.text('-4.80 TMT'), findsOneWidget);
+    expect(find.text('-4.80 m'), findsOneWidget);
   });
 
   testWidgets('names the offer in the language the console is set to', (
@@ -177,7 +177,7 @@ void main() {
     await _pump(tester, _order({'discountTotal': '24.80'}));
 
     expect(find.text('Скидка'), findsOneWidget);
-    expect(find.text('-24.80 TMT'), findsOneWidget);
+    expect(find.text('-24.80 m'), findsOneWidget);
   });
 
   testWidgets('a booked table says what the booking cost', (tester) async {
@@ -196,7 +196,7 @@ void main() {
     );
 
     expect(find.textContaining('Плата за бронь'), findsOneWidget);
-    expect(find.text('15.00 TMT'), findsOneWidget);
+    expect(find.text('15.00 m'), findsOneWidget);
   });
 
   testWidgets('an order with no booking shows no such line', (tester) async {
@@ -222,8 +222,8 @@ void main() {
       ],
     );
 
-    expect(find.text('100.00 TMT'), findsOneWidget);
-    expect(find.text('79.52 TMT'), findsOneWidget);
+    expect(find.text('100.00 m'), findsOneWidget);
+    expect(find.text('79.52 m'), findsOneWidget);
     expect(find.textContaining('•••• 4242'), findsOneWidget);
     expect(find.textContaining('Наличные'), findsOneWidget);
   });
@@ -256,7 +256,7 @@ void main() {
       ],
     );
 
-    final amount = tester.widget<Text>(find.text('50.00 TMT'));
+    final amount = tester.widget<Text>(find.text('50.00 m'));
     expect(amount.style?.decoration, TextDecoration.lineThrough);
   });
 
@@ -274,7 +274,7 @@ void main() {
     );
 
     expect(find.text('Списано'), findsOneWidget);
-    expect(find.text('139.52 TMT'), findsOneWidget);
+    expect(find.text('139.52 m'), findsOneWidget);
     expect(find.text('Админ ресторана поел в долг'), findsOneWidget);
     // Nothing is owed any more — the write-off settled it, and showing it as
     // outstanding would have the branch chasing money it gave up.

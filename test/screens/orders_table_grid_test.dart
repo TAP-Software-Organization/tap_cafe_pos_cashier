@@ -278,7 +278,7 @@ void main() {
 
     // "Открыть" was the line clipped at the edge of every busy card.
     expect(find.text('Открыть'), findsNothing);
-    expect(find.text('0.00 TMT'), findsOneWidget);
+    expect(find.text('0.00 m'), findsOneWidget);
   });
 
   testWidgets('a table with no name shows a dash, and reads cleanly', (

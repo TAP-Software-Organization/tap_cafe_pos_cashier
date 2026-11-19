@@ -14,16 +14,21 @@
 class Money {
   const Money._();
 
-  /// ISO code shown after an amount.
-  static const String currency = 'TMT';
+  /// Знак маната после суммы.
+  ///
+  /// Не ISO-код: «TMT» — это для переводов и банковских выписок, а в зале
+  /// манат пишут одной буквой, как на ценнике. Три заглавных после каждой
+  /// цены — это ещё и три лишних знака в карточке, которой ширины и так в
+  /// обрез.
+  static const String currency = 'm';
 
-  /// `12.00 TMT`.
+  /// `12.00 m`.
   static String format(num amount) => '${amount.toStringAsFixed(2)} $currency';
 
   /// `12.00` — for places that render the currency separately, or none at
   /// all, such as the value inside a text field.
   static String amount(num value) => value.toStringAsFixed(2);
 
-  /// `+3.00 TMT`, for an extra or a combo option that adds to the line.
+  /// `+3.00 m`, for an extra or a combo option that adds to the line.
   static String addition(num value) => '+${format(value)}';
 }

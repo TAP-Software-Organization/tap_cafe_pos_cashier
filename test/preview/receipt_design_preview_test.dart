@@ -89,7 +89,7 @@ const _lines = [
   ('├─────────────────────┼────────────────────────┤', 'NORMAL', false, false, null),
   ('│ Hyzmat 10%          │                  24.40 │', 'NORMAL', false, false, ReceiptElement.summary),
   ('├─────────────────────┼────────────────────────┤', 'NORMAL', false, false, null),
-  ('│ JEMI                │             268.40 TMT │', 'NORMAL', true, false, ReceiptElement.total),
+  ('│ JEMI                │             268.40 m │', 'NORMAL', true, false, ReceiptElement.total),
   ('└─────────────────────┴────────────────────────┘', 'NORMAL', false, false, null),
 ];
 

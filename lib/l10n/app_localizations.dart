@@ -2103,7 +2103,7 @@ abstract class AppLocalizations {
   /// No description provided for @bookingFeeCurrent.
   ///
   /// In en, this message translates to:
-  /// **'Now: {value} TMT'**
+  /// **'Now: {value} m'**
   String bookingFeeCurrent(Object value);
 
   /// No description provided for @serviceChargeHint.

@@ -268,7 +268,7 @@ void main() {
           .getRect(find.descendant(of: button, matching: find.text('В корзину')))
           .expandToInclude(
             tester.getRect(
-              find.descendant(of: button, matching: find.text('52.00 TMT')),
+              find.descendant(of: button, matching: find.text('52.00 m')),
             ),
           );
 
@@ -289,7 +289,7 @@ void main() {
       expect(find.text('куриное филе, чеснок, лимон'), findsOneWidget);
       // Twice: once on the hero, once on the button. There is deliberately
       // no third «Итого» row.
-      expect(find.text('52.00 TMT'), findsNWidgets(2));
+      expect(find.text('52.00 m'), findsNWidgets(2));
       expect(find.byIcon(Icons.close), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
@@ -299,7 +299,7 @@ void main() {
 
       expect(find.text('ДОБАВКИ'), findsOneWidget);
       expect(find.text('Овощи гриль'), findsOneWidget);
-      expect(find.text('+10.00 TMT'), findsOneWidget);
+      expect(find.text('+10.00 m'), findsOneWidget);
     });
 
     testWidgets('picking an extra moves the total on the button', (
@@ -308,12 +308,12 @@ void main() {
       // The total lives on the action, not in a row above it — there is no
       // separate «Итого» to check.
       await _pump(tester, _plain());
-      expect(find.text('52.00 TMT'), findsNWidgets(2));
+      expect(find.text('52.00 m'), findsNWidgets(2));
 
       await tester.tap(find.text('Овощи гриль'));
       await tester.pump();
 
-      expect(find.text('62.00 TMT'), findsOneWidget);
+      expect(find.text('62.00 m'), findsOneWidget);
     });
 
     testWidgets('the stepper multiplies the total', (tester) async {
@@ -322,7 +322,7 @@ void main() {
       await tester.tap(find.byIcon(Icons.add));
       await tester.pump();
 
-      expect(find.text('104.00 TMT'), findsOneWidget);
+      expect(find.text('104.00 m'), findsOneWidget);
     });
 
     testWidgets('quantity never goes below one', (tester) async {
@@ -332,7 +332,7 @@ void main() {
       await tester.pump();
 
       expect(find.text('1'), findsOneWidget);
-      expect(find.text('52.00 TMT'), findsNWidgets(2));
+      expect(find.text('52.00 m'), findsNWidgets(2));
     });
 
     testWidgets('adding hands over the quantity and the chosen extras', (
@@ -367,7 +367,7 @@ void main() {
 
       final was = tester.widget<Text>(find.text('65.00'));
       expect(was.style?.decoration, TextDecoration.lineThrough);
-      expect(find.text('52.00 TMT'), findsWidgets);
+      expect(find.text('52.00 m'), findsWidgets);
     });
 
     testWidgets('a dish with nothing to add shows no extras label', (
@@ -424,7 +424,7 @@ void main() {
       expect(find.text('Чёрный чай'), findsOneWidget);
       expect(find.text('Капучино'), findsNothing);
       // −5.00 off the combo.
-      expect(find.text('100.00 TMT'), findsOneWidget);
+      expect(find.text('100.00 m'), findsOneWidget);
     });
 
     testWidgets('each dish carries its own extras', (tester) async {
@@ -436,7 +436,7 @@ void main() {
       await tester.tap(find.text('Сироп'));
       await tester.pump();
 
-      expect(find.text('109.00 TMT'), findsOneWidget);
+      expect(find.text('109.00 m'), findsOneWidget);
     });
 
     testWidgets('the footer breaks the price down and names the saving', (
@@ -445,7 +445,7 @@ void main() {
       await _pump(tester, _combo());
 
       expect(find.text('Комбо 105.00'), findsOneWidget);
-      expect(find.text('выгода 20.00 TMT'), findsOneWidget);
+      expect(find.text('выгода 20.00 m'), findsOneWidget);
 
       await tester.tap(find.text('Овощи гриль'));
       await tester.pump();

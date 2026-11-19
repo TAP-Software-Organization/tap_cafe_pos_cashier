@@ -343,7 +343,7 @@
   "bookingFeeOff": "Nol — bron üçin hiç zat alynmaýar.",
   "bookingFeeSaved": "Bron tölegi ýatda saklandy",
   "bookingFeeInvalid": "Noldan az bolmadyk möçberi giriziň",
-  "bookingFeeCurrent": "Häzir: {value} TMT",
+  "bookingFeeCurrent": "Häzir: {value} m",
   "serviceChargeHint": "Arzanladyşdan soň, sargydyň üstüne her hasaba goşulýar.",
   "serviceChargePercentField": "Göterim",
   "serviceChargeInvalid": "0-dan 100-e çenli san giriziň",

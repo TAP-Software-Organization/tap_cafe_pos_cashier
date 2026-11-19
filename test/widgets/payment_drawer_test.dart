@@ -117,10 +117,10 @@ void main() {
     ) async {
       await _pump(tester, order: _order(total: 100, paid: 40));
 
-      expect(find.text('100.00 TMT'), findsOneWidget); // total
-      expect(find.text('40.00 TMT'), findsOneWidget); // taken so far
+      expect(find.text('100.00 m'), findsOneWidget); // total
+      expect(find.text('40.00 m'), findsOneWidget); // taken so far
       // The remainder is both in the summary and preset in the field.
-      expect(find.text('60.00 TMT'), findsWidgets);
+      expect(find.text('60.00 m'), findsWidgets);
     });
 
     testWidgets('the amount defaults to the remainder, not the total', (
@@ -281,7 +281,7 @@ void main() {
       await tester.tap(find.text('Закрыть без оплаты'));
       await tester.pumpAndSettle();
 
-      expect(find.textContaining('60.00 TMT не будут получены'), findsOneWidget);
+      expect(find.textContaining('60.00 m не будут получены'), findsOneWidget);
       expect(find.text('Причина'), findsOneWidget);
     });
 

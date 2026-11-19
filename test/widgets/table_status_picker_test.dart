@@ -213,7 +213,7 @@ void main() {
     expect(find.text('Свободен'), findsNothing);
     // The cashier's next question after "is it taken" is "how much is there".
     expect(
-      find.text('Главный зал · 1 открыт · 44.88 TMT к оплате'),
+      find.text('Главный зал · 1 открыт · 44.88 m к оплате'),
       findsOneWidget,
     );
   });

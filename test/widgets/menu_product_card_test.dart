@@ -170,7 +170,7 @@ void main() {
       ),
     );
 
-    expect(find.text('12.00 TMT'), findsOneWidget);
+    expect(find.text('12.00 m'), findsOneWidget);
     // A real minus sign now: the badge is drawn by one rule shared with
     // every other kind of offer. This card is the old server's shape — a
     // price and a percentage with no kind — and keeps the percentage badge
@@ -184,7 +184,7 @@ void main() {
   testWidgets('without a discount only one price is shown', (tester) async {
     await _pump(tester, MenuProductCard(product: _dish(), onAdd: () {}));
 
-    expect(find.text('25.00 TMT'), findsOneWidget);
+    expect(find.text('25.00 m'), findsOneWidget);
     expect(find.text('25.00'), findsNothing);
   });
 

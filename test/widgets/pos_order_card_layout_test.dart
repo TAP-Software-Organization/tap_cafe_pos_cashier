@@ -153,7 +153,7 @@ void main() {
       );
 
       expect(find.textContaining('Плата за бронь'), findsOneWidget);
-      expect(find.text('15.00 TMT'), findsOneWidget);
+      expect(find.text('15.00 m'), findsOneWidget);
     });
 
     testWidgets('names the offer in the console_s language', (tester) async {
@@ -562,7 +562,7 @@ void main() {
     // as the order number — the figure the cashier reads out loud.
     await _pump(tester, _order(lines: 3), const Size(1280, 900));
 
-    final total = find.text('211.20 TMT');
+    final total = find.text('211.20 m');
     expect(total, findsOneWidget);
 
     final style = tester.widget<Text>(total).style!;
@@ -587,7 +587,7 @@ void main() {
 
     await _pump(tester, order, const Size(1280, 900));
 
-    expect(find.text('64.00 TMT'), findsOneWidget);
+    expect(find.text('64.00 m'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -604,8 +604,8 @@ void main() {
 
     await _pump(tester, order, const Size(1280, 900));
 
-    expect(find.text('40.00 TMT'), findsOneWidget);
-    expect(find.text('60.00 TMT'), findsOneWidget);
+    expect(find.text('40.00 m'), findsOneWidget);
+    expect(find.text('60.00 m'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

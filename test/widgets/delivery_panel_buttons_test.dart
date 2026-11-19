@@ -66,8 +66,8 @@ void main() {
       // Ready with a courier named: the money button is the main one.
       expect(find.text('Готов · ждёт оплаты курьера'), findsOneWidget);
       expect(_button(tester, 'courier-paid').variant, DsButtonVariant.primary);
-      expect(find.text('Курьер оплатил 120.00 TMT'), findsOneWidget);
-      expect(find.text('С гостя возьмёт 135.00 TMT'), findsOneWidget);
+      expect(find.text('Курьер оплатил 120.00 m'), findsOneWidget);
+      expect(find.text('С гостя возьмёт 135.00 m'), findsOneWidget);
       // The general "Pay" is gone for a cash delivery.
       expect(find.text('Оплатить'), findsNothing);
       expect(find.text('Другая оплата'), findsOneWidget);
@@ -76,15 +76,15 @@ void main() {
 
       await tester.tap(find.byKey(const ValueKey('courier-paid')));
       await tester.pumpAndSettle();
-      expect(find.text('Принять 120.00 TMT от курьера?'), findsOneWidget);
+      expect(find.text('Принять 120.00 m от курьера?'), findsOneWidget);
       expect(
         find.text(
-          'Наличными, в текущую смену. Merdan возьмёт с гостя 135.00 TMT.',
+          'Наличными, в текущую смену. Merdan возьмёт с гостя 135.00 m.',
         ),
         findsOneWidget,
       );
 
-      await tester.tap(find.text('Принять 120.00 TMT'));
+      await tester.tap(find.text('Принять 120.00 m'));
       await tester.pumpAndSettle();
 
       expect(harness.ordersApi.payments, hasLength(1));
@@ -134,7 +134,7 @@ void main() {
 
       await tester.tap(find.byKey(const ValueKey('courier-paid')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Принять 120.00 TMT'));
+      await tester.tap(find.text('Принять 120.00 m'));
       await tester.pumpAndSettle();
 
       expect(find.byKey(const ValueKey('delivery-error')), findsOneWidget);
@@ -151,7 +151,7 @@ void main() {
 
       await tester.tap(find.byKey(const ValueKey('courier-paid')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Принять 120.00 TMT'));
+      await tester.tap(find.text('Принять 120.00 m'));
       await tester.pumpAndSettle();
 
       expect(
@@ -185,7 +185,7 @@ void main() {
         delivery: run(DeliveryRunStatus.onTheRoad),
       );
       expect(find.text('Забрал без оплаты'), findsWidgets);
-      expect(find.text('Merdan должен 120.00 TMT'), findsOneWidget);
+      expect(find.text('Merdan должен 120.00 m'), findsOneWidget);
       expect(_button(tester, 'courier-paid').variant, DsButtonVariant.primary);
       // The courier has set off: nothing to reassign, nothing to cancel.
       expect(find.byKey(const ValueKey('delivery-reassign')), findsNothing);
@@ -200,7 +200,7 @@ void main() {
       );
       expect(find.byKey(const ValueKey('courier-paid')), findsNothing);
       expect(find.text('Оплачено курьером'), findsWidgets);
-      expect(find.text('120.00 TMT · ждёт заказ'), findsOneWidget);
+      expect(find.text('120.00 m · ждёт заказ'), findsOneWidget);
       expect(find.text('Отмена'), findsNothing);
       expect(find.byKey(const ValueKey('delivery-reassign')), findsNothing);
     });
@@ -224,7 +224,7 @@ void main() {
 
       expect(find.text('Не доставлен · Неверный адрес'), findsWidgets);
       expect(
-        find.text('Вернуть курьеру 120.00 TMT, заказ отменится'),
+        find.text('Вернуть курьеру 120.00 m, заказ отменится'),
         findsOneWidget,
       );
       // "Еда вернулась" replaces the cancel button.
@@ -232,8 +232,8 @@ void main() {
 
       await tester.tap(find.byKey(const ValueKey('food-returned')));
       await tester.pumpAndSettle();
-      expect(find.text('Вернуть курьеру 120.00 TMT?'), findsOneWidget);
-      await tester.tap(find.text('Вернуть 120.00 TMT'));
+      expect(find.text('Вернуть курьеру 120.00 m?'), findsOneWidget);
+      await tester.tap(find.text('Вернуть 120.00 m'));
       await tester.pumpAndSettle();
 
       expect(harness.ordersApi.returns, [(orderId: 'o1', cancel: true)]);
@@ -271,12 +271,12 @@ void main() {
 
       expect(
         find.text(
-          'Вернуть 120.00 TMT курьеру Merdan? '
+          'Вернуть 120.00 m курьеру Merdan? '
           'Новый курьер заплатит при получении.',
         ),
         findsOneWidget,
       );
-      await tester.tap(find.text('Вернуть 120.00 TMT'));
+      await tester.tap(find.text('Вернуть 120.00 m'));
       await tester.pumpAndSettle();
 
       expect(harness.ordersApi.returns, [(orderId: 'o1', cancel: false)]);
@@ -373,7 +373,7 @@ void main() {
         delivery: run(DeliveryRunStatus.assigned),
       );
       // Still owes the rest, and the till still asks for it…
-      expect(find.text('Курьер оплатил 70.00 TMT'), findsOneWidget);
+      expect(find.text('Курьер оплатил 70.00 m'), findsOneWidget);
       // …but with money on the order the only way out is "Еда вернулась".
       expect(find.text('Отмена'), findsNothing);
     });
@@ -420,8 +420,8 @@ void main() {
 
       await tester.tap(find.byKey(const ValueKey('card-received')));
       await tester.pumpAndSettle();
-      expect(find.text('Принять 135.00 TMT картой?'), findsOneWidget);
-      await tester.tap(find.text('Принять 135.00 TMT'));
+      expect(find.text('Принять 135.00 m картой?'), findsOneWidget);
+      await tester.tap(find.text('Принять 135.00 m'));
       await tester.pumpAndSettle();
 
       expect(harness.ordersApi.payments, hasLength(1));
@@ -443,7 +443,7 @@ void main() {
         find.byKey(const ValueKey('card-received')),
       );
       expect(button.label, 'Оплата картой получена');
-      expect(find.text('135.00 TMT — вся сумма заказа'), findsOneWidget);
+      expect(find.text('135.00 m — вся сумма заказа'), findsOneWidget);
       expect(button.variant, DsButtonVariant.primary);
     });
 
@@ -472,7 +472,7 @@ void main() {
         find.text('Курьер не платил — просто отменить заказ'),
         findsOneWidget,
       );
-      expect(find.textContaining('0.00 TMT, заказ'), findsNothing);
+      expect(find.textContaining('0.00 m, заказ'), findsNothing);
 
       await tester.tap(find.byKey(const ValueKey('food-returned')));
       await tester.pumpAndSettle();
@@ -495,7 +495,7 @@ void main() {
     );
     expect(find.byKey(const ValueKey('delivery-history')), findsOneWidget);
     expect(
-      find.text('Merdan · оплатил 120.00 TMT · доставлен 12:40'),
+      find.text('Merdan · оплатил 120.00 m · доставлен 12:40'),
       findsOneWidget,
     );
     expect(find.byType(DsButton), findsNothing);

@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import '../utils/money.dart';
 
 /// What the badge on a dish photo says.
 ///
@@ -10,8 +11,8 @@ import 'package:equatable/equatable.dart';
 /// The kinds, and what they say:
 ///
 ///   PERCENT_OFF   −10%
-///   FIXED_OFF     −10 TMT
-///   FIXED_PRICE   За 49 TMT
+///   FIXED_OFF     −10 m
+///   FIXED_PRICE   За 49 m
 ///   BUY_X_GET_Y   2 + 1
 enum PromoKind { percentOff, fixedOff, fixedPrice, buyXGetY }
 
@@ -63,7 +64,7 @@ class PromoBadge extends Equatable {
   /// The short thing on the photo. Deliberately not the promotion's name:
   /// a cafe calls its offer "Утренний чай", and a guest looking at a card
   /// wants to know what it does to the price.
-  String label(String lang, {String currency = 'TMT'}) {
+  String label(String lang, {String currency = Money.currency}) {
     switch (kind) {
       case PromoKind.percentOff:
         return '−${_number(percent)}%';

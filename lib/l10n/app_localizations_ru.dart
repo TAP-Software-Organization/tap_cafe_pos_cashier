@@ -1119,7 +1119,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String bookingFeeCurrent(Object value) {
-    return 'Сейчас: $value TMT';
+    return 'Сейчас: $value m';
   }
 
   @override

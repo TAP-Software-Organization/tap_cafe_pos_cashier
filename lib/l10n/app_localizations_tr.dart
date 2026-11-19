@@ -1118,7 +1118,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String bookingFeeCurrent(Object value) {
-    return 'Now: $value TMT';
+    return 'Now: $value m';
   }
 
   @override

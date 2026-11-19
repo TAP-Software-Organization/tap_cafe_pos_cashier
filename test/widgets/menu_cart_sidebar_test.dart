@@ -203,7 +203,7 @@ void main() {
 
       expect(find.text('2 блюда'), findsOneWidget);
       expect(find.text('56'), findsOneWidget);
-      expect(find.text('TMT'), findsOneWidget);
+      expect(find.text('m'), findsOneWidget);
     });
   });
 
@@ -223,7 +223,7 @@ void main() {
       await _pump(tester, expanded: true, lines: 2);
 
       expect(find.text('Итого'), findsOneWidget);
-      expect(find.text('56.00 TMT'), findsOneWidget);
+      expect(find.text('56.00 m'), findsOneWidget);
     });
 
     testWidgets('someone who cannot take orders gets no send button', (
@@ -300,7 +300,7 @@ void main() {
       expect(find.text('Латте'), findsOneWidget);
       expect(find.text('2×'), findsOneWidget);
       expect(find.text('56.00'), findsOneWidget);
-      expect(find.text('56.00 TMT'), findsOneWidget);
+      expect(find.text('56.00 m'), findsOneWidget);
     });
 
     testWidgets('a failure says why instead of congratulating', (tester) async {
@@ -404,11 +404,11 @@ void main() {
       // The breakdown reads as a bill does: what the dishes came to, what
       // came off and why.
       expect(find.text('Подытог'), findsOneWidget);
-      expect(find.text('56.00 TMT'), findsOneWidget);
+      expect(find.text('56.00 m'), findsOneWidget);
       expect(find.text('20% на кофе'), findsOneWidget);
-      expect(find.text('-11.20 TMT'), findsOneWidget);
+      expect(find.text('-11.20 m'), findsOneWidget);
       // And the figure on the button the cashier presses is the server's.
-      expect(find.text('44.80 TMT'), findsOneWidget);
+      expect(find.text('44.80 m'), findsOneWidget);
     });
 
     testWidgets('says nothing about money nobody took off', (tester) async {
@@ -431,7 +431,7 @@ void main() {
 
       // No row of zeroes above the one figure that matters.
       expect(find.text('Подытог'), findsNothing);
-      expect(find.text('56.00 TMT'), findsOneWidget);
+      expect(find.text('56.00 m'), findsOneWidget);
     });
 
     testWidgets('falls back to its own sum when the server is unreachable', (
@@ -440,7 +440,7 @@ void main() {
       await _pump(tester, expanded: true, lines: 2, api: _FakeOrdersApi());
       await tester.pumpAndSettle();
 
-      expect(find.text('56.00 TMT'), findsOneWidget);
+      expect(find.text('56.00 m'), findsOneWidget);
       expect(find.text('Подытог'), findsNothing);
     });
   });
@@ -460,7 +460,7 @@ void main() {
             'promotions': [],
             'nearly': [
               {
-                'nameSnapshot': 'скидка 25 TMT',
+                'nameSnapshot': 'скидка 25 m',
                 'shortfallAmount': '144.00',
                 'minOrderAmount': '200.00',
               },
@@ -473,7 +473,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.textContaining('Ещё 144.00 TMT'), findsOneWidget);
+      expect(find.textContaining('Ещё 144.00 m'), findsOneWidget);
     });
 
     testWidgets('says how many more earn the free one', (tester) async {
@@ -527,7 +527,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Вы экономите'), findsOneWidget);
-      expect(find.text('16.80 TMT'), findsOneWidget);
+      expect(find.text('16.80 m'), findsOneWidget);
     });
   });
 }

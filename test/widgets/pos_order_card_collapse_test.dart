@@ -111,7 +111,7 @@ void main() {
     await _pump(tester, expanded: false, onToggle: () {});
 
     expect(find.text('Scrambled Eggs'), findsNothing);
-    expect(find.text('24.00 TMT'), findsNothing);
+    expect(find.text('24.00 m'), findsNothing);
   });
 
   testWidgets('folded, it still says which order this is', (tester) async {

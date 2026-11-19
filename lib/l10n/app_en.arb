@@ -536,7 +536,7 @@
   "bookingFeeOff": "Zero — a booking costs nothing.",
   "bookingFeeSaved": "Booking fee saved",
   "bookingFeeInvalid": "Enter an amount of zero or more",
-  "bookingFeeCurrent": "Now: {value} TMT",
+  "bookingFeeCurrent": "Now: {value} m",
   "serviceChargeHint": "Added to every bill on top of what was ordered, after any discount.",
   "serviceChargePercentField": "Percent",
   "serviceChargeInvalid": "Enter a number from 0 to 100",

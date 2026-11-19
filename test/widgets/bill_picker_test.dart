@@ -294,7 +294,7 @@ void main() {
       // 50 of food and 20 for the table.
       await _pump(tester, order: _order(bookingFee: 20));
 
-      expect(find.text('70.00 TMT'), findsOneWidget);
+      expect(find.text('70.00 m'), findsOneWidget);
     });
 
     testWidgets('says nothing about it when the table was not charged', (
@@ -316,7 +316,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(provider.bookingFees, [0]);
-      expect(find.text('50.00 TMT'), findsOneWidget);
+      expect(find.text('50.00 m'), findsOneWidget);
     });
 
     testWidgets('putting it back charges it again', (tester) async {
@@ -328,7 +328,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(provider.bookingFees, [0, 20]);
-      expect(find.text('70.00 TMT'), findsOneWidget);
+      expect(find.text('70.00 m'), findsOneWidget);
     });
   });
 }

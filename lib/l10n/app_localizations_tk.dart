@@ -1119,7 +1119,7 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String bookingFeeCurrent(Object value) {
-    return 'Häzir: $value TMT';
+    return 'Häzir: $value m';
   }
 
   @override

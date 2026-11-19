@@ -343,7 +343,7 @@
   "bookingFeeOff": "Ноль — за бронь ничего не берём.",
   "bookingFeeSaved": "Плата за бронь сохранена",
   "bookingFeeInvalid": "Введите сумму не меньше нуля",
-  "bookingFeeCurrent": "Сейчас: {value} TMT",
+  "bookingFeeCurrent": "Сейчас: {value} m",
   "serviceChargeHint": "Добавляется к каждому счёту сверх заказанного, после скидки.",
   "serviceChargePercentField": "Процент",
   "serviceChargeInvalid": "Введите число от 0 до 100",
