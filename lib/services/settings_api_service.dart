@@ -311,6 +311,7 @@ class BranchSettings {
     this.tableHoldMinutes = 15,
     this.lastSeatingMinutes = 30,
     this.specialDays = const [],
+    this.stockEnabled = false,
   });
 
   /// Added on top of the order, after any discount: 200 at 10% is charged 220.
@@ -381,6 +382,14 @@ class BranchSettings {
   /// Holidays and short days, already cleaned by the server.
   final List<SpecialDay> specialDays;
 
+  /// Ведёт ли филиал склад. Включает и выключает его платформа; касса этим
+  /// полем решает, требовать ли у нового блюда техкарту.
+  ///
+  /// Ложь по умолчанию и у бокса, который поля ещё не отдаёт: правило
+  /// техкарт тогда остаётся за боксом целиком — он откажет сам и скажет,
+  /// почему, а экран не станет запрещать то, что на деле разрешено.
+  final bool stockEnabled;
+
   factory BranchSettings.fromJson(Map<String, dynamic> json) => BranchSettings(
     serviceTaxPercent: (json['serviceTaxPercent'] as num?)?.toDouble() ?? 0,
     maxOrderDiscountPercent:
@@ -426,6 +435,7 @@ class BranchSettings {
     specialDays: ((json['specialDays'] as List<dynamic>?) ?? const [])
         .map((e) => SpecialDay.fromJson(Map<String, dynamic>.from(e as Map)))
         .toList(),
+    stockEnabled: json['stockEnabled'] as bool? ?? false,
   );
 }
 

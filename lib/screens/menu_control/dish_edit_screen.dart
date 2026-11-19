@@ -21,6 +21,7 @@ import '../../utils/tokens.dart';
 import '../../widgets/confirm_dialog.dart';
 import '../../widgets/dish_photo_placeholder.dart';
 import '../../models/stock_catalog.dart';
+import '../../services/settings_api_service.dart';
 import '../../services/stock_api_service.dart';
 import '../../widgets/ds/ds.dart';
 import '../stock/catalog_sheet.dart';
@@ -52,7 +53,15 @@ Future<void> openDishEditor(
 /// time, and the categories are the ones this dish is in — the rest live
 /// behind a search panel, which is where a list of thirty belongs.
 class DishEditScreen extends StatefulWidget {
-  const DishEditScreen({super.key, this.product, required this.categoryId});
+  const DishEditScreen({
+    super.key,
+    this.product,
+    required this.categoryId,
+    this.settings,
+  });
+
+  /// Откуда экран узнаёт, ведёт ли филиал склад. Подменяется в тестах.
+  final SettingsApiService? settings;
 
   /// The dish being edited, or null when it is being created.
   final Product? product;
@@ -107,7 +116,22 @@ class _DishEditScreenState extends State<DishEditScreen> {
   List<Map<String, Object?>> _recipe = const [];
   String? _recipeError;
   late final StockApiService _stock = StockApiService();
+  late final SettingsApiService _settings =
+      widget.settings ?? SettingsApiService();
   List<CatalogProduct> _ingredients = const [];
+
+  /// Ведёт ли филиал склад.
+  ///
+  /// Техкарта обязательна только там, где его ведут: правило стало условным
+  /// миграцией `stock_is_optional`, и оба бэкенда спрашивают
+  /// `branches.stock_enabled`, прежде чем требовать карту. Экран этого не
+  /// знал и требовал её у всех — а у филиала без склада каталог пуст, кнопка
+  /// «Техкарта» серая, и завести блюдо было нельзя вообще никак.
+  ///
+  /// Ложь, пока бокс не ответил: экран не запрещает того, чего не знает.
+  /// Филиал, который склад и правда ведёт, остановит сам бокс — и скажет,
+  /// почему.
+  bool _stockOn = false;
   bool _stationSynced = false;
   String? _stationError;
 
@@ -130,6 +154,17 @@ class _DishEditScreenState extends State<DishEditScreen> {
     } catch (_) {
       // The card section says the shelf is empty either way, which is the
       // same thing a cafe that has not set up stock would see.
+    }
+  }
+
+  /// Ведёт ли филиал склад. Спрашивается один раз, вместе с остальным.
+  Future<void> _loadStockMode() async {
+    try {
+      final settings = await _settings.fetch();
+      if (!mounted) return;
+      setState(() => _stockOn = settings.stockEnabled);
+    } catch (_) {
+      // Не ответил — остаёмся при «склада нет»: решение тогда за боксом.
     }
   }
 
@@ -167,6 +202,7 @@ class _DishEditScreenState extends State<DishEditScreen> {
   @override
   void initState() {
     super.initState();
+    _loadStockMode();
     _loadIngredients();
     _loadRecipe();
     final p = widget.product;
@@ -390,9 +426,11 @@ class _DishEditScreenState extends State<DishEditScreen> {
       return;
     }
 
-    // A new dish needs a tech card. Said here, under the section, rather
-    // than letting the box answer 400 into a snackbar.
-    if (widget.isCreating && _recipe.isEmpty) {
+    // Новому блюду нужна техкарта — но только там, где филиал ведёт склад.
+    // Сказать об этом под разделом лучше, чем позволить боксу ответить 400
+    // в снекбар; требовать карту у филиала без склада — хуже и того, и
+    // другого: завести блюдо становится нельзя совсем.
+    if (widget.isCreating && _stockOn && _recipe.isEmpty) {
       setState(() => _recipeError = l10nOfRead(context).dishNeedsTechCard);
       return;
     }
@@ -771,7 +809,9 @@ class _DishEditScreenState extends State<DishEditScreen> {
     right: [
       _pricePanel(l10n),
       _stationPanel(l10n),
-      _techCardPanel(l10n),
+      // Филиалу без склада техкарта не нужна и писать её не из чего:
+      // каталога ингредиентов у него нет.
+      if (_stockOn) _techCardPanel(l10n),
       _categoriesPanel(l10n),
       _portionsPanel(l10n),
     ],
@@ -1070,7 +1110,9 @@ class _DishEditScreenState extends State<DishEditScreen> {
         choices: _ingredients,
         ownerKind: 'DISH',
         ownerId: existing,
-        title: _nameRu.text.trim().isEmpty ? _nameEn.text.trim() : _nameRu.text.trim(),
+        title: _nameRu.text.trim().isEmpty
+            ? _nameEn.text.trim()
+            : _nameRu.text.trim(),
         startFrom: _recipe,
       ),
     );
