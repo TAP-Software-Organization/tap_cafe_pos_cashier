@@ -277,42 +277,48 @@ class _MenuProductGridState extends State<MenuProductGrid> {
               if (category.products.isNotEmpty)
                 SliverPadding(
                   padding: const EdgeInsets.fromLTRB(24, 12, 24, 32),
-                  sliver: SliverGrid(
-                    gridDelegate:
-                        const SliverGridDelegateWithMaxCrossAxisExtent(
-                          // Shape, not height: the two apps hand the grid
-                          // different widths, and pinning the height made the
-                          // console's cards squatter than the tablet's.
-                          maxCrossAxisExtent: MenuGrid.maxCrossAxisExtent,
-                          childAspectRatio: MenuGrid.cardAspectRatio,
-                          crossAxisSpacing: MenuGrid.spacing,
-                          mainAxisSpacing: MenuGrid.spacing,
+                  // Ширина ячейки известна только здесь, а высота карточки
+                  // нужна в пикселях: подвал — это имя, состав и строка
+                  // кнопки, а не доля снимка. Пропорция вместо высоты
+                  // ужимала подвал на узкой сетке, и текст упирался в низ
+                  // карточки.
+                  sliver: SliverLayoutBuilder(
+                    builder: (context, constraints) => SliverGrid(
+                      gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+                        maxCrossAxisExtent: MenuGrid.maxCrossAxisExtent,
+                        mainAxisExtent: MenuGrid.cardExtent(
+                          constraints.crossAxisExtent,
+                          MediaQuery.textScalerOf(context),
                         ),
-                    delegate: SliverChildBuilderDelegate((context, index) {
-                      final product = category.products[index];
-                      final quantity = widget.cartQuantities[product.id] ?? 0;
-                      return MenuProductCard(
-                        product: product,
-                        quantity: quantity,
-                        onAdd: () => _onAddProduct(context, product),
-                        onRemove: quantity == 1
-                            ? () => widget.onProductRemoved?.call(product)
-                            : null,
-                        onDecrement: quantity > 1
-                            ? () => widget.onProductDecremented?.call(product)
-                            : null,
-                        onIncrement: quantity > 0
-                            ? () {
-                                if (widget.onProductIncremented != null) {
-                                  widget.onProductIncremented!(product);
-                                } else {
-                                  _onAddProduct(context, product);
+                        crossAxisSpacing: MenuGrid.spacing,
+                        mainAxisSpacing: MenuGrid.spacing,
+                      ),
+                      delegate: SliverChildBuilderDelegate((context, index) {
+                        final product = category.products[index];
+                        final quantity = widget.cartQuantities[product.id] ?? 0;
+                        return MenuProductCard(
+                          product: product,
+                          quantity: quantity,
+                          onAdd: () => _onAddProduct(context, product),
+                          onRemove: quantity == 1
+                              ? () => widget.onProductRemoved?.call(product)
+                              : null,
+                          onDecrement: quantity > 1
+                              ? () => widget.onProductDecremented?.call(product)
+                              : null,
+                          onIncrement: quantity > 0
+                              ? () {
+                                  if (widget.onProductIncremented != null) {
+                                    widget.onProductIncremented!(product);
+                                  } else {
+                                    _onAddProduct(context, product);
+                                  }
                                 }
-                              }
-                            : null,
-                        onCardTap: widget.onShowProductDetails,
-                      );
-                    }, childCount: category.products.length),
+                              : null,
+                          onCardTap: widget.onShowProductDetails,
+                        );
+                      }, childCount: category.products.length),
+                    ),
                   ),
                 ),
               if (category.promotions.isNotEmpty)
