@@ -8,6 +8,7 @@ import 'package:tap_console/utils/colors.dart';
 import 'package:tap_console/utils/style.dart';
 import 'package:tap_console/widgets/buttons.dart';
 import 'package:flutter/material.dart';
+import '../utils/text_lines.dart';
 import '../utils/menu_grid.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -217,6 +218,51 @@ class _MenuProductGridState extends State<MenuProductGrid> {
     });
   }
 
+  /// Высота карточек этого раздела.
+  ///
+  /// Ростом с то, что в них лежит: сколько строк и правда занимают самое
+  /// длинное имя и самый длинный состав раздела. Худший случай на всех —
+  /// две строки имени и две состава — держал пустоту под карточкой блюда,
+  /// которое зовётся «Латте» и состава не имеет.
+  ///
+  /// Меряется один раз на раздел и на ширину, поэтому ряд остаётся ровным:
+  /// у всех карточек раздела высота одна.
+  double _cardExtent(
+    BuildContext context,
+    double crossAxisExtent,
+    List<Product> products,
+  ) {
+    final scaler = MediaQuery.textScalerOf(context);
+    final lang = LanguageProvider.instance.lang;
+    final width = MenuGrid.textWidth(MenuGrid.cellWidth(crossAxisExtent));
+    final ids = MenuIdRegistry.instance;
+
+    String? partsOf(Product p) {
+      final uuid = ids.productUuidFor(p.id);
+      if (uuid == null) return null;
+      return ids.dishesById[uuid]?.ingredientsForLang(lang);
+    }
+
+    return MenuGrid.cardExtent(
+      crossAxisExtent,
+      scaler,
+      nameLines: maxLinesOf(
+        products.map((p) => p.getNameForLang(lang)),
+        AppStyle.b1Semibold.copyWith(height: 22 / 16),
+        width,
+        maxLines: MenuGrid.nameMaxLines,
+        scaler: scaler,
+      ),
+      partsLines: maxLinesOf(
+        products.map(partsOf),
+        AppStyle.b3Medium,
+        width,
+        maxLines: MenuGrid.partsMaxLines,
+        scaler: scaler,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return BlocBuilder<MenuBloc, MenuState>(
@@ -286,9 +332,10 @@ class _MenuProductGridState extends State<MenuProductGrid> {
                     builder: (context, constraints) => SliverGrid(
                       gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
                         maxCrossAxisExtent: MenuGrid.maxCrossAxisExtent,
-                        mainAxisExtent: MenuGrid.cardExtent(
+                        mainAxisExtent: _cardExtent(
+                          context,
                           constraints.crossAxisExtent,
-                          MediaQuery.textScalerOf(context),
+                          category.products,
                         ),
                         crossAxisSpacing: MenuGrid.spacing,
                         mainAxisSpacing: MenuGrid.spacing,

@@ -66,11 +66,25 @@ class MenuGrid {
   /// Теперь подвал считается от того, что в нём лежит, и растёт вместе с
   /// системным размером шрифта: касса с крупным шрифтом получает карточку
   /// выше, а не обрезанное имя.
-  static double footerHeight(TextScaler scaler) =>
-      footerChrome +
-      line(scaler, nameFontSize, nameLineHeight) * nameMaxLines +
-      partsGap +
-      line(scaler, partsFontSize, partsLineHeight) * partsMaxLines;
+  /// [nameLines] и [partsLines] — сколько строк и правда нужно самому
+  /// длинному блюду раздела. Закладывать всегда худший случай — две строки
+  /// имени и две состава — значит держать пустоту под карточкой блюда,
+  /// которое зовётся «Латте» и состава не имеет: на экране кассы это
+  /// половина высоты подвала, отданная ни за что. Строки считаются один раз
+  /// на раздел, поэтому ряд остаётся ровным.
+  static double footerHeight(
+    TextScaler scaler, {
+    int nameLines = nameMaxLines,
+    int partsLines = partsMaxLines,
+  }) {
+    final names = nameLines.clamp(1, nameMaxLines);
+    final parts = partsLines.clamp(0, partsMaxLines);
+    return footerChrome +
+        line(scaler, nameFontSize, nameLineHeight) * names +
+        (parts == 0
+            ? 0
+            : partsGap + line(scaler, partsFontSize, partsLineHeight) * parts);
+  }
 
   /// Высота одной строки при таком размере шрифта.
   ///
@@ -94,11 +108,32 @@ class MenuGrid {
   }
 
   /// Высота карточки: снимок плюс подвал в пикселях.
-  static double cardHeight(double cellWidth, TextScaler scaler) =>
-      cellWidth / photoAspectRatio + footerHeight(scaler);
+  static double cardHeight(
+    double cellWidth,
+    TextScaler scaler, {
+    int nameLines = nameMaxLines,
+    int partsLines = partsMaxLines,
+  }) =>
+      cellWidth / photoAspectRatio +
+      footerHeight(scaler, nameLines: nameLines, partsLines: partsLines);
 
   /// Высота карточки для сетки шириной [crossAxisExtent] — то, что уходит
   /// в mainAxisExtent.
-  static double cardExtent(double crossAxisExtent, TextScaler scaler) =>
-      cardHeight(cellWidth(crossAxisExtent), scaler);
+  static double cardExtent(
+    double crossAxisExtent,
+    TextScaler scaler, {
+    int nameLines = nameMaxLines,
+    int partsLines = partsMaxLines,
+  }) => cardHeight(
+    cellWidth(crossAxisExtent),
+    scaler,
+    nameLines: nameLines,
+    partsLines: partsLines,
+  );
+
+  /// Ширина текста в карточке: ячейка минус её боковые поля.
+  static const double footerSidePadding = 14;
+
+  static double textWidth(double cellWidth) =>
+      math.max(0, cellWidth - footerSidePadding * 2);
 }
