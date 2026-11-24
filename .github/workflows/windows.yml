@@ -22,6 +22,10 @@ on:
 jobs:
   build:
     runs-on: windows-latest
+    # Установщик выкладывается релизом, а релиз — это запись в самом
+    # репозитории, не артефакт сборки.
+    permissions:
+      contents: write
 
     steps:
       - uses: actions/checkout@v4
@@ -91,8 +95,56 @@ jobs:
       - name: Собрать установщик
         run: iscc /DAppVersion=${{ steps.version.outputs.value }} windows\installer\tap_console.iss
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ZakazetCashier-setup
-          path: build/windows/installer/*.exe
-          if-no-files-found: error
+      # Релизом, а не артефактом сборки.
+      #
+      # Артефакты Actions лежат в хранилище с квотой на всю организацию, и
+      # 24 ноября она кончилась: установщик собрался за 19 секунд и не смог
+      # выгрузиться — «Artifact storage quota has been hit». Считается квота
+      # раз в 6–12 часов, так что чистка старых артефактов не возвращает
+      # место сразу, и следующая сборка падала бы на том же месте. У релизов
+      # хранилище своё, этой квоты на них нет.
+      #
+      # Метка одна и та же, `cashier-latest`: касса ставится последней
+      # сборкой, а не выбирается из истории, и ссылка на скачивание тогда
+      # не меняется. `--clobber` заменяет файл в уже существующем релизе.
+      - name: Выложить установщик релизом
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem build\windows\installer\*.exe | Select-Object -First 1
+          if (-not $exe) { throw "установщик не собрался: в build\windows\installer нет .exe" }
+          Write-Host "установщик: $($exe.Name), $([math]::Round($exe.Length / 1MB, 1)) МБ"
+
+          $notes = @"
+          Касса для Windows, версия $($env:APP_VERSION).
+
+          Собрано из $($env:GITHUB_SHA.Substring(0,7)), сборка №$($env:GITHUB_RUN_NUMBER).
+          Адрес бэкенда в сборке: $($env:BAKED_URL)
+          Режим: $($env:BAKED_ENV)
+          "@
+
+          # Релиза может ещё не быть — тогда создаём, иначе только обновляем
+          # заметки и кладём новый файл поверх старого.
+          #
+          # На раннере pwsh запускается с ErrorActionPreference = stop, и в
+          # PowerShell 7.3+ это валит скрипт на первой же внешней команде,
+          # вернувшей не ноль. Здесь ненулевой ответ — это ответ «релиза нет»,
+          # а не сбой, поэтому на время проверки оба правила выключаются.
+          $ErrorActionPreference = 'continue'
+          $PSNativeCommandUseErrorActionPreference = $false
+          gh release view cashier-latest *> $null
+          $exists = ($LASTEXITCODE -eq 0)
+          $ErrorActionPreference = 'stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+
+          if (-not $exists) {
+            gh release create cashier-latest --title "Касса для Windows" --notes $notes --prerelease --target $env:GITHUB_SHA
+          } else {
+            gh release edit cashier-latest --notes $notes
+          }
+          gh release upload cashier-latest $exe.FullName --clobber
+          Write-Host "скачать: $($env:GITHUB_SERVER_URL)/$($env:GITHUB_REPOSITORY)/releases/tag/cashier-latest"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APP_VERSION: ${{ steps.version.outputs.value }}
+          BAKED_URL: ${{ github.event.inputs.api_base_url || 'http://192.168.2.104:3000' }}
+          BAKED_ENV: ${{ github.event.inputs.app_env || 'dev' }}
