@@ -3603,13 +3603,31 @@ abstract class AppLocalizations {
   /// No description provided for @setupNeedsManager.
   ///
   /// In en, this message translates to:
-  /// **'Only the owner or a manager can hand this till over. Ask them to sign in and do it in the settings.'**
+  /// **'Sign in as the owner or a manager, then open System settings → Printers.'**
   String get setupNeedsManager;
+
+  /// No description provided for @loginHandoverInSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'To hand this till to another branch, sign in as the owner or a manager and open System settings → Printers.'**
+  String get loginHandoverInSettings;
+
+  /// No description provided for @setupNeedsLoginTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your session has ended'**
+  String get setupNeedsLoginTitle;
+
+  /// No description provided for @setupNeedsManagerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Only a manager can hand this till over'**
+  String get setupNeedsManagerTitle;
 
   /// No description provided for @setupNeedsLogin.
   ///
   /// In en, this message translates to:
-  /// **'Your session has ended. Sign in again and repeat the handover.'**
+  /// **'Sign in again and repeat the handover.'**
   String get setupNeedsLogin;
 
   /// No description provided for @setupUnsentCount.

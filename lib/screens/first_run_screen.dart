@@ -216,17 +216,28 @@ class _FirstRunScreenState extends State<FirstRunScreen> {
         const SizedBox(height: AppSpace.s3),
         DsAlertBanner(
           tone: DsTone.error,
+          // Short enough for one line, because that is all the title gets.
+          // A whole sentence used to go here and was cut off mid-word — the
+          // refusal that mattered most, "a manager has to sign in", reached
+          // the till as "Only the owner or a manager can hand this till…".
           title: setup.needsLogin
+              ? l10n.setupNeedsLoginTitle
+              : setup.needsManager
+              ? l10n.setupNeedsManagerTitle
+              : setup.wrongCredentials
+              ? l10n.setupWrongCredentials
+              : l10n.setupFailed,
+          message: setup.needsLogin
               ? l10n.setupNeedsLogin
               : setup.needsManager
               ? l10n.setupNeedsManager
               : setup.wrongCredentials
-              ? l10n.setupWrongCredentials
-              : l10n.setupFailed,
-          message:
-              setup.wrongCredentials || setup.needsManager || setup.needsLogin
               ? null
               : setup.error,
+          // Stays until it is dismissed. This is the only account anyone gets
+          // of why nothing happened, and six seconds with your back turned to
+          // the till is not enough to read it.
+          duration: Duration.zero,
           onDismissed: () {},
         ),
       ],

@@ -58,6 +58,13 @@ class SetupProvider extends ChangeNotifier {
   /// Why the box has stopped syncing, when it has. Shown on the login.
   String? suspended;
 
+  /// Whether this box will only take a handover from a signed-in manager.
+  ///
+  /// The button under the login carries no token, so where this is true that
+  /// button can only ever be refused — and the login screen stops offering it
+  /// and says where the handover does live instead.
+  bool handoverNeedsManager = false;
+
   /// Changes the server has not had yet, which binding would lose. Null when
   /// the box could not say.
   int? pendingOutbox;
@@ -91,7 +98,12 @@ class SetupProvider extends ChangeNotifier {
   /// now and not when the app started. A box that will not say just shows none.
   Future<void> _refreshPending() async {
     try {
-      pendingOutbox = (await _api.status()).pendingOutbox;
+      final status = await _api.status();
+      pendingOutbox = status.pendingOutbox;
+      // Read again rather than trusted from start-up: a box that lost its
+      // binding since then will now take a handover without a token, and the
+      // login screen should offer it the moment that becomes true.
+      handoverNeedsManager = status.handoverNeedsManager;
     } catch (_) {
       pendingOutbox = null;
     }
@@ -111,6 +123,7 @@ class SetupProvider extends ChangeNotifier {
       branchName = status.branchName;
       suspended = status.suspended;
       pendingOutbox = status.pendingOutbox;
+      handoverNeedsManager = status.handoverNeedsManager;
       // Knowing the branch is enough. Only a box with no branch at all has
       // nobody to log in as, which is the one case this screen is for.
       stage = status.knowsBranch ? SetupStage.ready : SetupStage.needsOwner;

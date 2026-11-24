@@ -13,6 +13,7 @@ class _StubSetup extends SetupApiService {
   String? branchId;
   String? suspended;
   int? pendingOutbox;
+  bool handoverNeedsManager = false;
   bool throwOnStatus = false;
   Object? failWith;
 
@@ -29,6 +30,7 @@ class _StubSetup extends SetupApiService {
       branchName: provisioned ? 'Main Branch' : null,
       suspended: suspended,
       pendingOutbox: pendingOutbox,
+      handoverNeedsManager: handoverNeedsManager,
     );
   }
 
@@ -274,6 +276,29 @@ void main() {
     expect(provider.error, isNull);
     expect(provider.wrongCredentials, isFalse);
     expect(provider.branches, isEmpty);
+  });
+
+  test('the box decides whether a handover still needs a manager', () async {
+    // The login screen has no token to send, so on a working box that request
+    // can only be refused. It asks the box first and stops offering a button
+    // that cannot work — this is where the answer arrives.
+    final api = _StubSetup(provisioned: true)..handoverNeedsManager = true;
+    final provider = SetupProvider(api: api);
+
+    await provider.check();
+
+    expect(provider.handoverNeedsManager, isTrue);
+  });
+
+  test('a box that cannot be reached is not assumed to want one', () async {
+    // check() treats an unreachable box as provisioned so the login can say so
+    // in its own words. The handover must not inherit a guess from that: a box
+    // that never answered has told us nothing about who may bind it.
+    final provider = SetupProvider(api: _StubSetup()..throwOnStatus = true);
+
+    await provider.check();
+
+    expect(provider.handoverNeedsManager, isFalse);
   });
 
   test('finishing hands over to the login', () async {

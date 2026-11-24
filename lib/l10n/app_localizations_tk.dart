@@ -2000,11 +2000,20 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get setupNeedsManager =>
-      'Kassany diňe eýesi ýa-da dolandyryjy başga şahamça berip biler. Olardan ulgama girip, muny sazlamalarda etmegini haýyş ediň.';
+      'Eýesi ýa-da dolandyryjy bolup giriň, soňra «Ulgam sazlamalary» → «Printerlar» açyň.';
 
   @override
-  String get setupNeedsLogin =>
-      'Sessiýaňyz gutardy. Täzeden giriň we kassany bermegi gaýtalaň.';
+  String get loginHandoverInSettings =>
+      'Kassany başga şahamça bermek üçin eýesi ýa-da dolandyryjy bolup giriň we «Ulgam sazlamalary» → «Printerlar» açyň.';
+
+  @override
+  String get setupNeedsLoginTitle => 'Sessiýaňyz gutardy';
+
+  @override
+  String get setupNeedsManagerTitle => 'Kassany diňe dolandyryjy berip biler';
+
+  @override
+  String get setupNeedsLogin => 'Täzeden giriň we kassany bermegi gaýtalaň.';
 
   @override
   String setupUnsentCount(int count) {

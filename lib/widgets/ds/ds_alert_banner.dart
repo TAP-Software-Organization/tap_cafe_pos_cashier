@@ -41,6 +41,10 @@ class DsAlertBanner extends StatefulWidget {
 
   /// How long it stays before leaving on its own. A refusal gets longer than
   /// a snackbar: whoever it is for may be at the till with their back turned.
+  ///
+  /// [Duration.zero] means it stays until it is dismissed. Some refusals are
+  /// the only explanation anyone will get — the handover's "a manager has to
+  /// sign in" ran out after six seconds and left a button that looked dead.
   final Duration duration;
 
   @override
@@ -102,7 +106,9 @@ class _DsAlertBannerState extends State<DsAlertBanner>
   void initState() {
     super.initState();
     _controller.forward();
-    _timer = Timer(widget.duration, _close);
+    if (widget.duration > Duration.zero) {
+      _timer = Timer(widget.duration, _close);
+    }
   }
 
   @override

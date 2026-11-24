@@ -2008,11 +2008,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get setupNeedsManager =>
-      'Only the owner or a manager can hand this till over. Ask them to sign in and do it in the settings.';
+      'Sign in as the owner or a manager, then open System settings → Printers.';
 
   @override
-  String get setupNeedsLogin =>
-      'Your session has ended. Sign in again and repeat the handover.';
+  String get loginHandoverInSettings =>
+      'To hand this till to another branch, sign in as the owner or a manager and open System settings → Printers.';
+
+  @override
+  String get setupNeedsLoginTitle => 'Your session has ended';
+
+  @override
+  String get setupNeedsManagerTitle => 'Only a manager can hand this till over';
+
+  @override
+  String get setupNeedsLogin => 'Sign in again and repeat the handover.';
 
   @override
   String setupUnsentCount(int count) {
