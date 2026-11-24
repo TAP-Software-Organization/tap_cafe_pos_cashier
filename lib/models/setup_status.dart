@@ -10,6 +10,7 @@ class SetupStatus {
     this.branchName,
     this.suspended,
     this.pendingOutbox,
+    this.handoverNeedsManager = false,
   });
 
   final bool provisioned;
@@ -22,6 +23,18 @@ class SetupStatus {
   /// Changes on the box the server has not had yet, which binding would lose.
   /// Null when the box could not say.
   final int? pendingOutbox;
+
+  /// Whether binding this box now needs a signed-in manager.
+  ///
+  /// There are two ways into the handover and only one of them holds a token:
+  /// the button under the login sends none, so on a working box the box
+  /// refused it every time and the screen looked broken. Asking first means
+  /// the button is only offered where it would be taken.
+  ///
+  /// False when the box does not say. An older box answers exactly as it did
+  /// before this field existed, and hiding the one way back on a box that has
+  /// stopped syncing would be the worse mistake of the two.
+  final bool handoverNeedsManager;
 
   /// Whether this box knows which branch it is at all.
   ///
@@ -37,6 +50,7 @@ class SetupStatus {
     branchName: json['branchName'] as String?,
     suspended: json['suspended'] as String?,
     pendingOutbox: ((json['sync'] as Map?)?['pendingOutbox'] as num?)?.toInt(),
+    handoverNeedsManager: json['handoverNeedsManager'] == true,
   );
 }
 

@@ -1110,8 +1110,11 @@
   "setupWorking": "Wiping the box and pulling the branch. This can take a few minutes.",
   "setupWrongCredentials": "The server did not accept that phone or password",
   "setupFailed": "Could not bind this box",
-  "setupNeedsManager": "Only the owner or a manager can hand this till over. Ask them to sign in and do it in the settings.",
-  "setupNeedsLogin": "Your session has ended. Sign in again and repeat the handover.",
+  "setupNeedsManager": "Sign in as the owner or a manager, then open System settings → Printers.",
+  "loginHandoverInSettings": "To hand this till to another branch, sign in as the owner or a manager and open System settings → Printers.",
+  "setupNeedsLoginTitle": "Your session has ended",
+  "setupNeedsManagerTitle": "Only a manager can hand this till over",
+  "setupNeedsLogin": "Sign in again and repeat the handover.",
   "setupUnsentCount": "Not yet sent to the server, records: {count}",
   "@setupUnsentCount": {
     "placeholders": {

@@ -90,11 +90,41 @@ void main() {
 
     await _pump(tester, const FirstRunScreen(), setup: setup);
 
+    // Not just who, but where. Being told to "do it in the settings" sent
+    // people hunting: the handover is at the bottom of the printers page, and
+    // nothing on this screen said so.
     expect(
-      find.textContaining('только владелец или управляющий'),
+      find.textContaining('только управляющий'),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining('«Настройки системы» → «Принтеры»'),
       findsOneWidget,
     );
     expect(find.textContaining('settings.manage'), findsNothing);
+  });
+
+  testWidgets('a refusal stays on screen until it is dismissed', (
+    tester,
+  ) async {
+    // It used to leave after six seconds. That banner was the only account of
+    // why the bind did not happen, and whoever it was for was usually looking
+    // at the till rather than at the screen.
+    final setup = SetupProvider(
+      api: _StubApi(
+        failure: const SetupFailure(
+          message: 'Missing permission: settings.manage',
+          wrongCredentials: false,
+          needsManager: true,
+        ),
+      ),
+    );
+    await setup.provision(username: 'o', password: 'p');
+
+    await _pump(tester, const FirstRunScreen(), setup: setup);
+    await tester.pump(const Duration(seconds: 30));
+
+    expect(find.textContaining('только управляющий'), findsOneWidget);
   });
 
   testWidgets('a lost session is told to sign in, not to ask the manager', (

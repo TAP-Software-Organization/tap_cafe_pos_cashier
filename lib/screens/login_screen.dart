@@ -133,7 +133,9 @@ class _LoginScreenState extends State<LoginScreen> {
     final l10n = l10nOf(context);
     final authProvider = context.watch<AuthProvider>();
     final isPinLogin = _loginMethod == LoginMethod.pin;
-    final stoppedBecause = context.watch<SetupProvider>().suspended;
+    final setup = context.watch<SetupProvider>();
+    final stoppedBecause = setup.suspended;
+    final handoverNeedsManager = setup.handoverNeedsManager;
 
     return Scaffold(
       backgroundColor: AppColors.backgroundTertiary,
@@ -314,15 +316,37 @@ class _LoginScreenState extends State<LoginScreen> {
                 // Handing the till to another branch. Deliberately quiet and
                 // at the very bottom: it is a once-in-the-life-of-a-box move
                 // that wipes everything, not a way to sign in.
+                //
+                // Only where the box would take it. This request carries no
+                // token — there is nobody signed in on this screen — and a box
+                // that still has a cafe on it wants a manager. It refused every
+                // press, which read as a dead button, and the way out was to
+                // sign in and use System settings, which nothing said. So a
+                // working box gets that sentence instead of the button.
                 const SizedBox(height: AppSpace.s2),
-                Center(
-                  child: DsButton(
-                    label: l10n.loginOtherTenant,
-                    variant: DsButtonVariant.ghost,
-                    size: DsButtonSize.sm,
-                    onPressed: () => context.read<SetupProvider>().openSetup(),
+                if (!handoverNeedsManager)
+                  Center(
+                    child: DsButton(
+                      label: l10n.loginOtherTenant,
+                      variant: DsButtonVariant.ghost,
+                      size: DsButtonSize.sm,
+                      onPressed: () =>
+                          context.read<SetupProvider>().openSetup(),
+                    ),
+                  )
+                else
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpace.s4,
+                    ),
+                    child: Text(
+                      l10n.loginHandoverInSettings,
+                      textAlign: TextAlign.center,
+                      style: AppStyle.paraXs.copyWith(
+                        color: AppColors.textTertiary,
+                      ),
+                    ),
                   ),
-                ),
               ],
             ),
           ),

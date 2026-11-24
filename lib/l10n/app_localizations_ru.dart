@@ -2028,11 +2028,21 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get setupNeedsManager =>
-      'Передать кассу может только владелец или управляющий. Попросите их войти в систему и сделать это в настройках.';
+      'Войдите как владелец или управляющий и откройте «Настройки системы» → «Принтеры».';
 
   @override
-  String get setupNeedsLogin =>
-      'Сессия закончилась. Войдите снова и повторите передачу кассы.';
+  String get loginHandoverInSettings =>
+      'Чтобы передать кассу другому филиалу, войдите как владелец или управляющий и откройте «Настройки системы» → «Принтеры».';
+
+  @override
+  String get setupNeedsLoginTitle => 'Сессия закончилась';
+
+  @override
+  String get setupNeedsManagerTitle =>
+      'Передать кассу может только управляющий';
+
+  @override
+  String get setupNeedsLogin => 'Войдите снова и повторите передачу кассы.';
 
   @override
   String setupUnsentCount(int count) {

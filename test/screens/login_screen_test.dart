@@ -34,9 +34,18 @@ class _RecordingAuthProvider extends AuthProvider {
 /// The setup screen never opens in these tests, so nothing is asked of the
 /// server; the provider only has to exist for the button that leads there.
 class _SilentSetupApi extends SetupApiService {
+  _SilentSetupApi({this.handoverNeedsManager = false});
+
+  /// What the box says about who may hand this till over. A working box wants
+  /// a signed-in manager; one that has stopped takes the owner's password.
+  final bool handoverNeedsManager;
+
   @override
-  Future<SetupStatus> status() async =>
-      const SetupStatus(provisioned: true, branchName: 'Main Branch');
+  Future<SetupStatus> status() async => SetupStatus(
+    provisioned: true,
+    branchName: 'Main Branch',
+    handoverNeedsManager: handoverNeedsManager,
+  );
 }
 
 Future<void> _pump(
@@ -191,13 +200,17 @@ void main() {
     expect(auth.credential, 'hunter2');
   });
 
-  testWidgets('the way to another branch is on the login, and is quiet', (
+  testWidgets('a stopped box offers the handover here, and quietly', (
     tester,
   ) async {
     // A till is handed over once in its life, by an owner, not by the cashier
     // signing in — so it sits under the sign-in button rather than beside it.
+    //
+    // This is also the one box that needs it here: it is not syncing, binding
+    // again is the way out, and there may be nobody left to sign in as.
     final auth = _RecordingAuthProvider();
     final setup = SetupProvider(api: _SilentSetupApi());
+    await setup.check();
     await _pump(tester, auth, setup: setup);
 
     await tester.tap(find.text('Передать кассу другому филиалу'));
@@ -207,6 +220,26 @@ void main() {
     // And it leaves a way back: the box it is leaving works.
     expect(setup.canCancel, isTrue);
     expect(auth.attempts, 0);
+  });
+
+  testWidgets('a working box does not offer it — it says where it lives', (
+    tester,
+  ) async {
+    // The button here carries no token, and a box with a cafe on it wants a
+    // signed-in manager. Every press was refused, and the refusal arrived as
+    // a banner that ran out before it could be read, so the button looked
+    // dead. Worse, the only way to get here is to log out, which throws away
+    // the very session the box is asking for.
+    final setup = SetupProvider(api: _SilentSetupApi(handoverNeedsManager: true));
+    await setup.check();
+
+    await _pump(tester, _RecordingAuthProvider(), setup: setup);
+
+    expect(find.text('Передать кассу другому филиалу'), findsNothing);
+    expect(
+      find.textContaining('«Настройки системы» → «Принтеры»'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('a stopped box says why on the login', (tester) async {
