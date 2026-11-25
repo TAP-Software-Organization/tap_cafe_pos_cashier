@@ -15,13 +15,23 @@ on:
         required: false
         default: "http://192.168.2.104:3000"
       app_env:
-        description: "dev — показывает бейдж с адресом и даёт его менять; prod — нет"
+        description: "prod — боевая сборка; dev — та же сборка с бейджем адреса в углу"
         required: false
-        default: "dev"
+        # Боевая по умолчанию: на кассу в кафе ставится она, а dev-сборка
+        # нужна изредка и осознанно.
+        #
+        # Разница только в бейдже. Адрес бокса в обеих меняется одинаково —
+        # «Настройки системы» → «Адрес сервера», это право `settings.manage`.
+        # Когда-то менять его умела только dev-сборка; у кафе переехал роутер,
+        # и вся касса встала намертво, так что с тех пор это умеет любая.
+        default: "prod"
 
 jobs:
   build:
     runs-on: windows-latest
+    # Релиз — это запись в самом репозитории, на неё нужно право записи.
+    permissions:
+      contents: write
 
     steps:
       - uses: actions/checkout@v4
@@ -47,7 +57,7 @@ jobs:
       - name: Собрать приложение
         run: >
           flutter build windows --release
-          --dart-define=APP_ENV=${{ github.event.inputs.app_env || 'dev' }}
+          --dart-define=APP_ENV=${{ github.event.inputs.app_env || 'prod' }}
           --dart-define=API_BASE_URL=${{ github.event.inputs.api_base_url || 'http://192.168.2.104:3000' }}
 
       # Версию берём из pubspec, чтобы номер в «Программах и компонентах»
@@ -107,3 +117,58 @@ jobs:
           path: build/windows/installer/*.exe
           if-no-files-found: error
           retention-days: 7
+
+      # И релизом — рядом с артефактом, а не вместо него.
+      #
+      # Артефакты лежат в хранилище с квотой на всю организацию: тариф Free
+      # даёт 500 МБ, установщик весит 36 МБ, и 24 ноября место кончилось —
+      # сборка прошла целиком, а выгрузка упала. У релизов хранилище своё,
+      # этой квоты на них нет, поэтому здесь оба способа: артефакт привычнее,
+      # релиз не упирается в место и даёт ссылку, которая не меняется.
+      #
+      # Метки разные: боевая сборка не должна затираться dev-сборкой, которую
+      # собрали на полчаса под чей-то бокс, и наоборот.
+      - name: Выложить установщик релизом
+        if: always() && hashFiles('build/windows/installer/*.exe') != ''
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem build\windows\installer\*.exe | Select-Object -First 1
+          Write-Host "установщик: $($exe.Name), $([math]::Round($exe.Length / 1MB, 1)) МБ"
+
+          if ($env:BAKED_ENV -eq 'prod') {
+            $tag = 'cashier-latest'; $title = 'Касса для Windows'
+          } else {
+            $tag = 'cashier-latest-dev'; $title = 'Касса для Windows (dev)'
+          }
+
+          $notes = @"
+          Касса для Windows, версия $($env:APP_VERSION). Режим: $($env:BAKED_ENV).
+
+          Собрано из $($env:GITHUB_SHA.Substring(0,7)), сборка №$($env:GITHUB_RUN_NUMBER).
+          Адрес бокса, зашитый в сборку: $($env:BAKED_URL)
+          Его можно сменить на самой кассе: «Настройки системы» → «Адрес сервера».
+          "@
+
+          # На раннере pwsh запускается с ErrorActionPreference = stop, и в
+          # PowerShell 7.3+ это валит скрипт на первой же внешней команде,
+          # вернувшей не ноль. Здесь ненулевой ответ — это ответ «релиза нет»,
+          # а не сбой, поэтому на время проверки оба правила выключаются.
+          $ErrorActionPreference = 'continue'
+          $PSNativeCommandUseErrorActionPreference = $false
+          gh release view $tag *> $null
+          $exists = ($LASTEXITCODE -eq 0)
+          $ErrorActionPreference = 'stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+
+          if (-not $exists) {
+            gh release create $tag --title $title --notes $notes --prerelease --target $env:GITHUB_SHA
+          } else {
+            gh release edit $tag --notes $notes
+          }
+          gh release upload $tag $exe.FullName --clobber
+          Write-Host "скачать: $($env:GITHUB_SERVER_URL)/$($env:GITHUB_REPOSITORY)/releases/tag/$tag"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APP_VERSION: ${{ steps.version.outputs.value }}
+          BAKED_URL: ${{ github.event.inputs.api_base_url || 'http://192.168.2.104:3000' }}
+          BAKED_ENV: ${{ github.event.inputs.app_env || 'prod' }}
