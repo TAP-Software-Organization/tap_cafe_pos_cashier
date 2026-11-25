@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
 
 import '../config/api_config.dart';
@@ -43,6 +44,34 @@ class _LoginScreenState extends State<LoginScreen> {
   LoginMethod _loginMethod = LoginMethod.pin;
   bool _obscurePassword = true;
   bool _pinTooShort = false;
+
+  /// What is actually installed on this machine, read from the build itself.
+  ///
+  /// Null until it is known, and stays null where nothing can answer — in a
+  /// widget test there is no platform channel. The line is then simply absent
+  /// rather than showing a number nobody can trust.
+  String? _version;
+
+  @override
+  void initState() {
+    super.initState();
+    _readVersion();
+  }
+
+  /// The version belongs on this screen because it is the only one everybody
+  /// sees before signing in. Until now the number lived in «Программы и
+  /// компоненты» on Windows and nowhere at all on a tablet, and it had not
+  /// moved since October — so a till that had just been updated looked exactly
+  /// like one that had not, and nobody could say over the phone what was on it.
+  Future<void> _readVersion() async {
+    try {
+      final info = await PackageInfo.fromPlatform();
+      if (!mounted) return;
+      setState(() => _version = 'v${info.version} (${info.buildNumber})');
+    } catch (_) {
+      // No platform to ask. Nothing to show, and nothing worth failing over.
+    }
+  }
 
   @override
   void dispose() {
@@ -347,6 +376,20 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                     ),
                   ),
+
+                // Последней строкой и самым бледным, что есть: читают её раз
+                // в полгода, когда по телефону выясняют, что стоит на кассе.
+                if (_version != null) ...[
+                  const SizedBox(height: AppSpace.s3),
+                  Center(
+                    child: Text(
+                      _version!,
+                      style: AppStyle.paraXs.copyWith(
+                        color: AppColors.textTertiary,
+                      ),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),

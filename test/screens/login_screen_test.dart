@@ -1,3 +1,4 @@
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:tap_console/l10n/app_localizations.dart';
 import 'package:tap_console/models/setup_status.dart';
 import 'package:tap_console/providers/auth_provider.dart';
@@ -256,5 +257,23 @@ void main() {
     await _pump(tester, _RecordingAuthProvider());
 
     expect(find.text('Касса не синхронизируется с сервером'), findsNothing);
+  });
+
+  testWidgets('says which version is installed', (tester) async {
+    // The only screen everybody sees before signing in, and until now the
+    // number was in «Программы и компоненты» on Windows and nowhere at all on
+    // a tablet. It had not moved since October either, so a till that had just
+    // been updated looked exactly like one that had not.
+    PackageInfo.setMockInitialValues(
+      appName: 'Zakazet',
+      packageName: 'com.tap.console',
+      version: '1.4.0',
+      buildNumber: '21',
+      buildSignature: '',
+    );
+
+    await _pump(tester, _RecordingAuthProvider());
+
+    expect(find.text('v1.4.0 (21)'), findsOneWidget);
   });
 }

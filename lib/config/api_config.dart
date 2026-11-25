@@ -31,8 +31,11 @@ class ApiConfig {
   ///                     --dart-define=PROD_API_BASE_URL=http://10.0.0.5:3000
   ///
   /// The default below is a placeholder for the cafe's own machine — put the
-  /// real one here, or pass it at build time. A production build never lets
-  /// this be typed over from inside the app.
+  /// real one here, or pass it at build time. It is only where a build starts:
+  /// a production build can be pointed elsewhere from inside the app, same as
+  /// any other, in System settings under `settings.manage`. (It could not once,
+  /// and this comment said so long after that stopped being true — the cafe
+  /// whose router moved is the reason it changed.)
   static const String prodBaseUrl = String.fromEnvironment(
     'PROD_API_BASE_URL',
     defaultValue: 'http://192.168.2.103:3000',
