@@ -43,6 +43,8 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     on<CartUpdateOrderType>(_onUpdateOrderType);
     on<CartUpdateTableNumber>(_onUpdateTableNumber);
     on<CartUpdateDeliveryAddress>(_onUpdateDeliveryAddress);
+    on<CartUpdateCustomerName>(_onUpdateCustomerName);
+    on<CartUpdateCustomerPhone>(_onUpdateCustomerPhone);
     on<CartUpdateNote>(_onUpdateNote);
     on<CartUpdateDeliveryPrice>(_onUpdateDeliveryPrice);
     on<CartUpdateIsExpanded>(_onUpdateIsExpanded);
@@ -580,6 +582,28 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     Emitter<CartState> emit,
   ) {
     emit(state.copyWith(deliveryAddress: event.deliveryAddress));
+  }
+
+  /// Кого и по какому номеру искать курьеру.
+  ///
+  /// Эти два события были объявлены и отправлялись из листа заказа, но
+  /// подписки на них здесь не было вовсе — ни одной строки. Кассир набирал
+  /// телефон, поле его показывало, блок не слышал, и `customerPhone`
+  /// оставался пустым. Корзина честно писала «укажите телефон» прямо над
+  /// полем, в которое телефон только что ввели, кнопка не оживала, и
+  /// доставку с кассы нельзя было создать ни разу.
+  void _onUpdateCustomerName(
+    CartUpdateCustomerName event,
+    Emitter<CartState> emit,
+  ) {
+    emit(state.copyWith(customerName: event.customerName));
+  }
+
+  void _onUpdateCustomerPhone(
+    CartUpdateCustomerPhone event,
+    Emitter<CartState> emit,
+  ) {
+    emit(state.copyWith(customerPhone: event.customerPhone));
   }
 
   void _onCreateOrder(CartCreateOrder event, Emitter<CartState> emit) async {

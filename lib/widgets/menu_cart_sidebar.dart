@@ -5,6 +5,7 @@ import 'package:tap_console/models/order_type.dart';
 import 'package:tap_console/providers/auth_provider.dart';
 import 'package:tap_console/services/licence_api_service.dart';
 import 'package:tap_console/utils/colors.dart';
+import 'package:tap_console/utils/phone_input_formatter.dart';
 import 'package:tap_console/utils/style.dart';
 import 'package:tap_console/widgets/buttons.dart';
 import 'package:tap_console/widgets/cart_item_card.dart';
@@ -12,6 +13,7 @@ import 'package:tap_console/widgets/ds/ds.dart';
 import 'package:tap_console/widgets/order_sent_dialog.dart';
 import 'package:tap_console/widgets/table_status.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:provider/provider.dart';
 import '../blocs/blocs.dart';
@@ -941,10 +943,22 @@ class _OrderDetailsSheet extends StatelessWidget {
                       const SizedBox(height: 12),
                       _FieldLabel(l10n.fieldPhone),
                       const SizedBox(height: 6),
+                      // Маска та же, что на входе в кассу: код страны стоит
+                      // отдельной неподвижной частью, а набранное само
+                      // разбивается на `## ######`. Раньше тут было голое
+                      // поле с подсказкой `+993 __ ______`, и набранное
+                      // оставалось сплошной строкой цифр — ни на номер
+                      // непохоже, ни с тем, что показывают остальные экраны,
+                      // не сходится.
                       _SheetField(
                         initial: cart.customerPhone ?? '',
-                        hint: '+993 __ ______',
+                        hint: '## ######',
+                        prefixText: '+993 ',
                         keyboardType: TextInputType.phone,
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                          TurkmenLocalPhoneFormatter(),
+                        ],
                         onChanged: (v) => context.read<CartBloc>().add(
                           CartUpdateCustomerPhone(v),
                         ),
@@ -1091,6 +1105,8 @@ class _SheetField extends StatefulWidget {
     this.keyboardType,
     this.height = 44,
     this.maxLines = 1,
+    this.inputFormatters,
+    this.prefixText,
   });
 
   final String? initial;
@@ -1100,6 +1116,13 @@ class _SheetField extends StatefulWidget {
   final TextInputType? keyboardType;
   final double height;
   final int maxLines;
+
+  /// Чем поле правит набранное. Телефону нужна маска — та же, что на экране
+  /// входа, чтобы номер выглядел одинаково всюду в приложении.
+  final List<TextInputFormatter>? inputFormatters;
+
+  /// Неизменяемое начало строки, которое нельзя стереть: код страны.
+  final String? prefixText;
 
   @override
   State<_SheetField> createState() => _SheetFieldState();
@@ -1127,8 +1150,13 @@ class _SheetFieldState extends State<_SheetField> {
         onChanged: widget.onChanged,
         keyboardType: widget.keyboardType,
         maxLines: widget.maxLines,
+        inputFormatters: widget.inputFormatters,
         style: AppStyle.b2Medium.copyWith(color: AppColors.textPrimary),
         decoration: InputDecoration(
+          prefixText: widget.prefixText,
+          prefixStyle: AppStyle.b2Medium.copyWith(
+            color: AppColors.textTertiary,
+          ),
           hintText: widget.hint,
           hintStyle: AppStyle.b2Medium.copyWith(color: AppColors.textTertiary),
           filled: true,

@@ -24,12 +24,17 @@ class _StubApi extends SetupApiService {
 
   final SetupFailure? failure;
 
+  /// Что экран на самом деле отправил. Поле держит номер без кода страны —
+  /// его ставит маска, — а сервер ищет владельца по полному.
+  String? sentUsername;
+
   @override
   Future<ProvisionResult> provision({
     required String username,
     required String password,
     String? branchId,
   }) async {
+    sentUsername = username;
     if (failure != null) throw failure!;
     return const ProvisionResult(needsBranch: false, branchName: 'Mado');
   }
@@ -205,5 +210,39 @@ void main() {
     await _pump(tester, const HandOverTillPanel(canManage: false), setup: setup);
 
     expect(find.textContaining('Передать кассу'), findsNothing);
+  });
+
+  testWidgets('номер владельца уходит с кодом страны', (tester) async {
+    // Поле держит только местные цифры: код страны стоит неподвижной частью
+    // слева, как на экране входа. Отправить набранное как есть значило бы
+    // искать владельца по восьмизначному номеру, которого на сервере нет.
+    final api = _StubApi();
+    final setup = SetupProvider(api: api);
+    await _pump(tester, const FirstRunScreen(), setup: setup);
+
+    await tester.enterText(find.byType(TextField).first, '65938967');
+    await tester.enterText(find.byType(TextField).last, 'LoungebarPass26!');
+    await tester.tap(find.byType(Checkbox));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Привязать к филиалу'));
+    await tester.pumpAndSettle();
+
+    expect(api.sentUsername, '+99365938967');
+  });
+
+  testWidgets('неполный номер не отправляется вовсе', (tester) async {
+    // Кнопка остаётся мёртвой, пока цифр меньше восьми: иначе отправка
+    // упала бы исключением формата уже после нажатия.
+    final api = _StubApi();
+    await _pump(tester, const FirstRunScreen(), setup: SetupProvider(api: api));
+
+    await tester.enterText(find.byType(TextField).first, '659');
+    await tester.enterText(find.byType(TextField).last, 'LoungebarPass26!');
+    await tester.tap(find.byType(Checkbox));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Привязать к филиалу'));
+    await tester.pumpAndSettle();
+
+    expect(api.sentUsername, isNull);
   });
 }

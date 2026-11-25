@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../config/api_config.dart';
@@ -8,6 +9,7 @@ import '../l10n/app_localizations.dart';
 import '../providers/auth_provider.dart';
 import '../providers/setup_provider.dart';
 import '../utils/colors.dart';
+import '../utils/phone_input_formatter.dart';
 import '../utils/style.dart';
 import '../utils/tokens.dart';
 import '../widgets/ds/ds.dart';
@@ -42,9 +44,12 @@ class _FirstRunScreenState extends State<FirstRunScreen> {
     super.dispose();
   }
 
+  /// Цифры номера без кода страны — то, что лежит в поле под маской.
+  String get _localDigits => _username.text.replaceAll(RegExp(r'\D'), '');
+
   bool get _canSubmit =>
       _understood &&
-      _username.text.trim().isNotEmpty &&
+      _localDigits.length == TurkmenLocalPhoneFormatter.localDigitsLength &&
       _password.text.isNotEmpty;
 
   @override
@@ -170,10 +175,22 @@ class _FirstRunScreenState extends State<FirstRunScreen> {
       TextField(
         controller: _username,
         enabled: !busy,
-        keyboardType: TextInputType.text,
+        keyboardType: TextInputType.phone,
         autocorrect: false,
+        // Это номер телефона, а не произвольный логин: бокс отправляет
+        // набранное на сервер полем `phone`. Маска та же, что на экране
+        // входа и в листе доставки, — номер всюду выглядит одинаково, и
+        // забыть код страны больше нельзя.
+        inputFormatters: [
+          FilteringTextInputFormatter.digitsOnly,
+          TurkmenLocalPhoneFormatter(),
+        ],
         onChanged: (_) => setState(() {}),
-        decoration: InputDecoration(labelText: l10n.setupOwnerLogin),
+        decoration: InputDecoration(
+          labelText: l10n.setupOwnerLogin,
+          prefixText: '+993 ',
+          hintText: '## ######',
+        ),
       ),
       const SizedBox(height: AppSpace.s3),
       TextField(
@@ -371,7 +388,9 @@ class _FirstRunScreenState extends State<FirstRunScreen> {
 
   void _submit(BuildContext context) {
     context.read<SetupProvider>().provision(
-      username: _username.text.trim(),
+      // С кодом страны: поле держит только местные цифры, а сервер ищет
+      // владельца по полному номеру.
+      username: normalizeTurkmenPhone(_username.text),
       password: _password.text,
     );
   }
