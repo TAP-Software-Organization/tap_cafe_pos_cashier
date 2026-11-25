@@ -164,6 +164,16 @@ jobs:
             gh release create $tag --title $title --notes $notes --prerelease --target $env:GITHUB_SHA
           } else {
             gh release edit $tag --notes $notes
+            # Прошлые установщики — вон. `--clobber` подменяет файл только с
+            # тем же именем, а имя несёт версию: 1.3.0 и 1.4.0 легли рядом,
+            # старый оказался первым в списке, и Расул поставил именно его.
+            # Метка называется «latest» и должна держать ровно один файл.
+            $stale = gh release view $tag --json assets --jq '.assets[].name' |
+              Where-Object { $_ -like '*.exe' -and $_ -ne $exe.Name }
+            foreach ($name in $stale) {
+              Write-Host "убираю прошлый установщик: $name"
+              gh release delete-asset $tag $name --yes
+            }
           }
           gh release upload $tag $exe.FullName --clobber
           Write-Host "скачать: $($env:GITHUB_SERVER_URL)/$($env:GITHUB_REPOSITORY)/releases/tag/$tag"
