@@ -1,0 +1,78 @@
+name: Почистить артефакты
+
+# Освободить место под артефакты сборок.
+#
+# Квота на артефакты общая для всей организации, и 24 ноября она кончилась:
+# сборка установщика прошла целиком, а последний шаг упал с «Artifact storage
+# quota has been hit» — готовый файл некуда было положить.
+#
+# Чистить вручную — это зайти в каждый прогон и нажать на корзину, а прогонов
+# за три месяца накопилось столько, что место и кончилось. Здесь это делает
+# сам Actions: у воркфлоу есть свой токен, и права `actions: write` хватает,
+# чтобы удалять артефакты этого репозитория.
+#
+# Важно, чего эта кнопка НЕ может: артефакты других репозиториев организации.
+# Квота общая, поэтому если место съели они, чистки здесь не хватит — такую же
+# кнопку надо завести и там.
+#
+# Удаляются только артефакты. Логи прогонов, релизы и сам код не трогаются.
+
+on:
+  workflow_dispatch:
+    inputs:
+      older_than_days:
+        description: "Удалить артефакты старше скольких дней (0 — вообще все)"
+        required: false
+        default: "0"
+      dry_run:
+        description: "Только показать, что удалилось бы (true/false)"
+        required: false
+        default: "true"
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+
+    steps:
+      - name: Посчитать и удалить
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DAYS: ${{ github.event.inputs.older_than_days || '0' }}
+          DRY: ${{ github.event.inputs.dry_run || 'true' }}
+        run: |
+          set -euo pipefail
+          cutoff=$(date -u -d "-${DAYS} days" +%s)
+          echo "граница: всё, что создано раньше $(date -u -d "@${cutoff}" '+%Y-%m-%d %H:%M UTC')"
+          [ "$DRY" = "true" ] && echo "ХОЛОСТОЙ ПРОГОН — ничего не удаляется"
+
+          # `expired` — уже протухшие по сроку хранения: места они не занимают,
+          # и удалять их незачем.
+          gh api --paginate "repos/${GITHUB_REPOSITORY}/actions/artifacts?per_page=100" \
+            --jq '.artifacts[] | select(.expired == false) | [.id, .created_at, .size_in_bytes, .name] | @tsv' \
+            > all.tsv || true
+
+          total=0; freed=0; kept=0
+          while IFS=$'\t' read -r id created size name; do
+            [ -z "${id:-}" ] && continue
+            total=$((total + 1))
+            made=$(date -u -d "$created" +%s)
+            if [ "$made" -lt "$cutoff" ]; then
+              mb=$(( size / 1048576 ))
+              echo "  удаляю  ${name}  ${mb} МБ  ${created}"
+              if [ "$DRY" != "true" ]; then
+                gh api -X DELETE "repos/${GITHUB_REPOSITORY}/actions/artifacts/${id}" --silent
+              fi
+              freed=$((freed + size))
+            else
+              kept=$((kept + 1))
+            fi
+          done < all.tsv
+
+          echo
+          echo "артефактов всего: ${total}, оставлено: ${kept}"
+          echo "освобождено: $(( freed / 1048576 )) МБ"
+          # GitHub пересчитывает расход раз в 6–12 часов: место видно не сразу,
+          # но удаление происходит сразу.
+          echo "расход в счётчике GitHub обновится в течение 6–12 часов"
