@@ -140,5 +140,39 @@ void main() {
       expect(provider.statusFilter, kOrdersLive);
       expect(provider.searchQuery, isNull);
     });
+
+    test('смена фильтра убирает заказы прошлого вопроса сразу', () async {
+      // Экран рисует ожидание, только пока список пуст: иначе он моргал бы
+      // спиннером на каждом обновлении по сокету. Поэтому строки прошлого
+      // фильтра оставались на экране до ответа — откроешь стол после
+      // доставок, и мгновение видно ту доставку, а следом «заказов нет».
+      final api = _SlowOrdersApi();
+      api.delays['table-9'] = const Duration(milliseconds: 80);
+      final provider = OrderProvider(ordersApiService: api);
+
+      await provider.showOrderType('DELIVERY');
+      expect(provider.orders, isNotEmpty);
+
+      final opening = provider.showTable('table-9');
+      // Пока ответ в пути, показывать нечего — и это правильный ответ.
+      expect(provider.orders, isEmpty);
+      expect(provider.isLoading, isTrue);
+
+      await opening;
+      expect(provider.orders.single.id, 'order-for-table-9');
+    });
+
+    test('обновление тем же фильтром список не гасит', () async {
+      // Иначе каждое событие по сокету стирало бы экран на время запроса.
+      final api = _SlowOrdersApi();
+      api.delays['table-9'] = const Duration(milliseconds: 80);
+      final provider = OrderProvider(ordersApiService: api);
+      await provider.showTable('table-9');
+
+      final again = provider.refreshOrders();
+      expect(provider.orders, isNotEmpty);
+
+      await again;
+    });
   });
 }

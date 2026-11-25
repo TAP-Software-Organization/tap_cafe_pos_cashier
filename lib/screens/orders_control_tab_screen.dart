@@ -66,12 +66,18 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
   /// enough to be found among the others.
   String? _focusedOrderId;
 
-  /// Which cards the cashier has folded away, by order id rather than by
+  /// Which cards the cashier has opened, by order id rather than by
   /// position: the list reorders itself whenever an order moves, and a set
-  /// keyed on position would fold whichever order happened to slide into
+  /// keyed on position would open whichever order happened to slide into
   /// that row. Lives here rather than in the card because the list rebuilds
-  /// on every realtime event and would otherwise unfold everything.
-  final Set<String> _collapsed = {};
+  /// on every realtime event and would otherwise forget everything.
+  ///
+  /// Закрытые по умолчанию. Раскрытая карточка — это блюда, деньги и
+  /// кнопки; в смене их два десятка, и список превращался в простыню, по
+  /// которой надо прокручивать, чтобы увидеть следующий заказ. Свёрнутая
+  /// всё равно называет номер, стол, время и состояние — всё, по чему
+  /// заказ ищут глазами. Открывают тот, с которым собираются работать.
+  final Set<String> _expanded = {};
   int _handledFocusSeq = 0;
 
   /// A focus request is waiting for the floor plan to load before it can be
@@ -215,7 +221,13 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
         _openOrderType(orderType);
       }
 
-      setState(() => _focusedOrderId = orderId);
+      // Открываем тот заказ, к которому человека привели: подсветка гаснет
+      // через шесть секунд, а карточка должна остаться открытой — за ней
+      // сюда и шли.
+      setState(() {
+        _focusedOrderId = orderId;
+        if (orderId != null) _expanded.add(orderId);
+      });
       // Long enough to catch the eye crossing the screen, short enough that
       // the card is not still glowing when the next order lands.
       _focusFade?.cancel();
@@ -395,13 +407,13 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
                 final id = order.id;
                 final card = PosOrderCard(
                   order: order,
-                  expanded: id == null || !_collapsed.contains(id),
+                  expanded: id == null || _expanded.contains(id),
                   onToggleExpanded: id == null
                       ? null
                       : () => setState(
-                          () => _collapsed.contains(id)
-                              ? _collapsed.remove(id)
-                              : _collapsed.add(id),
+                          () => _expanded.contains(id)
+                              ? _expanded.remove(id)
+                              : _expanded.add(id),
                         ),
                 );
                 return Padding(

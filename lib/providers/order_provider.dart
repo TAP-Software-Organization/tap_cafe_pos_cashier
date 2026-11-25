@@ -283,7 +283,7 @@ class OrderProvider extends ChangeNotifier {
     _dateFrom = dateFrom;
     _dateTo = dateTo;
     _page = 1;
-    await fetchOrders();
+    await _fetchForNewFilter();
   }
 
   /// Narrows the list to one kind of order, or back to every kind.
@@ -299,7 +299,7 @@ class OrderProvider extends ChangeNotifier {
     _statusFilter = status;
     _searchQuery = null;
     _page = 1;
-    await fetchOrders();
+    await _fetchForNewFilter();
   }
 
   /// Narrows the list to one table, or back to the whole branch.
@@ -315,33 +315,33 @@ class OrderProvider extends ChangeNotifier {
     _statusFilter = null;
     _searchQuery = null;
     _page = 1;
-    await fetchOrders();
+    await _fetchForNewFilter();
   }
 
   /// Narrows the list to one table. Null shows the whole branch again.
   Future<void> setTableFilter(String? tableId) async {
     _tableFilter = tableId;
     _page = 1;
-    await fetchOrders();
+    await _fetchForNewFilter();
   }
 
   Future<void> setStatusFilter(String? status) async {
     _statusFilter = status;
     _page = 1;
-    await fetchOrders();
+    await _fetchForNewFilter();
   }
 
   Future<void> setSearch(String? query) async {
     _searchQuery = query;
     _page = 1;
-    await fetchOrders();
+    await _fetchForNewFilter();
   }
 
   Future<void> setDateRange(DateTime? from, DateTime? to) async {
     _dateFrom = from;
     _dateTo = to;
     _page = 1;
-    await fetchOrders();
+    await _fetchForNewFilter();
   }
 
   Future<void> goToPage(int page) async {
@@ -388,6 +388,20 @@ class OrderProvider extends ChangeNotifier {
         notifyListeners();
       }
     }
+  }
+
+  /// Сменился не список, а сам вопрос к серверу.
+  ///
+  /// Экран рисует ожидание, только пока список пуст, — иначе каждое
+  /// обновление по сокету моргало бы спиннером. Но при смене фильтра в
+  /// списке лежат ответы на прошлый вопрос: откроешь стол, посмотрев перед
+  /// этим доставки, — и мгновение видно ту доставку, а следом «заказов
+  /// нет». Чужие строки убираются сразу: пустой список честнее неверного.
+  Future<void> _fetchForNewFilter() async {
+    _orders = [];
+    _total = 0;
+    _totalPages = 1;
+    await fetchOrders();
   }
 
   Future<void> refreshOrders() => fetchOrders();
