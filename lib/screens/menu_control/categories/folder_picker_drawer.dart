@@ -85,9 +85,15 @@ class FolderPickerDrawer extends StatelessWidget {
                 onTap: () => onPick(null),
                 padding: const EdgeInsets.all(AppSpace.s4),
                 children: [
-                  const Icon(Icons.north, size: 18, color: AppColors.textSecondary),
+                  const Icon(
+                    Icons.north,
+                    size: 18,
+                    color: AppColors.textSecondary,
+                  ),
                   const SizedBox(width: AppSpace.s3),
-                  Expanded(child: Text(l10n.folderTakeOut, style: AppStyle.labelMd)),
+                  Expanded(
+                    child: Text(l10n.folderTakeOut, style: AppStyle.labelMd),
+                  ),
                 ],
               ),
               const SizedBox(height: AppSpace.s4),
@@ -106,13 +112,24 @@ class FolderPickerDrawer extends StatelessWidget {
                   onTap: () => onPick(c.id),
                   padding: const EdgeInsets.all(AppSpace.s4),
                   children: [
-                    const Icon(Icons.folder_outlined, size: 18, color: AppColors.textSecondary),
+                    const Icon(
+                      Icons.folder_outlined,
+                      size: 18,
+                      color: AppColors.textSecondary,
+                    ),
                     const SizedBox(width: AppSpace.s3),
                     Expanded(
-                      child: Text(c.getNameForLang(lang), style: AppStyle.labelMd),
+                      child: Text(
+                        c.getNameForLang(lang),
+                        style: AppStyle.labelMd,
+                      ),
                     ),
                     if (c.id == category.parentCategoryId)
-                      const Icon(Icons.check, size: 18, color: AppColors.textSuccess),
+                      const Icon(
+                        Icons.check,
+                        size: 18,
+                        color: AppColors.textSuccess,
+                      ),
                   ],
                 ),
                 const SizedBox(height: AppSpace.s2),

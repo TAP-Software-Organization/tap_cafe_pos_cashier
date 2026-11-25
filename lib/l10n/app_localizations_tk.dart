@@ -132,7 +132,10 @@ class AppLocalizationsTk extends AppLocalizations {
   String get cancel => 'Ýatyrmak';
 
   @override
-  String get addDish => 'Nahar goş';
+  String get addDish => 'Nahar döret';
+
+  @override
+  String get addExistingDish => 'Barysyny goşmak';
 
   @override
   String get edit => 'Üýtget';

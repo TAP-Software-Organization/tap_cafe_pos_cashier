@@ -130,7 +130,10 @@ class AppLocalizationsRu extends AppLocalizations {
   String get cancel => 'Отмена';
 
   @override
-  String get addDish => 'Добавить продукт';
+  String get addDish => 'Создать блюдо';
+
+  @override
+  String get addExistingDish => 'Добавить готовое';
 
   @override
   String get edit => 'Изменить';

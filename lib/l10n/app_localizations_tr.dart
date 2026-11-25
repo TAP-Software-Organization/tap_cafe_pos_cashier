@@ -130,7 +130,10 @@ class AppLocalizationsTr extends AppLocalizations {
   String get cancel => 'Cancel';
 
   @override
-  String get addDish => 'Add dish';
+  String get addDish => 'Create dish';
+
+  @override
+  String get addExistingDish => 'Add existing';
 
   @override
   String get edit => 'Edit';

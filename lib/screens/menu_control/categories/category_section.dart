@@ -23,10 +23,32 @@ class CategorySection extends StatefulWidget {
   final int? editingCategoryId;
   final VoidCallback? onAddExisting;
 
+  /// Лежит ли категория внутри папки. Такие рисуются с отступом, чтобы
+  /// вложенность была видна глазом, а не только в подсказке у иконки.
+  final bool isChild;
+
+  /// Сколько категорий лежит внутри этой. Больше нуля — значит это папка:
+  /// отдельного признака нет, папка узнаётся по тем, кто на неё указывает.
+  final int holdsCategories;
+
+  /// Раскрыта ли категория — и кто про это помнит.
+  ///
+  /// Помнил сам раздел, полем своего состояния. Список строит разделы по
+  /// мере показа и уничтожает ушедшие вверх: свернёшь несколько категорий,
+  /// прокрутишь вниз и вернёшься — а они снова раскрыты, потому что
+  /// состояние уехало вместе с виджетом, и новый создался со значением по
+  /// умолчанию. Теперь помнит список, который живёт всю дорогу.
+  final bool isExpanded;
+  final VoidCallback onToggleExpanded;
+
   const CategorySection({
     super.key,
     required this.category,
     required this.index,
+    required this.isExpanded,
+    required this.onToggleExpanded,
+    this.isChild = false,
+    this.holdsCategories = 0,
     this.editingCategoryId,
     this.onAddExisting,
   });
@@ -36,7 +58,7 @@ class CategorySection extends StatefulWidget {
 }
 
 class CategorySectionState extends State<CategorySection> {
-  bool _isExpanded = true;
+  bool get _isExpanded => widget.isExpanded;
   TextEditingController? _nameTmController;
   TextEditingController? _nameRuController;
   TextEditingController? _nameEnController;
@@ -133,7 +155,9 @@ class CategorySectionState extends State<CategorySection> {
   String _folderLabel(BuildContext context) {
     final l10n = l10nOf(context);
     final all = context.read<MenuControlBloc>().state.categories;
-    final holds = all.where((c) => c.parentCategoryId == widget.category.id).length;
+    final holds = all
+        .where((c) => c.parentCategoryId == widget.category.id)
+        .length;
     if (holds > 0) return l10n.folderHolds(holds);
     final parentId = widget.category.parentCategoryId;
     if (parentId == null) return l10n.folderPutInto;
@@ -236,11 +260,7 @@ class CategorySectionState extends State<CategorySection> {
     final canSetActive = user?.canSetActive ?? false;
 
     return GestureDetector(
-      onTap: () {
-        setState(() {
-          _isExpanded = !_isExpanded;
-        });
-      },
+      onTap: widget.onToggleExpanded,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
         child: Row(
@@ -257,22 +277,69 @@ class CategorySectionState extends State<CategorySection> {
             else
               const SizedBox(width: 8),
             if (canManageMenu) const SizedBox(width: 14),
-            Text(
-              widget.category.getNameForLang(LanguageProvider.instance.lang),
-              style: AppStyle.b1Semibold,
+            // Название со счётчиком занимает всё, что остаётся, — и тем
+            // прижимает действия к правому краю.
+            //
+            // Раньше название было Flexible, а перед действиями стоял
+            // Spacer. Два гибких ребёнка в одной строке делят свободное
+            // место пополам, и половину названия, которую оно не заняло,
+            // Spacer обратно не получал: действия вставали не у края, а
+            // каждый ряд по-своему — чем длиннее название, тем правее.
+            Expanded(
+              child: Row(
+                children: [
+                  Flexible(
+                    child: Text(
+                      widget.category.getNameForLang(
+                        LanguageProvider.instance.lang,
+                      ),
+                      style: AppStyle.b1Semibold,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Container(
+                    height: 18,
+                    width: 1,
+                    color: AppColors.borderDefault,
+                  ),
+                  const SizedBox(width: 12),
+                  // У папки счёт идёт категориям, а не блюдам: блюд она
+                  // не держит, и «0 шт.» рядом с папкой на три раздела —
+                  // не сведение, а шум.
+                  Text(
+                    widget.holdsCategories > 0
+                        ? l10nOf(context).folderHolds(widget.holdsCategories)
+                        : l10nOf(context).items(itemCount),
+                    style: AppStyle.b2Medium,
+                  ),
+                  const SizedBox(width: 4),
+                  Icon(
+                    _isExpanded
+                        ? Icons.keyboard_arrow_up
+                        : Icons.keyboard_arrow_down,
+                    color: AppColors.textSecondary,
+                  ),
+                  const SizedBox(width: 12),
+                  Container(
+                    height: 18,
+                    width: 1,
+                    color: AppColors.borderDefault,
+                  ),
+                ],
+              ),
             ),
-            const SizedBox(width: 12),
-            Container(height: 18, width: 1, color: AppColors.borderDefault),
-            const SizedBox(width: 12),
-            Text(l10nOf(context).items(itemCount), style: AppStyle.b2Medium),
-            SizedBox(width: 4),
-            Icon(
-              _isExpanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
-              color: AppColors.textSecondary,
-            ),
-            const SizedBox(width: 12),
-            Container(height: 18, width: 1, color: AppColors.borderDefault),
-            Spacer(),
+            // Четыре действия иконками, одно подписью.
+            //
+            // Подписями были все пять. По-английски они помещались в строку,
+            // по-русски шапка вылезала за край и срезала «Удалить» — кнопку,
+            // до которой иначе не добраться. Переносить их на вторую строку
+            // значило растить шапку втрое там, где категорий два десятка.
+            //
+            // Подпись остаётся у того, ради чего в этот экран заходят, —
+            // «Добавить продукт». Остальное узнаётся по значку, а что
+            // именно делает каждый, говорит подсказка при наведении.
             if (canManageMenu) ...[
               AppButton.primary(
                 onPressed: _showAddDishDialog,
@@ -284,52 +351,32 @@ class CategorySectionState extends State<CategorySection> {
                   vertical: 7,
                 ),
               ),
-              const SizedBox(width: 8),
-              if (widget.onAddExisting != null) ...[
-                AppButton.secondary(
+              const SizedBox(width: 4),
+              if (widget.onAddExisting != null)
+                DsIconButton(
+                  icon: Icons.playlist_add,
+                  tooltip: l10nOf(context).addExistingDish,
                   onPressed: widget.onAddExisting!,
-                  text: 'Add existing',
-                  style: AppStyle.b3Semibold,
-                  color: AppColors.backgroundDefault,
-                  boxShadow: [],
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 7,
-                  ),
                 ),
-                const SizedBox(width: 8),
-              ],
-              if (widget.category.id != kNewCategoryId) ...[
-                AppButton.secondary(
+              if (widget.category.id != kNewCategoryId)
+                DsIconButton(
+                  icon: Icons.drive_file_move_outline,
+                  tooltip: _folderLabel(context),
                   onPressed: _pickFolder,
-                  text: _folderLabel(context),
-                  style: AppStyle.b3Semibold,
-                  color: AppColors.backgroundDefault,
-                  boxShadow: [],
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 7,
-                  ),
                 ),
-                const SizedBox(width: 8),
-              ],
-              AppButton.secondary(
+              DsIconButton(
+                icon: Icons.edit_outlined,
+                tooltip: l10nOf(context).edit,
                 onPressed: () {
                   context.read<MenuControlBloc>().add(
                     MenuControlStartEditingCategory(widget.category.id),
                   );
                 },
-                text: l10nOf(context).edit,
-                style: AppStyle.b3Semibold,
-                color: AppColors.backgroundDefault,
-                boxShadow: [],
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 7,
-                ),
               ),
-              const SizedBox(width: 8),
-              AppButton(
+              DsIconButton(
+                icon: Icons.delete_outline,
+                tooltip: l10nOf(context).delete,
+                color: AppColors.textError,
                 onPressed: () {
                   if (widget.category.id == kNewCategoryId) {
                     context.read<MenuControlBloc>().add(
@@ -355,12 +402,8 @@ class CategorySectionState extends State<CategorySection> {
                     },
                   );
                 },
-                text: l10nOf(context).delete,
-                style: AppStyle.b3Semibold.copyWith(color: AppColors.textError),
-                color: AppColors.backgroundErrorSoft,
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 4),
             ],
             if (canSetActive)
               DsSwitch(
@@ -389,7 +432,9 @@ class CategorySectionState extends State<CategorySection> {
         context.watch<AuthProvider>().user?.canManageMenu ?? false;
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 16),
+      // Вложенная — со сдвигом вправо: это единственное, по чему на списке
+      // видно, что категория лежит в папке.
+      margin: EdgeInsets.only(bottom: 16, left: widget.isChild ? 32 : 0),
       decoration: BoxDecoration(
         color: AppColors.backgroundSecondary,
         borderRadius: BorderRadius.circular(AppRadius.r14),

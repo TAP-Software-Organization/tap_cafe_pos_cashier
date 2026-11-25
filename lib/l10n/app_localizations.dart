@@ -339,8 +339,14 @@ abstract class AppLocalizations {
   /// No description provided for @addDish.
   ///
   /// In en, this message translates to:
-  /// **'Add dish'**
+  /// **'Create dish'**
   String get addDish;
+
+  /// No description provided for @addExistingDish.
+  ///
+  /// In en, this message translates to:
+  /// **'Add existing'**
+  String get addExistingDish;
 
   /// No description provided for @edit.
   ///

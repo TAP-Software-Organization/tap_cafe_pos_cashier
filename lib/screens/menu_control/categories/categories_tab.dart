@@ -12,6 +12,7 @@ import '../shared/menu_control_section.dart';
 import '../shared/menu_control_section_switcher.dart';
 import 'add_existing_dishes_drawer.dart';
 import 'category_section.dart';
+import 'category_tree.dart';
 
 class CategoriesTab extends StatefulWidget {
   final ValueChanged<MenuControlSection> onSectionSelected;
@@ -28,6 +29,29 @@ class CategoriesTab extends StatefulWidget {
 
 class _CategoriesTabState extends State<CategoriesTab> {
   Category? _addExistingCategory;
+
+  /// Категории, которые свернули руками.
+  ///
+  /// Хранится здесь, а не в самом разделе: список строит разделы по мере
+  /// показа и уничтожает ушедшие с экрана, вместе с их состоянием. Пока
+  /// память жила там, свёрнутые категории раскрывались сами, стоило
+  /// прокрутить вниз и вернуться.
+  ///
+  /// Свёрнутые, а не раскрытые: по умолчанию категория раскрыта, и пустое
+  /// множество — это ровно то, что видит человек, открывший экран впервые.
+  final _collapsed = <int>{};
+
+  void _toggle(int categoryId) => setState(() {
+    if (!_collapsed.remove(categoryId)) _collapsed.add(categoryId);
+  });
+
+  void _reorder(List<Category> all, int oldIndex, int newIndex) {
+    final move = categoryReorderTargets(all, oldIndex, newIndex);
+    if (move == null) return;
+    context.read<MenuControlBloc>().add(
+      MenuControlReorderCategories(oldIndex: move.from, newIndex: move.to),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -92,52 +116,81 @@ class _CategoriesTabState extends State<CategoriesTab> {
                                 ),
                               )
                             : canManageMenu
-                            ? ReorderableListView(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 20,
-                                ),
-                                buildDefaultDragHandles: false,
-                                onReorder: (oldIndex, newIndex) {
-                                  if (oldIndex < newIndex) newIndex -= 1;
-                                  context.read<MenuControlBloc>().add(
-                                    MenuControlReorderCategories(
-                                      oldIndex: oldIndex,
-                                      newIndex: newIndex,
+                            ? Builder(
+                                builder: (context) {
+                                  final shown = categoriesInDisplayOrder(
+                                    state.categories,
+                                  );
+                                  return ReorderableListView(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 20,
                                     ),
+                                    buildDefaultDragHandles: false,
+                                    onReorder: (oldIndex, newIndex) => _reorder(
+                                      state.categories,
+                                      oldIndex,
+                                      newIndex,
+                                    ),
+                                    children: [
+                                      for (int i = 0; i < shown.length; i++)
+                                        CategorySection(
+                                          key: ValueKey(shown[i].id),
+                                          category: shown[i],
+                                          index: i,
+                                          isChild:
+                                              shown[i].parentCategoryId != null,
+                                          holdsCategories: categoriesHeldBy(
+                                            state.categories,
+                                            shown[i],
+                                          ),
+                                          isExpanded: !_collapsed.contains(
+                                            shown[i].id,
+                                          ),
+                                          onToggleExpanded: () =>
+                                              _toggle(shown[i].id),
+                                          editingCategoryId:
+                                              state.editingCategoryId,
+                                          onAddExisting: () {
+                                            setState(() {
+                                              _addExistingCategory = shown[i];
+                                            });
+                                          },
+                                        ),
+                                    ],
                                   );
                                 },
-                                children: [
-                                  for (
-                                    int i = 0;
-                                    i < state.categories.length;
-                                    i++
-                                  )
-                                    CategorySection(
-                                      key: ValueKey(state.categories[i].id),
-                                      category: state.categories[i],
-                                      index: i,
-                                      editingCategoryId:
-                                          state.editingCategoryId,
-                                      onAddExisting: () {
-                                        setState(() {
-                                          _addExistingCategory =
-                                              state.categories[i];
-                                        });
-                                      },
-                                    ),
-                                ],
                               )
-                            : ListView.builder(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 20,
-                                ),
-                                itemCount: state.categories.length,
-                                itemBuilder: (context, i) => CategorySection(
-                                  key: ValueKey(state.categories[i].id),
-                                  category: state.categories[i],
-                                  index: i,
-                                  editingCategoryId: state.editingCategoryId,
-                                ),
+                            : Builder(
+                                builder: (context) {
+                                  final shown = categoriesInDisplayOrder(
+                                    state.categories,
+                                  );
+                                  return ListView.builder(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 20,
+                                    ),
+                                    itemCount: shown.length,
+                                    itemBuilder: (context, i) =>
+                                        CategorySection(
+                                          key: ValueKey(shown[i].id),
+                                          category: shown[i],
+                                          index: i,
+                                          isChild:
+                                              shown[i].parentCategoryId != null,
+                                          holdsCategories: categoriesHeldBy(
+                                            state.categories,
+                                            shown[i],
+                                          ),
+                                          isExpanded: !_collapsed.contains(
+                                            shown[i].id,
+                                          ),
+                                          onToggleExpanded: () =>
+                                              _toggle(shown[i].id),
+                                          editingCategoryId:
+                                              state.editingCategoryId,
+                                        ),
+                                  );
+                                },
                               ),
                       ),
                     ],
