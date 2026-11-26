@@ -460,13 +460,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get addOnsOptional => 'Add-ons (optional)';
 
   @override
-  String get editOrder => 'Edit order';
-
-  @override
   String get saveChanges => 'Save changes';
-
-  @override
-  String get orderUpdatedSuccess => 'Order updated successfully';
 
   @override
   String get adminPasswordTitle => 'Admin access';

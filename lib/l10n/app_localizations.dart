@@ -882,23 +882,11 @@ abstract class AppLocalizations {
   /// **'Add-ons (optional)'**
   String get addOnsOptional;
 
-  /// No description provided for @editOrder.
-  ///
-  /// In en, this message translates to:
-  /// **'Edit order'**
-  String get editOrder;
-
   /// No description provided for @saveChanges.
   ///
   /// In en, this message translates to:
   /// **'Save changes'**
   String get saveChanges;
-
-  /// No description provided for @orderUpdatedSuccess.
-  ///
-  /// In en, this message translates to:
-  /// **'Order updated successfully'**
-  String get orderUpdatedSuccess;
 
   /// No description provided for @adminPasswordTitle.
   ///

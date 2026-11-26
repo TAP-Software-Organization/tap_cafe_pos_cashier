@@ -461,13 +461,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get addOnsOptional => 'Добавки (необязательно)';
 
   @override
-  String get editOrder => 'Редактирование заказа';
-
-  @override
   String get saveChanges => 'Сохранить изменения';
-
-  @override
-  String get orderUpdatedSuccess => 'Заказ успешно обновлён';
 
   @override
   String get adminPasswordTitle => 'Доступ администратора';

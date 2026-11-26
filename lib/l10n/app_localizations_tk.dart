@@ -454,13 +454,7 @@ class AppLocalizationsTk extends AppLocalizations {
   String get addOnsOptional => 'Goşundylar (hökman däl)';
 
   @override
-  String get editOrder => 'Sargydy üýtgetmek';
-
-  @override
   String get saveChanges => 'Üýtgeşmeleri ýatda sakla';
-
-  @override
-  String get orderUpdatedSuccess => 'Sargyt üstünlikli täzelendi';
 
   @override
   String get adminPasswordTitle => 'Admin girmek';
