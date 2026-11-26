@@ -64,10 +64,7 @@ class _Cashier extends AuthProvider {
     roleName: 'CASHIER',
     branchId: 'b1',
     mustChangePin: false,
-    permissions: const [
-      AppPermissions.ordersView,
-      AppPermissions.ordersCreate,
-    ],
+    permissions: const [AppPermissions.ordersView, AppPermissions.ordersCreate],
   );
 }
 
@@ -176,6 +173,84 @@ void main() {
 
     final cart = tester.widget<MenuCartSidebar>(find.byType(MenuCartSidebar));
     expect(cart.expandedWidth, lessThan(374));
+  });
+
+  testWidgets('номер и адрес набирают прямо в шапке', (tester) async {
+    // Человек на том конце диктует адрес раньше, чем выбирает еду, а место
+    // в шапке всё равно пустовало.
+    final cart = await _pump(tester);
+
+    await tester.enterText(find.byType(TextField).first, '62363231');
+    await tester.enterText(find.byType(TextField).last, 'Ашхабад, Мир 3');
+    await tester.pump();
+
+    // В корзину номер уходит целиком, с кодом страны: с гостевого сайта он
+    // приходит так же, и двух видов одного номера в базе быть не должно.
+    expect(cart.state.customerPhone, '+99362363231');
+    expect(cart.state.deliveryAddress, 'Ашхабад, Мир 3');
+  });
+
+  testWidgets('у «с собой» адреса в шапке нет', (tester) async {
+    await _pump(tester, orderType: OrderType.takeaway);
+
+    // Остаётся один телефон: везти некуда.
+    expect(find.byType(TextField), findsOneWidget);
+  });
+
+  testWidgets('адрес, исправленный в деталях, виден и в шапке', (tester) async {
+    final cart = await _pump(tester);
+
+    cart.add(const CartUpdateDeliveryAddress('Мир 7, дом 2'));
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.widget<TextField>(find.byType(TextField).last).controller?.text,
+      'Мир 7, дом 2',
+    );
+  });
+
+  testWidgets('набор телефона не перетряхивает сетку меню', (tester) async {
+    // Телефон и адрес лежат в том же состоянии, что и корзина, а на экране
+    // рядом — полторы сотни карточек с фотографиями. Пока сетка слушала
+    // корзину целиком, каждая набранная цифра перестраивала её заново, и
+    // клавиатура выползала рывками.
+    final cart = await _pump(tester);
+    final before = tester.widget<MenuProductGrid>(find.byType(MenuProductGrid));
+
+    cart.add(const CartUpdateCustomerPhone('+99362363231'));
+    await tester.pumpAndSettle();
+
+    expect(
+      identical(
+        before,
+        tester.widget<MenuProductGrid>(find.byType(MenuProductGrid)),
+      ),
+      isTrue,
+      reason: 'сетку пересобрали из-за телефона',
+    );
+  });
+
+  testWidgets('а положенное в корзину — перетряхивает', (tester) async {
+    // Обратная сторона: карточка должна показать «− 1 +», как только блюдо
+    // оказалось в корзине.
+    final cart = await _pump(tester);
+    final before = tester.widget<MenuProductGrid>(find.byType(MenuProductGrid));
+
+    cart.add(
+      CartAddProduct(
+        product: const Product(id: 1, name: 'Лимонад', price: 22),
+        quantity: 1,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      identical(
+        before,
+        tester.widget<MenuProductGrid>(find.byType(MenuProductGrid)),
+      ),
+      isFalse,
+    );
   });
 
   testWidgets('закрытие складывает корзину обратно', (tester) async {

@@ -20,6 +20,9 @@ import 'package:tap_console/screens/orders_control_tab_screen.dart';
 /// переключал в ней тип. Телефон при этом звонил. Кнопка стоит там, где
 /// кассир уже смотрит, и говорит экрану снаружи, какой заказ начинать.
 ///
+/// Подписи у кнопки нет — плюс в красном квадрате, — поэтому ищут её по
+/// подсказке: она же и объясняет кассиру, что это такое.
+///
 /// Проверяется и то, что она не показывается тому, кому заказы создавать не
 /// разрешено: экран заказов видят и те, кто только смотрит.
 class _QuietOrders extends OrderProvider {
@@ -67,10 +70,7 @@ class _SeededTables extends TablesControlBloc {
   );
 }
 
-Future<List<String>> pump(
-  WidgetTester tester, {
-  bool mayCreate = true,
-}) async {
+Future<List<String>> pump(WidgetTester tester, {bool mayCreate = true}) async {
   final asked = <String>[];
 
   tester.view.physicalSize = const Size(1400, 1000);
@@ -105,9 +105,7 @@ Future<List<String>> pump(
           GlobalCupertinoLocalizations.delegate,
         ],
         supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: OrdersControlTabScreen(onNewOrder: asked.add),
-        ),
+        home: Scaffold(body: OrdersControlTabScreen(onNewOrder: asked.add)),
       ),
     ),
   );
@@ -129,9 +127,9 @@ void main() {
 
     await openPile(tester, 'Доставка');
 
-    expect(find.text('Новый заказ'), findsOneWidget);
+    expect(find.byTooltip('Новый заказ'), findsOneWidget);
 
-    await tester.tap(find.text('Новый заказ'));
+    await tester.tap(find.byTooltip('Новый заказ'));
     await tester.pump();
 
     expect(asked, ['DELIVERY']);
@@ -141,7 +139,7 @@ void main() {
     final asked = await pump(tester);
 
     await openPile(tester, 'С собой');
-    await tester.tap(find.text('Новый заказ'));
+    await tester.tap(find.byTooltip('Новый заказ'));
     await tester.pump();
 
     expect(asked, ['TAKEAWAY']);
@@ -152,6 +150,6 @@ void main() {
 
     await openPile(tester, 'Доставка');
 
-    expect(find.text('Новый заказ'), findsNothing);
+    expect(find.byTooltip('Новый заказ'), findsNothing);
   });
 }

@@ -29,6 +29,29 @@
   "all": "All",
   "categories": "Categories",
   "modificators": "Modificators",
+  "addDishes": "Add dishes",
+  "@addDishes": {
+    "description": "The panel on the append screen: what is about to be put on an order that already exists"
+  },
+  "addDishesHint": "Pick from the menu what to add to this order",
+  "addToOrder": "Add to the order",
+  "addDishesToOrderTitle": "Add to order #{number}",
+  "@addDishesToOrderTitle": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "dishesAddedToOrder": "{count, plural, one{{count} line added} other{{count} lines added}}",
+  "@dishesAddedToOrder": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "menuDishGoneHint": "Some dishes are no longer on the menu — pick them again",
   "addCategory": "Add Category",
   "addExtra": "Add Extra",
   "noCategoriesYet": "No categories yet. Add your first category!",
@@ -1801,15 +1824,15 @@
   "stockHistoryMore": "Show more",
   "stockHistoryShowing": "Showing {shown} of {total}",
   "@stockHistoryShowing": {
-      "description": "How much of a long ledger is on screen",
-      "placeholders": {
-          "shown": {
-              "type": "int"
-          },
-          "total": {
-              "type": "int"
-          }
+    "description": "How much of a long ledger is on screen",
+    "placeholders": {
+      "shown": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
       }
+    }
   },
   "stockHistoryNowHolding": "On hand now",
   "moveReasonPurchase": "Delivery",
@@ -1830,12 +1853,20 @@
   "folderIsAFolder": "{count, plural, one{This is already a folder: {count} category inside} other{This is already a folder: {count} categories inside}}",
   "@folderIsAFolder": {
     "description": "Said when the category being moved already holds others",
-    "placeholders": { "count": { "type": "int" } }
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
   "folderHolds": "{count, plural, one{Folder · {count} category} other{Folder · {count} categories}}",
   "@folderHolds": {
     "description": "The folder button: how many categories sit inside",
-    "placeholders": { "count": { "type": "int" } }
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
   "wasteSpoiled": "Spoiled",
   "wasteExpired": "Out of date",

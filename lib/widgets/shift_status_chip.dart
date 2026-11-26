@@ -9,9 +9,24 @@ import '../providers/auth_provider.dart';
 import '../utils/colors.dart';
 import '../utils/style.dart';
 import '../utils/tokens.dart';
+import 'buttons.dart';
 import 'ds/ds.dart';
 import 'shift_dialogs.dart';
 
+/// Состояние смены — одной нажимаемой плашкой.
+///
+/// Их было две: бейдж «Смена открыта» и красная кнопка «Закрыть смену»
+/// рядом. Две плашки об одном и том же съедали полшапки, а читались как
+/// разные вещи — хотя говорить о смене можно только одно: открыта она или
+/// нет, и что с этим сделать.
+///
+/// Нажатие ведёт в тот же диалог, что и кнопка: закрытие спрашивает про
+/// наличные в кассе, открытие — про стартовую сумму. Случайным касанием
+/// смену не закроешь.
+///
+/// Кому смену трогать не разрешено, видит ту же плашку, но не нажимаемую:
+/// состояние смены — не секрет, оно объясняет, почему касса не принимает
+/// заказы.
 class ShiftStatusChip extends StatelessWidget {
   const ShiftStatusChip({super.key});
 
@@ -24,38 +39,26 @@ class ShiftStatusChip extends StatelessWidget {
     return BlocBuilder<ShiftBloc, ShiftState>(
       builder: (context, state) {
         final isOpen = state.isOpen;
+        final l10n = l10nOf(context);
+        final mayAct = isOpen ? canClose : canOpen;
 
-        return Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            DsBadge(
-              label: isOpen
-                  ? l10nOf(context).shiftOpen
-                  : l10nOf(context).shiftClosed,
-              tone: isOpen ? DsTone.success : DsTone.neutral,
-              showDot: true,
-            ),
-            if (isOpen && canClose) ...[
-              const SizedBox(width: 8),
-              DsButton(
-                label: l10nOf(context).closeShift,
-                variant: DsButtonVariant.danger,
-                size: DsButtonSize.sm,
-                onPressed: state.isSaving
-                    ? null
-                    : () => showCloseShiftDialog(context),
-              ),
-            ] else if (!isOpen && canOpen) ...[
-              const SizedBox(width: 8),
-              DsButton.primary(
-                label: l10nOf(context).openShift,
-                size: DsButtonSize.sm,
-                onPressed: state.isSaving
-                    ? null
-                    : () => showOpenShiftDialog(context),
-              ),
-            ],
-          ],
+        final badge = DsBadge(
+          label: isOpen ? l10n.shiftOpen : l10n.shiftClosed,
+          tone: isOpen ? DsTone.success : DsTone.neutral,
+          showDot: true,
+        );
+
+        if (!mayAct || state.isSaving) return badge;
+
+        return Tooltip(
+          message: isOpen ? l10n.closeShift : l10n.openShift,
+          child: AppPressable(
+            borderRadius: BorderRadius.circular(AppRadius.full),
+            onPressed: () => isOpen
+                ? showCloseShiftDialog(context)
+                : showOpenShiftDialog(context),
+            child: badge,
+          ),
         );
       },
     );

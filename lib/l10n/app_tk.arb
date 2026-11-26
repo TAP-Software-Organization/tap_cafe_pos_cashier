@@ -29,6 +29,12 @@
   "all": "Hemmesi",
   "categories": "Kategoriýalar",
   "modificators": "Extra",
+  "addDishes": "Nahar goş",
+  "addDishesHint": "Bu sargyda goşmaly nahary menýudan saýlaň",
+  "addToOrder": "Sargyda goş",
+  "addDishesToOrderTitle": "№{number} sargyda goş",
+  "dishesAddedToOrder": "{count} setir goşuldy",
+  "menuDishGoneHint": "Käbir naharlar menýuda ýok — täzeden saýlaň",
   "addCategory": "Kategoriýa goş",
   "addExtra": "Extra goş",
   "noCategoriesYet": "Häzir kategoriýa ýok. Ilkinji kategoriýany goşuň!",
@@ -1113,15 +1119,15 @@
   "stockHistoryMore": "Ýene görkez",
   "stockHistoryShowing": "{total} sanyň {shown} sanysy görkezilýär",
   "@stockHistoryShowing": {
-      "description": "How much of a long ledger is on screen",
-      "placeholders": {
-          "shown": {
-              "type": "int"
-          },
-          "total": {
-              "type": "int"
-          }
+    "description": "How much of a long ledger is on screen",
+    "placeholders": {
+      "shown": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
       }
+    }
   },
   "stockHistoryNowHolding": "Häzir ammarda",
   "moveReasonPurchase": "Geldi",

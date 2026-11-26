@@ -47,7 +47,11 @@ Product _latte() {
 
 /// Stands in for the server, and records what actually went out.
 class _FakeOrdersApi implements OrdersApiService {
-  _FakeOrdersApi({this.fails = false, this.refusedByLicence = false, this.quoted});
+  _FakeOrdersApi({
+    this.fails = false,
+    this.refusedByLicence = false,
+    this.quoted,
+  });
 
   final bool fails;
   final bool refusedByLicence;

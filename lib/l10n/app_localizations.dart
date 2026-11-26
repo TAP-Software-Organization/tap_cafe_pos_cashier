@@ -276,6 +276,42 @@ abstract class AppLocalizations {
   /// **'Modificators'**
   String get modificators;
 
+  /// The panel on the append screen: what is about to be put on an order that already exists
+  ///
+  /// In en, this message translates to:
+  /// **'Add dishes'**
+  String get addDishes;
+
+  /// No description provided for @addDishesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick from the menu what to add to this order'**
+  String get addDishesHint;
+
+  /// No description provided for @addToOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to the order'**
+  String get addToOrder;
+
+  /// No description provided for @addDishesToOrderTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to order #{number}'**
+  String addDishesToOrderTitle(int number);
+
+  /// No description provided for @dishesAddedToOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} line added} other{{count} lines added}}'**
+  String dishesAddedToOrder(int count);
+
+  /// No description provided for @menuDishGoneHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Some dishes are no longer on the menu — pick them again'**
+  String get menuDishGoneHint;
+
   /// No description provided for @addCategory.
   ///
   /// In en, this message translates to:

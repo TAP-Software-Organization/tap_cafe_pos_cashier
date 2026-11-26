@@ -5,6 +5,7 @@ import 'package:tap_console/utils/menu_id_registry.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../models/models.dart';
+import '../../utils/order_line_payload.dart';
 import 'cart_event.dart';
 import 'cart_state.dart';
 import '../../services/orders_api_service.dart';
@@ -89,7 +90,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
   ) async {
     final generation = _quoteGeneration;
     final lines = state.items
-        .map(_lineToJson)
+        .map(orderLineToJson)
         .whereType<Map<String, dynamic>>();
     if (lines.length != state.items.length || lines.isEmpty) {
       // A dish the catalog no longer knows cannot be priced by the server
@@ -513,55 +514,6 @@ class CartBloc extends Bloc<CartEvent, CartState> {
   ///
   /// The UI carries int product ids (see [MenuIdRegistry]); the server speaks
   /// UUIDs, so every line is resolved back before it is sent.
-  Map<String, dynamic>? _lineToJson(CartItem item) {
-    final registry = MenuIdRegistry.instance;
-    final uuid = registry.productUuidFor(item.product.id);
-    if (uuid == null) return null;
-
-    final isCombo = registry.isComboProduct(item.product.id);
-    if (isCombo) {
-      final bySlot = <String, List<CartComboSlotSelection>>{};
-      for (final pick in item.comboSlotSelections) {
-        bySlot.putIfAbsent(pick.comboSlotId, () => []).add(pick);
-      }
-      return {
-        'itemType': 'COMBO',
-        'comboId': uuid,
-        'quantity': item.quantity,
-        if (bySlot.isNotEmpty)
-          'comboSlotSelections': [
-            for (final entry in bySlot.entries)
-              {
-                'comboSlotId': entry.key,
-                'picks': [
-                  for (final pick in entry.value)
-                    {
-                      'dishId': pick.dishId,
-                      if (pick.extraIds.isNotEmpty) 'extraIds': pick.extraIds,
-                    },
-                ],
-              },
-          ],
-      };
-    }
-
-    final extraIds = item.modificatorIds
-        .map(registry.extraIds.uuidFor)
-        .whereType<String>()
-        .toList();
-
-    return {
-      'itemType': 'DISH',
-      'dishId': uuid,
-      'quantity': item.quantity,
-      // The portion's own id, straight through: unlike dishes and extras it
-      // is never mapped to a local int, because nothing on screen addresses
-      // a size by anything but the dish it hangs off.
-      if (item.variantId != null) 'variantId': item.variantId,
-      if (extraIds.isNotEmpty) 'extraIds': extraIds,
-    };
-  }
-
   void _onUpdateTableNumber(
     CartUpdateTableNumber event,
     Emitter<CartState> emit,
@@ -624,7 +576,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     }
 
     final lines = state.items
-        .map(_lineToJson)
+        .map(orderLineToJson)
         .whereType<Map<String, dynamic>>();
     if (lines.length != state.items.length) {
       // A line whose dish is no longer in the catalog cannot be priced by the

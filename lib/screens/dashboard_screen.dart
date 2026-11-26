@@ -384,6 +384,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
   @override
   Widget build(BuildContext context) {
     return BlocBuilder<CartBloc, CartState>(
+      // Дашборду от корзины нужны двое: счётчик на значке и раскрыта ли
+      // панель. Экран быстрого заказа лежит поверх дашборда, и тот остаётся
+      // в дереве: без этого каждая цифра телефона перестраивала ещё и весь
+      // дашборд под ним.
+      buildWhen: (a, b) =>
+          a.items.length != b.items.length || a.isExpanded != b.isExpanded,
       builder: (context, cartState) {
         final user = context.watch<AuthProvider>().user;
         final orderProvider = context.watch<OrderProvider>();

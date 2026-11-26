@@ -100,6 +100,35 @@ class AppLocalizationsEn extends AppLocalizations {
   String get modificators => 'Modificators';
 
   @override
+  String get addDishes => 'Add dishes';
+
+  @override
+  String get addDishesHint => 'Pick from the menu what to add to this order';
+
+  @override
+  String get addToOrder => 'Add to the order';
+
+  @override
+  String addDishesToOrderTitle(int number) {
+    return 'Add to order #$number';
+  }
+
+  @override
+  String dishesAddedToOrder(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count lines added',
+      one: '$count line added',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get menuDishGoneHint =>
+      'Some dishes are no longer on the menu — pick them again';
+
+  @override
   String get addCategory => 'Add Category';
 
   @override

@@ -29,6 +29,12 @@
   "all": "Все",
   "categories": "Категории",
   "modificators": "Extra",
+  "addDishes": "Добавить блюда",
+  "addDishesHint": "Выберите в меню, что дописать в этот заказ",
+  "addToOrder": "Добавить в заказ",
+  "addDishesToOrderTitle": "Добавить в заказ №{number}",
+  "dishesAddedToOrder": "{count, plural, one{Добавлена {count} строка} few{Добавлено {count} строки} many{Добавлено {count} строк} other{Добавлено {count} строки}}",
+  "menuDishGoneHint": "Каких-то блюд больше нет в меню — выберите заново",
   "addCategory": "Добавить категорию",
   "addExtra": "Добавить extra",
   "noCategoriesYet": "Пока нет категорий. Добавьте первую!",
@@ -1113,15 +1119,15 @@
   "stockHistoryMore": "Показать ещё",
   "stockHistoryShowing": "Показано {shown} из {total}",
   "@stockHistoryShowing": {
-      "description": "How much of a long ledger is on screen",
-      "placeholders": {
-          "shown": {
-              "type": "int"
-          },
-          "total": {
-              "type": "int"
-          }
+    "description": "How much of a long ledger is on screen",
+    "placeholders": {
+      "shown": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
       }
+    }
   },
   "stockHistoryNowHolding": "Сейчас на складе",
   "moveReasonPurchase": "Приход",

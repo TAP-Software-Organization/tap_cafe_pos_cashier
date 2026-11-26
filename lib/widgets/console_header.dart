@@ -10,9 +10,6 @@ import 'console_sidebar.dart';
 import 'ds/ds.dart';
 import 'shift_status_chip.dart';
 import 'sync_status_chip.dart';
-import '../config/api_config.dart';
-import '../config/app_env.dart';
-import '../dev/dev_server_panel.dart';
 
 /// The console's page header: which section you are in, the shift state, the
 /// interface language and the basket.
@@ -76,25 +73,11 @@ class ConsoleHeader extends StatelessWidget {
           // the website heard about none of it.
           const SizedBox(width: AppSpace.s3),
           const SyncStatusChip(),
-          // Which backend the console is talking to, and a way to point it
-          // at another one. On a shipped build too: the address is the first
-          // thing to check when a till stops answering, and whoever is doing
-          // the checking has the build the cafe runs, not a development one.
-          ...[
-            const SizedBox(width: AppSpace.s3),
-            ValueListenableBuilder<String>(
-              valueListenable: ApiConfig.changes,
-              builder: (context, host, _) => DevServerChip(
-                host: host,
-                onTap: () => showDevServerPanel(
-                  context,
-                  current: host,
-                  source: ApiConfig.source,
-                  onSave: ApiConfig.setBaseUrl,
-                ),
-              ),
-            ),
-          ],
+          // Адрес сервера жил и здесь — плашкой с ip. Он никуда не делся:
+          // «Системные настройки» → «Адрес сервера», та же панель, с теми же
+          // проверками. В шапке он занимал место каждую смену ради того, что
+          // трогают раз в жизни кассы, и на экране входа он всё равно
+          // остаётся — там настройки недоступны.
           const SizedBox(width: AppSpace.s4),
           const ShiftStatusChip(),
           const SizedBox(width: AppSpace.s3),

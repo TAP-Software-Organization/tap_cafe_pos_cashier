@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../blocs/blocs.dart';
 import '../l10n/app_l10n.dart';
+import '../l10n/app_localizations.dart';
 import '../models/models.dart';
 import '../providers/auth_provider.dart';
 import '../utils/colors.dart';
+import '../utils/phone_input_formatter.dart';
 import '../utils/style.dart';
 import '../utils/tokens.dart';
 import '../widgets/menu_cart_sidebar.dart';
@@ -81,6 +84,14 @@ class _QuickOrderScreenState extends State<QuickOrderScreen> {
       key: _scaffoldKey,
       backgroundColor: AppColors.lightBackground,
       drawerEnableOpenDragGesture: false,
+      // Не ужиматься под клавиатуру.
+      //
+      // Поля стоят в шапке, и прятать под клавиатурой на этом экране нечего.
+      // А пока экран ужимался, каждый кадр её выезда менял размеры окна и
+      // заставлял пересчитать раскладку целиком — сетку блюд, корзину и
+      // дашборд под ними. Клавиатура от этого выползала рывками: она ждала
+      // не себя, а нас.
+      resizeToAvoidBottomInset: false,
       // Ящик закрывают и шторкой, и кнопкой «назад», и ни то ни другое не
       // зовёт обработчик закрытия: без этого блюдо осталось бы выбранным за
       // закрытым ящиком.
@@ -121,6 +132,7 @@ class _QuickOrderScreenState extends State<QuickOrderScreen> {
             _Header(
               title: l10n.newOrder,
               subtitle: orderTypeLabel(l10n, widget.orderType),
+              orderType: widget.orderType,
               onClose: _close,
             ),
             Expanded(
@@ -150,19 +162,88 @@ class _QuickOrderScreenState extends State<QuickOrderScreen> {
   }
 }
 
-class _Header extends StatelessWidget {
+/// Шапка экрана: чей заказ набирают — и кому его везти.
+///
+/// Телефон и адрес стоят здесь, а не только в деталях заказа внутри
+/// корзины. Кассир записывает их первым делом, ещё до блюд: человек на том
+/// конце диктует «запишите адрес» раньше, чем выбирает еду. Место в шапке
+/// всё равно пустовало.
+///
+/// Поля те же, что в деталях заказа: пишут в ту же корзину и подхватывают
+/// набранное там. Поэтому и правятся они с любой стороны — тот, кто открыл
+/// детали и исправил адрес, видит исправление и в шапке.
+class _Header extends StatefulWidget {
   const _Header({
     required this.title,
     required this.subtitle,
+    required this.orderType,
     required this.onClose,
   });
 
   final String title;
   final String subtitle;
+  final OrderType orderType;
   final VoidCallback onClose;
 
   @override
+  State<_Header> createState() => _HeaderState();
+}
+
+class _HeaderState extends State<_Header> {
+  late final TextEditingController _phone;
+  late final TextEditingController _address;
+  final FocusNode _phoneFocus = FocusNode();
+  final FocusNode _addressFocus = FocusNode();
+
+  @override
+  void initState() {
+    super.initState();
+    final cart = context.read<CartBloc>().state;
+    _phone = TextEditingController(
+      text: turkmenPhoneDisplay(cart.customerPhone ?? ''),
+    );
+    _address = TextEditingController(text: cart.deliveryAddress ?? '');
+  }
+
+  @override
+  void dispose() {
+    _phone.dispose();
+    _address.dispose();
+    _phoneFocus.dispose();
+    _addressFocus.dispose();
+    super.dispose();
+  }
+
+  /// Подхватить то, что набрали в деталях заказа.
+  ///
+  /// Только пока поле не под курсором: иначе чужое обновление увело бы
+  /// каретку посреди набора.
+  void _syncFromCart(CartState cart) {
+    final phone = turkmenPhoneDisplay(cart.customerPhone ?? '');
+    if (!_phoneFocus.hasFocus && _phone.text != phone) {
+      _phone.text = phone;
+    }
+    final address = cart.deliveryAddress ?? '';
+    if (!_addressFocus.hasFocus && _address.text != address) {
+      _address.text = address;
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final l10n = l10nOf(context);
+    final isDelivery = widget.orderType == OrderType.delivery;
+
+    return BlocListener<CartBloc, CartState>(
+      listenWhen: (a, b) =>
+          a.customerPhone != b.customerPhone ||
+          a.deliveryAddress != b.deliveryAddress,
+      listener: (_, cart) => _syncFromCart(cart),
+      child: _bar(context, l10n, isDelivery),
+    );
+  }
+
+  Widget _bar(BuildContext context, AppLocalizations l10n, bool isDelivery) {
     return Container(
       padding: const EdgeInsets.fromLTRB(
         AppSpace.s5,
@@ -176,13 +257,14 @@ class _Header extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Expanded(
+          SizedBox(
+            width: 180,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  title,
+                  widget.title,
                   style: AppStyle.h4Semibold.copyWith(
                     color: AppColors.textPrimary,
                   ),
@@ -190,7 +272,7 @@ class _Header extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                 ),
                 Text(
-                  subtitle,
+                  widget.subtitle,
                   style: AppStyle.paraXs.copyWith(
                     color: AppColors.textTertiary,
                   ),
@@ -201,14 +283,107 @@ class _Header extends StatelessWidget {
             ),
           ),
           const SizedBox(width: AppSpace.s4),
+          SizedBox(
+            width: 190,
+            child: _HeaderField(
+              controller: _phone,
+              focusNode: _phoneFocus,
+              hint: '## ######',
+              prefixText: '+993 ',
+              keyboardType: TextInputType.phone,
+              inputFormatters: [
+                FilteringTextInputFormatter.digitsOnly,
+                TurkmenLocalPhoneFormatter(),
+              ],
+              onChanged: (v) => context.read<CartBloc>().add(
+                CartUpdateCustomerPhone(turkmenPhoneOrPartial(v)),
+              ),
+            ),
+          ),
+          if (isDelivery) ...[
+            const SizedBox(width: AppSpace.s3),
+            Expanded(
+              child: _HeaderField(
+                controller: _address,
+                focusNode: _addressFocus,
+                hint: l10n.deliveryAddressLabel,
+                onChanged: (v) =>
+                    context.read<CartBloc>().add(CartUpdateDeliveryAddress(v)),
+              ),
+            ),
+          ] else
+            const Spacer(),
+          const SizedBox(width: AppSpace.s3),
           IconButton(
-            onPressed: onClose,
+            onPressed: widget.onClose,
             icon: const Icon(Icons.close),
             color: AppColors.textSecondary,
             iconSize: 26,
             tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Поле в шапке: то же, что в деталях заказа, ростом под строку шапки.
+class _HeaderField extends StatelessWidget {
+  const _HeaderField({
+    required this.controller,
+    required this.focusNode,
+    required this.hint,
+    required this.onChanged,
+    this.prefixText,
+    this.keyboardType,
+    this.inputFormatters,
+  });
+
+  final TextEditingController controller;
+  final FocusNode focusNode;
+  final String hint;
+  final ValueChanged<String> onChanged;
+  final String? prefixText;
+  final TextInputType? keyboardType;
+  final List<TextInputFormatter>? inputFormatters;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 40,
+      child: TextField(
+        controller: controller,
+        focusNode: focusNode,
+        onChanged: onChanged,
+        keyboardType: keyboardType,
+        inputFormatters: inputFormatters,
+        style: AppStyle.b2Medium.copyWith(color: AppColors.textPrimary),
+        decoration: InputDecoration(
+          prefixText: prefixText,
+          prefixStyle: AppStyle.b2Medium.copyWith(
+            color: AppColors.textTertiary,
+          ),
+          hintText: hint,
+          hintStyle: AppStyle.b2Medium.copyWith(color: AppColors.textTertiary),
+          filled: true,
+          fillColor: AppColors.backgroundSecondary,
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 12,
+            vertical: 8,
+          ),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(AppRadius.r12),
+            borderSide: const BorderSide(color: AppColors.borderDefault),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(AppRadius.r12),
+            borderSide: const BorderSide(color: AppColors.borderDefault),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(AppRadius.r12),
+            borderSide: const BorderSide(color: AppColors.accentBrand),
+          ),
+        ),
       ),
     );
   }

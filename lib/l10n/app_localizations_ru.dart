@@ -100,6 +100,37 @@ class AppLocalizationsRu extends AppLocalizations {
   String get modificators => 'Extra';
 
   @override
+  String get addDishes => 'Добавить блюда';
+
+  @override
+  String get addDishesHint => 'Выберите в меню, что дописать в этот заказ';
+
+  @override
+  String get addToOrder => 'Добавить в заказ';
+
+  @override
+  String addDishesToOrderTitle(int number) {
+    return 'Добавить в заказ №$number';
+  }
+
+  @override
+  String dishesAddedToOrder(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Добавлено $count строки',
+      many: 'Добавлено $count строк',
+      few: 'Добавлено $count строки',
+      one: 'Добавлена $count строка',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get menuDishGoneHint =>
+      'Каких-то блюд больше нет в меню — выберите заново';
+
+  @override
   String get addCategory => 'Добавить категорию';
 
   @override

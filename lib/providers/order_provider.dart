@@ -177,11 +177,8 @@ class OrderProvider extends ChangeNotifier {
 
   /// The order that has just been announced, as somewhere to go. Read before
   /// [consumeNewOrder] clears the banner's copy.
-  ({String? id, String? tableId, String? orderType}) get newOrderTarget => (
-    id: _newOrderId,
-    tableId: _newOrderTableId,
-    orderType: _newOrderType,
-  );
+  ({String? id, String? tableId, String? orderType}) get newOrderTarget =>
+      (id: _newOrderId, tableId: _newOrderTableId, orderType: _newOrderType);
 
   /// Called once the banner has been shown.
   void consumeNewOrder() {
@@ -448,6 +445,15 @@ class OrderProvider extends ChangeNotifier {
       reason: reason.trim().isEmpty ? 'Cancelled by staff' : reason.trim(),
     );
     await fetchOrders();
+  }
+
+  /// Дописать блюда в открытый заказ и перечитать список.
+  Future<void> addItems({
+    required String orderId,
+    required List<Map<String, dynamic>> items,
+  }) async {
+    await _ordersApiService.addItems(orderId: orderId, items: items);
+    await refreshOrders();
   }
 
   Future<void> updateItem({

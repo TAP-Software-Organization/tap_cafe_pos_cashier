@@ -101,6 +101,28 @@ class AppLocalizationsTk extends AppLocalizations {
   String get modificators => 'Extra';
 
   @override
+  String get addDishes => 'Nahar goş';
+
+  @override
+  String get addDishesHint => 'Bu sargyda goşmaly nahary menýudan saýlaň';
+
+  @override
+  String get addToOrder => 'Sargyda goş';
+
+  @override
+  String addDishesToOrderTitle(int number) {
+    return '№$number sargyda goş';
+  }
+
+  @override
+  String dishesAddedToOrder(int count) {
+    return '$count setir goşuldy';
+  }
+
+  @override
+  String get menuDishGoneHint => 'Käbir naharlar menýuda ýok — täzeden saýlaň';
+
+  @override
   String get addCategory => 'Kategoriýa goş';
 
   @override
