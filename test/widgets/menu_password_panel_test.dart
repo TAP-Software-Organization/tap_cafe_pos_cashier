@@ -39,6 +39,7 @@ class _FakeSettingsApi implements SettingsApiService {
     String? receiptPrinterIp,
     int? receiptPrinterPort,
     String? receiptPrinterLanguage,
+    int? receiptPaperWidth,
     String? receiptSlogan,
     String? receiptAddress,
     String? receiptPhone,

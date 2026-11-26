@@ -141,6 +141,7 @@ class _StubSettings extends SettingsApiService {
     String? receiptPrinterIp,
     int? receiptPrinterPort,
     String? receiptPrinterLanguage,
+    int? receiptPaperWidth,
     String? receiptSlogan,
     String? receiptAddress,
     String? receiptPhone,

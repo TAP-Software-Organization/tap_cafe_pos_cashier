@@ -58,10 +58,14 @@ class PrintersApiService {
     }
   }
 
-  /// Asks the station's printer how it is, right now.
-  Future<PrinterStatus> test(String id) async {
+  /// Asks the station's printer how it is, right now. With [print] the box
+  /// also prints a test page laid out for the station's paper width.
+  Future<PrinterStatus> test(String id, {bool print = false}) async {
     try {
-      final response = await _dio.post('/kitchen/stations/$id/test');
+      final response = await _dio.post(
+        '/kitchen/stations/$id/test',
+        data: print ? const {'print': true} : null,
+      );
       return PrinterStatus.fromJson(response.data as Map<String, dynamic>);
     } on DioException catch (error) {
       throw Exception('Could not reach the printer: ${_message(error)}');

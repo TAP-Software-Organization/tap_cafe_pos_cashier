@@ -6347,6 +6347,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'no tech card'**
   String get dishNoTechCard;
+
+  /// No description provided for @paperWidth.
+  ///
+  /// In en, this message translates to:
+  /// **'Paper width'**
+  String get paperWidth;
+
+  /// No description provided for @paperWidthMm.
+  ///
+  /// In en, this message translates to:
+  /// **'{mm} mm'**
+  String paperWidthMm(int mm);
+
+  /// No description provided for @paperWidthHint.
+  ///
+  /// In en, this message translates to:
+  /// **'58 mm is also right for 50 and 57 mm printers.'**
+  String get paperWidthHint;
+
+  /// No description provided for @testPagePrinted.
+  ///
+  /// In en, this message translates to:
+  /// **'Test page printed. Both frames on it should close at the right edge of the paper.'**
+  String get testPagePrinted;
+
+  /// No description provided for @testPageNotPrinted.
+  ///
+  /// In en, this message translates to:
+  /// **'The test page did not print: {reason}'**
+  String testPageNotPrinted(String reason);
 }
 
 class _AppLocalizationsDelegate

@@ -285,6 +285,7 @@ class BranchSettings {
     this.receiptPrinterIp,
     required this.receiptPrinterPort,
     this.receiptPrinterLanguage = 'en',
+    this.receiptPaperWidth,
     this.receiptSlogan,
     this.receiptAddress,
     this.receiptPhone,
@@ -331,6 +332,10 @@ class BranchSettings {
   /// What the guest's bill prints in — the counter's language, which need not
   /// be whatever the console is set to.
   final String receiptPrinterLanguage;
+
+  /// The receipt printer's paper, in mm: 80 or 58. Null when the box
+  /// predates the choice — then it is not offered, and never sent.
+  final int? receiptPaperWidth;
 
   /// What the branch prints around the order: a line under its name, where
   /// to find it, and the last words before the cut. Null means that block
@@ -400,6 +405,7 @@ class BranchSettings {
     receiptPrinterPort: (json['receiptPrinterPort'] as num?)?.toInt() ?? 9100,
     receiptPrinterLanguage:
         (json['receiptPrinterLanguage'] as String?) ?? 'en',
+    receiptPaperWidth: (json['receiptPaperWidth'] as num?)?.toInt(),
     receiptSlogan: json['receiptSlogan'] as String?,
     receiptAddress: json['receiptAddress'] as String?,
     receiptPhone: json['receiptPhone'] as String?,
@@ -459,6 +465,7 @@ Map<String, dynamic> settingsPatchBody({
   String? receiptPrinterIp,
   int? receiptPrinterPort,
   String? receiptPrinterLanguage,
+  int? receiptPaperWidth,
   String? receiptSlogan,
   String? receiptAddress,
   String? receiptPhone,
@@ -500,6 +507,7 @@ Map<String, dynamic> settingsPatchBody({
     'receiptPrinterPort': receiptPrinterPort,
   if (receiptPrinterLanguage != null)
     'receiptPrinterLanguage': receiptPrinterLanguage,
+  if (receiptPaperWidth != null) 'receiptPaperWidth': receiptPaperWidth,
   if (receiptSlogan != null) 'receiptSlogan': receiptSlogan,
   if (receiptAddress != null) 'receiptAddress': receiptAddress,
   if (receiptPhone != null) 'receiptPhone': receiptPhone,
@@ -537,11 +545,13 @@ class SettingsApiService {
 
   final AuthService _authService;
 
-  /// Asks the branch's receipt printer how it is, right now.
-  Future<PrinterStatus> testReceiptPrinter() async {
+  /// Asks the branch's receipt printer how it is, right now. With [print]
+  /// the box also prints a test page laid out for the printer's paper width.
+  Future<PrinterStatus> testReceiptPrinter({bool print = false}) async {
     try {
       final response = await _authService.authenticatedDio.post(
         '/settings/receipt-printer/test',
+        data: print ? const {'print': true} : null,
       );
       return PrinterStatus.fromJson(response.data as Map<String, dynamic>);
     } on DioException catch (error) {
@@ -599,6 +609,7 @@ class SettingsApiService {
     String? receiptPrinterIp,
     int? receiptPrinterPort,
     String? receiptPrinterLanguage,
+    int? receiptPaperWidth,
     // The receipt's dressing. Sent only when the caller passes it, so the
     // printer screen editing an IP cannot blank a slogan.
     String? receiptSlogan,
@@ -645,6 +656,7 @@ class SettingsApiService {
           receiptPrinterIp: receiptPrinterIp,
           receiptPrinterPort: receiptPrinterPort,
           receiptPrinterLanguage: receiptPrinterLanguage,
+          receiptPaperWidth: receiptPaperWidth,
           receiptSlogan: receiptSlogan,
           receiptAddress: receiptAddress,
           receiptPhone: receiptPhone,

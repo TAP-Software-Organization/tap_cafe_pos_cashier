@@ -3529,4 +3529,24 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get dishNoTechCard => 'tehkarta ýok';
+
+  @override
+  String get paperWidth => 'Kagyzyň ini';
+
+  @override
+  String paperWidthMm(int mm) {
+    return '$mm mm';
+  }
+
+  @override
+  String get paperWidthHint => '58 mm 50 we 57 mm printerler üçin hem dogry.';
+
+  @override
+  String get testPagePrinted =>
+      'Synag sahypasy çap edildi. Ondaky iki çarçuwa hem kagyzyň sag gyrasynda ýapylmaly.';
+
+  @override
+  String testPageNotPrinted(String reason) {
+    return 'Synag sahypasy çap edilmedi: $reason';
+  }
 }
