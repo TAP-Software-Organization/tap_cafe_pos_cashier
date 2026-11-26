@@ -301,6 +301,9 @@ class AppLocalizationsTk extends AppLocalizations {
   }
 
   @override
+  String get basketCheckout => 'Resmileşdir';
+
+  @override
   String get basket => 'Sebet';
 
   @override
@@ -1620,6 +1623,9 @@ class AppLocalizationsTk extends AppLocalizations {
   String get orderDetailsUntouched => 'Zalda · bellik ýok';
 
   @override
+  String get listJoinAnd => 'we';
+
+  @override
   String orderDetailsMissing(String what) {
     return '$what görkeziň';
   }
@@ -2293,6 +2299,20 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get needsSettingsRight => 'Çek printerini diňe menejer üýtgedip biler';
+
+  @override
+  String get newOrder => 'Täze sargyt';
+
+  @override
+  String get newOrderClearsBasketTitle => 'Täze sargyt başlansynmy?';
+
+  @override
+  String newOrderClearsBasket(int count, String type) {
+    return 'Sebetde başga sargydyň $count setiri bar — $type. Täze sargyt sebedi boşadar.';
+  }
+
+  @override
+  String get newOrderStart => 'Täzesini başla';
 
   @override
   String newOrderBannerTitle(String number) {

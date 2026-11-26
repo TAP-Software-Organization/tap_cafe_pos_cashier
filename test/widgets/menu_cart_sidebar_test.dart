@@ -124,8 +124,9 @@ Future<CartBloc> _pump(
   bool withTable = false,
   AuthProvider? auth,
   OrdersApiService? api,
+  String locale = 'ru',
 }) async {
-  LanguageProvider.instance.setLanguage('ru');
+  LanguageProvider.instance.setLanguage(locale);
   tester.view.physicalSize = const Size(1280, 900);
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
@@ -159,7 +160,7 @@ Future<CartBloc> _pump(
           BlocProvider<TablesControlBloc>(create: (_) => TablesControlBloc()),
         ],
         child: MaterialApp(
-          locale: const Locale('ru'),
+          locale: Locale(locale),
           localizationsDelegates: const [
             AppLocalizations.delegate,
             GlobalMaterialLocalizations.delegate,
@@ -277,6 +278,23 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Укажите адрес и телефон'), findsOneWidget);
+    });
+
+    testWidgets('той же строкой, но по-английски — без русского союза', (
+      tester,
+    ) async {
+      // Союз был зашит в код: английская касса писала «Please add address и
+      // Phone». Видно это только с английским или туркменским языком, то
+      // есть ровно там, куда русский разработчик не смотрит.
+      await _pump(tester, expanded: true, lines: 1, locale: 'en');
+      await tester.tap(find.text('Order details'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Delivery'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Done'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Please add address and phone'), findsOneWidget);
     });
   });
 

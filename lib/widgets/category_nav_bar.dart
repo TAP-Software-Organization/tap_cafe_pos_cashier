@@ -12,7 +12,11 @@ class CategoryNavBar extends StatelessWidget {
     this.selectedCategoryId,
     required this.categories,
     required this.onCategorySelected,
+    this.compact = false,
   });
+
+  /// Плотная полоса: ниже ростом и теснее, для экрана быстрого заказа.
+  final bool compact;
 
   final int? selectedCategoryId;
   final List<Category> categories;
@@ -22,16 +26,18 @@ class CategoryNavBar extends StatelessWidget {
   Widget build(BuildContext context) {
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpace.s6,
-        vertical: AppSpace.s4,
+      padding: EdgeInsets.symmetric(
+        horizontal: compact ? AppSpace.s3 : AppSpace.s6,
+        vertical: compact ? AppSpace.s2 : AppSpace.s4,
       ),
       child: Row(
         children: [
           for (var i = 0; i < categories.length; i++)
             Padding(
               padding: EdgeInsets.only(
-                right: i < categories.length - 1 ? AppSpace.s2 : 0,
+                right: i < categories.length - 1
+                    ? (compact ? AppSpace.s1 : AppSpace.s2)
+                    : 0,
               ),
               child: DsChoiceChip(
                 label: categories[i].getNameForLang(
@@ -47,6 +53,7 @@ class CategoryNavBar extends StatelessWidget {
                     : categories[i].sectionOffers.first.label(
                         LanguageProvider.instance.lang,
                       ),
+                compact: compact,
                 onTap: () => onCategorySelected(categories[i].id),
               ),
             ),

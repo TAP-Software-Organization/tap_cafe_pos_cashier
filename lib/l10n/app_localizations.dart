@@ -606,6 +606,12 @@ abstract class AppLocalizations {
   /// **'Scan failed: {error}'**
   String scanFailed(Object error);
 
+  /// The bar under the menu takes the cashier to the basket, where the order is completed
+  ///
+  /// In en, this message translates to:
+  /// **'Check out'**
+  String get basketCheckout;
+
   /// No description provided for @basket.
   ///
   /// In en, this message translates to:
@@ -2934,6 +2940,12 @@ abstract class AppLocalizations {
   /// **'Dine in · no comment'**
   String get orderDetailsUntouched;
 
+  /// Joins the last two items of a short list named in a sentence: address and phone
+  ///
+  /// In en, this message translates to:
+  /// **'and'**
+  String get listJoinAnd;
+
   /// No description provided for @orderDetailsMissing.
   ///
   /// In en, this message translates to:
@@ -2955,7 +2967,7 @@ abstract class AppLocalizations {
   /// No description provided for @fieldPhone.
   ///
   /// In en, this message translates to:
-  /// **'Phone'**
+  /// **'phone'**
   String get fieldPhone;
 
   /// No description provided for @fieldAddress.
@@ -2979,7 +2991,7 @@ abstract class AppLocalizations {
   /// No description provided for @fieldTable.
   ///
   /// In en, this message translates to:
-  /// **'Table'**
+  /// **'table'**
   String get fieldTable;
 
   /// No description provided for @writeOffOpen.
@@ -4127,6 +4139,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Only a manager can change the receipt printer'**
   String get needsSettingsRight;
+
+  /// Starts a delivery or takeaway order from the orders screen, where the cashier already is when the phone rings
+  ///
+  /// In en, this message translates to:
+  /// **'New order'**
+  String get newOrder;
+
+  /// No description provided for @newOrderClearsBasketTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Start a new order?'**
+  String get newOrderClearsBasketTitle;
+
+  /// No description provided for @newOrderClearsBasket.
+  ///
+  /// In en, this message translates to:
+  /// **'The basket still holds {count, plural, one{{count} line} other{{count} lines}} for another order — {type}. Starting a new one empties it.'**
+  String newOrderClearsBasket(int count, String type);
+
+  /// No description provided for @newOrderStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start a new one'**
+  String get newOrderStart;
 
   /// No description provided for @newOrderBannerTitle.
   ///

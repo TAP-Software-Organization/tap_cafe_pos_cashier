@@ -1,0 +1,157 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
+import 'package:tap_console/blocs/couriers/couriers_bloc.dart';
+import 'package:tap_console/blocs/staff_control/staff_control.dart';
+import 'package:tap_console/blocs/tables_control/tables_control.dart';
+import 'package:tap_console/l10n/app_localizations.dart';
+import 'package:tap_console/models/models.dart';
+import 'package:tap_console/providers/auth_provider.dart';
+import 'package:tap_console/providers/language_provider.dart';
+import 'package:tap_console/providers/order_provider.dart';
+import 'package:tap_console/providers/reservation_provider.dart';
+import 'package:tap_console/screens/orders_control_tab_screen.dart';
+
+/// Кнопка «Новый заказ» в списках доставки и «с собой».
+///
+/// Чтобы принять доставку, кассир шёл в меню, клал блюдо, открывал корзину и
+/// переключал в ней тип. Телефон при этом звонил. Кнопка стоит там, где
+/// кассир уже смотрит, и говорит экрану снаружи, какой заказ начинать.
+///
+/// Проверяется и то, что она не показывается тому, кому заказы создавать не
+/// разрешено: экран заказов видят и те, кто только смотрит.
+class _QuietOrders extends OrderProvider {
+  @override
+  Future<void> fetchOrders() async {}
+
+  @override
+  Future<void> showOrderType(String? orderType, {String? status}) async {}
+
+  @override
+  Future<void> showTable(String? tableId) async {}
+
+  @override
+  Future<void> loadTableLessCounts() async {}
+}
+
+class _Auth extends AuthProvider {
+  _Auth({required this.mayCreate});
+
+  final bool mayCreate;
+
+  @override
+  AuthUser? get user => AuthUser(
+    id: 'u1',
+    phone: '+99312000001',
+    username: 'cashier',
+    roleId: 'r1',
+    roleName: 'CASHIER',
+    branchId: 'b1',
+    mustChangePin: false,
+    permissions: [
+      AppPermissions.ordersView,
+      if (mayCreate) AppPermissions.ordersCreate,
+    ],
+  );
+}
+
+class _SeededTables extends TablesControlBloc {
+  _SeededTables();
+
+  @override
+  TablesControlState get state => const TablesControlState(
+    halls: [RestaurantHall(id: 'h1', branchId: 'b1', name: 'Зал')],
+    tables: [RestaurantTable(id: 't1', hallId: 'h1', name: '1')],
+  );
+}
+
+Future<List<String>> pump(
+  WidgetTester tester, {
+  bool mayCreate = true,
+}) async {
+  final asked = <String>[];
+
+  tester.view.physicalSize = const Size(1400, 1000);
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.reset);
+
+  LanguageProvider.instance.setLanguage('ru');
+
+  await tester.pumpWidget(
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider<LanguageProvider>.value(
+          value: LanguageProvider.instance,
+        ),
+        ChangeNotifierProvider<OrderProvider>(create: (_) => _QuietOrders()),
+        ChangeNotifierProvider<ReservationProvider>(
+          create: (_) => ReservationProvider(),
+        ),
+        ChangeNotifierProvider<AuthProvider>(
+          create: (_) => _Auth(mayCreate: mayCreate),
+        ),
+        BlocProvider<TablesControlBloc>(create: (_) => _SeededTables()),
+        BlocProvider<StaffControlBloc>(create: (_) => StaffControlBloc()),
+        BlocProvider<CouriersBloc>(create: (_) => CouriersBloc()),
+      ],
+      child: MaterialApp(
+        locale: const Locale('ru'),
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: OrdersControlTabScreen(onNewOrder: asked.add),
+        ),
+      ),
+    ),
+  );
+  await tester.pump();
+
+  return asked;
+}
+
+/// Открывает список заказов без стола с плана зала.
+Future<void> openPile(WidgetTester tester, String label) async {
+  await tester.tap(find.text(label).first);
+  await tester.pump();
+  await tester.pump();
+}
+
+void main() {
+  testWidgets('доставка начинается из списка доставок', (tester) async {
+    final asked = await pump(tester);
+
+    await openPile(tester, 'Доставка');
+
+    expect(find.text('Новый заказ'), findsOneWidget);
+
+    await tester.tap(find.text('Новый заказ'));
+    await tester.pump();
+
+    expect(asked, ['DELIVERY']);
+  });
+
+  testWidgets('«с собой» просит свой тип, а не доставку', (tester) async {
+    final asked = await pump(tester);
+
+    await openPile(tester, 'С собой');
+    await tester.tap(find.text('Новый заказ'));
+    await tester.pump();
+
+    expect(asked, ['TAKEAWAY']);
+  });
+
+  testWidgets('без права создавать заказы кнопки нет', (tester) async {
+    await pump(tester, mayCreate: false);
+
+    await openPile(tester, 'Доставка');
+
+    expect(find.text('Новый заказ'), findsNothing);
+  });
+}

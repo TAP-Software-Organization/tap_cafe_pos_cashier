@@ -30,9 +30,12 @@ import '../widgets/order_edit_drawer.dart';
 import '../widgets/console_header.dart';
 import '../widgets/licence_banner.dart';
 import '../widgets/logout_button.dart';
+import '../widgets/confirm_dialog.dart';
 import '../widgets/console_sidebar.dart';
 import '../widgets/shift_status_chip.dart';
 import 'menu_tab_screen.dart';
+import 'quick_order_screen.dart';
+import 'new_order_start.dart';
 import 'orders_control_tab_screen.dart';
 import 'summary_tab_screen.dart';
 import 'menu_control/menu_control_tab_screen.dart';
@@ -193,6 +196,63 @@ class _DashboardScreenState extends State<DashboardScreen> {
       case DashboardTab.promotions:
         break;
     }
+  }
+
+  /// Кассир начинает доставку или «с собой» прямо из списка заказов.
+  ///
+  /// Корзина на кассе одна, и в ней может лежать чужая работа — набранный
+  /// заказ для стола, отложенный на минуту. Поэтому «новый заказ» чистит её
+  /// молча только тогда, когда чистить нечего; непустую чужую корзину он
+  /// сначала показывает и спрашивает, а свою же, того же вида, не трогает
+  /// вовсе — к ней кассир и возвращается.
+  Future<void> _startTableLessOrder(String orderType) async {
+    final cart = context.read<CartBloc>();
+    final wanted = orderType == 'DELIVERY'
+        ? OrderType.delivery
+        : OrderType.takeaway;
+
+    switch (newOrderStart(cart.state, wanted)) {
+      case NewOrderStart.ask:
+        // Read, а не watch: это обработчик нажатия, а не build.
+        final l10n = l10nOfRead(context);
+        final basket = cart.state;
+        final agreed = await showConfirmDialog(
+          context: context,
+          title: l10n.newOrderClearsBasketTitle,
+          message: l10n.newOrderClearsBasket(
+            basket.items.length,
+            orderTypeLabel(l10n, basket.orderType),
+          ),
+          confirmLabel: l10n.newOrderStart,
+          cancelLabel: l10n.cancel,
+        );
+        if (agreed != true || !mounted) return;
+        cart.add(const CartClear());
+      case NewOrderStart.fresh:
+        // Пустая корзина всё ещё помнит прошлый раз: выбранный стол, имя,
+        // телефон. Для нового заказа это чужие данные.
+        cart.add(const CartClear());
+      case NewOrderStart.resume:
+        break;
+    }
+
+    cart.add(CartUpdateOrderType(wanted));
+    if (!mounted) return;
+    // Отдельным экраном поверх всего, а не переключением вкладки: меню и
+    // корзина должны стоять рядом, пока кассир держит трубку.
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        fullscreenDialog: true,
+        builder: (_) => QuickOrderScreen(
+          orderType: wanted,
+          onTrackOrder: () {
+            if (!mounted) return;
+            setState(() => _selectedTab = DashboardTab.orders);
+            context.read<OrderProvider>().clearOrdersBadge();
+          },
+        ),
+      ),
+    );
   }
 
   void _handleStaffRealtimeEvent(OrderProvider orders) {
@@ -489,7 +549,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       case DashboardTab.menu:
         return MenuTabScreen(onShowProductDetails: _showProductDetails);
       case DashboardTab.orders:
-        return const OrdersControlTabScreen();
+        return OrdersControlTabScreen(onNewOrder: _startTableLessOrder);
       case DashboardTab.settings:
         return const MenuControlTabScreen();
       case DashboardTab.printers:

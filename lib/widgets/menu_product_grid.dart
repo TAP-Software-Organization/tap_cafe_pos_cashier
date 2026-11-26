@@ -34,6 +34,9 @@ class MenuProductGrid extends StatefulWidget {
   final ValueChanged<int?> onActiveCategoryChanged;
   final Function(Product)? onShowProductDetails;
 
+  /// Размер карточек: витрина или плотная сетка быстрого заказа.
+  final MenuGrid metrics;
+
   const MenuProductGrid({
     super.key,
     this.selectedCategoryId,
@@ -44,6 +47,7 @@ class MenuProductGrid extends StatefulWidget {
     this.onProductDecremented,
     required this.onActiveCategoryChanged,
     this.onShowProductDetails,
+    this.metrics = MenuGrid.regular,
   });
 
   @override
@@ -234,7 +238,8 @@ class _MenuProductGridState extends State<MenuProductGrid> {
   ) {
     final scaler = MediaQuery.textScalerOf(context);
     final lang = LanguageProvider.instance.lang;
-    final width = MenuGrid.textWidth(MenuGrid.cellWidth(crossAxisExtent));
+    final metrics = widget.metrics;
+    final width = metrics.textWidth(metrics.cellWidth(crossAxisExtent));
     final ids = MenuIdRegistry.instance;
 
     String? partsOf(Product p) {
@@ -243,21 +248,24 @@ class _MenuProductGridState extends State<MenuProductGrid> {
       return ids.dishesById[uuid]?.ingredientsForLang(lang);
     }
 
-    return MenuGrid.cardExtent(
+    return metrics.cardExtent(
       crossAxisExtent,
       scaler,
       nameLines: maxLinesOf(
         products.map((p) => p.getNameForLang(lang)),
-        AppStyle.b1Semibold.copyWith(height: 22 / 16),
+        AppStyle.b1Semibold.copyWith(
+          fontSize: metrics.nameFontSize,
+          height: metrics.nameLineHeight / metrics.nameFontSize,
+        ),
         width,
-        maxLines: MenuGrid.nameMaxLines,
+        maxLines: metrics.nameMaxLines,
         scaler: scaler,
       ),
       partsLines: maxLinesOf(
         products.map(partsOf),
-        AppStyle.b3Medium,
+        AppStyle.b3Medium.copyWith(fontSize: metrics.partsFontSize),
         width,
-        maxLines: MenuGrid.partsMaxLines,
+        maxLines: metrics.partsMaxLines,
         scaler: scaler,
       ),
     );
@@ -331,14 +339,14 @@ class _MenuProductGridState extends State<MenuProductGrid> {
                   sliver: SliverLayoutBuilder(
                     builder: (context, constraints) => SliverGrid(
                       gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
-                        maxCrossAxisExtent: MenuGrid.maxCrossAxisExtent,
+                        maxCrossAxisExtent: widget.metrics.maxCrossAxisExtent,
                         mainAxisExtent: _cardExtent(
                           context,
                           constraints.crossAxisExtent,
                           category.products,
                         ),
-                        crossAxisSpacing: MenuGrid.spacing,
-                        mainAxisSpacing: MenuGrid.spacing,
+                        crossAxisSpacing: widget.metrics.spacing,
+                        mainAxisSpacing: widget.metrics.spacing,
                       ),
                       delegate: SliverChildBuilderDelegate((context, index) {
                         final product = category.products[index];
@@ -363,6 +371,7 @@ class _MenuProductGridState extends State<MenuProductGrid> {
                                 }
                               : null,
                           onCardTap: widget.onShowProductDetails,
+                          metrics: widget.metrics,
                         );
                       }, childCount: category.products.length),
                     ),

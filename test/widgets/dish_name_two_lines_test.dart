@@ -61,8 +61,8 @@ void main() {
     addTearDown(tester.view.reset);
 
     final scaler = TextScaler.linear(scale);
-    final width = MenuGrid.cellWidth(gridWidth);
-    final height = MenuGrid.cardExtent(gridWidth, scaler) + slack;
+    final width = MenuGrid.regular.cellWidth(gridWidth);
+    final height = MenuGrid.regular.cardExtent(gridWidth, scaler) + slack;
 
     await tester.pumpWidget(
       ChangeNotifierProvider<LanguageProvider>.value(
@@ -115,7 +115,7 @@ void main() {
 
         expect(
           whole.$1,
-          greaterThan(MenuGrid.nameLineHeight),
+          greaterThan(MenuGrid.regular.nameLineHeight),
           reason:
               'имя должно переноситься на вторую строку, иначе проверять '
               'нечего',

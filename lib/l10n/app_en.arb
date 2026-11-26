@@ -169,6 +169,10 @@
       "error": {}
     }
   },
+  "basketCheckout": "Check out",
+  "@basketCheckout": {
+    "description": "The bar under the menu takes the cashier to the basket, where the order is completed"
+  },
   "basket": "Basket",
   "noDishes": "No dishes",
   "total": "Total",
@@ -919,6 +923,10 @@
   "basketEmpty": "Basket is empty",
   "orderDetails": "Order details",
   "orderDetailsUntouched": "Dine in · no comment",
+  "listJoinAnd": "and",
+  "@listJoinAnd": {
+    "description": "Joins the last two items of a short list named in a sentence: address and phone"
+  },
   "orderDetailsMissing": "Please add {what}",
   "@orderDetailsMissing": {
     "placeholders": {
@@ -929,7 +937,7 @@
   },
   "change": "Change",
   "servingMethod": "Serving",
-  "fieldPhone": "Phone",
+  "fieldPhone": "phone",
   "fieldAddress": "address",
   "done": "Done",
   "orderNumberSent": "Order № {number} sent",
@@ -940,7 +948,7 @@
       }
     }
   },
-  "fieldTable": "Table",
+  "fieldTable": "table",
   "writeOffOpen": "Close without paying",
   "writeOffExplain": "{amount} will not be collected. It is recorded against this order, with your name on it.",
   "@writeOffExplain": {
@@ -1288,6 +1296,23 @@
   "noDeliveryOrders": "No delivery orders yet",
   "menuEmptyHint": "The catalog on this server has no active categories with dishes",
   "needsSettingsRight": "Only a manager can change the receipt printer",
+  "newOrder": "New order",
+  "@newOrder": {
+    "description": "Starts a delivery or takeaway order from the orders screen, where the cashier already is when the phone rings"
+  },
+  "newOrderClearsBasketTitle": "Start a new order?",
+  "newOrderClearsBasket": "The basket still holds {count, plural, one{{count} line} other{{count} lines}} for another order — {type}. Starting a new one empties it.",
+  "@newOrderClearsBasket": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "type": {
+        "type": "String"
+      }
+    }
+  },
+  "newOrderStart": "Start a new one",
   "newOrderBannerTitle": "New order #{number}",
   "@newOrderBannerTitle": {
     "placeholders": {

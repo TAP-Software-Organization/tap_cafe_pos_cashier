@@ -20,7 +20,13 @@ import 'orders_table_grid.dart';
 import '../models/models.dart';
 
 class OrdersControlTabScreen extends StatefulWidget {
-  const OrdersControlTabScreen({super.key});
+  const OrdersControlTabScreen({super.key, this.onNewOrder});
+
+  /// Кассир просит новый заказ без стола: `DELIVERY` или `TAKEAWAY`.
+  ///
+  /// Ведёт наружу, в дашборд: корзина и переключение вкладок живут там, а
+  /// этот экран сидит внутри вкладки «Заказы» и до них не дотягивается.
+  final void Function(String orderType)? onNewOrder;
 
   @override
   State<OrdersControlTabScreen> createState() => _OrdersControlTabScreenState();
@@ -566,6 +572,15 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
     final orders = context.watch<OrderProvider>().orders;
     final isDelivery = _showingType == 'DELIVERY';
 
+    // Новый заказ начинают отсюда, а не из меню.
+    //
+    // Телефон звонит, когда кассир смотрит на доставки, и до этой кнопки
+    // дорога была такая: уйти в меню, положить блюдо, открыть корзину,
+    // переключить в ней тип. Четыре шага, из которых три — не про заказ.
+    final canCreate =
+        context.watch<AuthProvider>().user?.canCreateOrders ?? false;
+    final onNewOrder = widget.onNewOrder;
+
     Widget summary(int active) => Text(
       l10n.deliveryOrdersSummary(active),
       style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
@@ -623,6 +638,14 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
                   ],
                 ),
               ),
+              if (canCreate && onNewOrder != null) ...[
+                const SizedBox(width: AppSpace.s4),
+                DsButton.primary(
+                  label: l10n.newOrder,
+                  icon: Icons.add,
+                  onPressed: () => onNewOrder(_showingType!),
+                ),
+              ],
             ],
           ),
           if (isDelivery) ...[

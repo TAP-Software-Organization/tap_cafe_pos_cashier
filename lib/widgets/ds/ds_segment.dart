@@ -148,12 +148,17 @@ class DsChoiceChip extends StatelessWidget {
     required this.onTap,
     this.count,
     this.offer,
+    this.compact = false,
   });
 
   final String label;
   final bool selected;
   final VoidCallback onTap;
   final int? count;
+
+  /// Ростом пониже и уже по бокам — для экрана, где полоса категорий делит
+  /// место с открытой корзиной.
+  final bool compact;
 
   /// What the whole section is on offer for — "−20%", "2 + 1". Null when
   /// nothing covers it. One pill: a tab is read at a glance, and two offers
@@ -181,13 +186,19 @@ class DsChoiceChip extends StatelessWidget {
             ),
           ),
           child: Container(
-            height: 48,
-            padding: const EdgeInsets.symmetric(horizontal: AppSpace.s5),
+            height: compact ? 34 : 48,
+            padding: EdgeInsets.symmetric(
+              horizontal: compact ? AppSpace.s3 : AppSpace.s5,
+            ),
             alignment: Alignment.center,
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(label, style: AppStyle.labelSm.copyWith(color: fg)),
+                Text(
+                  label,
+                  style: (compact ? AppStyle.labelXs : AppStyle.labelSm)
+                      .copyWith(color: fg),
+                ),
                 if (count != null) ...[
                   const SizedBox(width: AppSpace.s2),
                   Text(

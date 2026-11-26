@@ -299,6 +299,9 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String get basketCheckout => 'Оформить';
+
+  @override
   String get basket => 'Корзина';
 
   @override
@@ -1642,6 +1645,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get orderDetailsUntouched => 'В зале · без комментария';
 
   @override
+  String get listJoinAnd => 'и';
+
+  @override
   String orderDetailsMissing(String what) {
     return 'Укажите $what';
   }
@@ -2328,6 +2334,28 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get needsSettingsRight =>
       'Чековый принтер может менять только менеджер';
+
+  @override
+  String get newOrder => 'Новый заказ';
+
+  @override
+  String get newOrderClearsBasketTitle => 'Начать новый заказ?';
+
+  @override
+  String newOrderClearsBasket(int count, String type) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count позиции',
+      many: '$count позиций',
+      few: '$count позиции',
+      one: '$count позиция',
+    );
+    return 'В корзине $_temp0 другого заказа — $type. Новый заказ её очистит.';
+  }
+
+  @override
+  String get newOrderStart => 'Начать новый';
 
   @override
   String newOrderBannerTitle(String number) {

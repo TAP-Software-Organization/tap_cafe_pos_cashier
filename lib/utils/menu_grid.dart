@@ -15,43 +15,126 @@ import 'package:flutter/widgets.dart';
 ///
 /// Height is derived from width instead. Whatever the sidebar or the basket
 /// rail is doing, a dish card has the shape the design drew.
+///
+/// Мерок две. [regular] — та самая витрина: крупный снимок, имя в две
+/// строки, состав под ним. [compact] — для экрана быстрого заказа, где меню
+/// делит планшет с открытой корзиной: карточка вдвое уже, снимок ниже, имя в
+/// одну строку, состава нет. Там блюдо не разглядывают, а находят, и чем
+/// больше их помещается на экран, тем меньше прокрутки под разговор по
+/// телефону.
 class MenuGrid {
-  const MenuGrid._();
+  const MenuGrid._({
+    required this.maxCrossAxisExtent,
+    required this.spacing,
+    required this.cardAspectRatio,
+    required this.photoAspectRatio,
+    required this.cardRadius,
+    required this.nameFontSize,
+    required this.nameLineHeight,
+    required this.nameMaxLines,
+    required this.partsFontSize,
+    required this.partsLineHeight,
+    required this.partsMaxLines,
+    required this.partsGap,
+    required this.footerChrome,
+    required this.footerSidePadding,
+    required this.footerTopPadding,
+    required this.footerBottomPadding,
+    required this.addButtonSize,
+    required this.stripHeight,
+  });
+
+  /// Витрина: карточка как в макете.
+  static const MenuGrid regular = MenuGrid._(
+    maxCrossAxisExtent: 260,
+    spacing: 12,
+    cardAspectRatio: 210 / 268,
+    photoAspectRatio: 210 / 150,
+    cardRadius: 18,
+    nameFontSize: 16,
+    nameLineHeight: 22,
+    nameMaxLines: 2,
+    partsFontSize: 12,
+    partsLineHeight: 16,
+    partsMaxLines: 2,
+    partsGap: 2,
+    footerChrome: 12 + 32 + 14,
+    footerSidePadding: 14,
+    footerTopPadding: 12,
+    footerBottomPadding: 14,
+    addButtonSize: 32,
+    stripHeight: 44,
+  );
+
+  /// Быстрый заказ: та же карточка, ужатая до «найти и положить».
+  static const MenuGrid compact = MenuGrid._(
+    maxCrossAxisExtent: 156,
+    spacing: 8,
+    cardAspectRatio: 156 / 170,
+    photoAspectRatio: 156 / 96,
+    cardRadius: 12,
+    nameFontSize: 13,
+    nameLineHeight: 17,
+    nameMaxLines: 2,
+    partsFontSize: 11,
+    partsLineHeight: 14,
+    // Состав — то, что первым уходит с тесной карточки: кассир ищет блюдо по
+    // имени, а что в нём, спрашивают в зале, а не по телефону.
+    partsMaxLines: 0,
+    partsGap: 2,
+    footerChrome: 8 + 26 + 8,
+    footerSidePadding: 8,
+    footerTopPadding: 8,
+    footerBottomPadding: 8,
+    addButtonSize: 26,
+    stripHeight: 30,
+  );
 
   /// Cells are at most this wide; the row takes as many as fit.
   ///
   /// Not the design's own 210: CSS `auto-fill` counts `floor(width / min)` and
   /// Flutter counts `ceil(width / max)`, so the same number here would give
   /// six to a row where the mock has five.
-  static const double maxCrossAxisExtent = 260;
+  final double maxCrossAxisExtent;
 
-  /// 210 × 268 in the mock. Width over height, the way Flutter wants it.
-  static const double cardAspectRatio = 210 / 268;
+  final double spacing;
 
-  /// The photo is 150 of the mock's 268, and scales with the card rather than
-  /// staying 150 while the card around it grows.
-  static const double photoAspectRatio = 210 / 150;
+  /// Карточка целиком: ширина к высоте, как в макете. Высота считается не
+  /// отсюда, а из снимка и подвала; это соотношение нужно там, где карточке
+  /// задают размер снаружи.
+  final double cardAspectRatio;
 
-  static const double spacing = 12;
+  /// Снимок: ширина к высоте. Он масштабируется вместе с карточкой, а не
+  /// остаётся 150 высотой, пока карточка вокруг растёт.
+  final double photoAspectRatio;
 
-  // ------------------------------------------------------------- подвал
+  final double cardRadius;
 
-  /// Имя блюда: 16px с высотой строки 22, и ему отведены две строки.
-  static const double nameFontSize = 16;
-  static const double nameLineHeight = 22;
-  static const int nameMaxLines = 2;
+  /// Имя блюда и сколько строк ему отведено.
+  final double nameFontSize;
+  final double nameLineHeight;
+  final int nameMaxLines;
 
-  /// Состав: 12px с высотой строки 16, тоже две строки, и отступ в 2 над ним.
-  static const double partsFontSize = 12;
-  static const double partsLineHeight = 16;
-  static const int partsMaxLines = 2;
-  static const double partsGap = 2;
+  /// Состав. Ноль строк — не показываем вовсе.
+  final double partsFontSize;
+  final double partsLineHeight;
+  final int partsMaxLines;
+  final double partsGap;
 
-  /// Всё, что в подвале не текст: отступ над именем (12) и нижняя строка —
-  /// кнопка «+» высотой 32 с отступом 14 под ней — итого 46. Полоска
-  /// «− 1 +» ниже на два пикселя (44), и считаем по большей из двух:
-  /// карточка не должна дёргаться от того, положили блюдо в чек или нет.
-  static const double footerChrome = 12 + 32 + 14;
+  /// Всё, что в подвале не текст: отступ над именем и нижняя строка — кнопка
+  /// «+» с отступом под ней. Полоска «− 1 +» чуть ниже кнопки, и считаем по
+  /// большей из двух: карточка не должна дёргаться от того, положили блюдо в
+  /// чек или нет.
+  final double footerChrome;
+
+  final double footerSidePadding;
+  final double footerTopPadding;
+  final double footerBottomPadding;
+
+  final double addButtonSize;
+
+  /// Высота полоски «− 1 +» во всю ширину карточки.
+  final double stripHeight;
 
   /// Сколько места подвалу нужно на самом деле — в пикселях, а не долей
   /// карточки.
@@ -72,13 +155,9 @@ class MenuGrid {
   /// которое зовётся «Латте» и состава не имеет: на экране кассы это
   /// половина высоты подвала, отданная ни за что. Строки считаются один раз
   /// на раздел, поэтому ряд остаётся ровным.
-  static double footerHeight(
-    TextScaler scaler, {
-    int nameLines = nameMaxLines,
-    int partsLines = partsMaxLines,
-  }) {
-    final names = nameLines.clamp(1, nameMaxLines);
-    final parts = partsLines.clamp(0, partsMaxLines);
+  double footerHeight(TextScaler scaler, {int? nameLines, int? partsLines}) {
+    final names = (nameLines ?? nameMaxLines).clamp(1, nameMaxLines);
+    final parts = (partsLines ?? partsMaxLines).clamp(0, partsMaxLines);
     return footerChrome +
         line(scaler, nameFontSize, nameLineHeight) * names +
         (parts == 0
@@ -97,33 +176,33 @@ class MenuGrid {
   ///
   /// Повторяет арифметику SliverGridDelegateWithMaxCrossAxisExtent: иначе
   /// высоту пришлось бы считать для ширины, которой у карточки нет.
-  static int columns(double crossAxisExtent) =>
+  int columns(double crossAxisExtent) =>
       math.max(1, (crossAxisExtent / (maxCrossAxisExtent + spacing)).ceil());
 
   /// Ширина одной ячейки на такой ширине сетки.
-  static double cellWidth(double crossAxisExtent) {
+  double cellWidth(double crossAxisExtent) {
     final count = columns(crossAxisExtent);
     final usable = math.max(0.0, crossAxisExtent - spacing * (count - 1));
     return usable / count;
   }
 
   /// Высота карточки: снимок плюс подвал в пикселях.
-  static double cardHeight(
+  double cardHeight(
     double cellWidth,
     TextScaler scaler, {
-    int nameLines = nameMaxLines,
-    int partsLines = partsMaxLines,
+    int? nameLines,
+    int? partsLines,
   }) =>
       cellWidth / photoAspectRatio +
       footerHeight(scaler, nameLines: nameLines, partsLines: partsLines);
 
   /// Высота карточки для сетки шириной [crossAxisExtent] — то, что уходит
   /// в mainAxisExtent.
-  static double cardExtent(
+  double cardExtent(
     double crossAxisExtent,
     TextScaler scaler, {
-    int nameLines = nameMaxLines,
-    int partsLines = partsMaxLines,
+    int? nameLines,
+    int? partsLines,
   }) => cardHeight(
     cellWidth(crossAxisExtent),
     scaler,
@@ -132,8 +211,6 @@ class MenuGrid {
   );
 
   /// Ширина текста в карточке: ячейка минус её боковые поля.
-  static const double footerSidePadding = 14;
-
-  static double textWidth(double cellWidth) =>
+  double textWidth(double cellWidth) =>
       math.max(0, cellWidth - footerSidePadding * 2);
 }

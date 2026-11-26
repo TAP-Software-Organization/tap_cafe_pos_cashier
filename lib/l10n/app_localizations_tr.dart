@@ -299,6 +299,9 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
+  String get basketCheckout => 'Check out';
+
+  @override
   String get basket => 'Basket';
 
   @override
@@ -1627,6 +1630,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get orderDetailsUntouched => 'Dine in · no comment';
 
   @override
+  String get listJoinAnd => 'and';
+
+  @override
   String orderDetailsMissing(String what) {
     return 'Please add $what';
   }
@@ -1638,7 +1644,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get servingMethod => 'Serving';
 
   @override
-  String get fieldPhone => 'Phone';
+  String get fieldPhone => 'phone';
 
   @override
   String get fieldAddress => 'address';
@@ -1652,7 +1658,7 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
-  String get fieldTable => 'Table';
+  String get fieldTable => 'table';
 
   @override
   String get writeOffOpen => 'Close without paying';
@@ -2305,6 +2311,26 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get needsSettingsRight =>
       'Only a manager can change the receipt printer';
+
+  @override
+  String get newOrder => 'New order';
+
+  @override
+  String get newOrderClearsBasketTitle => 'Start a new order?';
+
+  @override
+  String newOrderClearsBasket(int count, String type) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count lines',
+      one: '$count line',
+    );
+    return 'The basket still holds $_temp0 for another order — $type. Starting a new one empties it.';
+  }
+
+  @override
+  String get newOrderStart => 'Start a new one';
 
   @override
   String newOrderBannerTitle(String number) {

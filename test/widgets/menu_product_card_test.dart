@@ -219,7 +219,7 @@ void main() {
           ),
           onAdd: () {},
         ),
-        size: Size(width, width / MenuGrid.cardAspectRatio),
+        size: Size(width, width / MenuGrid.regular.cardAspectRatio),
       );
 
       expect(tester.takeException(), isNull);
@@ -243,7 +243,7 @@ void main() {
         ),
         onAdd: () {},
       ),
-      size: const Size(200, 200 / MenuGrid.cardAspectRatio),
+      size: Size(200, 200 / MenuGrid.regular.cardAspectRatio),
     );
 
     expect(tester.takeException(), isNull);

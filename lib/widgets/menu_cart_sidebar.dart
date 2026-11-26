@@ -25,7 +25,17 @@ import '../blocs/tables_control/tables_control_bloc.dart';
 
 class MenuCartSidebar extends StatefulWidget {
   final Function() onTrackOrderPressed;
-  const MenuCartSidebar({super.key, required this.onTrackOrderPressed});
+
+  /// Ширина раскрытой панели. Уже обычного на экране быстрого заказа: там
+  /// она стоит не поверх меню, а рядом с ним, и каждый её пиксель — пиксель,
+  /// отнятый у блюд.
+  final double expandedWidth;
+
+  const MenuCartSidebar({
+    super.key,
+    required this.onTrackOrderPressed,
+    this.expandedWidth = 374,
+  });
 
   @override
   State<MenuCartSidebar> createState() => _MenuCartSidebarState();
@@ -224,7 +234,7 @@ class _MenuCartSidebarState extends State<MenuCartSidebar>
         final rail = FocusScope(
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 200),
-            width: isExpanded ? 374 : 103,
+            width: isExpanded ? widget.expandedWidth : 103,
             height: MediaQuery.of(context).size.height,
             padding: EdgeInsets.only(bottom: bottomInset + keyboardHeight),
             decoration: const BoxDecoration(
@@ -562,9 +572,7 @@ class _MenuCartSidebarState extends State<MenuCartSidebar>
                             // The server's figure once it has answered: it
                             // knows about the promotions, and it is what the
                             // guest will be charged.
-                            Money.format(
-                              cart.quote?.total ?? cart.totalAmount,
-                            ),
+                            Money.format(cart.quote?.total ?? cart.totalAmount),
                             style: AppStyle.b1Semibold.copyWith(
                               color: AppColors.textOnBrand,
                             ),
@@ -822,7 +830,11 @@ class _DetailsRow extends StatelessWidget {
                     ),
                   if (missing.isNotEmpty)
                     Text(
-                      l10n.orderDetailsMissing(missing.join(' и ')),
+                      // Союз берётся из перевода: по-английски строка читалась
+                      // «Please add address и Phone».
+                      l10n.orderDetailsMissing(
+                        missing.join(' ${l10n.listJoinAnd} '),
+                      ),
                       style: AppStyle.b3Semibold.copyWith(
                         color: AppColors.textError,
                       ),
