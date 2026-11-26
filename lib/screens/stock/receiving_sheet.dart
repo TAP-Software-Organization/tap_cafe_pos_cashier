@@ -76,12 +76,16 @@ class _ReceivingSheetState extends State<ReceivingSheet> {
     }
   }
 
-  TextEditingController _controller(Map<String, TextEditingController> box, String id) =>
+  TextEditingController _controller(
+    Map<String, TextEditingController> box,
+    String id,
+  ) =>
       box.putIfAbsent(id, () => TextEditingController()..addListener(_recount));
 
   void _recount() => setState(() {});
 
-  double _number_(String raw) => double.tryParse(raw.trim().replaceAll(',', '.')) ?? 0;
+  double _number_(String raw) =>
+      double.tryParse(raw.trim().replaceAll(',', '.')) ?? 0;
 
   /// Only the rows the cashier actually filled in.
   List<StockProductOption> get _filled {
@@ -91,7 +95,8 @@ class _ReceivingSheetState extends State<ReceivingSheet> {
 
   double get _total => _filled.fold(
     0,
-    (sum, p) => sum + _number_(_qty[p.id]!.text) * _number_(_price[p.id]?.text ?? ''),
+    (sum, p) =>
+        sum + _number_(_qty[p.id]!.text) * _number_(_price[p.id]?.text ?? ''),
   );
 
   Future<void> _post() async {
@@ -136,7 +141,9 @@ class _ReceivingSheetState extends State<ReceivingSheet> {
     final options = _options;
     final needle = _search.text.trim().toLowerCase();
     final shown = (options?.products ?? const <StockProductOption>[])
-        .where((p) => needle.isEmpty || p.name(lang).toLowerCase().contains(needle))
+        .where(
+          (p) => needle.isEmpty || p.name(lang).toLowerCase().contains(needle),
+        )
         .toList();
 
     // Pinned to the bottom, not left at the end of the list. Every product
@@ -152,7 +159,10 @@ class _ReceivingSheetState extends State<ReceivingSheet> {
               if (_error != null) ...[
                 // Beside the button that was refused, rather than wherever
                 // the list happened to be scrolled to.
-                Text(_error!, style: AppStyle.paraXs.copyWith(color: AppColors.textError)),
+                Text(
+                  _error!,
+                  style: AppStyle.paraXs.copyWith(color: AppColors.textError),
+                ),
                 const SizedBox(height: AppSpace.s3),
               ],
               Row(
@@ -179,7 +189,12 @@ class _ReceivingSheetState extends State<ReceivingSheet> {
       onClose: () => Navigator.of(context).pop(false),
       footer: footer,
       child: _loading
-          ? const Center(child: Padding(padding: EdgeInsets.all(AppSpace.s8), child: CircularProgressIndicator()))
+          ? const Center(
+              child: Padding(
+                padding: EdgeInsets.all(AppSpace.s8),
+                child: CircularProgressIndicator(),
+              ),
+            )
           : Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               mainAxisSize: MainAxisSize.min,
@@ -202,11 +217,15 @@ class _ReceivingSheetState extends State<ReceivingSheet> {
                         _supplierId == s.id
                             ? DsButton.primary(
                                 label: s.name,
-                                onPressed: _busy ? null : () => setState(() => _supplierId = null),
+                                onPressed: _busy
+                                    ? null
+                                    : () => setState(() => _supplierId = null),
                               )
                             : DsButton(
                                 label: s.name,
-                                onPressed: _busy ? null : () => setState(() => _supplierId = s.id),
+                                onPressed: _busy
+                                    ? null
+                                    : () => setState(() => _supplierId = s.id),
                               ),
                     ],
                   ),
@@ -225,7 +244,9 @@ class _ReceivingSheetState extends State<ReceivingSheet> {
                     padding: const EdgeInsets.symmetric(vertical: AppSpace.s5),
                     child: Text(
                       l10n.receivingNoProducts,
-                      style: AppStyle.paraSm.copyWith(color: AppColors.textTertiary),
+                      style: AppStyle.paraSm.copyWith(
+                        color: AppColors.textTertiary,
+                      ),
                     ),
                   ),
               ],
@@ -254,7 +275,9 @@ class _ReceivingSheetState extends State<ReceivingSheet> {
                   unit == null
                       ? unitLabelOf(l10n, p.baseUnit)
                       : '${unit.code} · ${_short(unit.factorToBase)} ${unitLabelOf(l10n, p.baseUnit)}',
-                  style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
+                  style: AppStyle.paraXs.copyWith(
+                    color: AppColors.textTertiary,
+                  ),
                 ),
               ],
             ),
@@ -265,7 +288,9 @@ class _ReceivingSheetState extends State<ReceivingSheet> {
             child: DsField(
               label: l10n.receivingQty,
               controller: _controller(_qty, p.id),
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
               enabled: !_busy,
             ),
           ),
@@ -275,7 +300,9 @@ class _ReceivingSheetState extends State<ReceivingSheet> {
             child: DsField(
               label: l10n.receivingPrice,
               controller: _controller(_price, p.id),
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
               enabled: !_busy,
             ),
           ),

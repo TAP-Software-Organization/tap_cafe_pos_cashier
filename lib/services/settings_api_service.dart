@@ -241,13 +241,16 @@ class BranchHoursRow {
     'isClosed': isClosed,
   };
 
-  BranchHoursRow copyWith({String? opensAt, String? closesAt, bool? isClosed}) =>
-      BranchHoursRow(
-        weekday: weekday,
-        opensAt: opensAt ?? this.opensAt,
-        closesAt: closesAt ?? this.closesAt,
-        isClosed: isClosed ?? this.isClosed,
-      );
+  BranchHoursRow copyWith({
+    String? opensAt,
+    String? closesAt,
+    bool? isClosed,
+  }) => BranchHoursRow(
+    weekday: weekday,
+    opensAt: opensAt ?? this.opensAt,
+    closesAt: closesAt ?? this.closesAt,
+    isClosed: isClosed ?? this.isClosed,
+  );
 }
 
 /// The week, and whether the doors are open as the server sees it right now.
@@ -268,7 +271,9 @@ class OpeningHours {
 
   factory OpeningHours.fromJson(Map<String, dynamic> json) => OpeningHours(
     hours: ((json['hours'] as List<dynamic>?) ?? const [])
-        .map((e) => BranchHoursRow.fromJson(Map<String, dynamic>.from(e as Map)))
+        .map(
+          (e) => BranchHoursRow.fromJson(Map<String, dynamic>.from(e as Map)),
+        )
         .toList(),
     isOpen: json['isOpen'] as bool? ?? true,
     opensAt: json['opensAt'] as String?,
@@ -344,6 +349,7 @@ class BranchSettings {
   final String? receiptAddress;
   final String? receiptPhone;
   final String? receiptFooter;
+
   /// Per-block weight and size. Empty means the branch has never changed
   /// any of it and the bill prints its stock look.
   final ReceiptStyles receiptStyles;
@@ -403,8 +409,7 @@ class BranchSettings {
     menuPasswordSet: json['menuPasswordSet'] as bool? ?? false,
     receiptPrinterIp: json['receiptPrinterIp'] as String?,
     receiptPrinterPort: (json['receiptPrinterPort'] as num?)?.toInt() ?? 9100,
-    receiptPrinterLanguage:
-        (json['receiptPrinterLanguage'] as String?) ?? 'en',
+    receiptPrinterLanguage: (json['receiptPrinterLanguage'] as String?) ?? 'en',
     receiptPaperWidth: (json['receiptPaperWidth'] as num?)?.toInt(),
     receiptSlogan: json['receiptSlogan'] as String?,
     receiptAddress: json['receiptAddress'] as String?,
@@ -424,8 +429,9 @@ class BranchSettings {
     deliveryRadiusKm: json['deliveryRadiusKm'] == null
         ? null
         : parseApiDecimal(json['deliveryRadiusKm']),
-    courierFee:
-        json['courierFee'] == null ? null : parseApiDecimal(json['courierFee']),
+    courierFee: json['courierFee'] == null
+        ? null
+        : parseApiDecimal(json['courierFee']),
     dineInEnabled: json['dineInEnabled'] as bool? ?? true,
     deliveryEnabled: json['deliveryEnabled'] as bool? ?? false,
     takeawayEnabled: json['takeawayEnabled'] as bool? ?? true,
@@ -476,6 +482,7 @@ Map<String, dynamic> settingsPatchBody({
   bool? receiptShowQr,
   double? deliveryFee,
   double? minOrder,
+
   /// "Leave it alone" and "take the line off" are different requests, and a
   /// single nullable cannot say both.
   bool setFreeDeliveryFrom = false,
@@ -512,7 +519,8 @@ Map<String, dynamic> settingsPatchBody({
   if (receiptAddress != null) 'receiptAddress': receiptAddress,
   if (receiptPhone != null) 'receiptPhone': receiptPhone,
   if (receiptFooter != null) 'receiptFooter': receiptFooter,
-  if (receiptStyles != null) 'receiptStyles': receiptStylesToJson(receiptStyles),
+  if (receiptStyles != null)
+    'receiptStyles': receiptStylesToJson(receiptStyles),
   if (receiptPlacement != null)
     'receiptPlacement': receiptPlacementToJson(receiptPlacement),
   if (receiptShowLogo != null) 'receiptShowLogo': receiptShowLogo,
@@ -562,7 +570,9 @@ class SettingsApiService {
   /// The week's opening hours, and whether the doors are open right now.
   Future<OpeningHours> fetchHours() async {
     try {
-      final response = await _authService.authenticatedDio.get('/settings/hours');
+      final response = await _authService.authenticatedDio.get(
+        '/settings/hours',
+      );
       return OpeningHours.fromJson(response.data as Map<String, dynamic>);
     } on DioException catch (error) {
       throw Exception('Failed to load opening hours: ${_message(error)}');
@@ -600,6 +610,7 @@ class SettingsApiService {
     double? serviceTaxPercent,
     int? maxOrderDiscountPercent,
     double? bookingFee,
+
     /// Sent only when [setMenuPassword]; null then clears it. Two flags
     /// because "leave it alone" and "take it off" are different requests and
     /// a single nullable cannot say both.
@@ -622,6 +633,7 @@ class SettingsApiService {
     bool? receiptShowQr,
     double? deliveryFee,
     double? minOrder,
+
     /// "Leave it alone" and "take the line off" are different requests, and a
     /// single nullable cannot say both.
     bool setFreeDeliveryFrom = false,

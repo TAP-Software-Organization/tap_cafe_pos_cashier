@@ -87,10 +87,7 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 20));
 
     expect(bloc.state.items.length, 2);
-    expect(
-      bloc.state.items.map((i) => i.variantId).toList(),
-      ['v-s', 'v-l'],
-    );
+    expect(bloc.state.items.map((i) => i.variantId).toList(), ['v-s', 'v-l']);
   });
 
   test('the same size twice is one line of two', () async {

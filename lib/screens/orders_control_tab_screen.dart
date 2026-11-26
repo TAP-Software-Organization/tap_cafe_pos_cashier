@@ -20,7 +20,13 @@ import 'orders_table_grid.dart';
 import '../models/models.dart';
 
 class OrdersControlTabScreen extends StatefulWidget {
-  const OrdersControlTabScreen({super.key});
+  const OrdersControlTabScreen({super.key, this.onNewOrder});
+
+  /// Кассир просит новый заказ без стола: `DELIVERY` или `TAKEAWAY`.
+  ///
+  /// Ведёт наружу, в дашборд: корзина и переключение вкладок живут там, а
+  /// этот экран сидит внутри вкладки «Заказы» и до них не дотягивается.
+  final void Function(String orderType)? onNewOrder;
 
   @override
   State<OrdersControlTabScreen> createState() => _OrdersControlTabScreenState();
@@ -66,12 +72,18 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
   /// enough to be found among the others.
   String? _focusedOrderId;
 
-  /// Which cards the cashier has folded away, by order id rather than by
+  /// Which cards the cashier has opened, by order id rather than by
   /// position: the list reorders itself whenever an order moves, and a set
-  /// keyed on position would fold whichever order happened to slide into
+  /// keyed on position would open whichever order happened to slide into
   /// that row. Lives here rather than in the card because the list rebuilds
-  /// on every realtime event and would otherwise unfold everything.
-  final Set<String> _collapsed = {};
+  /// on every realtime event and would otherwise forget everything.
+  ///
+  /// Закрытые по умолчанию. Раскрытая карточка — это блюда, деньги и
+  /// кнопки; в смене их два десятка, и список превращался в простыню, по
+  /// которой надо прокручивать, чтобы увидеть следующий заказ. Свёрнутая
+  /// всё равно называет номер, стол, время и состояние — всё, по чему
+  /// заказ ищут глазами. Открывают тот, с которым собираются работать.
+  final Set<String> _expanded = {};
   int _handledFocusSeq = 0;
 
   /// A focus request is waiting for the floor plan to load before it can be
@@ -215,7 +227,13 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
         _openOrderType(orderType);
       }
 
-      setState(() => _focusedOrderId = orderId);
+      // Открываем тот заказ, к которому человека привели: подсветка гаснет
+      // через шесть секунд, а карточка должна остаться открытой — за ней
+      // сюда и шли.
+      setState(() {
+        _focusedOrderId = orderId;
+        if (orderId != null) _expanded.add(orderId);
+      });
       // Long enough to catch the eye crossing the screen, short enough that
       // the card is not still glowing when the next order lands.
       _focusFade?.cancel();
@@ -257,6 +275,10 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
     }
 
     return Column(
+      // Шапку растягиваем по ширине: без этого строка меряется по своему
+      // содержимому, и всё, что в ней гибкое — фильтры, поиск, — получает
+      // не остаток экрана, а крохи, а кнопка справа встаёт посреди пустоты.
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (_showingAll)
           _buildAllHeader()
@@ -395,13 +417,13 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
                 final id = order.id;
                 final card = PosOrderCard(
                   order: order,
-                  expanded: id == null || !_collapsed.contains(id),
+                  expanded: id == null || _expanded.contains(id),
                   onToggleExpanded: id == null
                       ? null
                       : () => setState(
-                          () => _collapsed.contains(id)
-                              ? _collapsed.remove(id)
-                              : _collapsed.add(id),
+                          () => _expanded.contains(id)
+                              ? _expanded.remove(id)
+                              : _expanded.add(id),
                         ),
                 );
                 return Padding(
@@ -554,6 +576,15 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
     final orders = context.watch<OrderProvider>().orders;
     final isDelivery = _showingType == 'DELIVERY';
 
+    // Новый заказ начинают отсюда, а не из меню.
+    //
+    // Телефон звонит, когда кассир смотрит на доставки, и до этой кнопки
+    // дорога была такая: уйти в меню, положить блюдо, открыть корзину,
+    // переключить в ней тип. Четыре шага, из которых три — не про заказ.
+    final canCreate =
+        context.watch<AuthProvider>().user?.canCreateOrders ?? false;
+    final onNewOrder = widget.onNewOrder;
+
     Widget summary(int active) => Text(
       l10n.deliveryOrdersSummary(active),
       style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
@@ -561,82 +592,95 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
       overflow: TextOverflow.ellipsis,
     );
 
+    // Всё в одну строку: кнопки, название, фильтры.
+    //
+    // Фильтры стояли под шапкой второй полосой и съедали высоту у самих
+    // заказов, а «К столам» и «Новый заказ» носили подписи, которые кассир
+    // прочитал один раз в жизни. Стрелка и плюс говорят то же самое и
+    // оставляют место под список.
     return Container(
       padding: const EdgeInsets.fromLTRB(
-        AppSpace.s6,
-        AppSpace.s4,
-        AppSpace.s6,
-        AppSpace.s4,
+        AppSpace.s5,
+        AppSpace.s3,
+        AppSpace.s5,
+        AppSpace.s3,
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      child: Row(
         children: [
-          Row(
-            children: [
-              DsButton(
-                label: l10n.backToTables,
-                icon: Icons.arrow_back,
-                onPressed: _backToTables,
-              ),
-              const SizedBox(width: AppSpace.s4),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      isDelivery
-                          ? l10n.orderTypeDelivery
-                          : l10n.orderTypeTakeaway,
-                      style: AppStyle.labelMd.copyWith(
-                        color: AppColors.textPrimary,
-                      ),
+          DsIconButton(
+            icon: Icons.arrow_back,
+            tooltip: l10n.backToTables,
+            onPressed: _backToTables,
+          ),
+          const SizedBox(width: AppSpace.s2),
+          // Ширина с потолком, а не Flexible: Flexible тоже гибкий, и
+          // свободное место он делит с фильтрами пополам — половина строки
+          // уходила в пустоту за названием, а фильтры жались и обрезались.
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 240),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  isDelivery ? l10n.orderTypeDelivery : l10n.orderTypeTakeaway,
+                  style: AppStyle.labelMd.copyWith(
+                    color: AppColors.textPrimary,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                // Доставленный заказ уже не в работе, даже пока бокс его не
+                // закрыл — об этом говорит его стадия.
+                if (isDelivery)
+                  BlocBuilder<CouriersBloc, CouriersState>(
+                    builder: (context, runs) => summary(
+                      orders.where((o) {
+                        final stage = deliveryStage(o, runs.deliveryFor(o.id));
+                        return stage?.isActive ?? _isLiveLegacy(o);
+                      }).length,
                     ),
-                    // A delivered order is not in progress any more, even
-                    // before the box has closed it — the stage says so.
-                    if (isDelivery)
-                      BlocBuilder<CouriersBloc, CouriersState>(
-                        builder: (context, runs) => summary(
-                          orders.where((o) {
-                            final stage = deliveryStage(
-                              o,
-                              runs.deliveryFor(o.id),
-                            );
-                            return stage?.isActive ?? _isLiveLegacy(o);
-                          }).length,
-                        ),
-                      )
-                    else
-                      summary(orders.where(_isLiveLegacy).length),
+                  )
+                else
+                  summary(orders.where(_isLiveLegacy).length),
+              ],
+            ),
+          ),
+          const SizedBox(width: AppSpace.s4),
+          if (isDelivery)
+            Expanded(
+              // Слева направо, как читают: выбранный фильтр по умолчанию —
+              // «Открытые», он первый, и прокрутка к концу прятала именно
+              // его.
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    for (final (status, failed, label)
+                        in <(String?, bool, String)>[
+                          (kOrdersLive, false, l10n.ordersFilterLive),
+                          (kOrdersLive, true, l10n.deliveryFilterFailed),
+                          ('CLOSED', false, l10n.deliveryFilterDelivered),
+                          ('CANCELLED', false, l10n.orderStatusCancelled),
+                          (null, false, l10n.all),
+                        ]) ...[
+                      DsChoiceChip(
+                        label: label,
+                        compact: true,
+                        selected: _status == status && _onlyFailed == failed,
+                        onTap: () => _pickDeliveryChip(status, failed),
+                      ),
+                      const SizedBox(width: AppSpace.s2),
+                    ],
                   ],
                 ),
               ),
-            ],
-          ),
-          if (isDelivery) ...[
-            const SizedBox(height: AppSpace.s3),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  for (final (status, failed, label)
-                      in <(String?, bool, String)>[
-                        (kOrdersLive, false, l10n.ordersFilterLive),
-                        (kOrdersLive, true, l10n.deliveryFilterFailed),
-                        ('CLOSED', false, l10n.deliveryFilterDelivered),
-                        ('CANCELLED', false, l10n.orderStatusCancelled),
-                        (null, false, l10n.all),
-                      ]) ...[
-                    DsChoiceChip(
-                      label: label,
-                      selected: _status == status && _onlyFailed == failed,
-                      onTap: () => _pickDeliveryChip(status, failed),
-                    ),
-                    const SizedBox(width: AppSpace.s2),
-                  ],
-                ],
-              ),
-            ),
+            )
+          else
+            const Spacer(),
+          if (canCreate && onNewOrder != null) ...[
+            const SizedBox(width: AppSpace.s2),
+            _NewOrderButton(onPressed: () => onNewOrder(_showingType!)),
           ],
         ],
       ),
@@ -977,6 +1021,37 @@ class _PaginationBar extends StatelessWidget {
             icon: const Icon(Icons.chevron_right_rounded),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// «Новый заказ» — плюсом в красном квадрате.
+///
+/// Подпись тут не нужна: кнопка стоит в шапке списка заказов, и плюс в ней
+/// значит ровно одно. Место, которое занимала подпись, ушло фильтрам,
+/// переехавшим в ту же строку.
+class _NewOrderButton extends StatelessWidget {
+  const _NewOrderButton({required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: l10nOf(context).newOrder,
+      child: AppPressable(
+        onPressed: onPressed,
+        borderRadius: BorderRadius.circular(AppRadius.r10),
+        child: Container(
+          height: AppLayout.touchTarget,
+          width: AppLayout.touchTarget,
+          decoration: BoxDecoration(
+            color: AppColors.backgroundBrand,
+            borderRadius: BorderRadius.circular(AppRadius.r10),
+          ),
+          child: const Icon(Icons.add, size: 22, color: AppColors.textOnBrand),
+        ),
       ),
     );
   }

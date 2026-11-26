@@ -15,6 +15,8 @@ import 'ds/ds.dart';
 import 'move_order_drawer.dart';
 import 'bill_picker_drawer.dart';
 import 'confirm_dialog.dart';
+import '../screens/order_append_screen.dart';
+import 'change_order_type_drawer.dart';
 import 'delivery_stage.dart';
 import 'order_courier_block.dart';
 import 'order_delivery_panel.dart';
@@ -353,11 +355,7 @@ class PosOrderCard extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(
-            Icons.info_outline,
-            size: 16,
-            color: AppColors.textError,
-          ),
+          const Icon(Icons.info_outline, size: 16, color: AppColors.textError),
           const SizedBox(width: AppSpace.s2),
           Expanded(
             child: Text(
@@ -721,6 +719,36 @@ class PosOrderCard extends StatelessWidget {
     ];
   }
 
+  /// Дописать блюда в этот заказ.
+  ///
+  /// Гость передумал на полпути, курьер ещё не уехал, за столом попросили
+  /// ещё чаю. Бокс берёт добавку в любой живой заказ — вплоть до уже
+  /// отданного — и сам снимает с него «готов», если новое блюдо ещё не
+  /// приготовлено.
+  Widget _addDishesButton(BuildContext context) => DsButton(
+    label: l10nOf(context).addDishes,
+    icon: Icons.playlist_add,
+    expand: true,
+    onPressed: () => Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        fullscreenDialog: true,
+        builder: (_) => OrderAppendScreen(order: order),
+      ),
+    ),
+  );
+
+  /// Перевести заказ между «с собой» и доставкой.
+  ///
+  /// Гость передумал забирать сам, или наоборот. Бокс откажет, если заказ
+  /// уже у курьера или по нему прошли деньги, — панель покажет отказ его
+  /// словами, а не промолчит.
+  Widget _changeTypeButton(BuildContext context) => DsButton(
+    label: l10nOf(context).changeOrderType,
+    icon: Icons.swap_horiz,
+    expand: true,
+    onPressed: () => showChangeOrderTypeDrawer(context, order: order),
+  );
+
   Widget _buildActionButtons(BuildContext context, _DeliveryView? delivery) {
     if (delivery != null) return _buildDeliveryActions(context, delivery);
 
@@ -747,7 +775,16 @@ class PosOrderCard extends StatelessWidget {
         (user?.canCreateOrders ?? false) &&
         order.orderType.toUpperCase() == 'TAKEAWAY';
 
-    if (!canPay && !canCancel && !isDelivery && !canHandOver && !needsAnswer) {
+    // Пока заказ живой, в него можно дописать блюда: бокс принимает добавку
+    // во всё, кроме закрытого и отменённого.
+    final canAppend = (user?.canCreateOrders ?? false) && !isSettled;
+
+    if (!canPay &&
+        !canCancel &&
+        !isDelivery &&
+        !canHandOver &&
+        !needsAnswer &&
+        !canAppend) {
       return const SizedBox.shrink();
     }
 
@@ -831,12 +868,20 @@ class PosOrderCard extends StatelessWidget {
             label: order.handedOver
                 ? l10nOf(context).orderHandedOver
                 : l10nOf(context).handOverOrder,
-            icon: order.handedOver
-                ? Icons.check
-                : Icons.shopping_bag_outlined,
+            icon: order.handedOver ? Icons.check : Icons.shopping_bag_outlined,
             expand: true,
             onPressed: order.handedOver ? null : () => _handOver(context),
           ),
+        ],
+        if (canAppend) ...[
+          if (canPay || canHandOver) const SizedBox(height: AppSpace.s2),
+          _addDishesButton(context),
+        ],
+        // Между «с собой» и доставкой. Заказ в зале держит стол: его
+        // переносят на другой стол, а не превращают в доставку.
+        if (canAppend && order.orderType.toUpperCase() != 'DINE_IN') ...[
+          const SizedBox(height: AppSpace.s2),
+          _changeTypeButton(context),
         ],
         // Guests get up and sit somewhere else. Offered wherever the order
         // can still be changed at all, and only for an order that sits at a
@@ -968,6 +1013,14 @@ class PosOrderCard extends StatelessWidget {
             expand: true,
             onPressed: () => _payOrder(context),
           ),
+        ],
+        if ((user?.canCreateOrders ?? false) &&
+            order.orderStatus != 'CLOSED' &&
+            order.orderStatus != 'CANCELLED') ...[
+          const SizedBox(height: AppSpace.s2),
+          _addDishesButton(context),
+          const SizedBox(height: AppSpace.s2),
+          _changeTypeButton(context),
         ],
         if (cancellable) ...[
           const SizedBox(height: AppSpace.s2),

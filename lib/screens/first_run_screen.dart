@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../config/api_config.dart';
@@ -8,6 +9,7 @@ import '../l10n/app_localizations.dart';
 import '../providers/auth_provider.dart';
 import '../providers/setup_provider.dart';
 import '../utils/colors.dart';
+import '../utils/phone_input_formatter.dart';
 import '../utils/style.dart';
 import '../utils/tokens.dart';
 import '../widgets/ds/ds.dart';
@@ -42,9 +44,12 @@ class _FirstRunScreenState extends State<FirstRunScreen> {
     super.dispose();
   }
 
+  /// Цифры номера без кода страны — то, что лежит в поле под маской.
+  String get _localDigits => _username.text.replaceAll(RegExp(r'\D'), '');
+
   bool get _canSubmit =>
       _understood &&
-      _username.text.trim().isNotEmpty &&
+      _localDigits.length == TurkmenLocalPhoneFormatter.localDigitsLength &&
       _password.text.isNotEmpty;
 
   @override
@@ -63,24 +68,24 @@ class _FirstRunScreenState extends State<FirstRunScreen> {
       // cannot be reached, and the person looking at it is the one who has to
       // say where the box went.
       floatingActionButton: ValueListenableBuilder<String>(
-              valueListenable: ApiConfig.changes,
-              builder: (context, host, _) => DevServerChip(
-                host: host,
-                onTap: () => showDevServerPanel(
-                  context,
-                  current: host,
-                  source: ApiConfig.source,
-                  onSave: (value) async {
-                    await ApiConfig.setBaseUrl(value);
-                    // A different box is a different answer to "does this
-                    // belong to anyone" — ask it again rather than leave the
-                    // old box's verdict on screen.
-                    if (context.mounted) {
-                      await context.read<SetupProvider>().check();
-                    }
-                  },
-                ),
-              ),
+        valueListenable: ApiConfig.changes,
+        builder: (context, host, _) => DevServerChip(
+          host: host,
+          onTap: () => showDevServerPanel(
+            context,
+            current: host,
+            source: ApiConfig.source,
+            onSave: (value) async {
+              await ApiConfig.setBaseUrl(value);
+              // A different box is a different answer to "does this
+              // belong to anyone" — ask it again rather than leave the
+              // old box's verdict on screen.
+              if (context.mounted) {
+                await context.read<SetupProvider>().check();
+              }
+            },
+          ),
+        ),
       ),
       body: Center(
         child: SingleChildScrollView(
@@ -138,7 +143,10 @@ class _FirstRunScreenState extends State<FirstRunScreen> {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Icon(Icons.warning_amber_rounded, color: AppColors.textWarning),
+            const Icon(
+              Icons.warning_amber_rounded,
+              color: AppColors.textWarning,
+            ),
             const SizedBox(width: AppSpace.s3),
             Expanded(
               child: Column(
@@ -170,10 +178,22 @@ class _FirstRunScreenState extends State<FirstRunScreen> {
       TextField(
         controller: _username,
         enabled: !busy,
-        keyboardType: TextInputType.text,
+        keyboardType: TextInputType.phone,
         autocorrect: false,
+        // Это номер телефона, а не произвольный логин: бокс отправляет
+        // набранное на сервер полем `phone`. Маска та же, что на экране
+        // входа и в листе доставки, — номер всюду выглядит одинаково, и
+        // забыть код страны больше нельзя.
+        inputFormatters: [
+          FilteringTextInputFormatter.digitsOnly,
+          TurkmenLocalPhoneFormatter(),
+        ],
         onChanged: (_) => setState(() {}),
-        decoration: InputDecoration(labelText: l10n.setupOwnerLogin),
+        decoration: InputDecoration(
+          labelText: l10n.setupOwnerLogin,
+          prefixText: '+993 ',
+          hintText: '## ######',
+        ),
       ),
       const SizedBox(height: AppSpace.s3),
       TextField(
@@ -288,9 +308,8 @@ class _FirstRunScreenState extends State<FirstRunScreen> {
         Padding(
           padding: const EdgeInsets.only(bottom: AppSpace.s2),
           child: DsRow(
-            onTap: () => context.read<SetupProvider>().provision(
-              branchId: branch.id,
-            ),
+            onTap: () =>
+                context.read<SetupProvider>().provision(branchId: branch.id),
             children: [
               const Icon(
                 Icons.storefront_outlined,
@@ -318,10 +337,7 @@ class _FirstRunScreenState extends State<FirstRunScreen> {
                   ],
                 ),
               ),
-              const Icon(
-                Icons.chevron_right,
-                color: AppColors.textTertiary,
-              ),
+              const Icon(Icons.chevron_right, color: AppColors.textTertiary),
             ],
           ),
         ),
@@ -371,7 +387,9 @@ class _FirstRunScreenState extends State<FirstRunScreen> {
 
   void _submit(BuildContext context) {
     context.read<SetupProvider>().provision(
-      username: _username.text.trim(),
+      // С кодом страны: поле держит только местные цифры, а сервер ищет
+      // владельца по полному номеру.
+      username: normalizeTurkmenPhone(_username.text),
       password: _password.text,
     );
   }

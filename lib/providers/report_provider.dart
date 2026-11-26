@@ -6,8 +6,7 @@ import '../services/reports_api_service.dart';
 /// The summary screen's state: which window is being looked at, and the last
 /// answer for it.
 class ReportProvider extends ChangeNotifier {
-  ReportProvider({ReportsApiService? api})
-    : _api = api ?? ReportsApiService();
+  ReportProvider({ReportsApiService? api}) : _api = api ?? ReportsApiService();
 
   final ReportsApiService _api;
 

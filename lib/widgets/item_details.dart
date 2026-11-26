@@ -425,7 +425,8 @@ class _ItemDetailsState extends State<ItemDetails> {
     final ids = MenuIdRegistry.instance;
     var total = 0.0;
     for (final slot in _slots) {
-      for (final extraId in _selectedExtrasBySlot[slot.id] ?? const <String>{}) {
+      for (final extraId
+          in _selectedExtrasBySlot[slot.id] ?? const <String>{}) {
         total += ids.extraPriceDelta(extraId);
       }
     }
@@ -491,9 +492,8 @@ class _ItemDetailsState extends State<ItemDetails> {
             if (swappable) ...[
               const SizedBox(width: 10),
               AppPressable(
-                onPressed: () => setState(
-                  () => _swapOpenSlotId = expanded ? null : slot.id,
-                ),
+                onPressed: () =>
+                    setState(() => _swapOpenSlotId = expanded ? null : slot.id),
                 borderRadius: BorderRadius.circular(AppRadius.r10),
                 child: Container(
                   height: 32,
@@ -539,11 +539,8 @@ class _ItemDetailsState extends State<ItemDetails> {
             price: extra.priceDelta,
             isSelected: picked.contains(extra.id),
             indented: true,
-            onTap: () => _toggleSlotExtra(
-              slot.id,
-              extra.id,
-              dishId: chosen.dishId,
-            ),
+            onTap: () =>
+                _toggleSlotExtra(slot.id, extra.id, dishId: chosen.dishId),
           ),
     ];
   }
@@ -591,7 +588,8 @@ class _Hero extends StatelessWidget {
               imageUrl: '${ApiConfig.baseUrl}$url',
               fit: BoxFit.cover,
               placeholder: (_, _) => const DishPhotoPlaceholder(markSize: 64),
-              errorWidget: (_, _, _) => const DishPhotoPlaceholder(markSize: 64),
+              errorWidget: (_, _, _) =>
+                  const DishPhotoPlaceholder(markSize: 64),
             )
           else
             const DishPhotoPlaceholder(markSize: 64),
@@ -664,9 +662,7 @@ class _Hero extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        product.getNameForLang(
-                          LanguageProvider.instance.lang,
-                        ),
+                        product.getNameForLang(LanguageProvider.instance.lang),
                         style: AppStyle.h3Semibold.copyWith(
                           color: AppColors.white,
                         ),
@@ -771,18 +767,14 @@ class _ExtraRow extends StatelessWidget {
               : Colors.transparent,
           border: indented
               ? null
-              : const Border(
-                  top: BorderSide(color: AppColors.borderDefault),
-                ),
+              : const Border(top: BorderSide(color: AppColors.borderDefault)),
         ),
         child: Row(
           children: [
             Expanded(
               child: Text(
                 name,
-                style: AppStyle.b2Medium.copyWith(
-                  color: AppColors.textPrimary,
-                ),
+                style: AppStyle.b2Medium.copyWith(color: AppColors.textPrimary),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -833,9 +825,7 @@ class _SwapRow extends StatelessWidget {
             Expanded(
               child: Text(
                 name,
-                style: AppStyle.b2Medium.copyWith(
-                  color: AppColors.textPrimary,
-                ),
+                style: AppStyle.b2Medium.copyWith(color: AppColors.textPrimary),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -908,7 +898,8 @@ class _SlotThumb extends StatelessWidget {
                 imageUrl: '${ApiConfig.baseUrl}$url',
                 fit: BoxFit.cover,
                 placeholder: (_, _) => const DishPhotoPlaceholder(markSize: 20),
-                errorWidget: (_, _, _) => const DishPhotoPlaceholder(markSize: 20),
+                errorWidget: (_, _, _) =>
+                    const DishPhotoPlaceholder(markSize: 20),
               )
             : const DishPhotoPlaceholder(markSize: 20),
       ),

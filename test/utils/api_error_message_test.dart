@@ -17,7 +17,10 @@ void main() {
     // What the logo card used to show instead: a paragraph about status codes
     // ending in a link to MDN.
     final message = apiErrorMessage(
-      withBody({'statusCode': 400, 'message': 'That file is not a PNG the printer can use'}),
+      withBody({
+        'statusCode': 400,
+        'message': 'That file is not a PNG the printer can use',
+      }),
     );
 
     expect(message, 'That file is not a PNG the printer can use');
@@ -25,7 +28,9 @@ void main() {
 
   test('joins the list Nest sends when several rules fail', () {
     final message = apiErrorMessage(
-      withBody({'message': ['png must be a string', 'png should not be empty']}),
+      withBody({
+        'message': ['png must be a string', 'png should not be empty'],
+      }),
     );
 
     expect(message, 'png must be a string. png should not be empty');

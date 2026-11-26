@@ -19,51 +19,50 @@ import 'package:provider/provider.dart';
 /// so these tests fail when any of them is unwired rather than when a copy of
 /// them is.
 Widget _app(Widget home) => ChangeNotifierProvider<LanguageProvider>.value(
-      value: LanguageProvider.instance,
-      child: _bareApp(home),
-    );
+  value: LanguageProvider.instance,
+  child: _bareApp(home),
+);
 
 Widget _bareApp(Widget home) => MaterialApp(
-      builder: (context, child) => GlobalTouchKeyboardGuard(
-        key: GlobalTouchKeyboardGuard.globalKey,
-        child: child ?? const SizedBox.shrink(),
-      ),
-      navigatorObservers: [DismissKeyboardOnPop()],
-      locale: const Locale('ru'),
-      localizationsDelegates: const [
-        AppLocalizations.delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-      ],
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: home,
-    );
+  builder: (context, child) => GlobalTouchKeyboardGuard(
+    key: GlobalTouchKeyboardGuard.globalKey,
+    child: child ?? const SizedBox.shrink(),
+  ),
+  navigatorObservers: [DismissKeyboardOnPop()],
+  locale: const Locale('ru'),
+  localizationsDelegates: const [
+    AppLocalizations.delegate,
+    GlobalMaterialLocalizations.delegate,
+    GlobalWidgetsLocalizations.delegate,
+    GlobalCupertinoLocalizations.delegate,
+  ],
+  supportedLocales: AppLocalizations.supportedLocales,
+  home: home,
+);
 
 /// A dialog nobody touched open: an arriving order, an alert, a timer.
 void Function() _opensADialog = () {};
 
 Widget _tillScreen() => Scaffold(
-      body: Builder(
-        builder: (context) {
-          _opensADialog = () => showDialog<void>(
-                context: context,
-                builder: (_) => const AlertDialog(content: Text('заказ')),
-              );
-          return Column(
-            children: [
-              const TextField(key: Key('notes')),
-              ElevatedButton(
-                key: const Key('button'),
-                onPressed: () {},
-                child: const Text('кнопка'),
-              ),
-            ],
-          );
-        },
-      ),
-    );
-
+  body: Builder(
+    builder: (context) {
+      _opensADialog = () => showDialog<void>(
+        context: context,
+        builder: (_) => const AlertDialog(content: Text('заказ')),
+      );
+      return Column(
+        children: [
+          const TextField(key: Key('notes')),
+          ElevatedButton(
+            key: const Key('button'),
+            onPressed: () {},
+            child: const Text('кнопка'),
+          ),
+        ],
+      );
+    },
+  ),
+);
 
 /// Let the guard's own delayed work run out.
 ///

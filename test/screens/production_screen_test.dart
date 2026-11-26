@@ -75,8 +75,9 @@ class _FakeStock extends StockApiService {
       const ReceivingOptions(products: [], suppliers: []);
 
   @override
-  Future<List<CatalogProduct>> catalogProducts({bool includeInactive = false}) async =>
-      catalog;
+  Future<List<CatalogProduct>> catalogProducts({
+    bool includeInactive = false,
+  }) async => catalog;
 
   @override
   Future<List<CatalogSupplier>> catalogSuppliers() async => suppliers;
@@ -92,21 +93,32 @@ class _FakeStock extends StockApiService {
     String? note,
   }) async {
     if (failWith != null) throw Exception(failWith);
-    posted.add({'productId': productId, 'batches': batches, 'outputQty': outputQty});
+    posted.add({
+      'productId': productId,
+      'batches': batches,
+      'outputQty': outputQty,
+    });
   }
 }
 
-Producible _broth({double onHand = 0, double? plannedYield = 10000}) => Producible(
-  id: 'p-broth',
-  nameEn: 'Broth',
-  nameRu: 'Бульон',
-  unit: 'ML',
-  onHand: onHand,
-  plannedYield: plannedYield,
-  recipe: const [
-    RecipeLine(productId: 'p-bones', nameEn: 'Bones', nameRu: 'Кости', unit: 'G', grossQty: 3000),
-  ],
-);
+Producible _broth({double onHand = 0, double? plannedYield = 10000}) =>
+    Producible(
+      id: 'p-broth',
+      nameEn: 'Broth',
+      nameRu: 'Бульон',
+      unit: 'ML',
+      onHand: onHand,
+      plannedYield: plannedYield,
+      recipe: const [
+        RecipeLine(
+          productId: 'p-bones',
+          nameEn: 'Bones',
+          nameRu: 'Кости',
+          unit: 'G',
+          grossQty: 3000,
+        ),
+      ],
+    );
 
 Future<void> _pump(
   WidgetTester tester,
@@ -125,7 +137,9 @@ Future<void> _pump(
         ChangeNotifierProvider<LanguageProvider>.value(
           value: LanguageProvider.instance,
         ),
-        ChangeNotifierProvider<AuthProvider>(create: (_) => as ?? _StockUser.keeper()),
+        ChangeNotifierProvider<AuthProvider>(
+          create: (_) => as ?? _StockUser.keeper(),
+        ),
       ],
       child: MaterialApp(
         locale: const Locale('ru'),
@@ -139,7 +153,9 @@ Future<void> _pump(
         // A key per fake: pumping the same widget type again keeps the old
         // State, and the screen loads its list in initState — without this the
         // second pump quietly shows the first fake's data.
-        home: Scaffold(body: ProductionTabScreen(key: ValueKey(api), api: api)),
+        home: Scaffold(
+          body: ProductionTabScreen(key: ValueKey(api), api: api),
+        ),
       ),
     ),
   );
@@ -153,7 +169,9 @@ Future<void> _pump(
 }
 
 void main() {
-  testWidgets('lists what the kitchen can make, with what is on hand', (tester) async {
+  testWidgets('lists what the kitchen can make, with what is on hand', (
+    tester,
+  ) async {
     await _pump(tester, _FakeStock([_broth(onHand: 4000)]));
 
     expect(find.text('Бульон'), findsOneWidget);
@@ -206,7 +224,9 @@ void main() {
     expect(find.textContaining('техкарту в админке'), findsOneWidget);
   });
 
-  testWidgets('offers the planned yield and what the batch will take', (tester) async {
+  testWidgets('offers the planned yield and what the batch will take', (
+    tester,
+  ) async {
     await _pump(tester, _FakeStock([_broth()]));
     await tester.tap(find.text('Бульон'));
     await tester.pumpAndSettle();
@@ -228,7 +248,9 @@ void main() {
     expect(find.text('6000 г'), findsOneWidget);
   });
 
-  testWidgets('what the cook typed survives a change of batches', (tester) async {
+  testWidgets('what the cook typed survives a change of batches', (
+    tester,
+  ) async {
     await _pump(tester, _FakeStock([_broth()]));
     await tester.tap(find.text('Бульон'));
     await tester.pumpAndSettle();
@@ -275,7 +297,8 @@ void main() {
 
   testWidgets('shows what the box said when it refuses', (tester) async {
     final api = _FakeStock([_broth()])
-      ..failWith = 'A batch has to yield something — write the ingredients off instead';
+      ..failWith =
+          'A batch has to yield something — write the ingredients off instead';
     await _pump(tester, api);
     await tester.tap(find.text('Бульон'));
     await tester.pumpAndSettle();
@@ -315,7 +338,9 @@ void main() {
       expect(find.textContaining('1 продукт'), findsOneWidget);
     });
 
-    testWidgets('narrows the list to them when tapped, and back again', (tester) async {
+    testWidgets('narrows the list to them when tapped, and back again', (
+      tester,
+    ) async {
       await _pump(
         tester,
         _FakeStock(const [], held: [held('Кости', -600), held('Рис', 5000)]),
@@ -345,16 +370,17 @@ void main() {
 
   // ----- who may do what (card #134) -----
 
-  CatalogProduct _rice({bool active = true, bool batch = false}) => CatalogProduct(
-    id: 'p-rice',
-    nameEn: 'Rice',
-    nameRu: 'Рис',
-    baseUnit: 'G',
-    isActive: active,
-    isSemiFinished: batch,
-    avgCost: 0.02,
-    onHand: 4000,
-  );
+  CatalogProduct _rice({bool active = true, bool batch = false}) =>
+      CatalogProduct(
+        id: 'p-rice',
+        nameEn: 'Rice',
+        nameRu: 'Рис',
+        baseUnit: 'G',
+        isActive: active,
+        isSemiFinished: batch,
+        avgCost: 0.02,
+        onHand: 4000,
+      );
 
   testWidgets('stock.view looks at the shelf and is offered no buttons', (
     tester,
@@ -380,7 +406,10 @@ void main() {
     await _pump(
       tester,
       _FakeStock([_broth()], catalog: [_rice()]),
-      as: _StockUser(const [AppPermissions.stockView, AppPermissions.stockMove]),
+      as: _StockUser(const [
+        AppPermissions.stockView,
+        AppPermissions.stockMove,
+      ]),
       openBatches: false,
     );
 
@@ -419,41 +448,55 @@ void main() {
     expect(find.text('шт'), findsOneWidget);
   });
 
-  testWidgets('a batch says so in the list, and a retired one hides until asked', (
+  testWidgets(
+    'a batch says so in the list, and a retired one hides until asked',
+    (tester) async {
+      await _pump(
+        tester,
+        _FakeStock(
+          [_broth()],
+          catalog: [_rice(batch: true), _rice(active: false)],
+        ),
+        openBatches: false,
+      );
+      await tester.tap(find.text('Справочник'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Заготовка'), findsOneWidget);
+      // One row, not two: the retired one waits behind its own line.
+      expect(find.text('Рис'), findsOneWidget);
+      expect(find.text('Показать архив'), findsOneWidget);
+
+      await tester.tap(find.text('Показать архив'));
+      await tester.pumpAndSettle();
+      expect(find.text('Рис'), findsNWidgets(2));
+    },
+  );
+
+  testWidgets('справочник ведёт и поставщиков, и места хранения', (
     tester,
   ) async {
     await _pump(
       tester,
       _FakeStock(
         [_broth()],
-        catalog: [_rice(batch: true), _rice(active: false)],
-      ),
-      openBatches: false,
-    );
-    await tester.tap(find.text('Справочник'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Заготовка'), findsOneWidget);
-    // One row, not two: the retired one waits behind its own line.
-    expect(find.text('Рис'), findsOneWidget);
-    expect(find.text('Показать архив'), findsOneWidget);
-
-    await tester.tap(find.text('Показать архив'));
-    await tester.pumpAndSettle();
-    expect(find.text('Рис'), findsNWidgets(2));
-  });
-
-  testWidgets('справочник ведёт и поставщиков, и места хранения', (tester) async {
-    await _pump(
-      tester,
-      _FakeStock(
-        [_broth()],
         catalog: [_rice()],
         suppliers: const [
-          CatalogSupplier(id: 's1', name: 'Ak Ýol', phone: '+99365000001', isActive: true),
+          CatalogSupplier(
+            id: 's1',
+            name: 'Ak Ýol',
+            phone: '+99365000001',
+            isActive: true,
+          ),
         ],
         places: const [
-          CatalogPlace(id: 'pl1', nameEn: 'Store room', nameRu: 'Склад', isDefault: true, isActive: true),
+          CatalogPlace(
+            id: 'pl1',
+            nameEn: 'Store room',
+            nameRu: 'Склад',
+            isDefault: true,
+            isActive: true,
+          ),
         ],
       ),
       openBatches: false,
@@ -470,6 +513,10 @@ void main() {
     expect(find.text('Ещё возит'), findsOneWidget);
     // The panel says whose row is open, not «New supplier».
     expect(find.text('Новый поставщик'), findsNothing);
-    expect(find.text('Ak Ýol'), findsAtLeastNWidgets(2), reason: 'подзаголовок и поле');
+    expect(
+      find.text('Ak Ýol'),
+      findsAtLeastNWidgets(2),
+      reason: 'подзаголовок и поле',
+    );
   });
 }

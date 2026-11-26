@@ -45,21 +45,22 @@ class SetupApiService {
     }
   }
 
-  static Dio _plainDio() => Dio(
-    BaseOptions(
-      baseUrl: ApiConfig.baseUrl,
-      connectTimeout: const Duration(seconds: 10),
-      // Provisioning wipes the box and pulls a branch from zero, which is not
-      // a ten-second job on a full menu.
-      receiveTimeout: const Duration(minutes: 3),
-      headers: {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-      },
-    ),
-  )
-    ..interceptors.add(buildApiLoggingInterceptor(tag: '[Setup]'))
-    ..interceptors.add(rebaseOn(() => ApiConfig.baseUrl));
+  static Dio _plainDio() =>
+      Dio(
+          BaseOptions(
+            baseUrl: ApiConfig.baseUrl,
+            connectTimeout: const Duration(seconds: 10),
+            // Provisioning wipes the box and pulls a branch from zero, which is not
+            // a ten-second job on a full menu.
+            receiveTimeout: const Duration(minutes: 3),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+            },
+          ),
+        )
+        ..interceptors.add(buildApiLoggingInterceptor(tag: '[Setup]'))
+        ..interceptors.add(rebaseOn(() => ApiConfig.baseUrl));
 
   Future<SetupStatus> status() async {
     final response = await _dio.get<Map<String, dynamic>>('/setup/status');

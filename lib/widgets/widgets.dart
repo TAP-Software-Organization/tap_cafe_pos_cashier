@@ -8,6 +8,7 @@ export 'console_sidebar.dart';
 export 'ds/ds.dart';
 export 'logout_button.dart';
 export 'menu_cart_sidebar.dart';
+export 'menu_picker.dart';
 export 'menu_product_card.dart';
 export 'menu_product_grid.dart';
 export 'pos_order_card.dart';

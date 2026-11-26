@@ -72,10 +72,8 @@ class _FakeOrdersApi implements OrdersApiService {
 void main() {
   late _FakeOrdersApi api;
 
-  CartBloc makeBloc({Duration debounce = Duration.zero}) => CartBloc(
-    ordersApiService: api,
-    quoteDebounce: debounce,
-  );
+  CartBloc makeBloc({Duration debounce = Duration.zero}) =>
+      CartBloc(ordersApiService: api, quoteDebounce: debounce);
 
   setUp(() => api = _FakeOrdersApi());
 
@@ -112,7 +110,9 @@ void main() {
 
   test('sends what the order would be sent', () async {
     final cart = makeBloc();
-    cart.add(CartAddProduct(product: _product(_latteUuid, 'Латте', 28), quantity: 2));
+    cart.add(
+      CartAddProduct(product: _product(_latteUuid, 'Латте', 28), quantity: 2),
+    );
     await asked(1);
 
     expect(api.bodies.single['orderType'], 'DINE_IN');

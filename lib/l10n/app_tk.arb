@@ -29,6 +29,20 @@
   "all": "Hemmesi",
   "categories": "Kategoriýalar",
   "modificators": "Extra",
+  "addDishes": "Nahar goş",
+  "addDishesHint": "Bu sargyda goşmaly nahary menýudan saýlaň",
+  "addToOrder": "Sargyda goş",
+  "addDishesToOrderTitle": "№{number} sargyda goş",
+  "dishesAddedToOrder": "{count} setir goşuldy",
+  "menuDishGoneHint": "Käbir naharlar menýuda ýok — täzeden saýlaň",
+  "changeOrderType": "Sargydyň görnüşini üýtget",
+  "changeOrderTypeToTakeawayHint": "Myhman özi geler. Eltip bermäge hiç kim gitmez.",
+  "changeOrderTypeToDeliveryHint": "Sargyt myhmana gider. Nirä eltmelidigini ýazyň.",
+  "deliveryFeeComesOff": "{amount} eltip bermek hasapdan aýrylýar",
+  "deliveryFeeWillBeAdded": "Hasaba filialyň eltip bermek bahasy goşulýar",
+  "billReprintHint": "Jemi üýtgeýär, şonuň üçin çap edilen hasap güýjüni ýitirýär — täzeden çap ediň",
+  "deliveryHasNoPhoneHint": "Sargytda telefon ýok — kurýer jaň edip bilmez",
+  "orderTypeChangedTo": "Sargyt indi «{kind}»",
   "addCategory": "Kategoriýa goş",
   "addExtra": "Extra goş",
   "noCategoriesYet": "Häzir kategoriýa ýok. Ilkinji kategoriýany goşuň!",
@@ -39,7 +53,8 @@
   "enterCategoryName": "Kategoriýa adyny giriziň",
   "save": "Ýatda sakla",
   "cancel": "Ýatyrmak",
-  "addDish": "Nahar goş",
+  "addDish": "Nahar döret",
+  "addExistingDish": "Barysyny goşmak",
   "edit": "Üýtget",
   "delete": "Poz",
   "deleteCategory": "Kategoriýany poz",
@@ -83,6 +98,7 @@
   "foundPrintersRetry": "{count} printer tapyldy. Täzeden synanyşýaryn...",
   "errorPrinting": "Çap säwligi: {error}",
   "scanFailed": "Skanirleme üstünliksiz: {error}",
+  "basketCheckout": "Resmileşdir",
   "basket": "Sebet",
   "noDishes": "Nahar ýok",
   "total": "Jemi",
@@ -375,9 +391,7 @@
   "deleteDigit": "Sany poz",
   "addToBasket": "Sebede goş",
   "addOnsOptional": "Goşundylar (hökman däl)",
-  "editOrder": "Sargydy üýtgetmek",
   "saveChanges": "Üýtgeşmeleri ýatda sakla",
-  "orderUpdatedSuccess": "Sargyt üstünlikli täzelendi",
   "chooseOptions": "Düzümi saýla",
   "comboLabel": "Kombo",
   "offersSection": "Aksiýalar",
@@ -535,6 +549,7 @@
   "basketEmpty": "Sebet boş",
   "orderDetails": "Sargydyň jikme-jigi",
   "orderDetailsUntouched": "Zalda · bellik ýok",
+  "listJoinAnd": "we",
   "orderDetailsMissing": "{what} görkeziň",
   "change": "Üýtgetmek",
   "servingMethod": "Hödürleýiş",
@@ -799,6 +814,10 @@
   "noDeliveryOrders": "Eltip bermek sargytlary entek ýok",
   "menuEmptyHint": "Bu serwerde naharly işjeň kategoriýa ýok",
   "needsSettingsRight": "Çek printerini diňe menejer üýtgedip biler",
+  "newOrder": "Täze sargyt",
+  "newOrderClearsBasketTitle": "Täze sargyt başlansynmy?",
+  "newOrderClearsBasket": "Sebetde başga sargydyň {count} setiri bar — {type}. Täze sargyt sebedi boşadar.",
+  "newOrderStart": "Täzesini başla",
   "newOrderBannerTitle": "Täze sargyt #{number}",
   "newOrderBannerBody": "Geldi: {where}",
   "couriers": "Kurýerler",
@@ -1106,15 +1125,15 @@
   "stockHistoryMore": "Ýene görkez",
   "stockHistoryShowing": "{total} sanyň {shown} sanysy görkezilýär",
   "@stockHistoryShowing": {
-      "description": "How much of a long ledger is on screen",
-      "placeholders": {
-          "shown": {
-              "type": "int"
-          },
-          "total": {
-              "type": "int"
-          }
+    "description": "How much of a long ledger is on screen",
+    "placeholders": {
+      "shown": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
       }
+    }
   },
   "stockHistoryNowHolding": "Häzir ammarda",
   "moveReasonPurchase": "Geldi",

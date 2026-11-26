@@ -80,6 +80,7 @@ class _StubMenuControlBloc extends MenuControlBloc {
 }
 
 Future<void> _pump(WidgetTester tester) async {
+  var expanded = true;
   LanguageProvider.instance.setLanguage('ru');
   tester.view.physicalSize = const Size(1600, 2400);
   tester.view.devicePixelRatio = 1.0;
@@ -105,8 +106,21 @@ Future<void> _pump(WidgetTester tester) async {
           ],
           supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
-            body: SingleChildScrollView(
-              child: CategorySection(category: _category(), index: 0),
+            // Раскрытием ведает список, а не сам раздел: иначе свёрнутые
+            // категории раскрывались сами, стоило прокрутить мимо них.
+            // Здесь за список отвечает эта обвязка.
+            body: StatefulBuilder(
+              builder: (context, setState) {
+                return SingleChildScrollView(
+                  child: CategorySection(
+                    category: _category(),
+                    index: 0,
+                    isExpanded: expanded,
+                    onToggleExpanded: () =>
+                        setState(() => expanded = !expanded),
+                  ),
+                );
+              },
             ),
           ),
         ),

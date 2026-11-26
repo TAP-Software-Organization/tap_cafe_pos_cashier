@@ -22,11 +22,7 @@ import 'receiving_sheet.dart' show unitLabelOf;
 /// Nothing is frozen while this is open. The kitchen goes on selling, and
 /// those sales belong to the next count.
 class StocktakeSheet extends StatefulWidget {
-  const StocktakeSheet({
-    super.key,
-    required this.api,
-    required this.places,
-  });
+  const StocktakeSheet({super.key, required this.api, required this.places});
 
   final StockApiService api;
   final List<StoragePlaceOption> places;
@@ -47,7 +43,13 @@ class _StocktakeSheetState extends State<StocktakeSheet> {
   bool _busy = false;
 
   /// The reasons a shelf and a book disagree, in the order a cafe meets them.
-  static const _reasons = ['MISPOSTED', 'SHRINKAGE', 'SPOILED', 'BROKEN', 'OTHER'];
+  static const _reasons = [
+    'MISPOSTED',
+    'SHRINKAGE',
+    'SPOILED',
+    'BROKEN',
+    'OTHER',
+  ];
 
   @override
   void initState() {
@@ -86,8 +88,10 @@ class _StocktakeSheetState extends State<StocktakeSheet> {
     }
   }
 
-  TextEditingController _field(String productId) =>
-      _counted.putIfAbsent(productId, () => TextEditingController()..addListener(_recount));
+  TextEditingController _field(String productId) => _counted.putIfAbsent(
+    productId,
+    () => TextEditingController()..addListener(_recount),
+  );
 
   void _recount() => setState(() {});
 
@@ -98,8 +102,9 @@ class _StocktakeSheetState extends State<StocktakeSheet> {
   }
 
   /// Lines somebody has written a number against.
-  List<CountLine> get _filled =>
-      (_count?.lines ?? const <CountLine>[]).where((l) => _typed(l.productId) != null).toList();
+  List<CountLine> get _filled => (_count?.lines ?? const <CountLine>[])
+      .where((l) => _typed(l.productId) != null)
+      .toList();
 
   /// Lines where the shelf and the books disagree — the ones that need a
   /// reason before this can be posted.
@@ -117,7 +122,11 @@ class _StocktakeSheetState extends State<StocktakeSheet> {
     }
     for (final line in _differing) {
       if (_reason[line.productId] == null) {
-        setState(() => _error = l10n.countReasonNeeded(line.name(LanguageProvider.instance.lang)));
+        setState(
+          () => _error = l10n.countReasonNeeded(
+            line.name(LanguageProvider.instance.lang),
+          ),
+        );
         return;
       }
     }
@@ -132,7 +141,8 @@ class _StocktakeSheetState extends State<StocktakeSheet> {
           {
             'productId': line.productId,
             'countedQty': _typed(line.productId),
-            if (_reason[line.productId] != null) 'reason': _reason[line.productId],
+            if (_reason[line.productId] != null)
+              'reason': _reason[line.productId],
           },
       ]);
       await widget.api.postCount(count.id);
@@ -152,7 +162,9 @@ class _StocktakeSheetState extends State<StocktakeSheet> {
     final lang = context.watch<LanguageProvider>().lang;
     final needle = _search.text.trim().toLowerCase();
     final lines = (_count?.lines ?? const <CountLine>[])
-        .where((l) => needle.isEmpty || l.name(lang).toLowerCase().contains(needle))
+        .where(
+          (l) => needle.isEmpty || l.name(lang).toLowerCase().contains(needle),
+        )
         .toList();
 
     // Pinned, not at the end of the sheet. A stocktake lists everything the
@@ -168,7 +180,10 @@ class _StocktakeSheetState extends State<StocktakeSheet> {
               if (_error != null) ...[
                 // Beside the button that was refused. A missing reason on
                 // line forty is otherwise explained on line forty.
-                Text(_error!, style: AppStyle.paraXs.copyWith(color: AppColors.textError)),
+                Text(
+                  _error!,
+                  style: AppStyle.paraXs.copyWith(color: AppColors.textError),
+                ),
                 const SizedBox(height: AppSpace.s3),
               ],
               Row(
@@ -196,7 +211,10 @@ class _StocktakeSheetState extends State<StocktakeSheet> {
       footer: footer,
       child: _loading
           ? const Center(
-              child: Padding(padding: EdgeInsets.all(AppSpace.s8), child: CircularProgressIndicator()),
+              child: Padding(
+                padding: EdgeInsets.all(AppSpace.s8),
+                child: CircularProgressIndicator(),
+              ),
             )
           : Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -212,7 +230,8 @@ class _StocktakeSheetState extends State<StocktakeSheet> {
                       // Counting one place at a time is how a cafe actually
                       // does it: the bar at midnight, the store room on Monday.
                       _placeChip(l10n.countWholeBranch, null),
-                      for (final p in widget.places) _placeChip(p.name(lang), p.id),
+                      for (final p in widget.places)
+                        _placeChip(p.name(lang), p.id),
                     ],
                   ),
                   const SizedBox(height: AppSpace.s4),
@@ -230,7 +249,9 @@ class _StocktakeSheetState extends State<StocktakeSheet> {
                     padding: const EdgeInsets.symmetric(vertical: AppSpace.s5),
                     child: Text(
                       l10n.receivingNoProducts,
-                      style: AppStyle.paraSm.copyWith(color: AppColors.textTertiary),
+                      style: AppStyle.paraSm.copyWith(
+                        color: AppColors.textTertiary,
+                      ),
                     ),
                   ),
               ],
@@ -239,8 +260,14 @@ class _StocktakeSheetState extends State<StocktakeSheet> {
   }
 
   Widget _placeChip(String label, String? id) => _placeId == id
-      ? DsButton.primary(label: label, onPressed: _busy ? null : () => _open(placeId: id))
-      : DsButton(label: label, onPressed: _busy ? null : () => _open(placeId: id));
+      ? DsButton.primary(
+          label: label,
+          onPressed: _busy ? null : () => _open(placeId: id),
+        )
+      : DsButton(
+          label: label,
+          onPressed: _busy ? null : () => _open(placeId: id),
+        );
 
   /// One product: what the books say, what was found, and — only when those
   /// two disagree — why.
@@ -267,7 +294,9 @@ class _StocktakeSheetState extends State<StocktakeSheet> {
                     Text(line.name(lang), style: AppStyle.labelSm),
                     Text(
                       '${l10n.countExpected}: ${_short(line.expectedQty)} $unit',
-                      style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
+                      style: AppStyle.paraXs.copyWith(
+                        color: AppColors.textTertiary,
+                      ),
                     ),
                   ],
                 ),
@@ -278,7 +307,9 @@ class _StocktakeSheetState extends State<StocktakeSheet> {
                 child: DsField(
                   label: '${l10n.countFound}, $unit',
                   controller: _field(line.productId),
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
                   enabled: !_busy,
                 ),
               ),
@@ -307,11 +338,18 @@ class _StocktakeSheetState extends State<StocktakeSheet> {
                   _reason[line.productId] == r
                       ? DsButton.primary(
                           label: _reasonLabel(l10n, r),
-                          onPressed: _busy ? null : () => setState(() => _reason.remove(line.productId)),
+                          onPressed: _busy
+                              ? null
+                              : () => setState(
+                                  () => _reason.remove(line.productId),
+                                ),
                         )
                       : DsButton(
                           label: _reasonLabel(l10n, r),
-                          onPressed: _busy ? null : () => setState(() => _reason[line.productId] = r),
+                          onPressed: _busy
+                              ? null
+                              : () =>
+                                    setState(() => _reason[line.productId] = r),
                         ),
               ],
             ),
@@ -329,7 +367,8 @@ class _StocktakeSheetState extends State<StocktakeSheet> {
     _ => l10n.wasteOther,
   };
 
-  String _short(double v) => v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(2);
+  String _short(double v) =>
+      v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(2);
 
   String _signed(double v) => v > 0 ? '+${_short(v)}' : _short(v);
 }

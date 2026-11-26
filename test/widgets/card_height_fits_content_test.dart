@@ -26,7 +26,12 @@ void main() {
     test('короткое имя — одна строка, длинное — две', () {
       expect(linesOf('Латте', nameStyle, 200, maxLines: 2), 1);
       expect(
-        linesOf('Дальневосточный салат с мидиями 300гр', nameStyle, 200, maxLines: 2),
+        linesOf(
+          'Дальневосточный салат с мидиями 300гр',
+          nameStyle,
+          200,
+          maxLines: 2,
+        ),
         2,
       );
     });
@@ -47,45 +52,60 @@ void main() {
     });
 
     test('раздел из одних коротких — одна строка', () {
-      expect(maxLinesOf(['Латте', 'Кола', 'Чай'], nameStyle, 200, maxLines: 2), 1);
+      expect(
+        maxLinesOf(['Латте', 'Кола', 'Чай'], nameStyle, 200, maxLines: 2),
+        1,
+      );
     });
   });
 
   group('высота подвала', () {
     test('раздел без состава и с короткими именами ниже худшего случая', () {
-      final full = MenuGrid.footerHeight(scaler);
-      final lean = MenuGrid.footerHeight(scaler, nameLines: 1, partsLines: 0);
+      final full = MenuGrid.regular.footerHeight(scaler);
+      final lean = MenuGrid.regular.footerHeight(
+        scaler,
+        nameLines: 1,
+        partsLines: 0,
+      );
 
       // Экономия — строка имени, отступ и две строки состава.
-      expect(full - lean, 22 + MenuGrid.partsGap + 16 * 2);
+      expect(full - lean, 22 + MenuGrid.regular.partsGap + 16 * 2);
       expect(lean, lessThan(full));
     });
 
     test('состав есть — его строки считаются с отступом над ними', () {
-      final without = MenuGrid.footerHeight(scaler, nameLines: 1, partsLines: 0);
-      final withOne = MenuGrid.footerHeight(scaler, nameLines: 1, partsLines: 1);
+      final without = MenuGrid.regular.footerHeight(
+        scaler,
+        nameLines: 1,
+        partsLines: 0,
+      );
+      final withOne = MenuGrid.regular.footerHeight(
+        scaler,
+        nameLines: 1,
+        partsLines: 1,
+      );
 
-      expect(withOne - without, MenuGrid.partsGap + 16);
+      expect(withOne - without, MenuGrid.regular.partsGap + 16);
     });
 
     test('ниже одной строки имени подвал не опускается', () {
       // Имя есть всегда: блюдо без названия — это не блюдо.
       expect(
-        MenuGrid.footerHeight(scaler, nameLines: 0, partsLines: 0),
-        MenuGrid.footerHeight(scaler, nameLines: 1, partsLines: 0),
+        MenuGrid.regular.footerHeight(scaler, nameLines: 0, partsLines: 0),
+        MenuGrid.regular.footerHeight(scaler, nameLines: 1, partsLines: 0),
       );
     });
 
     test('больше двух строк не закладывается, сколько ни проси', () {
       expect(
-        MenuGrid.footerHeight(scaler, nameLines: 5, partsLines: 5),
-        MenuGrid.footerHeight(scaler),
+        MenuGrid.regular.footerHeight(scaler, nameLines: 5, partsLines: 5),
+        MenuGrid.regular.footerHeight(scaler),
       );
     });
   });
 
   test('ширина текста — ячейка без боковых полей', () {
-    expect(MenuGrid.textWidth(232), 232 - 14 * 2);
-    expect(MenuGrid.textWidth(10), 0);
+    expect(MenuGrid.regular.textWidth(232), 232 - 14 * 2);
+    expect(MenuGrid.regular.textWidth(10), 0);
   });
 }

@@ -19,9 +19,12 @@ class StockApiService {
   /// screen's business, and it changes the moment the cafe switches language.
   Future<List<Producible>> producibles() async {
     try {
-      final response = await _authService.authenticatedDio.get('/stock/producibles');
+      final response = await _authService.authenticatedDio.get(
+        '/stock/producibles',
+      );
       final data = response.data;
-      if (data is! List) throw Exception('Unexpected producibles response format');
+      if (data is! List)
+        throw Exception('Unexpected producibles response format');
       return data
           .map((e) => Producible.fromJson(e as Map<String, dynamic>))
           .toList();
@@ -55,10 +58,14 @@ class StockApiService {
   /// What the branch holds, what it is worth, and what is running low.
   Future<List<StockBalance>> balances() async {
     try {
-      final response = await _authService.authenticatedDio.get('/stock/balances');
+      final response = await _authService.authenticatedDio.get(
+        '/stock/balances',
+      );
       final data = response.data;
       if (data is! List) throw Exception('Unexpected balances response format');
-      return data.map((e) => StockBalance.fromJson(e as Map<String, dynamic>)).toList();
+      return data
+          .map((e) => StockBalance.fromJson(e as Map<String, dynamic>))
+          .toList();
     } on DioException catch (error) {
       throw Exception('Failed to load balances: ${_message(error)}');
     }
@@ -112,13 +119,16 @@ class StockApiService {
     String? note,
   }) async {
     try {
-      await _authService.authenticatedDio.post('/stock/write-off', data: {
-        'productId': productId,
-        'quantity': quantity,
-        'reason': reason,
-        if (storagePlaceId != null) 'storagePlaceId': storagePlaceId,
-        if (note != null && note.isNotEmpty) 'note': note,
-      });
+      await _authService.authenticatedDio.post(
+        '/stock/write-off',
+        data: {
+          'productId': productId,
+          'quantity': quantity,
+          'reason': reason,
+          if (storagePlaceId != null) 'storagePlaceId': storagePlaceId,
+          if (note != null && note.isNotEmpty) 'note': note,
+        },
+      );
     } on DioException catch (error) {
       throw Exception(_message(error));
     }
@@ -132,12 +142,15 @@ class StockApiService {
     required String toPlaceId,
   }) async {
     try {
-      await _authService.authenticatedDio.post('/stock/transfer', data: {
-        'productId': productId,
-        'quantity': quantity,
-        'fromPlaceId': fromPlaceId,
-        'toPlaceId': toPlaceId,
-      });
+      await _authService.authenticatedDio.post(
+        '/stock/transfer',
+        data: {
+          'productId': productId,
+          'quantity': quantity,
+          'fromPlaceId': fromPlaceId,
+          'toPlaceId': toPlaceId,
+        },
+      );
     } on DioException catch (error) {
       throw Exception(_message(error));
     }
@@ -146,7 +159,9 @@ class StockApiService {
   /// What a receiving line can name: products, their purchase units, suppliers.
   Future<ReceivingOptions> receivingOptions() async {
     try {
-      final response = await _authService.authenticatedDio.get('/stock/receiving-options');
+      final response = await _authService.authenticatedDio.get(
+        '/stock/receiving-options',
+      );
       return ReceivingOptions.fromJson(response.data as Map<String, dynamic>);
     } on DioException catch (error) {
       throw Exception('Failed to load receiving options: ${_message(error)}');
@@ -190,7 +205,10 @@ class StockApiService {
 
   /// Save the sheet as it stands — the whole sheet, every time, so a till
   /// that was offline needs to know nothing about what the box already has.
-  Future<StockCount> saveCount(String id, List<Map<String, dynamic>> lines) async {
+  Future<StockCount> saveCount(
+    String id,
+    List<Map<String, dynamic>> lines,
+  ) async {
     try {
       final response = await _authService.authenticatedDio.patch(
         '/stock/counts/$id',
@@ -205,7 +223,9 @@ class StockApiService {
   /// Post it: one movement per difference, each with its reason.
   Future<StockCount> postCount(String id) async {
     try {
-      final response = await _authService.authenticatedDio.post('/stock/counts/$id/post');
+      final response = await _authService.authenticatedDio.post(
+        '/stock/counts/$id/post',
+      );
       return StockCount.fromJson(response.data as Map<String, dynamic>);
     } on DioException catch (error) {
       throw Exception('Failed to post the count: ${_message(error)}');
@@ -216,7 +236,9 @@ class StockApiService {
 
   /// Every ingredient and batch the branch has named, with what it costs and
   /// what is on hand. Retired ones only when asked for.
-  Future<List<CatalogProduct>> catalogProducts({bool includeInactive = false}) async {
+  Future<List<CatalogProduct>> catalogProducts({
+    bool includeInactive = false,
+  }) async {
     try {
       final response = await _authService.authenticatedDio.get(
         '/stock/products',
@@ -235,16 +257,25 @@ class StockApiService {
   /// Name a new ingredient or batch.
   Future<CatalogProduct> createProduct(Map<String, dynamic> body) async {
     try {
-      final response = await _authService.authenticatedDio.post('/stock/products', data: body);
+      final response = await _authService.authenticatedDio.post(
+        '/stock/products',
+        data: body,
+      );
       return CatalogProduct.fromJson(response.data as Map<String, dynamic>);
     } on DioException catch (error) {
       throw Exception(_message(error));
     }
   }
 
-  Future<CatalogProduct> updateProduct(String id, Map<String, dynamic> body) async {
+  Future<CatalogProduct> updateProduct(
+    String id,
+    Map<String, dynamic> body,
+  ) async {
     try {
-      final response = await _authService.authenticatedDio.patch('/stock/products/$id', data: body);
+      final response = await _authService.authenticatedDio.patch(
+        '/stock/products/$id',
+        data: body,
+      );
       return CatalogProduct.fromJson(response.data as Map<String, dynamic>);
     } on DioException catch (error) {
       throw Exception(_message(error));
@@ -294,9 +325,12 @@ class StockApiService {
   /// Whose name goes on a delivery note.
   Future<List<CatalogSupplier>> catalogSuppliers() async {
     try {
-      final response = await _authService.authenticatedDio.get('/stock/suppliers');
+      final response = await _authService.authenticatedDio.get(
+        '/stock/suppliers',
+      );
       final data = response.data;
-      if (data is! List) throw Exception('Unexpected suppliers response format');
+      if (data is! List)
+        throw Exception('Unexpected suppliers response format');
       return data
           .map((e) => CatalogSupplier.fromJson(e as Map<String, dynamic>))
           .toList();
@@ -305,7 +339,10 @@ class StockApiService {
     }
   }
 
-  Future<CatalogSupplier> saveSupplier(String? id, Map<String, dynamic> body) async {
+  Future<CatalogSupplier> saveSupplier(
+    String? id,
+    Map<String, dynamic> body,
+  ) async {
     try {
       final dio = _authService.authenticatedDio;
       final response = id == null
@@ -323,7 +360,9 @@ class StockApiService {
       final response = await _authService.authenticatedDio.get('/stock/places');
       final data = response.data;
       if (data is! List) throw Exception('Unexpected places response format');
-      return data.map((e) => CatalogPlace.fromJson(e as Map<String, dynamic>)).toList();
+      return data
+          .map((e) => CatalogPlace.fromJson(e as Map<String, dynamic>))
+          .toList();
     } on DioException catch (error) {
       throw Exception('Failed to load storage places: ${_message(error)}');
     }

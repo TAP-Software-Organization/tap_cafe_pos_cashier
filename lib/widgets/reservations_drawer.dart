@@ -89,8 +89,7 @@ class _ReservationsDrawerState extends State<ReservationsDrawer> {
             for (final booking in bookings)
               _BookingRow(
                 booking: booking,
-                onConfirm: () =>
-                    _act(() => provider.confirm(booking.id)),
+                onConfirm: () => _act(() => provider.confirm(booking.id)),
                 onDecline: () => _act(() => provider.cancel(booking.id)),
                 onSeat: () => _act(() => provider.seat(booking.id)),
                 onNoShow: () => _act(() => provider.noShow(booking.id)),
@@ -103,7 +102,10 @@ class _ReservationsDrawerState extends State<ReservationsDrawer> {
 
   Future<void> _pickTable(BuildContext context, Reservation booking) async {
     final provider = context.read<ReservationProvider>();
-    final tables = context.read<TablesControlBloc>().state.tables
+    final tables = context
+        .read<TablesControlBloc>()
+        .state
+        .tables
         .where((t) => !t.isJoinedToAnother)
         .toList();
 
@@ -229,7 +231,10 @@ class _BookingRow extends StatelessWidget {
           if (booking.hasPreorder)
             Padding(
               padding: const EdgeInsets.only(top: AppSpace.s2),
-              child: _PreorderPanel(preorder: booking.preorder!, booking: booking),
+              child: _PreorderPanel(
+                preorder: booking.preorder!,
+                booking: booking,
+              ),
             ),
           if ((booking.notes ?? '').trim().isNotEmpty)
             Padding(
@@ -354,13 +359,7 @@ class _NewBookingDialogState extends State<_NewBookingDialog> {
     );
     if (time == null) return;
     setState(() {
-      _when = DateTime(
-        date.year,
-        date.month,
-        date.day,
-        time.hour,
-        time.minute,
-      );
+      _when = DateTime(date.year, date.month, date.day, time.hour, time.minute);
     });
   }
 
@@ -368,7 +367,8 @@ class _NewBookingDialogState extends State<_NewBookingDialog> {
   Widget build(BuildContext context) {
     final l10n = l10nOf(context);
     final guests = int.tryParse(_guests.text.trim()) ?? 0;
-    final ready = _name.text.trim().isNotEmpty &&
+    final ready =
+        _name.text.trim().isNotEmpty &&
         _phone.text.trim().length > 4 &&
         guests > 0;
 
@@ -424,10 +424,7 @@ class _NewBookingDialogState extends State<_NewBookingDialog> {
         ),
       ),
       actions: [
-        DsButton(
-          label: l10n.cancel,
-          onPressed: () => Navigator.pop(context),
-        ),
+        DsButton(label: l10n.cancel, onPressed: () => Navigator.pop(context)),
         DsButton.primary(
           label: l10n.bookingNew,
           onPressed: ready
@@ -473,7 +470,10 @@ class _PreorderPanel extends StatelessWidget {
     final (String timing, DsTone tone) = preorder.isCancelled
         ? (l10n.bookingPreorderCancelled, DsTone.error)
         : preorder.isCooking
-        ? (l10n.bookingPreorderCooking(clock.format(preorder.sentAt!)), DsTone.success)
+        ? (
+            l10n.bookingPreorderCooking(clock.format(preorder.sentAt!)),
+            DsTone.success,
+          )
         : booking.preorderDueAt != null
         ? (
             l10n.bookingPreorderWaiting(clock.format(booking.preorderDueAt!)),

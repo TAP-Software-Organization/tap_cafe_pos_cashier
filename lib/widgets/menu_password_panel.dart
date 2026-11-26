@@ -14,11 +14,7 @@ import 'ds/ds.dart';
 /// read back here — not even as a hash, because a hash on this screen is a
 /// hash on the wire, and the tablets it guards are handed to guests.
 class MenuPasswordPanel extends StatefulWidget {
-  const MenuPasswordPanel({
-    super.key,
-    required this.canManage,
-    this.api,
-  });
+  const MenuPasswordPanel({super.key, required this.canManage, this.api});
 
   final bool canManage;
   final SettingsApiService? api;
@@ -199,11 +195,7 @@ class _MenuPasswordSheetState extends State<_MenuPasswordSheet> {
             style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
           ),
           const SizedBox(height: AppSpace.s4),
-          DsButton.primary(
-            label: l10n.save,
-            expand: true,
-            onPressed: _submit,
-          ),
+          DsButton.primary(label: l10n.save, expand: true, onPressed: _submit),
           if (widget.isSet) ...[
             const SizedBox(height: AppSpace.s2),
             DsButton(

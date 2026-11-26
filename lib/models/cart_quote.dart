@@ -58,10 +58,14 @@ class CartQuote extends Equatable {
     subtotal: parseApiDecimal(json['subtotal']),
     discountTotal: parseApiDecimal(json['discountTotal']),
     promotions: (json['promotions'] as List<dynamic>? ?? const [])
-        .map((e) => QuotedPromotion.fromJson(Map<String, dynamic>.from(e as Map)))
+        .map(
+          (e) => QuotedPromotion.fromJson(Map<String, dynamic>.from(e as Map)),
+        )
         .toList(),
     nearly: (json['nearly'] as List<dynamic>? ?? const [])
-        .map((e) => NearlyPromotion.fromJson(Map<String, dynamic>.from(e as Map)))
+        .map(
+          (e) => NearlyPromotion.fromJson(Map<String, dynamic>.from(e as Map)),
+        )
         .toList(),
     serviceCharge: parseApiDecimal(json['serviceCharge']),
     deliveryFee: parseApiDecimal(json['deliveryFee']),
@@ -78,10 +82,11 @@ class QuotedPromotion extends Equatable {
   @override
   List<Object?> get props => [name, amount];
 
-  factory QuotedPromotion.fromJson(Map<String, dynamic> json) => QuotedPromotion(
-    name: (json['nameSnapshot'] as String?)?.trim() ?? '',
-    amount: parseApiDecimal(json['discountAmount']),
-  );
+  factory QuotedPromotion.fromJson(Map<String, dynamic> json) =>
+      QuotedPromotion(
+        name: (json['nameSnapshot'] as String?)?.trim() ?? '',
+        amount: parseApiDecimal(json['discountAmount']),
+      );
 }
 
 /// An offer the basket has not earned yet, and the one thing in the way.

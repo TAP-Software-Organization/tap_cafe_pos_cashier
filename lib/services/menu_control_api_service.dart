@@ -72,6 +72,7 @@ class MenuControlApiService {
     int? sortOrder,
     bool? isActive,
     String? parentCategoryId,
+
     /// Take it out of its folder. A null `parentCategoryId` cannot say this —
     /// absent and «none» look the same on the wire — so clearing is its own
     /// flag, and the server reads the explicit null.
@@ -603,7 +604,6 @@ class MenuControlApiService {
     /// is sent is what the dish ends up with, and an empty list takes every
     /// portion away.
     List<DishVariant> variants = const [],
-
   }) async {
     if (_authService.accessToken == null) {
       throw StateError('Not authenticated');

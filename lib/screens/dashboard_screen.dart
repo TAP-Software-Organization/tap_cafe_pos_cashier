@@ -26,13 +26,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:provider/provider.dart';
 import '../providers/providers.dart';
-import '../widgets/order_edit_drawer.dart';
 import '../widgets/console_header.dart';
 import '../widgets/licence_banner.dart';
 import '../widgets/logout_button.dart';
+import '../widgets/confirm_dialog.dart';
 import '../widgets/console_sidebar.dart';
 import '../widgets/shift_status_chip.dart';
 import 'menu_tab_screen.dart';
+import 'quick_order_screen.dart';
+import 'new_order_start.dart';
 import 'orders_control_tab_screen.dart';
 import 'summary_tab_screen.dart';
 import 'menu_control/menu_control_tab_screen.dart';
@@ -56,7 +58,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
   bool _navExpanded = true;
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   Product? _selectedProduct;
-  Order? _orderBeingEdited;
   int _lastHandledStaffEventSeq = 0;
 
   @override
@@ -104,10 +105,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   void _showProductDetails(Product product) {
-    setState(() {
-      _selectedProduct = product;
-      _orderBeingEdited = null;
-    });
+    setState(() => _selectedProduct = product);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _scaffoldKey.currentState?.openDrawer();
@@ -193,6 +191,63 @@ class _DashboardScreenState extends State<DashboardScreen> {
       case DashboardTab.promotions:
         break;
     }
+  }
+
+  /// Кассир начинает доставку или «с собой» прямо из списка заказов.
+  ///
+  /// Корзина на кассе одна, и в ней может лежать чужая работа — набранный
+  /// заказ для стола, отложенный на минуту. Поэтому «новый заказ» чистит её
+  /// молча только тогда, когда чистить нечего; непустую чужую корзину он
+  /// сначала показывает и спрашивает, а свою же, того же вида, не трогает
+  /// вовсе — к ней кассир и возвращается.
+  Future<void> _startTableLessOrder(String orderType) async {
+    final cart = context.read<CartBloc>();
+    final wanted = orderType == 'DELIVERY'
+        ? OrderType.delivery
+        : OrderType.takeaway;
+
+    switch (newOrderStart(cart.state, wanted)) {
+      case NewOrderStart.ask:
+        // Read, а не watch: это обработчик нажатия, а не build.
+        final l10n = l10nOfRead(context);
+        final basket = cart.state;
+        final agreed = await showConfirmDialog(
+          context: context,
+          title: l10n.newOrderClearsBasketTitle,
+          message: l10n.newOrderClearsBasket(
+            basket.items.length,
+            orderTypeLabel(l10n, basket.orderType),
+          ),
+          confirmLabel: l10n.newOrderStart,
+          cancelLabel: l10n.cancel,
+        );
+        if (agreed != true || !mounted) return;
+        cart.add(const CartClear());
+      case NewOrderStart.fresh:
+        // Пустая корзина всё ещё помнит прошлый раз: выбранный стол, имя,
+        // телефон. Для нового заказа это чужие данные.
+        cart.add(const CartClear());
+      case NewOrderStart.resume:
+        break;
+    }
+
+    cart.add(CartUpdateOrderType(wanted));
+    if (!mounted) return;
+    // Отдельным экраном поверх всего, а не переключением вкладки: меню и
+    // корзина должны стоять рядом, пока кассир держит трубку.
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        fullscreenDialog: true,
+        builder: (_) => QuickOrderScreen(
+          orderType: wanted,
+          onTrackOrder: () {
+            if (!mounted) return;
+            setState(() => _selectedTab = DashboardTab.orders);
+            context.read<OrderProvider>().clearOrdersBadge();
+          },
+        ),
+      ),
+    );
   }
 
   void _handleStaffRealtimeEvent(OrderProvider orders) {
@@ -324,6 +379,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
   @override
   Widget build(BuildContext context) {
     return BlocBuilder<CartBloc, CartState>(
+      // Дашборду от корзины нужны двое: счётчик на значке и раскрыта ли
+      // панель. Экран быстрого заказа лежит поверх дашборда, и тот остаётся
+      // в дереве: без этого каждая цифра телефона перестраивала ещё и весь
+      // дашборд под ним.
+      buildWhen: (a, b) =>
+          a.items.length != b.items.length || a.isExpanded != b.isExpanded,
       builder: (context, cartState) {
         final user = context.watch<AuthProvider>().user;
         final orderProvider = context.watch<OrderProvider>();
@@ -362,22 +423,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
             // selected behind a closed drawer, so the Scaffold went on
             // holding a sheet nobody could see.
             onDrawerChanged: (isOpen) {
-              if (isOpen || !mounted) return;
-              if (_selectedProduct == null && _orderBeingEdited == null) return;
-              setState(() {
-                _selectedProduct = null;
-                _orderBeingEdited = null;
-              });
+              if (isOpen || !mounted || _selectedProduct == null) return;
+              setState(() => _selectedProduct = null);
             },
-            drawer: _orderBeingEdited != null
-                ? OrderEditDrawer(
-                    order: _orderBeingEdited!,
-                    onClose: (_) {
-                      _scaffoldKey.currentState?.closeDrawer();
-                      setState(() => _orderBeingEdited = null);
-                    },
-                  )
-                : _selectedProduct != null
+            drawer: _selectedProduct != null
                 ? ProductDetailDrawer(
                     product: _selectedProduct!,
                     onClose: () {
@@ -489,7 +538,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       case DashboardTab.menu:
         return MenuTabScreen(onShowProductDetails: _showProductDetails);
       case DashboardTab.orders:
-        return const OrdersControlTabScreen();
+        return OrdersControlTabScreen(onNewOrder: _startTableLessOrder);
       case DashboardTab.settings:
         return const MenuControlTabScreen();
       case DashboardTab.printers:

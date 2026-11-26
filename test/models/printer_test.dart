@@ -236,7 +236,10 @@ void main() {
       );
 
       expect(printer.copyWith(name: 'Grill 2').ticketMode, TicketMode.screen);
-      expect(printer.copyWith(ticketMode: TicketMode.both).ticketMode, TicketMode.both);
+      expect(
+        printer.copyWith(ticketMode: TicketMode.both).ticketMode,
+        TicketMode.both,
+      );
     });
   });
 

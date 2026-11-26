@@ -35,7 +35,9 @@ class SettingsCard extends StatelessWidget {
             const SizedBox(height: 6),
             Text(
               hint!,
-              style: AppStyle.b2Regular.copyWith(color: AppColors.textSecondary),
+              style: AppStyle.b2Regular.copyWith(
+                color: AppColors.textSecondary,
+              ),
             ),
           ],
           const SizedBox(height: 20),

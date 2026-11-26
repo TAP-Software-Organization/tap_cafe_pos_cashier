@@ -100,6 +100,68 @@ class AppLocalizationsEn extends AppLocalizations {
   String get modificators => 'Modificators';
 
   @override
+  String get addDishes => 'Add dishes';
+
+  @override
+  String get addDishesHint => 'Pick from the menu what to add to this order';
+
+  @override
+  String get addToOrder => 'Add to the order';
+
+  @override
+  String addDishesToOrderTitle(int number) {
+    return 'Add to order #$number';
+  }
+
+  @override
+  String dishesAddedToOrder(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count lines added',
+      one: '$count line added',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get menuDishGoneHint =>
+      'Some dishes are no longer on the menu — pick them again';
+
+  @override
+  String get changeOrderType => 'Change the kind of order';
+
+  @override
+  String get changeOrderTypeToTakeawayHint =>
+      'The guest is coming for it themselves. Nobody will be sent to deliver it.';
+
+  @override
+  String get changeOrderTypeToDeliveryHint =>
+      'The order is going out to the guest. Say where to.';
+
+  @override
+  String deliveryFeeComesOff(String amount) {
+    return 'The delivery charge of $amount comes off the bill';
+  }
+
+  @override
+  String get deliveryFeeWillBeAdded =>
+      'The branch\'s delivery charge goes onto the bill';
+
+  @override
+  String get billReprintHint =>
+      'The total changes, so a bill already printed is void — print it again';
+
+  @override
+  String get deliveryHasNoPhoneHint =>
+      'This order has no phone on it — the courier will have no one to call';
+
+  @override
+  String orderTypeChangedTo(String kind) {
+    return 'The order is now $kind';
+  }
+
+  @override
   String get addCategory => 'Add Category';
 
   @override
@@ -130,7 +192,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cancel => 'Cancel';
 
   @override
-  String get addDish => 'Add dish';
+  String get addDish => 'Create dish';
+
+  @override
+  String get addExistingDish => 'Add existing';
 
   @override
   String get edit => 'Edit';
@@ -296,6 +361,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get basketCheckout => 'Check out';
+
+  @override
   String get basket => 'Basket';
 
   @override
@@ -392,13 +460,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get addOnsOptional => 'Add-ons (optional)';
 
   @override
-  String get editOrder => 'Edit order';
-
-  @override
   String get saveChanges => 'Save changes';
-
-  @override
-  String get orderUpdatedSuccess => 'Order updated successfully';
 
   @override
   String get adminPasswordTitle => 'Admin access';
@@ -1624,6 +1686,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get orderDetailsUntouched => 'Dine in · no comment';
 
   @override
+  String get listJoinAnd => 'and';
+
+  @override
   String orderDetailsMissing(String what) {
     return 'Please add $what';
   }
@@ -1635,7 +1700,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get servingMethod => 'Serving';
 
   @override
-  String get fieldPhone => 'Phone';
+  String get fieldPhone => 'phone';
 
   @override
   String get fieldAddress => 'address';
@@ -1649,7 +1714,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get fieldTable => 'Table';
+  String get fieldTable => 'table';
 
   @override
   String get writeOffOpen => 'Close without paying';
@@ -2302,6 +2367,26 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get needsSettingsRight =>
       'Only a manager can change the receipt printer';
+
+  @override
+  String get newOrder => 'New order';
+
+  @override
+  String get newOrderClearsBasketTitle => 'Start a new order?';
+
+  @override
+  String newOrderClearsBasket(int count, String type) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count lines',
+      one: '$count line',
+    );
+    return 'The basket still holds $_temp0 for another order — $type. Starting a new one empties it.';
+  }
+
+  @override
+  String get newOrderStart => 'Start a new one';
 
   @override
   String newOrderBannerTitle(String number) {

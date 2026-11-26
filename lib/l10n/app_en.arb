@@ -29,6 +29,54 @@
   "all": "All",
   "categories": "Categories",
   "modificators": "Modificators",
+  "addDishes": "Add dishes",
+  "@addDishes": {
+    "description": "The panel on the append screen: what is about to be put on an order that already exists"
+  },
+  "addDishesHint": "Pick from the menu what to add to this order",
+  "addToOrder": "Add to the order",
+  "addDishesToOrderTitle": "Add to order #{number}",
+  "@addDishesToOrderTitle": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "dishesAddedToOrder": "{count, plural, one{{count} line added} other{{count} lines added}}",
+  "@dishesAddedToOrder": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "menuDishGoneHint": "Some dishes are no longer on the menu — pick them again",
+  "changeOrderType": "Change the kind of order",
+  "@changeOrderType": {
+    "description": "Moves an order between takeaway and delivery — the guest changed their mind"
+  },
+  "changeOrderTypeToTakeawayHint": "The guest is coming for it themselves. Nobody will be sent to deliver it.",
+  "changeOrderTypeToDeliveryHint": "The order is going out to the guest. Say where to.",
+  "deliveryFeeComesOff": "The delivery charge of {amount} comes off the bill",
+  "@deliveryFeeComesOff": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "deliveryFeeWillBeAdded": "The branch's delivery charge goes onto the bill",
+  "billReprintHint": "The total changes, so a bill already printed is void — print it again",
+  "deliveryHasNoPhoneHint": "This order has no phone on it — the courier will have no one to call",
+  "orderTypeChangedTo": "The order is now {kind}",
+  "@orderTypeChangedTo": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
   "addCategory": "Add Category",
   "addExtra": "Add Extra",
   "noCategoriesYet": "No categories yet. Add your first category!",
@@ -39,7 +87,8 @@
   "enterCategoryName": "Enter a category name",
   "save": "Save",
   "cancel": "Cancel",
-  "addDish": "Add dish",
+  "addDish": "Create dish",
+  "addExistingDish": "Add existing",
   "edit": "Edit",
   "delete": "Delete",
   "deleteCategory": "Delete category",
@@ -168,6 +217,10 @@
       "error": {}
     }
   },
+  "basketCheckout": "Check out",
+  "@basketCheckout": {
+    "description": "The bar under the menu takes the cashier to the basket, where the order is completed"
+  },
   "basket": "Basket",
   "noDishes": "No dishes",
   "total": "Total",
@@ -204,9 +257,7 @@
   "trackOrder": "Track Order",
   "addToBasket": "Add to basket",
   "addOnsOptional": "Add-ons (optional)",
-  "editOrder": "Edit order",
   "saveChanges": "Save changes",
-  "orderUpdatedSuccess": "Order updated successfully",
   "adminPasswordTitle": "Admin access",
   "adminPasswordPrompt": "Enter password to switch to admin mode",
   "enterPassword": "Password",
@@ -918,6 +969,10 @@
   "basketEmpty": "Basket is empty",
   "orderDetails": "Order details",
   "orderDetailsUntouched": "Dine in · no comment",
+  "listJoinAnd": "and",
+  "@listJoinAnd": {
+    "description": "Joins the last two items of a short list named in a sentence: address and phone"
+  },
   "orderDetailsMissing": "Please add {what}",
   "@orderDetailsMissing": {
     "placeholders": {
@@ -928,7 +983,7 @@
   },
   "change": "Change",
   "servingMethod": "Serving",
-  "fieldPhone": "Phone",
+  "fieldPhone": "phone",
   "fieldAddress": "address",
   "done": "Done",
   "orderNumberSent": "Order № {number} sent",
@@ -939,7 +994,7 @@
       }
     }
   },
-  "fieldTable": "Table",
+  "fieldTable": "table",
   "writeOffOpen": "Close without paying",
   "writeOffExplain": "{amount} will not be collected. It is recorded against this order, with your name on it.",
   "@writeOffExplain": {
@@ -1287,6 +1342,23 @@
   "noDeliveryOrders": "No delivery orders yet",
   "menuEmptyHint": "The catalog on this server has no active categories with dishes",
   "needsSettingsRight": "Only a manager can change the receipt printer",
+  "newOrder": "New order",
+  "@newOrder": {
+    "description": "Starts a delivery or takeaway order from the orders screen, where the cashier already is when the phone rings"
+  },
+  "newOrderClearsBasketTitle": "Start a new order?",
+  "newOrderClearsBasket": "The basket still holds {count, plural, one{{count} line} other{{count} lines}} for another order — {type}. Starting a new one empties it.",
+  "@newOrderClearsBasket": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "type": {
+        "type": "String"
+      }
+    }
+  },
+  "newOrderStart": "Start a new one",
   "newOrderBannerTitle": "New order #{number}",
   "@newOrderBannerTitle": {
     "placeholders": {
@@ -1775,15 +1847,15 @@
   "stockHistoryMore": "Show more",
   "stockHistoryShowing": "Showing {shown} of {total}",
   "@stockHistoryShowing": {
-      "description": "How much of a long ledger is on screen",
-      "placeholders": {
-          "shown": {
-              "type": "int"
-          },
-          "total": {
-              "type": "int"
-          }
+    "description": "How much of a long ledger is on screen",
+    "placeholders": {
+      "shown": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
       }
+    }
   },
   "stockHistoryNowHolding": "On hand now",
   "moveReasonPurchase": "Delivery",
@@ -1804,12 +1876,20 @@
   "folderIsAFolder": "{count, plural, one{This is already a folder: {count} category inside} other{This is already a folder: {count} categories inside}}",
   "@folderIsAFolder": {
     "description": "Said when the category being moved already holds others",
-    "placeholders": { "count": { "type": "int" } }
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
   "folderHolds": "{count, plural, one{Folder · {count} category} other{Folder · {count} categories}}",
   "@folderHolds": {
     "description": "The folder button: how many categories sit inside",
-    "placeholders": { "count": { "type": "int" } }
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
   "wasteSpoiled": "Spoiled",
   "wasteExpired": "Out of date",

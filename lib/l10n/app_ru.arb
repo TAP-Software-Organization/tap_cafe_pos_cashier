@@ -29,6 +29,20 @@
   "all": "Все",
   "categories": "Категории",
   "modificators": "Extra",
+  "addDishes": "Добавить блюда",
+  "addDishesHint": "Выберите в меню, что дописать в этот заказ",
+  "addToOrder": "Добавить в заказ",
+  "addDishesToOrderTitle": "Добавить в заказ №{number}",
+  "dishesAddedToOrder": "{count, plural, one{Добавлена {count} строка} few{Добавлено {count} строки} many{Добавлено {count} строк} other{Добавлено {count} строки}}",
+  "menuDishGoneHint": "Каких-то блюд больше нет в меню — выберите заново",
+  "changeOrderType": "Поменять тип заказа",
+  "changeOrderTypeToTakeawayHint": "Гость заберёт сам. Везти его никто не поедет.",
+  "changeOrderTypeToDeliveryHint": "Заказ поедет к гостю. Скажите, куда.",
+  "deliveryFeeComesOff": "Доставка {amount} уходит из счёта",
+  "deliveryFeeWillBeAdded": "В счёт придёт стоимость доставки по цене филиала",
+  "billReprintHint": "Сумма меняется, поэтому напечатанный счёт аннулируется — напечатайте заново",
+  "deliveryHasNoPhoneHint": "У заказа нет телефона — курьеру некому будет позвонить",
+  "orderTypeChangedTo": "Заказ теперь «{kind}»",
   "addCategory": "Добавить категорию",
   "addExtra": "Добавить extra",
   "noCategoriesYet": "Пока нет категорий. Добавьте первую!",
@@ -39,7 +53,8 @@
   "enterCategoryName": "Введите название категории",
   "save": "Сохранить",
   "cancel": "Отмена",
-  "addDish": "Добавить продукт",
+  "addDish": "Создать блюдо",
+  "addExistingDish": "Добавить готовое",
   "edit": "Изменить",
   "delete": "Удалить",
   "deleteCategory": "Удалить категорию",
@@ -83,6 +98,7 @@
   "foundPrintersRetry": "Найдено {count} принтер(ов). Повторяю...",
   "errorPrinting": "Ошибка печати: {error}",
   "scanFailed": "Сканирование не удалось: {error}",
+  "basketCheckout": "Оформить",
   "basket": "Корзина",
   "noDishes": "Нет блюд",
   "total": "Итого",
@@ -375,9 +391,7 @@
   "deleteDigit": "Удалить цифру",
   "addToBasket": "В корзину",
   "addOnsOptional": "Добавки (необязательно)",
-  "editOrder": "Редактирование заказа",
   "saveChanges": "Сохранить изменения",
-  "orderUpdatedSuccess": "Заказ успешно обновлён",
   "chooseOptions": "Выбрать состав",
   "comboLabel": "Комбо",
   "offersSection": "Акции",
@@ -535,6 +549,7 @@
   "basketEmpty": "Корзина пуста",
   "orderDetails": "Детали заказа",
   "orderDetailsUntouched": "В зале · без комментария",
+  "listJoinAnd": "и",
   "orderDetailsMissing": "Укажите {what}",
   "change": "Изменить",
   "servingMethod": "Способ подачи",
@@ -799,6 +814,10 @@
   "noDeliveryOrders": "Заказов на доставку пока нет",
   "menuEmptyHint": "На этом сервере нет активных категорий с блюдами",
   "needsSettingsRight": "Чековый принтер может менять только менеджер",
+  "newOrder": "Новый заказ",
+  "newOrderClearsBasketTitle": "Начать новый заказ?",
+  "newOrderClearsBasket": "В корзине {count, plural, one{{count} позиция} few{{count} позиции} many{{count} позиций} other{{count} позиции}} другого заказа — {type}. Новый заказ её очистит.",
+  "newOrderStart": "Начать новый",
   "newOrderBannerTitle": "Новый заказ #{number}",
   "newOrderBannerBody": "Поступил: {where}",
   "couriers": "Курьеры",
@@ -1106,15 +1125,15 @@
   "stockHistoryMore": "Показать ещё",
   "stockHistoryShowing": "Показано {shown} из {total}",
   "@stockHistoryShowing": {
-      "description": "How much of a long ledger is on screen",
-      "placeholders": {
-          "shown": {
-              "type": "int"
-          },
-          "total": {
-              "type": "int"
-          }
+    "description": "How much of a long ledger is on screen",
+    "placeholders": {
+      "shown": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
       }
+    }
   },
   "stockHistoryNowHolding": "Сейчас на складе",
   "moveReasonPurchase": "Приход",

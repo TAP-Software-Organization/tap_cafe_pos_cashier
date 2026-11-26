@@ -186,7 +186,9 @@ void main() {
   ) async {
     await _pump(
       tester,
-      _pizza(variants: const [DishVariant(id: 'v1', nameEn: '30 cm')]),
+      _pizza(
+        variants: const [DishVariant(id: 'v1', nameEn: '30 cm')],
+      ),
     );
 
     expect(find.text('30 cm'), findsOneWidget);

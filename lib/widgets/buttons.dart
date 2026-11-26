@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../utils/colors.dart';
 import '../utils/style.dart';
 import '../utils/tokens.dart';
+
 // Kept in step by hand with the copy in the sibling app: the guest tablet
 // and the till are meant to look like one product, so a token changed here
 // is changed there too.

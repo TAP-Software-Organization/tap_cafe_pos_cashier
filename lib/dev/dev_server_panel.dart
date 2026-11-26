@@ -152,7 +152,9 @@ class _DevServerDialogState extends State<_DevServerDialog> {
     setState(() {
       _busy = false;
       _reachable = ok;
-      _checked = ok ? 'Сервер отвечает' : 'Не отвечает — проверьте адрес и сеть';
+      _checked = ok
+          ? 'Сервер отвечает'
+          : 'Не отвечает — проверьте адрес и сеть';
     });
   }
 
@@ -215,7 +217,9 @@ class _DevServerDialogState extends State<_DevServerDialog> {
               Row(
                 children: [
                   Icon(
-                    _reachable ? Icons.check_circle_outline : Icons.error_outline,
+                    _reachable
+                        ? Icons.check_circle_outline
+                        : Icons.error_outline,
                     size: 16,
                     color: _reachable
                         ? const Color(0xFF1A7544)

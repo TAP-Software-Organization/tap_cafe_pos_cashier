@@ -21,11 +21,7 @@ class _FakeAuth extends AuthService {
 }
 
 /// Records what was asked of it and answers how the test says to.
-Dio _server({
-  required List<String> seen,
-  int statusCode = 201,
-  Object? body,
-}) {
+Dio _server({required List<String> seen, int statusCode = 201, Object? body}) {
   final dio = Dio();
   dio.interceptors.add(
     InterceptorsWrapper(

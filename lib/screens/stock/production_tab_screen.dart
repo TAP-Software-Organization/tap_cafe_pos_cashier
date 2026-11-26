@@ -46,6 +46,7 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
   List<Producible>? _items;
   List<StockBalance> _balances = const [];
   List<StoragePlaceOption> _places = const [];
+
   /// Which third of the tab is showing: what is held, what can be made, or
   /// the catalogue the other two are written in terms of.
   _StockView _view = _StockView.balances;
@@ -134,7 +135,9 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            move == StockMove.writeOff ? l10n.stockWrittenOff : l10n.stockTransferred,
+            move == StockMove.writeOff
+                ? l10n.stockWrittenOff
+                : l10n.stockTransferred,
           ),
         ),
       );
@@ -171,7 +174,9 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
       await _load();
       if (!mounted) return;
       final l10n = l10nOfRead(context);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.countDone)));
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(l10n.countDone)));
     }
   }
 
@@ -184,9 +189,9 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
       await _load();
       if (!mounted) return;
       final l10n = l10nOfRead(context);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.receivingDone)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(l10n.receivingDone)));
     }
   }
 
@@ -248,7 +253,12 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(AppSpace.s4, AppSpace.s4, AppSpace.s4, 0),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpace.s4,
+            AppSpace.s4,
+            AppSpace.s4,
+            0,
+          ),
           child: Wrap(
             spacing: AppSpace.s2,
             runSpacing: AppSpace.s2,
@@ -258,9 +268,18 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
                 value: _view,
                 onChanged: (v) => setState(() => _view = v),
                 items: [
-                  DsSegmentItem(value: _StockView.balances, label: l10n.stockBalances),
-                  DsSegmentItem(value: _StockView.batches, label: l10n.stockSemiFinished),
-                  DsSegmentItem(value: _StockView.catalog, label: l10n.stockCatalog),
+                  DsSegmentItem(
+                    value: _StockView.balances,
+                    label: l10n.stockBalances,
+                  ),
+                  DsSegmentItem(
+                    value: _StockView.batches,
+                    label: l10n.stockSemiFinished,
+                  ),
+                  DsSegmentItem(
+                    value: _StockView.catalog,
+                    label: l10n.stockCatalog,
+                  ),
                 ],
               ),
               // Moving goods is one key and naming them is another (card
@@ -328,7 +347,8 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
                 : ListView.separated(
                     padding: const EdgeInsets.all(AppSpace.s4),
                     itemCount: items.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: AppSpace.s3),
+                    separatorBuilder: (_, _) =>
+                        const SizedBox(height: AppSpace.s3),
                     itemBuilder: (_, i) => _ProducibleCard(
                       item: items[i],
                       onTap: () => _open(items[i]),
@@ -375,15 +395,24 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
             onTap: () => setState(() => _showRetired = !_showRetired),
             padding: const EdgeInsets.all(AppSpace.s4),
             children: [
-              const Icon(Icons.inventory_outlined, size: 18, color: AppColors.textTertiary),
+              const Icon(
+                Icons.inventory_outlined,
+                size: 18,
+                color: AppColors.textTertiary,
+              ),
               const SizedBox(width: AppSpace.s3),
               Expanded(
                 child: Text(
                   _showRetired ? l10n.catalogRetired : l10n.catalogShowRetired,
-                  style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
+                  style: AppStyle.paraXs.copyWith(
+                    color: AppColors.textTertiary,
+                  ),
                 ),
               ),
-              Text('$retired', style: AppStyle.paraXs.copyWith(color: AppColors.textFaint)),
+              Text(
+                '$retired',
+                style: AppStyle.paraXs.copyWith(color: AppColors.textFaint),
+              ),
             ],
           );
         }
@@ -403,7 +432,9 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
                         child: Text(
                           p.name(lang),
                           style: AppStyle.labelSm.copyWith(
-                            color: p.isActive ? AppColors.textPrimary : AppColors.textTertiary,
+                            color: p.isActive
+                                ? AppColors.textPrimary
+                                : AppColors.textTertiary,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -417,7 +448,10 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
                       ],
                       if (!p.isActive) ...[
                         const SizedBox(width: AppSpace.s2),
-                        DsBadge(label: l10n.catalogRetired, tone: DsTone.neutral),
+                        DsBadge(
+                          label: l10n.catalogRetired,
+                          tone: DsTone.neutral,
+                        ),
                       ],
                     ],
                   ),
@@ -425,7 +459,9 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
                   Text(
                     '${_qty(p.onHand)} ${unitLabel(l10n, p.baseUnit)}'
                     '${p.avgCost == 0 ? '' : ' · ${Money.format(p.avgCost)}/${unitLabel(l10n, p.baseUnit)}'}',
-                    style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
+                    style: AppStyle.paraXs.copyWith(
+                      color: AppColors.textTertiary,
+                    ),
                   ),
                 ],
               ),
@@ -437,7 +473,11 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
                 onPressed: () => _editRecipe(p),
               ),
               const SizedBox(width: AppSpace.s2),
-              const Icon(Icons.chevron_right, size: 18, color: AppColors.textTertiary),
+              const Icon(
+                Icons.chevron_right,
+                size: 18,
+                color: AppColors.textTertiary,
+              ),
             ],
           ],
         );
@@ -471,7 +511,11 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
             onTap: () => setState(() => _onlyNegative = !_onlyNegative),
             padding: const EdgeInsets.all(AppSpace.s4),
             children: [
-              const Icon(Icons.error_outline, size: 18, color: AppColors.textError),
+              const Icon(
+                Icons.error_outline,
+                size: 18,
+                color: AppColors.textError,
+              ),
               const SizedBox(width: AppSpace.s3),
               Expanded(
                 child: Text(
@@ -502,7 +546,9 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
                   const SizedBox(height: AppSpace.s1),
                   Text(
                     '${l10n.stockValue}: ${Money.format(b.value)}',
-                    style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
+                    style: AppStyle.paraXs.copyWith(
+                      color: AppColors.textTertiary,
+                    ),
                   ),
                 ],
               ),
@@ -516,7 +562,9 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
               style: AppStyle.labelMd.copyWith(
                 // Below zero means something was sold or used that the books
                 // never saw arrive; it is worth seeing rather than hiding.
-                color: b.onHand < 0 ? AppColors.textError : AppColors.textPrimary,
+                color: b.onHand < 0
+                    ? AppColors.textError
+                    : AppColors.textPrimary,
               ),
             ),
             const SizedBox(width: AppSpace.s2),
@@ -586,6 +634,7 @@ class _ProductionSheetState extends State<_ProductionSheet> {
   int _batches = 1;
   bool _busy = false;
   String? _error;
+
   /// Whether the cook has typed over the planned number.
   bool _edited = false;
 
@@ -737,7 +786,6 @@ String unitLabel(AppLocalizations l10n, String unit) => switch (unit) {
   'PCS' => l10n.unitPcs,
   _ => l10n.unitG,
 };
-
 
 /// Which third of the stock tab is showing.
 enum _StockView {

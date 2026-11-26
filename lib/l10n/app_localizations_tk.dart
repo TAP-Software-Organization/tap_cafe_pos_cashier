@@ -101,6 +101,61 @@ class AppLocalizationsTk extends AppLocalizations {
   String get modificators => 'Extra';
 
   @override
+  String get addDishes => 'Nahar goş';
+
+  @override
+  String get addDishesHint => 'Bu sargyda goşmaly nahary menýudan saýlaň';
+
+  @override
+  String get addToOrder => 'Sargyda goş';
+
+  @override
+  String addDishesToOrderTitle(int number) {
+    return '№$number sargyda goş';
+  }
+
+  @override
+  String dishesAddedToOrder(int count) {
+    return '$count setir goşuldy';
+  }
+
+  @override
+  String get menuDishGoneHint => 'Käbir naharlar menýuda ýok — täzeden saýlaň';
+
+  @override
+  String get changeOrderType => 'Sargydyň görnüşini üýtget';
+
+  @override
+  String get changeOrderTypeToTakeawayHint =>
+      'Myhman özi geler. Eltip bermäge hiç kim gitmez.';
+
+  @override
+  String get changeOrderTypeToDeliveryHint =>
+      'Sargyt myhmana gider. Nirä eltmelidigini ýazyň.';
+
+  @override
+  String deliveryFeeComesOff(String amount) {
+    return '$amount eltip bermek hasapdan aýrylýar';
+  }
+
+  @override
+  String get deliveryFeeWillBeAdded =>
+      'Hasaba filialyň eltip bermek bahasy goşulýar';
+
+  @override
+  String get billReprintHint =>
+      'Jemi üýtgeýär, şonuň üçin çap edilen hasap güýjüni ýitirýär — täzeden çap ediň';
+
+  @override
+  String get deliveryHasNoPhoneHint =>
+      'Sargytda telefon ýok — kurýer jaň edip bilmez';
+
+  @override
+  String orderTypeChangedTo(String kind) {
+    return 'Sargyt indi «$kind»';
+  }
+
+  @override
   String get addCategory => 'Kategoriýa goş';
 
   @override
@@ -132,7 +187,10 @@ class AppLocalizationsTk extends AppLocalizations {
   String get cancel => 'Ýatyrmak';
 
   @override
-  String get addDish => 'Nahar goş';
+  String get addDish => 'Nahar döret';
+
+  @override
+  String get addExistingDish => 'Barysyny goşmak';
 
   @override
   String get edit => 'Üýtget';
@@ -298,6 +356,9 @@ class AppLocalizationsTk extends AppLocalizations {
   }
 
   @override
+  String get basketCheckout => 'Resmileşdir';
+
+  @override
   String get basket => 'Sebet';
 
   @override
@@ -393,13 +454,7 @@ class AppLocalizationsTk extends AppLocalizations {
   String get addOnsOptional => 'Goşundylar (hökman däl)';
 
   @override
-  String get editOrder => 'Sargydy üýtgetmek';
-
-  @override
   String get saveChanges => 'Üýtgeşmeleri ýatda sakla';
-
-  @override
-  String get orderUpdatedSuccess => 'Sargyt üstünlikli täzelendi';
 
   @override
   String get adminPasswordTitle => 'Admin girmek';
@@ -1617,6 +1672,9 @@ class AppLocalizationsTk extends AppLocalizations {
   String get orderDetailsUntouched => 'Zalda · bellik ýok';
 
   @override
+  String get listJoinAnd => 'we';
+
+  @override
   String orderDetailsMissing(String what) {
     return '$what görkeziň';
   }
@@ -2290,6 +2348,20 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get needsSettingsRight => 'Çek printerini diňe menejer üýtgedip biler';
+
+  @override
+  String get newOrder => 'Täze sargyt';
+
+  @override
+  String get newOrderClearsBasketTitle => 'Täze sargyt başlansynmy?';
+
+  @override
+  String newOrderClearsBasket(int count, String type) {
+    return 'Sebetde başga sargydyň $count setiri bar — $type. Täze sargyt sebedi boşadar.';
+  }
+
+  @override
+  String get newOrderStart => 'Täzesini başla';
 
   @override
   String newOrderBannerTitle(String number) {

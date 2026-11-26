@@ -238,128 +238,129 @@ class _PrintersControlTabScreenState extends State<PrintersControlTabScreen> {
         ),
         Expanded(
           child: SingleChildScrollView(
-      padding: const EdgeInsets.all(AppSpace.s6),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-      DsPanel(
-        title: l10n.printers,
-        subtitle: l10n.navSubPrinters,
-        trailing: canAddAnything && !_isLoading && _error == null
-            ? DsButton.primary(
-                label: l10n.addPrinter,
-                icon: Icons.add,
-                onPressed: _addNew,
-              )
-            : null,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (_isLoading)
-              const Padding(
-                padding: EdgeInsets.all(AppSpace.s8),
-                child: Center(child: CircularProgressIndicator()),
-              )
-            else if (_error != null)
-              DsEmptyState(
-                icon: Icons.cloud_off_outlined,
-                title: l10n.errorLabel(_error!),
-                action: DsButton(label: l10n.retry, onPressed: _load),
-              )
-            else if (nothingYet)
-              DsEmptyState(
-                icon: Icons.print_disabled_outlined,
-                title: l10n.noPrintersYet,
-                action: canAddAnything
-                    ? DsButton.primary(
-                        label: l10n.addPrinter,
-                        icon: Icons.add,
-                        onPressed: _addNew,
-                      )
-                    : null,
-              )
-            else ...[
-              if (_isCreatingNew)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: AppSpace.s2),
-                  child: _PrinterRow(
-                    key: const ValueKey('new'),
-                    isCreating: true,
-                    // A new row opens on whichever role this user can
-                    // actually create.
-                    role: canManageStations
-                        ? PrinterRole.kitchen
-                        : PrinterRole.receipt,
-                    canManage: true,
-                    canManageStations: canManageStations,
-                    canManageReceipt: canManageReceipt,
-                    receiptExists: _hasReceipt,
-                    supportsPaperWidth: _supportsPaperWidth,
-                    onSaveKitchen: _saveKitchen,
-                    onSaveReceipt: _saveReceipt,
-                    onCancel: _cancelCreate,
+            padding: const EdgeInsets.all(AppSpace.s6),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                DsPanel(
+                  title: l10n.printers,
+                  subtitle: l10n.navSubPrinters,
+                  trailing: canAddAnything && !_isLoading && _error == null
+                      ? DsButton.primary(
+                          label: l10n.addPrinter,
+                          icon: Icons.add,
+                          onPressed: _addNew,
+                        )
+                      : null,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (_isLoading)
+                        const Padding(
+                          padding: EdgeInsets.all(AppSpace.s8),
+                          child: Center(child: CircularProgressIndicator()),
+                        )
+                      else if (_error != null)
+                        DsEmptyState(
+                          icon: Icons.cloud_off_outlined,
+                          title: l10n.errorLabel(_error!),
+                          action: DsButton(label: l10n.retry, onPressed: _load),
+                        )
+                      else if (nothingYet)
+                        DsEmptyState(
+                          icon: Icons.print_disabled_outlined,
+                          title: l10n.noPrintersYet,
+                          action: canAddAnything
+                              ? DsButton.primary(
+                                  label: l10n.addPrinter,
+                                  icon: Icons.add,
+                                  onPressed: _addNew,
+                                )
+                              : null,
+                        )
+                      else ...[
+                        if (_isCreatingNew)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: AppSpace.s2),
+                            child: _PrinterRow(
+                              key: const ValueKey('new'),
+                              isCreating: true,
+                              // A new row opens on whichever role this user can
+                              // actually create.
+                              role: canManageStations
+                                  ? PrinterRole.kitchen
+                                  : PrinterRole.receipt,
+                              canManage: true,
+                              canManageStations: canManageStations,
+                              canManageReceipt: canManageReceipt,
+                              receiptExists: _hasReceipt,
+                              supportsPaperWidth: _supportsPaperWidth,
+                              onSaveKitchen: _saveKitchen,
+                              onSaveReceipt: _saveReceipt,
+                              onCancel: _cancelCreate,
+                            ),
+                          ),
+                        // The receipt printer first — it is the one every bill needs.
+                        if (_hasReceipt)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: AppSpace.s2),
+                            child: _PrinterRow(
+                              key: const ValueKey('receipt'),
+                              role: PrinterRole.receipt,
+                              canManage: canManageReceipt,
+                              canManageStations: canManageStations,
+                              canManageReceipt: canManageReceipt,
+                              receiptExists: true,
+                              receiptIp: _settings!.receiptPrinterIp,
+                              receiptPort: _settings!.receiptPrinterPort,
+                              receiptLanguage:
+                                  _settings!.receiptPrinterLanguage,
+                              receiptPaperWidth: _settings!.receiptPaperWidth,
+                              supportsPaperWidth: _supportsPaperWidth,
+                              onSaveKitchen: _saveKitchen,
+                              onSaveReceipt: _saveReceipt,
+                              onDelete: _deleteReceipt,
+                            ),
+                          ),
+                        for (final station in _stations)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: AppSpace.s2),
+                            child: _PrinterRow(
+                              key: ValueKey(station.id),
+                              role: PrinterRole.kitchen,
+                              printer: station,
+                              canManage: canManageStations,
+                              canManageStations: canManageStations,
+                              canManageReceipt: canManageReceipt,
+                              receiptExists: _hasReceipt,
+                              supportsPaperWidth: _supportsPaperWidth,
+                              onSaveKitchen: _saveKitchen,
+                              onSaveReceipt: _saveReceipt,
+                              onDelete: () => _deleteStation(station),
+                            ),
+                          ),
+                      ],
+                    ],
                   ),
                 ),
-              // The receipt printer first — it is the one every bill needs.
-              if (_hasReceipt)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: AppSpace.s2),
-                  child: _PrinterRow(
-                    key: const ValueKey('receipt'),
-                    role: PrinterRole.receipt,
-                    canManage: canManageReceipt,
-                    canManageStations: canManageStations,
-                    canManageReceipt: canManageReceipt,
-                    receiptExists: true,
-                    receiptIp: _settings!.receiptPrinterIp,
-                    receiptPort: _settings!.receiptPrinterPort,
-                    receiptLanguage: _settings!.receiptPrinterLanguage,
-                    receiptPaperWidth: _settings!.receiptPaperWidth,
-                    supportsPaperWidth: _supportsPaperWidth,
-                    onSaveKitchen: _saveKitchen,
-                    onSaveReceipt: _saveReceipt,
-                    onDelete: _deleteReceipt,
-                  ),
-                ),
-              for (final station in _stations)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: AppSpace.s2),
-                  child: _PrinterRow(
-                    key: ValueKey(station.id),
-                    role: PrinterRole.kitchen,
-                    printer: station,
-                    canManage: canManageStations,
-                    canManageStations: canManageStations,
-                    canManageReceipt: canManageReceipt,
-                    receiptExists: _hasReceipt,
-                    supportsPaperWidth: _supportsPaperWidth,
-                    onSaveKitchen: _saveKitchen,
-                    onSaveReceipt: _saveReceipt,
-                    onDelete: () => _deleteStation(station),
-                  ),
-                ),
-            ],
-          ],
-        ),
-      ),
-          if (canManageReceipt || _hasReceipt) ...[
-            const SizedBox(height: AppSpace.s5),
-            ReceiptLogoCard(canManage: canManageReceipt),
-            const SizedBox(height: AppSpace.s5),
-            ReceiptDesignCard(canManage: canManageReceipt),
-          ],
-          // The menu password and the server address have tabs of their own
-          // now: both were questions somebody comes here to answer, and both
-          // were at the bottom of this page under the receipt design.
-          //
-          // The licence and the hand-over stayed, because neither is a
-          // question — one is a file somebody was sent, the other is the end
-          // of a shift — and a tab apiece for two buttons is a worse page.
-          if (canManageReceipt) const LicenceImportPanel(),
-          const SizedBox(height: AppSpace.s5),
-          HandOverTillPanel(canManage: canManageReceipt),
-        ],
-      ),
+                if (canManageReceipt || _hasReceipt) ...[
+                  const SizedBox(height: AppSpace.s5),
+                  ReceiptLogoCard(canManage: canManageReceipt),
+                  const SizedBox(height: AppSpace.s5),
+                  ReceiptDesignCard(canManage: canManageReceipt),
+                ],
+                // The menu password and the server address have tabs of their own
+                // now: both were questions somebody comes here to answer, and both
+                // were at the bottom of this page under the receipt design.
+                //
+                // The licence and the hand-over stayed, because neither is a
+                // question — one is a file somebody was sent, the other is the end
+                // of a shift — and a tab apiece for two buttons is a worse page.
+                if (canManageReceipt) const LicenceImportPanel(),
+                const SizedBox(height: AppSpace.s5),
+                HandOverTillPanel(canManage: canManageReceipt),
+              ],
+            ),
           ),
         ),
       ],
@@ -519,7 +520,9 @@ class _PrinterRowState extends State<_PrinterRow> {
       ipError = l10n.invalidIpAddress;
     }
 
-    final portError = PrinterAddress.isValidPort(port) ? null : l10n.invalidPort;
+    final portError = PrinterAddress.isValidPort(port)
+        ? null
+        : l10n.invalidPort;
 
     setState(() {
       _nameError = nameError;
@@ -702,7 +705,8 @@ class _PrinterRowState extends State<_PrinterRow> {
     final onScreenOnly =
         !receipt && widget.printer!.ticketMode == TicketMode.screen;
 
-    final (label, tone) = _liveState(l10n) ??
+    final (label, tone) =
+        _liveState(l10n) ??
         (!active
             ? (l10n.printerDisabled, DsTone.neutral)
             : onScreenOnly
@@ -738,7 +742,8 @@ class _PrinterRowState extends State<_PrinterRow> {
                   _languageLabel(
                     receipt ? widget.receiptLanguage : widget.printer!.language,
                   ),
-                  if (widget.supportsPaperWidth) l10n.paperWidthMm(_storedPaperWidth),
+                  if (widget.supportsPaperWidth)
+                    l10n.paperWidthMm(_storedPaperWidth),
                   if (!receipt)
                     switch (widget.printer!.ticketMode) {
                       TicketMode.printer => l10n.ticketModePrinter,

@@ -181,8 +181,14 @@ void main() {
       expect(find.text('Merdan'), findsOneWidget);
       expect(find.text('Waiting for their answer'), findsOneWidget);
       // Not yet on the road, so the desk can still change its mind.
-      expect(find.widgetWithText(DsButton, 'Hand to someone else'), findsOneWidget);
-      expect(find.widgetWithText(DsButton, 'Take off the order'), findsOneWidget);
+      expect(
+        find.widgetWithText(DsButton, 'Hand to someone else'),
+        findsOneWidget,
+      );
+      expect(
+        find.widgetWithText(DsButton, 'Take off the order'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('a declined run can still be given to somebody else', (
@@ -201,7 +207,10 @@ void main() {
       );
 
       expect(find.text('Declined'), findsOneWidget);
-      expect(find.widgetWithText(DsButton, 'Hand to someone else'), findsOneWidget);
+      expect(
+        find.widgetWithText(DsButton, 'Hand to someone else'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('once on the road the till has nothing left to press', (

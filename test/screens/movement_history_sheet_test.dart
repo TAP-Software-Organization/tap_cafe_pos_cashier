@@ -91,7 +91,12 @@ final _rows = [
   ),
 ];
 
-const _totals = StockPeriodTotals(inward: 20000, outward: 4400, waste: 4000, wasteValue: 18.5);
+const _totals = StockPeriodTotals(
+  inward: 20000,
+  outward: 4400,
+  waste: 4000,
+  wasteValue: 18.5,
+);
 
 Future<void> _pump(WidgetTester tester, _FakeStock api) async {
   LanguageProvider.instance.setLanguage('ru');
@@ -140,7 +145,9 @@ void main() {
     expect(days, 30);
   });
 
-  testWidgets('says why each movement happened, in the cafe’s words', (tester) async {
+  testWidgets('says why each movement happened, in the cafe’s words', (
+    tester,
+  ) async {
     await _pump(tester, _FakeStock());
 
     // Each word is on a filter chip as well as on its row, so these are
@@ -155,7 +162,9 @@ void main() {
     expect(find.textContaining('Склад · merjen'), findsOneWidget);
   });
 
-  testWidgets('signs the quantities so a loss is not read as a gain', (tester) async {
+  testWidgets('signs the quantities so a loss is not read as a gain', (
+    tester,
+  ) async {
     await _pump(tester, _FakeStock());
 
     expect(find.text('+20000 г'), findsWidgets);
@@ -163,7 +172,9 @@ void main() {
     expect(find.text('−4000 г'), findsOneWidget);
   });
 
-  testWidgets('shows the period’s arithmetic beside what is there now', (tester) async {
+  testWidgets('shows the period’s arithmetic beside what is there now', (
+    tester,
+  ) async {
     await _pump(tester, _FakeStock());
 
     expect(find.text('+20000 г'), findsWidgets);
@@ -183,10 +194,15 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(api.asked, hasLength(2));
-    expect(DateTime.now().difference(api.asked.last['from'] as DateTime).inDays, 7);
+    expect(
+      DateTime.now().difference(api.asked.last['from'] as DateTime).inDays,
+      7,
+    );
   });
 
-  testWidgets('asks the box to filter, rather than hiding rows itself', (tester) async {
+  testWidgets('asks the box to filter, rather than hiding rows itself', (
+    tester,
+  ) async {
     // The totals have to match the list. Filtering on the tablet would leave
     // «списано 4000» above a list with no write-offs in it.
     final api = _FakeStock();
@@ -211,7 +227,9 @@ void main() {
     expect(api.asked.last['from'], isNull);
   });
 
-  testWidgets('fetches the next page instead of the whole ledger', (tester) async {
+  testWidgets('fetches the next page instead of the whole ledger', (
+    tester,
+  ) async {
     final api = _FakeStock(total: 312);
     await _pump(tester, api);
 

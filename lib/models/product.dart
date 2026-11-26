@@ -35,9 +35,11 @@ class Product with _$Product {
     // discount is active right now). Original price stays in [price].
     double? promoPrice,
     int? promoDiscountPercent,
+
     /// What the photo says about the offer — the kind of promotion and its
     /// own number. Null when nothing applies right now.
     PromoBadge? badge,
+
     /// A buy-x-get-y this dish counts towards. Changes no price.
     PromoBadge? offer,
   }) = _Product;
@@ -80,7 +82,8 @@ extension ProductNames on Product {
 
   /// What the chosen portion adds. Zero when none is chosen, so a dish with
   /// no sizes prices exactly as it did before they existed.
-  double variantDelta(String? variantId) => variantById(variantId)?.priceDelta ?? 0;
+  double variantDelta(String? variantId) =>
+      variantById(variantId)?.priceDelta ?? 0;
 
   /// Modificators whose id is in [modificatorIds], in order.
   List<Modificator> getSelectedModificators(List<int> modificatorIds) {

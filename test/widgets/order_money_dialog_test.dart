@@ -75,11 +75,7 @@ void main() {
   testWidgets('it says how the total was arrived at', (tester) async {
     await _pump(
       tester,
-      _order({
-        'discountTotal': '24.80',
-        'taxTotal': '16.32',
-        'taxPercent': 10,
-      }),
+      _order({'discountTotal': '24.80', 'taxTotal': '16.32', 'taxPercent': 10}),
     );
 
     expect(find.text('188.00 m'), findsOneWidget); // subtotal
@@ -125,7 +121,10 @@ void main() {
 
     await _pump(
       tester,
-      _order({'discountTotal': '24.80', 'orderPromotions': [promo]}),
+      _order({
+        'discountTotal': '24.80',
+        'orderPromotions': [promo],
+      }),
       lang: 'ru',
     );
     expect(find.text('10% завтрак'), findsOneWidget);

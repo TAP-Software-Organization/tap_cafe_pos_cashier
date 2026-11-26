@@ -212,25 +212,26 @@ void main() {
       expect(find.byType(PaymentDrawer), findsOneWidget);
     });
 
-    testWidgets('cash over the bill becomes change, and the bill takes its own', (
-      tester,
-    ) async {
-      // The guest hands over 200 on a 100 bill: the till takes 100 and gives
-      // 100 back. The cashier types what was handed over, not the arithmetic.
-      final p = await _pump(tester, order: _order(total: 100));
+    testWidgets(
+      'cash over the bill becomes change, and the bill takes its own',
+      (tester) async {
+        // The guest hands over 200 on a 100 bill: the till takes 100 and gives
+        // 100 back. The cashier types what was handed over, not the arithmetic.
+        final p = await _pump(tester, order: _order(total: 100));
 
-      await tester.enterText(find.byType(TextField).first, '200');
-      await tester.pumpAndSettle();
+        await tester.enterText(find.byType(TextField).first, '200');
+        await tester.pumpAndSettle();
 
-      expect(find.text('Сдача'), findsOneWidget);
-      expect(find.textContaining('Принять 100.00'), findsOneWidget);
+        expect(find.text('Сдача'), findsOneWidget);
+        expect(find.textContaining('Принять 100.00'), findsOneWidget);
 
-      await tester.tap(find.textContaining('Принять'));
-      await tester.pumpAndSettle();
+        await tester.tap(find.textContaining('Принять'));
+        await tester.pumpAndSettle();
 
-      expect(p.captured.single.amount, 100);
-      expect(p.captured.single.given, 200);
-    });
+        expect(p.captured.single.amount, 100);
+        expect(p.captured.single.given, 200);
+      },
+    );
 
     testWidgets('less than the bill says what is left after it', (
       tester,

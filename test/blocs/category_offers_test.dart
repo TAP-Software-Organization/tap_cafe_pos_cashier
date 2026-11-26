@@ -56,14 +56,17 @@ void main() {
     return state.categories.first.sectionOffers;
   }
 
-  test('the catalog says what covers a section, and the till now reads it', () async {
-    final offers = await offersOnTheTab([
-      {'id': 'p1', 'kind': 'PERCENT_OFF', 'percent': 10, 'nameRu': 'Утро'},
-    ]);
+  test(
+    'the catalog says what covers a section, and the till now reads it',
+    () async {
+      final offers = await offersOnTheTab([
+        {'id': 'p1', 'kind': 'PERCENT_OFF', 'percent': 10, 'nameRu': 'Утро'},
+      ]);
 
-    expect(offers, hasLength(1));
-    expect(offers.first.label('ru'), '−10%');
-  });
+      expect(offers, hasLength(1));
+      expect(offers.first.label('ru'), '−10%');
+    },
+  );
 
   test('reads buy-x-get-y the same way the guest menu does', () async {
     final offers = await offersOnTheTab([

@@ -72,13 +72,16 @@ void main() {
     expect(box.seen!.headers['Authorization'], 'Bearer session');
   });
 
-  test('nobody signed in sends no token, as on a box out of the carton', () async {
-    final box = _Box(201, _choices);
+  test(
+    'nobody signed in sends no token, as on a box out of the carton',
+    () async {
+      final box = _Box(201, _choices);
 
-    await _api(box).provision(username: 'o', password: 'p');
+      await _api(box).provision(username: 'o', password: 'p');
 
-    expect(box.seen!.headers.containsKey('Authorization'), isFalse);
-  });
+      expect(box.seen!.headers.containsKey('Authorization'), isFalse);
+    },
+  );
 
   test('a 403 means asking someone else, not retyping', () async {
     final box = _Box(403, {'message': 'Missing permission: settings.manage'});
@@ -104,26 +107,31 @@ void main() {
     expect(failure.needsManager, isFalse);
   });
 
-  test('a 403 after a failed refresh says sign in, not ask the manager', () async {
-    // This person may well hold the right; their session just ran out.
-    final box = _Box(403, {'message': 'already bound'});
+  test(
+    'a 403 after a failed refresh says sign in, not ask the manager',
+    () async {
+      // This person may well hold the right; their session just ran out.
+      final box = _Box(403, {'message': 'already bound'});
 
-    final failure = await _api(box, lost: true)
-        .provision(username: 'o', password: 'p')
-        .then<SetupFailure?>((_) => null)
-        .catchError((Object e) => e as SetupFailure);
+      final failure = await _api(box, lost: true)
+          .provision(username: 'o', password: 'p')
+          .then<SetupFailure?>((_) => null)
+          .catchError((Object e) => e as SetupFailure);
 
-    expect(failure!.needsLogin, isTrue);
-    expect(failure.needsManager, isFalse);
-  });
+      expect(failure!.needsLogin, isTrue);
+      expect(failure.needsManager, isFalse);
+    },
+  );
 
   test('a failed refresh does not stop the bind', () async {
     // A box out of the carton, or a stopped one, needs no token, and a tablet
     // holding an old session must not be told to log in where nobody can.
     final box = _Box(201, _choices);
 
-    final result = await _api(box, lost: true)
-        .provision(username: 'o', password: 'p');
+    final result = await _api(
+      box,
+      lost: true,
+    ).provision(username: 'o', password: 'p');
 
     expect(result.needsBranch, isTrue);
   });
@@ -136,7 +144,9 @@ void main() {
   });
 
   test('a session that will not renew is lost', () async {
-    final session = await SetupApiService.sessionFrom(_Auth(failsRefresh: true));
+    final session = await SetupApiService.sessionFrom(
+      _Auth(failsRefresh: true),
+    );
 
     expect(session.token, isNull);
     expect(session.lost, isTrue);
@@ -161,11 +171,17 @@ void main() {
       expect(status.pendingOutbox, 12);
     });
 
-    test('a box that says neither is not stopped, and not known to be empty', () {
-      final status = SetupStatus.fromJson({'provisioned': true, 'sync': null});
+    test(
+      'a box that says neither is not stopped, and not known to be empty',
+      () {
+        final status = SetupStatus.fromJson({
+          'provisioned': true,
+          'sync': null,
+        });
 
-      expect(status.suspended, isNull);
-      expect(status.pendingOutbox, isNull);
-    });
+        expect(status.suspended, isNull);
+        expect(status.pendingOutbox, isNull);
+      },
+    );
   });
 }

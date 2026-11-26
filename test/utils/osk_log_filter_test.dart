@@ -4,10 +4,14 @@ import 'package:tap_console/utils/osk_log.dart';
 void main() {
   group('what the keyboard log is allowed to keep', () {
     test('the guard\'s own lines', () {
-      expect(oskLogKeeps('[OSK Guard] Tap detected - Hit-test editable: true'),
-          isTrue);
-      expect(oskLogKeeps('[TouchBridge] Set touch keyboard visibility to: false'),
-          isTrue);
+      expect(
+        oskLogKeeps('[OSK Guard] Tap detected - Hit-test editable: true'),
+        isTrue,
+      );
+      expect(
+        oskLogKeeps('[TouchBridge] Set touch keyboard visibility to: false'),
+        isTrue,
+      );
       expect(
         oskLogKeeps('⌨️ [OSK MONITOR] Keyboard appeared. OpenedByUs: false'),
         isTrue,

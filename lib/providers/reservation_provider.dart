@@ -45,8 +45,7 @@ class ReservationProvider extends ChangeNotifier {
   String? get arrivalName => _arrivalName;
 
   /// Bookings still being worked on, soonest first.
-  List<Reservation> get open =>
-      _reservations.where((r) => r.isOpen).toList();
+  List<Reservation> get open => _reservations.where((r) => r.isOpen).toList();
 
   void connectRealtime() {
     final token = _auth.accessToken;

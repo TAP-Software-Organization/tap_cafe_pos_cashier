@@ -189,12 +189,7 @@ void main() {
                   ],
                   tables: [
                     _table(id: 't1', name: 'Стол 1'),
-                    _table(
-                      id: 't2',
-                      name: 'Стол 2',
-                      openOrders: 1,
-                      due: 44.88,
-                    ),
+                    _table(id: 't2', name: 'Стол 2', openOrders: 1, due: 44.88),
                     _table(
                       id: 't3',
                       name: 'Стол 3',

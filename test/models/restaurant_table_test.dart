@@ -235,10 +235,7 @@ void main() {
       expect(table.booking!.guestName, 'Maral');
       expect(table.booking!.guestsCount, 4);
       expect(table.booking!.seated, isFalse);
-      expect(
-        table.booking!.reservedFor.toUtc(),
-        DateTime.utc(2026, 10, 14, 6),
-      );
+      expect(table.booking!.reservedFor.toUtc(), DateTime.utc(2026, 10, 14, 6));
     });
 
     test('a booked table reads as reserved without any stored status', () {

@@ -196,7 +196,7 @@ void main() {
       MenuProductCard(product: _dish(), quantity: 3, onAdd: () {}),
     );
 
-        // The added state is a strip across the foot of the card, not a badge on
+    // The added state is a strip across the foot of the card, not a badge on
     // the photo.
     expect(find.text('3'), findsOneWidget);
     expect(find.byIcon(Icons.remove), findsOneWidget);
@@ -219,7 +219,7 @@ void main() {
           ),
           onAdd: () {},
         ),
-        size: Size(width, width / MenuGrid.cardAspectRatio),
+        size: Size(width, width / MenuGrid.regular.cardAspectRatio),
       );
 
       expect(tester.takeException(), isNull);
@@ -243,7 +243,7 @@ void main() {
         ),
         onAdd: () {},
       ),
-      size: const Size(200, 200 / MenuGrid.cardAspectRatio),
+      size: Size(200, 200 / MenuGrid.regular.cardAspectRatio),
     );
 
     expect(tester.takeException(), isNull);

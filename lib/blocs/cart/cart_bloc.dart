@@ -5,6 +5,7 @@ import 'package:tap_console/utils/menu_id_registry.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../models/models.dart';
+import '../../utils/order_line_payload.dart';
 import 'cart_event.dart';
 import 'cart_state.dart';
 import '../../services/orders_api_service.dart';
@@ -43,6 +44,8 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     on<CartUpdateOrderType>(_onUpdateOrderType);
     on<CartUpdateTableNumber>(_onUpdateTableNumber);
     on<CartUpdateDeliveryAddress>(_onUpdateDeliveryAddress);
+    on<CartUpdateCustomerName>(_onUpdateCustomerName);
+    on<CartUpdateCustomerPhone>(_onUpdateCustomerPhone);
     on<CartUpdateNote>(_onUpdateNote);
     on<CartUpdateDeliveryPrice>(_onUpdateDeliveryPrice);
     on<CartUpdateIsExpanded>(_onUpdateIsExpanded);
@@ -87,7 +90,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
   ) async {
     final generation = _quoteGeneration;
     final lines = state.items
-        .map(_lineToJson)
+        .map(orderLineToJson)
         .whereType<Map<String, dynamic>>();
     if (lines.length != state.items.length || lines.isEmpty) {
       // A dish the catalog no longer knows cannot be priced by the server
@@ -511,55 +514,6 @@ class CartBloc extends Bloc<CartEvent, CartState> {
   ///
   /// The UI carries int product ids (see [MenuIdRegistry]); the server speaks
   /// UUIDs, so every line is resolved back before it is sent.
-  Map<String, dynamic>? _lineToJson(CartItem item) {
-    final registry = MenuIdRegistry.instance;
-    final uuid = registry.productUuidFor(item.product.id);
-    if (uuid == null) return null;
-
-    final isCombo = registry.isComboProduct(item.product.id);
-    if (isCombo) {
-      final bySlot = <String, List<CartComboSlotSelection>>{};
-      for (final pick in item.comboSlotSelections) {
-        bySlot.putIfAbsent(pick.comboSlotId, () => []).add(pick);
-      }
-      return {
-        'itemType': 'COMBO',
-        'comboId': uuid,
-        'quantity': item.quantity,
-        if (bySlot.isNotEmpty)
-          'comboSlotSelections': [
-            for (final entry in bySlot.entries)
-              {
-                'comboSlotId': entry.key,
-                'picks': [
-                  for (final pick in entry.value)
-                    {
-                      'dishId': pick.dishId,
-                      if (pick.extraIds.isNotEmpty) 'extraIds': pick.extraIds,
-                    },
-                ],
-              },
-          ],
-      };
-    }
-
-    final extraIds = item.modificatorIds
-        .map(registry.extraIds.uuidFor)
-        .whereType<String>()
-        .toList();
-
-    return {
-      'itemType': 'DISH',
-      'dishId': uuid,
-      'quantity': item.quantity,
-      // The portion's own id, straight through: unlike dishes and extras it
-      // is never mapped to a local int, because nothing on screen addresses
-      // a size by anything but the dish it hangs off.
-      if (item.variantId != null) 'variantId': item.variantId,
-      if (extraIds.isNotEmpty) 'extraIds': extraIds,
-    };
-  }
-
   void _onUpdateTableNumber(
     CartUpdateTableNumber event,
     Emitter<CartState> emit,
@@ -582,6 +536,28 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     emit(state.copyWith(deliveryAddress: event.deliveryAddress));
   }
 
+  /// Кого и по какому номеру искать курьеру.
+  ///
+  /// Эти два события были объявлены и отправлялись из листа заказа, но
+  /// подписки на них здесь не было вовсе — ни одной строки. Кассир набирал
+  /// телефон, поле его показывало, блок не слышал, и `customerPhone`
+  /// оставался пустым. Корзина честно писала «укажите телефон» прямо над
+  /// полем, в которое телефон только что ввели, кнопка не оживала, и
+  /// доставку с кассы нельзя было создать ни разу.
+  void _onUpdateCustomerName(
+    CartUpdateCustomerName event,
+    Emitter<CartState> emit,
+  ) {
+    emit(state.copyWith(customerName: event.customerName));
+  }
+
+  void _onUpdateCustomerPhone(
+    CartUpdateCustomerPhone event,
+    Emitter<CartState> emit,
+  ) {
+    emit(state.copyWith(customerPhone: event.customerPhone));
+  }
+
   void _onCreateOrder(CartCreateOrder event, Emitter<CartState> emit) async {
     if (state.items.isEmpty) {
       emit(state.copyWith(orderError: 'The basket is empty'));
@@ -600,7 +576,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     }
 
     final lines = state.items
-        .map(_lineToJson)
+        .map(orderLineToJson)
         .whereType<Map<String, dynamic>>();
     if (lines.length != state.items.length) {
       // A line whose dish is no longer in the catalog cannot be priced by the

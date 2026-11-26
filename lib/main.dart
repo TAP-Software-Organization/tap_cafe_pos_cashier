@@ -87,10 +87,8 @@ class TapConsoleApp extends StatelessWidget {
     // that used to be done by hand, without killing the process.
     return ValueListenableBuilder<String>(
       valueListenable: ApiConfig.changes,
-      builder: (context, baseUrl, _) => KeyedSubtree(
-        key: ValueKey(baseUrl),
-        child: _AppTree(),
-      ),
+      builder: (context, baseUrl, _) =>
+          KeyedSubtree(key: ValueKey(baseUrl), child: _AppTree()),
     );
   }
 }

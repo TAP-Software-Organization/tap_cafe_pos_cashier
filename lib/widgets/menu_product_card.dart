@@ -35,6 +35,7 @@ class MenuProductCard extends StatelessWidget {
     this.onDecrement,
     this.onIncrement,
     this.onCardTap,
+    this.metrics = MenuGrid.regular,
   });
 
   final Product product;
@@ -47,6 +48,9 @@ class MenuProductCard extends StatelessWidget {
   final VoidCallback? onDecrement;
   final VoidCallback? onIncrement;
   final void Function(Product)? onCardTap;
+
+  /// Размер карточки: витрина или плотная сетка быстрого заказа.
+  final MenuGrid metrics;
 
   /// Whether this card has to be opened before the dish can be sold.
   ///
@@ -85,7 +89,7 @@ class MenuProductCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = l10nOf(context);
     final lang = LanguageProvider.instance.lang;
-    final ingredients = _ingredients(lang);
+    final ingredients = metrics.partsMaxLines == 0 ? null : _ingredients(lang);
     final available = product.isAvailable;
 
     return Opacity(
@@ -95,7 +99,7 @@ class MenuProductCard extends StatelessWidget {
         child: Container(
           decoration: BoxDecoration(
             color: AppColors.white,
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(metrics.cardRadius),
             // A ring, not a border: a border sits inside the radius and fights
             // the photo's own corners, which reads as a double edge.
             boxShadow: const [
@@ -116,6 +120,7 @@ class MenuProductCard extends StatelessWidget {
                     product: product,
                     isCombo: _isCombo,
                     comboLabel: l10n.comboLabel,
+                    metrics: metrics,
                   ),
                   // Says why the card is greyed. Without it a cashier reads a
                   // dimmed dish as a broken screen and asks the kitchen.
@@ -133,7 +138,12 @@ class MenuProductCard extends StatelessWidget {
               ),
               Expanded(
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 0),
+                  padding: EdgeInsets.fromLTRB(
+                    metrics.footerSidePadding,
+                    metrics.footerTopPadding,
+                    metrics.footerSidePadding,
+                    0,
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -141,9 +151,10 @@ class MenuProductCard extends StatelessWidget {
                         product.getNameForLang(lang),
                         style: AppStyle.b1Semibold.copyWith(
                           color: AppColors.textPrimary,
-                          height: 22 / 16,
+                          fontSize: metrics.nameFontSize,
+                          height: metrics.nameLineHeight / metrics.nameFontSize,
                         ),
-                        maxLines: 2,
+                        maxLines: metrics.nameMaxLines,
                         overflow: TextOverflow.ellipsis,
                       ),
                       if (ingredients != null) ...[
@@ -155,8 +166,9 @@ class MenuProductCard extends StatelessWidget {
                             ingredients,
                             style: AppStyle.b3Medium.copyWith(
                               color: AppColors.textTertiary,
+                              fontSize: metrics.partsFontSize,
                             ),
-                            maxLines: 2,
+                            maxLines: metrics.partsMaxLines,
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
@@ -167,7 +179,12 @@ class MenuProductCard extends StatelessWidget {
               ),
               if (quantity == 0)
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+                  padding: EdgeInsets.fromLTRB(
+                    metrics.footerSidePadding,
+                    0,
+                    metrics.footerSidePadding,
+                    metrics.footerBottomPadding,
+                  ),
                   child: Row(
                     children: [
                       // Expanded, not Flexible: Flexible gives the text its
@@ -188,6 +205,7 @@ class MenuProductCard extends StatelessWidget {
                       ),
                       const SizedBox(width: 8),
                       _AddButton(
+                        size: metrics.addButtonSize,
                         onTap: available
                             ? (_needsOptions ? _open : onAdd)
                             : null,
@@ -201,6 +219,7 @@ class MenuProductCard extends StatelessWidget {
                 // drawing a frame around every photo.
                 _QuantityStrip(
                   quantity: quantity,
+                  height: metrics.stripHeight,
                   onDecrement: onDecrement ?? onRemove,
                   onIncrement: onIncrement,
                 ),
@@ -213,8 +232,9 @@ class MenuProductCard extends StatelessWidget {
 }
 
 class _AddButton extends StatelessWidget {
-  const _AddButton({this.onTap});
+  const _AddButton({required this.size, this.onTap});
 
+  final double size;
   final VoidCallback? onTap;
 
   @override
@@ -223,13 +243,13 @@ class _AddButton extends StatelessWidget {
     behavior: HitTestBehavior.opaque,
     onTap: onTap,
     child: Container(
-      height: 32,
-      width: 32,
+      height: size,
+      width: size,
       decoration: BoxDecoration(
         color: AppColors.primary50,
         borderRadius: BorderRadius.circular(AppRadius.r10),
       ),
-      child: const Icon(Icons.add, size: 18, color: AppColors.accentBrand),
+      child: Icon(Icons.add, size: size * 0.56, color: AppColors.accentBrand),
     ),
   );
 }
@@ -240,11 +260,13 @@ class _Photo extends StatelessWidget {
     required this.product,
     required this.isCombo,
     required this.comboLabel,
+    required this.metrics,
   });
 
   final Product product;
   final bool isCombo;
   final String comboLabel;
+  final MenuGrid metrics;
 
   @override
   Widget build(BuildContext context) {
@@ -268,7 +290,7 @@ class _Photo extends StatelessWidget {
       // Keeps its share of the card at any column width — 150 of
       // the mock's 268 — rather than staying 150 while the card
       // grows around it.
-      aspectRatio: MenuGrid.photoAspectRatio,
+      aspectRatio: metrics.photoAspectRatio,
       child: Stack(
         fit: StackFit.expand,
         children: [
@@ -277,7 +299,8 @@ class _Photo extends StatelessWidget {
               imageUrl: '${ApiConfig.baseUrl}$url',
               fit: BoxFit.cover,
               placeholder: (_, _) => const DishPhotoPlaceholder(markSize: 34),
-              errorWidget: (_, _, _) => const DishPhotoPlaceholder(markSize: 34),
+              errorWidget: (_, _, _) =>
+                  const DishPhotoPlaceholder(markSize: 34),
             )
           else
             const DishPhotoPlaceholder(markSize: 34),
@@ -381,22 +404,24 @@ class _PriceChip extends StatelessWidget {
 class _QuantityStrip extends StatelessWidget {
   const _QuantityStrip({
     required this.quantity,
+    required this.height,
     this.onDecrement,
     this.onIncrement,
   });
 
   final int quantity;
+  final double height;
   final VoidCallback? onDecrement;
   final VoidCallback? onIncrement;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 44,
+      height: height,
       color: AppColors.accentBrand,
       child: Row(
         children: [
-          _StripButton(icon: Icons.remove, onTap: onDecrement),
+          _StripButton(icon: Icons.remove, height: height, onTap: onDecrement),
           Expanded(
             child: Center(
               child: Text(
@@ -409,7 +434,7 @@ class _QuantityStrip extends StatelessWidget {
               ),
             ),
           ),
-          _StripButton(icon: Icons.add, onTap: onIncrement),
+          _StripButton(icon: Icons.add, height: height, onTap: onIncrement),
         ],
       ),
     );
@@ -417,9 +442,10 @@ class _QuantityStrip extends StatelessWidget {
 }
 
 class _StripButton extends StatelessWidget {
-  const _StripButton({required this.icon, this.onTap});
+  const _StripButton({required this.icon, required this.height, this.onTap});
 
   final IconData icon;
+  final double height;
   final VoidCallback? onTap;
 
   @override
@@ -427,9 +453,9 @@ class _StripButton extends StatelessWidget {
     behavior: HitTestBehavior.opaque,
     onTap: onTap,
     child: SizedBox(
-      height: 44,
-      width: 52,
-      child: Icon(icon, size: 18, color: AppColors.white),
+      height: height,
+      width: height * 1.18,
+      child: Icon(icon, size: height * 0.41, color: AppColors.white),
     ),
   );
 }

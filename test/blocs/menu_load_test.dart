@@ -19,7 +19,8 @@ class _FakeMenuApi extends MenuApiService {
   @override
   Future<MenuCatalog> getCatalog() async {
     if (failWith != null) throw failWith!;
-    return answer ?? const MenuCatalog(categories: [], combos: [], promotions: []);
+    return answer ??
+        const MenuCatalog(categories: [], combos: [], promotions: []);
   }
 }
 
@@ -78,7 +79,9 @@ void main() {
 
     api.failWith = null;
     bloc.add(const MenuLoadCategories());
-    final state = await bloc.stream.firstWhere((s) => !s.isLoading && s.error == null);
+    final state = await bloc.stream.firstWhere(
+      (s) => !s.isLoading && s.error == null,
+    );
 
     expect(state.error, isNull);
     await bloc.close();

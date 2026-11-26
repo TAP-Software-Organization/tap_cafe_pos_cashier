@@ -45,7 +45,9 @@ void main() {
       );
     });
 
-    testWidgets('is white on the brand fill, which is the default', (tester) async {
+    testWidgets('is white on the brand fill, which is the default', (
+      tester,
+    ) async {
       expect(
         await labelColour(
           tester,
@@ -72,7 +74,9 @@ void main() {
       );
     });
 
-    testWidgets('lets an explicit textColor win over everything', (tester) async {
+    testWidgets('lets an explicit textColor win over everything', (
+      tester,
+    ) async {
       expect(
         await labelColour(
           tester,

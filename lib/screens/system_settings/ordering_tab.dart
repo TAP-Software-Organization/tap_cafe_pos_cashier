@@ -117,18 +117,19 @@ class _OrderingTabState extends State<OrderingTab> {
   Future<void> _resume() =>
       _patch(() => _api.update(setOrdersPausedUntil: true));
 
-  Future<void> _saveBookingNumbers() => _patch(
-    () => _api.update(
-      bookingHorizonDays: int.tryParse(_horizon.text.trim()),
-      tableHoldMinutes: int.tryParse(_hold.text.trim()),
-      lastSeatingMinutes: int.tryParse(_lastSeating.text.trim()),
-    ),
-  ).then((_) {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(l10nOfRead(context).settingsSavedToast)),
-    );
-  });
+  Future<void> _saveBookingNumbers() =>
+      _patch(
+        () => _api.update(
+          bookingHorizonDays: int.tryParse(_horizon.text.trim()),
+          tableHoldMinutes: int.tryParse(_hold.text.trim()),
+          lastSeatingMinutes: int.tryParse(_lastSeating.text.trim()),
+        ),
+      ).then((_) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l10nOfRead(context).settingsSavedToast)),
+        );
+      });
 
   /// Holidays are kept as a whole list, so adding or dropping one sends the
   /// rest back with it — the server cleans and de-duplicates by date.
@@ -213,9 +214,8 @@ class _OrderingTabState extends State<OrderingTab> {
                           value: s.dineInEnabled,
                           onChanged: _saving
                               ? (_) {}
-                              : (v) => _patch(
-                                  () => _api.update(dineInEnabled: v),
-                                ),
+                              : (v) =>
+                                    _patch(() => _api.update(dineInEnabled: v)),
                         ),
                         SettingsSwitch(
                           label: l10n.channelDelivery,
@@ -297,8 +297,9 @@ class _OrderingTabState extends State<OrderingTab> {
                           value: s.allowsPreorder,
                           onChanged: _saving
                               ? (_) {}
-                              : (v) =>
-                                    _patch(() => _api.update(allowsPreorder: v)),
+                              : (v) => _patch(
+                                  () => _api.update(allowsPreorder: v),
+                                ),
                         ),
                         const SizedBox(height: 16),
                         Text(l10n.bookingSlotLabel, style: AppStyle.b2Semibold),

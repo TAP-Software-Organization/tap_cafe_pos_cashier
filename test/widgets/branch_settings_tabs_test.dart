@@ -194,7 +194,9 @@ void main() {
       expect(api.lastUpdate['deliveryFee'], 14);
     });
 
-    testWidgets('an empty free-delivery box takes the line off', (tester) async {
+    testWidgets('an empty free-delivery box takes the line off', (
+      tester,
+    ) async {
       // Null is not zero: a line of zero would make every delivery free, so
       // clearing the box has to reach the server as "there is no line".
       final api = _FakeSettings(freeDeliveryFrom: 100);

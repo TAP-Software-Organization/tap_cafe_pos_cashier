@@ -150,7 +150,9 @@ class _ServerAddressSheetState extends State<_ServerAddressSheet> {
     setState(() {
       _busy = false;
       _reachable = ok;
-      _message = ok ? l10n.serverAddressReachable : l10n.serverAddressUnreachable;
+      _message = ok
+          ? l10n.serverAddressReachable
+          : l10n.serverAddressUnreachable;
     });
   }
 

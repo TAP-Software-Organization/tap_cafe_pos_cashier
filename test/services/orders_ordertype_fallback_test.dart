@@ -21,7 +21,10 @@ class _FakeAuth extends AuthService {
 }
 
 /// Answers like a server that has never heard of orderType.
-Dio _oldServer(List<Map<String, dynamic>> orders, {required List<String> seen}) {
+Dio _oldServer(
+  List<Map<String, dynamic>> orders, {
+  required List<String> seen,
+}) {
   final dio = Dio();
   dio.interceptors.add(
     InterceptorsWrapper(
@@ -74,26 +77,28 @@ Map<String, dynamic> _order(String id, String type) => {
 };
 
 void main() {
-  test('falls back to filtering here when the server refuses the parameter',
-      () async {
-    final seen = <String>[];
-    final service = OrdersApiService(
-      authService: _FakeAuth(
-        _oldServer([
-          _order('a', 'DELIVERY'),
-          _order('b', 'DINE_IN'),
-          _order('c', 'DELIVERY'),
-        ], seen: seen),
-      ),
-    );
+  test(
+    'falls back to filtering here when the server refuses the parameter',
+    () async {
+      final seen = <String>[];
+      final service = OrdersApiService(
+        authService: _FakeAuth(
+          _oldServer([
+            _order('a', 'DELIVERY'),
+            _order('b', 'DINE_IN'),
+            _order('c', 'DELIVERY'),
+          ], seen: seen),
+        ),
+      );
 
-    final page = await service.fetchOrders(orderType: 'DELIVERY');
+      final page = await service.fetchOrders(orderType: 'DELIVERY');
 
-    expect(page.items.map((o) => o.id), ['a', 'c']);
-    expect(page.total, 2);
-    expect(seen.where((q) => q.contains('orderType')), hasLength(1));
-    expect(seen.where((q) => !q.contains('orderType')), hasLength(1));
-  });
+      expect(page.items.map((o) => o.id), ['a', 'c']);
+      expect(page.total, 2);
+      expect(seen.where((q) => q.contains('orderType')), hasLength(1));
+      expect(seen.where((q) => !q.contains('orderType')), hasLength(1));
+    },
+  );
 
   test('does not promise pages the second request cannot deliver', () async {
     final service = OrdersApiService(

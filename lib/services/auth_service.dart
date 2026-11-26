@@ -23,20 +23,21 @@ class AuthService {
   static const _accessTokenKey = 'auth_access_token';
   static const _refreshTokenKey = 'auth_refresh_token';
 
-  late final Dio _dio = Dio(
-    BaseOptions(
-      baseUrl: ApiConfig.baseUrl,
-      connectTimeout: const Duration(seconds: 10),
-      receiveTimeout: const Duration(seconds: 10),
-      headers: {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-      },
-    ),
-  )
-    ..interceptors.add(buildApiLoggingInterceptor(tag: '[Auth]'))
-    // The address can move while a development build is running.
-    ..interceptors.add(rebaseOn(() => ApiConfig.baseUrl));
+  late final Dio _dio =
+      Dio(
+          BaseOptions(
+            baseUrl: ApiConfig.baseUrl,
+            connectTimeout: const Duration(seconds: 10),
+            receiveTimeout: const Duration(seconds: 10),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+            },
+          ),
+        )
+        ..interceptors.add(buildApiLoggingInterceptor(tag: '[Auth]'))
+        // The address can move while a development build is running.
+        ..interceptors.add(rebaseOn(() => ApiConfig.baseUrl));
 
   Dio? _authenticatedDio;
   Future<void>? _refreshInFlight;

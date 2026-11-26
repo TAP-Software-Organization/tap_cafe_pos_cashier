@@ -145,86 +145,86 @@ class _OrdersTableGridState extends State<OrdersTableGrid> {
               child: RefreshIndicator(
                 onRefresh: _refresh,
                 child: visible.isEmpty
-                  ? ListView(
-                      // Scrollable even when empty, or the gesture has
-                      // nothing to pull on.
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      children: [
-                        SizedBox(
-                          height: 320,
-                          child: DsEmptyState(
-                            icon: Icons.search_off,
-                            title: l10n.noTablesMatch,
-                            message: l10n.noTablesMatchHint,
+                    ? ListView(
+                        // Scrollable even when empty, or the gesture has
+                        // nothing to pull on.
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        children: [
+                          SizedBox(
+                            height: 320,
+                            child: DsEmptyState(
+                              icon: Icons.search_off,
+                              title: l10n.noTablesMatch,
+                              message: l10n.noTablesMatchHint,
+                            ),
                           ),
-                        ),
-                      ],
-                    )
-                  : ListView(
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      padding: const EdgeInsets.all(AppSpace.s5),
-                      children: [
-                        Row(
-                          children: [
-                            for (final entry in _kNoTableTypes.entries) ...[
-                              if (entry.key != _kNoTableTypes.keys.first)
-                                const SizedBox(width: AppSpace.s3),
+                        ],
+                      )
+                    : ListView(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        padding: const EdgeInsets.all(AppSpace.s5),
+                        children: [
+                          Row(
+                            children: [
+                              for (final entry in _kNoTableTypes.entries) ...[
+                                if (entry.key != _kNoTableTypes.keys.first)
+                                  const SizedBox(width: AppSpace.s3),
+                                Expanded(
+                                  child: _NoTableCard(
+                                    icon: entry.value,
+                                    label: _noTableLabel(context, entry.key),
+                                    summary: l10n.deliveryOrdersSummary(
+                                      counts[entry.key]?.active ?? 0,
+                                    ),
+                                    count: counts[entry.key],
+                                    onTap: () =>
+                                        widget.onOrderTypeSelected(entry.key),
+                                  ),
+                                ),
+                              ],
+                              const SizedBox(width: AppSpace.s3),
+                              // Bookings sit on no table either — until the
+                              // floor gives them one.
                               Expanded(
                                 child: _NoTableCard(
-                                  icon: entry.value,
-                                  label: _noTableLabel(context, entry.key),
-                                  summary: l10n.deliveryOrdersSummary(
-                                    counts[entry.key]?.active ?? 0,
+                                  icon: Icons.event_available_outlined,
+                                  label: l10n.reservations,
+                                  summary: l10n.reservationsSummary(
+                                    bookings.today,
                                   ),
-                                  count: counts[entry.key],
-                                  onTap: () =>
-                                      widget.onOrderTypeSelected(entry.key),
+                                  count: (
+                                    active: bookings.today,
+                                    pending: bookings.pending,
+                                  ),
+                                  onTap: () => showReservationsDrawer(context),
                                 ),
                               ),
                             ],
-                            const SizedBox(width: AppSpace.s3),
-                            // Bookings sit on no table either — until the
-                            // floor gives them one.
-                            Expanded(
-                              child: _NoTableCard(
-                                icon: Icons.event_available_outlined,
-                                label: l10n.reservations,
-                                summary: l10n.reservationsSummary(
-                                  bookings.today,
-                                ),
-                                count: (
-                                  active: bookings.today,
-                                  pending: bookings.pending,
-                                ),
-                                onTap: () => showReservationsDrawer(context),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: AppSpace.s6),
-                        for (final entry in visible.entries) ...[
-                          _HallHeader(
-                            name: entry.key.name,
-                            summary: l10n.hallBusySummary(
-                              tablesOf(entry.key).where(_taken).length,
-                              tablesOf(entry.key).length,
-                            ),
-                          ),
-                          const SizedBox(height: AppSpace.s3),
-                          _TableCards(
-                            tables: entry.value,
-                            onTap: (table) =>
-                                widget.onTableSelected(table, entry.key),
-                            // Held rather than tapped: a tap opens the bill,
-                            // which is what this screen is for a hundred times
-                            // an evening. Pushing tables together happens once.
-                            onHold: (table) =>
-                                showJoinTablesDrawer(context, table: table),
                           ),
                           const SizedBox(height: AppSpace.s6),
+                          for (final entry in visible.entries) ...[
+                            _HallHeader(
+                              name: entry.key.name,
+                              summary: l10n.hallBusySummary(
+                                tablesOf(entry.key).where(_taken).length,
+                                tablesOf(entry.key).length,
+                              ),
+                            ),
+                            const SizedBox(height: AppSpace.s3),
+                            _TableCards(
+                              tables: entry.value,
+                              onTap: (table) =>
+                                  widget.onTableSelected(table, entry.key),
+                              // Held rather than tapped: a tap opens the bill,
+                              // which is what this screen is for a hundred times
+                              // an evening. Pushing tables together happens once.
+                              onHold: (table) =>
+                                  showJoinTablesDrawer(context, table: table),
+                            ),
+                            const SizedBox(height: AppSpace.s6),
+                          ],
                         ],
-                      ],
-                    ),
+                      ),
               ),
             ),
           ],
@@ -394,7 +394,9 @@ const Map<String, IconData> _kNoTableTypes = {
 
 String _noTableLabel(BuildContext context, String orderType) {
   final l10n = l10nOf(context);
-  return orderType == 'DELIVERY' ? l10n.orderTypeDelivery : l10n.orderTypeTakeaway;
+  return orderType == 'DELIVERY'
+      ? l10n.orderTypeDelivery
+      : l10n.orderTypeTakeaway;
 }
 
 /// The way into orders that sit on no table. It keeps the shape of a table
@@ -444,7 +446,10 @@ class _NoTableCard extends StatelessWidget {
           padding: const EdgeInsets.all(AppSpace.s4),
           child: Row(
             children: [
-              DsIconTile(icon: icon, tone: busy ? DsTone.brand : DsTone.neutral),
+              DsIconTile(
+                icon: icon,
+                tone: busy ? DsTone.brand : DsTone.neutral,
+              ),
               const SizedBox(width: AppSpace.s3),
               Expanded(
                 child: Column(
@@ -475,10 +480,7 @@ class _NoTableCard extends StatelessWidget {
                 DsPill(label: '$pending', tone: DsTone.warning),
                 const SizedBox(width: AppSpace.s2),
               ],
-              const Icon(
-                Icons.chevron_right,
-                color: AppColors.textTertiary,
-              ),
+              const Icon(Icons.chevron_right, color: AppColors.textTertiary),
             ],
           ),
         ),

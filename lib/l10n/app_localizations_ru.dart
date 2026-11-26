@@ -100,6 +100,70 @@ class AppLocalizationsRu extends AppLocalizations {
   String get modificators => 'Extra';
 
   @override
+  String get addDishes => 'Добавить блюда';
+
+  @override
+  String get addDishesHint => 'Выберите в меню, что дописать в этот заказ';
+
+  @override
+  String get addToOrder => 'Добавить в заказ';
+
+  @override
+  String addDishesToOrderTitle(int number) {
+    return 'Добавить в заказ №$number';
+  }
+
+  @override
+  String dishesAddedToOrder(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Добавлено $count строки',
+      many: 'Добавлено $count строк',
+      few: 'Добавлено $count строки',
+      one: 'Добавлена $count строка',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get menuDishGoneHint =>
+      'Каких-то блюд больше нет в меню — выберите заново';
+
+  @override
+  String get changeOrderType => 'Поменять тип заказа';
+
+  @override
+  String get changeOrderTypeToTakeawayHint =>
+      'Гость заберёт сам. Везти его никто не поедет.';
+
+  @override
+  String get changeOrderTypeToDeliveryHint =>
+      'Заказ поедет к гостю. Скажите, куда.';
+
+  @override
+  String deliveryFeeComesOff(String amount) {
+    return 'Доставка $amount уходит из счёта';
+  }
+
+  @override
+  String get deliveryFeeWillBeAdded =>
+      'В счёт придёт стоимость доставки по цене филиала';
+
+  @override
+  String get billReprintHint =>
+      'Сумма меняется, поэтому напечатанный счёт аннулируется — напечатайте заново';
+
+  @override
+  String get deliveryHasNoPhoneHint =>
+      'У заказа нет телефона — курьеру некому будет позвонить';
+
+  @override
+  String orderTypeChangedTo(String kind) {
+    return 'Заказ теперь «$kind»';
+  }
+
+  @override
   String get addCategory => 'Добавить категорию';
 
   @override
@@ -130,7 +194,10 @@ class AppLocalizationsRu extends AppLocalizations {
   String get cancel => 'Отмена';
 
   @override
-  String get addDish => 'Добавить продукт';
+  String get addDish => 'Создать блюдо';
+
+  @override
+  String get addExistingDish => 'Добавить готовое';
 
   @override
   String get edit => 'Изменить';
@@ -296,6 +363,9 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String get basketCheckout => 'Оформить';
+
+  @override
   String get basket => 'Корзина';
 
   @override
@@ -391,13 +461,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get addOnsOptional => 'Добавки (необязательно)';
 
   @override
-  String get editOrder => 'Редактирование заказа';
-
-  @override
   String get saveChanges => 'Сохранить изменения';
-
-  @override
-  String get orderUpdatedSuccess => 'Заказ успешно обновлён';
 
   @override
   String get adminPasswordTitle => 'Доступ администратора';
@@ -1639,6 +1703,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get orderDetailsUntouched => 'В зале · без комментария';
 
   @override
+  String get listJoinAnd => 'и';
+
+  @override
   String orderDetailsMissing(String what) {
     return 'Укажите $what';
   }
@@ -2325,6 +2392,28 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get needsSettingsRight =>
       'Чековый принтер может менять только менеджер';
+
+  @override
+  String get newOrder => 'Новый заказ';
+
+  @override
+  String get newOrderClearsBasketTitle => 'Начать новый заказ?';
+
+  @override
+  String newOrderClearsBasket(int count, String type) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count позиции',
+      many: '$count позиций',
+      few: '$count позиции',
+      one: '$count позиция',
+    );
+    return 'В корзине $_temp0 другого заказа — $type. Новый заказ её очистит.';
+  }
+
+  @override
+  String get newOrderStart => 'Начать новый';
 
   @override
   String newOrderBannerTitle(String number) {

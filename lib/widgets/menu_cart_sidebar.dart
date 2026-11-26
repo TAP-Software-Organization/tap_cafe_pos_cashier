@@ -5,6 +5,7 @@ import 'package:tap_console/models/order_type.dart';
 import 'package:tap_console/providers/auth_provider.dart';
 import 'package:tap_console/services/licence_api_service.dart';
 import 'package:tap_console/utils/colors.dart';
+import 'package:tap_console/utils/phone_input_formatter.dart';
 import 'package:tap_console/utils/style.dart';
 import 'package:tap_console/widgets/buttons.dart';
 import 'package:tap_console/widgets/cart_item_card.dart';
@@ -12,6 +13,7 @@ import 'package:tap_console/widgets/ds/ds.dart';
 import 'package:tap_console/widgets/order_sent_dialog.dart';
 import 'package:tap_console/widgets/table_status.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:provider/provider.dart';
 import '../blocs/blocs.dart';
@@ -23,7 +25,17 @@ import '../blocs/tables_control/tables_control_bloc.dart';
 
 class MenuCartSidebar extends StatefulWidget {
   final Function() onTrackOrderPressed;
-  const MenuCartSidebar({super.key, required this.onTrackOrderPressed});
+
+  /// Ширина раскрытой панели. Уже обычного на экране быстрого заказа: там
+  /// она стоит не поверх меню, а рядом с ним, и каждый её пиксель — пиксель,
+  /// отнятый у блюд.
+  final double expandedWidth;
+
+  const MenuCartSidebar({
+    super.key,
+    required this.onTrackOrderPressed,
+    this.expandedWidth = 374,
+  });
 
   @override
   State<MenuCartSidebar> createState() => _MenuCartSidebarState();
@@ -78,6 +90,9 @@ class _MenuCartSidebarState extends State<MenuCartSidebar>
     textController.dispose();
     deliveryPriceController.dispose();
     _addressController.dispose();
+    _phoneController.dispose();
+    _phoneFieldFocus.dispose();
+    _addressFieldFocus.dispose();
     notesFocusNode.dispose();
     deliveryPriceFocusNode.dispose();
     super.dispose();
@@ -113,6 +128,27 @@ class _MenuCartSidebarState extends State<MenuCartSidebar>
   }
 
   final TextEditingController _addressController = TextEditingController();
+
+  /// Телефон и адрес правят с двух сторон: в деталях заказа и в шапке экрана
+  /// быстрого заказа. Поля держат контроллеры здесь и подхватывают чужую
+  /// правку — пока адрес жил в контроллере, который корзину не читал,
+  /// набранное в шапке до этого поля не доезжало вовсе.
+  final TextEditingController _phoneController = TextEditingController();
+  final FocusNode _phoneFieldFocus = FocusNode();
+  final FocusNode _addressFieldFocus = FocusNode();
+
+  /// Подхватить чужую правку — но не под курсором: иначе обновление увело бы
+  /// каретку посреди набора.
+  void _syncDetailFields(CartState cart) {
+    final phone = turkmenPhoneDisplay(cart.customerPhone ?? '');
+    if (!_phoneFieldFocus.hasFocus && _phoneController.text != phone) {
+      _phoneController.text = phone;
+    }
+    final address = cart.deliveryAddress ?? '';
+    if (!_addressFieldFocus.hasFocus && _addressController.text != address) {
+      _addressController.text = address;
+    }
+  }
 
   /// Sends the basket, then says what happened.
   ///
@@ -214,6 +250,16 @@ class _MenuCartSidebarState extends State<MenuCartSidebar>
 
   @override
   Widget build(BuildContext context) {
+    return BlocListener<CartBloc, CartState>(
+      listenWhen: (a, b) =>
+          a.customerPhone != b.customerPhone ||
+          a.deliveryAddress != b.deliveryAddress,
+      listener: (_, cart) => _syncDetailFields(cart),
+      child: _panel(context),
+    );
+  }
+
+  Widget _panel(BuildContext context) {
     return BlocBuilder<CartBloc, CartState>(
       builder: (context, cartState) {
         isExpanded = cartState.isExpanded ?? false;
@@ -222,7 +268,7 @@ class _MenuCartSidebarState extends State<MenuCartSidebar>
         final rail = FocusScope(
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 200),
-            width: isExpanded ? 374 : 103,
+            width: isExpanded ? widget.expandedWidth : 103,
             height: MediaQuery.of(context).size.height,
             padding: EdgeInsets.only(bottom: bottomInset + keyboardHeight),
             decoration: const BoxDecoration(
@@ -257,6 +303,9 @@ class _MenuCartSidebarState extends State<MenuCartSidebar>
                       noteController: textController,
                       deliveryPriceController: deliveryPriceController,
                       addressController: _addressController,
+                      addressFocus: _addressFieldFocus,
+                      phoneController: _phoneController,
+                      phoneFocus: _phoneFieldFocus,
                       onClose: () => setState(() => _detailsOpen = false),
                     ),
                 ],
@@ -328,14 +377,24 @@ class _MenuCartSidebarState extends State<MenuCartSidebar>
             color: AppColors.grayscale500,
           ),
           const SizedBox(width: 10),
-          Text(
-            l10n.basket,
-            style: AppStyle.h4Semibold.copyWith(color: AppColors.textPrimary),
+          // Expanded, а не Spacer между двумя жёсткими подписями: на узкой
+          // панели быстрого заказа «Корзина» и «3 блюда» вместе с кнопкой
+          // очистки не помещались по-русски, и строка переполнялась. Теперь
+          // уступает заголовок — счёт блюд короткий и сам себя объясняет.
+          Expanded(
+            child: Text(
+              l10n.basket,
+              style: AppStyle.h4Semibold.copyWith(color: AppColors.textPrimary),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
           ),
-          const Spacer(),
+          const SizedBox(width: 8),
           Text(
             l10n.dishesCount(dishes),
             style: AppStyle.b2Medium.copyWith(color: AppColors.textTertiary),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
           if (cart.items.isNotEmpty) ...[
             const SizedBox(width: 10),
@@ -560,9 +619,7 @@ class _MenuCartSidebarState extends State<MenuCartSidebar>
                             // The server's figure once it has answered: it
                             // knows about the promotions, and it is what the
                             // guest will be charged.
-                            Money.format(
-                              cart.quote?.total ?? cart.totalAmount,
-                            ),
+                            Money.format(cart.quote?.total ?? cart.totalAmount),
                             style: AppStyle.b1Semibold.copyWith(
                               color: AppColors.textOnBrand,
                             ),
@@ -792,7 +849,10 @@ class _DetailsRow extends StatelessWidget {
                     [
                       orderTypeLabel(l10n, cart.orderType),
                       if (cart.tableNumber != null) cart.tableNumber!,
-                      if (phone.isNotEmpty) phone,
+                      // Под маской, как в поле: в корзине номер лежит
+                      // целиком, с кодом страны, и строкой `+99362363231`
+                      // читается хуже, чем `62 363231`.
+                      if (phone.isNotEmpty) turkmenPhoneDisplay(phone),
                     ].join(' · '),
                     style: AppStyle.b2Semibold.copyWith(
                       color: AppColors.textPrimary,
@@ -820,7 +880,11 @@ class _DetailsRow extends StatelessWidget {
                     ),
                   if (missing.isNotEmpty)
                     Text(
-                      l10n.orderDetailsMissing(missing.join(' и ')),
+                      // Союз берётся из перевода: по-английски строка читалась
+                      // «Please add address и Phone».
+                      l10n.orderDetailsMissing(
+                        missing.join(' ${l10n.listJoinAnd} '),
+                      ),
                       style: AppStyle.b3Semibold.copyWith(
                         color: AppColors.textError,
                       ),
@@ -851,6 +915,9 @@ class _OrderDetailsSheet extends StatelessWidget {
     required this.noteController,
     required this.deliveryPriceController,
     required this.addressController,
+    required this.addressFocus,
+    required this.phoneController,
+    required this.phoneFocus,
     required this.onClose,
   });
 
@@ -858,6 +925,9 @@ class _OrderDetailsSheet extends StatelessWidget {
   final TextEditingController noteController;
   final TextEditingController deliveryPriceController;
   final TextEditingController addressController;
+  final FocusNode addressFocus;
+  final TextEditingController phoneController;
+  final FocusNode phoneFocus;
   final VoidCallback onClose;
 
   @override
@@ -941,12 +1011,27 @@ class _OrderDetailsSheet extends StatelessWidget {
                       const SizedBox(height: 12),
                       _FieldLabel(l10n.fieldPhone),
                       const SizedBox(height: 6),
+                      // Маска та же, что на входе в кассу: код страны стоит
+                      // отдельной неподвижной частью, а набранное само
+                      // разбивается на `## ######`. Раньше тут было голое
+                      // поле с подсказкой `+993 __ ______`, и набранное
+                      // оставалось сплошной строкой цифр — ни на номер
+                      // непохоже, ни с тем, что показывают остальные экраны,
+                      // не сходится.
                       _SheetField(
-                        initial: cart.customerPhone ?? '',
-                        hint: '+993 __ ______',
+                        // Под маской показываем местные цифры, а в корзину
+                        // кладём номер целиком, с кодом страны.
+                        controller: phoneController,
+                        focusNode: phoneFocus,
+                        hint: '## ######',
+                        prefixText: '+993 ',
                         keyboardType: TextInputType.phone,
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                          TurkmenLocalPhoneFormatter(),
+                        ],
                         onChanged: (v) => context.read<CartBloc>().add(
-                          CartUpdateCustomerPhone(v),
+                          CartUpdateCustomerPhone(turkmenPhoneOrPartial(v)),
                         ),
                       ),
                     ],
@@ -956,6 +1041,7 @@ class _OrderDetailsSheet extends StatelessWidget {
                       const SizedBox(height: 6),
                       _SheetField(
                         controller: addressController,
+                        focusNode: addressFocus,
                         hint: l10n.deliveryAddressLabel,
                         onChanged: (v) => context.read<CartBloc>().add(
                           CartUpdateDeliveryAddress(v),
@@ -1084,22 +1170,31 @@ class _FieldLabel extends StatelessWidget {
 
 class _SheetField extends StatefulWidget {
   const _SheetField({
-    this.initial,
     this.controller,
+    this.focusNode,
     required this.hint,
     required this.onChanged,
     this.keyboardType,
     this.height = 44,
     this.maxLines = 1,
+    this.inputFormatters,
+    this.prefixText,
   });
 
-  final String? initial;
   final TextEditingController? controller;
+  final FocusNode? focusNode;
   final String hint;
   final ValueChanged<String> onChanged;
   final TextInputType? keyboardType;
   final double height;
   final int maxLines;
+
+  /// Чем поле правит набранное. Телефону нужна маска — та же, что на экране
+  /// входа, чтобы номер выглядел одинаково всюду в приложении.
+  final List<TextInputFormatter>? inputFormatters;
+
+  /// Неизменяемое начало строки, которое нельзя стереть: код страны.
+  final String? prefixText;
 
   @override
   State<_SheetField> createState() => _SheetFieldState();
@@ -1109,8 +1204,7 @@ class _SheetFieldState extends State<_SheetField> {
   TextEditingController? _own;
 
   TextEditingController get _controller =>
-      widget.controller ??
-      (_own ??= TextEditingController(text: widget.initial));
+      widget.controller ?? (_own ??= TextEditingController());
 
   @override
   void dispose() {
@@ -1124,11 +1218,17 @@ class _SheetFieldState extends State<_SheetField> {
       height: widget.height,
       child: TextField(
         controller: _controller,
+        focusNode: widget.focusNode,
         onChanged: widget.onChanged,
         keyboardType: widget.keyboardType,
         maxLines: widget.maxLines,
+        inputFormatters: widget.inputFormatters,
         style: AppStyle.b2Medium.copyWith(color: AppColors.textPrimary),
         decoration: InputDecoration(
+          prefixText: widget.prefixText,
+          prefixStyle: AppStyle.b2Medium.copyWith(
+            color: AppColors.textTertiary,
+          ),
           hintText: widget.hint,
           hintStyle: AppStyle.b2Medium.copyWith(color: AppColors.textTertiary),
           filled: true,

@@ -231,7 +231,9 @@ void main() {
     // a banner that ran out before it could be read, so the button looked
     // dead. Worse, the only way to get here is to log out, which throws away
     // the very session the box is asking for.
-    final setup = SetupProvider(api: _SilentSetupApi(handoverNeedsManager: true));
+    final setup = SetupProvider(
+      api: _SilentSetupApi(handoverNeedsManager: true),
+    );
     await setup.check();
 
     await _pump(tester, _RecordingAuthProvider(), setup: setup);

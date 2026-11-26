@@ -88,9 +88,11 @@ class _FakeCouriersApi extends CouriersApiService {
     deactivatedId = courierId;
     // The roster keeps them, stood down — that is what the staff list reads.
     couriers = couriers
-        .map((c) => c.id == courierId
-            ? _courier(id: c.id, name: c.name, isActive: false)
-            : c)
+        .map(
+          (c) => c.id == courierId
+              ? _courier(id: c.id, name: c.name, isActive: false)
+              : c,
+        )
         .toList();
   }
 
@@ -166,29 +168,32 @@ void main() {
   });
 
   group('keeping the roster', () {
-    test('taking a courier on sends the password and closes the form', () async {
-      bloc.add(const CouriersShowAddForm());
-      await bloc.stream.first;
+    test(
+      'taking a courier on sends the password and closes the form',
+      () async {
+        bloc.add(const CouriersShowAddForm());
+        await bloc.stream.first;
 
-      bloc.add(
-        const CouriersCreate(
-          name: 'Merdan',
-          phone: '+99365000001',
-          password: 'ride1234',
-          vehicle: CourierVehicle.car,
-        ),
-      );
-      await settle();
+        bloc.add(
+          const CouriersCreate(
+            name: 'Merdan',
+            phone: '+99365000001',
+            password: 'ride1234',
+            vehicle: CourierVehicle.car,
+          ),
+        );
+        await settle();
 
-      expect(api.created, {
-        'name': 'Merdan',
-        'phone': '+99365000001',
-        'password': 'ride1234',
-        'vehicle': 'CAR',
-      });
-      expect(bloc.state.isShowingAddForm, isFalse);
-      expect(bloc.state.couriers, hasLength(1));
-    });
+        expect(api.created, {
+          'name': 'Merdan',
+          'phone': '+99365000001',
+          'password': 'ride1234',
+          'vehicle': 'CAR',
+        });
+        expect(bloc.state.isShowingAddForm, isFalse);
+        expect(bloc.state.couriers, hasLength(1));
+      },
+    );
 
     test('a phone already in use surfaces and leaves the form open', () async {
       api.throwOnWrite = Exception('Phone already in use');

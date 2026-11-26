@@ -59,27 +59,24 @@ PosOrder _order({
   String? imageUrl,
   String? bookingFee,
   List<Map<String, dynamic>>? promotions,
-}) =>
-    PosOrder.fromJson({
-      'bookingFee': bookingFee,
-      'orderPromotions': promotions,
-      'awaitingAcceptance': awaitingAcceptance,
-      'id': 'o1',
-      'orderNumber': 3,
-      'tableId': tableId,
-      'orderType': orderType,
-      'orderStatus': status,
-      'cancelledReason': cancelledReason,
-      'total': '211.20',
-      'subtotal': '207.00',
-      'discountTotal': '15.00',
-      'taxTotal': '19.20',
-      'taxPercent': 10,
-      'note': 'rezko getir',
-      'items': [
-        for (var i = 0; i < lines; i++) _line('i$i', imageUrl: imageUrl),
-      ],
-    });
+}) => PosOrder.fromJson({
+  'bookingFee': bookingFee,
+  'orderPromotions': promotions,
+  'awaitingAcceptance': awaitingAcceptance,
+  'id': 'o1',
+  'orderNumber': 3,
+  'tableId': tableId,
+  'orderType': orderType,
+  'orderStatus': status,
+  'cancelledReason': cancelledReason,
+  'total': '211.20',
+  'subtotal': '207.00',
+  'discountTotal': '15.00',
+  'taxTotal': '19.20',
+  'taxPercent': 10,
+  'note': 'rezko getir',
+  'items': [for (var i = 0; i < lines; i++) _line('i$i', imageUrl: imageUrl)],
+});
 
 /// A cashier who may also cancel — the action block that carries "move" is
 /// gated on that.
@@ -93,10 +90,7 @@ class _FullCashierAuth extends AuthProvider {
     roleName: 'CASHIER',
     branchId: 'b1',
     mustChangePin: false,
-    permissions: [
-      AppPermissions.paymentsCapture,
-      AppPermissions.ordersCancel,
-    ],
+    permissions: [AppPermissions.paymentsCapture, AppPermissions.ordersCancel],
   );
 }
 
@@ -209,7 +203,6 @@ void main() {
     });
   });
 
-
   /// A red pill saying "Отменён" made every cancellation look the same.
   /// Someone reading the day back is asking why, and the answer was already
   /// on the order — it had simply never been shown.
@@ -273,9 +266,7 @@ void main() {
       await openCancel(tester);
 
       expect(find.text('Отменить заказ?'), findsOneWidget);
-      final yes = tester.widget<DsButton>(
-        find.widgetWithText(DsButton, 'Да'),
-      );
+      final yes = tester.widget<DsButton>(find.widgetWithText(DsButton, 'Да'));
       expect(yes.onPressed, isNull);
     });
 
@@ -288,9 +279,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.widgetWithText(TextField, 'Долго ждал'), findsOneWidget);
-      final yes = tester.widget<DsButton>(
-        find.widgetWithText(DsButton, 'Да'),
-      );
+      final yes = tester.widget<DsButton>(find.widgetWithText(DsButton, 'Да'));
       expect(yes.onPressed, isNotNull);
     });
 
@@ -322,9 +311,7 @@ void main() {
       await tester.enterText(find.byType(TextField).last, '   ');
       await tester.pumpAndSettle();
 
-      final yes = tester.widget<DsButton>(
-        find.widgetWithText(DsButton, 'Да'),
-      );
+      final yes = tester.widget<DsButton>(find.widgetWithText(DsButton, 'Да'));
       expect(yes.onPressed, isNull);
     });
   });
@@ -488,41 +475,46 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('a long name with extras and a status pill fits a narrow console', (
-    tester,
-  ) async {
-    // The trailing pills and the edit button share the line with the name; on
-    // a narrow console they have to drop under each other instead of running
-    // off the card.
-    final order = PosOrder.fromJson({
-      'id': 'o5',
-      'orderNumber': 7,
-      'orderType': 'DINE_IN',
-      'orderStatus': 'SENT_TO_KITCHEN',
-      'total': '100.00',
-      'items': [
-        for (var i = 0; i < 3; i++)
-          {
-            'id': 'l$i',
-            'itemType': 'DISH',
-            'nameSnapshot':
-                'Ýörite taýýarlanan towuk budy bilen bişirilen tüwi',
-            'quantity': 2,
-            'unitPrice': '19.00',
-            'totalPrice': '38.00',
-            'status': 'SERVED',
-            'served': true,
-            'extras': const [
-              {'id': 'e1', 'nameSnapshot': 'Extra Shot', 'priceDelta': '6.00'},
-              {'id': 'e2', 'nameSnapshot': 'Oat milk', 'priceDelta': '3.00'},
-            ],
-          },
-      ],
-    });
+  testWidgets(
+    'a long name with extras and a status pill fits a narrow console',
+    (tester) async {
+      // The trailing pills and the edit button share the line with the name; on
+      // a narrow console they have to drop under each other instead of running
+      // off the card.
+      final order = PosOrder.fromJson({
+        'id': 'o5',
+        'orderNumber': 7,
+        'orderType': 'DINE_IN',
+        'orderStatus': 'SENT_TO_KITCHEN',
+        'total': '100.00',
+        'items': [
+          for (var i = 0; i < 3; i++)
+            {
+              'id': 'l$i',
+              'itemType': 'DISH',
+              'nameSnapshot':
+                  'Ýörite taýýarlanan towuk budy bilen bişirilen tüwi',
+              'quantity': 2,
+              'unitPrice': '19.00',
+              'totalPrice': '38.00',
+              'status': 'SERVED',
+              'served': true,
+              'extras': const [
+                {
+                  'id': 'e1',
+                  'nameSnapshot': 'Extra Shot',
+                  'priceDelta': '6.00',
+                },
+                {'id': 'e2', 'nameSnapshot': 'Oat milk', 'priceDelta': '3.00'},
+              ],
+            },
+        ],
+      });
 
-    await _pump(tester, order, const Size(1000, 900));
-    expect(tester.takeException(), isNull);
-  });
+      await _pump(tester, order, const Size(1000, 900));
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('a refused line shows its reason beside the dish', (
     tester,

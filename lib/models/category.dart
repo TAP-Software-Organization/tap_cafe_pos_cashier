@@ -14,10 +14,12 @@ class Category with _$Category {
     required String name,
     required List<Product> products,
     @Default(true) bool isAvailable,
+
     /// The folder this category sits in, or null at the top level. A category
     /// is a folder because categories point at it, not because of a flag —
     /// see the backends' `category-folders`.
     int? parentCategoryId,
+
     /// The folder's picture. A folder is a screen the guest taps into, so it
     /// is shown as a card and needs one; an ordinary category rarely has it.
     String? imageUrl,
@@ -29,6 +31,7 @@ class Category with _$Category {
     @JsonKey(includeFromJson: false, includeToJson: false)
     @Default(<MenuPromotion>[])
     List<MenuPromotion> promotions,
+
     /// What covers the whole section — for the pill on its tab. Built from
     /// the catalog, like [promotions] above.
     @JsonKey(includeFromJson: false, includeToJson: false)

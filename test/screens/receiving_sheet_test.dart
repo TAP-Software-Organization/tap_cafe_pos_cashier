@@ -40,7 +40,14 @@ ReceivingOptions _options() => ReceivingOptions(
       nameEn: 'Rice',
       nameRu: 'Рис',
       baseUnit: 'G',
-      units: [PurchaseUnit(id: 'u-sack', code: 'мешок', factorToBase: 25000, isDefault: true)],
+      units: [
+        PurchaseUnit(
+          id: 'u-sack',
+          code: 'мешок',
+          factorToBase: 25000,
+          isDefault: true,
+        ),
+      ],
     ),
     StockProductOption(
       id: 'p-salt',
@@ -71,7 +78,9 @@ Future<void> _pump(WidgetTester tester, _FakeStock api) async {
           GlobalCupertinoLocalizations.delegate,
         ],
         supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(body: ReceivingSheet(key: ValueKey(api), api: api)),
+        home: Scaffold(
+          body: ReceivingSheet(key: ValueKey(api), api: api),
+        ),
       ),
     ),
   );
@@ -100,24 +109,30 @@ ReceivingOptions _longCatalogue() => ReceivingOptions(
 );
 
 void main() {
-  testWidgets('keeps the total and the button on screen however long the list', (tester) async {
-    // Every product the cafe holds is on this sheet. If the button sat at the
-    // end of it, a cashier with a hundred ingredients would scroll past
-    // ninety-seven of them to post three lines — with the driver waiting.
-    await _pump(tester, _FakeStock(_longCatalogue()));
+  testWidgets(
+    'keeps the total and the button on screen however long the list',
+    (tester) async {
+      // Every product the cafe holds is on this sheet. If the button sat at the
+      // end of it, a cashier with a hundred ingredients would scroll past
+      // ninety-seven of them to post three lines — with the driver waiting.
+      await _pump(tester, _FakeStock(_longCatalogue()));
 
-    final screen = tester.view.physicalSize.height / tester.view.devicePixelRatio;
-    final button = tester.getRect(find.text('Принять'));
-    final total = tester.getRect(find.text('Итого по накладной'));
+      final screen =
+          tester.view.physicalSize.height / tester.view.devicePixelRatio;
+      final button = tester.getRect(find.text('Принять'));
+      final total = tester.getRect(find.text('Итого по накладной'));
 
-    expect(button.bottom, lessThanOrEqualTo(screen));
-    expect(total.bottom, lessThanOrEqualTo(screen));
-    // And the last product is below the fold, so the list really is longer
-    // than the sheet.
-    expect(tester.getRect(find.text('Товар 59')).top, greaterThan(screen));
-  });
+      expect(button.bottom, lessThanOrEqualTo(screen));
+      expect(total.bottom, lessThanOrEqualTo(screen));
+      // And the last product is below the fold, so the list really is longer
+      // than the sheet.
+      expect(tester.getRect(find.text('Товар 59')).top, greaterThan(screen));
+    },
+  );
 
-  testWidgets('posts without scrolling to the bottom of the catalogue', (tester) async {
+  testWidgets('posts without scrolling to the bottom of the catalogue', (
+    tester,
+  ) async {
     final api = _FakeStock(_longCatalogue());
     await _pump(tester, api);
 
@@ -151,7 +166,12 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(api.posted.single['lines'], [
-      {'productId': 'p-rice', 'quantity': 2.0, 'unitId': 'u-sack', 'unitPrice': 120.0},
+      {
+        'productId': 'p-rice',
+        'quantity': 2.0,
+        'unitId': 'u-sack',
+        'unitPrice': 120.0,
+      },
     ]);
   });
 
@@ -210,7 +230,8 @@ void main() {
   });
 
   testWidgets('shows what the box said when it refuses', (tester) async {
-    final api = _FakeStock(_options())..failWith = 'That purchase unit does not belong';
+    final api = _FakeStock(_options())
+      ..failWith = 'That purchase unit does not belong';
     await _pump(tester, api);
 
     await tester.enterText(_qtyOf('Рис').first, '1');

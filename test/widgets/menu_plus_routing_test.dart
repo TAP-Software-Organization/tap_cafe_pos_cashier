@@ -25,7 +25,8 @@ class _LoadedMenu extends MenuBloc {
   }
 }
 
-Product _plain() => const Product(id: 1, name: 'Эспрессо', nameRu: 'Эспрессо', price: 12);
+Product _plain() =>
+    const Product(id: 1, name: 'Эспрессо', nameRu: 'Эспрессо', price: 12);
 
 Product _withExtras() => const Product(
   id: 2,

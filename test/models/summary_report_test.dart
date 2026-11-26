@@ -3,7 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// The one answer the summary screen is drawn from.
 void main() {
-  SummaryReport parse(Map<String, dynamic> json) => SummaryReport.fromJson(json);
+  SummaryReport parse(Map<String, dynamic> json) =>
+      SummaryReport.fromJson(json);
 
   test('reads the money as figures, not strings', () {
     final report = parse(const {

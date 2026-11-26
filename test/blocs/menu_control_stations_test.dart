@@ -154,14 +154,17 @@ void main() {
   );
 
   group('loading', () {
-    test('stations come down with the menu so the editor can offer them', () async {
-      final bloc = blocWith(_FakePrintersApi(stations: const [grill, bar]));
-      bloc.add(const MenuControlFetchCategories());
+    test(
+      'stations come down with the menu so the editor can offer them',
+      () async {
+        final bloc = blocWith(_FakePrintersApi(stations: const [grill, bar]));
+        bloc.add(const MenuControlFetchCategories());
 
-      final state = await bloc.stream.firstWhere((s) => !s.isLoading);
-      expect(state.stations.map((s) => s.name), ['Grill', 'Bar']);
-      await bloc.close();
-    });
+        final state = await bloc.stream.firstWhere((s) => !s.isLoading);
+        expect(state.stations.map((s) => s.name), ['Grill', 'Bar']);
+        await bloc.close();
+      },
+    );
 
     test('a station read that fails leaves the menu itself working', () async {
       final bloc = blocWith(_FakePrintersApi(fails: true));
@@ -262,20 +265,23 @@ void main() {
       expect(menuApi.lastPrepMinutes, 15);
     });
 
-    test('sends null when the box was left empty, so the dish stays untimed', () async {
-      bloc.add(
-        MenuControlCreateProduct(
-          product: product(),
-          categoryId: categoryId(),
-          prepMinutes: null,
-          setPrepMinutes: true,
-        ),
-      );
+    test(
+      'sends null when the box was left empty, so the dish stays untimed',
+      () async {
+        bloc.add(
+          MenuControlCreateProduct(
+            product: product(),
+            categoryId: categoryId(),
+            prepMinutes: null,
+            setPrepMinutes: true,
+          ),
+        );
 
-      await bloc.stream.firstWhere((s) => !s.isCreating);
-      expect(menuApi.lastSetPrepMinutes, isTrue);
-      expect(menuApi.lastPrepMinutes, isNull);
-    });
+        await bloc.stream.firstWhere((s) => !s.isCreating);
+        expect(menuApi.lastSetPrepMinutes, isTrue);
+        expect(menuApi.lastPrepMinutes, isNull);
+      },
+    );
 
     test('a caller that says nothing about the time leaves it alone', () async {
       // The category-removal path dispatches an update carrying no form

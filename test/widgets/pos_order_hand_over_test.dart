@@ -21,10 +21,12 @@ import 'package:provider/provider.dart';
 /// was counted, and a guest who paid on the way in was never marked as having
 /// taken their food at all.
 class _CounterStaff extends AuthProvider {
-  _CounterStaff({this.permissions = const [
-    AppPermissions.ordersCreate,
-    AppPermissions.paymentsCapture,
-  ]});
+  _CounterStaff({
+    this.permissions = const [
+      AppPermissions.ordersCreate,
+      AppPermissions.paymentsCapture,
+    ],
+  });
 
   final List<String> permissions;
 

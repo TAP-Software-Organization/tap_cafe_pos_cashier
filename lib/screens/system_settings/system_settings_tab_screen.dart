@@ -24,7 +24,8 @@ class SystemSettingsTabScreen extends StatefulWidget {
   const SystemSettingsTabScreen({super.key});
 
   @override
-  State<SystemSettingsTabScreen> createState() => _SystemSettingsTabScreenState();
+  State<SystemSettingsTabScreen> createState() =>
+      _SystemSettingsTabScreenState();
 }
 
 class _SystemSettingsTabScreenState extends State<SystemSettingsTabScreen> {

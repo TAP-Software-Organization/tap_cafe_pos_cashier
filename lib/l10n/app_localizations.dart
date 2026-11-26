@@ -276,6 +276,90 @@ abstract class AppLocalizations {
   /// **'Modificators'**
   String get modificators;
 
+  /// The panel on the append screen: what is about to be put on an order that already exists
+  ///
+  /// In en, this message translates to:
+  /// **'Add dishes'**
+  String get addDishes;
+
+  /// No description provided for @addDishesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick from the menu what to add to this order'**
+  String get addDishesHint;
+
+  /// No description provided for @addToOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to the order'**
+  String get addToOrder;
+
+  /// No description provided for @addDishesToOrderTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to order #{number}'**
+  String addDishesToOrderTitle(int number);
+
+  /// No description provided for @dishesAddedToOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} line added} other{{count} lines added}}'**
+  String dishesAddedToOrder(int count);
+
+  /// No description provided for @menuDishGoneHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Some dishes are no longer on the menu — pick them again'**
+  String get menuDishGoneHint;
+
+  /// Moves an order between takeaway and delivery — the guest changed their mind
+  ///
+  /// In en, this message translates to:
+  /// **'Change the kind of order'**
+  String get changeOrderType;
+
+  /// No description provided for @changeOrderTypeToTakeawayHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The guest is coming for it themselves. Nobody will be sent to deliver it.'**
+  String get changeOrderTypeToTakeawayHint;
+
+  /// No description provided for @changeOrderTypeToDeliveryHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The order is going out to the guest. Say where to.'**
+  String get changeOrderTypeToDeliveryHint;
+
+  /// No description provided for @deliveryFeeComesOff.
+  ///
+  /// In en, this message translates to:
+  /// **'The delivery charge of {amount} comes off the bill'**
+  String deliveryFeeComesOff(String amount);
+
+  /// No description provided for @deliveryFeeWillBeAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'The branch\'s delivery charge goes onto the bill'**
+  String get deliveryFeeWillBeAdded;
+
+  /// No description provided for @billReprintHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The total changes, so a bill already printed is void — print it again'**
+  String get billReprintHint;
+
+  /// No description provided for @deliveryHasNoPhoneHint.
+  ///
+  /// In en, this message translates to:
+  /// **'This order has no phone on it — the courier will have no one to call'**
+  String get deliveryHasNoPhoneHint;
+
+  /// No description provided for @orderTypeChangedTo.
+  ///
+  /// In en, this message translates to:
+  /// **'The order is now {kind}'**
+  String orderTypeChangedTo(String kind);
+
   /// No description provided for @addCategory.
   ///
   /// In en, this message translates to:
@@ -339,8 +423,14 @@ abstract class AppLocalizations {
   /// No description provided for @addDish.
   ///
   /// In en, this message translates to:
-  /// **'Add dish'**
+  /// **'Create dish'**
   String get addDish;
+
+  /// No description provided for @addExistingDish.
+  ///
+  /// In en, this message translates to:
+  /// **'Add existing'**
+  String get addExistingDish;
 
   /// No description provided for @edit.
   ///
@@ -600,6 +690,12 @@ abstract class AppLocalizations {
   /// **'Scan failed: {error}'**
   String scanFailed(Object error);
 
+  /// The bar under the menu takes the cashier to the basket, where the order is completed
+  ///
+  /// In en, this message translates to:
+  /// **'Check out'**
+  String get basketCheckout;
+
   /// No description provided for @basket.
   ///
   /// In en, this message translates to:
@@ -786,23 +882,11 @@ abstract class AppLocalizations {
   /// **'Add-ons (optional)'**
   String get addOnsOptional;
 
-  /// No description provided for @editOrder.
-  ///
-  /// In en, this message translates to:
-  /// **'Edit order'**
-  String get editOrder;
-
   /// No description provided for @saveChanges.
   ///
   /// In en, this message translates to:
   /// **'Save changes'**
   String get saveChanges;
-
-  /// No description provided for @orderUpdatedSuccess.
-  ///
-  /// In en, this message translates to:
-  /// **'Order updated successfully'**
-  String get orderUpdatedSuccess;
 
   /// No description provided for @adminPasswordTitle.
   ///
@@ -2928,6 +3012,12 @@ abstract class AppLocalizations {
   /// **'Dine in · no comment'**
   String get orderDetailsUntouched;
 
+  /// Joins the last two items of a short list named in a sentence: address and phone
+  ///
+  /// In en, this message translates to:
+  /// **'and'**
+  String get listJoinAnd;
+
   /// No description provided for @orderDetailsMissing.
   ///
   /// In en, this message translates to:
@@ -2949,7 +3039,7 @@ abstract class AppLocalizations {
   /// No description provided for @fieldPhone.
   ///
   /// In en, this message translates to:
-  /// **'Phone'**
+  /// **'phone'**
   String get fieldPhone;
 
   /// No description provided for @fieldAddress.
@@ -2973,7 +3063,7 @@ abstract class AppLocalizations {
   /// No description provided for @fieldTable.
   ///
   /// In en, this message translates to:
-  /// **'Table'**
+  /// **'table'**
   String get fieldTable;
 
   /// No description provided for @writeOffOpen.
@@ -4121,6 +4211,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Only a manager can change the receipt printer'**
   String get needsSettingsRight;
+
+  /// Starts a delivery or takeaway order from the orders screen, where the cashier already is when the phone rings
+  ///
+  /// In en, this message translates to:
+  /// **'New order'**
+  String get newOrder;
+
+  /// No description provided for @newOrderClearsBasketTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Start a new order?'**
+  String get newOrderClearsBasketTitle;
+
+  /// No description provided for @newOrderClearsBasket.
+  ///
+  /// In en, this message translates to:
+  /// **'The basket still holds {count, plural, one{{count} line} other{{count} lines}} for another order — {type}. Starting a new one empties it.'**
+  String newOrderClearsBasket(int count, String type);
+
+  /// No description provided for @newOrderStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start a new one'**
+  String get newOrderStart;
 
   /// No description provided for @newOrderBannerTitle.
   ///

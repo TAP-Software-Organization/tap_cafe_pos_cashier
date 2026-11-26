@@ -49,7 +49,9 @@ class Producible {
     nameTm: json['nameTm'] as String?,
     unit: json['baseUnit'] as String? ?? 'G',
     onHand: _num(json['onHand']),
-    plannedYield: json['plannedYield'] == null ? null : _num(json['plannedYield']),
+    plannedYield: json['plannedYield'] == null
+        ? null
+        : _num(json['plannedYield']),
     recipe: ((json['recipe'] as List<dynamic>?) ?? const [])
         .map((e) => RecipeLine.fromJson(e as Map<String, dynamic>))
         .toList(),

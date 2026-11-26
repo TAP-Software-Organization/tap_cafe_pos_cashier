@@ -83,7 +83,12 @@ Future<void> _pump(WidgetTester tester) async {
           supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
             body: SingleChildScrollView(
-              child: CategorySection(category: _category(), index: 0),
+              child: CategorySection(
+                category: _category(),
+                index: 0,
+                isExpanded: true,
+                onToggleExpanded: () {},
+              ),
             ),
           ),
         ),

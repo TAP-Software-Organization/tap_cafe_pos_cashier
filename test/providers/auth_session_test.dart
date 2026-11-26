@@ -123,26 +123,28 @@ void main() {
       expect(auth.cleared, 0);
     });
 
-    test('a second initialize does nothing, a reinitialize tries again',
-        () async {
-      // Which is what a corrected server address needs: the session survived
-      // the outage, so the retry can succeed without a PIN.
-      final auth = _FakeAuth()..failWith = _network();
-      final provider = AuthProvider(authService: auth);
+    test(
+      'a second initialize does nothing, a reinitialize tries again',
+      () async {
+        // Which is what a corrected server address needs: the session survived
+        // the outage, so the retry can succeed without a PIN.
+        final auth = _FakeAuth()..failWith = _network();
+        final provider = AuthProvider(authService: auth);
 
-      await provider.initialize();
-      expect(provider.isAuthenticated, isFalse);
-      expect(auth.fetches, 1);
+        await provider.initialize();
+        expect(provider.isAuthenticated, isFalse);
+        expect(auth.fetches, 1);
 
-      await provider.initialize();
-      expect(auth.fetches, 1);
+        await provider.initialize();
+        expect(auth.fetches, 1);
 
-      auth.failWith = null;
-      await provider.reinitialize();
+        auth.failWith = null;
+        await provider.reinitialize();
 
-      expect(auth.fetches, 2);
-      expect(provider.isAuthenticated, isTrue);
-    });
+        expect(auth.fetches, 2);
+        expect(provider.isAuthenticated, isTrue);
+      },
+    );
   });
 
   group('why a login was refused', () {

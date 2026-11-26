@@ -142,7 +142,9 @@ void main() {
               children: [
                 Text(ConsoleTabInfo.labelFor(context, DashboardTab.settings)),
                 Text(ConsoleTabInfo.labelFor(context, DashboardTab.printers)),
-                Text(ConsoleTabInfo.subtitleFor(context, DashboardTab.printers)),
+                Text(
+                  ConsoleTabInfo.subtitleFor(context, DashboardTab.printers),
+                ),
               ],
             ),
           ),

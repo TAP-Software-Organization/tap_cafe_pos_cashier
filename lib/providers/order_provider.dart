@@ -177,11 +177,8 @@ class OrderProvider extends ChangeNotifier {
 
   /// The order that has just been announced, as somewhere to go. Read before
   /// [consumeNewOrder] clears the banner's copy.
-  ({String? id, String? tableId, String? orderType}) get newOrderTarget => (
-    id: _newOrderId,
-    tableId: _newOrderTableId,
-    orderType: _newOrderType,
-  );
+  ({String? id, String? tableId, String? orderType}) get newOrderTarget =>
+      (id: _newOrderId, tableId: _newOrderTableId, orderType: _newOrderType);
 
   /// Called once the banner has been shown.
   void consumeNewOrder() {
@@ -283,7 +280,7 @@ class OrderProvider extends ChangeNotifier {
     _dateFrom = dateFrom;
     _dateTo = dateTo;
     _page = 1;
-    await fetchOrders();
+    await _fetchForNewFilter();
   }
 
   /// Narrows the list to one kind of order, or back to every kind.
@@ -299,7 +296,7 @@ class OrderProvider extends ChangeNotifier {
     _statusFilter = status;
     _searchQuery = null;
     _page = 1;
-    await fetchOrders();
+    await _fetchForNewFilter();
   }
 
   /// Narrows the list to one table, or back to the whole branch.
@@ -315,33 +312,33 @@ class OrderProvider extends ChangeNotifier {
     _statusFilter = null;
     _searchQuery = null;
     _page = 1;
-    await fetchOrders();
+    await _fetchForNewFilter();
   }
 
   /// Narrows the list to one table. Null shows the whole branch again.
   Future<void> setTableFilter(String? tableId) async {
     _tableFilter = tableId;
     _page = 1;
-    await fetchOrders();
+    await _fetchForNewFilter();
   }
 
   Future<void> setStatusFilter(String? status) async {
     _statusFilter = status;
     _page = 1;
-    await fetchOrders();
+    await _fetchForNewFilter();
   }
 
   Future<void> setSearch(String? query) async {
     _searchQuery = query;
     _page = 1;
-    await fetchOrders();
+    await _fetchForNewFilter();
   }
 
   Future<void> setDateRange(DateTime? from, DateTime? to) async {
     _dateFrom = from;
     _dateTo = to;
     _page = 1;
-    await fetchOrders();
+    await _fetchForNewFilter();
   }
 
   Future<void> goToPage(int page) async {
@@ -390,6 +387,20 @@ class OrderProvider extends ChangeNotifier {
     }
   }
 
+  /// Сменился не список, а сам вопрос к серверу.
+  ///
+  /// Экран рисует ожидание, только пока список пуст, — иначе каждое
+  /// обновление по сокету моргало бы спиннером. Но при смене фильтра в
+  /// списке лежат ответы на прошлый вопрос: откроешь стол, посмотрев перед
+  /// этим доставки, — и мгновение видно ту доставку, а следом «заказов
+  /// нет». Чужие строки убираются сразу: пустой список честнее неверного.
+  Future<void> _fetchForNewFilter() async {
+    _orders = [];
+    _total = 0;
+    _totalPages = 1;
+    await fetchOrders();
+  }
+
   Future<void> refreshOrders() => fetchOrders();
 
   /// Quiet refresh used by socket events (no full-screen loading flash).
@@ -434,6 +445,29 @@ class OrderProvider extends ChangeNotifier {
       reason: reason.trim().isEmpty ? 'Cancelled by staff' : reason.trim(),
     );
     await fetchOrders();
+  }
+
+  /// Дописать блюда в открытый заказ и перечитать список.
+  Future<void> addItems({
+    required String orderId,
+    required List<Map<String, dynamic>> items,
+  }) async {
+    await _ordersApiService.addItems(orderId: orderId, items: items);
+    await refreshOrders();
+  }
+
+  /// Перевести заказ между «с собой» и доставкой и перечитать список.
+  Future<void> changeOrderType({
+    required String orderId,
+    required String orderType,
+    String? deliveryAddress,
+  }) async {
+    await _ordersApiService.changeOrderType(
+      orderId: orderId,
+      orderType: orderType,
+      deliveryAddress: deliveryAddress,
+    );
+    await refreshOrders();
   }
 
   Future<void> updateItem({

@@ -88,8 +88,12 @@ class OrdersApiService {
           dateTo: dateTo,
         );
         final items = all.items
-            .where((order) => !const {'CLOSED', 'CANCELLED'}
-                .contains(order.orderStatus.toUpperCase()))
+            .where(
+              (order) => !const {
+                'CLOSED',
+                'CANCELLED',
+              }.contains(order.orderStatus.toUpperCase()),
+            )
             .toList();
         return PaginatedOrders(
           items: items,
@@ -194,7 +198,9 @@ class OrdersApiService {
       throw StateError('Not authenticated');
     }
     try {
-      final response = await _authService.authenticatedDio.get('/orders/counts');
+      final response = await _authService.authenticatedDio.get(
+        '/orders/counts',
+      );
       return parseOrderCounts(response.data);
     } on DioException catch (error) {
       throw Exception('Failed to fetch order counts: ${_message(error)}');
@@ -330,6 +336,29 @@ class OrdersApiService {
 
   /// Releases the lines a guest added to an already-accepted order so the
   /// kitchen can have them.
+  /// Дописывает блюда в уже открытый заказ — одной отправкой.
+  ///
+  /// Один круг на всё: кассир, добавивший три блюда за раз, сходил к столу
+  /// один раз, а не три, и кухня получает один тикет на добавку. Бокс берёт
+  /// добавку в любой живой заказ, вплоть до уже отданного, и сам снимает с
+  /// него «готов», если новое блюдо ещё не приготовлено.
+  Future<void> addItems({
+    required String orderId,
+    required List<Map<String, dynamic>> items,
+  }) async {
+    if (_authService.accessToken == null) {
+      throw StateError('Not authenticated');
+    }
+    try {
+      await _authService.authenticatedDio.post(
+        '/orders/$orderId/items/batch',
+        data: {'items': items},
+      );
+    } on DioException catch (error) {
+      throw Exception(_errorMessage(error, 'Failed to add the dishes'));
+    }
+  }
+
   Future<void> acceptPendingItems({required String orderId}) async {
     if (_authService.accessToken == null) {
       throw StateError('Not authenticated');
@@ -412,6 +441,34 @@ class OrdersApiService {
           ? ((error.response?.data as Map)['message'] ?? error.message)
           : error.message;
       throw Exception('Failed to move the order: $message');
+    }
+  }
+
+  /// Переводит заказ между «с собой» и доставкой.
+  ///
+  /// Гость передумал забирать сам, или наоборот. Бокс сам пересчитает
+  /// стоимость доставки по цене филиала и погасит напечатанный счёт, если
+  /// сумма поехала, и сам откажет, если заказ уже у курьера или по нему
+  /// прошли деньги.
+  Future<void> changeOrderType({
+    required String orderId,
+    required String orderType,
+    String? deliveryAddress,
+  }) async {
+    if (_authService.accessToken == null) {
+      throw StateError('Not authenticated');
+    }
+    try {
+      await _authService.authenticatedDio.patch(
+        '/orders/$orderId/type',
+        data: {
+          'orderType': orderType,
+          if (deliveryAddress != null && deliveryAddress.trim().isNotEmpty)
+            'deliveryAddress': deliveryAddress.trim(),
+        },
+      );
+    } on DioException catch (error) {
+      throw Exception(_errorMessage(error, 'Failed to change the order kind'));
     }
   }
 

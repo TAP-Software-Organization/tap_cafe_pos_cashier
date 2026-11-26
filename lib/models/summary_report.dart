@@ -39,9 +39,11 @@ class SummaryReport {
 
   factory SummaryReport.fromJson(Map<String, dynamic> json) => SummaryReport(
     period: (json['period'] as String?) ?? 'today',
-    from: DateTime.tryParse(json['from'] as String? ?? '')?.toLocal() ??
+    from:
+        DateTime.tryParse(json['from'] as String? ?? '')?.toLocal() ??
         DateTime.now(),
-    to: DateTime.tryParse(json['to'] as String? ?? '')?.toLocal() ??
+    to:
+        DateTime.tryParse(json['to'] as String? ?? '')?.toLocal() ??
         DateTime.now(),
     money: ReportMoney.fromJson(
       Map<String, dynamic>.from(json['money'] as Map? ?? const {}),
@@ -151,7 +153,9 @@ class DishSales {
 
   /// The name as it was sold under, in the language the console is set to.
   String nameForLang(String lang) {
-    final localized = lang == 'ru' ? nameRuSnapshot : (lang == 'tm' ? nameTmSnapshot : null);
+    final localized = lang == 'ru'
+        ? nameRuSnapshot
+        : (lang == 'tm' ? nameTmSnapshot : null);
     if (localized != null && localized.trim().isNotEmpty) return localized;
     return nameSnapshot;
   }
@@ -180,20 +184,17 @@ class KitchenPerformance {
 
   final List<RefusalCount> refusalsByReason;
 
-  int get refusals =>
-      refusalsByReason.fold(0, (sum, r) => sum + r.count);
+  int get refusals => refusalsByReason.fold(0, (sum, r) => sum + r.count);
 
-  factory KitchenPerformance.fromJson(Map<String, dynamic> json) =>
-      KitchenPerformance(
-        cooked: (json['cooked'] as num?)?.toInt() ?? 0,
-        averageMinutes: (json['averageMinutes'] as num?)?.toInt(),
-        refusalsByReason:
-            (json['refusalsByReason'] as List<dynamic>? ?? const [])
-                .map(
-                  (e) => RefusalCount.fromJson(Map<String, dynamic>.from(e as Map)),
-                )
-                .toList(),
-      );
+  factory KitchenPerformance.fromJson(
+    Map<String, dynamic> json,
+  ) => KitchenPerformance(
+    cooked: (json['cooked'] as num?)?.toInt() ?? 0,
+    averageMinutes: (json['averageMinutes'] as num?)?.toInt(),
+    refusalsByReason: (json['refusalsByReason'] as List<dynamic>? ?? const [])
+        .map((e) => RefusalCount.fromJson(Map<String, dynamic>.from(e as Map)))
+        .toList(),
+  );
 }
 
 class RefusalCount {

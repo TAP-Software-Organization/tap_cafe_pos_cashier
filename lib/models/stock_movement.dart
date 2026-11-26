@@ -122,12 +122,13 @@ class StockPeriodTotals {
 
   static double _num(dynamic v) => v == null ? 0 : double.tryParse('$v') ?? 0;
 
-  factory StockPeriodTotals.fromJson(Map<String, dynamic> json) => StockPeriodTotals(
-    inward: _num(json['in']),
-    outward: _num(json['out']),
-    waste: _num(json['waste']),
-    wasteValue: _num(json['wasteValue']),
-  );
+  factory StockPeriodTotals.fromJson(Map<String, dynamic> json) =>
+      StockPeriodTotals(
+        inward: _num(json['in']),
+        outward: _num(json['out']),
+        waste: _num(json['waste']),
+        wasteValue: _num(json['wasteValue']),
+      );
 }
 
 /// One screen of the ledger, and how many rows there are behind it.
