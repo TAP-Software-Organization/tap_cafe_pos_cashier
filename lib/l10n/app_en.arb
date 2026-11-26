@@ -52,6 +52,31 @@
     }
   },
   "menuDishGoneHint": "Some dishes are no longer on the menu — pick them again",
+  "changeOrderType": "Change the kind of order",
+  "@changeOrderType": {
+    "description": "Moves an order between takeaway and delivery — the guest changed their mind"
+  },
+  "changeOrderTypeToTakeawayHint": "The guest is coming for it themselves. Nobody will be sent to deliver it.",
+  "changeOrderTypeToDeliveryHint": "The order is going out to the guest. Say where to.",
+  "deliveryFeeComesOff": "The delivery charge of {amount} comes off the bill",
+  "@deliveryFeeComesOff": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "deliveryFeeWillBeAdded": "The branch's delivery charge goes onto the bill",
+  "billReprintHint": "The total changes, so a bill already printed is void — print it again",
+  "deliveryHasNoPhoneHint": "This order has no phone on it — the courier will have no one to call",
+  "orderTypeChangedTo": "The order is now {kind}",
+  "@orderTypeChangedTo": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
   "addCategory": "Add Category",
   "addExtra": "Add Extra",
   "noCategoriesYet": "No categories yet. Add your first category!",

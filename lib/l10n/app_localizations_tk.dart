@@ -123,6 +123,39 @@ class AppLocalizationsTk extends AppLocalizations {
   String get menuDishGoneHint => 'Käbir naharlar menýuda ýok — täzeden saýlaň';
 
   @override
+  String get changeOrderType => 'Sargydyň görnüşini üýtget';
+
+  @override
+  String get changeOrderTypeToTakeawayHint =>
+      'Myhman özi geler. Eltip bermäge hiç kim gitmez.';
+
+  @override
+  String get changeOrderTypeToDeliveryHint =>
+      'Sargyt myhmana gider. Nirä eltmelidigini ýazyň.';
+
+  @override
+  String deliveryFeeComesOff(String amount) {
+    return '$amount eltip bermek hasapdan aýrylýar';
+  }
+
+  @override
+  String get deliveryFeeWillBeAdded =>
+      'Hasaba filialyň eltip bermek bahasy goşulýar';
+
+  @override
+  String get billReprintHint =>
+      'Jemi üýtgeýär, şonuň üçin çap edilen hasap güýjüni ýitirýär — täzeden çap ediň';
+
+  @override
+  String get deliveryHasNoPhoneHint =>
+      'Sargytda telefon ýok — kurýer jaň edip bilmez';
+
+  @override
+  String orderTypeChangedTo(String kind) {
+    return 'Sargyt indi «$kind»';
+  }
+
+  @override
   String get addCategory => 'Kategoriýa goş';
 
   @override

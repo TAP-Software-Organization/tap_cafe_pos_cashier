@@ -129,6 +129,39 @@ class AppLocalizationsEn extends AppLocalizations {
       'Some dishes are no longer on the menu — pick them again';
 
   @override
+  String get changeOrderType => 'Change the kind of order';
+
+  @override
+  String get changeOrderTypeToTakeawayHint =>
+      'The guest is coming for it themselves. Nobody will be sent to deliver it.';
+
+  @override
+  String get changeOrderTypeToDeliveryHint =>
+      'The order is going out to the guest. Say where to.';
+
+  @override
+  String deliveryFeeComesOff(String amount) {
+    return 'The delivery charge of $amount comes off the bill';
+  }
+
+  @override
+  String get deliveryFeeWillBeAdded =>
+      'The branch\'s delivery charge goes onto the bill';
+
+  @override
+  String get billReprintHint =>
+      'The total changes, so a bill already printed is void — print it again';
+
+  @override
+  String get deliveryHasNoPhoneHint =>
+      'This order has no phone on it — the courier will have no one to call';
+
+  @override
+  String orderTypeChangedTo(String kind) {
+    return 'The order is now $kind';
+  }
+
+  @override
   String get addCategory => 'Add Category';
 
   @override

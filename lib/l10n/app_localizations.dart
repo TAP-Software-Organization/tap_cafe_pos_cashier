@@ -312,6 +312,54 @@ abstract class AppLocalizations {
   /// **'Some dishes are no longer on the menu — pick them again'**
   String get menuDishGoneHint;
 
+  /// Moves an order between takeaway and delivery — the guest changed their mind
+  ///
+  /// In en, this message translates to:
+  /// **'Change the kind of order'**
+  String get changeOrderType;
+
+  /// No description provided for @changeOrderTypeToTakeawayHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The guest is coming for it themselves. Nobody will be sent to deliver it.'**
+  String get changeOrderTypeToTakeawayHint;
+
+  /// No description provided for @changeOrderTypeToDeliveryHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The order is going out to the guest. Say where to.'**
+  String get changeOrderTypeToDeliveryHint;
+
+  /// No description provided for @deliveryFeeComesOff.
+  ///
+  /// In en, this message translates to:
+  /// **'The delivery charge of {amount} comes off the bill'**
+  String deliveryFeeComesOff(String amount);
+
+  /// No description provided for @deliveryFeeWillBeAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'The branch\'s delivery charge goes onto the bill'**
+  String get deliveryFeeWillBeAdded;
+
+  /// No description provided for @billReprintHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The total changes, so a bill already printed is void — print it again'**
+  String get billReprintHint;
+
+  /// No description provided for @deliveryHasNoPhoneHint.
+  ///
+  /// In en, this message translates to:
+  /// **'This order has no phone on it — the courier will have no one to call'**
+  String get deliveryHasNoPhoneHint;
+
+  /// No description provided for @orderTypeChangedTo.
+  ///
+  /// In en, this message translates to:
+  /// **'The order is now {kind}'**
+  String orderTypeChangedTo(String kind);
+
   /// No description provided for @addCategory.
   ///
   /// In en, this message translates to:

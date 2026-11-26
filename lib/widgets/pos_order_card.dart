@@ -16,6 +16,7 @@ import 'move_order_drawer.dart';
 import 'bill_picker_drawer.dart';
 import 'confirm_dialog.dart';
 import '../screens/order_append_screen.dart';
+import 'change_order_type_drawer.dart';
 import 'delivery_stage.dart';
 import 'order_courier_block.dart';
 import 'order_delivery_panel.dart';
@@ -736,6 +737,18 @@ class PosOrderCard extends StatelessWidget {
     ),
   );
 
+  /// Перевести заказ между «с собой» и доставкой.
+  ///
+  /// Гость передумал забирать сам, или наоборот. Бокс откажет, если заказ
+  /// уже у курьера или по нему прошли деньги, — панель покажет отказ его
+  /// словами, а не промолчит.
+  Widget _changeTypeButton(BuildContext context) => DsButton(
+    label: l10nOf(context).changeOrderType,
+    icon: Icons.swap_horiz,
+    expand: true,
+    onPressed: () => showChangeOrderTypeDrawer(context, order: order),
+  );
+
   Widget _buildActionButtons(BuildContext context, _DeliveryView? delivery) {
     if (delivery != null) return _buildDeliveryActions(context, delivery);
 
@@ -863,6 +876,12 @@ class PosOrderCard extends StatelessWidget {
         if (canAppend) ...[
           if (canPay || canHandOver) const SizedBox(height: AppSpace.s2),
           _addDishesButton(context),
+        ],
+        // Между «с собой» и доставкой. Заказ в зале держит стол: его
+        // переносят на другой стол, а не превращают в доставку.
+        if (canAppend && order.orderType.toUpperCase() != 'DINE_IN') ...[
+          const SizedBox(height: AppSpace.s2),
+          _changeTypeButton(context),
         ],
         // Guests get up and sit somewhere else. Offered wherever the order
         // can still be changed at all, and only for an order that sits at a
@@ -1000,6 +1019,8 @@ class PosOrderCard extends StatelessWidget {
             order.orderStatus != 'CANCELLED') ...[
           const SizedBox(height: AppSpace.s2),
           _addDishesButton(context),
+          const SizedBox(height: AppSpace.s2),
+          _changeTypeButton(context),
         ],
         if (cancellable) ...[
           const SizedBox(height: AppSpace.s2),

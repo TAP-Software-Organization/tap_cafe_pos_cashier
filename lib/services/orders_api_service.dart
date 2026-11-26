@@ -444,6 +444,34 @@ class OrdersApiService {
     }
   }
 
+  /// Переводит заказ между «с собой» и доставкой.
+  ///
+  /// Гость передумал забирать сам, или наоборот. Бокс сам пересчитает
+  /// стоимость доставки по цене филиала и погасит напечатанный счёт, если
+  /// сумма поехала, и сам откажет, если заказ уже у курьера или по нему
+  /// прошли деньги.
+  Future<void> changeOrderType({
+    required String orderId,
+    required String orderType,
+    String? deliveryAddress,
+  }) async {
+    if (_authService.accessToken == null) {
+      throw StateError('Not authenticated');
+    }
+    try {
+      await _authService.authenticatedDio.patch(
+        '/orders/$orderId/type',
+        data: {
+          'orderType': orderType,
+          if (deliveryAddress != null && deliveryAddress.trim().isNotEmpty)
+            'deliveryAddress': deliveryAddress.trim(),
+        },
+      );
+    } on DioException catch (error) {
+      throw Exception(_errorMessage(error, 'Failed to change the order kind'));
+    }
+  }
+
   /// Prints a bill.
   ///
   /// [lines] picks which dishes go on this one — a table splitting the bill

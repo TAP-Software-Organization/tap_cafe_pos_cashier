@@ -456,6 +456,20 @@ class OrderProvider extends ChangeNotifier {
     await refreshOrders();
   }
 
+  /// Перевести заказ между «с собой» и доставкой и перечитать список.
+  Future<void> changeOrderType({
+    required String orderId,
+    required String orderType,
+    String? deliveryAddress,
+  }) async {
+    await _ordersApiService.changeOrderType(
+      orderId: orderId,
+      orderType: orderType,
+      deliveryAddress: deliveryAddress,
+    );
+    await refreshOrders();
+  }
+
   Future<void> updateItem({
     required String orderId,
     required String itemId,

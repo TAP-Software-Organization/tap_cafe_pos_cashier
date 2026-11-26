@@ -131,6 +131,39 @@ class AppLocalizationsRu extends AppLocalizations {
       'Каких-то блюд больше нет в меню — выберите заново';
 
   @override
+  String get changeOrderType => 'Поменять тип заказа';
+
+  @override
+  String get changeOrderTypeToTakeawayHint =>
+      'Гость заберёт сам. Везти его никто не поедет.';
+
+  @override
+  String get changeOrderTypeToDeliveryHint =>
+      'Заказ поедет к гостю. Скажите, куда.';
+
+  @override
+  String deliveryFeeComesOff(String amount) {
+    return 'Доставка $amount уходит из счёта';
+  }
+
+  @override
+  String get deliveryFeeWillBeAdded =>
+      'В счёт придёт стоимость доставки по цене филиала';
+
+  @override
+  String get billReprintHint =>
+      'Сумма меняется, поэтому напечатанный счёт аннулируется — напечатайте заново';
+
+  @override
+  String get deliveryHasNoPhoneHint =>
+      'У заказа нет телефона — курьеру некому будет позвонить';
+
+  @override
+  String orderTypeChangedTo(String kind) {
+    return 'Заказ теперь «$kind»';
+  }
+
+  @override
   String get addCategory => 'Добавить категорию';
 
   @override
