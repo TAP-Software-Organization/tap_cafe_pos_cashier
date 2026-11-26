@@ -87,6 +87,13 @@ class _PrintersControlTabScreenState extends State<PrintersControlTabScreen> {
   bool get _hasReceipt =>
       (_settings?.receiptPrinterIp?.trim().isNotEmpty) ?? false;
 
+  /// Whether the box knows paper widths. One from before the choice answers
+  /// without them, prints everything at 80 mm, and would refuse the field —
+  /// so the choice is neither shown nor sent.
+  bool get _supportsPaperWidth =>
+      _settings?.receiptPaperWidth != null ||
+      _stations.any((s) => s.paperWidth != null);
+
   /// A session is issued by one machine and means nothing to another, so a
   /// till that has been pointed somewhere else has to sign in again. Doing it
   /// here, immediately, beats the alternative: every screen failing with 401
@@ -115,7 +122,12 @@ class _PrintersControlTabScreenState extends State<PrintersControlTabScreen> {
   static String _reason(Object error) =>
       error.toString().replaceFirst(RegExp(r'^Exception:\s*'), '');
 
-  Future<void> _saveReceipt(String ip, int port, String language) async {
+  Future<void> _saveReceipt(
+    String ip,
+    int port,
+    String language,
+    int? paperWidth,
+  ) async {
     final messenger = ScaffoldMessenger.of(context);
     try {
       await _settingsApi.update(
@@ -123,6 +135,7 @@ class _PrintersControlTabScreenState extends State<PrintersControlTabScreen> {
         receiptPrinterIp: ip,
         receiptPrinterPort: port,
         receiptPrinterLanguage: language,
+        receiptPaperWidth: paperWidth,
       );
       if (!mounted) return;
       setState(() => _isCreatingNew = false);
@@ -281,6 +294,7 @@ class _PrintersControlTabScreenState extends State<PrintersControlTabScreen> {
                     canManageStations: canManageStations,
                     canManageReceipt: canManageReceipt,
                     receiptExists: _hasReceipt,
+                    supportsPaperWidth: _supportsPaperWidth,
                     onSaveKitchen: _saveKitchen,
                     onSaveReceipt: _saveReceipt,
                     onCancel: _cancelCreate,
@@ -300,6 +314,8 @@ class _PrintersControlTabScreenState extends State<PrintersControlTabScreen> {
                     receiptIp: _settings!.receiptPrinterIp,
                     receiptPort: _settings!.receiptPrinterPort,
                     receiptLanguage: _settings!.receiptPrinterLanguage,
+                    receiptPaperWidth: _settings!.receiptPaperWidth,
+                    supportsPaperWidth: _supportsPaperWidth,
                     onSaveKitchen: _saveKitchen,
                     onSaveReceipt: _saveReceipt,
                     onDelete: _deleteReceipt,
@@ -316,6 +332,7 @@ class _PrintersControlTabScreenState extends State<PrintersControlTabScreen> {
                     canManageStations: canManageStations,
                     canManageReceipt: canManageReceipt,
                     receiptExists: _hasReceipt,
+                    supportsPaperWidth: _supportsPaperWidth,
                     onSaveKitchen: _saveKitchen,
                     onSaveReceipt: _saveReceipt,
                     onDelete: () => _deleteStation(station),
@@ -358,6 +375,8 @@ class _PrinterRow extends StatefulWidget {
     this.receiptIp,
     this.receiptPort = 9100,
     this.receiptLanguage = 'en',
+    this.receiptPaperWidth,
+    this.supportsPaperWidth = false,
     this.isCreating = false,
     this.canManage = true,
     this.canManageStations = true,
@@ -379,6 +398,10 @@ class _PrinterRow extends StatefulWidget {
   final String? receiptIp;
   final int receiptPort;
   final String receiptLanguage;
+  final int? receiptPaperWidth;
+
+  /// Whether the box can be told a paper width (see the screen's getter).
+  final bool supportsPaperWidth;
 
   final bool isCreating;
 
@@ -395,7 +418,13 @@ class _PrinterRow extends StatefulWidget {
   final bool receiptExists;
 
   final Future<void> Function(Printer) onSaveKitchen;
-  final Future<void> Function(String ip, int port, String language) onSaveReceipt;
+  final Future<void> Function(
+    String ip,
+    int port,
+    String language,
+    int? paperWidth,
+  )
+  onSaveReceipt;
   final VoidCallback? onCancel;
   final VoidCallback? onDelete;
 
@@ -430,6 +459,16 @@ class _PrinterRowState extends State<_PrinterRow> {
   /// a receipt printer is a printer.
   late TicketMode _ticketMode;
 
+  /// The paper this printer takes, in mm: 80 or 58. Every printer set up
+  /// before the choice existed is 80.
+  late int _paperWidth;
+
+  int get _storedPaperWidth =>
+      (widget.role == PrinterRole.receipt
+          ? widget.receiptPaperWidth
+          : widget.printer?.paperWidth) ??
+      80;
+
   @override
   void initState() {
     super.initState();
@@ -446,6 +485,7 @@ class _PrinterRowState extends State<_PrinterRow> {
     _isActive = widget.printer?.isActive ?? true;
     _language = widget.printer?.language ?? widget.receiptLanguage;
     _ticketMode = widget.printer?.ticketMode ?? TicketMode.printer;
+    _paperWidth = _storedPaperWidth;
   }
 
   @override
@@ -498,7 +538,12 @@ class _PrinterRowState extends State<_PrinterRow> {
     setState(() => _isSaving = true);
     try {
       if (_role == PrinterRole.receipt) {
-        await widget.onSaveReceipt(ip, port, _language);
+        await widget.onSaveReceipt(
+          ip,
+          port,
+          _language,
+          widget.supportsPaperWidth ? _paperWidth : null,
+        );
       } else {
         // A station with no printer is allowed — it just has nowhere to send
         // tickets yet, and the row says so.
@@ -511,6 +556,7 @@ class _PrinterRowState extends State<_PrinterRow> {
             isActive: _isActive,
             language: _language,
             ticketMode: _ticketMode,
+            paperWidth: widget.supportsPaperWidth ? _paperWidth : null,
           ),
         );
       }
@@ -537,11 +583,23 @@ class _PrinterRowState extends State<_PrinterRow> {
       _isTesting = true;
       _testError = null;
     });
+    final messenger = ScaffoldMessenger.of(context);
+    final l10n = l10nOfRead(context);
+    // A box that knows paper widths prints a test page too, laid out for the
+    // paper this printer is set to: it is how a wrong width shows itself.
+    final print = widget.supportsPaperWidth;
     try {
       final status = widget.role == PrinterRole.receipt
-          ? await SettingsApiService().testReceiptPrinter()
-          : await PrintersApiService().test(widget.printer!.id!);
+          ? await SettingsApiService().testReceiptPrinter(print: print)
+          : await PrintersApiService().test(widget.printer!.id!, print: print);
       if (mounted) setState(() => _status = status);
+      if (status.printed == true) {
+        messenger.showSnackBar(SnackBar(content: Text(l10n.testPagePrinted)));
+      } else if (status.printed == false && status.printError != null) {
+        messenger.showSnackBar(
+          SnackBar(content: Text(l10n.testPageNotPrinted(status.printError!))),
+        );
+      }
     } catch (e) {
       if (mounted) {
         setState(() {
@@ -604,6 +662,7 @@ class _PrinterRowState extends State<_PrinterRow> {
       _isActive = widget.printer?.isActive ?? true;
       _language = widget.printer?.language ?? widget.receiptLanguage;
       _ticketMode = widget.printer?.ticketMode ?? TicketMode.printer;
+      _paperWidth = _storedPaperWidth;
     });
   }
 
@@ -679,6 +738,7 @@ class _PrinterRowState extends State<_PrinterRow> {
                   _languageLabel(
                     receipt ? widget.receiptLanguage : widget.printer!.language,
                   ),
+                  if (widget.supportsPaperWidth) l10n.paperWidthMm(_storedPaperWidth),
                   if (!receipt)
                     switch (widget.printer!.ticketMode) {
                       TicketMode.printer => l10n.ticketModePrinter,
@@ -924,6 +984,33 @@ class _PrinterRowState extends State<_PrinterRow> {
             DsSegmentItem(value: 'en', label: 'EN'),
           ],
         ),
+        // A 50 or 58 mm roll takes 32 characters a line, an 80 mm one 48. The
+        // box lays every ticket out for the paper chosen here.
+        if (widget.supportsPaperWidth &&
+            (receipt || _ticketMode != TicketMode.screen)) ...[
+          const SizedBox(height: AppSpace.s4),
+          Text(
+            l10n.paperWidth,
+            style: AppStyle.paraXs.copyWith(color: AppColors.textSecondary),
+          ),
+          const SizedBox(height: 6),
+          DsSegment<int>(
+            value: _paperWidth,
+            onChanged: (v) {
+              if (_isSaving) return;
+              setState(() => _paperWidth = v);
+            },
+            items: [
+              DsSegmentItem(value: 80, label: l10n.paperWidthMm(80)),
+              DsSegmentItem(value: 58, label: l10n.paperWidthMm(58)),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            l10n.paperWidthHint,
+            style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
+          ),
+        ],
         const SizedBox(height: AppSpace.s4),
         Row(
           mainAxisAlignment: MainAxisAlignment.end,

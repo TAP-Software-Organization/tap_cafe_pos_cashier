@@ -15,6 +15,8 @@ class PrinterStatus {
     required this.paperLow,
     required this.cutterError,
     this.fault,
+    this.printed,
+    this.printError,
   });
 
   final bool reachable;
@@ -29,6 +31,11 @@ class PrinterStatus {
   /// Named by the server so both apps agree on which cause wins.
   final String? fault;
 
+  /// Whether the test page came out, when one was asked for. Null when it was
+  /// not, or when the box predates the test page and only answered the status.
+  final bool? printed;
+  final String? printError;
+
   bool get isReady => fault == null;
 
   factory PrinterStatus.fromJson(Map<String, dynamic> json) => PrinterStatus(
@@ -40,5 +47,7 @@ class PrinterStatus {
     paperLow: json['paperLow'] as bool? ?? false,
     cutterError: json['cutterError'] as bool? ?? false,
     fault: json['fault'] as String?,
+    printed: json['printed'] as bool?,
+    printError: json['printError'] as String?,
   );
 }

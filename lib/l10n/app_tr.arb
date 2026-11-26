@@ -36,5 +36,10 @@
   "licenceImportInvalid": "Bu lisans bu kafe için geçerli değil.",
   "licenceImportShorter": "Bu kasada zaten daha uzun süreli bir lisans var.",
   "licenceImportOff": "Bu kasada lisanslar açık değil.",
-  "licenceImportFailed": "Lisans yüklenemedi. Tekrar deneyin."
+  "licenceImportFailed": "Lisans yüklenemedi. Tekrar deneyin.",
+  "paperWidth": "Kağıt genişliği",
+  "paperWidthMm": "{mm} mm",
+  "paperWidthHint": "58 mm, 50 ve 57 mm yazıcılar için de doğrudur.",
+  "testPagePrinted": "Test sayfası yazdırıldı. Üzerindeki iki çerçeve de kağıdın sağ kenarında kapanmalı.",
+  "testPageNotPrinted": "Test sayfası yazdırılamadı: {reason}"
 }

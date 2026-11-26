@@ -239,4 +239,26 @@ void main() {
       expect(printer.copyWith(ticketMode: TicketMode.both).ticketMode, TicketMode.both);
     });
   });
+
+  group('paper width', () {
+    test('is read from the box, and absent from a box that predates it', () {
+      expect(Printer.fromJson({'name': 'Mangal', 'paperWidth': 58}).paperWidth, 58);
+      expect(Printer.fromJson({'name': 'Mangal'}).paperWidth, isNull);
+    });
+
+    test('is sent only when known, so an older box does not refuse the save', () {
+      const narrow = Printer(name: 'Mangal', printerIp: '192.168.1.29', paperWidth: 58);
+      expect(narrow.toCreateJson()['paperWidth'], 58);
+      expect(narrow.toUpdateJson()['paperWidth'], 58);
+
+      const old = Printer(name: 'Mangal', printerIp: '192.168.1.29');
+      expect(old.toCreateJson().containsKey('paperWidth'), isFalse);
+      expect(old.toUpdateJson().containsKey('paperWidth'), isFalse);
+    });
+
+    test('survives copyWith', () {
+      const narrow = Printer(name: 'Mangal', printerIp: '', paperWidth: 58);
+      expect(narrow.copyWith(name: 'Mangal 2').paperWidth, 58);
+    });
+  });
 }

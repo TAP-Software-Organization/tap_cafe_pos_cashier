@@ -3548,4 +3548,24 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dishNoTechCard => 'no tech card';
+
+  @override
+  String get paperWidth => 'Paper width';
+
+  @override
+  String paperWidthMm(int mm) {
+    return '$mm mm';
+  }
+
+  @override
+  String get paperWidthHint => '58 mm is also right for 50 and 57 mm printers.';
+
+  @override
+  String get testPagePrinted =>
+      'Test page printed. Both frames on it should close at the right edge of the paper.';
+
+  @override
+  String testPageNotPrinted(String reason) {
+    return 'The test page did not print: $reason';
+  }
 }

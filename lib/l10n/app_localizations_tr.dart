@@ -3548,4 +3548,24 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get dishNoTechCard => 'no tech card';
+
+  @override
+  String get paperWidth => 'Kağıt genişliği';
+
+  @override
+  String paperWidthMm(int mm) {
+    return '$mm mm';
+  }
+
+  @override
+  String get paperWidthHint => '58 mm, 50 ve 57 mm yazıcılar için de doğrudur.';
+
+  @override
+  String get testPagePrinted =>
+      'Test sayfası yazdırıldı. Üzerindeki iki çerçeve de kağıdın sağ kenarında kapanmalı.';
+
+  @override
+  String testPageNotPrinted(String reason) {
+    return 'Test sayfası yazdırılamadı: $reason';
+  }
 }

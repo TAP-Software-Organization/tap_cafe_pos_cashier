@@ -3574,4 +3574,24 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get dishNoTechCard => 'без техкарты';
+
+  @override
+  String get paperWidth => 'Ширина бумаги';
+
+  @override
+  String paperWidthMm(int mm) {
+    return '$mm мм';
+  }
+
+  @override
+  String get paperWidthHint => '58 мм подходит и для принтеров на 50 и 57 мм.';
+
+  @override
+  String get testPagePrinted =>
+      'Тестовая страница напечатана. Обе рамки на ней должны закрываться у правого края бумаги.';
+
+  @override
+  String testPageNotPrinted(String reason) {
+    return 'Тестовая страница не напечаталась: $reason';
+  }
 }
