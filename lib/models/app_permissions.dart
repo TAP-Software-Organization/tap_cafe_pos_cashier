@@ -80,8 +80,7 @@ extension AuthUserPermissionChecks on AuthUser {
 
   /// Hands an order to a courier — and, with [canManageStaff], takes
   /// couriers on and lets them go.
-  bool get canAssignDeliveries =>
-      hasPermission(AppPermissions.deliveryAssign);
+  bool get canAssignDeliveries => hasPermission(AppPermissions.deliveryAssign);
 
   bool get canUpdateDeliveryStatus =>
       hasPermission(AppPermissions.deliveryUpdateStatus);

@@ -23,7 +23,12 @@ class _FakeStock extends StockApiService {
     String? note,
   }) async {
     if (failWith != null) throw Exception(failWith);
-    wroteOff.add({'productId': productId, 'quantity': quantity, 'reason': reason, 'note': note});
+    wroteOff.add({
+      'productId': productId,
+      'quantity': quantity,
+      'reason': reason,
+      'note': note,
+    });
   }
 
   @override
@@ -54,8 +59,18 @@ const _rice = StockBalance(
 );
 
 const _places = [
-  StoragePlaceOption(id: 'pl-store', nameEn: 'Store', nameRu: 'Склад', isDefault: true),
-  StoragePlaceOption(id: 'pl-kitchen', nameEn: 'Kitchen', nameRu: 'Кухня', isDefault: false),
+  StoragePlaceOption(
+    id: 'pl-store',
+    nameEn: 'Store',
+    nameRu: 'Склад',
+    isDefault: true,
+  ),
+  StoragePlaceOption(
+    id: 'pl-kitchen',
+    nameEn: 'Kitchen',
+    nameRu: 'Кухня',
+    isDefault: false,
+  ),
 ];
 
 Future<void> _pump(WidgetTester tester, _FakeStock api, StockMove move) async {
@@ -174,7 +189,8 @@ void main() {
     });
 
     testWidgets('shows what the box said when it refuses', (tester) async {
-      final api = _FakeStock()..failWith = 'Moving it to where it already is changes nothing';
+      final api = _FakeStock()
+        ..failWith = 'Moving it to where it already is changes nothing';
       await _pump(tester, api, StockMove.transfer);
       await _pickRice(tester);
 

@@ -147,7 +147,6 @@ void main() {
       expect(cooking.preorder!.isCooking, isTrue);
     });
 
-
     test('takes the kitchen hour from the server, not from arithmetic', () {
       final b = Reservation.fromJson({
         ...booking(order: {'id': 'o1', 'orderStatus': 'OPEN', 'sentAt': null}),

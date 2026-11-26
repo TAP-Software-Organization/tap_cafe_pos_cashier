@@ -90,9 +90,9 @@ class _OpeningHoursTabState extends State<OpeningHoursTab> {
         _state = saved;
         _saving = false;
       });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10nOfRead(context).hoursSaved)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(l10nOfRead(context).hoursSaved)));
     } catch (error) {
       if (!mounted) return;
       setState(() {
@@ -317,7 +317,10 @@ class _DayRow extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    Checkbox(value: closed, onChanged: (v) => onClosedChanged(v ?? false)),
+                    Checkbox(
+                      value: closed,
+                      onChanged: (v) => onClosedChanged(v ?? false),
+                    ),
                     Text(closedLabel, style: AppStyle.b2Regular),
                   ],
                 ),

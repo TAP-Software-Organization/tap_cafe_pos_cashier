@@ -110,7 +110,11 @@ Future<({_FakeMenuApi api, List<List<Modificator>> saved})> _pumpDrawer(
   return (api: api, saved: saved);
 }
 
-Future<void> _fillForm(WidgetTester tester, {required String name, required String price}) async {
+Future<void> _fillForm(
+  WidgetTester tester, {
+  required String name,
+  required String price,
+}) async {
   await tester.tap(find.text('Add new extra'));
   await tester.pumpAndSettle();
   await tester.enterText(find.widgetWithText(TextField, 'Russian name'), name);

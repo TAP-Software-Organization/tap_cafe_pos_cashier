@@ -42,23 +42,23 @@ Future<int?> _pumpAndRead(
     ChangeNotifierProvider<LanguageProvider>.value(
       value: LanguageProvider.instance,
       child: MaterialApp(
-      locale: const Locale('ru'),
-      localizationsDelegates: const [
-        AppLocalizations.delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-      ],
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: Scaffold(
-        body: FolderPickerDrawer(
-          category: moving,
-          all: all,
-          onPick: (id) {
-            picked = id;
-            called = true;
-          },
-        ),
+        locale: const Locale('ru'),
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: FolderPickerDrawer(
+            category: moving,
+            all: all,
+            onPick: (id) {
+              picked = id;
+              called = true;
+            },
+          ),
         ),
       ),
     ),
@@ -98,7 +98,9 @@ void main() {
     expect(find.text('Положить некуда'), findsOneWidget);
   });
 
-  testWidgets('does not offer a category that is already inside a folder', (tester) async {
+  testWidgets('does not offer a category that is already inside a folder', (
+    tester,
+  ) async {
     // That would be a second level.
     final drinks = cat(1, 'Напитки');
     final coffee = cat(2, 'Кофе', parent: 1);
@@ -130,7 +132,9 @@ void main() {
     expect(find.text('Еда'), findsNothing);
   });
 
-  testWidgets('offers the way back out only from inside a folder', (tester) async {
+  testWidgets('offers the way back out only from inside a folder', (
+    tester,
+  ) async {
     final drinks = cat(1, 'Напитки');
     final coffee = cat(2, 'Кофе', parent: 1);
 

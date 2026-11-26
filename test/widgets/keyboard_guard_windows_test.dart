@@ -10,26 +10,26 @@ import 'package:tap_console/utils/keyboard_dismissal.dart';
 import 'package:windows_osk_guard/windows_osk_guard.dart';
 
 Widget _app({required List<NavigatorObserver> observers}) => MaterialApp(
-      navigatorObservers: observers,
-      builder: (context, child) => GlobalTouchKeyboardGuard(
-        key: GlobalTouchKeyboardGuard.globalKey,
-        child: child ?? const SizedBox.shrink(),
-      ),
-      home: Scaffold(
-        body: Builder(
-          builder: (context) => Column(
-            children: [
-              const TextField(key: Key('notes')),
-              ElevatedButton(
-                key: const Key('button'),
-                onPressed: () => _taps++,
-                child: const Text('кнопка'),
-              ),
-            ],
+  navigatorObservers: observers,
+  builder: (context, child) => GlobalTouchKeyboardGuard(
+    key: GlobalTouchKeyboardGuard.globalKey,
+    child: child ?? const SizedBox.shrink(),
+  ),
+  home: Scaffold(
+    body: Builder(
+      builder: (context) => Column(
+        children: [
+          const TextField(key: Key('notes')),
+          ElevatedButton(
+            key: const Key('button'),
+            onPressed: () => _taps++,
+            child: const Text('кнопка'),
           ),
-        ),
+        ],
       ),
-    );
+    ),
+  ),
+);
 
 int _taps = 0;
 

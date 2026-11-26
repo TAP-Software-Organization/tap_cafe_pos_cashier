@@ -519,12 +519,10 @@ class ComboEditorState extends State<ComboEditor> {
             : CachedNetworkImage(
                 imageUrl: '${ApiConfig.baseUrl}$url',
                 fit: BoxFit.cover,
-                placeholder: (_, _) => const Center(
-                  child: ZakazetMark(size: 24),
-                ),
-                errorWidget: (_, _, _) => const Center(
-                  child: ZakazetMark(size: 24),
-                ),
+                placeholder: (_, _) =>
+                    const Center(child: ZakazetMark(size: 24)),
+                errorWidget: (_, _, _) =>
+                    const Center(child: ZakazetMark(size: 24)),
               ),
       ),
     );

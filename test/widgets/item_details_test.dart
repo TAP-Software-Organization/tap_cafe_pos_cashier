@@ -61,8 +61,20 @@ Product _plain({
   double? promoPrice,
   int? promoPercent,
   List<Modificator> extras = const [
-    Modificator(id: 1, nameRu: 'Овощи гриль', nameTm: '', nameEn: '', price: 10),
-    Modificator(id: 2, nameRu: 'Двойная порция', nameTm: '', nameEn: '', price: 6),
+    Modificator(
+      id: 1,
+      nameRu: 'Овощи гриль',
+      nameTm: '',
+      nameEn: '',
+      price: 10,
+    ),
+    Modificator(
+      id: 2,
+      nameRu: 'Двойная порция',
+      nameTm: '',
+      nameEn: '',
+      price: 6,
+    ),
   ],
 }) {
   _resetRegistry();
@@ -260,12 +272,17 @@ void main() {
       await _pump(tester, _plain(), screen: const Size(1000, 896));
 
       final button = find
-          .ancestor(of: find.text('В корзину'), matching: find.byType(Container))
+          .ancestor(
+            of: find.text('В корзину'),
+            matching: find.byType(Container),
+          )
           .first;
       // Both taken from inside the button: the same price is printed on the
       // photo above it, and measuring that one says nothing about this.
       final content = tester
-          .getRect(find.descendant(of: button, matching: find.text('В корзину')))
+          .getRect(
+            find.descendant(of: button, matching: find.text('В корзину')),
+          )
           .expandToInclude(
             tester.getRect(
               find.descendant(of: button, matching: find.text('52.00 m')),
@@ -360,10 +377,7 @@ void main() {
     });
 
     testWidgets('a discount strikes the old price on the hero', (tester) async {
-      await _pump(
-        tester,
-        _plain(price: 65, promoPrice: 52, promoPercent: 20),
-      );
+      await _pump(tester, _plain(price: 65, promoPrice: 52, promoPercent: 20));
 
       final was = tester.widget<Text>(find.text('65.00'));
       expect(was.style?.decoration, TextDecoration.lineThrough);

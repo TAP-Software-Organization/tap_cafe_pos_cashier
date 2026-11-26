@@ -23,7 +23,10 @@ void main() {
   });
 
   test('a dish without one says so too', () {
-    expect(MenuDish.fromJson(_dish({'hasTechCard': false})).hasTechCard, isFalse);
+    expect(
+      MenuDish.fromJson(_dish({'hasTechCard': false})).hasTechCard,
+      isFalse,
+    );
   });
 
   test('a box that does not send it is not a box full of bare dishes', () {

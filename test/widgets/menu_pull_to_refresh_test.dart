@@ -72,14 +72,21 @@ void main() {
     // The console holds the menu it was handed at sign-in. A dish switched off
     // elsewhere stayed on this screen until the app was restarted.
     final api = _CountingMenuApi();
-    final menu = MenuBloc(menuApiService: api, idRegistry: MenuIdRegistry.instance);
+    final menu = MenuBloc(
+      menuApiService: api,
+      idRegistry: MenuIdRegistry.instance,
+    );
     addTearDown(menu.close);
 
     menu.add(const MenuLoadCategories());
     await _pump(tester, menu);
     expect(api.calls, 1, reason: 'the first load is the sign-in one');
 
-    await tester.fling(find.byType(CustomScrollView), const Offset(0, 400), 1000);
+    await tester.fling(
+      find.byType(CustomScrollView),
+      const Offset(0, 400),
+      1000,
+    );
     await tester.pumpAndSettle();
 
     expect(api.calls, 2);
@@ -92,7 +99,10 @@ void main() {
     // the screen used to answer it with a full-screen spinner: the menu a
     // cashier was ordering from went blank under their finger.
     final api = _CountingMenuApi();
-    final menu = MenuBloc(menuApiService: api, idRegistry: MenuIdRegistry.instance);
+    final menu = MenuBloc(
+      menuApiService: api,
+      idRegistry: MenuIdRegistry.instance,
+    );
     addTearDown(menu.close);
 
     menu.add(const MenuLoadCategories());

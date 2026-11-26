@@ -50,7 +50,9 @@ class ApiConfig {
   static String? _override;
 
   /// So the badge in the corner redraws when the address moves.
-  static final ValueNotifier<String> changes = ValueNotifier<String>(_resolve());
+  static final ValueNotifier<String> changes = ValueNotifier<String>(
+    _resolve(),
+  );
 
   static String _resolve() {
     final saved = _override;
@@ -67,7 +69,9 @@ class ApiConfig {
       return 'сохранён на устройстве';
     }
     if (_fromEnv.isNotEmpty) return 'ключ сборки --dart-define=API_BASE_URL';
-    return AppEnv.isProd ? 'продакшен-адрес сборки' : 'адрес разработки по умолчанию';
+    return AppEnv.isProd
+        ? 'продакшен-адрес сборки'
+        : 'адрес разработки по умолчанию';
   }
 
   /// Reads the saved address. Call before the first request — from `main()`.

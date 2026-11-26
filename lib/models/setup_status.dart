@@ -65,10 +65,7 @@ class BranchChoice {
 
   factory BranchChoice.fromJson(Map<String, dynamic> json) => BranchChoice(
     id: (json['id'] as String?) ?? (json['branchId'] as String?) ?? '',
-    name:
-        (json['name'] as String?) ??
-        (json['branchName'] as String?) ??
-        '',
+    name: (json['name'] as String?) ?? (json['branchName'] as String?) ?? '',
     tenantName: (json['tenantName'] as String?) ?? (json['tenant'] as String?),
   );
 }
@@ -97,7 +94,9 @@ class ProvisionResult {
     return ProvisionResult(
       needsBranch: needs,
       branches: (json['branches'] as List<dynamic>? ?? const [])
-          .map((e) => BranchChoice.fromJson(Map<String, dynamic>.from(e as Map)))
+          .map(
+            (e) => BranchChoice.fromJson(Map<String, dynamic>.from(e as Map)),
+          )
           .toList(),
       branchId: json['branchId'] as String?,
       branchName: json['branchName'] as String?,

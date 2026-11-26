@@ -29,10 +29,23 @@ class _FakeStock extends StockApiService {
     id: 'c-1',
     status: 'DRAFT',
     storagePlaceId: startedPlace,
-    lines: lines ??
+    lines:
+        lines ??
         const [
-          CountLine(productId: 'p-rice', nameEn: 'Rice', nameRu: 'Рис', unit: 'G', expectedQty: 50000),
-          CountLine(productId: 'p-oil', nameEn: 'Oil', nameRu: 'Масло', unit: 'ML', expectedQty: 3000),
+          CountLine(
+            productId: 'p-rice',
+            nameEn: 'Rice',
+            nameRu: 'Рис',
+            unit: 'G',
+            expectedQty: 50000,
+          ),
+          CountLine(
+            productId: 'p-oil',
+            nameEn: 'Oil',
+            nameRu: 'Масло',
+            unit: 'ML',
+            expectedQty: 3000,
+          ),
         ],
   );
 
@@ -43,7 +56,10 @@ class _FakeStock extends StockApiService {
   }
 
   @override
-  Future<StockCount> saveCount(String id, List<Map<String, dynamic>> lines) async {
+  Future<StockCount> saveCount(
+    String id,
+    List<Map<String, dynamic>> lines,
+  ) async {
     if (failWith != null) throw Exception(failWith);
     saved.add({'id': id, 'lines': lines});
     return _sheet();
@@ -58,8 +74,18 @@ class _FakeStock extends StockApiService {
 }
 
 const _places = [
-  StoragePlaceOption(id: 'pl-store', nameEn: 'Store', nameRu: 'Склад', isDefault: true),
-  StoragePlaceOption(id: 'pl-kitchen', nameEn: 'Kitchen', nameRu: 'Кухня', isDefault: false),
+  StoragePlaceOption(
+    id: 'pl-store',
+    nameEn: 'Store',
+    nameRu: 'Склад',
+    isDefault: true,
+  ),
+  StoragePlaceOption(
+    id: 'pl-kitchen',
+    nameEn: 'Kitchen',
+    nameRu: 'Кухня',
+    isDefault: false,
+  ),
 ];
 
 Future<void> _pump(
@@ -84,7 +110,9 @@ Future<void> _pump(
           GlobalCupertinoLocalizations.delegate,
         ],
         supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(body: StocktakeSheet(key: ValueKey(api), api: api, places: places)),
+        home: Scaffold(
+          body: StocktakeSheet(key: ValueKey(api), api: api, places: places),
+        ),
       ),
     ),
   );
@@ -100,25 +128,40 @@ Finder _foundOf(String product) => find.descendant(
 /// A branch with enough on its shelves that the sheet runs off the screen.
 List<CountLine> _longSheet() => [
   for (var i = 0; i < 60; i++)
-    CountLine(productId: 'p-$i', nameEn: 'Product $i', nameRu: 'Товар $i', unit: 'G', expectedQty: 100),
+    CountLine(
+      productId: 'p-$i',
+      nameEn: 'Product $i',
+      nameRu: 'Товар $i',
+      unit: 'G',
+      expectedQty: 100,
+    ),
 ];
 
 void main() {
-  testWidgets('keeps the count and its button on screen however long the sheet', (tester) async {
-    // A stocktake lists everything the branch holds. If the button sat at
-    // the end of that, posting it would mean walking back down the whole
-    // catalogue — and the running count of lines that differ is what the
-    // counter is watching while they go.
-    await _pump(tester, _FakeStock(lines: _longSheet()));
+  testWidgets(
+    'keeps the count and its button on screen however long the sheet',
+    (tester) async {
+      // A stocktake lists everything the branch holds. If the button sat at
+      // the end of that, posting it would mean walking back down the whole
+      // catalogue — and the running count of lines that differ is what the
+      // counter is watching while they go.
+      await _pump(tester, _FakeStock(lines: _longSheet()));
 
-    final screen = tester.view.physicalSize.height / tester.view.devicePixelRatio;
+      final screen =
+          tester.view.physicalSize.height / tester.view.devicePixelRatio;
 
-    expect(tester.getRect(find.text('Провести')).bottom, lessThanOrEqualTo(screen));
-    expect(tester.getRect(find.text('Строк с расхождением')).bottom, lessThanOrEqualTo(screen));
-    // The last line is below the fold, so the sheet really is longer.
-    expect(tester.getRect(find.text('Товар 59')).top, greaterThan(screen));
-  });
-
+      expect(
+        tester.getRect(find.text('Провести')).bottom,
+        lessThanOrEqualTo(screen),
+      );
+      expect(
+        tester.getRect(find.text('Строк с расхождением')).bottom,
+        lessThanOrEqualTo(screen),
+      );
+      // The last line is below the fold, so the sheet really is longer.
+      expect(tester.getRect(find.text('Товар 59')).top, greaterThan(screen));
+    },
+  );
 
   testWidgets('shows every product with what the books say', (tester) async {
     await _pump(tester, _FakeStock());
@@ -196,7 +239,9 @@ void main() {
     expect(find.textContaining('Строк с расхождением'), findsOneWidget);
   });
 
-  testWidgets('counts one place when the cafe has more than one', (tester) async {
+  testWidgets('counts one place when the cafe has more than one', (
+    tester,
+  ) async {
     final api = _FakeStock();
     await _pump(tester, api);
 
@@ -207,7 +252,9 @@ void main() {
     expect(api.startedPlace, 'pl-kitchen');
   });
 
-  testWidgets('does not ask where when there is only one place', (tester) async {
+  testWidgets('does not ask where when there is only one place', (
+    tester,
+  ) async {
     await _pump(tester, _FakeStock(), places: const []);
 
     expect(find.text('Везде'), findsNothing);

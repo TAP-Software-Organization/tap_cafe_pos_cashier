@@ -44,7 +44,12 @@ PosOrder _order(String id, int number) => PosOrder.fromJson({
   'items': <Map<String, dynamic>>[],
 });
 
-Map<String, dynamic> _event(String type, String id, int number, {String? table}) => {
+Map<String, dynamic> _event(
+  String type,
+  String id,
+  int number, {
+  String? table,
+}) => {
   'type': type,
   'order': {
     'id': id,
@@ -155,13 +160,16 @@ void main() {
       expect(fresh.staffEventDish, 'Капучино');
     });
 
-    test('falls back to the English name when that language is missing', () async {
-      LanguageProvider.instance.setLanguage('ru');
-      final fresh = OrderProvider(ordersApiService: _StubOrders());
+    test(
+      'falls back to the English name when that language is missing',
+      () async {
+        LanguageProvider.instance.setLanguage('ru');
+        final fresh = OrderProvider(ordersApiService: _StubOrders());
 
-      await fresh.handleEventForTest(refusal());
+        await fresh.handleEventForTest(refusal());
 
-      expect(fresh.staffEventDish, 'Cappuccino');
-    });
+        expect(fresh.staffEventDish, 'Cappuccino');
+      },
+    );
   });
 }

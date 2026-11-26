@@ -55,18 +55,21 @@ void main() {
     await cart.close();
   });
 
-  test('смена типа заказа на доставку сохраняет уже введённые данные', () async {
-    // Порядок, в котором это делает кассир: сначала выбирает доставку, потом
-    // заполняет поля. Но лист переключает тип и после заполнения тоже, и
-    // терять набранное на этом нельзя.
-    final cart = makeBloc();
-    cart.add(const CartUpdateCustomerPhone('63 310313'));
-    await Future<void>.delayed(Duration.zero);
+  test(
+    'смена типа заказа на доставку сохраняет уже введённые данные',
+    () async {
+      // Порядок, в котором это делает кассир: сначала выбирает доставку, потом
+      // заполняет поля. Но лист переключает тип и после заполнения тоже, и
+      // терять набранное на этом нельзя.
+      final cart = makeBloc();
+      cart.add(const CartUpdateCustomerPhone('63 310313'));
+      await Future<void>.delayed(Duration.zero);
 
-    cart.add(const CartUpdateOrderType(OrderType.delivery));
-    await Future<void>.delayed(Duration.zero);
+      cart.add(const CartUpdateOrderType(OrderType.delivery));
+      await Future<void>.delayed(Duration.zero);
 
-    expect(cart.state.customerPhone, '63 310313');
-    await cart.close();
-  });
+      expect(cart.state.customerPhone, '63 310313');
+      await cart.close();
+    },
+  );
 }

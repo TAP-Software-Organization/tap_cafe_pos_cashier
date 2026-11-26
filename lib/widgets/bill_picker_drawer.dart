@@ -113,8 +113,9 @@ class _BillPickerDrawerState extends State<BillPickerDrawer> {
                   .whereType<DateTime>()
                   .fold<DateTime?>(
                     null,
-                    (earliest, at) =>
-                        earliest == null || at.isBefore(earliest) ? at : earliest,
+                    (earliest, at) => earliest == null || at.isBefore(earliest)
+                        ? at
+                        : earliest,
                   ),
             );
           }(),
@@ -127,9 +128,9 @@ class _BillPickerDrawerState extends State<BillPickerDrawer> {
 
   bool get _isWholeOrder =>
       _all ||
-      _rounds.where((r) => r.billable.isNotEmpty).every(
-        (r) => _picked.contains(r.number),
-      );
+      _rounds
+          .where((r) => r.billable.isNotEmpty)
+          .every((r) => _picked.contains(r.number));
 
   /// What a selection comes to, as the server will work it out: the food, less
   /// its share of the discount, plus service on what is left.
@@ -188,8 +189,7 @@ class _BillPickerDrawerState extends State<BillPickerDrawer> {
     }
   }
 
-  int get _chosenDishes =>
-      _chosen.fold(0, (sum, r) => sum + r.billable.length);
+  int get _chosenDishes => _chosen.fold(0, (sum, r) => sum + r.billable.length);
 
   void _toggleRound(_Round round) {
     if (round.printed || _all) return;
@@ -680,7 +680,9 @@ class _RoundCard extends StatelessWidget {
                           Text(
                             '${item.quantity} × ${Money.amount(item.unitPrice)}',
                             style: _lineStyle(item).copyWith(
-                              fontFeatures: const [FontFeature.tabularFigures()],
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
                             ),
                           ),
                         ],

@@ -44,7 +44,11 @@ class _StubCouriers extends CouriersApiService {
       CourierDelivery(orderId: orderId);
 }
 
-Map<String, dynamic> _line(String id, {required bool served, String status = 'SENT'}) => {
+Map<String, dynamic> _line(
+  String id, {
+  required bool served,
+  String status = 'SENT',
+}) => {
   'id': id,
   'itemType': 'DISH',
   'nameSnapshot': 'Latte',
@@ -106,10 +110,10 @@ Future<void> _pump(WidgetTester tester, PosOrder order) async {
 
 void main() {
   testWidgets('asks first when a dish has not gone out', (tester) async {
-    await _pump(tester, _order([
-      _line('i1', served: true),
-      _line('i2', served: false),
-    ]));
+    await _pump(
+      tester,
+      _order([_line('i1', served: true), _line('i2', served: false)]),
+    );
 
     expect(find.text('Запросить счет'), findsOneWidget);
     await tester.tap(find.text('Запросить счет'));
@@ -120,10 +124,10 @@ void main() {
   });
 
   testWidgets('prints without a word when everything has', (tester) async {
-    await _pump(tester, _order([
-      _line('i1', served: true),
-      _line('i2', served: true),
-    ]));
+    await _pump(
+      tester,
+      _order([_line('i1', served: true), _line('i2', served: true)]),
+    );
 
     await tester.tap(find.text('Запросить счет'));
     await tester.pumpAndSettle();
@@ -133,10 +137,13 @@ void main() {
 
   /// A refused dish is not being charged for, so it is not waiting to go out.
   testWidgets('a refused dish is not something still to carry', (tester) async {
-    await _pump(tester, _order([
-      _line('i1', served: true),
-      _line('i2', served: false, status: 'CANCELLED'),
-    ]));
+    await _pump(
+      tester,
+      _order([
+        _line('i1', served: true),
+        _line('i2', served: false, status: 'CANCELLED'),
+      ]),
+    );
 
     await tester.tap(find.text('Запросить счет'));
     await tester.pumpAndSettle();
@@ -147,10 +154,10 @@ void main() {
   /// Saying no has to mean no: the cashier pressed it because the guest is
   /// still waiting for a dish.
   testWidgets('saying no leaves the bill unprinted', (tester) async {
-    await _pump(tester, _order([
-      _line('i1', served: true),
-      _line('i2', served: false),
-    ]));
+    await _pump(
+      tester,
+      _order([_line('i1', served: true), _line('i2', served: false)]),
+    );
 
     await tester.tap(find.text('Запросить счет'));
     await tester.pump();
@@ -163,10 +170,10 @@ void main() {
   });
 
   testWidgets('saying yes opens the bill', (tester) async {
-    await _pump(tester, _order([
-      _line('i1', served: true),
-      _line('i2', served: false),
-    ]));
+    await _pump(
+      tester,
+      _order([_line('i1', served: true), _line('i2', served: false)]),
+    );
 
     await tester.tap(find.text('Запросить счет'));
     await tester.pump();

@@ -61,8 +61,12 @@ class _StockMoveSheetState extends State<StockMoveSheet> {
     super.initState();
     final places = widget.places;
     if (places.isNotEmpty) {
-      _fromId = places.firstWhere((p) => p.isDefault, orElse: () => places.first).id;
-      _toId = places.firstWhere((p) => p.id != _fromId, orElse: () => places.first).id;
+      _fromId = places
+          .firstWhere((p) => p.isDefault, orElse: () => places.first)
+          .id;
+      _toId = places
+          .firstWhere((p) => p.id != _fromId, orElse: () => places.first)
+          .id;
     }
   }
 
@@ -124,7 +128,9 @@ class _StockMoveSheetState extends State<StockMoveSheet> {
     final lang = context.watch<LanguageProvider>().lang;
     final needle = _search.text.trim().toLowerCase();
     final shown = widget.balances
-        .where((b) => needle.isEmpty || b.name(lang).toLowerCase().contains(needle))
+        .where(
+          (b) => needle.isEmpty || b.name(lang).toLowerCase().contains(needle),
+        )
         .take(_product == null ? 8 : 0)
         .toList();
 
@@ -137,7 +143,10 @@ class _StockMoveSheetState extends State<StockMoveSheet> {
       mainAxisSize: MainAxisSize.min,
       children: [
         if (_error != null) ...[
-          Text(_error!, style: AppStyle.paraXs.copyWith(color: AppColors.textError)),
+          Text(
+            _error!,
+            style: AppStyle.paraXs.copyWith(color: AppColors.textError),
+          ),
           const SizedBox(height: AppSpace.s3),
         ],
         DsButton.primary(
@@ -151,7 +160,9 @@ class _StockMoveSheetState extends State<StockMoveSheet> {
 
     return DsDrawerSheet(
       title: _isWriteOff ? l10n.stockWriteOffTitle : l10n.stockTransferTitle,
-      subtitle: _isWriteOff ? l10n.stockWriteOffSubtitle : l10n.stockTransferSubtitle,
+      subtitle: _isWriteOff
+          ? l10n.stockWriteOffSubtitle
+          : l10n.stockTransferSubtitle,
       onClose: () => Navigator.of(context).pop(false),
       footer: footer,
       child: Column(
@@ -173,10 +184,14 @@ class _StockMoveSheetState extends State<StockMoveSheet> {
                   onTap: () => setState(() => _product = b),
                   padding: const EdgeInsets.all(AppSpace.s3),
                   children: [
-                    Expanded(child: Text(b.name(lang), style: AppStyle.labelSm)),
+                    Expanded(
+                      child: Text(b.name(lang), style: AppStyle.labelSm),
+                    ),
                     Text(
                       '${_short(b.onHand)} ${unitLabelOf(l10n, b.unit)}',
-                      style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
+                      style: AppStyle.paraXs.copyWith(
+                        color: AppColors.textTertiary,
+                      ),
                     ),
                   ],
                 ),
@@ -188,24 +203,38 @@ class _StockMoveSheetState extends State<StockMoveSheet> {
               onTap: _busy ? null : () => setState(() => _product = null),
               padding: const EdgeInsets.all(AppSpace.s3),
               children: [
-                Expanded(child: Text(_product!.name(lang), style: AppStyle.labelMd)),
+                Expanded(
+                  child: Text(_product!.name(lang), style: AppStyle.labelMd),
+                ),
                 Text(
                   '${_short(_product!.onHand)} ${unitLabelOf(l10n, _product!.unit)}',
-                  style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
+                  style: AppStyle.paraXs.copyWith(
+                    color: AppColors.textTertiary,
+                  ),
                 ),
                 const SizedBox(width: AppSpace.s2),
-                const Icon(Icons.close, size: 18, color: AppColors.textTertiary),
+                const Icon(
+                  Icons.close,
+                  size: 18,
+                  color: AppColors.textTertiary,
+                ),
               ],
             ),
             const SizedBox(height: AppSpace.s4),
             DsField(
-              label: '${l10n.stockMoveQty}, ${unitLabelOf(l10n, _product!.unit)}',
+              label:
+                  '${l10n.stockMoveQty}, ${unitLabelOf(l10n, _product!.unit)}',
               controller: _qty,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
               enabled: !_busy,
             ),
             const SizedBox(height: AppSpace.s4),
-            if (_isWriteOff) ..._reasonPicker(l10n) else ..._placePicker(l10n, lang),
+            if (_isWriteOff)
+              ..._reasonPicker(l10n)
+            else
+              ..._placePicker(l10n, lang),
           ],
         ],
       ),
@@ -231,11 +260,15 @@ class _StockMoveSheetState extends State<StockMoveSheet> {
             _reason == entry.key
                 ? DsButton.primary(
                     label: entry.value,
-                    onPressed: _busy ? null : () => setState(() => _reason = entry.key),
+                    onPressed: _busy
+                        ? null
+                        : () => setState(() => _reason = entry.key),
                   )
                 : DsButton(
                     label: entry.value,
-                    onPressed: _busy ? null : () => setState(() => _reason = entry.key),
+                    onPressed: _busy
+                        ? null
+                        : () => setState(() => _reason = entry.key),
                   ),
         ],
       ),
@@ -260,16 +293,23 @@ class _StockMoveSheetState extends State<StockMoveSheet> {
     _places(lang, _toId, (id) => setState(() => _toId = id)),
   ];
 
-  Widget _places(String lang, String? selected, void Function(String) onPick) => Wrap(
-    spacing: AppSpace.s2,
-    runSpacing: AppSpace.s2,
-    children: [
-      for (final p in widget.places)
-        selected == p.id
-            ? DsButton.primary(label: p.name(lang), onPressed: _busy ? null : () => onPick(p.id))
-            : DsButton(label: p.name(lang), onPressed: _busy ? null : () => onPick(p.id)),
-    ],
-  );
+  Widget _places(String lang, String? selected, void Function(String) onPick) =>
+      Wrap(
+        spacing: AppSpace.s2,
+        runSpacing: AppSpace.s2,
+        children: [
+          for (final p in widget.places)
+            selected == p.id
+                ? DsButton.primary(
+                    label: p.name(lang),
+                    onPressed: _busy ? null : () => onPick(p.id),
+                  )
+                : DsButton(
+                    label: p.name(lang),
+                    onPressed: _busy ? null : () => onPick(p.id),
+                  ),
+        ],
+      );
 
   String _short(double v) =>
       v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(2);

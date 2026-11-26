@@ -422,9 +422,7 @@ void main() {
 
   /// The paper is a picture of the paper. Prodding it should do nothing at
   /// all — everything is set from the parts on the left.
-  testWidgets('the bill itself does not react to being tapped', (
-    tester,
-  ) async {
+  testWidgets('the bill itself does not react to being tapped', (tester) async {
     await pump(tester);
 
     await tester.tap(paperLine('│JEMI   244.00│'));

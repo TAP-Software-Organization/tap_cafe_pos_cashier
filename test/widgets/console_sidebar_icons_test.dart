@@ -10,7 +10,10 @@ import 'package:tap_console/widgets/console_sidebar.dart';
 /// one's icon.
 void main() {
   test('the gear belongs to the screen that configures the machine', () {
-    expect(ConsoleTabInfo.iconFor(DashboardTab.printers), Icons.settings_outlined);
+    expect(
+      ConsoleTabInfo.iconFor(DashboardTab.printers),
+      Icons.settings_outlined,
+    );
   });
 
   test('running the cafe is not a gear', () {

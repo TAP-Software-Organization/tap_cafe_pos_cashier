@@ -63,8 +63,7 @@ PosOrder _order({
   List<Map<String, dynamic>>? items,
 }) {
   final lines =
-      items ??
-      [_item('a', 'Капучино', 10, 2), _item('b', 'Чизкейк', 30, 1)];
+      items ?? [_item('a', 'Капучино', 10, 2), _item('b', 'Чизкейк', 30, 1)];
   final subtotal = lines
       .where((i) => i['billed'] == true)
       .fold<double>(0, (s, i) => s + double.parse('${i['totalPrice']}'));
@@ -256,9 +255,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Ничего не выбрано'), findsOneWidget);
-      final button = tester.widget<DsButton>(
-        find.byType(DsButton).last,
-      );
+      final button = tester.widget<DsButton>(find.byType(DsButton).last);
       expect(button.onPressed, isNull);
     });
 

@@ -17,7 +17,12 @@ void main() {
     'wasteReason': 'SPOILED',
     'note': 'fridge was off',
     'sourceKind': 'WASTE',
-    'product': {'id': 'p-1', 'nameEn': 'Mince', 'nameRu': 'Фарш', 'baseUnit': 'G'},
+    'product': {
+      'id': 'p-1',
+      'nameEn': 'Mince',
+      'nameRu': 'Фарш',
+      'baseUnit': 'G',
+    },
     'storagePlace': {'id': 'pl-1', 'nameEn': 'Store room', 'nameRu': 'Склад'},
     'createdByUser': {'id': 'u-1', 'username': 'aman', 'phone': '+99361000000'},
     ...over,
@@ -54,7 +59,13 @@ void main() {
 
     test('falls back to the phone when a till login has no name', () {
       final m = StockMovement.fromJson(
-        row({'createdByUser': {'id': 'u-2', 'username': null, 'phone': '+99361000001'}}),
+        row({
+          'createdByUser': {
+            'id': 'u-2',
+            'username': null,
+            'phone': '+99361000001',
+          },
+        }),
       );
 
       expect(m.who, '+99361000001');
@@ -63,7 +74,9 @@ void main() {
     test('survives a row nobody signed', () {
       // A sale deducts itself, and a person who has left takes their name
       // with them. Neither is a reason to lose the movement.
-      final m = StockMovement.fromJson(row({'createdByUser': null, 'storagePlace': null}));
+      final m = StockMovement.fromJson(
+        row({'createdByUser': null, 'storagePlace': null}),
+      );
 
       expect(m.who, isNull);
       expect(m.placeName('ru'), isNull);
@@ -76,7 +89,12 @@ void main() {
       final page = StockHistory.fromJson({
         'total': 312,
         'rows': [row({})],
-        'totals': {'in': '50000', 'out': '12000.5', 'waste': '4000', 'wasteValue': '18.50'},
+        'totals': {
+          'in': '50000',
+          'out': '12000.5',
+          'waste': '4000',
+          'wasteValue': '18.50',
+        },
       });
 
       expect(page.total, 312);
@@ -90,7 +108,11 @@ void main() {
     test('accepts a list with no totals at all', () {
       // Grams and millilitres do not add up, so the box sends null rather
       // than a number in no unit.
-      final page = StockHistory.fromJson({'total': 2, 'rows': [], 'totals': null});
+      final page = StockHistory.fromJson({
+        'total': 2,
+        'rows': [],
+        'totals': null,
+      });
 
       expect(page.totals, isNull);
       expect(page.rows, isEmpty);

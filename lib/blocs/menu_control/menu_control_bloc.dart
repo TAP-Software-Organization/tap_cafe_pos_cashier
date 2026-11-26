@@ -503,7 +503,9 @@ class MenuControlBloc extends Bloc<MenuControlEvent, MenuControlState> {
       nameEn: menuCategory.nameEn,
       // Through the same map as the id itself, so a parent and the row it
       // points at are the same number on this screen.
-      parentCategoryId: parentUuid == null ? null : _ids.categoryIds.idFor(parentUuid),
+      parentCategoryId: parentUuid == null
+          ? null
+          : _ids.categoryIds.idFor(parentUuid),
       imageUrl: menuCategory.imageUrl,
       products: dishes
           .map((dish) => _toProduct(dish, extrasByUuid: extrasByUuid))

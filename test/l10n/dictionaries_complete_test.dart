@@ -38,7 +38,11 @@ void main() {
       final theirs = dictionary(locale).keys.where((k) => !k.startsWith('@'));
       final extra = theirs.where((k) => !english.containsKey(k)).toList();
 
-      expect(extra, isEmpty, reason: 'left over in $locale: ${extra.join(', ')}');
+      expect(
+        extra,
+        isEmpty,
+        reason: 'left over in $locale: ${extra.join(', ')}',
+      );
     });
   }
 }

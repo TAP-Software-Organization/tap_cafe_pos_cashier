@@ -55,7 +55,9 @@ class CatalogProduct {
     nameTm: json['nameTm'] as String?,
     baseUnit: json['baseUnit'] as String? ?? 'G',
     minQty: json['minQty'] == null ? null : _num(json['minQty']),
-    plannedYield: json['plannedYield'] == null ? null : _num(json['plannedYield']),
+    plannedYield: json['plannedYield'] == null
+        ? null
+        : _num(json['plannedYield']),
     isActive: json['isActive'] as bool? ?? true,
     isSemiFinished: json['isSemiFinished'] as bool? ?? false,
     avgCost: _num(json['avgCost']),
@@ -139,13 +141,14 @@ class CatalogSupplier {
   /// Switched off, they stay on old invoices but are not offered on new ones.
   final bool isActive;
 
-  factory CatalogSupplier.fromJson(Map<String, dynamic> json) => CatalogSupplier(
-    id: json['id'] as String,
-    name: json['name'] as String,
-    phone: json['phone'] as String?,
-    note: json['note'] as String?,
-    isActive: json['isActive'] as bool? ?? true,
-  );
+  factory CatalogSupplier.fromJson(Map<String, dynamic> json) =>
+      CatalogSupplier(
+        id: json['id'] as String,
+        name: json['name'] as String,
+        phone: json['phone'] as String?,
+        note: json['note'] as String?,
+        isActive: json['isActive'] as bool? ?? true,
+      );
 }
 
 /// Where stock sits: the store room, the kitchen, the bar.
@@ -185,8 +188,9 @@ class CatalogPlace {
 
   String name(String lang) => pickName(lang, nameEn, nameRu, nameTm);
 
-  String? warehouseName(String lang) =>
-      warehouseEn == null ? null : pickName(lang, warehouseEn!, warehouseRu, warehouseTm);
+  String? warehouseName(String lang) => warehouseEn == null
+      ? null
+      : pickName(lang, warehouseEn!, warehouseRu, warehouseTm);
 
   factory CatalogPlace.fromJson(Map<String, dynamic> json) => CatalogPlace(
     id: json['id'] as String,
@@ -196,8 +200,11 @@ class CatalogPlace {
     isDefault: json['isDefault'] as bool? ?? false,
     isActive: json['isActive'] as bool? ?? true,
     warehouseId: json['warehouseId'] as String?,
-    warehouseEn: (json['warehouse'] as Map<String, dynamic>?)?['nameEn'] as String?,
-    warehouseRu: (json['warehouse'] as Map<String, dynamic>?)?['nameRu'] as String?,
-    warehouseTm: (json['warehouse'] as Map<String, dynamic>?)?['nameTm'] as String?,
+    warehouseEn:
+        (json['warehouse'] as Map<String, dynamic>?)?['nameEn'] as String?,
+    warehouseRu:
+        (json['warehouse'] as Map<String, dynamic>?)?['nameRu'] as String?,
+    warehouseTm:
+        (json['warehouse'] as Map<String, dynamic>?)?['nameTm'] as String?,
   );
 }

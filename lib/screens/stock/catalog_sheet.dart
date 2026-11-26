@@ -106,7 +106,8 @@ class _ProductSheetState extends State<ProductSheet> {
       if (tm.isNotEmpty) 'nameTm': tm,
       'baseUnit': _unit,
       if (_number(_minQty) != null) 'minQty': _number(_minQty),
-      if (_number(_plannedYield) != null) 'plannedYield': _number(_plannedYield),
+      if (_number(_plannedYield) != null)
+        'plannedYield': _number(_plannedYield),
     };
     try {
       if (_isNew) {
@@ -163,7 +164,9 @@ class _ProductSheetState extends State<ProductSheet> {
 
     return DsDrawerSheet(
       title: _isNew ? l10n.catalogNewProduct : l10n.catalogEditProduct,
-      subtitle: _isNew ? l10n.catalogNewProductHint : product!.name(context.watch<LanguageProvider>().lang),
+      subtitle: _isNew
+          ? l10n.catalogNewProductHint
+          : product!.name(context.watch<LanguageProvider>().lang),
       onClose: () => Navigator.of(context).pop(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -243,12 +246,16 @@ class _ProductSheetState extends State<ProductSheet> {
                 Expanded(
                   child: Text(
                     '${l10n.stockOnHand}: ${_short(product.onHand)} ${unitLabelOf(l10n, product.baseUnit)}',
-                    style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
+                    style: AppStyle.paraXs.copyWith(
+                      color: AppColors.textTertiary,
+                    ),
                   ),
                 ),
                 Text(
                   '${Money.format(product.avgCost)} / ${unitLabelOf(l10n, product.baseUnit)}',
-                  style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
+                  style: AppStyle.paraXs.copyWith(
+                    color: AppColors.textTertiary,
+                  ),
                 ),
               ],
             ),
@@ -256,7 +263,10 @@ class _ProductSheetState extends State<ProductSheet> {
 
           if (_error != null) ...[
             const SizedBox(height: AppSpace.s3),
-            Text(_error!, style: AppStyle.paraXs.copyWith(color: AppColors.textError)),
+            Text(
+              _error!,
+              style: AppStyle.paraXs.copyWith(color: AppColors.textError),
+            ),
           ],
 
           const SizedBox(height: AppSpace.s5),
@@ -453,7 +463,9 @@ class _RecipeSheetState extends State<RecipeSheet> {
     final choices = widget.choices
         // A batch may not contain itself; a dish has no such twin.
         .where((p) => p.id != widget.product?.id && !taken.contains(p.id))
-        .where((p) => needle.isEmpty || p.name(lang).toLowerCase().contains(needle))
+        .where(
+          (p) => needle.isEmpty || p.name(lang).toLowerCase().contains(needle),
+        )
         .take(8)
         .toList();
 
@@ -475,8 +487,12 @@ class _RecipeSheetState extends State<RecipeSheet> {
                     // A product with no card is an ingredient; a dish with
                     // no card is simply undescribed — one sentence cannot
                     // stand for both.
-                    widget._kind == 'PRODUCT' ? l10n.catalogNoLines : l10n.dishTechCardEmpty,
-                    style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
+                    widget._kind == 'PRODUCT'
+                        ? l10n.catalogNoLines
+                        : l10n.dishTechCardEmpty,
+                    style: AppStyle.paraXs.copyWith(
+                      color: AppColors.textTertiary,
+                    ),
                   ),
                 for (var i = 0; i < _lines.length; i++)
                   Padding(
@@ -504,10 +520,14 @@ class _RecipeSheetState extends State<RecipeSheet> {
                         }),
                         padding: const EdgeInsets.all(AppSpace.s3),
                         children: [
-                          Expanded(child: Text(p.name(lang), style: AppStyle.labelSm)),
+                          Expanded(
+                            child: Text(p.name(lang), style: AppStyle.labelSm),
+                          ),
                           Text(
                             '${_short(p.onHand)} ${unitLabelOf(l10n, p.baseUnit)}',
-                            style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
+                            style: AppStyle.paraXs.copyWith(
+                              color: AppColors.textTertiary,
+                            ),
                           ),
                         ],
                       ),
@@ -519,19 +539,26 @@ class _RecipeSheetState extends State<RecipeSheet> {
                       label: l10n.catalogAddLine,
                       icon: Icons.add,
                       size: DsButtonSize.sm,
-                      onPressed: _busy ? null : () => setState(() => _picking = true),
+                      onPressed: _busy
+                          ? null
+                          : () => setState(() => _picking = true),
                     ),
                   ),
 
                 const SizedBox(height: AppSpace.s3),
                 Text(
                   l10n.catalogPortionHint,
-                  style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
+                  style: AppStyle.paraXs.copyWith(
+                    color: AppColors.textTertiary,
+                  ),
                 ),
 
                 if (_error != null) ...[
                   const SizedBox(height: AppSpace.s3),
-                  Text(_error!, style: AppStyle.paraXs.copyWith(color: AppColors.textError)),
+                  Text(
+                    _error!,
+                    style: AppStyle.paraXs.copyWith(color: AppColors.textError),
+                  ),
                 ],
 
                 const SizedBox(height: AppSpace.s5),

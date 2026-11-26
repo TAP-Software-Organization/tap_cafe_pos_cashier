@@ -12,10 +12,8 @@ import 'package:tap_console/screens/new_order_start.dart';
 /// чужую работу; спросить про пустую — заставить человека читать диалог ни
 /// о чём.
 void main() {
-  CartItem line() => CartItem(
-    product: Product(id: 1, name: 'Чай', price: 10),
-    quantity: 1,
-  );
+  CartItem line() =>
+      CartItem(product: Product(id: 1, name: 'Чай', price: 10), quantity: 1);
 
   test('пустая корзина уходит в новый заказ без вопросов', () {
     expect(

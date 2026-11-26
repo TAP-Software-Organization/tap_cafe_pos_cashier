@@ -216,7 +216,10 @@ class _PaymentDrawerState extends State<PaymentDrawer> {
             _ErrorNote(message: _error!),
           ],
           const SizedBox(height: AppSpace.s5),
-          if (_closingShort) ..._writeOffFields(l10n) else ..._paymentFields(l10n),
+          if (_closingShort)
+            ..._writeOffFields(l10n)
+          else
+            ..._paymentFields(l10n),
         ],
       ),
     );
@@ -365,7 +368,10 @@ class _DueSummary extends StatelessWidget {
 
   double _sumOf(String type) => payments
       .where((p) => p['type'] == type && p['status'] == 'CAPTURED')
-      .fold<double>(0, (sum, p) => sum + (double.tryParse('${p['amount']}') ?? 0));
+      .fold<double>(
+        0,
+        (sum, p) => sum + (double.tryParse('${p['amount']}') ?? 0),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -547,11 +553,7 @@ class _ErrorNote extends StatelessWidget {
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Icon(
-          Icons.error_outline,
-          size: 18,
-          color: AppColors.textError,
-        ),
+        const Icon(Icons.error_outline, size: 18, color: AppColors.textError),
         const SizedBox(width: AppSpace.s2),
         Expanded(
           child: Text(

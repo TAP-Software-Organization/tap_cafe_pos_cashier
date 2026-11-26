@@ -173,9 +173,7 @@ class OrderSentDialog extends StatelessWidget {
             Container(
               padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
               decoration: const BoxDecoration(
-                border: Border(
-                  top: BorderSide(color: AppColors.borderDefault),
-                ),
+                border: Border(top: BorderSide(color: AppColors.borderDefault)),
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,

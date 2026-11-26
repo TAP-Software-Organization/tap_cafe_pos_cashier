@@ -42,7 +42,11 @@ Future<void> _pump(WidgetTester tester, Widget child, {Size? slot}) async {
           body: Center(
             child: slot == null
                 ? child
-                : SizedBox(width: slot.width, height: slot.height, child: child),
+                : SizedBox(
+                    width: slot.width,
+                    height: slot.height,
+                    child: child,
+                  ),
           ),
         ),
       ),
@@ -106,7 +110,11 @@ void main() {
   });
 
   testWidgets('the mark takes a share of the slot it is given', (tester) async {
-    await _pump(tester, const DishPhotoPlaceholder(), slot: const Size(200, 200));
+    await _pump(
+      tester,
+      const DishPhotoPlaceholder(),
+      slot: const Size(200, 200),
+    );
     final big = _markSide(tester);
 
     await _pump(tester, const DishPhotoPlaceholder(), slot: const Size(48, 48));
@@ -146,7 +154,11 @@ void main() {
   });
 
   testWidgets('a fixed size is used as given', (tester) async {
-    await _pump(tester, const ZakazetMark(size: 34), slot: const Size(300, 300));
+    await _pump(
+      tester,
+      const ZakazetMark(size: 34),
+      slot: const Size(300, 300),
+    );
 
     expect(_markSide(tester), 34);
   });

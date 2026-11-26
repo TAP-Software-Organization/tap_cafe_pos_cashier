@@ -342,7 +342,11 @@ class _Section extends StatelessWidget {
 /// One column of the load chart: a slot of the window, what was closed in it
 /// and what it came to.
 class _Slot {
-  const _Slot({required this.label, required this.orders, required this.turnover});
+  const _Slot({
+    required this.label,
+    required this.orders,
+    required this.turnover,
+  });
 
   final String label;
 
@@ -431,7 +435,10 @@ class _LoadChart extends StatelessWidget {
               Positioned.fill(
                 child: CustomPaint(
                   painter: _MoneyLine(
-                    money: [for (final s in slots) s.orders == null ? null : s.turnover],
+                    money: [
+                      for (final s in slots)
+                        s.orders == null ? null : s.turnover,
+                    ],
                     maxMoney: maxMoney,
                     maxBar: _maxBar,
                   ),
@@ -448,7 +455,9 @@ class _LoadChart extends StatelessWidget {
                           children: [
                             if (s.orders != null)
                               Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 2),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 2,
+                                ),
                                 color: AppColors.backgroundTertiary,
                                 child: Text(
                                   '${s.orders}',
@@ -475,7 +484,9 @@ class _LoadChart extends StatelessWidget {
                 child: Text(
                   s.label,
                   textAlign: TextAlign.center,
-                  style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
+                  style: AppStyle.paraXs.copyWith(
+                    color: AppColors.textTertiary,
+                  ),
                 ),
               ),
           ],
@@ -578,7 +589,9 @@ class _MoneyLine extends CustomPainter {
 
   @override
   bool shouldRepaint(_MoneyLine old) =>
-      old.maxMoney != maxMoney || old.maxBar != maxBar || !identical(old.money, money);
+      old.maxMoney != maxMoney ||
+      old.maxBar != maxBar ||
+      !identical(old.money, money);
 }
 
 class _TopDishes extends StatelessWidget {
@@ -707,7 +720,8 @@ class _Kitchen extends StatelessWidget {
             children: [
               for (final refusal in kitchen.refusalsByReason)
                 DsBadge(
-                  label: '${_reasonLabel(context, refusal.reason)} · ${refusal.count}',
+                  label:
+                      '${_reasonLabel(context, refusal.reason)} · ${refusal.count}',
                   tone: DsTone.warning,
                 ),
             ],

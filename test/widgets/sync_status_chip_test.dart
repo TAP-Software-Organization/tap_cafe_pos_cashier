@@ -39,7 +39,9 @@ Future<void> _pump(WidgetTester tester, _FakeSync api) async {
           GlobalCupertinoLocalizations.delegate,
         ],
         supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(body: Center(child: SyncStatusChip(api: api))),
+        home: Scaffold(
+          body: Center(child: SyncStatusChip(api: api)),
+        ),
       ),
     ),
   );

@@ -210,7 +210,13 @@ class _DirectorySheetState extends State<DirectorySheet> {
     final rows = _isSuppliers
         ? [
             for (final s in _suppliers)
-              (id: s.id, title: s.name, caption: s.phone, active: s.isActive, badge: null as String?),
+              (
+                id: s.id,
+                title: s.name,
+                caption: s.phone,
+                active: s.isActive,
+                badge: null as String?,
+              ),
           ]
         : [
             for (final p in _places)
@@ -243,7 +249,9 @@ class _DirectorySheetState extends State<DirectorySheet> {
             padding: const EdgeInsets.only(bottom: AppSpace.s2),
             child: DsRow(
               onTap: () => _isSuppliers
-                  ? _openForm(supplier: _suppliers.firstWhere((s) => s.id == row.id))
+                  ? _openForm(
+                      supplier: _suppliers.firstWhere((s) => s.id == row.id),
+                    )
                   : _openForm(place: _places.firstWhere((p) => p.id == row.id)),
               padding: const EdgeInsets.all(AppSpace.s3),
               children: [
@@ -255,18 +263,26 @@ class _DirectorySheetState extends State<DirectorySheet> {
                       Text(
                         row.title,
                         style: AppStyle.labelSm.copyWith(
-                          color: row.active ? AppColors.textPrimary : AppColors.textTertiary,
+                          color: row.active
+                              ? AppColors.textPrimary
+                              : AppColors.textTertiary,
                         ),
                       ),
                       if (row.caption != null || row.badge != null)
                         Text(
                           row.badge ?? row.caption!,
-                          style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
+                          style: AppStyle.paraXs.copyWith(
+                            color: AppColors.textTertiary,
+                          ),
                         ),
                     ],
                   ),
                 ),
-                const Icon(Icons.chevron_right, size: 18, color: AppColors.textTertiary),
+                const Icon(
+                  Icons.chevron_right,
+                  size: 18,
+                  color: AppColors.textTertiary,
+                ),
               ],
             ),
           ),
@@ -274,7 +290,9 @@ class _DirectorySheetState extends State<DirectorySheet> {
         Align(
           alignment: Alignment.centerLeft,
           child: DsButton(
-            label: _isSuppliers ? l10n.catalogNewSupplier : l10n.catalogNewPlace,
+            label: _isSuppliers
+                ? l10n.catalogNewSupplier
+                : l10n.catalogNewPlace,
             icon: Icons.add,
             size: DsButtonSize.sm,
             onPressed: () => _openForm(),
@@ -282,7 +300,10 @@ class _DirectorySheetState extends State<DirectorySheet> {
         ),
         if (_error != null) ...[
           const SizedBox(height: AppSpace.s3),
-          Text(_error!, style: AppStyle.paraXs.copyWith(color: AppColors.textError)),
+          Text(
+            _error!,
+            style: AppStyle.paraXs.copyWith(color: AppColors.textError),
+          ),
         ],
       ],
     );
@@ -359,14 +380,18 @@ class _DirectorySheetState extends State<DirectorySheet> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      _isSuppliers ? l10n.catalogStillDelivering : l10n.catalogPlaceInUse,
+                      _isSuppliers
+                          ? l10n.catalogStillDelivering
+                          : l10n.catalogPlaceInUse,
                       style: AppStyle.labelSm,
                     ),
                     Text(
                       _isSuppliers
                           ? l10n.catalogStillDeliveringHint
                           : l10n.catalogPlaceInUseHint,
-                      style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
+                      style: AppStyle.paraXs.copyWith(
+                        color: AppColors.textTertiary,
+                      ),
                     ),
                   ],
                 ),
@@ -381,7 +406,10 @@ class _DirectorySheetState extends State<DirectorySheet> {
 
         if (_error != null) ...[
           const SizedBox(height: AppSpace.s3),
-          Text(_error!, style: AppStyle.paraXs.copyWith(color: AppColors.textError)),
+          Text(
+            _error!,
+            style: AppStyle.paraXs.copyWith(color: AppColors.textError),
+          ),
         ],
 
         const SizedBox(height: AppSpace.s5),

@@ -23,10 +23,12 @@ import 'package:tap_console/widgets/pos_order_card.dart';
 /// caller was a card nothing rendered. So the lines stayed unaccepted, and the
 /// kitchen leaves unaccepted lines off the pass.
 class _Staff extends AuthProvider {
-  _Staff({this.permissions = const [
-    AppPermissions.ordersCreate,
-    AppPermissions.paymentsCapture,
-  ]});
+  _Staff({
+    this.permissions = const [
+      AppPermissions.ordersCreate,
+      AppPermissions.paymentsCapture,
+    ],
+  });
 
   final List<String> permissions;
 
@@ -153,9 +155,7 @@ void main() {
     expect(find.text('Принять'), findsNothing);
   });
 
-  testWidgets('is hidden from someone who may not take orders', (
-    tester,
-  ) async {
+  testWidgets('is hidden from someone who may not take orders', (tester) async {
     await _pump(
       tester,
       _order(),

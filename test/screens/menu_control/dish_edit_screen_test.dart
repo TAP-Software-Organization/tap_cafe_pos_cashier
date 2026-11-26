@@ -116,7 +116,8 @@ Future<void> _pump(WidgetTester tester) async {
                     category: _category(),
                     index: 0,
                     isExpanded: expanded,
-                    onToggleExpanded: () => setState(() => expanded = !expanded),
+                    onToggleExpanded: () =>
+                        setState(() => expanded = !expanded),
                   ),
                 );
               },

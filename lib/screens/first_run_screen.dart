@@ -68,24 +68,24 @@ class _FirstRunScreenState extends State<FirstRunScreen> {
       // cannot be reached, and the person looking at it is the one who has to
       // say where the box went.
       floatingActionButton: ValueListenableBuilder<String>(
-              valueListenable: ApiConfig.changes,
-              builder: (context, host, _) => DevServerChip(
-                host: host,
-                onTap: () => showDevServerPanel(
-                  context,
-                  current: host,
-                  source: ApiConfig.source,
-                  onSave: (value) async {
-                    await ApiConfig.setBaseUrl(value);
-                    // A different box is a different answer to "does this
-                    // belong to anyone" — ask it again rather than leave the
-                    // old box's verdict on screen.
-                    if (context.mounted) {
-                      await context.read<SetupProvider>().check();
-                    }
-                  },
-                ),
-              ),
+        valueListenable: ApiConfig.changes,
+        builder: (context, host, _) => DevServerChip(
+          host: host,
+          onTap: () => showDevServerPanel(
+            context,
+            current: host,
+            source: ApiConfig.source,
+            onSave: (value) async {
+              await ApiConfig.setBaseUrl(value);
+              // A different box is a different answer to "does this
+              // belong to anyone" — ask it again rather than leave the
+              // old box's verdict on screen.
+              if (context.mounted) {
+                await context.read<SetupProvider>().check();
+              }
+            },
+          ),
+        ),
       ),
       body: Center(
         child: SingleChildScrollView(
@@ -143,7 +143,10 @@ class _FirstRunScreenState extends State<FirstRunScreen> {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Icon(Icons.warning_amber_rounded, color: AppColors.textWarning),
+            const Icon(
+              Icons.warning_amber_rounded,
+              color: AppColors.textWarning,
+            ),
             const SizedBox(width: AppSpace.s3),
             Expanded(
               child: Column(
@@ -305,9 +308,8 @@ class _FirstRunScreenState extends State<FirstRunScreen> {
         Padding(
           padding: const EdgeInsets.only(bottom: AppSpace.s2),
           child: DsRow(
-            onTap: () => context.read<SetupProvider>().provision(
-              branchId: branch.id,
-            ),
+            onTap: () =>
+                context.read<SetupProvider>().provision(branchId: branch.id),
             children: [
               const Icon(
                 Icons.storefront_outlined,
@@ -335,10 +337,7 @@ class _FirstRunScreenState extends State<FirstRunScreen> {
                   ],
                 ),
               ),
-              const Icon(
-                Icons.chevron_right,
-                color: AppColors.textTertiary,
-              ),
+              const Icon(Icons.chevron_right, color: AppColors.textTertiary),
             ],
           ),
         ),

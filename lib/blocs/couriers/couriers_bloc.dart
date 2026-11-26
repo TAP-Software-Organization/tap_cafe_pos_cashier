@@ -13,10 +13,12 @@ class CouriersBloc extends Bloc<CouriersEvent, CouriersState> {
       super(const CouriersState()) {
     on<CouriersFetchAll>(_onFetchAll);
     on<CouriersShowAddForm>(
-      (_, emit) => emit(state.copyWith(isShowingAddForm: true, clearError: true)),
+      (_, emit) =>
+          emit(state.copyWith(isShowingAddForm: true, clearError: true)),
     );
     on<CouriersHideAddForm>(
-      (_, emit) => emit(state.copyWith(isShowingAddForm: false, clearError: true)),
+      (_, emit) =>
+          emit(state.copyWith(isShowingAddForm: false, clearError: true)),
     );
     on<CouriersCreate>(_onCreate);
     on<CouriersSetActive>(_onSetActive);
@@ -40,9 +42,7 @@ class CouriersBloc extends Bloc<CouriersEvent, CouriersState> {
   ) async {
     emit(state.copyWith(isLoading: true, clearError: true));
     try {
-      emit(
-        state.copyWith(couriers: await _roster(), isLoading: false),
-      );
+      emit(state.copyWith(couriers: await _roster(), isLoading: false));
     } catch (error) {
       emit(state.copyWith(isLoading: false, error: apiErrorMessage(error)));
     }

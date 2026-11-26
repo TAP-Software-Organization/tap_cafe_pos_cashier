@@ -340,8 +340,7 @@ class _PaymentRow extends StatelessWidget {
 
   final Map<String, dynamic> payment;
 
-  double _num(String key) =>
-      double.tryParse('${payment[key] ?? 0}') ?? 0;
+  double _num(String key) => double.tryParse('${payment[key] ?? 0}') ?? 0;
 
   @override
   Widget build(BuildContext context) {
@@ -376,7 +375,8 @@ class _PaymentRow extends StatelessWidget {
                 Text(
                   [
                     isCash ? l10n.paymentCash : l10n.paymentCard,
-                    if (lastFour != null && lastFour.isNotEmpty) '•••• $lastFour',
+                    if (lastFour != null && lastFour.isNotEmpty)
+                      '•••• $lastFour',
                     if (voided) '(${payment['status']})',
                   ].join(' · '),
                   style: AppStyle.labelSm.copyWith(

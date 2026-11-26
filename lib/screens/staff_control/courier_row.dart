@@ -63,7 +63,10 @@ class CourierRow extends StatelessWidget {
           if (courier.isActive)
             courierPresenceBadge(context, courier)
           else
-            DsBadge(label: l10nOf(context).courierStoodDown, tone: DsTone.neutral),
+            DsBadge(
+              label: l10nOf(context).courierStoodDown,
+              tone: DsTone.neutral,
+            ),
           if (canManage) ...[
             const SizedBox(width: AppSpace.s3),
             if (courier.isActive)
@@ -97,9 +100,8 @@ class CourierRow extends StatelessWidget {
       cancelLabel: l10n.cancel,
       confirmLabel: l10n.standCourierDown,
       confirmIsDestructive: true,
-      onConfirm: () => bloc.add(
-        CouriersSetActive(courierId: courier.id, isActive: false),
-      ),
+      onConfirm: () =>
+          bloc.add(CouriersSetActive(courierId: courier.id, isActive: false)),
     );
   }
 }

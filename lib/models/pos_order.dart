@@ -183,8 +183,7 @@ class PosOrder {
     }
     final numbers = byRound.keys.toList()..sort();
     return [
-      for (final number in numbers)
-        (round: number, items: byRound[number]!),
+      for (final number in numbers) (round: number, items: byRound[number]!),
     ];
   }
 
@@ -596,7 +595,8 @@ class PosOrderComboOption {
     nameSnapshot,
     nameRuSnapshot,
     nameTmSnapshot,
-    () => dishId == null ? null : MenuIdRegistry.instance.dishName(dishId!, lang),
+    () =>
+        dishId == null ? null : MenuIdRegistry.instance.dishName(dishId!, lang),
   );
 
   final double priceDelta;

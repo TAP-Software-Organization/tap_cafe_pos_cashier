@@ -56,7 +56,9 @@ class _AddCourierCardState extends State<AddCourierCard> {
     }
 
     if (_passwordController.text.length < 4) {
-      messenger.showSnackBar(SnackBar(content: Text(l10n.courierPasswordTooShort)));
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.courierPasswordTooShort)),
+      );
       return;
     }
 
@@ -175,7 +177,9 @@ class _AddCourierCardState extends State<AddCourierCard> {
         // has to be legible for a moment.
         suffix: IconButton(
           icon: Icon(
-            _showPassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+            _showPassword
+                ? Icons.visibility_off_outlined
+                : Icons.visibility_outlined,
             size: 18,
             color: AppColors.textTertiary,
           ),

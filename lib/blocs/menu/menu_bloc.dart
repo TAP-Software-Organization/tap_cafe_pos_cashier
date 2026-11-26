@@ -37,11 +37,11 @@ class MenuBloc extends Bloc<MenuEvent, MenuState> {
     // The kitchen says a dish ran out, or somebody puts one back. A cashier
     // reading a menu that still lists it will key in an order the till then
     // refuses, which looks like the till being broken.
-    _menuChanges = (socketService ?? SocketService.instance).eventStream.listen((
-      payload,
-    ) {
-      if (payload['type'] == 'MENU_CHANGED') add(const MenuLoadCategories());
-    });
+    _menuChanges = (socketService ?? SocketService.instance).eventStream.listen(
+      (payload) {
+        if (payload['type'] == 'MENU_CHANGED') add(const MenuLoadCategories());
+      },
+    );
   }
 
   StreamSubscription<Map<String, dynamic>>? _menuChanges;

@@ -47,13 +47,16 @@ class _StubSetup extends SetupApiService {
 }
 
 void main() {
-  test('a box that already belongs to a branch goes straight to the login', () async {
-    final provider = SetupProvider(api: _StubSetup(provisioned: true));
+  test(
+    'a box that already belongs to a branch goes straight to the login',
+    () async {
+      final provider = SetupProvider(api: _StubSetup(provisioned: true));
 
-    await provider.check();
+      await provider.check();
 
-    expect(provider.stage, SetupStage.ready);
-  });
+      expect(provider.stage, SetupStage.ready);
+    },
+  );
 
   test('a box out of the carton asks for the owner', () async {
     final provider = SetupProvider(api: _StubSetup());
@@ -62,7 +65,6 @@ void main() {
 
     expect(provider.stage, SetupStage.needsOwner);
   });
-
 
   test('a till configured the old way is not asked to set itself up', () async {
     // Its branch comes from the environment, so it reports provisioned:false
@@ -156,7 +158,9 @@ void main() {
     expect(provider.wrongCredentials, isFalse);
 
     api.failWith = null;
-    api.answers.add(const ProvisionResult(needsBranch: false, branchName: 'Mado'));
+    api.answers.add(
+      const ProvisionResult(needsBranch: false, branchName: 'Mado'),
+    );
     await provider.provision();
     expect(provider.needsManager, isFalse);
   });
@@ -175,7 +179,9 @@ void main() {
     expect(provider.needsManager, isFalse);
 
     api.failWith = null;
-    api.answers.add(const ProvisionResult(needsBranch: false, branchName: 'Mado'));
+    api.answers.add(
+      const ProvisionResult(needsBranch: false, branchName: 'Mado'),
+    );
     await provider.provision();
     expect(provider.needsLogin, isFalse);
   });
@@ -187,7 +193,9 @@ void main() {
     await provider.check();
     expect(provider.suspended, '410: replaced');
 
-    api.answers.add(const ProvisionResult(needsBranch: false, branchName: 'Mado'));
+    api.answers.add(
+      const ProvisionResult(needsBranch: false, branchName: 'Mado'),
+    );
     await provider.provision(username: 'o', password: 'p');
     expect(provider.suspended, isNull);
   });
@@ -231,17 +239,20 @@ void main() {
     expect(provider.error, contains('reach'));
   });
 
-  test('a bound box has no way out of setup unless it was opened by hand', () async {
-    // Out of the carton there is nothing to go back to: the login has nobody
-    // to log in as. The cancel button only belongs on the trip that started
-    // from the login screen.
-    final provider = SetupProvider(api: _StubSetup());
+  test(
+    'a bound box has no way out of setup unless it was opened by hand',
+    () async {
+      // Out of the carton there is nothing to go back to: the login has nobody
+      // to log in as. The cancel button only belongs on the trip that started
+      // from the login screen.
+      final provider = SetupProvider(api: _StubSetup());
 
-    await provider.check();
+      await provider.check();
 
-    expect(provider.stage, SetupStage.needsOwner);
-    expect(provider.canCancel, isFalse);
-  });
+      expect(provider.stage, SetupStage.needsOwner);
+      expect(provider.canCancel, isFalse);
+    },
+  );
 
   test('opening setup from the login leaves a way back', () async {
     final provider = SetupProvider(api: _StubSetup(provisioned: true));

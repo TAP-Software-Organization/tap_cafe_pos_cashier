@@ -26,7 +26,12 @@ void main() {
     test('короткое имя — одна строка, длинное — две', () {
       expect(linesOf('Латте', nameStyle, 200, maxLines: 2), 1);
       expect(
-        linesOf('Дальневосточный салат с мидиями 300гр', nameStyle, 200, maxLines: 2),
+        linesOf(
+          'Дальневосточный салат с мидиями 300гр',
+          nameStyle,
+          200,
+          maxLines: 2,
+        ),
         2,
       );
     });
@@ -47,14 +52,21 @@ void main() {
     });
 
     test('раздел из одних коротких — одна строка', () {
-      expect(maxLinesOf(['Латте', 'Кола', 'Чай'], nameStyle, 200, maxLines: 2), 1);
+      expect(
+        maxLinesOf(['Латте', 'Кола', 'Чай'], nameStyle, 200, maxLines: 2),
+        1,
+      );
     });
   });
 
   group('высота подвала', () {
     test('раздел без состава и с короткими именами ниже худшего случая', () {
       final full = MenuGrid.regular.footerHeight(scaler);
-      final lean = MenuGrid.regular.footerHeight(scaler, nameLines: 1, partsLines: 0);
+      final lean = MenuGrid.regular.footerHeight(
+        scaler,
+        nameLines: 1,
+        partsLines: 0,
+      );
 
       // Экономия — строка имени, отступ и две строки состава.
       expect(full - lean, 22 + MenuGrid.regular.partsGap + 16 * 2);
@@ -62,8 +74,16 @@ void main() {
     });
 
     test('состав есть — его строки считаются с отступом над ними', () {
-      final without = MenuGrid.regular.footerHeight(scaler, nameLines: 1, partsLines: 0);
-      final withOne = MenuGrid.regular.footerHeight(scaler, nameLines: 1, partsLines: 1);
+      final without = MenuGrid.regular.footerHeight(
+        scaler,
+        nameLines: 1,
+        partsLines: 0,
+      );
+      final withOne = MenuGrid.regular.footerHeight(
+        scaler,
+        nameLines: 1,
+        partsLines: 1,
+      );
 
       expect(withOne - without, MenuGrid.regular.partsGap + 16);
     });

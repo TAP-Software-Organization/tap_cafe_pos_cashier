@@ -52,7 +52,9 @@ void main() {
   };
 
   test('carries the table, the guest and the hour to the desk', () async {
-    await provider.handleEventForTest(event(by: 'Waiter One', orderNumber: 214));
+    await provider.handleEventForTest(
+      event(by: 'Waiter One', orderNumber: 214),
+    );
 
     final override = provider.bookingOverride;
     expect(override, isNotNull);

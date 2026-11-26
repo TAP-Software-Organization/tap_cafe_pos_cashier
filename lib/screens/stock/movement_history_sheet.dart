@@ -185,7 +185,10 @@ class _MovementHistorySheetState extends State<MovementHistorySheet> {
             _totals(l10n),
             const SizedBox(height: AppSpace.s4),
             if (_error != null) ...[
-              Text(_error!, style: AppStyle.paraXs.copyWith(color: AppColors.textError)),
+              Text(
+                _error!,
+                style: AppStyle.paraXs.copyWith(color: AppColors.textError),
+              ),
               const SizedBox(height: AppSpace.s4),
             ],
             if (_rows.isEmpty)
@@ -260,8 +263,16 @@ class _MovementHistorySheetState extends State<MovementHistorySheet> {
         spacing: AppSpace.s6,
         runSpacing: AppSpace.s3,
         children: [
-          _figure(l10n.stockHistoryIn, '+${_short(t.inward)} $unit', AppColors.textSuccess),
-          _figure(l10n.stockHistoryOut, '−${_short(t.outward)} $unit', AppColors.textPrimary),
+          _figure(
+            l10n.stockHistoryIn,
+            '+${_short(t.inward)} $unit',
+            AppColors.textSuccess,
+          ),
+          _figure(
+            l10n.stockHistoryOut,
+            '−${_short(t.outward)} $unit',
+            AppColors.textPrimary,
+          ),
           _figure(
             l10n.stockHistoryWasted,
             t.waste == 0
@@ -284,7 +295,10 @@ class _MovementHistorySheetState extends State<MovementHistorySheet> {
     crossAxisAlignment: CrossAxisAlignment.start,
     mainAxisSize: MainAxisSize.min,
     children: [
-      Text(label, style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary)),
+      Text(
+        label,
+        style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
+      ),
       const SizedBox(height: 2),
       Text(value, style: AppStyle.labelMd.copyWith(color: colour)),
     ],
@@ -303,7 +317,10 @@ class _MovementHistorySheetState extends State<MovementHistorySheet> {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(DateFormat('d MMM').format(m.occurredAt), style: AppStyle.labelSm),
+              Text(
+                DateFormat('d MMM').format(m.occurredAt),
+                style: AppStyle.labelSm,
+              ),
               Text(
                 DateFormat('HH:mm').format(m.occurredAt),
                 style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
@@ -319,24 +336,36 @@ class _MovementHistorySheetState extends State<MovementHistorySheet> {
             children: [
               Row(
                 children: [
-                  Flexible(child: Text(reasonWord(l10n, m.reason), style: AppStyle.labelSm)),
+                  Flexible(
+                    child: Text(
+                      reasonWord(l10n, m.reason),
+                      style: AppStyle.labelSm,
+                    ),
+                  ),
                   if (m.wasteReason != null) ...[
                     const SizedBox(width: AppSpace.s2),
-                    DsBadge(label: wasteWord(l10n, m.wasteReason!), tone: DsTone.error),
+                    DsBadge(
+                      label: wasteWord(l10n, m.wasteReason!),
+                      tone: DsTone.error,
+                    ),
                   ],
                 ],
               ),
               if (m.note != null && m.note!.isNotEmpty)
                 Text(
                   m.note!,
-                  style: AppStyle.paraXs.copyWith(color: AppColors.textSecondary),
+                  style: AppStyle.paraXs.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
                 ),
               // Where it sat and whose hands it passed through. Both are
               // often the answer on their own.
               if (place != null || m.who != null)
                 Text(
                   [place, m.who].whereType<String>().join(' · '),
-                  style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
+                  style: AppStyle.paraXs.copyWith(
+                    color: AppColors.textTertiary,
+                  ),
                 ),
             ],
           ),

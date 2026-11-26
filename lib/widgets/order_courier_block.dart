@@ -151,7 +151,9 @@ class _OrderCourierBlockState extends State<OrderCourierBlock> {
         color: AppColors.textTertiary,
       ),
       const SizedBox(width: AppSpace.s2),
-      Expanded(child: Text(text, style: AppStyle.labelSm.copyWith(color: color))),
+      Expanded(
+        child: Text(text, style: AppStyle.labelSm.copyWith(color: color)),
+      ),
     ],
   );
 

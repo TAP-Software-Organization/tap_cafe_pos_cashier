@@ -7,9 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 /// would make every save of the service charge unlock the guest tablets.
 void main() {
   test('sends only what the caller asked to change', () {
-    expect(settingsPatchBody(serviceTaxPercent: 10), {
-      'serviceTaxPercent': 10,
-    });
+    expect(settingsPatchBody(serviceTaxPercent: 10), {'serviceTaxPercent': 10});
   });
 
   test('a save of something else does not mention the password', () {

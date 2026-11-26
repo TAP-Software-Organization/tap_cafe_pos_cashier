@@ -105,10 +105,7 @@ Future<void> _nameAndSave(WidgetTester tester) async {
 
 void main() {
   testWidgets('филиал без склада заводит блюдо без техкарты', (tester) async {
-    final menu = await _open(
-      tester,
-      settings: _Settings(stockEnabled: false),
-    );
+    final menu = await _open(tester, settings: _Settings(stockEnabled: false));
 
     // Панели техкарты нет: писать её не из чего и незачем.
     expect(find.text(_ru.dishTechCard), findsNothing);
@@ -123,9 +120,7 @@ void main() {
     );
   });
 
-  testWidgets('филиал со складом по-прежнему требует техкарту', (
-    tester,
-  ) async {
+  testWidgets('филиал со складом по-прежнему требует техкарту', (tester) async {
     final menu = await _open(tester, settings: _Settings(stockEnabled: true));
 
     expect(find.text(_ru.dishTechCard), findsWidgets);

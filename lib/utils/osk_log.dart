@@ -13,7 +13,12 @@ import 'package:flutter/foundation.dart';
 /// Only the guard's own lines are kept. The API interceptor prints requests
 /// with their headers, and those carry the session token; none of that belongs
 /// in a file that gets emailed around.
-const List<String> _markers = ['[OSK', '[TouchBridge', 'OSK MONITOR', 'OSK POST'];
+const List<String> _markers = [
+  '[OSK',
+  '[TouchBridge',
+  'OSK MONITOR',
+  'OSK POST',
+];
 
 /// Whether a line printed by the app belongs in the log file.
 ///
@@ -41,8 +46,8 @@ void enableOskFileLog({required String version}) {
   if (!_wanted || !Platform.isWindows) return;
 
   try {
-    final base = Platform.environment['LOCALAPPDATA'] ??
-        Directory.systemTemp.path;
+    final base =
+        Platform.environment['LOCALAPPDATA'] ?? Directory.systemTemp.path;
     final dir = Directory('$base\\TapConsole');
     if (!dir.existsSync()) dir.createSync(recursive: true);
 

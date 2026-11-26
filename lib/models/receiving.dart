@@ -30,16 +30,17 @@ class StockProductOption {
       ? null
       : units.firstWhere((u) => u.isDefault, orElse: () => units.first);
 
-  factory StockProductOption.fromJson(Map<String, dynamic> json) => StockProductOption(
-    id: json['id'] as String,
-    nameEn: json['nameEn'] as String,
-    nameRu: json['nameRu'] as String?,
-    nameTm: json['nameTm'] as String?,
-    baseUnit: json['baseUnit'] as String? ?? 'G',
-    units: ((json['units'] as List<dynamic>?) ?? const [])
-        .map((e) => PurchaseUnit.fromJson(e as Map<String, dynamic>))
-        .toList(),
-  );
+  factory StockProductOption.fromJson(Map<String, dynamic> json) =>
+      StockProductOption(
+        id: json['id'] as String,
+        nameEn: json['nameEn'] as String,
+        nameRu: json['nameRu'] as String?,
+        nameTm: json['nameTm'] as String?,
+        baseUnit: json['baseUnit'] as String? ?? 'G',
+        units: ((json['units'] as List<dynamic>?) ?? const [])
+            .map((e) => PurchaseUnit.fromJson(e as Map<String, dynamic>))
+            .toList(),
+      );
 }
 
 /// A unit the cafe buys in, and what one of them is worth on the shelf.
@@ -87,17 +88,18 @@ class ReceivingOptions {
   final List<SupplierOption> suppliers;
   final List<StoragePlaceOption> places;
 
-  factory ReceivingOptions.fromJson(Map<String, dynamic> json) => ReceivingOptions(
-    products: ((json['products'] as List<dynamic>?) ?? const [])
-        .map((e) => StockProductOption.fromJson(e as Map<String, dynamic>))
-        .toList(),
-    suppliers: ((json['suppliers'] as List<dynamic>?) ?? const [])
-        .map((e) => SupplierOption.fromJson(e as Map<String, dynamic>))
-        .toList(),
-    places: ((json['places'] as List<dynamic>?) ?? const [])
-        .map((e) => StoragePlaceOption.fromJson(e as Map<String, dynamic>))
-        .toList(),
-  );
+  factory ReceivingOptions.fromJson(Map<String, dynamic> json) =>
+      ReceivingOptions(
+        products: ((json['products'] as List<dynamic>?) ?? const [])
+            .map((e) => StockProductOption.fromJson(e as Map<String, dynamic>))
+            .toList(),
+        suppliers: ((json['suppliers'] as List<dynamic>?) ?? const [])
+            .map((e) => SupplierOption.fromJson(e as Map<String, dynamic>))
+            .toList(),
+        places: ((json['places'] as List<dynamic>?) ?? const [])
+            .map((e) => StoragePlaceOption.fromJson(e as Map<String, dynamic>))
+            .toList(),
+      );
 }
 
 /// A product with what the branch holds of it, and what that is worth.
@@ -163,13 +165,14 @@ class StoragePlaceOption {
 
   String name(String lang) => pickName(lang, nameEn, nameRu, nameTm);
 
-  factory StoragePlaceOption.fromJson(Map<String, dynamic> json) => StoragePlaceOption(
-    id: json['id'] as String,
-    nameEn: json['nameEn'] as String,
-    nameRu: json['nameRu'] as String?,
-    nameTm: json['nameTm'] as String?,
-    isDefault: json['isDefault'] as bool? ?? false,
-  );
+  factory StoragePlaceOption.fromJson(Map<String, dynamic> json) =>
+      StoragePlaceOption(
+        id: json['id'] as String,
+        nameEn: json['nameEn'] as String,
+        nameRu: json['nameRu'] as String?,
+        nameTm: json['nameTm'] as String?,
+        isDefault: json['isDefault'] as bool? ?? false,
+      );
 }
 
 /// A line of a stocktake sheet: one product, what the books say, what was

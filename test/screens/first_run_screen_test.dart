@@ -54,7 +54,9 @@ Future<void> _pump(
   await tester.pumpWidget(
     MultiProvider(
       providers: [
-        ChangeNotifierProvider<AuthProvider>.value(value: auth ?? _RecordingAuth()),
+        ChangeNotifierProvider<AuthProvider>.value(
+          value: auth ?? _RecordingAuth(),
+        ),
         ChangeNotifierProvider<LanguageProvider>.value(
           value: LanguageProvider.instance,
         ),
@@ -79,35 +81,33 @@ Future<void> _pump(
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  testWidgets('someone without the right is told to ask, not that they failed', (
-    tester,
-  ) async {
-    final setup = SetupProvider(
-      api: _StubApi(
-        failure: const SetupFailure(
-          message: 'Missing permission: settings.manage',
-          wrongCredentials: false,
-          needsManager: true,
+  testWidgets(
+    'someone without the right is told to ask, not that they failed',
+    (tester) async {
+      final setup = SetupProvider(
+        api: _StubApi(
+          failure: const SetupFailure(
+            message: 'Missing permission: settings.manage',
+            wrongCredentials: false,
+            needsManager: true,
+          ),
         ),
-      ),
-    );
-    await setup.provision(username: 'o', password: 'p');
+      );
+      await setup.provision(username: 'o', password: 'p');
 
-    await _pump(tester, const FirstRunScreen(), setup: setup);
+      await _pump(tester, const FirstRunScreen(), setup: setup);
 
-    // Not just who, but where. Being told to "do it in the settings" sent
-    // people hunting: the handover is at the bottom of the printers page, and
-    // nothing on this screen said so.
-    expect(
-      find.textContaining('только управляющий'),
-      findsOneWidget,
-    );
-    expect(
-      find.textContaining('«Настройки системы» → «Принтеры»'),
-      findsOneWidget,
-    );
-    expect(find.textContaining('settings.manage'), findsNothing);
-  });
+      // Not just who, but where. Being told to "do it in the settings" sent
+      // people hunting: the handover is at the bottom of the printers page, and
+      // nothing on this screen said so.
+      expect(find.textContaining('только управляющий'), findsOneWidget);
+      expect(
+        find.textContaining('«Настройки системы» → «Принтеры»'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('settings.manage'), findsNothing);
+    },
+  );
 
   testWidgets('a refusal stays on screen until it is dismissed', (
     tester,
@@ -153,10 +153,17 @@ void main() {
   });
 
   testWidgets('says plainly that unsent orders go too', (tester) async {
-    await _pump(tester, const FirstRunScreen(), setup: SetupProvider(api: _StubApi()));
+    await _pump(
+      tester,
+      const FirstRunScreen(),
+      setup: SetupProvider(api: _StubApi()),
+    );
 
     expect(find.textContaining('будут потеряны безвозвратно'), findsOneWidget);
-    expect(find.textContaining('неотправленные заказы потеряны'), findsOneWidget);
+    expect(
+      find.textContaining('неотправленные заказы потеряны'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('shows how much is unsent', (tester) async {
@@ -177,7 +184,9 @@ void main() {
     expect(find.textContaining('записей:'), findsNothing);
   });
 
-  testWidgets('finishing a bind signs out the session it ended', (tester) async {
+  testWidgets('finishing a bind signs out the session it ended', (
+    tester,
+  ) async {
     // Binding ends every session on the box. Staying signed in would bring the
     // dashboard back on a dead token.
     final auth = _RecordingAuth();
@@ -207,7 +216,11 @@ void main() {
 
   testWidgets('and to nobody else', (tester) async {
     final setup = SetupProvider(api: _StubApi());
-    await _pump(tester, const HandOverTillPanel(canManage: false), setup: setup);
+    await _pump(
+      tester,
+      const HandOverTillPanel(canManage: false),
+      setup: setup,
+    );
 
     expect(find.textContaining('Передать кассу'), findsNothing);
   });
