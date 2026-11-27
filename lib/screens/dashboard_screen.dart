@@ -201,12 +201,21 @@ class _DashboardScreenState extends State<DashboardScreen> {
   /// сначала показывает и спрашивает, а свою же, того же вида, не трогает
   /// вовсе — к ней кассир и возвращается.
   Future<void> _startTableLessOrder(String orderType) async {
-    final cart = context.read<CartBloc>();
     final wanted = orderType == 'DELIVERY'
         ? OrderType.delivery
         : OrderType.takeaway;
+    await _startOrder(wanted);
+  }
 
-    switch (newOrderStart(cart.state, wanted)) {
+  /// И со стола тоже: кассир стоит у шестого стола и открывает его заказ
+  /// прямо отсюда, а не идёт в меню выбирать стол из списка.
+  Future<void> _startTableOrder(RestaurantTable table) =>
+      _startOrder(OrderType.dineIn, table: table);
+
+  Future<void> _startOrder(OrderType wanted, {RestaurantTable? table}) async {
+    final cart = context.read<CartBloc>();
+
+    switch (newOrderStart(cart.state, wanted, tableId: table?.id)) {
       case NewOrderStart.ask:
         // Read, а не watch: это обработчик нажатия, а не build.
         final l10n = l10nOfRead(context);
@@ -232,6 +241,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
     }
 
     cart.add(CartUpdateOrderType(wanted));
+    // После типа, а не до: смена типа на «в зале» стол сохраняет, а на
+    // любой другой — снимает, и выставленный раньше просто исчез бы.
+    if (table != null) {
+      cart.add(CartUpdateTableNumber(table.name, tableId: table.id));
+    }
     if (!mounted) return;
     // Отдельным экраном поверх всего, а не переключением вкладки: меню и
     // корзина должны стоять рядом, пока кассир держит трубку.
@@ -538,7 +552,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
       case DashboardTab.menu:
         return MenuTabScreen(onShowProductDetails: _showProductDetails);
       case DashboardTab.orders:
-        return OrdersControlTabScreen(onNewOrder: _startTableLessOrder);
+        return OrdersControlTabScreen(
+          onNewOrder: _startTableLessOrder,
+          onNewTableOrder: _startTableOrder,
+        );
       case DashboardTab.settings:
         return const MenuControlTabScreen();
       case DashboardTab.printers:

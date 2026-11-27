@@ -70,8 +70,14 @@ class _SeededTables extends TablesControlBloc {
   );
 }
 
-Future<List<String>> pump(WidgetTester tester, {bool mayCreate = true}) async {
-  final asked = <String>[];
+/// Кому экран сказал начать заказ: виды без стола и столы.
+class _Asked {
+  final List<String> types = <String>[];
+  final List<RestaurantTable> tables = <RestaurantTable>[];
+}
+
+Future<_Asked> pump(WidgetTester tester, {bool mayCreate = true}) async {
+  final asked = _Asked();
 
   tester.view.physicalSize = const Size(1400, 1000);
   tester.view.devicePixelRatio = 1.0;
@@ -105,7 +111,12 @@ Future<List<String>> pump(WidgetTester tester, {bool mayCreate = true}) async {
           GlobalCupertinoLocalizations.delegate,
         ],
         supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(body: OrdersControlTabScreen(onNewOrder: asked.add)),
+        home: Scaffold(
+          body: OrdersControlTabScreen(
+            onNewOrder: asked.types.add,
+            onNewTableOrder: asked.tables.add,
+          ),
+        ),
       ),
     ),
   );
@@ -121,6 +132,16 @@ Future<void> openPile(WidgetTester tester, String label) async {
   await tester.pump();
 }
 
+/// Открывает счёт стола с плана зала.
+///
+/// Нажатие ловит карточка целиком, а не номер на ней: номер сам по себе не
+/// нажимается — отсюда `warnIfMissed`.
+Future<void> openTable(WidgetTester tester, String name) async {
+  await tester.tap(find.text(name).first, warnIfMissed: false);
+  await tester.pump();
+  await tester.pump();
+}
+
 void main() {
   testWidgets('доставка начинается из списка доставок', (tester) async {
     final asked = await pump(tester);
@@ -132,7 +153,7 @@ void main() {
     await tester.tap(find.byTooltip('Новый заказ'));
     await tester.pump();
 
-    expect(asked, ['DELIVERY']);
+    expect(asked.types, ['DELIVERY']);
   });
 
   testWidgets('«с собой» просит свой тип, а не доставку', (tester) async {
@@ -142,7 +163,33 @@ void main() {
     await tester.tap(find.byTooltip('Новый заказ'));
     await tester.pump();
 
-    expect(asked, ['TAKEAWAY']);
+    expect(asked.types, ['TAKEAWAY']);
+  });
+
+  testWidgets('со стола заказ начинается тем же плюсом', (tester) async {
+    // Кассир стоит у стола, на экране уже открыт его счёт. До этого заказ
+    // для стола начинали из меню: положить блюдо, открыть корзину и выбрать
+    // в ней стол из списка — тот самый, который на экране и так открыт.
+    final asked = await pump(tester);
+
+    await openTable(tester, '1');
+
+    expect(find.byTooltip('Новый заказ'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Новый заказ'));
+    await tester.pump();
+
+    expect(asked.tables.single.id, 't1');
+    expect(asked.types, isEmpty);
+  });
+
+  testWidgets('у стола кнопки нет без права создавать заказы', (tester) async {
+    final asked = await pump(tester, mayCreate: false);
+
+    await openTable(tester, '1');
+
+    expect(find.byTooltip('Новый заказ'), findsNothing);
+    expect(asked.tables, isEmpty);
   });
 
   testWidgets('без права создавать заказы кнопки нет', (tester) async {

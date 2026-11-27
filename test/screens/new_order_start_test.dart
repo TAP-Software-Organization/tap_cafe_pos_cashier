@@ -30,6 +30,57 @@ void main() {
     expect(newOrderStart(leftovers, OrderType.delivery), NewOrderStart.fresh);
   });
 
+  group('заказ для стола', () {
+    test('корзина того же стола — это он и есть', () {
+      // Кассир отошёл, вернулся к шестому столу и нажал плюс снова.
+      final going = CartState(
+        items: [line()],
+        orderType: OrderType.dineIn,
+        tableId: 't6',
+        tableNumber: '6',
+      );
+
+      expect(
+        newOrderStart(going, OrderType.dineIn, tableId: 't6'),
+        NewOrderStart.resume,
+      );
+    });
+
+    test('корзина другого стола — чужая работа, спрашиваем', () {
+      // Набранное для шестого нельзя молча отдать четвёртому: это ровно та
+      // же потеря, что и стёртая доставка.
+      final going = CartState(
+        items: [line()],
+        orderType: OrderType.dineIn,
+        tableId: 't6',
+        tableNumber: '6',
+      );
+
+      expect(
+        newOrderStart(going, OrderType.dineIn, tableId: 't4'),
+        NewOrderStart.ask,
+      );
+    });
+
+    test('набранная доставка у стола тоже спрашивает', () {
+      final going = CartState(items: [line()], orderType: OrderType.delivery);
+
+      expect(
+        newOrderStart(going, OrderType.dineIn, tableId: 't4'),
+        NewOrderStart.ask,
+      );
+    });
+
+    test('пустая корзина уходит к столу без вопросов', () {
+      final leftovers = CartState(tableId: 't6', tableNumber: '6');
+
+      expect(
+        newOrderStart(leftovers, OrderType.dineIn, tableId: 't4'),
+        NewOrderStart.fresh,
+      );
+    });
+  });
+
   test('набранная доставка — это она и есть, её не трогают', () {
     final going = CartState(
       items: [line()],

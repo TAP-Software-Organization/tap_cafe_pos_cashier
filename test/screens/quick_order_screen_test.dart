@@ -22,6 +22,8 @@ import 'package:tap_console/utils/menu_grid.dart';
 import 'package:tap_console/utils/menu_id_registry.dart';
 import 'package:tap_console/widgets/menu_cart_sidebar.dart';
 import 'package:tap_console/widgets/menu_picker.dart';
+import 'package:tap_console/widgets/product_detail_drawer.dart';
+import 'package:tap_console/widgets/menu_product_card.dart';
 import 'package:tap_console/widgets/menu_product_grid.dart';
 
 /// Экран быстрого заказа: меню слева, раскрытая корзина справа.
@@ -221,6 +223,18 @@ void main() {
     await tester.pump();
 
     expect(cart.state.deliveryPrice, isNull);
+  });
+
+  testWidgets('нажатие по снимку открывает описание блюда', (tester) async {
+    // Ящик у Scaffold появляется вместе с выбранным блюдом, и открывать его
+    // в том же кадре было нечего: нажатие по снимку не делало ничего.
+    await _pump(tester);
+
+    final card = tester.getRect(find.byType(MenuProductCard).first);
+    await tester.tapAt(Offset(card.center.dx, card.top + 20));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ProductDetailDrawer), findsOneWidget);
   });
 
   testWidgets('тип заказа меняют в корзине — шапка слушается', (tester) async {

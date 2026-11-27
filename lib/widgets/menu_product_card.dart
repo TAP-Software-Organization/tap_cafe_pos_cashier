@@ -92,29 +92,39 @@ class MenuProductCard extends StatelessWidget {
     final ingredients = metrics.partsMaxLines == 0 ? null : _ingredients(lang);
     final available = product.isAvailable;
 
+    // Низ карточки добавляет, снимок — рассказывает.
+    //
+    // Нажатие было одно на всю карточку: оно открывало ящик с описанием, а
+    // положить блюдо можно было только маленькой кнопкой в углу. Кассир
+    // набирает заказ под разговор, и каждое попадание в эту кнопку — отдельное
+    // прицеливание; ящик при этом открывался от любого промаха мимо неё.
+    // Теперь зона кнопки — весь низ карточки, с названием вместе, а снимок
+    // остаётся тем, что открывает описание.
+    final addZone = available ? (_needsOptions ? _open : onAdd) : null;
+
     return Opacity(
       opacity: available ? 1 : 0.55,
-      child: GestureDetector(
-        onTap: available ? _open : null,
-        child: Container(
-          decoration: BoxDecoration(
-            color: AppColors.white,
-            borderRadius: BorderRadius.circular(metrics.cardRadius),
-            // A ring, not a border: a border sits inside the radius and fights
-            // the photo's own corners, which reads as a double edge.
-            boxShadow: const [
-              BoxShadow(
-                color: AppColors.borderDefault,
-                blurRadius: 0,
-                spreadRadius: 1,
-              ),
-            ],
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Stack(
+      child: Container(
+        decoration: BoxDecoration(
+          color: AppColors.white,
+          borderRadius: BorderRadius.circular(metrics.cardRadius),
+          // A ring, not a border: a border sits inside the radius and fights
+          // the photo's own corners, which reads as a double edge.
+          boxShadow: const [
+            BoxShadow(
+              color: AppColors.borderDefault,
+              blurRadius: 0,
+              spreadRadius: 1,
+            ),
+          ],
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            GestureDetector(
+              onTap: available ? _open : null,
+              child: Stack(
                 children: [
                   _Photo(
                     product: product,
@@ -136,7 +146,14 @@ class MenuProductCard extends StatelessWidget {
                     ),
                 ],
               ),
-              Expanded(
+            ),
+            Expanded(
+              child: GestureDetector(
+                onTap: addZone,
+                // Прозрачная карточка всё равно ловит нажатие: под
+                // названием и под составом есть пустое место, и оно тоже
+                // низ карточки.
+                behavior: HitTestBehavior.opaque,
                 child: Padding(
                   padding: EdgeInsets.fromLTRB(
                     metrics.footerSidePadding,
@@ -177,8 +194,12 @@ class MenuProductCard extends StatelessWidget {
                   ),
                 ),
               ),
-              if (quantity == 0)
-                Padding(
+            ),
+            if (quantity == 0)
+              GestureDetector(
+                onTap: addZone,
+                behavior: HitTestBehavior.opaque,
+                child: Padding(
                   padding: EdgeInsets.fromLTRB(
                     metrics.footerSidePadding,
                     0,
@@ -204,27 +225,22 @@ class MenuProductCard extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 8),
-                      _AddButton(
-                        size: metrics.addButtonSize,
-                        onTap: available
-                            ? (_needsOptions ? _open : onAdd)
-                            : null,
-                      ),
+                      _AddButton(size: metrics.addButtonSize, onTap: addZone),
                     ],
                   ),
-                )
-              else
-                // Full-bleed rather than a button inside the padding: the
-                // added state has to be legible across a grid of six without
-                // drawing a frame around every photo.
-                _QuantityStrip(
-                  quantity: quantity,
-                  height: metrics.stripHeight,
-                  onDecrement: onDecrement ?? onRemove,
-                  onIncrement: onIncrement,
                 ),
-            ],
-          ),
+              )
+            else
+              // Full-bleed rather than a button inside the padding: the
+              // added state has to be legible across a grid of six without
+              // drawing a frame around every photo.
+              _QuantityStrip(
+                quantity: quantity,
+                height: metrics.stripHeight,
+                onDecrement: onDecrement ?? onRemove,
+                onIncrement: onIncrement,
+              ),
+          ],
         ),
       ),
     );

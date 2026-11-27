@@ -87,6 +87,92 @@ void main() {
     expect(opened, 0);
   });
 
+  group('куда нажали', () {
+    // Нажатие было одно на всю карточку: оно открывало ящик с описанием, а
+    // положить блюдо можно было только маленькой кнопкой в углу. Кассир
+    // набирает заказ под разговор, и каждое попадание в эту кнопку —
+    // отдельное прицеливание.
+    testWidgets('низ карточки кладёт блюдо в корзину', (tester) async {
+      var added = 0;
+      var opened = 0;
+      await _pump(
+        tester,
+        MenuProductCard(
+          product: _dish(),
+          onAdd: () => added++,
+          onCardTap: (_) => opened++,
+        ),
+      );
+
+      // Не по кнопке, а по названию: это тоже низ карточки.
+      await tester.tap(find.text('Капучино'));
+      await tester.pump();
+
+      expect(added, 1);
+      expect(opened, 0);
+    });
+
+    testWidgets('и подпись «В корзину» вместе с ним', (tester) async {
+      var added = 0;
+      await _pump(
+        tester,
+        MenuProductCard(product: _dish(), onAdd: () => added++),
+      );
+
+      await tester.tap(find.text('В корзину'));
+      await tester.pump();
+
+      expect(added, 1);
+    });
+
+    testWidgets('а снимок открывает описание', (tester) async {
+      var added = 0;
+      var opened = 0;
+      await _pump(
+        tester,
+        MenuProductCard(
+          product: _dish(),
+          onAdd: () => added++,
+          onCardTap: (_) => opened++,
+        ),
+      );
+
+      // По снимку — это верх карточки, где бы в нём ни стояла картинка.
+      final card = tester.getRect(find.byType(MenuProductCard));
+      await tester.tapAt(Offset(card.center.dx, card.top + 20));
+      await tester.pump();
+
+      expect(opened, 1);
+      expect(added, 0);
+    });
+
+    testWidgets('блюдо с размерами низом тоже открывает ящик', (tester) async {
+      // Положить его одним нажатием нельзя: строка без размера и без цены,
+      // которую бокс не примет.
+      var added = 0;
+      var opened = 0;
+      await _pump(
+        tester,
+        MenuProductCard(
+          product: _dish(
+            variants: const [
+              DishVariant(id: 'v-s', nameEn: 'S', nameRu: 'Маленький'),
+              DishVariant(id: 'v-l', nameEn: 'L', nameRu: 'Большой'),
+            ],
+          ),
+          onAdd: () => added++,
+          onCardTap: (_) => opened++,
+        ),
+      );
+
+      await tester.tap(find.text('Капучино'));
+      await tester.pump();
+
+      expect(opened, 1);
+      expect(added, 0);
+    });
+  });
+
   testWidgets('a dish sold in sizes opens the drawer instead of adding', (
     tester,
   ) async {

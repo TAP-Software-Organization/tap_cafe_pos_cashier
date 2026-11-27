@@ -76,7 +76,13 @@ class _QuickOrderScreenState extends State<QuickOrderScreen> {
 
   void _showProduct(Product product) {
     setState(() => _selectedProduct = product);
-    _scaffoldKey.currentState?.openDrawer();
+    // Следующим кадром, а не сейчас: ящика у Scaffold пока нет — он
+    // появляется вместе с выбранным блюдом, вот этим самым setState.
+    // Открывать было нечего, и нажатие по снимку не делало ничего.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _scaffoldKey.currentState?.openDrawer();
+    });
   }
 
   @override

@@ -21,13 +21,24 @@ import 'orders_table_grid.dart';
 import '../models/models.dart';
 
 class OrdersControlTabScreen extends StatefulWidget {
-  const OrdersControlTabScreen({super.key, this.onNewOrder});
+  const OrdersControlTabScreen({
+    super.key,
+    this.onNewOrder,
+    this.onNewTableOrder,
+  });
 
   /// Кассир просит новый заказ без стола: `DELIVERY` или `TAKEAWAY`.
   ///
   /// Ведёт наружу, в дашборд: корзина и переключение вкладок живут там, а
   /// этот экран сидит внутри вкладки «Заказы» и до них не дотягивается.
   final void Function(String orderType)? onNewOrder;
+
+  /// То же, но для стола, на который кассир уже смотрит.
+  ///
+  /// Со стола заказ начинали из меню: уйти в «Меню», положить блюдо,
+  /// открыть корзину, выбрать в ней стол из списка — и всё это, стоя у
+  /// стола, который на экране уже открыт.
+  final void Function(RestaurantTable table)? onNewTableOrder;
 
   @override
   State<OrdersControlTabScreen> createState() => _OrdersControlTabScreenState();
@@ -714,6 +725,9 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
   Widget _buildTableHeader() {
     final l10n = l10nOf(context);
     final table = _table!;
+    final canCreate =
+        context.watch<AuthProvider>().user?.canCreateOrders ?? false;
+    final onNewTableOrder = widget.onNewTableOrder;
 
     final hasRange = _dateFrom != null && _dateTo != null;
 
@@ -786,6 +800,14 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
             trailingIcon: hasRange ? Icons.close : null,
             onPressed: hasRange ? _clearDateRange : _pickDateRange,
           ),
+          // Тот же плюс, что у доставки и «с собой», и по той же причине:
+          // кассир стоит там, где начинается заказ. У занятого стола он не
+          // заводит второй счёт — бокс кладёт блюда на открытый, отдельным
+          // кругом, как и бывает со вторым подходом к столу.
+          if (canCreate && onNewTableOrder != null) ...[
+            const SizedBox(width: AppSpace.s2),
+            _NewOrderButton(onPressed: () => onNewTableOrder(table)),
+          ],
         ],
       ),
     );

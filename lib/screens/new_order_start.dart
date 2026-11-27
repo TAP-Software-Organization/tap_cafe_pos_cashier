@@ -24,7 +24,18 @@ enum NewOrderStart {
   ask,
 }
 
-NewOrderStart newOrderStart(CartState basket, OrderType wanted) {
+/// [tableId] — стол, для которого начинают заказ в зале. Корзина, набранная
+/// для шестого стола, четвёртому не своя: это та же чужая работа, что и
+/// доставка в корзине «с собой», и стирать её молча нельзя.
+NewOrderStart newOrderStart(
+  CartState basket,
+  OrderType wanted, {
+  String? tableId,
+}) {
   if (basket.items.isEmpty) return NewOrderStart.fresh;
-  return basket.orderType == wanted ? NewOrderStart.resume : NewOrderStart.ask;
+  if (basket.orderType != wanted) return NewOrderStart.ask;
+  if (wanted == OrderType.dineIn && basket.tableId != tableId) {
+    return NewOrderStart.ask;
+  }
+  return NewOrderStart.resume;
 }
