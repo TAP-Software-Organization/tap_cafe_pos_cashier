@@ -51,4 +51,9 @@ void main() {
     expect(settingsPatchBody(receiptPaperWidth: 58), {'receiptPaperWidth': 58});
     expect(settingsPatchBody(receiptPrinterLanguage: 'ru').containsKey('receiptPaperWidth'), isFalse);
   });
+
+  test('the receipt printer model goes only when it is given', () {
+    expect(settingsPatchBody(receiptPrinterModel: 'zywell'), {'receiptPrinterModel': 'zywell'});
+    expect(settingsPatchBody(receiptPrinterLanguage: 'ru').containsKey('receiptPrinterModel'), isFalse);
+  });
 }

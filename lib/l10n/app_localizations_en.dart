@@ -3653,4 +3653,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String testPageNotPrinted(String reason) {
     return 'The test page did not print: $reason';
   }
+
+  @override
+  String get printerModel => 'Printer model';
+
+  @override
+  String get printerModelHint =>
+      'Xprinter covers most printers. Choose Zywell if Russian letters or the table lines do not print.';
 }

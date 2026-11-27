@@ -94,6 +94,13 @@ class _PrintersControlTabScreenState extends State<PrintersControlTabScreen> {
       _settings?.receiptPaperWidth != null ||
       _stations.any((s) => s.paperWidth != null);
 
+  /// Whether the box knows printer makes. One from before the choice prints
+  /// for an Xprinter and would refuse the field, so it is neither shown nor
+  /// sent.
+  bool get _supportsPrinterModel =>
+      _settings?.receiptPrinterModel != null ||
+      _stations.any((s) => s.printerModel != null);
+
   /// A session is issued by one machine and means nothing to another, so a
   /// till that has been pointed somewhere else has to sign in again. Doing it
   /// here, immediately, beats the alternative: every screen failing with 401
@@ -127,6 +134,7 @@ class _PrintersControlTabScreenState extends State<PrintersControlTabScreen> {
     int port,
     String language,
     int? paperWidth,
+    String? printerModel,
   ) async {
     final messenger = ScaffoldMessenger.of(context);
     try {
@@ -136,6 +144,7 @@ class _PrintersControlTabScreenState extends State<PrintersControlTabScreen> {
         receiptPrinterPort: port,
         receiptPrinterLanguage: language,
         receiptPaperWidth: paperWidth,
+        receiptPrinterModel: printerModel,
       );
       if (!mounted) return;
       setState(() => _isCreatingNew = false);
@@ -295,6 +304,7 @@ class _PrintersControlTabScreenState extends State<PrintersControlTabScreen> {
                               canManageReceipt: canManageReceipt,
                               receiptExists: _hasReceipt,
                               supportsPaperWidth: _supportsPaperWidth,
+                              supportsPrinterModel: _supportsPrinterModel,
                               onSaveKitchen: _saveKitchen,
                               onSaveReceipt: _saveReceipt,
                               onCancel: _cancelCreate,
@@ -316,7 +326,10 @@ class _PrintersControlTabScreenState extends State<PrintersControlTabScreen> {
                               receiptLanguage:
                                   _settings!.receiptPrinterLanguage,
                               receiptPaperWidth: _settings!.receiptPaperWidth,
+                              receiptPrinterModel:
+                                  _settings!.receiptPrinterModel,
                               supportsPaperWidth: _supportsPaperWidth,
+                              supportsPrinterModel: _supportsPrinterModel,
                               onSaveKitchen: _saveKitchen,
                               onSaveReceipt: _saveReceipt,
                               onDelete: _deleteReceipt,
@@ -334,6 +347,7 @@ class _PrintersControlTabScreenState extends State<PrintersControlTabScreen> {
                               canManageReceipt: canManageReceipt,
                               receiptExists: _hasReceipt,
                               supportsPaperWidth: _supportsPaperWidth,
+                              supportsPrinterModel: _supportsPrinterModel,
                               onSaveKitchen: _saveKitchen,
                               onSaveReceipt: _saveReceipt,
                               onDelete: () => _deleteStation(station),
@@ -378,6 +392,8 @@ class _PrinterRow extends StatefulWidget {
     this.receiptLanguage = 'en',
     this.receiptPaperWidth,
     this.supportsPaperWidth = false,
+    this.receiptPrinterModel,
+    this.supportsPrinterModel = false,
     this.isCreating = false,
     this.canManage = true,
     this.canManageStations = true,
@@ -404,6 +420,11 @@ class _PrinterRow extends StatefulWidget {
   /// Whether the box can be told a paper width (see the screen's getter).
   final bool supportsPaperWidth;
 
+  final String? receiptPrinterModel;
+
+  /// Whether the box can be told a printer make (see the screen's getter).
+  final bool supportsPrinterModel;
+
   final bool isCreating;
 
   /// Whether this row's own role can be edited or deleted by this user.
@@ -424,6 +445,7 @@ class _PrinterRow extends StatefulWidget {
     int port,
     String language,
     int? paperWidth,
+    String? printerModel,
   )
   onSaveReceipt;
   final VoidCallback? onCancel;
@@ -464,6 +486,18 @@ class _PrinterRowState extends State<_PrinterRow> {
   /// before the choice existed is 80.
   late int _paperWidth;
 
+  /// 'xprinter' (and most others) or 'zywell': they number code pages
+  /// differently, and the box encodes the ticket for the one chosen here.
+  late String _printerModel;
+
+  String get _storedPrinterModel =>
+      (widget.role == PrinterRole.receipt
+              ? widget.receiptPrinterModel
+              : widget.printer?.printerModel) ==
+          'zywell'
+      ? 'zywell'
+      : 'xprinter';
+
   int get _storedPaperWidth =>
       (widget.role == PrinterRole.receipt
           ? widget.receiptPaperWidth
@@ -487,6 +521,7 @@ class _PrinterRowState extends State<_PrinterRow> {
     _language = widget.printer?.language ?? widget.receiptLanguage;
     _ticketMode = widget.printer?.ticketMode ?? TicketMode.printer;
     _paperWidth = _storedPaperWidth;
+    _printerModel = _storedPrinterModel;
   }
 
   @override
@@ -546,6 +581,7 @@ class _PrinterRowState extends State<_PrinterRow> {
           port,
           _language,
           widget.supportsPaperWidth ? _paperWidth : null,
+          widget.supportsPrinterModel ? _printerModel : null,
         );
       } else {
         // A station with no printer is allowed — it just has nowhere to send
@@ -560,6 +596,7 @@ class _PrinterRowState extends State<_PrinterRow> {
             language: _language,
             ticketMode: _ticketMode,
             paperWidth: widget.supportsPaperWidth ? _paperWidth : null,
+            printerModel: widget.supportsPrinterModel ? _printerModel : null,
           ),
         );
       }
@@ -666,6 +703,7 @@ class _PrinterRowState extends State<_PrinterRow> {
       _language = widget.printer?.language ?? widget.receiptLanguage;
       _ticketMode = widget.printer?.ticketMode ?? TicketMode.printer;
       _paperWidth = _storedPaperWidth;
+      _printerModel = _storedPrinterModel;
     });
   }
 
@@ -744,6 +782,9 @@ class _PrinterRowState extends State<_PrinterRow> {
                   ),
                   if (widget.supportsPaperWidth)
                     l10n.paperWidthMm(_storedPaperWidth),
+                  if (widget.supportsPrinterModel &&
+                      _storedPrinterModel == 'zywell')
+                    'Zywell',
                   if (!receipt)
                     switch (widget.printer!.ticketMode) {
                       TicketMode.printer => l10n.ticketModePrinter,
@@ -1013,6 +1054,33 @@ class _PrinterRowState extends State<_PrinterRow> {
           const SizedBox(height: 4),
           Text(
             l10n.paperWidthHint,
+            style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
+          ),
+        ],
+        // Xprinter and Zywell number their code pages differently; on the
+        // wrong one a Zywell prints neither Russian nor the table's lines.
+        if (widget.supportsPrinterModel &&
+            (receipt || _ticketMode != TicketMode.screen)) ...[
+          const SizedBox(height: AppSpace.s4),
+          Text(
+            l10n.printerModel,
+            style: AppStyle.paraXs.copyWith(color: AppColors.textSecondary),
+          ),
+          const SizedBox(height: 6),
+          DsSegment<String>(
+            value: _printerModel,
+            onChanged: (v) {
+              if (_isSaving) return;
+              setState(() => _printerModel = v);
+            },
+            items: const [
+              DsSegmentItem(value: 'xprinter', label: 'Xprinter'),
+              DsSegmentItem(value: 'zywell', label: 'Zywell'),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            l10n.printerModelHint,
             style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
           ),
         ],

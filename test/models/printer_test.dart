@@ -264,4 +264,26 @@ void main() {
       expect(narrow.copyWith(name: 'Mangal 2').paperWidth, 58);
     });
   });
+
+  group('printer model', () {
+    test('is read from the box, and absent from a box that predates it', () {
+      expect(Printer.fromJson({'name': 'Mangal', 'printerModel': 'zywell'}).printerModel, 'zywell');
+      expect(Printer.fromJson({'name': 'Mangal'}).printerModel, isNull);
+    });
+
+    test('is sent only when known, so an older box does not refuse the save', () {
+      const zywell = Printer(name: 'Mangal', printerIp: '192.168.1.4', printerModel: 'zywell');
+      expect(zywell.toCreateJson()['printerModel'], 'zywell');
+      expect(zywell.toUpdateJson()['printerModel'], 'zywell');
+
+      const old = Printer(name: 'Mangal', printerIp: '192.168.1.4');
+      expect(old.toCreateJson().containsKey('printerModel'), isFalse);
+      expect(old.toUpdateJson().containsKey('printerModel'), isFalse);
+    });
+
+    test('survives copyWith', () {
+      const zywell = Printer(name: 'Mangal', printerIp: '', printerModel: 'zywell');
+      expect(zywell.copyWith(name: 'Mangal 2').printerModel, 'zywell');
+    });
+  });
 }
