@@ -266,30 +266,54 @@ class _Toolbar extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Flexible(
-            child: DsSegment<TableFilter>(
-              value: filter,
-              onChanged: onFilter,
-              items: [
-                DsSegmentItem(value: TableFilter.all, label: l10n.all),
-                DsSegmentItem(value: TableFilter.busy, label: l10n.filterBusy),
-                DsSegmentItem(value: TableFilter.free, label: l10n.filterFree),
-              ],
-            ),
-          ),
-          // The count both fills the gap and gives way: Expanded takes what
-          // the controls leave, and the ellipsis eats into the words rather
-          // than pushing the button off the end of the bar. A Spacer here
-          // instead was 32 pixels over on the tablet with the menu open.
+          // Фильтр и счёт — в своей строке внутри этой.
+          //
+          // Оба были гибкими здесь, рядом с поиском и кнопкой. Гибкие дети
+          // делят свободное место поровну, и тот, кому столько не нужно,
+          // возвращает остаток дырой — а дыра приходится на конец строки:
+          // «Все заказы» вставала в шестидесяти точках от края, посреди
+          // пустоты, хотя строка шла до самого края. Во вложенной строке
+          // дыра остаётся между фильтром и счётом, где пустое место и
+          // ожидается, а кнопка снаружи встаёт у края.
+          //
+          // Гибкость фильтру нужна: при крупном системном шрифте три
+          // кнопки в нём шире, чем строка целиком.
           Expanded(
-            child: Align(
-              alignment: Alignment.centerRight,
-              child: Text(
-                summary,
-                style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
+            child: Row(
+              children: [
+                Flexible(
+                  child: DsSegment<TableFilter>(
+                    value: filter,
+                    onChanged: onFilter,
+                    items: [
+                      DsSegmentItem(value: TableFilter.all, label: l10n.all),
+                      DsSegmentItem(
+                        value: TableFilter.busy,
+                        label: l10n.filterBusy,
+                      ),
+                      DsSegmentItem(
+                        value: TableFilter.free,
+                        label: l10n.filterFree,
+                      ),
+                    ],
+                  ),
+                ),
+                // Счёт и заполняет пустоту, и уступает её: многоточие
+                // съедает слова, а не выталкивает кнопку за край.
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: Text(
+                      summary,
+                      style: AppStyle.paraXs.copyWith(
+                        color: AppColors.textTertiary,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
           const SizedBox(width: AppSpace.s3),

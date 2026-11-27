@@ -223,6 +223,31 @@ void main() {
     expect(cart.state.deliveryPrice, isNull);
   });
 
+  testWidgets('тип заказа меняют в корзине — шапка слушается', (tester) async {
+    // Тип заказа правят в деталях заказа, в той же корзине. Шапка держала
+    // тот, с которым её позвали, и у заказа, переведённого на «с собой»,
+    // так и стояло поле адреса — а заказ был уже не про поездку.
+    final cart = await _pump(tester);
+
+    expect(find.byKey(const ValueKey('header-address')), findsOneWidget);
+
+    cart.add(const CartUpdateOrderType(OrderType.takeaway));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('header-address')), findsNothing);
+    expect(find.byKey(const ValueKey('header-delivery-price')), findsNothing);
+    expect(find.byKey(const ValueKey('header-phone')), findsOneWidget);
+  });
+
+  testWidgets('и обратно, когда «с собой» снова везут', (tester) async {
+    final cart = await _pump(tester, orderType: OrderType.takeaway);
+
+    cart.add(const CartUpdateOrderType(OrderType.delivery));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('header-address')), findsOneWidget);
+  });
+
   testWidgets('у «с собой» в шапке ни адреса, ни цены поездки', (tester) async {
     await _pump(tester, orderType: OrderType.takeaway);
 

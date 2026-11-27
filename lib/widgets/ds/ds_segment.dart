@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../utils/colors.dart';
 import '../../utils/style.dart';
 import '../../utils/tokens.dart';
+import '../side_scroll.dart';
 
 /// One choice in a [DsSegment].
 class DsSegmentItem<T> {
@@ -47,26 +48,29 @@ class DsSegment<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final height = compact ? 34.0 : AppLayout.touchTarget;
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Container(
-        padding: const EdgeInsets.all(3),
-        decoration: BoxDecoration(
-          color: AppColors.backgroundTertiary,
-          borderRadius: BorderRadius.circular(AppRadius.r12),
-          border: Border.all(color: AppColors.borderDefault),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (final item in items)
-              _SegmentButton<T>(
-                item: item,
-                selected: item.value == value,
-                height: height - 6,
-                onTap: () => onChanged(item.value),
-              ),
-          ],
+    return SideScroll(
+      builder: (context, controller) => SingleChildScrollView(
+        controller: controller,
+        scrollDirection: Axis.horizontal,
+        child: Container(
+          padding: const EdgeInsets.all(3),
+          decoration: BoxDecoration(
+            color: AppColors.backgroundTertiary,
+            borderRadius: BorderRadius.circular(AppRadius.r12),
+            border: Border.all(color: AppColors.borderDefault),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final item in items)
+                _SegmentButton<T>(
+                  item: item,
+                  selected: item.value == value,
+                  height: height - 6,
+                  onTap: () => onChanged(item.value),
+                ),
+            ],
+          ),
         ),
       ),
     );

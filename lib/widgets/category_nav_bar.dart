@@ -4,9 +4,17 @@ import '../models/models.dart';
 import '../providers/language_provider.dart';
 import '../utils/tokens.dart';
 import 'ds/ds.dart';
+import 'side_scroll.dart';
 
 /// The row of category pills above the menu grid.
-class CategoryNavBar extends StatelessWidget {
+///
+/// Полоса лежит боком, а мышь крутится вертикально — и этих двух фактов
+/// хватило, чтобы на кассе под Windows разделы нельзя было пролистать вовсе.
+/// Колесо шлёт вертикальный сдвиг, горизонтальная прокрутка берёт из события
+/// только горизонтальный, и полоса на колесо не отзывалась ничем. Здесь
+/// вертикальное колесо переводится в ход полосы, а мышью её можно просто
+/// тащить: на планшете это делают пальцем, а на кассе пальца нет.
+class CategoryNavBar extends StatefulWidget {
   const CategoryNavBar({
     super.key,
     this.selectedCategoryId,
@@ -23,41 +31,91 @@ class CategoryNavBar extends StatelessWidget {
   final ValueChanged<int?> onCategorySelected;
 
   @override
+  State<CategoryNavBar> createState() => _CategoryNavBarState();
+}
+
+class _CategoryNavBarState extends State<CategoryNavBar> {
+  /// По ключу на раздел: по нему полосу и подводят к выбранному.
+  final Map<int, GlobalKey> _chips = <int, GlobalKey>{};
+
+  @override
+  void didUpdateWidget(CategoryNavBar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.selectedCategoryId != widget.selectedCategoryId) {
+      _showSelected();
+    }
+  }
+
+  /// Подвести полосу к выбранному разделу.
+  ///
+  /// Раздел выбирают не только нажатием по полосе: прокрутка самой сетки
+  /// блюд доходит до следующего раздела и отмечает его здесь. Полоса при
+  /// этом стояла на месте, и подсветка уезжала за край — кассир видел
+  /// полосу, на которой не выбрано ничего.
+  void _showSelected() {
+    final id = _selectedId();
+    if (id == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final context = _chips[id]?.currentContext;
+      if (!mounted || context == null) return;
+      Scrollable.ensureVisible(
+        context,
+        // Серединой, а не краем: у края не видно, что дальше есть ещё.
+        alignment: 0.5,
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOut,
+      );
+    });
+  }
+
+  /// Какой раздел подсвечен. Ничего не выбрано — значит показан первый.
+  int? _selectedId() {
+    final chosen = widget.selectedCategoryId;
+    if (chosen != null) return chosen;
+    return widget.categories.isEmpty ? null : widget.categories.first.id;
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      padding: EdgeInsets.symmetric(
-        horizontal: compact ? AppSpace.s3 : AppSpace.s6,
-        vertical: compact ? AppSpace.s2 : AppSpace.s4,
-      ),
-      child: Row(
-        children: [
-          for (var i = 0; i < categories.length; i++)
-            Padding(
-              padding: EdgeInsets.only(
-                right: i < categories.length - 1
-                    ? (compact ? AppSpace.s1 : AppSpace.s2)
-                    : 0,
-              ),
-              child: DsChoiceChip(
-                label: categories[i].getNameForLang(
-                  LanguageProvider.instance.lang,
+    final categories = widget.categories;
+    final compact = widget.compact;
+    final selected = _selectedId();
+
+    return SideScroll(
+      builder: (context, controller) => SingleChildScrollView(
+        controller: controller,
+        scrollDirection: Axis.horizontal,
+        padding: EdgeInsets.symmetric(
+          horizontal: compact ? AppSpace.s3 : AppSpace.s6,
+          vertical: compact ? AppSpace.s2 : AppSpace.s4,
+        ),
+        child: Row(
+          children: [
+            for (var i = 0; i < categories.length; i++)
+              Padding(
+                key: _chips.putIfAbsent(categories[i].id, GlobalKey.new),
+                padding: EdgeInsets.only(
+                  right: i < categories.length - 1
+                      ? (compact ? AppSpace.s1 : AppSpace.s2)
+                      : 0,
                 ),
-                // Nothing picked yet means the first category is showing.
-                selected:
-                    selectedCategoryId == categories[i].id ||
-                    (selectedCategoryId == null && i == 0),
-                count: categories[i].products.length,
-                offer: categories[i].sectionOffers.isEmpty
-                    ? null
-                    : categories[i].sectionOffers.first.label(
-                        LanguageProvider.instance.lang,
-                      ),
-                compact: compact,
-                onTap: () => onCategorySelected(categories[i].id),
+                child: DsChoiceChip(
+                  label: categories[i].getNameForLang(
+                    LanguageProvider.instance.lang,
+                  ),
+                  selected: selected == categories[i].id,
+                  count: categories[i].products.length,
+                  offer: categories[i].sectionOffers.isEmpty
+                      ? null
+                      : categories[i].sectionOffers.first.label(
+                          LanguageProvider.instance.lang,
+                        ),
+                  compact: compact,
+                  onTap: () => widget.onCategorySelected(categories[i].id),
+                ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }

@@ -10,7 +10,13 @@ class LanguageProvider extends ChangeNotifier {
 
   static const List<String> _supported = ['tm', 'ru', 'en'];
 
-  String _lang = 'en';
+  /// Касса открывается по-русски.
+  ///
+  /// По-английски её не читает никто: кассы стоят в Ашхабаде, и первым, что
+  /// видел человек, включивший кассу, был чужой язык и таблетка «EN» в
+  /// углу, которую надо нажать дважды. Туркменский и английский остаются —
+  /// их выбирают, а не получают по умолчанию.
+  String _lang = 'ru';
 
   /// Current language code for API: tm, ru, or en.
   String get lang => _lang;

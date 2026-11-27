@@ -205,27 +205,23 @@ class AddExtraDrawerState extends State<AddExtraDrawer> {
                       padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
                       child: Row(
                         children: [
-                          Container(
-                            width: 51,
-                            height: 51,
-                            padding: EdgeInsets.symmetric(
-                              vertical: 6,
-                              horizontal: 4,
-                            ),
-                            decoration: BoxDecoration(
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(16),
+                            child: Container(
+                              width: 51,
+                              height: 51,
                               color: AppColors.backgroundDefault,
-                              borderRadius: BorderRadius.circular(16),
+                              child: widget.productImageUrl != null
+                                  ? CachedNetworkImage(
+                                      imageUrl: widget.productImageUrl!,
+                                      fit: BoxFit.cover,
+                                      placeholder: (_, __) =>
+                                          const Center(child: ZakazetMark()),
+                                      errorWidget: (_, __, ___) =>
+                                          const Center(child: ZakazetMark()),
+                                    )
+                                  : const Center(child: ZakazetMark()),
                             ),
-                            child: widget.productImageUrl != null
-                                ? CachedNetworkImage(
-                                    imageUrl: widget.productImageUrl!,
-                                    fit: BoxFit.contain,
-                                    placeholder: (_, __) =>
-                                        const Center(child: ZakazetMark()),
-                                    errorWidget: (_, __, ___) =>
-                                        const Center(child: ZakazetMark()),
-                                  )
-                                : const Center(child: ZakazetMark()),
                           ),
                           const SizedBox(width: 14),
                           Expanded(

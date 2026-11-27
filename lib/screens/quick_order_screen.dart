@@ -55,9 +55,13 @@ class _QuickOrderScreenState extends State<QuickOrderScreen> {
     // Корзина на этом экране не выдвигается, а стоит раскрытой: ради неё он и
     // открыт. Панель читает это из состояния корзины, общего на всю кассу.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) {
-        context.read<CartBloc>().add(CartUpdateIsExpanded(true));
-      }
+      if (!mounted) return;
+      final cart = context.read<CartBloc>();
+      // Экран открыт под заказ определённого вида, и корзина должна знать
+      // об этом от него, а не от того, кто его позвал: дальше тип живёт в
+      // корзине, и шапка читает его оттуда.
+      cart.add(CartUpdateOrderType(widget.orderType));
+      cart.add(CartUpdateIsExpanded(true));
     });
   }
 
@@ -130,12 +134,7 @@ class _QuickOrderScreenState extends State<QuickOrderScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            _Header(
-              title: l10n.newOrder,
-              subtitle: orderTypeLabel(l10n, widget.orderType),
-              orderType: widget.orderType,
-              onClose: _close,
-            ),
+            _Header(title: l10n.newOrder, onClose: _close),
             Expanded(
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -174,16 +173,9 @@ class _QuickOrderScreenState extends State<QuickOrderScreen> {
 /// набранное там. Поэтому и правятся они с любой стороны — тот, кто открыл
 /// детали и исправил адрес, видит исправление и в шапке.
 class _Header extends StatefulWidget {
-  const _Header({
-    required this.title,
-    required this.subtitle,
-    required this.orderType,
-    required this.onClose,
-  });
+  const _Header({required this.title, required this.onClose});
 
   final String title;
-  final String subtitle;
-  final OrderType orderType;
   final VoidCallback onClose;
 
   @override
@@ -251,7 +243,6 @@ class _HeaderState extends State<_Header> {
   @override
   Widget build(BuildContext context) {
     final l10n = l10nOf(context);
-    final isDelivery = widget.orderType == OrderType.delivery;
 
     return BlocListener<CartBloc, CartState>(
       listenWhen: (a, b) =>
@@ -260,11 +251,21 @@ class _HeaderState extends State<_Header> {
           a.deliveryPrice != b.deliveryPrice ||
           a.orderNote != b.orderNote,
       listener: (_, cart) => _syncFromCart(cart),
-      child: _bar(context, l10n, isDelivery),
+      // Тип заказа — из корзины, а не из того, с чем экран открыли.
+      //
+      // Его меняют здесь же, в деталях заказа: «доставка» на «с собой» и
+      // обратно. Шапка держала тот тип, с которым её позвали, и у заказа,
+      // переведённого на «с собой», так и стояли поля адреса и цены
+      // поездки — а заказ уже был не про поездку.
+      child: BlocBuilder<CartBloc, CartState>(
+        buildWhen: (a, b) => a.orderType != b.orderType,
+        builder: (context, cart) => _bar(context, l10n, cart.orderType),
+      ),
     );
   }
 
-  Widget _bar(BuildContext context, AppLocalizations l10n, bool isDelivery) {
+  Widget _bar(BuildContext context, AppLocalizations l10n, OrderType type) {
+    final isDelivery = type == OrderType.delivery;
     return Container(
       padding: const EdgeInsets.fromLTRB(
         AppSpace.s5,
@@ -296,7 +297,7 @@ class _HeaderState extends State<_Header> {
                   overflow: TextOverflow.ellipsis,
                 ),
                 Text(
-                  widget.subtitle,
+                  orderTypeLabel(l10n, type),
                   style: AppStyle.paraXs.copyWith(
                     color: AppColors.textTertiary,
                   ),

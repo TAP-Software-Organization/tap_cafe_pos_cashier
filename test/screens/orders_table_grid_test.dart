@@ -7,6 +7,7 @@ import 'package:tap_console/blocs/staff_control/staff_control.dart';
 import 'package:tap_console/blocs/tables_control/tables_control.dart';
 import 'package:tap_console/l10n/app_localizations.dart';
 import 'package:tap_console/models/models.dart';
+import 'package:tap_console/widgets/ds/ds.dart';
 import 'package:tap_console/providers/language_provider.dart';
 import 'package:tap_console/providers/order_provider.dart';
 import 'package:tap_console/providers/reservation_provider.dart';
@@ -93,6 +94,28 @@ Future<int> pump(
 }
 
 void main() {
+  testWidgets('«Все заказы» стоит у правого края, а не посреди пустоты', (
+    tester,
+  ) async {
+    // Сегмент фильтра был Flexible. Гибкий ребёнок делит свободное место с
+    // Expanded поровну и возвращает неиспользованное дырой — а дыра
+    // приходится на конец строки: кнопка вставала в шестидесяти точках от
+    // края, хотя строка шла до самого края.
+    tester.view.physicalSize = const Size(1600, 1000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await pump(tester);
+
+    final button = tester.getRect(find.byType(DsButton).last);
+    final row = tester.getRect(
+      find
+          .ancestor(of: find.byType(DsSearchField), matching: find.byType(Row))
+          .first,
+    );
+
+    expect(button.right, closeTo(row.right, 1));
+  });
+
   /// The floor answers "what is on table 4". It cannot answer "where is that
   /// order" when nobody remembers which table it was on — and every order
   /// the branch has was reachable only one table at a time.

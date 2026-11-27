@@ -77,29 +77,29 @@ class DishRow extends StatelessWidget {
           else
             const SizedBox(width: 8),
           const SizedBox(width: 8),
-          Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
+          // Снимок заполняет плитку, а не лежит в ней квадратиком.
+          //
+          // Внутри была ещё рамка в шесть точек, а снимок вписывался целиком:
+          // широкая фотография превращалась в полоску посреди пустого
+          // квадрата, и список блюд читался как список пустых плиток. Гость
+          // видит тот же снимок обрезанным по карточке — здесь он такой же.
+          ClipRRect(
+            borderRadius: BorderRadius.circular(12),
+            child: Container(
+              width: 48,
+              height: 48,
               color: AppColors.backgroundDefault,
-              borderRadius: BorderRadius.circular(12),
+              child: product?.imageUrl != null
+                  ? CachedNetworkImage(
+                      imageUrl: '${ApiConfig.baseUrl}${product!.imageUrl!}',
+                      width: 48,
+                      height: 48,
+                      fit: BoxFit.cover,
+                      placeholder: (_, __) => _photoMissing(),
+                      errorWidget: (_, __, ___) => _photoMissing(),
+                    )
+                  : _imagePlaceholder(),
             ),
-            child: product?.imageUrl != null
-                ? Padding(
-                    padding: const EdgeInsets.all(6.0),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(8),
-                      child: CachedNetworkImage(
-                        imageUrl: '${ApiConfig.baseUrl}${product!.imageUrl!}',
-                        width: 48,
-                        height: 48,
-                        fit: BoxFit.contain,
-                        placeholder: (_, __) => _photoMissing(),
-                        errorWidget: (_, __, ___) => _photoMissing(),
-                      ),
-                    ),
-                  )
-                : _imagePlaceholder(),
           ),
           const SizedBox(width: 12),
           Expanded(

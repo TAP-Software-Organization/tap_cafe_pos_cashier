@@ -970,14 +970,19 @@ class _DishEditScreenState extends State<DishEditScreen> {
             ? Stack(
                 clipBehavior: Clip.none,
                 children: [
+                  // Обрезанным по плитке, как его увидит гость на карточке,
+                  // а не вписанным целиком в пустой квадрат.
                   Center(
-                    child: CachedNetworkImage(
-                      imageUrl: '${ApiConfig.baseUrl}${_imageUrl!}',
-                      width: 80,
-                      height: 80,
-                      fit: BoxFit.contain,
-                      placeholder: (_, __) => _photoMissing(),
-                      errorWidget: (_, __, ___) => _photoMissing(),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(AppRadius.r12),
+                      child: CachedNetworkImage(
+                        imageUrl: '${ApiConfig.baseUrl}${_imageUrl!}',
+                        width: 80,
+                        height: 80,
+                        fit: BoxFit.cover,
+                        placeholder: (_, __) => _photoMissing(),
+                        errorWidget: (_, __, ___) => _photoMissing(),
+                      ),
                     ),
                   ),
                   Positioned(

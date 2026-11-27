@@ -16,6 +16,7 @@ import '../widgets/pos_order_card.dart';
 import '../utils/money.dart';
 import '../utils/tokens.dart';
 import '../widgets/ds/ds.dart';
+import '../widgets/side_scroll.dart';
 import 'orders_table_grid.dart';
 import '../models/models.dart';
 
@@ -539,25 +540,28 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
           // date button do not fit the width the till gives this screen.
           // They scroll sideways rather than wrap, so the row keeps its
           // height whatever language the console is in.
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                for (final (value, label) in <(String?, String)>[
-                  (null, l10n.all),
-                  (kOrdersLive, l10n.ordersFilterLive),
-                  ('PENDING', l10n.orderStatusPending),
-                  ('CLOSED', l10n.orderStatusClosed),
-                  ('CANCELLED', l10n.orderStatusCancelled),
-                ]) ...[
-                  DsChoiceChip(
-                    label: label,
-                    selected: _status == value,
-                    onTap: () => _pickStatus(value),
-                  ),
-                  const SizedBox(width: AppSpace.s2),
+          SideScroll(
+            builder: (context, controller) => SingleChildScrollView(
+              controller: controller,
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (final (value, label) in <(String?, String)>[
+                    (null, l10n.all),
+                    (kOrdersLive, l10n.ordersFilterLive),
+                    ('PENDING', l10n.orderStatusPending),
+                    ('CLOSED', l10n.orderStatusClosed),
+                    ('CANCELLED', l10n.orderStatusCancelled),
+                  ]) ...[
+                    DsChoiceChip(
+                      label: label,
+                      selected: _status == value,
+                      onTap: () => _pickStatus(value),
+                    ),
+                    const SizedBox(width: AppSpace.s2),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
         ],
@@ -652,27 +656,30 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
               // Слева направо, как читают: выбранный фильтр по умолчанию —
               // «Открытые», он первый, и прокрутка к концу прятала именно
               // его.
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [
-                    for (final (status, failed, label)
-                        in <(String?, bool, String)>[
-                          (kOrdersLive, false, l10n.ordersFilterLive),
-                          (kOrdersLive, true, l10n.deliveryFilterFailed),
-                          ('CLOSED', false, l10n.deliveryFilterDelivered),
-                          ('CANCELLED', false, l10n.orderStatusCancelled),
-                          (null, false, l10n.all),
-                        ]) ...[
-                      DsChoiceChip(
-                        label: label,
-                        compact: true,
-                        selected: _status == status && _onlyFailed == failed,
-                        onTap: () => _pickDeliveryChip(status, failed),
-                      ),
-                      const SizedBox(width: AppSpace.s2),
+              child: SideScroll(
+                builder: (context, controller) => SingleChildScrollView(
+                  controller: controller,
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      for (final (status, failed, label)
+                          in <(String?, bool, String)>[
+                            (kOrdersLive, false, l10n.ordersFilterLive),
+                            (kOrdersLive, true, l10n.deliveryFilterFailed),
+                            ('CLOSED', false, l10n.deliveryFilterDelivered),
+                            ('CANCELLED', false, l10n.orderStatusCancelled),
+                            (null, false, l10n.all),
+                          ]) ...[
+                        DsChoiceChip(
+                          label: label,
+                          compact: true,
+                          selected: _status == status && _onlyFailed == failed,
+                          onTap: () => _pickDeliveryChip(status, failed),
+                        ),
+                        const SizedBox(width: AppSpace.s2),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
               ),
             )

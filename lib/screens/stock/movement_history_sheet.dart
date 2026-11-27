@@ -11,6 +11,7 @@ import '../../utils/colors.dart';
 import '../../utils/money.dart';
 import '../../utils/style.dart';
 import '../../utils/tokens.dart';
+import '../../widgets/side_scroll.dart';
 import '../../widgets/ds/ds.dart';
 import 'receiving_sheet.dart' show unitLabelOf;
 
@@ -212,15 +213,18 @@ class _MovementHistorySheetState extends State<MovementHistorySheet> {
 
   /// Chips in a scrolling row rather than a Wrap: nine reasons will not fit
   /// across a drawer, and a chip given the drawer's width stretches to it.
-  Widget _chipRow(List<Widget> chips) => SingleChildScrollView(
-    scrollDirection: Axis.horizontal,
-    child: Row(
-      children: [
-        for (var i = 0; i < chips.length; i++) ...[
-          chips[i],
-          if (i < chips.length - 1) const SizedBox(width: AppSpace.s2),
+  Widget _chipRow(List<Widget> chips) => SideScroll(
+    builder: (context, controller) => SingleChildScrollView(
+      controller: controller,
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          for (var i = 0; i < chips.length; i++) ...[
+            chips[i],
+            if (i < chips.length - 1) const SizedBox(width: AppSpace.s2),
+          ],
         ],
-      ],
+      ),
     ),
   );
 
