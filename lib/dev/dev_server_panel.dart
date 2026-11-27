@@ -19,11 +19,20 @@ class DevServerChip extends StatelessWidget {
     super.key,
     required this.host,
     required this.onTap,
+    this.label,
     this.dark = false,
   });
 
   /// The address as it stands, shown without its scheme so it fits.
   final String host;
+
+  /// Слово перед адресом — «Сервер».
+  ///
+  /// Один адрес без подписи читается как надпись, а не как кнопка: на
+  /// планшете в зале его искали и не находили, хотя он стоял на виду.
+  /// Там, где чип и так очевиден (экран входа кассы), подписи нет.
+  final String? label;
+
   final VoidCallback onTap;
 
   /// For a light chip on a dark header.
@@ -55,7 +64,11 @@ class DevServerChip extends StatelessWidget {
               // The badge only on a build that is one. The chip itself is on
               // the sign-in screen of every build now, and a till in a cafe
               // wearing the word DEV tells its staff something untrue.
-              AppEnv.isDev ? 'DEV · ${short(host)}' : short(host),
+              [
+                if (label != null) label!,
+                if (AppEnv.isDev) 'DEV',
+                short(host),
+              ].join(' · '),
               style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
