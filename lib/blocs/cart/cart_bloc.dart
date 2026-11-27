@@ -47,7 +47,6 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     on<CartUpdateCustomerName>(_onUpdateCustomerName);
     on<CartUpdateCustomerPhone>(_onUpdateCustomerPhone);
     on<CartUpdateNote>(_onUpdateNote);
-    on<CartUpdateDeliveryPrice>(_onUpdateDeliveryPrice);
     on<CartUpdateIsExpanded>(_onUpdateIsExpanded);
     on<CartCreateOrder>(_onCreateOrder);
     on<CartLoadOrderForEdit>(_onLoadOrderForEdit);
@@ -68,8 +67,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     final before = change.currentState;
     final after = change.nextState;
     if (!listEquals(before.items, after.items) ||
-        before.orderType != after.orderType ||
-        before.deliveryPrice != after.deliveryPrice) {
+        before.orderType != after.orderType) {
       // `after`, not `state`: onChange runs before the bloc swaps its state
       // in, so reading `state` here sees the basket as it was a moment ago —
       // empty, on the first dish of an order.
@@ -103,8 +101,6 @@ class CartBloc extends Bloc<CartEvent, CartState> {
       final quoted = await _ordersApiService.quote({
         'items': lines.toList(),
         'orderType': state.orderType.apiValue,
-        if (state.orderType == OrderType.delivery)
-          'deliveryFee': state.deliveryPrice ?? CartState.defaultDeliveryPrice,
       });
       if (generation != _quoteGeneration) return;
       emit(state.copyWith(quote: CartQuote.fromJson(quoted)));
@@ -421,9 +417,6 @@ class CartBloc extends Bloc<CartEvent, CartState> {
   }
 
   void _onUpdateOrderType(CartUpdateOrderType event, Emitter<CartState> emit) {
-    final deliveryPrice = event.orderType == OrderType.delivery
-        ? (state.deliveryPrice ?? CartState.defaultDeliveryPrice)
-        : state.deliveryPrice;
     emit(
       state.copyWith(
         orderType: event.orderType,
@@ -439,18 +432,8 @@ class CartBloc extends Bloc<CartEvent, CartState> {
         customerPhone: event.orderType == OrderType.delivery
             ? state.customerPhone
             : null,
-        deliveryPrice: event.orderType == OrderType.delivery
-            ? deliveryPrice
-            : null,
       ),
     );
-  }
-
-  void _onUpdateDeliveryPrice(
-    CartUpdateDeliveryPrice event,
-    Emitter<CartState> emit,
-  ) {
-    emit(state.copyWith(deliveryPrice: event.deliveryPrice));
   }
 
   void _onUpdateIsExpanded(
@@ -500,7 +483,6 @@ class CartBloc extends Bloc<CartEvent, CartState> {
         items: cartItems,
         orderType: order.type,
         orderNote: order.notes,
-        deliveryPrice: order.deliveryPrice,
         isExpanded: true,
       ),
     );
@@ -599,8 +581,6 @@ class CartBloc extends Bloc<CartEvent, CartState> {
         if (type == OrderType.dineIn) 'tableId': state.tableId,
         if (type == OrderType.delivery)
           'deliveryAddress': state.deliveryAddress!.trim(),
-        if (type == OrderType.delivery && state.deliveryPrice != null)
-          'deliveryFee': state.deliveryPrice,
         if (state.customerName?.trim().isNotEmpty ?? false)
           'customerName': state.customerName!.trim(),
         if (state.customerPhone?.trim().isNotEmpty ?? false)

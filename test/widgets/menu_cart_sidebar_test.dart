@@ -253,9 +253,11 @@ void main() {
       expect(find.text('АДРЕС ДОСТАВКИ'), findsNothing);
     });
 
-    testWidgets('a delivery asks for a phone, an address and a fee', (
+    testWidgets('a delivery asks for a phone and an address, not a price', (
       tester,
     ) async {
+      // Цена поездки ушла из листа вместе с полем в запросе: её назначает
+      // филиал. Поле осталось бы тем, что кассир заполняет впустую.
       await _pump(tester, expanded: true, lines: 1);
       await tester.tap(find.text('Детали заказа'));
       await tester.pumpAndSettle();
@@ -265,6 +267,7 @@ void main() {
 
       expect(find.text('ТЕЛЕФОН'), findsOneWidget);
       expect(find.text('АДРЕС ДОСТАВКИ'), findsOneWidget);
+      expect(find.text('ЦЕНА ДОСТАВКИ'), findsNothing);
       expect(find.text('ВЫБЕРИТЕ СТОЛ'), findsNothing);
     });
 
@@ -403,6 +406,39 @@ void main() {
   /// What the server took off, in front of the cashier before they send it.
   /// The basket used to add its own lines up, so a promotion only appeared
   /// once the order came back: the menu card said 22.40 and the basket 28.
+  group('the trip on a delivery', () {
+    /// Цену поездки назначает филиал: касса её не вводит и знать заранее не
+    /// может — она приходит с ответом бокса на корзину. Строка заказа и есть
+    /// то место, где её видно, иначе счёт больше блюд без объяснений.
+    _FakeOrdersApi quotingDelivery() => _FakeOrdersApi(
+      quoted: const {
+        'subtotal': '28.00',
+        'discountTotal': '0.00',
+        'promotions': <dynamic>[],
+        'serviceCharge': '0.00',
+        'deliveryFee': '15.00',
+        'total': '43.00',
+      },
+    );
+
+    testWidgets('строка заказа называет цену поездки', (tester) async {
+      final cart = await _pump(
+        tester,
+        expanded: true,
+        lines: 1,
+        api: quotingDelivery(),
+      );
+      cart.add(const CartUpdateOrderType(OrderType.delivery));
+      cart.add(const CartUpdateCustomerPhone('+99363310313'));
+      cart.add(const CartUpdateDeliveryAddress('Горогly 143'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Доставка · 63 310313 · 15.00 m'), findsOneWidget);
+      // И на кнопке — сумма бокса, с поездкой внутри.
+      expect(find.text('43.00 m'), findsOneWidget);
+    });
+  });
+
   group('the promotion on the basket', () {
     _FakeOrdersApi quoting() => _FakeOrdersApi(
       quoted: const {

@@ -16,7 +16,6 @@ class CartState extends Equatable {
   final String? customerName;
   final String? customerPhone;
   final String? deliveryAddress;
-  final double? deliveryPrice;
   final bool? isExpanded;
   final bool isCreatingOrder;
   final String? orderError;
@@ -45,7 +44,6 @@ class CartState extends Equatable {
     this.customerName,
     this.customerPhone,
     this.deliveryAddress,
-    this.deliveryPrice,
     this.isExpanded,
     this.isCreatingOrder = false,
     this.lastOrderNumber,
@@ -54,12 +52,16 @@ class CartState extends Equatable {
     this.quote,
   });
 
-  static const double defaultDeliveryPrice = 10.0;
-
+  /// What the basket comes to on this screen.
+  ///
+  /// The trip itself is the branch's price, not a figure this till knows: it
+  /// is read from the branch on the box, and arrives here with the quote. So
+  /// it is added once it is known and not guessed before — a till that
+  /// invented ten manats showed one number and charged another.
   double get totalAmount {
     final itemsTotal = items.fold(0.0, (sum, item) => sum + item.lineTotal);
     if (orderType == OrderType.delivery) {
-      return itemsTotal + (deliveryPrice ?? defaultDeliveryPrice);
+      return itemsTotal + (quote?.deliveryFee ?? 0);
     }
     return itemsTotal;
   }
@@ -76,7 +78,6 @@ class CartState extends Equatable {
     String? customerName,
     String? customerPhone,
     String? deliveryAddress,
-    double? deliveryPrice,
     bool? isExpanded,
     bool? isCreatingOrder,
     int? lastOrderNumber,
@@ -95,7 +96,6 @@ class CartState extends Equatable {
       customerName: customerName ?? this.customerName,
       customerPhone: customerPhone ?? this.customerPhone,
       deliveryAddress: deliveryAddress ?? this.deliveryAddress,
-      deliveryPrice: deliveryPrice ?? this.deliveryPrice,
       isExpanded: isExpanded ?? this.isExpanded,
       isCreatingOrder: isCreatingOrder ?? this.isCreatingOrder,
       lastOrderNumber: lastOrderNumber ?? this.lastOrderNumber,
@@ -147,7 +147,6 @@ class CartState extends Equatable {
     customerName,
     customerPhone,
     deliveryAddress,
-    deliveryPrice,
     totalAmount,
     itemCount,
     isExpanded,

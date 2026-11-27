@@ -220,7 +220,25 @@ void main() {
     await asked(2);
 
     expect(api.bodies.last['orderType'], 'DELIVERY');
-    expect(api.bodies.last['deliveryFee'], isNotNull);
     await cart.close();
   });
+
+  test(
+    'the trip is the branch\'s price, so the till does not name it',
+    () async {
+      // The box took `deliveryFee` out of both order DTOs: the figure is read
+      // from the branch there. A request still carrying it is refused whole —
+      // 400, «property deliveryFee should not exist» — and no delivery could
+      // be taken from the till at all.
+      final cart = makeBloc();
+      cart.add(CartAddProduct(product: _product(_latteUuid, 'Латте', 28)));
+      await asked(1);
+      cart.add(const CartUpdateOrderType(OrderType.delivery));
+      await asked(2);
+
+      expect(api.bodies.last['orderType'], 'DELIVERY');
+      expect(api.bodies.last.containsKey('deliveryFee'), isFalse);
+      await cart.close();
+    },
+  );
 }

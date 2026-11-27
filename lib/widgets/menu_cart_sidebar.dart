@@ -45,10 +45,8 @@ class _MenuCartSidebarState extends State<MenuCartSidebar>
     with WidgetsBindingObserver {
   bool isExpanded = false;
   TextEditingController textController = TextEditingController();
-  late TextEditingController deliveryPriceController;
 
   double keyboardHeight = 0;
-  FocusNode deliveryPriceFocusNode = FocusNode();
   FocusNode notesFocusNode = FocusNode();
 
   @override
@@ -58,43 +56,22 @@ class _MenuCartSidebarState extends State<MenuCartSidebar>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _updateKeyboardHeightFromContext();
     });
-    deliveryPriceController = TextEditingController(
-      text: CartState.defaultDeliveryPrice.toStringAsFixed(0),
-    );
-    deliveryPriceFocusNode.addListener(() {
-      setState(() {
-        keyboardHeight = deliveryPriceFocusNode.hasFocus ? 310 : 0;
-      });
-    });
     notesFocusNode.addListener(() {
       setState(() {
         keyboardHeight = notesFocusNode.hasFocus ? 310 : 0;
       });
     });
-    final v =
-        (context.read<CartBloc>().state.deliveryPrice ??
-                CartState.defaultDeliveryPrice)
-            .toStringAsFixed(2);
-    if (deliveryPriceController.text != v) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && deliveryPriceController.text != v) {
-          deliveryPriceController.text = v;
-        }
-      });
-    }
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     textController.dispose();
-    deliveryPriceController.dispose();
     _addressController.dispose();
     _phoneController.dispose();
     _phoneFieldFocus.dispose();
     _addressFieldFocus.dispose();
     notesFocusNode.dispose();
-    deliveryPriceFocusNode.dispose();
     super.dispose();
   }
 
@@ -181,7 +158,10 @@ class _MenuCartSidebarState extends State<MenuCartSidebar>
     // Taken before the send: a successful order clears the basket, and the
     // receipt is the cashier's one chance to check what went.
     final sentLines = List.of(bloc.state.items);
-    final totalAmount = bloc.state.totalAmount;
+    // Та же сумма, что на кнопке, которую кассир только что нажал: с
+    // поездкой и платой за сервис. Чек показывал одни блюда и расходился с
+    // ней на глазах.
+    final totalAmount = bloc.state.quote?.total ?? bloc.state.totalAmount;
     final sentOrderType = bloc.state.orderType;
     final tableName = bloc.state.tableNumber;
     final canTrackOrders = user?.canViewOrders ?? false;
@@ -301,7 +281,6 @@ class _MenuCartSidebarState extends State<MenuCartSidebar>
                     _OrderDetailsSheet(
                       cart: cartState,
                       noteController: textController,
-                      deliveryPriceController: deliveryPriceController,
                       addressController: _addressController,
                       addressFocus: _addressFieldFocus,
                       phoneController: _phoneController,
@@ -818,6 +797,9 @@ class _DetailsRow extends StatelessWidget {
     // What the order cannot go without. `isValid` on the state decides the
     // same thing for the button; this names it, so the cashier is not left
     // pressing a dead button and guessing.
+    final fee = cart.orderType == OrderType.delivery
+        ? (cart.quote?.deliveryFee ?? 0)
+        : 0.0;
     final missing = <String>[
       if (cart.orderType == OrderType.dineIn && cart.tableId == null)
         l10n.fieldTable,
@@ -853,6 +835,10 @@ class _DetailsRow extends StatelessWidget {
                       // целиком, с кодом страны, и строкой `+99362363231`
                       // читается хуже, чем `62 363231`.
                       if (phone.isNotEmpty) turkmenPhoneDisplay(phone),
+                      // Сколько стоит поездка. Цену назначает филиал, касса
+                      // её больше не вводит — и, не скажи мы её здесь, счёт
+                      // оказывался бы больше блюд без единого слова почему.
+                      if (fee > 0) Money.format(fee),
                     ].join(' · '),
                     style: AppStyle.b2Semibold.copyWith(
                       color: AppColors.textPrimary,
@@ -913,7 +899,6 @@ class _OrderDetailsSheet extends StatelessWidget {
   const _OrderDetailsSheet({
     required this.cart,
     required this.noteController,
-    required this.deliveryPriceController,
     required this.addressController,
     required this.addressFocus,
     required this.phoneController,
@@ -923,7 +908,6 @@ class _OrderDetailsSheet extends StatelessWidget {
 
   final CartState cart;
   final TextEditingController noteController;
-  final TextEditingController deliveryPriceController;
   final TextEditingController addressController;
   final FocusNode addressFocus;
   final TextEditingController phoneController;
@@ -1045,19 +1029,6 @@ class _OrderDetailsSheet extends StatelessWidget {
                         hint: l10n.deliveryAddressLabel,
                         onChanged: (v) => context.read<CartBloc>().add(
                           CartUpdateDeliveryAddress(v),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      _FieldLabel(l10n.deliveryPrice),
-                      const SizedBox(height: 6),
-                      _SheetField(
-                        controller: deliveryPriceController,
-                        hint: l10n.deliveryPrice,
-                        keyboardType: TextInputType.number,
-                        onChanged: (v) => context.read<CartBloc>().add(
-                          CartUpdateDeliveryPrice(
-                            double.tryParse(v.replaceAll(',', '.')) ?? 0,
-                          ),
                         ),
                       ),
                     ],
