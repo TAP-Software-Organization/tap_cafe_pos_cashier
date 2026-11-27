@@ -230,6 +230,16 @@ class CartUpdateDeliveryAddress extends CartEvent {
   List<Object?> get props => [deliveryAddress];
 }
 
+/// Цена поездки, поставленная руками. null — «как у филиала».
+class CartUpdateDeliveryPrice extends CartEvent {
+  final double? deliveryPrice;
+
+  const CartUpdateDeliveryPrice(this.deliveryPrice);
+
+  @override
+  List<Object?> get props => [deliveryPrice];
+}
+
 /// Update is expanded
 class CartUpdateIsExpanded extends CartEvent {
   final bool isExpanded;

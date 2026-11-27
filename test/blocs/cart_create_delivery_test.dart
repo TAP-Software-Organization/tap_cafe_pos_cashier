@@ -37,16 +37,20 @@ Product _product(String uuid, String name, double price) {
 
 class _FakeOrdersApi implements OrdersApiService {
   final List<Map<String, dynamic>> created = [];
+  final List<Map<String, dynamic>> quoted = [];
 
   @override
-  Future<Map<String, dynamic>> quote(Map<String, dynamic> body) async => {
-    'subtotal': '28.00',
-    'discountTotal': '0.00',
-    'promotions': <dynamic>[],
-    'serviceCharge': '0.00',
-    'deliveryFee': '15.00',
-    'total': '43.00',
-  };
+  Future<Map<String, dynamic>> quote(Map<String, dynamic> body) async {
+    quoted.add(body);
+    return {
+      'subtotal': '28.00',
+      'discountTotal': '0.00',
+      'promotions': <dynamic>[],
+      'serviceCharge': '0.00',
+      'deliveryFee': '15.00',
+      'total': '43.00',
+    };
+  }
 
   @override
   Future<Map<String, dynamic>> createOrder(Map<String, dynamic> body) async {
@@ -72,7 +76,7 @@ void main() {
     }
   }
 
-  test('заказ на доставку уходит без цены поездки', () async {
+  test('без цифры от кассы заказ уходит без цены поездки', () async {
     final cart = makeBloc();
     cart.add(CartAddProduct(product: _product(_latteUuid, 'Латте', 28)));
     cart.add(const CartUpdateOrderType(OrderType.delivery));
@@ -87,6 +91,70 @@ void main() {
     expect(api.created.single.containsKey('deliveryFee'), isFalse);
     expect(api.created.single['orderType'], 'DELIVERY');
     expect(api.created.single['deliveryAddress'], 'Горогly 143');
+    await cart.close();
+  });
+
+  test('цена, поставленная кассиром, уходит с заказом и с квотой', () async {
+    // Цену назначает филиал — пока кассир не сказал другого про эту
+    // поездку: адрес за городом, второй подъём на этаж, свой человек.
+    final cart = makeBloc();
+    cart.add(CartAddProduct(product: _product(_latteUuid, 'Латте', 28)));
+    cart.add(const CartUpdateOrderType(OrderType.delivery));
+    cart.add(const CartUpdateDeliveryAddress('Горогly 143'));
+    cart.add(const CartUpdateCustomerPhone('+99363310313'));
+    cart.add(const CartUpdateDeliveryPrice(35));
+    await settle();
+
+    expect(api.quoted.last['deliveryFee'], 35);
+
+    cart.add(const CartCreateOrder(source: 'Admin'));
+    await settle();
+
+    expect(api.created.single['deliveryFee'], 35);
+    await cart.close();
+  });
+
+  test('ноль — это «везём бесплатно», а не «цену не ставили»', () async {
+    final cart = makeBloc();
+    cart.add(CartAddProduct(product: _product(_latteUuid, 'Латте', 28)));
+    cart.add(const CartUpdateOrderType(OrderType.delivery));
+    cart.add(const CartUpdateDeliveryAddress('Горогly 143'));
+    cart.add(const CartUpdateDeliveryPrice(0));
+    await settle();
+
+    cart.add(const CartCreateOrder(source: 'Admin'));
+    await settle();
+
+    expect(api.created.single['deliveryFee'], 0);
+    await cart.close();
+  });
+
+  test('заказ «с собой» цену поездки забывает', () async {
+    // Иначе набранная для доставки цифра поджидала бы её возвращения молча.
+    final cart = makeBloc();
+    cart.add(CartAddProduct(product: _product(_latteUuid, 'Латте', 28)));
+    cart.add(const CartUpdateOrderType(OrderType.delivery));
+    cart.add(const CartUpdateDeliveryPrice(35));
+    await settle();
+
+    cart.add(const CartUpdateOrderType(OrderType.takeaway));
+    await settle();
+
+    expect(cart.state.deliveryPrice, isNull);
+    expect(api.quoted.last.containsKey('deliveryFee'), isFalse);
+    await cart.close();
+  });
+
+  test('а поставленная цена и есть то, что на кнопке', () async {
+    final cart = makeBloc();
+    cart.add(CartAddProduct(product: _product(_latteUuid, 'Латте', 28)));
+    cart.add(const CartUpdateOrderType(OrderType.delivery));
+    cart.add(const CartUpdateDeliveryPrice(35));
+    await settle();
+
+    // 28 за блюдо и 35 за поездку: цифра кассира важнее ответа бокса, пока
+    // она стоит в поле.
+    expect(cart.state.totalAmount, 63);
     await cart.close();
   });
 

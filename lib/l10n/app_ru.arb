@@ -131,6 +131,7 @@
   "trackOrder": "Следить за заказом",
   "notesPlaceholder": "Напишите комментарий",
   "deliveryPrice": "Цена доставки",
+  "deliveryPriceFromBranch": "Цена филиала",
   "wrongPassword": "Неверный пароль",
   "unlock": "Разблокировать",
   "printers": "Принтеры",

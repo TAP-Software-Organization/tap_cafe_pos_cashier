@@ -253,11 +253,11 @@ void main() {
       expect(find.text('АДРЕС ДОСТАВКИ'), findsNothing);
     });
 
-    testWidgets('a delivery asks for a phone and an address, not a price', (
+    testWidgets('a delivery asks for a phone, an address and a price', (
       tester,
     ) async {
-      // Цена поездки ушла из листа вместе с полем в запросе: её назначает
-      // филиал. Поле осталось бы тем, что кассир заполняет впустую.
+      // Цена поездки — не обязательная: пустое поле значит «как у филиала»,
+      // и подсказка в нём говорит ровно это.
       await _pump(tester, expanded: true, lines: 1);
       await tester.tap(find.text('Детали заказа'));
       await tester.pumpAndSettle();
@@ -267,7 +267,8 @@ void main() {
 
       expect(find.text('ТЕЛЕФОН'), findsOneWidget);
       expect(find.text('АДРЕС ДОСТАВКИ'), findsOneWidget);
-      expect(find.text('ЦЕНА ДОСТАВКИ'), findsNothing);
+      expect(find.text('ЦЕНА ДОСТАВКИ'), findsOneWidget);
+      expect(find.text('Цена филиала'), findsOneWidget);
       expect(find.text('ВЫБЕРИТЕ СТОЛ'), findsNothing);
     });
 

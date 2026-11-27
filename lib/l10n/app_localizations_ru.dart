@@ -440,6 +440,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get deliveryPrice => 'Цена доставки';
 
   @override
+  String get deliveryPriceFromBranch => 'Цена филиала';
+
+  @override
   String get addToCart => 'Добавить в корзину';
 
   @override

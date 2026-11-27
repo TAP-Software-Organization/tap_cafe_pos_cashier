@@ -433,6 +433,9 @@ class AppLocalizationsTk extends AppLocalizations {
   String get deliveryPrice => 'Eltip bermek bahasy';
 
   @override
+  String get deliveryPriceFromBranch => 'Filialyň bahasy';
+
+  @override
   String get addToCart => 'Sebede goş';
 
   @override

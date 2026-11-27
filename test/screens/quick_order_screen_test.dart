@@ -134,6 +134,13 @@ Future<CartBloc> _pump(
   return cart;
 }
 
+/// Поле шапки по его ключу: их там четыре, и порядковый номер ломается от
+/// каждого нового.
+Finder _field(String key) => find.descendant(
+  of: find.byKey(ValueKey(key)),
+  matching: find.byType(TextField),
+);
+
 void main() {
   testWidgets('меню и корзина стоят рядом на одном экране', (tester) async {
     await _pump(tester);
@@ -180,8 +187,8 @@ void main() {
     // в шапке всё равно пустовало.
     final cart = await _pump(tester);
 
-    await tester.enterText(find.byType(TextField).first, '62363231');
-    await tester.enterText(find.byType(TextField).last, 'Ашхабад, Мир 3');
+    await tester.enterText(_field('header-phone'), '62363231');
+    await tester.enterText(_field('header-address'), 'Ашхабад, Мир 3');
     await tester.pump();
 
     // В корзину номер уходит целиком, с кодом страны: с гостевого сайта он
@@ -190,11 +197,40 @@ void main() {
     expect(cart.state.deliveryAddress, 'Ашхабад, Мир 3');
   });
 
-  testWidgets('у «с собой» адреса в шапке нет', (tester) async {
+  testWidgets('цена поездки и заметка — тоже в шапке', (tester) async {
+    // Цену поездки узнают в том же разговоре, что и адрес: «это за городом,
+    // довезёте?». Заметку — там же.
+    final cart = await _pump(tester);
+
+    await tester.enterText(_field('header-delivery-price'), '35');
+    await tester.enterText(_field('header-note'), 'позвонить за 10 минут');
+    await tester.pump();
+
+    expect(cart.state.deliveryPrice, 35);
+    expect(cart.state.orderNote, 'позвонить за 10 минут');
+  });
+
+  testWidgets('пустая цена — это цена филиала, а не ноль', (tester) async {
+    // Касса своей цифры не придумывает: придуманная десятка и была тем,
+    // из-за чего цену поездки у неё когда-то забрали.
+    final cart = await _pump(tester);
+
+    await tester.enterText(_field('header-delivery-price'), '35');
+    await tester.pump();
+    await tester.enterText(_field('header-delivery-price'), '');
+    await tester.pump();
+
+    expect(cart.state.deliveryPrice, isNull);
+  });
+
+  testWidgets('у «с собой» в шапке ни адреса, ни цены поездки', (tester) async {
     await _pump(tester, orderType: OrderType.takeaway);
 
-    // Остаётся один телефон: везти некуда.
-    expect(find.byType(TextField), findsOneWidget);
+    // Остаётся телефон и заметка: везти некуда и не за что.
+    expect(find.byKey(const ValueKey('header-phone')), findsOneWidget);
+    expect(find.byKey(const ValueKey('header-note')), findsOneWidget);
+    expect(find.byKey(const ValueKey('header-address')), findsNothing);
+    expect(find.byKey(const ValueKey('header-delivery-price')), findsNothing);
   });
 
   testWidgets('адрес, исправленный в деталях, виден и в шапке', (tester) async {
@@ -204,7 +240,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      tester.widget<TextField>(find.byType(TextField).last).controller?.text,
+      tester.widget<TextField>(_field('header-address')).controller?.text,
       'Мир 7, дом 2',
     );
   });

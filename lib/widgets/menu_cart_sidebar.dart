@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:tap_console/l10n/app_l10n.dart';
 import 'package:tap_console/l10n/app_localizations.dart';
 import 'package:tap_console/models/models.dart';
@@ -5,6 +7,7 @@ import 'package:tap_console/models/order_type.dart';
 import 'package:tap_console/providers/auth_provider.dart';
 import 'package:tap_console/services/licence_api_service.dart';
 import 'package:tap_console/utils/colors.dart';
+import 'package:tap_console/utils/delivery_price_input.dart';
 import 'package:tap_console/utils/phone_input_formatter.dart';
 import 'package:tap_console/utils/style.dart';
 import 'package:tap_console/widgets/buttons.dart';
@@ -69,8 +72,10 @@ class _MenuCartSidebarState extends State<MenuCartSidebar>
     textController.dispose();
     _addressController.dispose();
     _phoneController.dispose();
+    _priceController.dispose();
     _phoneFieldFocus.dispose();
     _addressFieldFocus.dispose();
+    _priceFieldFocus.dispose();
     notesFocusNode.dispose();
     super.dispose();
   }
@@ -100,6 +105,12 @@ class _MenuCartSidebarState extends State<MenuCartSidebar>
     }
   }
 
+  /// Что в панели стоит выше низа: отступ сверху (20) и шапка корзины (44
+  /// раскрытая, ~56 свёрнутая). Низу достаётся остальное, и на тесном экране
+  /// он прокручивается, а не уезжает за край жёлто-чёрной лентой. Цифра с
+  /// запасом: ошибиться лучше в сторону прокрутки, чем срезанной кнопки.
+  static const double _aboveFooter = 84;
+
   toggleCartSize() {
     context.read<CartBloc>().add(CartUpdateIsExpanded(!isExpanded));
   }
@@ -111,8 +122,13 @@ class _MenuCartSidebarState extends State<MenuCartSidebar>
   /// правку — пока адрес жил в контроллере, который корзину не читал,
   /// набранное в шапке до этого поля не доезжало вовсе.
   final TextEditingController _phoneController = TextEditingController();
+
+  /// Цена поездки — тоже с двух сторон: её ставят и в шапке быстрого
+  /// заказа, и здесь.
+  final TextEditingController _priceController = TextEditingController();
   final FocusNode _phoneFieldFocus = FocusNode();
   final FocusNode _addressFieldFocus = FocusNode();
+  final FocusNode _priceFieldFocus = FocusNode();
 
   /// Подхватить чужую правку — но не под курсором: иначе обновление увело бы
   /// каретку посреди набора.
@@ -124,6 +140,10 @@ class _MenuCartSidebarState extends State<MenuCartSidebar>
     final address = cart.deliveryAddress ?? '';
     if (!_addressFieldFocus.hasFocus && _addressController.text != address) {
       _addressController.text = address;
+    }
+    final price = deliveryPriceText(cart.deliveryPrice);
+    if (!_priceFieldFocus.hasFocus && _priceController.text != price) {
+      _priceController.text = price;
     }
   }
 
@@ -233,7 +253,8 @@ class _MenuCartSidebarState extends State<MenuCartSidebar>
     return BlocListener<CartBloc, CartState>(
       listenWhen: (a, b) =>
           a.customerPhone != b.customerPhone ||
-          a.deliveryAddress != b.deliveryAddress,
+          a.deliveryAddress != b.deliveryAddress ||
+          a.deliveryPrice != b.deliveryPrice,
       listener: (_, cart) => _syncDetailFields(cart),
       child: _panel(context),
     );
@@ -265,17 +286,39 @@ class _MenuCartSidebarState extends State<MenuCartSidebar>
               ),
               child: Stack(
                 children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      const SizedBox(height: 20),
-                      _header(context, cartState),
-                      Expanded(child: _list(context, cartState)),
-                      if (isExpanded)
-                        _expandedFooter(context, cartState)
-                      else
-                        _collapsedFooter(context, cartState),
-                    ],
+                  // Высота панели — отсюда, а не из MediaQuery: клавиатура на
+                  // планшете ужимает окно приложения целиком, и считать её по
+                  // экрану значит считать по тому, чего уже нет.
+                  LayoutBuilder(
+                    builder: (context, panel) => Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const SizedBox(height: 20),
+                        _header(context, cartState),
+                        Expanded(child: _list(context, cartState)),
+                        // Низ панели прокручивается, когда его некуда
+                        // положить. Клавиатура на планшете забирает полэкрана,
+                        // и окно приложения правда становится вдвое ниже: счёт,
+                        // строка заказа и кнопка отправки переставали влезать
+                        // и уезжали за край жёлто-чёрной лентой.
+                        ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxHeight: math.max(
+                              0,
+                              panel.maxHeight - _aboveFooter,
+                            ),
+                          ),
+                          // Снизу вверх: кнопка отправки нужнее разбивки
+                          // счёта, и уходить за край первой должна не она.
+                          child: SingleChildScrollView(
+                            reverse: true,
+                            child: isExpanded
+                                ? _expandedFooter(context, cartState)
+                                : _collapsedFooter(context, cartState),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                   if (_detailsOpen && isExpanded)
                     _OrderDetailsSheet(
@@ -283,6 +326,8 @@ class _MenuCartSidebarState extends State<MenuCartSidebar>
                       noteController: textController,
                       addressController: _addressController,
                       addressFocus: _addressFieldFocus,
+                      priceController: _priceController,
+                      priceFocus: _priceFieldFocus,
                       phoneController: _phoneController,
                       phoneFocus: _phoneFieldFocus,
                       onClose: () => setState(() => _detailsOpen = false),
@@ -901,6 +946,8 @@ class _OrderDetailsSheet extends StatelessWidget {
     required this.noteController,
     required this.addressController,
     required this.addressFocus,
+    required this.priceController,
+    required this.priceFocus,
     required this.phoneController,
     required this.phoneFocus,
     required this.onClose,
@@ -910,6 +957,8 @@ class _OrderDetailsSheet extends StatelessWidget {
   final TextEditingController noteController;
   final TextEditingController addressController;
   final FocusNode addressFocus;
+  final TextEditingController priceController;
+  final FocusNode priceFocus;
   final TextEditingController phoneController;
   final FocusNode phoneFocus;
   final VoidCallback onClose;
@@ -1029,6 +1078,27 @@ class _OrderDetailsSheet extends StatelessWidget {
                         hint: l10n.deliveryAddressLabel,
                         onChanged: (v) => context.read<CartBloc>().add(
                           CartUpdateDeliveryAddress(v),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      _FieldLabel(l10n.deliveryPrice),
+                      const SizedBox(height: 6),
+                      // Пусто — цену поездки назначает филиал, как и было.
+                      // Своей цифры касса здесь не предлагает: предложенная
+                      // однажды десятка и была тем, из-за чего цену у неё
+                      // забрали.
+                      _SheetField(
+                        controller: priceController,
+                        focusNode: priceFocus,
+                        hint: l10n.deliveryPriceFromBranch,
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        inputFormatters: [
+                          FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
+                        ],
+                        onChanged: (v) => context.read<CartBloc>().add(
+                          CartUpdateDeliveryPrice(priceOrNull(v)),
                         ),
                       ),
                     ],

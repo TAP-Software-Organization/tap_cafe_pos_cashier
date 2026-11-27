@@ -67,14 +67,19 @@ class MenuGrid {
   );
 
   /// Быстрый заказ: та же карточка, ужатая до «найти и положить».
+  ///
+  /// Ужатая, но не крошечная. На 156 в ряд вставало на одно блюдо больше, и
+  /// снимок стал меньше имени под ним: блюдо узнают по фотографии, а на
+  /// карточке размером с кнопку узнавать нечего. 200 — это четыре в ряд там,
+  /// где было пять, и снимок, по которому видно, что привезут.
   static const MenuGrid compact = MenuGrid._(
-    maxCrossAxisExtent: 156,
-    spacing: 8,
-    cardAspectRatio: 156 / 170,
-    photoAspectRatio: 156 / 96,
-    cardRadius: 12,
-    nameFontSize: 13,
-    nameLineHeight: 17,
+    maxCrossAxisExtent: 200,
+    spacing: 10,
+    cardAspectRatio: 200 / 218,
+    photoAspectRatio: 200 / 124,
+    cardRadius: 14,
+    nameFontSize: 14,
+    nameLineHeight: 19,
     nameMaxLines: 2,
     partsFontSize: 11,
     partsLineHeight: 14,
@@ -82,12 +87,12 @@ class MenuGrid {
     // имени, а что в нём, спрашивают в зале, а не по телефону.
     partsMaxLines: 0,
     partsGap: 2,
-    footerChrome: 8 + 26 + 8,
-    footerSidePadding: 8,
-    footerTopPadding: 8,
-    footerBottomPadding: 8,
-    addButtonSize: 26,
-    stripHeight: 30,
+    footerChrome: 10 + 28 + 10,
+    footerSidePadding: 10,
+    footerTopPadding: 10,
+    footerBottomPadding: 10,
+    addButtonSize: 28,
+    stripHeight: 34,
   );
 
   /// Cells are at most this wide; the row takes as many as fit.

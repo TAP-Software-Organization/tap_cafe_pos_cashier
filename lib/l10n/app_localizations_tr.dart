@@ -438,6 +438,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get deliveryPrice => 'Delivery price';
 
   @override
+  String get deliveryPriceFromBranch => 'As the branch charges';
+
+  @override
   String get addToCart => 'Add to Cart';
 
   @override

@@ -840,6 +840,12 @@ abstract class AppLocalizations {
   /// **'Delivery price'**
   String get deliveryPrice;
 
+  /// No description provided for @deliveryPriceFromBranch.
+  ///
+  /// In en, this message translates to:
+  /// **'As the branch charges'**
+  String get deliveryPriceFromBranch;
+
   /// No description provided for @addToCart.
   ///
   /// In en, this message translates to:

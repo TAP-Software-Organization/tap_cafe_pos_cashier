@@ -16,6 +16,12 @@ class CartState extends Equatable {
   final String? customerName;
   final String? customerPhone;
   final String? deliveryAddress;
+
+  /// Цена поездки, поставленная кассиром руками, или null — «как у
+  /// филиала». Своей цифры по умолчанию здесь нет и быть не может: касса
+  /// придумывала десятку, показывала 40 m там, где заказ стоил 30, и ровно
+  /// из-за этого цену когда-то у неё забрали.
+  final double? deliveryPrice;
   final bool? isExpanded;
   final bool isCreatingOrder;
   final String? orderError;
@@ -44,6 +50,7 @@ class CartState extends Equatable {
     this.customerName,
     this.customerPhone,
     this.deliveryAddress,
+    this.deliveryPrice,
     this.isExpanded,
     this.isCreatingOrder = false,
     this.lastOrderNumber,
@@ -54,14 +61,13 @@ class CartState extends Equatable {
 
   /// What the basket comes to on this screen.
   ///
-  /// The trip itself is the branch's price, not a figure this till knows: it
-  /// is read from the branch on the box, and arrives here with the quote. So
-  /// it is added once it is known and not guessed before — a till that
-  /// invented ten manats showed one number and charged another.
+  /// Цену поездки, которую кассир не ставил, назначает филиал: она приходит
+  /// с ответом бокса и прибавляется, когда известна. Своей цифры касса не
+  /// придумывает — так она показывала 40 m там, где заказ стоил 30.
   double get totalAmount {
     final itemsTotal = items.fold(0.0, (sum, item) => sum + item.lineTotal);
     if (orderType == OrderType.delivery) {
-      return itemsTotal + (quote?.deliveryFee ?? 0);
+      return itemsTotal + (deliveryPrice ?? quote?.deliveryFee ?? 0);
     }
     return itemsTotal;
   }
@@ -78,6 +84,8 @@ class CartState extends Equatable {
     String? customerName,
     String? customerPhone,
     String? deliveryAddress,
+    double? deliveryPrice,
+    bool clearDeliveryPrice = false,
     bool? isExpanded,
     bool? isCreatingOrder,
     int? lastOrderNumber,
@@ -96,6 +104,9 @@ class CartState extends Equatable {
       customerName: customerName ?? this.customerName,
       customerPhone: customerPhone ?? this.customerPhone,
       deliveryAddress: deliveryAddress ?? this.deliveryAddress,
+      deliveryPrice: clearDeliveryPrice
+          ? null
+          : (deliveryPrice ?? this.deliveryPrice),
       isExpanded: isExpanded ?? this.isExpanded,
       isCreatingOrder: isCreatingOrder ?? this.isCreatingOrder,
       lastOrderNumber: lastOrderNumber ?? this.lastOrderNumber,
@@ -147,6 +158,7 @@ class CartState extends Equatable {
     customerName,
     customerPhone,
     deliveryAddress,
+    deliveryPrice,
     totalAmount,
     itemCount,
     isExpanded,

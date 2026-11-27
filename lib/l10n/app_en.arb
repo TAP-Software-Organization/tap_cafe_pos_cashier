@@ -250,6 +250,7 @@
   "productMadeUnavailable": "Product made unavailable",
   "notesPlaceholder": "Write your comment here",
   "deliveryPrice": "Delivery price",
+  "deliveryPriceFromBranch": "As the branch charges",
   "addToCart": "Add to Cart",
   "addedToCart": "Added to Cart",
   "orderSubmitted": "Your order has been submitted!",

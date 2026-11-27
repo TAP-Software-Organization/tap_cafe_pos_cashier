@@ -8,6 +8,7 @@ import '../l10n/app_localizations.dart';
 import '../models/models.dart';
 import '../providers/auth_provider.dart';
 import '../utils/colors.dart';
+import '../utils/delivery_price_input.dart';
 import '../utils/phone_input_formatter.dart';
 import '../utils/style.dart';
 import '../utils/tokens.dart';
@@ -192,8 +193,12 @@ class _Header extends StatefulWidget {
 class _HeaderState extends State<_Header> {
   late final TextEditingController _phone;
   late final TextEditingController _address;
+  late final TextEditingController _price;
+  late final TextEditingController _note;
   final FocusNode _phoneFocus = FocusNode();
   final FocusNode _addressFocus = FocusNode();
+  final FocusNode _priceFocus = FocusNode();
+  final FocusNode _noteFocus = FocusNode();
 
   @override
   void initState() {
@@ -203,14 +208,20 @@ class _HeaderState extends State<_Header> {
       text: turkmenPhoneDisplay(cart.customerPhone ?? ''),
     );
     _address = TextEditingController(text: cart.deliveryAddress ?? '');
+    _price = TextEditingController(text: deliveryPriceText(cart.deliveryPrice));
+    _note = TextEditingController(text: cart.orderNote ?? '');
   }
 
   @override
   void dispose() {
     _phone.dispose();
     _address.dispose();
+    _price.dispose();
+    _note.dispose();
     _phoneFocus.dispose();
     _addressFocus.dispose();
+    _priceFocus.dispose();
+    _noteFocus.dispose();
     super.dispose();
   }
 
@@ -227,6 +238,14 @@ class _HeaderState extends State<_Header> {
     if (!_addressFocus.hasFocus && _address.text != address) {
       _address.text = address;
     }
+    final price = deliveryPriceText(cart.deliveryPrice);
+    if (!_priceFocus.hasFocus && _price.text != price) {
+      _price.text = price;
+    }
+    final note = cart.orderNote ?? '';
+    if (!_noteFocus.hasFocus && _note.text != note) {
+      _note.text = note;
+    }
   }
 
   @override
@@ -237,7 +256,9 @@ class _HeaderState extends State<_Header> {
     return BlocListener<CartBloc, CartState>(
       listenWhen: (a, b) =>
           a.customerPhone != b.customerPhone ||
-          a.deliveryAddress != b.deliveryAddress,
+          a.deliveryAddress != b.deliveryAddress ||
+          a.deliveryPrice != b.deliveryPrice ||
+          a.orderNote != b.orderNote,
       listener: (_, cart) => _syncFromCart(cart),
       child: _bar(context, l10n, isDelivery),
     );
@@ -256,6 +277,9 @@ class _HeaderState extends State<_Header> {
         border: Border(bottom: BorderSide(color: AppColors.borderDefault)),
       ),
       child: Row(
+        // Поля стоят в два этажа, и шапка держится верхом: название заказа
+        // и крестик не должны съезжать вниз вслед за ними.
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(
             width: 180,
@@ -285,34 +309,78 @@ class _HeaderState extends State<_Header> {
           const SizedBox(width: AppSpace.s4),
           SizedBox(
             width: 190,
-            child: _HeaderField(
-              controller: _phone,
-              focusNode: _phoneFocus,
-              hint: '## ######',
-              prefixText: '+993 ',
-              keyboardType: TextInputType.phone,
-              inputFormatters: [
-                FilteringTextInputFormatter.digitsOnly,
-                TurkmenLocalPhoneFormatter(),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _HeaderField(
+                  key: const ValueKey('header-phone'),
+                  controller: _phone,
+                  focusNode: _phoneFocus,
+                  hint: '## ######',
+                  prefixText: '+993 ',
+                  keyboardType: TextInputType.phone,
+                  inputFormatters: [
+                    FilteringTextInputFormatter.digitsOnly,
+                    TurkmenLocalPhoneFormatter(),
+                  ],
+                  onChanged: (v) => context.read<CartBloc>().add(
+                    CartUpdateCustomerPhone(turkmenPhoneOrPartial(v)),
+                  ),
+                ),
+                // Цена поездки — под телефоном, потому что её узнают в том
+                // же разговоре, что и адрес: «это за городом, довезёте?».
+                // Пусто — цену назначает филиал.
+                if (isDelivery) ...[
+                  const SizedBox(height: AppSpace.s2),
+                  _HeaderField(
+                    key: const ValueKey('header-delivery-price'),
+                    controller: _price,
+                    focusNode: _priceFocus,
+                    hint: l10n.deliveryPrice,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    inputFormatters: [
+                      FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
+                    ],
+                    onChanged: (v) => context.read<CartBloc>().add(
+                      CartUpdateDeliveryPrice(priceOrNull(v)),
+                    ),
+                  ),
+                ],
               ],
-              onChanged: (v) => context.read<CartBloc>().add(
-                CartUpdateCustomerPhone(turkmenPhoneOrPartial(v)),
-              ),
             ),
           ),
-          if (isDelivery) ...[
-            const SizedBox(width: AppSpace.s3),
-            Expanded(
-              child: _HeaderField(
-                controller: _address,
-                focusNode: _addressFocus,
-                hint: l10n.deliveryAddressLabel,
-                onChanged: (v) =>
-                    context.read<CartBloc>().add(CartUpdateDeliveryAddress(v)),
-              ),
+          const SizedBox(width: AppSpace.s3),
+          Expanded(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (isDelivery) ...[
+                  _HeaderField(
+                    key: const ValueKey('header-address'),
+                    controller: _address,
+                    focusNode: _addressFocus,
+                    hint: l10n.deliveryAddressLabel,
+                    onChanged: (v) => context.read<CartBloc>().add(
+                      CartUpdateDeliveryAddress(v),
+                    ),
+                  ),
+                  const SizedBox(height: AppSpace.s2),
+                ],
+                // Заметка нужна любому заказу, не только доставке: «без
+                // лука», «позвонить за десять минут».
+                _HeaderField(
+                  key: const ValueKey('header-note'),
+                  controller: _note,
+                  focusNode: _noteFocus,
+                  hint: l10n.notesPlaceholder,
+                  onChanged: (v) =>
+                      context.read<CartBloc>().add(CartUpdateNote(v)),
+                ),
+              ],
             ),
-          ] else
-            const Spacer(),
+          ),
           const SizedBox(width: AppSpace.s3),
           IconButton(
             onPressed: widget.onClose,
@@ -330,6 +398,7 @@ class _HeaderState extends State<_Header> {
 /// Поле в шапке: то же, что в деталях заказа, ростом под строку шапки.
 class _HeaderField extends StatelessWidget {
   const _HeaderField({
+    super.key,
     required this.controller,
     required this.focusNode,
     required this.hint,
