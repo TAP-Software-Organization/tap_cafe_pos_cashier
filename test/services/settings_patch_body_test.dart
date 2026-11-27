@@ -56,4 +56,9 @@ void main() {
       isFalse,
     );
   });
+
+  test('the receipt printer model goes only when it is given', () {
+    expect(settingsPatchBody(receiptPrinterModel: 'zywell'), {'receiptPrinterModel': 'zywell'});
+    expect(settingsPatchBody(receiptPrinterLanguage: 'ru').containsKey('receiptPrinterModel'), isFalse);
+  });
 }

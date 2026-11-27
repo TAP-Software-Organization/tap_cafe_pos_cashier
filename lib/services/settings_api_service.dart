@@ -291,6 +291,7 @@ class BranchSettings {
     required this.receiptPrinterPort,
     this.receiptPrinterLanguage = 'en',
     this.receiptPaperWidth,
+    this.receiptPrinterModel,
     this.receiptSlogan,
     this.receiptAddress,
     this.receiptPhone,
@@ -341,6 +342,10 @@ class BranchSettings {
   /// The receipt printer's paper, in mm: 80 or 58. Null when the box
   /// predates the choice — then it is not offered, and never sent.
   final int? receiptPaperWidth;
+
+  /// The receipt printer's make: 'xprinter' or 'zywell'. Null when the box
+  /// predates the choice — then it is not offered, and never sent.
+  final String? receiptPrinterModel;
 
   /// What the branch prints around the order: a line under its name, where
   /// to find it, and the last words before the cut. Null means that block
@@ -411,6 +416,7 @@ class BranchSettings {
     receiptPrinterPort: (json['receiptPrinterPort'] as num?)?.toInt() ?? 9100,
     receiptPrinterLanguage: (json['receiptPrinterLanguage'] as String?) ?? 'en',
     receiptPaperWidth: (json['receiptPaperWidth'] as num?)?.toInt(),
+    receiptPrinterModel: json['receiptPrinterModel'] as String?,
     receiptSlogan: json['receiptSlogan'] as String?,
     receiptAddress: json['receiptAddress'] as String?,
     receiptPhone: json['receiptPhone'] as String?,
@@ -472,6 +478,7 @@ Map<String, dynamic> settingsPatchBody({
   int? receiptPrinterPort,
   String? receiptPrinterLanguage,
   int? receiptPaperWidth,
+  String? receiptPrinterModel,
   String? receiptSlogan,
   String? receiptAddress,
   String? receiptPhone,
@@ -515,6 +522,7 @@ Map<String, dynamic> settingsPatchBody({
   if (receiptPrinterLanguage != null)
     'receiptPrinterLanguage': receiptPrinterLanguage,
   if (receiptPaperWidth != null) 'receiptPaperWidth': receiptPaperWidth,
+  if (receiptPrinterModel != null) 'receiptPrinterModel': receiptPrinterModel,
   if (receiptSlogan != null) 'receiptSlogan': receiptSlogan,
   if (receiptAddress != null) 'receiptAddress': receiptAddress,
   if (receiptPhone != null) 'receiptPhone': receiptPhone,
@@ -621,6 +629,7 @@ class SettingsApiService {
     int? receiptPrinterPort,
     String? receiptPrinterLanguage,
     int? receiptPaperWidth,
+    String? receiptPrinterModel,
     // The receipt's dressing. Sent only when the caller passes it, so the
     // printer screen editing an IP cannot blank a slogan.
     String? receiptSlogan,
@@ -669,6 +678,7 @@ class SettingsApiService {
           receiptPrinterPort: receiptPrinterPort,
           receiptPrinterLanguage: receiptPrinterLanguage,
           receiptPaperWidth: receiptPaperWidth,
+          receiptPrinterModel: receiptPrinterModel,
           receiptSlogan: receiptSlogan,
           receiptAddress: receiptAddress,
           receiptPhone: receiptPhone,

@@ -41,5 +41,7 @@
   "paperWidthMm": "{mm} mm",
   "paperWidthHint": "58 mm, 50 ve 57 mm yazıcılar için de doğrudur.",
   "testPagePrinted": "Test sayfası yazdırıldı. Üzerindeki iki çerçeve de kağıdın sağ kenarında kapanmalı.",
-  "testPageNotPrinted": "Test sayfası yazdırılamadı: {reason}"
+  "testPageNotPrinted": "Test sayfası yazdırılamadı: {reason}",
+  "printerModel": "Yazıcı modeli",
+  "printerModelHint": "Xprinter çoğu yazıcıya uyar. Rusça harfler veya tablo çizgileri basılmıyorsa Zywell'i seçin."
 }

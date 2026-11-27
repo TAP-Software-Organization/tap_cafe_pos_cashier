@@ -15,6 +15,7 @@ class Printer {
     this.language = 'en',
     this.ticketMode = TicketMode.printer,
     this.paperWidth,
+    this.printerModel,
   });
 
   /// The ESC/POS default. Stations are created on this unless told otherwise.
@@ -45,6 +46,11 @@ class Printer {
   /// and must not be sent the field, which its validation would refuse.
   final int? paperWidth;
 
+  /// Who made the printer, as far as code pages go: 'xprinter' (and most
+  /// others) or 'zywell'. Null when the box predates the choice — it then
+  /// prints for an Xprinter, and must not be sent the field.
+  final String? printerModel;
+
   /// Whether this station is worked off a tablet.
   bool get onScreen => ticketMode != TicketMode.printer;
 
@@ -72,6 +78,7 @@ class Printer {
       language: (json['language'] as String?) ?? 'en',
       ticketMode: TicketMode.fromJson(json['ticketMode'] as String?),
       paperWidth: (json['paperWidth'] as num?)?.toInt(),
+      printerModel: json['printerModel'] as String?,
     );
   }
 
@@ -83,6 +90,7 @@ class Printer {
     'language': language,
     'ticketMode': ticketMode.wire,
     if (paperWidth != null) 'paperWidth': paperWidth,
+    if (printerModel != null) 'printerModel': printerModel,
   };
 
   /// An empty address is sent as null, not '' — "this station has no printer"
@@ -95,6 +103,7 @@ class Printer {
     'language': language,
     'ticketMode': ticketMode.wire,
     if (paperWidth != null) 'paperWidth': paperWidth,
+    if (printerModel != null) 'printerModel': printerModel,
   };
 
   Printer copyWith({
@@ -105,6 +114,7 @@ class Printer {
     String? language,
     TicketMode? ticketMode,
     int? paperWidth,
+    String? printerModel,
   }) => Printer(
     id: id,
     name: name ?? this.name,
@@ -115,6 +125,7 @@ class Printer {
     language: language ?? this.language,
     ticketMode: ticketMode ?? this.ticketMode,
     paperWidth: paperWidth ?? this.paperWidth,
+    printerModel: printerModel ?? this.printerModel,
   );
 }
 

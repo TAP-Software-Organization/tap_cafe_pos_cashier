@@ -1315,5 +1315,7 @@
   "paperWidthMm": "{mm} mm",
   "paperWidthHint": "58 mm 50 we 57 mm printerler üçin hem dogry.",
   "testPagePrinted": "Synag sahypasy çap edildi. Ondaky iki çarçuwa hem kagyzyň sag gyrasynda ýapylmaly.",
-  "testPageNotPrinted": "Synag sahypasy çap edilmedi: {reason}"
+  "testPageNotPrinted": "Synag sahypasy çap edilmedi: {reason}",
+  "printerModel": "Printeriň modeli",
+  "printerModelHint": "Xprinter printerleriň köpüsine gabat gelýär. Rus harplary ýa-da tablisanyň çyzyklary çap edilmese, Zywell saýlaň."
 }
