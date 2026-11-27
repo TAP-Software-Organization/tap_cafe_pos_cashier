@@ -49,6 +49,11 @@ void main() {
 
   test('the receipt paper width goes only when it is given', () {
     expect(settingsPatchBody(receiptPaperWidth: 58), {'receiptPaperWidth': 58});
-    expect(settingsPatchBody(receiptPrinterLanguage: 'ru').containsKey('receiptPaperWidth'), isFalse);
+    expect(
+      settingsPatchBody(
+        receiptPrinterLanguage: 'ru',
+      ).containsKey('receiptPaperWidth'),
+      isFalse,
+    );
   });
 }
