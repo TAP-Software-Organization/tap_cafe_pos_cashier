@@ -3656,4 +3656,11 @@ class AppLocalizationsTr extends AppLocalizations {
   String testPageNotPrinted(String reason) {
     return 'Test sayfası yazdırılamadı: $reason';
   }
+
+  @override
+  String get printerModel => 'Yazıcı modeli';
+
+  @override
+  String get printerModelHint =>
+      'Xprinter çoğu yazıcıya uyar. Rusça harfler veya tablo çizgileri basılmıyorsa Zywell\'i seçin.';
 }

@@ -3624,4 +3624,11 @@ class AppLocalizationsTk extends AppLocalizations {
   String testPageNotPrinted(String reason) {
     return 'Synag sahypasy çap edilmedi: $reason';
   }
+
+  @override
+  String get printerModel => 'Printeriň modeli';
+
+  @override
+  String get printerModelHint =>
+      'Xprinter printerleriň köpüsine gabat gelýär. Rus harplary ýa-da tablisanyň çyzyklary çap edilmese, Zywell saýlaň.';
 }

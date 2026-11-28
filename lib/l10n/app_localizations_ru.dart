@@ -3686,4 +3686,11 @@ class AppLocalizationsRu extends AppLocalizations {
   String testPageNotPrinted(String reason) {
     return 'Тестовая страница не напечаталась: $reason';
   }
+
+  @override
+  String get printerModel => 'Модель принтера';
+
+  @override
+  String get printerModelHint =>
+      'Xprinter подходит большинству принтеров. Выберите Zywell, если не печатаются русские буквы или линии таблицы.';
 }

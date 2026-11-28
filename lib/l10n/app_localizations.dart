@@ -6497,6 +6497,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The test page did not print: {reason}'**
   String testPageNotPrinted(String reason);
+
+  /// No description provided for @printerModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Printer model'**
+  String get printerModel;
+
+  /// No description provided for @printerModelHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Xprinter covers most printers. Choose Zywell if Russian letters or the table lines do not print.'**
+  String get printerModelHint;
 }
 
 class _AppLocalizationsDelegate
