@@ -6509,6 +6509,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Xprinter covers most printers. Choose Zywell if Russian letters or the table lines do not print.'**
   String get printerModelHint;
+
+  /// No description provided for @onShiftNow.
+  ///
+  /// In en, this message translates to:
+  /// **'On shift now:'**
+  String get onShiftNow;
+
+  /// No description provided for @nobodyOnShift.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody is on shift right now'**
+  String get nobodyOnShift;
+
+  /// No description provided for @onShiftSince.
+  ///
+  /// In en, this message translates to:
+  /// **'since {time}'**
+  String onShiftSince(String time);
 }
 
 class _AppLocalizationsDelegate

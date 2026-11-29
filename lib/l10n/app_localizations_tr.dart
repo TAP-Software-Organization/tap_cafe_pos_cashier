@@ -3663,4 +3663,15 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get printerModelHint =>
       'Xprinter çoğu yazıcıya uyar. Rusça harfler veya tablo çizgileri basılmıyorsa Zywell\'i seçin.';
+
+  @override
+  String get onShiftNow => 'Şu an vardiyada:';
+
+  @override
+  String get nobodyOnShift => 'Şu an vardiyada kimse yok';
+
+  @override
+  String onShiftSince(String time) {
+    return '$time itibarıyla';
+  }
 }
