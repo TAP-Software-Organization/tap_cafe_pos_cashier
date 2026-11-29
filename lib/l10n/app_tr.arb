@@ -43,5 +43,10 @@
   "testPagePrinted": "Test sayfası yazdırıldı. Üzerindeki iki çerçeve de kağıdın sağ kenarında kapanmalı.",
   "testPageNotPrinted": "Test sayfası yazdırılamadı: {reason}",
   "printerModel": "Yazıcı modeli",
-  "printerModelHint": "Xprinter çoğu yazıcıya uyar. Rusça harfler veya tablo çizgileri basılmıyorsa Zywell'i seçin."
+  "printerModelHint": "Xprinter çoğu yazıcıya uyar. Rusça harfler veya tablo çizgileri basılmıyorsa Zywell'i seçin.",
+  "delayCardTitle": "Yetişemiyor musunuz? Misafirlere süre ekleyin",
+  "delayCardHint": "Misafirler hazırlama ve teslimat sürelerini bu kadar uzun görür — tabletlerde ve sitede. Kasa ve mutfak sayaçları değişmez.",
+  "delayRunningBehindBy": "Şu an şu kadar gecikiyoruz:",
+  "delayExample": "Örnek: {minutes} dk'lık yemek → misafir {shown} dk görür",
+  "delayRange": "0 ile {max}% arası"
 }

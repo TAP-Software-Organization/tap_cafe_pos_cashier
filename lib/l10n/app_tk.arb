@@ -1317,5 +1317,10 @@
   "testPagePrinted": "Synag sahypasy çap edildi. Ondaky iki çarçuwa hem kagyzyň sag gyrasynda ýapylmaly.",
   "testPageNotPrinted": "Synag sahypasy çap edilmedi: {reason}",
   "printerModel": "Printeriň modeli",
-  "printerModelHint": "Xprinter printerleriň köpüsine gabat gelýär. Rus harplary ýa-da tablisanyň çyzyklary çap edilmese, Zywell saýlaň."
+  "printerModelHint": "Xprinter printerleriň köpüsine gabat gelýär. Rus harplary ýa-da tablisanyň çyzyklary çap edilmese, Zywell saýlaň.",
+  "delayCardTitle": "Ýetişmeýärsiňizmi? Myhmanlara wagt goşuň",
+  "delayCardHint": "Myhmanlar taýýarlamak we eltip bermek wagtyny şunça uzyn görýär — planşetlerde we saýtda. Kassanyň we aşhananyň taýmerleri üýtgemeýär.",
+  "delayRunningBehindBy": "Biz şu wagt ýetişmeýäris:",
+  "delayExample": "Mysal: {minutes} min taýýarlanýan tagam → myhman {shown} min görýär",
+  "delayRange": "0-dan {max}%-e çenli"
 }
