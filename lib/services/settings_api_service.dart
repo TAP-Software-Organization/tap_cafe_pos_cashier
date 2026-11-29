@@ -319,6 +319,7 @@ class BranchSettings {
     this.lastSeatingMinutes = 30,
     this.specialDays = const [],
     this.stockEnabled = false,
+    this.delayPercent,
   });
 
   /// Added on top of the order, after any discount: 200 at 10% is charged 220.
@@ -406,6 +407,12 @@ class BranchSettings {
   /// почему, а экран не станет запрещать то, что на деле разрешено.
   final bool stockEnabled;
 
+  /// «Не успеваем на N%» (карточка #170), 0–300: гость видит время блюд,
+  /// готовки и доставки ×(1 + N/100), вверх до 5 минут. Касса и кухня
+  /// видят время как есть. Null — бокс поля ещё не знает: тогда его не
+  /// показывают и не шлют.
+  final int? delayPercent;
+
   factory BranchSettings.fromJson(Map<String, dynamic> json) => BranchSettings(
     serviceTaxPercent: (json['serviceTaxPercent'] as num?)?.toDouble() ?? 0,
     maxOrderDiscountPercent:
@@ -454,6 +461,7 @@ class BranchSettings {
         .map((e) => SpecialDay.fromJson(Map<String, dynamic>.from(e as Map)))
         .toList(),
     stockEnabled: json['stockEnabled'] as bool? ?? false,
+    delayPercent: (json['delayPercent'] as num?)?.toInt(),
   );
 }
 
@@ -510,6 +518,7 @@ Map<String, dynamic> settingsPatchBody({
   int? tableHoldMinutes,
   int? lastSeatingMinutes,
   List<SpecialDay>? specialDays,
+  int? delayPercent,
 }) => {
   if (serviceTaxPercent != null) 'serviceTaxPercent': serviceTaxPercent,
   if (maxOrderDiscountPercent != null)
@@ -553,6 +562,7 @@ Map<String, dynamic> settingsPatchBody({
   if (lastSeatingMinutes != null) 'lastSeatingMinutes': lastSeatingMinutes,
   if (specialDays != null)
     'specialDays': specialDays.map((d) => d.toJson()).toList(),
+  if (delayPercent != null) 'delayPercent': delayPercent,
 };
 
 class SettingsApiService {
@@ -663,6 +673,7 @@ class SettingsApiService {
     int? tableHoldMinutes,
     int? lastSeatingMinutes,
     List<SpecialDay>? specialDays,
+    int? delayPercent,
   }) async {
     try {
       final response = await _authService.authenticatedDio.patch(
@@ -707,6 +718,7 @@ class SettingsApiService {
           tableHoldMinutes: tableHoldMinutes,
           lastSeatingMinutes: lastSeatingMinutes,
           specialDays: specialDays,
+          delayPercent: delayPercent,
         ),
       );
       return BranchSettings.fromJson(response.data as Map<String, dynamic>);

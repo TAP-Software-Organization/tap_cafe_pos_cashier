@@ -3631,4 +3631,24 @@ class AppLocalizationsTk extends AppLocalizations {
   @override
   String get printerModelHint =>
       'Xprinter printerleriň köpüsine gabat gelýär. Rus harplary ýa-da tablisanyň çyzyklary çap edilmese, Zywell saýlaň.';
+
+  @override
+  String get delayCardTitle => 'Ýetişmeýärsiňizmi? Myhmanlara wagt goşuň';
+
+  @override
+  String get delayCardHint =>
+      'Myhmanlar taýýarlamak we eltip bermek wagtyny şunça uzyn görýär — planşetlerde we saýtda. Kassanyň we aşhananyň taýmerleri üýtgemeýär.';
+
+  @override
+  String get delayRunningBehindBy => 'Biz şu wagt ýetişmeýäris:';
+
+  @override
+  String delayExample(int minutes, int shown) {
+    return 'Mysal: $minutes min taýýarlanýan tagam → myhman $shown min görýär';
+  }
+
+  @override
+  String delayRange(int max) {
+    return '0-dan $max%-e çenli';
+  }
 }

@@ -105,6 +105,7 @@ class _FakeSettings implements SettingsApiService {
     int? tableHoldMinutes,
     int? lastSeatingMinutes,
     List<SpecialDay>? specialDays,
+    int? delayPercent,
   }) async {
     updates++;
     lastUpdate = {

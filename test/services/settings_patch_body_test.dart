@@ -58,7 +58,28 @@ void main() {
   });
 
   test('the receipt printer model goes only when it is given', () {
-    expect(settingsPatchBody(receiptPrinterModel: 'zywell'), {'receiptPrinterModel': 'zywell'});
-    expect(settingsPatchBody(receiptPrinterLanguage: 'ru').containsKey('receiptPrinterModel'), isFalse);
+    expect(settingsPatchBody(receiptPrinterModel: 'zywell'), {
+      'receiptPrinterModel': 'zywell',
+    });
+    expect(
+      settingsPatchBody(
+        receiptPrinterLanguage: 'ru',
+      ).containsKey('receiptPrinterModel'),
+      isFalse,
+    );
+  });
+
+  test('the delay percent goes only when it was set (#170)', () {
+    expect(settingsPatchBody(delayPercent: 50), {'delayPercent': 50});
+    expect(settingsPatchBody(delayPercent: 0), {'delayPercent': 0});
+    expect(
+      settingsPatchBody(serviceTaxPercent: 10).containsKey('delayPercent'),
+      isFalse,
+    );
+  });
+
+  test('an older box without the field reads as null (#170)', () {
+    expect(BranchSettings.fromJson({}).delayPercent, isNull);
+    expect(BranchSettings.fromJson({'delayPercent': 25}).delayPercent, 25);
   });
 }
