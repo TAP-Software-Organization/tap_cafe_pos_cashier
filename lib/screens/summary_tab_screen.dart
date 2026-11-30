@@ -63,21 +63,31 @@ class _SummaryTabScreenState extends State<SummaryTabScreen> {
                   DsSegmentItem(value: 'today', label: l10n.periodToday),
                   DsSegmentItem(value: 'week', label: l10n.periodWeek),
                   DsSegmentItem(value: 'month', label: l10n.periodMonth),
+                  // Everything there has ever been — the window starts at the
+                  // first bill the branch ever closed, not at a round number
+                  // of days back, so the dates beside it say how far that is.
+                  DsSegmentItem(value: 'all', label: l10n.periodAll),
                 ],
               ),
-              if (report != null) ...[
-                const SizedBox(width: AppSpace.s3),
-                Flexible(
-                  child: Text(
-                    _windowLabel(report),
-                    style: AppStyle.paraSm.copyWith(
-                      color: AppColors.textTertiary,
-                    ),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              ],
-              const Spacer(),
+              // One flexible child, so the leftover width lands inside it and
+              // the refresh button stays pinned to the right edge. With a
+              // loose Flexible beside a Spacer the row split the free space
+              // between them and left the unused half sitting after the
+              // button, which is why it hung short of the edge.
+              Expanded(
+                child: report == null
+                    ? const SizedBox.shrink()
+                    : Padding(
+                        padding: const EdgeInsets.only(left: AppSpace.s3),
+                        child: Text(
+                          _windowLabel(report),
+                          style: AppStyle.paraSm.copyWith(
+                            color: AppColors.textTertiary,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+              ),
               DsButton(
                 label: l10n.reportRefresh,
                 icon: Icons.refresh,

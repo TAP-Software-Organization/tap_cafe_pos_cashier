@@ -109,3 +109,50 @@ class StaffControlSyncTables extends StaffControlEvent {
   @override
   List<Object?> get props => [waiterId, tableIds];
 }
+
+/// The staff card: everything about one person that a manager can change.
+///
+/// It opens over the list rather than in a menu, because the first thing it
+/// has to show is who is being edited.
+class StaffControlOpenEdit extends StaffControlEvent {
+  const StaffControlOpenEdit(this.userId);
+
+  final String userId;
+
+  @override
+  List<Object?> get props => [userId];
+}
+
+class StaffControlCloseEdit extends StaffControlEvent {
+  const StaffControlCloseEdit();
+}
+
+/// Saves the card. Each field is null when it was not touched, so a card
+/// opened and closed again changes nothing.
+class StaffControlSaveStaff extends StaffControlEvent {
+  const StaffControlSaveStaff({
+    required this.userId,
+    this.username,
+    this.phone,
+    this.roleId,
+    this.newPin,
+  });
+
+  final String userId;
+  final String? username;
+  final String? phone;
+  final String? roleId;
+  final String? newPin;
+
+  @override
+  List<Object?> get props => [userId, username, phone, roleId, newPin];
+}
+
+class StaffControlDeleteStaff extends StaffControlEvent {
+  const StaffControlDeleteStaff(this.userId);
+
+  final String userId;
+
+  @override
+  List<Object?> get props => [userId];
+}

@@ -22,6 +22,7 @@ class StaffControlState extends Equatable {
     this.isShowingInviteForm = false,
     this.overridesStaffId,
     this.assignTablesWaiterId,
+    this.editStaffId,
     this.error,
   });
 
@@ -38,12 +39,21 @@ class StaffControlState extends Equatable {
   final bool isShowingInviteForm;
   final String? overridesStaffId;
   final String? assignTablesWaiterId;
+  final String? editStaffId;
   final String? error;
 
   StaffMember? get overridesStaff {
     if (overridesStaffId == null) return null;
     for (final member in staff) {
       if (member.id == overridesStaffId) return member;
+    }
+    return null;
+  }
+
+  StaffMember? get editStaff {
+    if (editStaffId == null) return null;
+    for (final member in staff) {
+      if (member.id == editStaffId) return member;
     }
     return null;
   }
@@ -88,10 +98,12 @@ class StaffControlState extends Equatable {
     bool? isShowingInviteForm,
     String? overridesStaffId,
     String? assignTablesWaiterId,
+    String? editStaffId,
     String? error,
     bool clearError = false,
     bool clearOverridesStaffId = false,
     bool clearAssignTablesWaiterId = false,
+    bool clearEditStaffId = false,
   }) {
     return StaffControlState(
       staff: staff ?? this.staff,
@@ -112,6 +124,7 @@ class StaffControlState extends Equatable {
       assignTablesWaiterId: clearAssignTablesWaiterId
           ? null
           : (assignTablesWaiterId ?? this.assignTablesWaiterId),
+      editStaffId: clearEditStaffId ? null : (editStaffId ?? this.editStaffId),
       error: clearError ? null : (error ?? this.error),
     );
   }
@@ -131,6 +144,7 @@ class StaffControlState extends Equatable {
     isShowingInviteForm,
     overridesStaffId,
     assignTablesWaiterId,
+    editStaffId,
     error,
   ];
 }

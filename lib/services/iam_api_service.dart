@@ -86,13 +86,25 @@ class IamApiService {
     }
   }
 
+  /// Changes anything about someone already on the staff. Every field is
+  /// optional and only what is passed is sent, so toggling the switch in the
+  /// list and saving the card both go through here without one undoing the
+  /// other.
   Future<StaffMember> updateStaff({
     required String userId,
     bool? isActive,
+    String? username,
+    String? phone,
+    String? roleId,
+    String? newPin,
   }) async {
     _ensureAuthenticated();
     final data = <String, dynamic>{};
     if (isActive != null) data['isActive'] = isActive;
+    if (username != null) data['username'] = username;
+    if (phone != null) data['phone'] = phone;
+    if (roleId != null) data['roleId'] = roleId;
+    if (newPin != null) data['newPin'] = newPin;
 
     try {
       final response = await _authService.authenticatedDio.patch(
@@ -102,6 +114,18 @@ class IamApiService {
       return StaffMember.fromJson(response.data as Map<String, dynamic>);
     } on DioException catch (error) {
       throw _wrapError('Failed to update staff member', error);
+    }
+  }
+
+  /// Removes an account the branch never used. The box refuses it the moment
+  /// the person has any history, and says so — the message is shown as it
+  /// comes back rather than guessed at here.
+  Future<void> deleteStaff(String userId) async {
+    _ensureAuthenticated();
+    try {
+      await _authService.authenticatedDio.delete('/staff/$userId');
+    } on DioException catch (error) {
+      throw _wrapError('Failed to delete staff member', error);
     }
   }
 

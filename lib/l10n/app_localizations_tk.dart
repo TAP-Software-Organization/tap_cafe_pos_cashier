@@ -753,6 +753,26 @@ class AppLocalizationsTk extends AppLocalizations {
   String get permissions => 'Ygtyýarlar';
 
   @override
+  String get staffCard => 'Işgäriň kartoçkasy';
+
+  @override
+  String get resetPin => 'Täze PIN';
+
+  @override
+  String get resetPinHint => 'Üýtgetmejek bolsaňyz, boş goýuň';
+
+  @override
+  String get deleteStaff => 'Poz';
+
+  @override
+  String get staffSaved => 'Ýatda saklandy';
+
+  @override
+  String deleteStaffConfirm(Object name) {
+    return '\"$name\" pozulsynmy? Yzyna gaýtaryp bolmaýar.';
+  }
+
+  @override
   String get permissionOverrides => 'Şahsy ygtyýarlar';
 
   @override
@@ -2243,6 +2263,9 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get periodMonth => 'Aý';
+
+  @override
+  String get periodAll => 'Ähli wagt';
 
   @override
   String get reportTurnover => 'Düşewünt';

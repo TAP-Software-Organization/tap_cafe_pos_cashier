@@ -18,6 +18,7 @@ import 'on_shift_strip.dart';
 import 'assign_tables_drawer.dart';
 import 'permission_overrides_drawer.dart';
 import 'staff_role_filter.dart';
+import 'staff_edit_drawer.dart';
 import 'staff_row.dart';
 import '../../utils/tokens.dart';
 import '../../widgets/ds/ds.dart';
@@ -185,6 +186,28 @@ class _StaffControlTabScreenState extends State<StaffControlTabScreen> {
                         ),
                         child: Container(color: AppColors.black.withAlpha(50)),
                       ),
+                    ),
+                  ],
+                ),
+              ),
+            if (state.editStaff != null)
+              Positioned.fill(
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: GestureDetector(
+                        onTap: () => context.read<StaffControlBloc>().add(
+                          const StaffControlCloseEdit(),
+                        ),
+                        child: Container(color: AppColors.black.withAlpha(50)),
+                      ),
+                    ),
+                    StaffEditDrawer(
+                      // Keyed by the person, so opening a second card after
+                      // the first replaces the fields instead of keeping the
+                      // previous one's name sitting in them.
+                      key: ValueKey(state.editStaff!.id),
+                      member: state.editStaff!,
                     ),
                   ],
                 ),

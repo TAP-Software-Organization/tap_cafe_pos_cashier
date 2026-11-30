@@ -764,6 +764,26 @@ class AppLocalizationsRu extends AppLocalizations {
   String get permissions => 'Права';
 
   @override
+  String get staffCard => 'Карточка сотрудника';
+
+  @override
+  String get resetPin => 'Новый PIN';
+
+  @override
+  String get resetPinHint => 'Оставьте пустым, чтобы не менять';
+
+  @override
+  String get deleteStaff => 'Удалить';
+
+  @override
+  String get staffSaved => 'Сохранено';
+
+  @override
+  String deleteStaffConfirm(Object name) {
+    return 'Удалить «$name»? Это нельзя отменить.';
+  }
+
+  @override
   String get permissionOverrides => 'Индивидуальные права';
 
   @override
@@ -2281,6 +2301,9 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get periodMonth => 'Месяц';
+
+  @override
+  String get periodAll => 'Всё время';
 
   @override
   String get reportTurnover => 'Выручка';

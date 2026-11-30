@@ -25,6 +25,10 @@ class StaffControlBloc extends Bloc<StaffControlEvent, StaffControlState> {
     on<StaffControlOpenAssignTables>(_onOpenAssignTables);
     on<StaffControlCloseAssignTables>(_onCloseAssignTables);
     on<StaffControlSyncTables>(_onSyncTables);
+    on<StaffControlOpenEdit>(_onOpenEdit);
+    on<StaffControlCloseEdit>(_onCloseEdit);
+    on<StaffControlSaveStaff>(_onSaveStaff);
+    on<StaffControlDeleteStaff>(_onDeleteStaff);
   }
 
   final IamApiService _apiService;
@@ -123,6 +127,89 @@ class StaffControlBloc extends Bloc<StaffControlEvent, StaffControlState> {
 
       emit(state.copyWith(staff: staff, isSaving: false, clearError: true));
     } catch (e) {
+      emit(state.copyWith(isSaving: false, error: apiErrorMessage(e)));
+    }
+  }
+
+  void _onOpenEdit(
+    StaffControlOpenEdit event,
+    Emitter<StaffControlState> emit,
+  ) {
+    emit(
+      state.copyWith(
+        editStaffId: event.userId,
+        clearError: true,
+        clearOverridesStaffId: true,
+        clearAssignTablesWaiterId: true,
+      ),
+    );
+  }
+
+  void _onCloseEdit(
+    StaffControlCloseEdit event,
+    Emitter<StaffControlState> emit,
+  ) {
+    emit(state.copyWith(clearEditStaffId: true, clearError: true));
+  }
+
+  Future<void> _onSaveStaff(
+    StaffControlSaveStaff event,
+    Emitter<StaffControlState> emit,
+  ) async {
+    if (state.isSaving) return;
+    emit(state.copyWith(isSaving: true, clearError: true));
+
+    try {
+      final updated = await _apiService.updateStaff(
+        userId: event.userId,
+        username: event.username,
+        phone: event.phone,
+        roleId: event.roleId,
+        newPin: event.newPin,
+      );
+
+      final staff = state.staff
+          .map((member) => member.id == updated.id ? updated : member)
+          .toList();
+
+      emit(
+        state.copyWith(
+          staff: staff,
+          isSaving: false,
+          clearEditStaffId: true,
+          clearError: true,
+        ),
+      );
+    } catch (e) {
+      // The card stays open on a refusal — a taken phone number is something
+      // to correct, not something to retype from the beginning.
+      emit(state.copyWith(isSaving: false, error: apiErrorMessage(e)));
+    }
+  }
+
+  Future<void> _onDeleteStaff(
+    StaffControlDeleteStaff event,
+    Emitter<StaffControlState> emit,
+  ) async {
+    if (state.isSaving) return;
+    emit(state.copyWith(isSaving: true, clearError: true));
+
+    try {
+      await _apiService.deleteStaff(event.userId);
+      final staff = state.staff
+          .where((member) => member.id != event.userId)
+          .toList();
+      emit(
+        state.copyWith(
+          staff: staff,
+          isSaving: false,
+          clearEditStaffId: true,
+          clearError: true,
+        ),
+      );
+    } catch (e) {
+      // Usually "they already have orders behind them", which the box says in
+      // so many words. The card stays open so the switch is one tap away.
       emit(state.copyWith(isSaving: false, error: apiErrorMessage(e)));
     }
   }

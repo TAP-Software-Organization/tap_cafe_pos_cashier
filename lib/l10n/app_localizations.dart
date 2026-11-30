@@ -1398,6 +1398,42 @@ abstract class AppLocalizations {
   /// **'Permissions'**
   String get permissions;
 
+  /// No description provided for @staffCard.
+  ///
+  /// In en, this message translates to:
+  /// **'Staff member'**
+  String get staffCard;
+
+  /// No description provided for @resetPin.
+  ///
+  /// In en, this message translates to:
+  /// **'New PIN'**
+  String get resetPin;
+
+  /// No description provided for @resetPinHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave empty to keep the current one'**
+  String get resetPinHint;
+
+  /// No description provided for @deleteStaff.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get deleteStaff;
+
+  /// No description provided for @staffSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved'**
+  String get staffSaved;
+
+  /// No description provided for @deleteStaffConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete \"{name}\"? This cannot be undone.'**
+  String deleteStaffConfirm(Object name);
+
   /// No description provided for @permissionOverrides.
   ///
   /// In en, this message translates to:
@@ -4025,6 +4061,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Month'**
   String get periodMonth;
+
+  /// No description provided for @periodAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All time'**
+  String get periodAll;
 
   /// No description provided for @reportTurnover.
   ///

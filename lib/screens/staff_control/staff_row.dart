@@ -12,6 +12,13 @@ import 'invite_staff_card.dart';
 import '../../utils/tokens.dart';
 import '../../widgets/ds/ds.dart';
 
+/// Widths of the cells that are not always filled, so every row's chips and
+/// buttons line up under each other. Wide enough for the longest label in any
+/// of the three languages.
+const double _roleColumn = 140;
+const double _pinColumn = 170;
+const double _tablesColumn = 155;
+
 class StaffRowCard extends StatelessWidget {
   const StaffRowCard({
     super.key,
@@ -39,6 +46,12 @@ class StaffRowCard extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpace.s2),
       child: DsRow(
+        // The whole row opens the person's card: the name, the phone, the
+        // role and the PIN are all edited in one place, and a list row is
+        // where a manager looks for them first.
+        onTap: () => context.read<StaffControlBloc>().add(
+          StaffControlOpenEdit(member.id),
+        ),
         children: [
           DsAvatar(initials: _initials, size: 40),
           const SizedBox(width: AppSpace.s3),
@@ -65,8 +78,15 @@ class StaffRowCard extends StatelessWidget {
               ],
             ),
           ),
-          Expanded(
-            flex: 2,
+          // A staff list is read down its columns, not across one row: who is
+          // a waiter, who still owes a PIN change. The cells after the name
+          // used to be laid one after another, so a row with no warning — or
+          // with no table button, because the person is not a waiter — pulled
+          // its role chip left, and the column zig-zagged down the screen.
+          // Each optional cell now holds its width whether or not it is
+          // filled, which costs a little space and buys a straight edge.
+          SizedBox(
+            width: _roleColumn,
             child: Align(
               alignment: Alignment.centerLeft,
               child: DsBadge(
@@ -75,20 +95,35 @@ class StaffRowCard extends StatelessWidget {
               ),
             ),
           ),
-          if (member.mustChangePin) ...[
-            DsPill(label: l10n.mustChangePin, tone: DsTone.warning),
-            const SizedBox(width: AppSpace.s2),
-          ],
-          if (isWaiter) ...[
-            DsButton(
-              label: l10n.assignTables,
-              size: DsButtonSize.sm,
-              onPressed: () => context.read<StaffControlBloc>().add(
-                StaffControlOpenAssignTables(member.id),
-              ),
-            ),
-            const SizedBox(width: AppSpace.s2),
-          ],
+          SizedBox(
+            width: _pinColumn,
+            child: member.mustChangePin
+                ? Align(
+                    alignment: Alignment.centerRight,
+                    child: DsPill(
+                      label: l10n.mustChangePin,
+                      tone: DsTone.warning,
+                    ),
+                  )
+                : null,
+          ),
+          const SizedBox(width: AppSpace.s2),
+          SizedBox(
+            width: _tablesColumn,
+            child: isWaiter
+                ? Align(
+                    alignment: Alignment.centerRight,
+                    child: DsButton(
+                      label: l10n.assignTables,
+                      size: DsButtonSize.sm,
+                      onPressed: () => context.read<StaffControlBloc>().add(
+                        StaffControlOpenAssignTables(member.id),
+                      ),
+                    ),
+                  )
+                : null,
+          ),
+          const SizedBox(width: AppSpace.s2),
           DsButton(
             label: l10n.permissions,
             size: DsButtonSize.sm,
@@ -104,6 +139,14 @@ class StaffRowCard extends StatelessWidget {
             onChanged: isCurrentUser
                 ? null
                 : (value) => _onToggleActive(context, value),
+          ),
+          const SizedBox(width: AppSpace.s2),
+          // Says the row leads somewhere, since everything else on it is a
+          // control that stops the tap before it reaches the row.
+          const Icon(
+            Icons.chevron_right,
+            size: 20,
+            color: AppColors.textTertiary,
           ),
         ],
       ),

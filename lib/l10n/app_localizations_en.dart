@@ -761,6 +761,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get permissions => 'Permissions';
 
   @override
+  String get staffCard => 'Staff member';
+
+  @override
+  String get resetPin => 'New PIN';
+
+  @override
+  String get resetPinHint => 'Leave empty to keep the current one';
+
+  @override
+  String get deleteStaff => 'Delete';
+
+  @override
+  String get staffSaved => 'Saved';
+
+  @override
+  String deleteStaffConfirm(Object name) {
+    return 'Delete \"$name\"? This cannot be undone.';
+  }
+
+  @override
   String get permissionOverrides => 'Permission overrides';
 
   @override
@@ -2258,6 +2278,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get periodMonth => 'Month';
+
+  @override
+  String get periodAll => 'All time';
 
   @override
   String get reportTurnover => 'Takings';
