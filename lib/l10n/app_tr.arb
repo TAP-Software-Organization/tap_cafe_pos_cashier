@@ -46,5 +46,7 @@
   "printerModelHint": "Xprinter çoğu yazıcıya uyar. Rusça harfler veya tablo çizgileri basılmıyorsa Zywell'i seçin.",
   "onShiftNow": "Şu an vardiyada:",
   "nobodyOnShift": "Şu an vardiyada kimse yok",
-  "onShiftSince": "{time} itibarıyla"
+  "onShiftSince": "{time} itibarıyla",
+  "alsoPrintsAt": "Ayrıca yazdırılır",
+  "alsoPrintsAtHint": "Satırın tamamı oraya da yazdırılır. Hazır olduğunu ana istasyon işaretler."
 }

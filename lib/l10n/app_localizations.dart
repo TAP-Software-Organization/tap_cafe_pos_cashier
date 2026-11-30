@@ -6737,6 +6737,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'since {time}'**
   String onShiftSince(String time);
+
+  /// No description provided for @alsoPrintsAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Also prints at'**
+  String get alsoPrintsAt;
+
+  /// No description provided for @alsoPrintsAtHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The whole line prints there too. The main station marks it ready.'**
+  String get alsoPrintsAtHint;
 }
 
 class _AppLocalizationsDelegate

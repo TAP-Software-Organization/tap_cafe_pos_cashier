@@ -3765,4 +3765,11 @@ class AppLocalizationsTk extends AppLocalizations {
   String onShiftSince(String time) {
     return '$time-dan bäri';
   }
+
+  @override
+  String get alsoPrintsAt => 'Şeýle hem çap edilýär';
+
+  @override
+  String get alsoPrintsAtHint =>
+      'Tutuş pozisiýa ol ýerde hem çap ediler. Taýýardygyny esasy nokat belleýär.';
 }

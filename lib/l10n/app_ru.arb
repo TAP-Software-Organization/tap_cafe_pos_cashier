@@ -1313,5 +1313,7 @@
   "printerModelHint": "Xprinter подходит большинству принтеров. Выберите Zywell, если не печатаются русские буквы или линии таблицы.",
   "onShiftNow": "Сейчас на смене:",
   "nobodyOnShift": "Сейчас на смене никого",
-  "onShiftSince": "с {time}"
+  "onShiftSince": "с {time}",
+  "alsoPrintsAt": "Печатать ещё на",
+  "alsoPrintsAtHint": "Позиция целиком печатается и там. Готовность отмечает основная станция."
 }

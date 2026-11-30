@@ -31,13 +31,18 @@ class _FakeMenuApi extends MenuControlApiService {
   int? lastPrepMinutes;
   bool? lastSetPrepMinutes;
 
+  /// What was sent as the dish's extra stations (card #176); null = left out.
+  List<String>? lastExtraStationIds;
+
   MenuDish _record(
     String? kitchenStationId,
     bool setKitchenStation, {
+    List<String>? extraStationIds,
     int? prepMinutes,
     bool setPrepMinutes = false,
   }) {
     writes++;
+    lastExtraStationIds = extraStationIds;
     lastStationId = kitchenStationId;
     lastSetStation = setKitchenStation;
     lastPrepMinutes = prepMinutes;
@@ -68,6 +73,7 @@ class _FakeMenuApi extends MenuControlApiService {
     String? ingredientsTm,
     String? kitchenStationId,
     bool setKitchenStation = false,
+    List<String>? extraStationIds,
     int? prepMinutes,
     bool setPrepMinutes = false,
     String? imageId,
@@ -79,6 +85,7 @@ class _FakeMenuApi extends MenuControlApiService {
   }) async => _record(
     kitchenStationId,
     setKitchenStation,
+    extraStationIds: extraStationIds,
     prepMinutes: prepMinutes,
     setPrepMinutes: setPrepMinutes,
   );
@@ -100,6 +107,7 @@ class _FakeMenuApi extends MenuControlApiService {
     String? ingredientsTm,
     String? kitchenStationId,
     bool setKitchenStation = false,
+    List<String>? extraStationIds,
     int? prepMinutes,
     bool setPrepMinutes = false,
     String? imageId,
@@ -110,6 +118,7 @@ class _FakeMenuApi extends MenuControlApiService {
   }) async => _record(
     kitchenStationId,
     setKitchenStation,
+    extraStationIds: extraStationIds,
     prepMinutes: prepMinutes,
     setPrepMinutes: setPrepMinutes,
   );
@@ -292,6 +301,83 @@ void main() {
 
       await bloc.stream.firstWhere((s) => !s.isCreating);
       expect(menuApi.lastSetPrepMinutes, isFalse);
+    });
+  });
+
+  /// Одно блюдо — на несколько станций (card #176).
+  group('more stations a dish prints at', () {
+    late MenuControlBloc bloc;
+
+    setUp(() async {
+      bloc = blocWith(_FakePrintersApi(stations: const [grill, bar]));
+      bloc.add(const MenuControlFetchCategories());
+      await bloc.stream.firstWhere((s) => !s.isLoading);
+    });
+
+    tearDown(() => bloc.close());
+
+    int categoryId() => bloc.state.categories.first.id;
+
+    Product product() => Product(id: 0, name: 'Burger', price: 50);
+
+    test('sends the extra stations that were picked', () async {
+      bloc.add(
+        MenuControlCreateProduct(
+          product: product(),
+          categoryId: categoryId(),
+          kitchenStationId: 'station-grill',
+          setKitchenStation: true,
+          extraStationIds: const ['station-bar'],
+        ),
+      );
+
+      await bloc.stream.firstWhere((s) => !s.isCreating);
+      expect(menuApi.lastExtraStationIds, ['station-bar']);
+    });
+
+    test('leaves the field out when the box never offered it', () async {
+      // A box from before #176 refuses a key it does not know.
+      bloc.add(
+        MenuControlCreateProduct(
+          product: product(),
+          categoryId: categoryId(),
+          kitchenStationId: 'station-grill',
+          setKitchenStation: true,
+        ),
+      );
+
+      await bloc.stream.firstWhere((s) => !s.isCreating);
+      expect(menuApi.lastExtraStationIds, isNull);
+    });
+  });
+
+  group('reading a dish', () {
+    Map<String, dynamic> json([Map<String, dynamic> more = const {}]) => {
+      'id': 'd1',
+      'branchId': 'b1',
+      'nameEn': 'Burger',
+      'price': '50.00',
+      'kitchenStationId': 'station-grill',
+      ...more,
+    };
+
+    test('a box from before #176 answers no list — the editor offers none', () {
+      expect(MenuDish.fromJson(json()).extraStationIds, isNull);
+    });
+
+    test('a box that knows the field answers it, empty included', () {
+      expect(
+        MenuDish.fromJson(json({'extraStationIds': []})).extraStationIds,
+        isEmpty,
+      );
+      expect(
+        MenuDish.fromJson(
+          json({
+            'extraStationIds': ['station-bar'],
+          }),
+        ).extraStationIds,
+        ['station-bar'],
+      );
     });
   });
 }

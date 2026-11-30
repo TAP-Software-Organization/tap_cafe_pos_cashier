@@ -3797,4 +3797,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String onShiftSince(String time) {
     return 'since $time';
   }
+
+  @override
+  String get alsoPrintsAt => 'Also prints at';
+
+  @override
+  String get alsoPrintsAtHint =>
+      'The whole line prints there too. The main station marks it ready.';
 }

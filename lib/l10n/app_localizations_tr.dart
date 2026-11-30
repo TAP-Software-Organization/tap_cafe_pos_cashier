@@ -3797,4 +3797,11 @@ class AppLocalizationsTr extends AppLocalizations {
   String onShiftSince(String time) {
     return '$time itibarıyla';
   }
+
+  @override
+  String get alsoPrintsAt => 'Ayrıca yazdırılır';
+
+  @override
+  String get alsoPrintsAtHint =>
+      'Satırın tamamı oraya da yazdırılır. Hazır olduğunu ana istasyon işaretler.';
 }

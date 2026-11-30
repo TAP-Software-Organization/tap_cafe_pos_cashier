@@ -2083,5 +2083,7 @@
         "type": "String"
       }
     }
-  }
+  },
+  "alsoPrintsAt": "Also prints at",
+  "alsoPrintsAtHint": "The whole line prints there too. The main station marks it ready."
 }

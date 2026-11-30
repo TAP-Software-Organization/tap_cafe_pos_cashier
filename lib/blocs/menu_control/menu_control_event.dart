@@ -205,6 +205,11 @@ class MenuControlCreateProduct extends MenuControlEvent {
   final String? kitchenStationId;
   final bool setKitchenStation;
 
+  /// More stations the whole line prints at (card #176). Null leaves the
+  /// field out of the request — what a box from before #176 needs, since it
+  /// refuses a key it does not know.
+  final List<String>? extraStationIds;
+
   /// How long the kitchen needs, in whole minutes. Null means untimed, which
   /// is a real choice and not an omission — so [setPrepMinutes] says whether
   /// the field was decided at all, the same way routing does above.
@@ -225,6 +230,7 @@ class MenuControlCreateProduct extends MenuControlEvent {
     this.ingredientsEn,
     this.kitchenStationId,
     this.setKitchenStation = false,
+    this.extraStationIds,
     this.prepMinutes,
     this.setPrepMinutes = false,
     this.recipe = const [],
@@ -240,6 +246,7 @@ class MenuControlCreateProduct extends MenuControlEvent {
     ingredientsEn,
     kitchenStationId,
     setKitchenStation,
+    extraStationIds,
     prepMinutes,
     setPrepMinutes,
     recipe,
@@ -265,6 +272,11 @@ class MenuControlUpdateProduct extends MenuControlEvent {
   final String? kitchenStationId;
   final bool setKitchenStation;
 
+  /// More stations the whole line prints at (card #176). Null leaves the
+  /// field out of the request — what a box from before #176 needs, since it
+  /// refuses a key it does not know.
+  final List<String>? extraStationIds;
+
   /// How long the kitchen needs, in whole minutes. Null means untimed, which
   /// is a real choice and not an omission — so [setPrepMinutes] says whether
   /// the field was decided at all, the same way routing does above.
@@ -282,6 +294,7 @@ class MenuControlUpdateProduct extends MenuControlEvent {
     this.ingredientsEn,
     this.kitchenStationId,
     this.setKitchenStation = false,
+    this.extraStationIds,
     this.prepMinutes,
     this.setPrepMinutes = false,
   });
@@ -295,6 +308,7 @@ class MenuControlUpdateProduct extends MenuControlEvent {
     categoryIds,
     kitchenStationId,
     setKitchenStation,
+    extraStationIds,
     prepMinutes,
     setPrepMinutes,
   ];

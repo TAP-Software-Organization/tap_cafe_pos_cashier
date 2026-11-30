@@ -3827,4 +3827,11 @@ class AppLocalizationsRu extends AppLocalizations {
   String onShiftSince(String time) {
     return 'с $time';
   }
+
+  @override
+  String get alsoPrintsAt => 'Печатать ещё на';
+
+  @override
+  String get alsoPrintsAtHint =>
+      'Позиция целиком печатается и там. Готовность отмечает основная станция.';
 }
