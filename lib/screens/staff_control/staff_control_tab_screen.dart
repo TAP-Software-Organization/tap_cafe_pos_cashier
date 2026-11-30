@@ -14,6 +14,7 @@ import '../../utils/style.dart';
 import 'add_courier_card.dart';
 import 'courier_row.dart';
 import 'invite_staff_card.dart';
+import 'on_shift_strip.dart';
 import 'assign_tables_drawer.dart';
 import 'permission_overrides_drawer.dart';
 import 'staff_role_filter.dart';
@@ -152,6 +153,8 @@ class _StaffControlTabScreenState extends State<StaffControlTabScreen> {
                     ],
                   ),
                 ),
+                // Who the box sees at work right now (card #171).
+                const OnShiftStrip(),
                 if (state.roles.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.fromLTRB(

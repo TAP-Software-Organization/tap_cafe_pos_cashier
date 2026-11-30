@@ -3631,4 +3631,15 @@ class AppLocalizationsTk extends AppLocalizations {
   @override
   String get printerModelHint =>
       'Xprinter printerleriň köpüsine gabat gelýär. Rus harplary ýa-da tablisanyň çyzyklary çap edilmese, Zywell saýlaň.';
+
+  @override
+  String get onShiftNow => 'Häzir smenada:';
+
+  @override
+  String get nobodyOnShift => 'Häzir smenada hiç kim ýok';
+
+  @override
+  String onShiftSince(String time) {
+    return '$time-dan bäri';
+  }
 }

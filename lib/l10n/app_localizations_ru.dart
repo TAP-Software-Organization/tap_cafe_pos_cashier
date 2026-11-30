@@ -3693,4 +3693,15 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get printerModelHint =>
       'Xprinter подходит большинству принтеров. Выберите Zywell, если не печатаются русские буквы или линии таблицы.';
+
+  @override
+  String get onShiftNow => 'Сейчас на смене:';
+
+  @override
+  String get nobodyOnShift => 'Сейчас на смене никого';
+
+  @override
+  String onShiftSince(String time) {
+    return 'с $time';
+  }
 }

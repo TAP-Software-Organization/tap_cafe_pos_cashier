@@ -43,5 +43,8 @@
   "testPagePrinted": "Test sayfası yazdırıldı. Üzerindeki iki çerçeve de kağıdın sağ kenarında kapanmalı.",
   "testPageNotPrinted": "Test sayfası yazdırılamadı: {reason}",
   "printerModel": "Yazıcı modeli",
-  "printerModelHint": "Xprinter çoğu yazıcıya uyar. Rusça harfler veya tablo çizgileri basılmıyorsa Zywell'i seçin."
+  "printerModelHint": "Xprinter çoğu yazıcıya uyar. Rusça harfler veya tablo çizgileri basılmıyorsa Zywell'i seçin.",
+  "onShiftNow": "Şu an vardiyada:",
+  "nobodyOnShift": "Şu an vardiyada kimse yok",
+  "onShiftSince": "{time} itibarıyla"
 }
