@@ -1186,11 +1186,11 @@ class AppLocalizationsRu extends AppLocalizations {
   String get serviceCharge => 'Плата за сервис';
 
   @override
-  String get serviceCharges => 'Платные услуги';
+  String get serviceCharges => 'Услуги и скидки';
 
   @override
   String get serviceChargesHint =>
-      'Что филиал берёт деньги за, кроме еды: VIP-комната, пробковый сбор, сервировка. Услуга с залом попадает в каждый заказ за столом этого зала; без зала её добавляет кассир вручную.';
+      'Что филиал добавляет к счёту сверх еды — VIP-комната, пробковый сбор — и что снимает с него: «Персонал — минус 20%». Цена суммой или процентом. Услуга с залом попадает в каждый заказ за столом этого зала; без зала её добавляет кассир вручную.';
 
   @override
   String get noServiceCharges => 'Услуг пока нет';
@@ -1203,6 +1203,12 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get serviceChargeNameHint => 'VIP-комната';
+
+  @override
+  String get serviceDirectionCharge => 'Наценка';
+
+  @override
+  String get serviceDirectionDiscount => 'Скидка';
 
   @override
   String get serviceChargeFixed => 'Сумма';

@@ -1177,11 +1177,11 @@ class AppLocalizationsTk extends AppLocalizations {
   String get serviceCharge => 'Hyzmat tölegi';
 
   @override
-  String get serviceCharges => 'Tölegli hyzmatlar';
+  String get serviceCharges => 'Hyzmatlar we arzanladyşlar';
 
   @override
   String get serviceChargesHint =>
-      'Filial nahardan başga näme üçin pul alýar: VIP otag, probka ýygymy, saçak bezegi. Zally hyzmat şol zalyň stolundaky her sargyda goşulýar; zalsyzyny kassir elin goşýar.';
+      'Filialyň hasaba nahardan başga goşýany — VIP otag, probka ýygymy — we aýyrýany: «Işgär — minus 20%». Bahasy möçber ýa göterim. Zally hyzmat şol zalyň stolundaky her sargyda goşulýar; zalsyzyny kassir elin goşýar.';
 
   @override
   String get noServiceCharges => 'Hyzmat ýok';
@@ -1194,6 +1194,12 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get serviceChargeNameHint => 'VIP otag';
+
+  @override
+  String get serviceDirectionCharge => 'Goşmaça';
+
+  @override
+  String get serviceDirectionDiscount => 'Arzanladyş';
 
   @override
   String get serviceChargeFixed => 'Möçber';

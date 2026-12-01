@@ -1183,11 +1183,11 @@ class AppLocalizationsTr extends AppLocalizations {
   String get serviceCharge => 'Service charge';
 
   @override
-  String get serviceCharges => 'Paid services';
+  String get serviceCharges => 'Services and discounts';
 
   @override
   String get serviceChargesHint =>
-      'What the branch charges for besides the food: a VIP room, a corkage, a table setting. A service with a hall is put on every order at a table in it; without one the cashier adds it by hand.';
+      'What the branch adds to a bill besides the food — a VIP room, a corkage — and what it takes off: \"Staff — minus 20%\". Priced as a sum or a percentage. A service with a hall is put on every order at a table in it; without one the cashier adds it by hand.';
 
   @override
   String get noServiceCharges => 'No services yet';
@@ -1200,6 +1200,12 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get serviceChargeNameHint => 'VIP room';
+
+  @override
+  String get serviceDirectionCharge => 'Charge';
+
+  @override
+  String get serviceDirectionDiscount => 'Discount';
 
   @override
   String get serviceChargeFixed => 'Amount';

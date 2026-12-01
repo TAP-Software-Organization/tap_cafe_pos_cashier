@@ -2193,13 +2193,13 @@ abstract class AppLocalizations {
   /// No description provided for @serviceCharges.
   ///
   /// In en, this message translates to:
-  /// **'Paid services'**
+  /// **'Services and discounts'**
   String get serviceCharges;
 
   /// No description provided for @serviceChargesHint.
   ///
   /// In en, this message translates to:
-  /// **'What the branch charges for besides the food: a VIP room, a corkage, a table setting. A service with a hall is put on every order at a table in it; without one the cashier adds it by hand.'**
+  /// **'What the branch adds to a bill besides the food — a VIP room, a corkage — and what it takes off: \"Staff — minus 20%\". Priced as a sum or a percentage. A service with a hall is put on every order at a table in it; without one the cashier adds it by hand.'**
   String get serviceChargesHint;
 
   /// No description provided for @noServiceCharges.
@@ -2225,6 +2225,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'VIP room'**
   String get serviceChargeNameHint;
+
+  /// No description provided for @serviceDirectionCharge.
+  ///
+  /// In en, this message translates to:
+  /// **'Charge'**
+  String get serviceDirectionCharge;
+
+  /// No description provided for @serviceDirectionDiscount.
+  ///
+  /// In en, this message translates to:
+  /// **'Discount'**
+  String get serviceDirectionDiscount;
 
   /// No description provided for @serviceChargeFixed.
   ///

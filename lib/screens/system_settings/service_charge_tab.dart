@@ -6,6 +6,7 @@ import '../../services/settings_api_service.dart';
 import '../../utils/colors.dart';
 import '../../utils/style.dart';
 import '../../widgets/buttons.dart';
+import 'service_charges_block.dart';
 import 'shared/system_settings_section.dart';
 import 'shared/system_settings_section_switcher.dart';
 
@@ -349,6 +350,12 @@ class _ServiceChargeTabState extends State<ServiceChargeTab> {
                           ),
                         ),
                       ],
+                      // Третий блок к двум числам филиала: этих может быть
+                      // сколько угодно, и они живут своей таблицей.
+                      const SizedBox(height: 24),
+                      Container(height: 1, color: AppColors.borderDefault),
+                      const SizedBox(height: 24),
+                      const ServiceChargesBlock(),
                     ],
                   ),
                 ),

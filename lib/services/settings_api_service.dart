@@ -555,6 +555,55 @@ Map<String, dynamic> settingsPatchBody({
     'specialDays': specialDays.map((d) => d.toJson()).toList(),
 };
 
+/// Что филиал берёт деньги за, кроме еды: VIP-комната, пробковый сбор,
+/// сервировка.
+///
+/// [chargeType] говорит, как читать цену: `FIXED` — это [amount] манат,
+/// `PERCENT` — это [amount] процентов от еды в счёте.
+///
+/// [hallId] делает услугу автоматической: услуга с залом попадает в каждый
+/// заказ за столом этого зала, услуга без зала добавляется только руками.
+class ServiceChargeRow {
+  const ServiceChargeRow({
+    required this.id,
+    required this.name,
+    this.direction = 'CHARGE',
+    required this.chargeType,
+    required this.amount,
+    this.hallId,
+    this.isActive = true,
+    this.sortOrder = 0,
+  });
+
+  final String id;
+  final String name;
+
+  /// `CHARGE` прибавляет к счёту, `DISCOUNT` отнимает. Сумма в обоих
+  /// случаях неотрицательная — знак живёт здесь.
+  final String direction;
+
+  final String chargeType;
+  final double amount;
+  final String? hallId;
+  final bool isActive;
+  final int sortOrder;
+
+  bool get isPercent => chargeType == 'PERCENT';
+  bool get isDiscount => direction == 'DISCOUNT';
+
+  factory ServiceChargeRow.fromJson(Map<String, dynamic> json) =>
+      ServiceChargeRow(
+        id: json['id'] as String,
+        name: (json['name'] as String?) ?? '',
+        direction: (json['direction'] as String?) ?? 'CHARGE',
+        chargeType: (json['chargeType'] as String?) ?? 'FIXED',
+        amount: parseApiDecimal(json['amount']),
+        hallId: json['hallId'] as String?,
+        isActive: (json['isActive'] as bool?) ?? true,
+        sortOrder: (json['sortOrder'] as num?)?.toInt() ?? 0,
+      );
+}
+
 class SettingsApiService {
   SettingsApiService({AuthService? authService})
     : _authService = authService ?? AuthService.instance;
@@ -757,6 +806,89 @@ class SettingsApiService {
       return m is List ? m.join(', ') : m.toString();
     }
     return error.message ?? 'Unknown error';
+  }
+
+  /// Платные услуги филиала.
+  Future<List<ServiceChargeRow>> fetchServiceCharges() async {
+    try {
+      final response = await _authService.authenticatedDio.get(
+        '/settings/service-charges',
+      );
+      return (response.data as List<dynamic>)
+          .map(
+            (e) =>
+                ServiceChargeRow.fromJson(Map<String, dynamic>.from(e as Map)),
+          )
+          .toList();
+    } on DioException catch (error) {
+      throw Exception('Failed to load service charges: ${_message(error)}');
+    }
+  }
+
+  Future<void> createServiceCharge({
+    required String name,
+    required String direction,
+    required String chargeType,
+    required double amount,
+    String? hallId,
+  }) async {
+    try {
+      await _authService.authenticatedDio.post(
+        '/settings/service-charges',
+        data: {
+          'name': name,
+          'direction': direction,
+          'chargeType': chargeType,
+          'amount': amount,
+          if (hallId != null) 'hallId': hallId,
+        },
+      );
+    } on DioException catch (error) {
+      throw Exception(_message(error));
+    }
+  }
+
+  /// Only what changed is sent. [clearHall] unhooks the charge from its hall
+  /// and makes it a manual one again — a null alone cannot say that, because
+  /// a field left out is a field left alone.
+  Future<void> updateServiceCharge(
+    String id, {
+    String? name,
+    String? direction,
+    String? chargeType,
+    double? amount,
+    String? hallId,
+    bool clearHall = false,
+    bool? isActive,
+  }) async {
+    try {
+      await _authService.authenticatedDio.patch(
+        '/settings/service-charges/$id',
+        data: {
+          if (name != null) 'name': name,
+          if (direction != null) 'direction': direction,
+          if (chargeType != null) 'chargeType': chargeType,
+          if (amount != null) 'amount': amount,
+          if (clearHall)
+            'hallId': null
+          else if (hallId != null)
+            'hallId': hallId,
+          if (isActive != null) 'isActive': isActive,
+        },
+      );
+    } on DioException catch (error) {
+      throw Exception(_message(error));
+    }
+  }
+
+  Future<void> deleteServiceCharge(String id) async {
+    try {
+      await _authService.authenticatedDio.delete(
+        '/settings/service-charges/$id',
+      );
+    } on DioException catch (error) {
+      throw Exception(_message(error));
+    }
   }
 }
 
