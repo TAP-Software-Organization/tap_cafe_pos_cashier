@@ -23,6 +23,8 @@ import 'delivery_stage.dart';
 import 'order_courier_block.dart';
 import 'order_delivery_panel.dart';
 import 'order_line_editor.dart';
+import 'order_service_picker.dart';
+import '../services/orders_api_service.dart';
 import 'order_money_dialog.dart';
 import 'payment_drawer.dart';
 import '../providers/language_provider.dart';
@@ -367,6 +369,88 @@ class PosOrderCard extends StatelessWidget {
       color: Colors.transparent,
       child: InkWell(onTap: onToggleExpanded, child: header),
     );
+  }
+
+  /// Строка услуги в разбивке счёта, со способом её снять.
+  ///
+  /// Крестик рядом с суммой, а не отдельной кнопкой внизу: услуг на заказе
+  /// может быть несколько, и «снять» без указания какую — это ещё один
+  /// выбор там, где он не нужен. Пока заказ закрыт, крестика нет: счёт
+  /// пробит, и менять его надо не отсюда.
+  Widget _serviceRow(BuildContext context, PosOrderServiceCharge service) {
+    final editable =
+        (context.watch<AuthProvider>().user?.canCreateOrders ?? false) &&
+        !order.isSettled;
+    final money = service.isDiscount
+        ? '−${Money.amount(service.total)}'
+        : Money.amount(service.total);
+    final color = service.isDiscount ? AppColors.textSuccess : null;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              _serviceLabel(context, service),
+              style: AppStyle.b2Regular.copyWith(
+                color: AppColors.textSecondary,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          const SizedBox(width: AppSpace.s2),
+          Text(
+            '$money ${Money.currency}',
+            style: AppStyle.b2Semibold.copyWith(color: color),
+          ),
+          if (editable) ...[
+            const SizedBox(width: 4),
+            InkWell(
+              onTap: () => _removeService(context, service),
+              borderRadius: BorderRadius.circular(AppRadius.full),
+              child: const Padding(
+                padding: EdgeInsets.all(2),
+                child: Icon(
+                  Icons.close,
+                  size: 16,
+                  color: AppColors.textTertiary,
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Future<void> _removeService(
+    BuildContext context,
+    PosOrderServiceCharge service,
+  ) async {
+    final provider = context.read<OrderProvider>();
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await OrdersApiService().removeServiceCharge(
+        orderId: order.id,
+        rowId: service.id,
+      );
+      await provider.fetchOrders();
+    } catch (error) {
+      messenger.showSnackBar(SnackBar(content: Text('$error')));
+    }
+  }
+
+  /// Название услуги и ставка, если она процентная: «Персонал 20%» рядом с
+  /// суммой отвечает на вопрос «почему столько» без открытия настроек.
+  String _serviceLabel(BuildContext context, PosOrderServiceCharge service) {
+    final name = service.nameForLang(LanguageProvider.instance.lang);
+    if (!service.isPercent) return name;
+    final rate = service.amount == service.amount.roundToDouble()
+        ? service.amount.toStringAsFixed(0)
+        : '${service.amount}';
+    return '$name $rate%';
   }
 
   /// Факты, разделённые чёрточками, а не каждый со своей: у заказа «с
@@ -746,6 +830,11 @@ class PosOrderCard extends StatelessWidget {
                       : l10n.serviceCharge,
                   order.serviceCharge.toStringAsFixed(2),
                 ),
+              // Каждая услуга своей строкой, а не одной суммой: «итого на 240
+              // больше» кассир не объяснит гостю, а «VIP-комната 200» и
+              // «Персонал −20%» объяснит.
+              for (final service in order.serviceCharges)
+                _serviceRow(context, service),
               const SizedBox(height: AppSpace.s2),
               const Divider(height: 1, color: AppColors.primary200),
               const SizedBox(height: AppSpace.s2),
@@ -865,6 +954,15 @@ class PosOrderCard extends StatelessWidget {
   /// ещё чаю. Бокс берёт добавку в любой живой заказ — вплоть до уже
   /// отданного — и сам снимает с него «готов», если новое блюдо ещё не
   /// приготовлено.
+  /// Поставить услугу на заказ. Список и само применение живут в панели;
+  /// сюда возвращается только то, поставили ли что-нибудь, — чтобы обновить
+  /// заказ на экране.
+  Future<void> _addService(BuildContext context) async {
+    final applied = await showOrderServicePicker(context, orderId: order.id);
+    if (!applied || !context.mounted) return;
+    await context.read<OrderProvider>().fetchOrders();
+  }
+
   Widget _addDishesButton(BuildContext context) => DsButton(
     label: l10nOf(context).addDishes,
     icon: Icons.playlist_add,
@@ -918,12 +1016,16 @@ class PosOrderCard extends StatelessWidget {
     // Пока заказ живой, в него можно дописать блюда: бокс принимает добавку
     // во всё, кроме закрытого и отменённого.
     final canAppend = (user?.canCreateOrders ?? false) && !isSettled;
+    // Услугу ставит тот же, кто ведёт заказ. Отдельного права на скидку нет
+    // намеренно: «Персонал — минус 20%» это решение зала, а не кассы.
+    final canAddService = canAppend;
 
     if (!canPay &&
         !canCancel &&
         !isDelivery &&
         !canHandOver &&
         !needsAnswer &&
+        !canAddService &&
         !canAppend) {
       return const SizedBox.shrink();
     }
@@ -1016,6 +1118,17 @@ class PosOrderCard extends StatelessWidget {
         if (canAppend) ...[
           if (canPay || canHandOver) const SizedBox(height: AppSpace.s2),
           _addDishesButton(context),
+        ],
+        // Рядом с «дописать блюда»: и то и другое меняет счёт, и кассир,
+        // который ищет одно, смотрит в то же место.
+        if (canAddService) ...[
+          const SizedBox(height: AppSpace.s2),
+          DsButton(
+            label: l10nOf(context).orderServiceAdd,
+            icon: Icons.local_offer_outlined,
+            expand: true,
+            onPressed: () => _addService(context),
+          ),
         ],
         // Между «с собой» и доставкой. Заказ в зале держит стол: его
         // переносят на другой стол, а не превращают в доставку.

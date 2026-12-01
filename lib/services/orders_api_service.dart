@@ -638,6 +638,35 @@ class OrdersApiService {
       );
     }
   }
+
+  /// Поставить на заказ услугу филиала: VIP-комната, «Персонал — минус 20%».
+  Future<void> addServiceCharge({
+    required String orderId,
+    required String serviceChargeId,
+  }) async {
+    try {
+      await _authService.authenticatedDio.post(
+        '/orders/$orderId/service-charges',
+        data: {'serviceChargeId': serviceChargeId},
+      );
+    } on DioException catch (error) {
+      throw Exception(_message(error));
+    }
+  }
+
+  /// Снять услугу с заказа.
+  Future<void> removeServiceCharge({
+    required String orderId,
+    required String rowId,
+  }) async {
+    try {
+      await _authService.authenticatedDio.delete(
+        '/orders/$orderId/service-charges/$rowId',
+      );
+    } on DioException catch (error) {
+      throw Exception(_message(error));
+    }
+  }
 }
 
 /// Reads the counts the server sends, on the endpoint and inside a staff

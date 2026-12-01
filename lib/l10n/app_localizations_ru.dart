@@ -1186,6 +1186,16 @@ class AppLocalizationsRu extends AppLocalizations {
   String get serviceCharge => 'Плата за сервис';
 
   @override
+  String get addOrderService => 'Услуга на заказ';
+
+  @override
+  String get addOrderServiceHint =>
+      'Наценки прибавятся к счёту, скидки снимутся с него. Процент считается от еды после акций.';
+
+  @override
+  String get orderServiceAdd => 'Услуга';
+
+  @override
   String get serviceCharges => 'Услуги и скидки';
 
   @override

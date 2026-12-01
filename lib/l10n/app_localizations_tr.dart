@@ -1183,6 +1183,16 @@ class AppLocalizationsTr extends AppLocalizations {
   String get serviceCharge => 'Service charge';
 
   @override
+  String get addOrderService => 'Put a service on the order';
+
+  @override
+  String get addOrderServiceHint =>
+      'Charges are added to the bill, discounts come off it. A percentage counts from the food after promotions.';
+
+  @override
+  String get orderServiceAdd => 'Service';
+
+  @override
   String get serviceCharges => 'Services and discounts';
 
   @override

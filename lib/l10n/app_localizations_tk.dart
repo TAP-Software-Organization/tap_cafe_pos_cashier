@@ -1177,6 +1177,16 @@ class AppLocalizationsTk extends AppLocalizations {
   String get serviceCharge => 'Hyzmat tölegi';
 
   @override
+  String get addOrderService => 'Sargyda hyzmat';
+
+  @override
+  String get addOrderServiceHint =>
+      'Goşmaçalar hasaba goşulýar, arzanladyşlar aýrylýar. Göterim aksiýalardan soňky nahardan hasaplanýar.';
+
+  @override
+  String get orderServiceAdd => 'Hyzmat';
+
+  @override
   String get serviceCharges => 'Hyzmatlar we arzanladyşlar';
 
   @override

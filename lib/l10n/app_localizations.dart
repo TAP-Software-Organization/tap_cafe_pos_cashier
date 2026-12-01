@@ -2190,6 +2190,24 @@ abstract class AppLocalizations {
   /// **'Service charge'**
   String get serviceCharge;
 
+  /// No description provided for @addOrderService.
+  ///
+  /// In en, this message translates to:
+  /// **'Put a service on the order'**
+  String get addOrderService;
+
+  /// No description provided for @addOrderServiceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Charges are added to the bill, discounts come off it. A percentage counts from the food after promotions.'**
+  String get addOrderServiceHint;
+
+  /// No description provided for @orderServiceAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Service'**
+  String get orderServiceAdd;
+
   /// No description provided for @serviceCharges.
   ///
   /// In en, this message translates to:

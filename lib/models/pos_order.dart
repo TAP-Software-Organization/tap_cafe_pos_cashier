@@ -46,6 +46,7 @@ class PosOrder {
     this.updatedAt,
     this.closedAt,
     this.cancelledAt,
+    this.serviceCharges = const [],
   }) : _awaitingAcceptance = awaitingAcceptance;
 
   final String id;
@@ -177,6 +178,10 @@ class PosOrder {
 
   /// Когда заказ перестал быть живым, чем бы это ни кончилось.
   DateTime? get settledAt => closedAt ?? cancelledAt;
+
+  /// Услуги филиала, поставленные на этот заказ: VIP-комната, пробковый
+  /// сбор, «Персонал — минус 20%».
+  final List<PosOrderServiceCharge> serviceCharges;
   final List<PosOrderItem> items;
 
   /// The order's lines, grouped by the trip to the table they came on and in
@@ -311,6 +316,13 @@ class PosOrder {
       cancelledAt: json['cancelledAt'] != null
           ? DateTime.tryParse(json['cancelledAt'] as String)
           : null,
+      serviceCharges: (json['serviceCharges'] as List<dynamic>? ?? const [])
+          .map(
+            (e) => PosOrderServiceCharge.fromJson(
+              Map<String, dynamic>.from(e as Map),
+            ),
+          )
+          .toList(),
       updatedAt: json['updatedAt'] != null
           ? DateTime.tryParse(json['updatedAt'] as String)
           : null,
@@ -681,4 +693,62 @@ class PosOrderComboOption {
           .toList(),
     );
   }
+}
+
+/// Услуга филиала, поставленная на заказ.
+///
+/// Название и цена — снимок на момент применения: справочник живёт своей
+/// жизнью, а чек должен остаться таким, каким его выдали.
+class PosOrderServiceCharge {
+  const PosOrderServiceCharge({
+    required this.id,
+    required this.nameSnapshot,
+    this.nameRuSnapshot,
+    this.nameTmSnapshot,
+    required this.direction,
+    required this.chargeType,
+    required this.amount,
+    required this.total,
+  });
+
+  final String id;
+  final String nameSnapshot;
+  final String? nameRuSnapshot;
+  final String? nameTmSnapshot;
+
+  /// `CHARGE` прибавляет к счёту, `DISCOUNT` отнимает.
+  final String direction;
+
+  /// `FIXED` — [amount] в манатах, `PERCENT` — проценты от еды после акций.
+  final String chargeType;
+
+  /// Ставка, какой услугу применили.
+  final double amount;
+
+  /// Во что она обошлась счёту — всегда неотрицательная, знак несёт
+  /// [direction].
+  final double total;
+
+  bool get isDiscount => direction == 'DISCOUNT';
+  bool get isPercent => chargeType == 'PERCENT';
+
+  String nameForLang(String lang) => resolveSnapshotName(
+    lang,
+    nameSnapshot,
+    nameRuSnapshot,
+    nameTmSnapshot,
+    () => null,
+  );
+
+  factory PosOrderServiceCharge.fromJson(Map<String, dynamic> json) =>
+      PosOrderServiceCharge(
+        id: json['id'] as String,
+        nameSnapshot: (json['nameSnapshot'] as String?) ?? '',
+        nameRuSnapshot: json['nameRuSnapshot'] as String?,
+        nameTmSnapshot: json['nameTmSnapshot'] as String?,
+        direction: (json['direction'] as String?) ?? 'CHARGE',
+        chargeType: (json['chargeType'] as String?) ?? 'FIXED',
+        amount: parseApiDecimal(json['amount']),
+        total: parseApiDecimal(json['total']),
+      );
 }
