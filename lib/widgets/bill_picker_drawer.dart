@@ -147,7 +147,11 @@ class _BillPickerDrawerState extends State<BillPickerDrawer> {
     final service = order.serviceChargePercent != null
         ? (food - discount) * order.serviceChargePercent! / 100
         : 0;
-    return food - discount + service;
+    final whole = food >= order.subtotal - 0.001;
+    return food -
+        discount +
+        service +
+        _servicesOn(food - discount, whole: whole);
   }
 
   double get _food => _chosen.fold<double>(0, (sum, r) => sum + r.subtotal);
@@ -164,9 +168,37 @@ class _BillPickerDrawerState extends State<BillPickerDrawer> {
   /// on a bill for the whole order and not on one round of it.
   double get _booking => _isWholeOrder && _chargeBooking ? _bookingFee : 0;
 
+  /// Услуги филиала на этой бумаге, со знаком: наценки плюсом, скидки
+  /// минусом.
+  ///
+  /// Правило то же, что на коробке, и повторено здесь намеренно: этот экран
+  /// показывает кассиру, что он сейчас напечатает, и разойтись с сервером он
+  /// не имеет права. Процентная услуга следует за едой этого счёта, услуга
+  /// суммой — только на бумаге, закрывающей заказ целиком: половины
+  /// VIP-комнаты не бывает.
+  double _servicesOn(double taxable, {required bool whole}) {
+    var sum = 0.0;
+    for (final service in widget.order.serviceCharges) {
+      final amount = service.isPercent
+          ? taxable * service.amount / 100
+          : (whole ? service.amount : 0);
+      if (amount <= 0) continue;
+      sum += service.isDiscount ? -amount : amount;
+    }
+    return sum;
+  }
+
+  double get _services => _servicesOn(_food - _discount, whole: _isWholeOrder);
+
+  /// Во что обойдётся одна услуга на том, что сейчас выбрано.
+  double _amountOf(PosOrderServiceCharge service) => service.isPercent
+      ? (_food - _discount) * service.amount / 100
+      : (_isWholeOrder ? service.amount : 0);
+
   double get _estimate {
     final delivery = _isWholeOrder ? widget.order.deliveryFee : 0;
-    final total = _food - _discount + _service + delivery + _booking;
+    final total =
+        _food - _discount + _service + delivery + _booking + _services;
     return total < 0 ? 0 : total;
   }
 
@@ -283,6 +315,20 @@ class _BillPickerDrawerState extends State<BillPickerDrawer> {
               value: '−${Money.amount(_discount)}',
               color: AppColors.textSuccess,
             ),
+          // Своей строкой, как и на карточке: кассир должен видеть, из чего
+          // сложилась бумага, до того как её напечатает.
+          for (final service in widget.order.serviceCharges)
+            if (_amountOf(service) > 0)
+              _SumLine(
+                label: service.isPercent
+                    ? '${service.nameForLang(LanguageProvider.instance.lang)} '
+                          '${service.amount.round()}%'
+                    : service.nameForLang(LanguageProvider.instance.lang),
+                value: service.isDiscount
+                    ? '−${Money.amount(_amountOf(service))}'
+                    : Money.amount(_amountOf(service)),
+                color: service.isDiscount ? AppColors.textSuccess : null,
+              ),
           // The table charge, with a tick. It used not to appear on this
           // screen at all, so a cashier printing a bill could neither see it
           // nor take it off.
