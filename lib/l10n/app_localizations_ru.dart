@@ -1603,6 +1603,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get noOrdersForTable => 'Нет заказов на этом столе с таким фильтром';
 
   @override
+  String get searchPhoneOrOrder => 'Телефон или номер заказа';
+
+  @override
   String get searchTableOrOrder => 'Стол или номер заказа';
 
   @override

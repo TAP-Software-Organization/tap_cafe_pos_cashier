@@ -20,6 +20,23 @@ import '../widgets/side_scroll.dart';
 import 'orders_table_grid.dart';
 import '../models/models.dart';
 
+/// Номер, набранный так, как его произносят, против номера, как он хранится.
+///
+/// В базе телефон лежит сплошняком — `+99365289020`, — а кассир повторяет за
+/// гостем «65 28-90-20». Поиск по подстроке такое не находит, и экран
+/// отвечает «ничего не найдено» на верный номер.
+///
+/// Если набрано похожее на телефон, пробелы, скобки и чёрточки убираются.
+/// Всё остальное — название блюда, имя, комментарий — уходит как есть:
+/// в «Чи-борек» чёрточка часть слова, а не разделитель цифр.
+String normalizeOrderQuery(String raw) {
+  final query = raw.trim();
+  if (query.isEmpty || !_phoneish.hasMatch(query)) return query;
+  return query.replaceAll(RegExp(r'[\s()-]'), '');
+}
+
+final RegExp _phoneish = RegExp(r'^[\d\s()+-]+$');
+
 class OrdersControlTabScreen extends StatefulWidget {
   const OrdersControlTabScreen({
     super.key,
@@ -131,7 +148,8 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
     _searchDebounce?.cancel();
     _searchDebounce = Timer(const Duration(milliseconds: 400), () {
       final provider = context.read<OrderProvider>();
-      provider.setSearch(query.trim().isEmpty ? null : query.trim());
+      final asked = normalizeOrderQuery(query);
+      provider.setSearch(asked.isEmpty ? null : asked);
     });
   }
 
@@ -706,6 +724,16 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
             )
           else
             const Spacer(),
+          // Поиск по телефону. У доставки и «с собой» стола нет, и найти
+          // заказ можно было только глазами по списку: гость звонит и
+          // называет свой номер, а не номер заказа.
+          const SizedBox(width: AppSpace.s2),
+          DsSearchField(
+            controller: _searchController,
+            hintText: l10n.searchPhoneOrOrder,
+            width: 220,
+            onChanged: _onSearchChanged,
+          ),
           if (canCreate && onNewOrder != null) ...[
             const SizedBox(width: AppSpace.s2),
             _NewOrderButton(onPressed: () => onNewOrder(_showingType!)),

@@ -783,6 +783,7 @@
   "noOpenTicket": "no open ticket",
   "openOrdersDue": "{count} open · {due} due",
   "noOrdersForTable": "No orders on this table for this filter",
+  "searchPhoneOrOrder": "Phone or order number",
   "searchTableOrOrder": "Table or order number",
   "@tablesBusySummary": {
     "placeholders": {

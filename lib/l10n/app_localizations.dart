@@ -2910,6 +2910,12 @@ abstract class AppLocalizations {
   /// **'No orders on this table for this filter'**
   String get noOrdersForTable;
 
+  /// No description provided for @searchPhoneOrOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone or order number'**
+  String get searchPhoneOrOrder;
+
   /// No description provided for @searchTableOrOrder.
   ///
   /// In en, this message translates to:

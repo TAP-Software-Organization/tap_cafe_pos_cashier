@@ -1596,6 +1596,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get noOrdersForTable => 'No orders on this table for this filter';
 
   @override
+  String get searchPhoneOrOrder => 'Phone or order number';
+
+  @override
   String get searchTableOrOrder => 'Table or order number';
 
   @override

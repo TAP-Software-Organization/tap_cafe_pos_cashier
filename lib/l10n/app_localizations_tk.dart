@@ -1588,6 +1588,9 @@ class AppLocalizationsTk extends AppLocalizations {
   String get noOrdersForTable => 'Bu stolda şeýle filtr bilen sargyt ýok';
 
   @override
+  String get searchPhoneOrOrder => 'Telefon ýa sargyt belgisi';
+
+  @override
   String get searchTableOrOrder => 'Stol ýa-da sargyt belgisi';
 
   @override

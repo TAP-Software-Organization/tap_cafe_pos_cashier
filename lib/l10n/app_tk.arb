@@ -483,6 +483,7 @@
   "noOpenTicket": "açyk hasap ýok",
   "openOrdersDue": "{count} açyk · {due} tölenmeli",
   "noOrdersForTable": "Bu stolda şeýle filtr bilen sargyt ýok",
+  "searchPhoneOrOrder": "Telefon ýa sargyt belgisi",
   "searchTableOrOrder": "Stol ýa-da sargyt belgisi",
   "assignedWaitersCount": "{count} ofisiant",
   "billRest": "Galanyna hasap",

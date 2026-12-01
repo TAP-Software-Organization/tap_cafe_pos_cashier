@@ -483,6 +483,7 @@
   "noOpenTicket": "нет открытого счёта",
   "openOrdersDue": "{count} открыт · {due} к оплате",
   "noOrdersForTable": "Нет заказов на этом столе с таким фильтром",
+  "searchPhoneOrOrder": "Телефон или номер заказа",
   "searchTableOrOrder": "Стол или номер заказа",
   "assignedWaitersCount": "{count} официантов",
   "billRest": "Счёт на остальное",
