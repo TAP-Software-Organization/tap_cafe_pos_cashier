@@ -366,22 +366,31 @@ class _Slot {
   final double turnover;
 }
 
-/// The window as bars and a line: how many orders each slot took, and what
-/// they came to.
+/// The window as two bands sharing one axis: how many orders each slot took
+/// above the hours, and what they came to below them.
 ///
-/// Two questions live on one chart because they are only mostly the same
-/// answer. The bars are orders, on their own scale; the line is money, on
-/// its own. Where the line runs below the bars the room was busy with small
-/// bills, and where it runs above, a quiet hour paid well — which is the
-/// whole reason to draw them together rather than one after the other.
+/// Both questions used to be answered in one field — bars for orders, a line
+/// for money drawn over them. Each had its own scale, so the line's height
+/// meant nothing next to a bar's, and with no scale printed on either side
+/// there was nothing to read it against: the line looked like marks scratched
+/// across the bars. They are two charts now, one above the axis and one below,
+/// and each prints its own figure over every bar. The comparison the single
+/// field was for — a busy hour that took little, a quiet one that paid well —
+/// is still there, read as two bars in the same column instead of a gap
+/// between a bar and a line.
 class _LoadChart extends StatelessWidget {
   const _LoadChart({required this.slots});
 
   final List<_Slot> slots;
 
-  static const double _plot = 150;
-  static const double _labelBand = 20;
-  static const double _maxBar = _plot - _labelBand;
+  /// Orders get the taller band: it is the one read first, and it carries the
+  /// shape of the day. Money only has to be comparable with itself.
+  static const double _ordersBar = 110;
+  static const double _moneyBar = 70;
+
+  /// Room for the figure over a bar. Fixed, so the bars of both bands start
+  /// from the axis at the same place in every column.
+  static const double _figureBand = 18;
 
   @override
   Widget build(BuildContext context) {
@@ -400,92 +409,33 @@ class _LoadChart extends StatelessWidget {
       if (s.turnover > maxMoney) maxMoney = s.turnover;
     }
 
-    // A slot with something in it never draws as nothing: the shortest bar is
-    // still a bar, or a quiet hour reads as a closed one.
-    double barOf(_Slot s) {
-      if (s.orders == null) return 0;
-      if (maxOrders == 0) return 4;
-      final h = (s.orders! / maxOrders) * _maxBar;
-      return h < 4 ? 4 : h;
-    }
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        _BandTitle(l10n.reportOrders),
         SizedBox(
-          height: _plot,
-          child: Stack(
+          height: _figureBand + _ordersBar,
+          child: Row(
             children: [
-              // The bars first, then the money over them, then the counts on
-              // top — a number the line runs through is a number nobody reads.
-              Positioned.fill(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    for (final s in slots)
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 3),
-                          child: Container(
-                            height: s.orders == null ? 2 : barOf(s),
-                            decoration: BoxDecoration(
-                              color: s.orders == null
-                                  ? AppColors.borderDefault
-                                  : AppColors.accentBrand,
-                              borderRadius: const BorderRadius.vertical(
-                                top: Radius.circular(AppRadius.r4),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              Positioned.fill(
-                child: CustomPaint(
-                  painter: _MoneyLine(
-                    money: [
-                      for (final s in slots)
-                        s.orders == null ? null : s.turnover,
-                    ],
-                    maxMoney: maxMoney,
-                    maxBar: _maxBar,
+              for (final s in slots)
+                Expanded(
+                  child: _Bar(
+                    figure: s.orders == null ? null : '${s.orders}',
+                    height: _barHeight(
+                      s.orders?.toDouble(),
+                      maxOrders,
+                      _ordersBar,
+                    ),
+                    color: AppColors.accentBrand,
+                    figureBand: _figureBand,
+                    downwards: false,
                   ),
                 ),
-              ),
-              Positioned.fill(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    for (final s in slots)
-                      Expanded(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.end,
-                          children: [
-                            if (s.orders != null)
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 2,
-                                ),
-                                color: AppColors.backgroundTertiary,
-                                child: Text(
-                                  '${s.orders}',
-                                  style: AppStyle.paraXs.copyWith(
-                                    color: AppColors.textTertiary,
-                                  ),
-                                ),
-                              ),
-                            SizedBox(height: barOf(s)),
-                          ],
-                        ),
-                      ),
-                  ],
-                ),
-              ),
             ],
           ),
         ),
+        const SizedBox(height: 6),
+        Container(height: 1, color: AppColors.borderDefault),
         const SizedBox(height: 6),
         Row(
           children: [
@@ -501,107 +451,135 @@ class _LoadChart extends StatelessWidget {
               ),
           ],
         ),
-        const SizedBox(height: AppSpace.s3),
-        Row(
-          children: [
-            _LegendKey(label: l10n.reportOrders, bar: true),
-            const SizedBox(width: AppSpace.s4),
-            _LegendKey(label: l10n.reportTurnover, bar: false),
-          ],
+        const SizedBox(height: AppSpace.s4),
+        // The currency goes in the title, not over every bar: at twenty-four
+        // hours a column is about fifty pixels wide and the figure has to fit.
+        _BandTitle('${l10n.reportTurnover}, ${Money.currency}'),
+        SizedBox(
+          height: _figureBand + _moneyBar,
+          child: Row(
+            children: [
+              for (final s in slots)
+                Expanded(
+                  child: _Bar(
+                    figure: s.orders == null
+                        ? null
+                        : s.turnover.round().toString(),
+                    height: _barHeight(
+                      s.orders == null ? null : s.turnover,
+                      maxMoney,
+                      _moneyBar,
+                    ),
+                    color: AppColors.textSecondary,
+                    figureBand: _figureBand,
+                    downwards: true,
+                  ),
+                ),
+            ],
+          ),
         ),
       ],
     );
   }
+
+  /// A slot with something in it never draws as nothing: the shortest bar is
+  /// still a bar, or a quiet hour reads as a closed one. A slot with nothing
+  /// gets the 2px stub `_Bar` draws for a null figure.
+  static double _barHeight(double? value, num max, double maxBar) {
+    if (value == null) return 0;
+    if (max <= 0) return 4;
+    final h = (value / max) * maxBar;
+    return h < 4 ? 4 : h;
+  }
 }
 
-/// What the two shapes on the chart mean. Without it the line is decoration.
-class _LegendKey extends StatelessWidget {
-  const _LegendKey({required this.label, required this.bar});
+/// Which band is which. Without it a dark bar under the axis is just a dark
+/// bar.
+class _BandTitle extends StatelessWidget {
+  const _BandTitle(this.label);
 
   final String label;
-  final bool bar;
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: bar ? 10 : 16,
-          height: bar ? 10 : 2,
-          decoration: BoxDecoration(
-            color: bar ? AppColors.accentBrand : AppColors.textSecondary,
-            borderRadius: BorderRadius.circular(bar ? 2 : 1),
-          ),
-        ),
-        const SizedBox(width: 6),
-        Text(
-          label,
-          style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
-        ),
-      ],
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpace.s2),
+      child: Text(
+        label,
+        style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
+      ),
     );
   }
 }
 
-/// The money over the bars. Slots nothing was closed in break the line rather
-/// than pulling it down to zero — the kitchen was not giving food away, it was
-/// closed.
-class _MoneyLine extends CustomPainter {
-  const _MoneyLine({
-    required this.money,
-    required this.maxMoney,
-    required this.maxBar,
+/// One column of one band: the bar, and its own figure on the far side of it
+/// from the axis.
+///
+/// `downwards` hangs the bar below the axis instead of standing it on top,
+/// which is the whole trick of the two bands — the same column, read up for
+/// how many and down for how much.
+class _Bar extends StatelessWidget {
+  const _Bar({
+    required this.figure,
+    required this.height,
+    required this.color,
+    required this.figureBand,
+    required this.downwards,
   });
 
-  final List<double?> money;
-  final double maxMoney;
-  final double maxBar;
+  /// Null for a slot nothing was closed in: no figure, and the bar is a stub.
+  final String? figure;
+  final double height;
+  final Color color;
+  final double figureBand;
+  final bool downwards;
 
   @override
-  void paint(Canvas canvas, Size size) {
-    if (money.isEmpty || maxMoney <= 0) return;
+  Widget build(BuildContext context) {
+    final radius = BorderRadius.vertical(
+      top: Radius.circular(downwards ? 0 : AppRadius.r4),
+      bottom: Radius.circular(downwards ? AppRadius.r4 : 0),
+    );
 
-    final step = size.width / money.length;
-    final stroke = Paint()
-      ..color = AppColors.textSecondary
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
-    final dot = Paint()..color = AppColors.textSecondary;
+    final bar = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 3),
+      child: Container(
+        height: figure == null ? 2 : height,
+        decoration: BoxDecoration(
+          color: figure == null ? AppColors.borderDefault : color,
+          borderRadius: radius,
+        ),
+      ),
+    );
 
-    Path? path;
-    final points = <Offset>[];
-    for (var i = 0; i < money.length; i++) {
-      final value = money[i];
-      if (value == null) {
-        if (path != null) canvas.drawPath(path, stroke);
-        path = null;
-        continue;
-      }
-      final point = Offset(
-        step * (i + 0.5),
-        size.height - (value / maxMoney) * maxBar,
-      );
-      points.add(point);
-      if (path == null) {
-        path = Path()..moveTo(point.dx, point.dy);
-      } else {
-        path.lineTo(point.dx, point.dy);
-      }
-    }
-    if (path != null) canvas.drawPath(path, stroke);
-    for (final point in points) {
-      canvas.drawCircle(point, 2.5, dot);
-    }
+    final caption = SizedBox(
+      height: figureBand,
+      child: figure == null
+          ? null
+          : Center(
+              // Long takings in a narrow column shrink rather than clip:
+              // a figure cut in half is worse than a small one.
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  figure!,
+                  maxLines: 1,
+                  style: AppStyle.paraXs.copyWith(
+                    color: AppColors.textTertiary,
+                  ),
+                ),
+              ),
+            ),
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisAlignment: downwards
+          ? MainAxisAlignment.start
+          : MainAxisAlignment.end,
+      children: downwards ? [bar, caption] : [caption, bar],
+    );
   }
-
-  @override
-  bool shouldRepaint(_MoneyLine old) =>
-      old.maxMoney != maxMoney ||
-      old.maxBar != maxBar ||
-      !identical(old.money, money);
 }
 
 class _TopDishes extends StatelessWidget {
