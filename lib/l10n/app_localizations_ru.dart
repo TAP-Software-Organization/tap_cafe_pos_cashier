@@ -2376,7 +2376,7 @@ class AppLocalizationsRu extends AppLocalizations {
       'Блюда, отмеченные готовыми больше чем через 2 часа после отправки на кухню. В расчёт времени готовности не входят.';
 
   @override
-  String get reportCooked => 'Блюд отдано';
+  String get reportCooked => 'Отмечено готовыми';
 
   @override
   String get reportRefusals => 'Отказов кухни';

@@ -2338,7 +2338,7 @@ class AppLocalizationsTk extends AppLocalizations {
       'Aşhana iberilenden 2 sagatdan soň taýýar diýlip bellenen tagamlar. Taýýarlyk wagtynyň hasabyna girmeýär.';
 
   @override
-  String get reportCooked => 'Berlen tagamlar';
+  String get reportCooked => 'Taýýar diýlip bellenen';
 
   @override
   String get reportRefusals => 'Aşhananyň ret edenleri';
