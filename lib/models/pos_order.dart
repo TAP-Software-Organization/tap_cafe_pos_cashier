@@ -218,8 +218,25 @@ class PosOrder {
   /// that arrived over sync is OPEN with nothing accepted: live on the server
   /// that took it, untouched on this floor. Falls back to counting the lines
   /// when talking to a server that does not send it.
-  bool get awaitingAcceptance =>
-      _awaitingAcceptance ?? itemsAwaitingAcceptance.isNotEmpty;
+  bool get awaitingAcceptance {
+    // A settled order is waiting for nobody, whatever its lines say. A bill
+    // that was closed, or an order that came off, can still hold a line
+    // nothing ever locked — a guest adding from the app onto an order that
+    // was already finished. The card paints this badge before it looks at
+    // the status, so such an order read "waiting to be accepted" with no way
+    // to accept anything: that button only exists while the order is PENDING.
+    //
+    // Guarded here rather than only on the box, so a till talking to a box
+    // from before this release is right too.
+    if (isSettled) return false;
+    return _awaitingAcceptance ?? itemsAwaitingAcceptance.isNotEmpty;
+  }
+
+  /// Paid for, or taken off. Either way nothing more is going to happen to it.
+  bool get isSettled {
+    final status = orderStatus.toUpperCase();
+    return status == 'CLOSED' || status == 'CANCELLED';
+  }
 
   factory PosOrder.fromJson(Map<String, dynamic> json) {
     final itemsJson = json['items'] as List<dynamic>? ?? const [];
