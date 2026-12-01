@@ -2366,7 +2366,14 @@ class AppLocalizationsRu extends AppLocalizations {
   String get reportKitchen => 'Кухня';
 
   @override
-  String get reportCookTime => 'Среднее время до готовности';
+  String get reportCookTime => 'Время до готовности';
+
+  @override
+  String get reportForgottenTickets => 'Забыли на экране';
+
+  @override
+  String get reportForgottenHint =>
+      'Блюда, отмеченные готовыми больше чем через 2 часа после отправки на кухню. В расчёт времени готовности не входят.';
 
   @override
   String get reportCooked => 'Блюд отдано';

@@ -2328,7 +2328,14 @@ class AppLocalizationsTk extends AppLocalizations {
   String get reportKitchen => 'Aşhana';
 
   @override
-  String get reportCookTime => 'Taýýar bolýança ortaça wagt';
+  String get reportCookTime => 'Taýýar bolýan wagty';
+
+  @override
+  String get reportForgottenTickets => 'Ekranda unudylan';
+
+  @override
+  String get reportForgottenHint =>
+      'Aşhana iberilenden 2 sagatdan soň taýýar diýlip bellenen tagamlar. Taýýarlyk wagtynyň hasabyna girmeýär.';
 
   @override
   String get reportCooked => 'Berlen tagamlar';

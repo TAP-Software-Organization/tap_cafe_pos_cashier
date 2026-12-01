@@ -4191,8 +4191,20 @@ abstract class AppLocalizations {
   /// No description provided for @reportCookTime.
   ///
   /// In en, this message translates to:
-  /// **'Average time to ready'**
+  /// **'Time to ready'**
   String get reportCookTime;
+
+  /// Summary figure: dishes marked ready far too late to be cooking time
+  ///
+  /// In en, this message translates to:
+  /// **'Left on the screen'**
+  String get reportForgottenTickets;
+
+  /// Note under the kitchen figures saying what the forgotten count is
+  ///
+  /// In en, this message translates to:
+  /// **'Dishes marked ready more than 2 hours after they were sent to the kitchen. Not counted in the time above.'**
+  String get reportForgottenHint;
 
   /// No description provided for @reportCooked.
   ///

@@ -681,11 +681,19 @@ class _Kitchen extends StatelessWidget {
               label: l10n.reportCookTime,
               // A kitchen that only prints never answers, and a zero here
               // would claim it cooked instantly.
-              value: kitchen.averageMinutes == null
+              value: kitchen.cookMinutes == null
                   ? '—'
-                  : l10n.reportMinutes(kitchen.averageMinutes!),
+                  : l10n.reportMinutes(kitchen.cookMinutes!),
             ),
             _Figure(label: l10n.reportCooked, value: '${kitchen.cooked}'),
+            // Only when it happened. A nought here every day teaches the eye
+            // to skip the row, and this figure is worth looking at.
+            if (kitchen.forgotten > 0)
+              _Figure(
+                label: l10n.reportForgottenTickets,
+                value: '${kitchen.forgotten}',
+                tone: DsTone.error,
+              ),
             _Figure(
               label: l10n.reportRefusals,
               value: '${kitchen.refusals}',
@@ -693,10 +701,16 @@ class _Kitchen extends StatelessWidget {
             ),
           ],
         ),
-        if (kitchen.averageMinutes == null) ...[
+        if (kitchen.cooked == 0) ...[
           const SizedBox(height: AppSpace.s3),
           Text(
             l10n.reportNoScreenKitchen,
+            style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
+          ),
+        ] else if (kitchen.forgotten > 0) ...[
+          const SizedBox(height: AppSpace.s3),
+          Text(
+            l10n.reportForgottenHint,
             style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
           ),
         ],

@@ -172,15 +172,26 @@ class DishSales {
 class KitchenPerformance {
   const KitchenPerformance({
     this.cooked = 0,
-    this.averageMinutes,
+    this.cookMinutes,
+    this.forgotten = 0,
     this.refusalsByReason = const [],
   });
 
+  /// Dishes marked ready on a kitchen screen. Not dishes sold: a kitchen that
+  /// works off the printout sells plenty and shows nothing here.
   final int cooked;
 
-  /// Null when no dish was ever marked ready on a screen — a kitchen that only
-  /// prints cannot answer, and a zero would claim it cooked instantly.
-  final int? averageMinutes;
+  /// The median time from the order reaching the kitchen to the dish going
+  /// up, over the dishes that were not left open for hours.
+  ///
+  /// Null when no dish can answer — either nothing was ever marked ready on a
+  /// screen, or every ticket in the window was a forgotten one.
+  final int? cookMinutes;
+
+  /// Dishes marked ready so long after they were sent that it cannot be
+  /// cooking time — a ticket left open on the screen. Kept out of
+  /// [cookMinutes] and counted here instead.
+  final int forgotten;
 
   final List<RefusalCount> refusalsByReason;
 
@@ -190,7 +201,13 @@ class KitchenPerformance {
     Map<String, dynamic> json,
   ) => KitchenPerformance(
     cooked: (json['cooked'] as num?)?.toInt() ?? 0,
-    averageMinutes: (json['averageMinutes'] as num?)?.toInt(),
+    // `averageMinutes` is what a box older than this release sends. Its
+    // figure is a plain average that one forgotten ticket can drag into
+    // the hundreds of minutes, but it is the only one such a box has.
+    cookMinutes:
+        (json['cookMinutes'] as num?)?.toInt() ??
+        (json['averageMinutes'] as num?)?.toInt(),
+    forgotten: (json['forgotten'] as num?)?.toInt() ?? 0,
     refusalsByReason: (json['refusalsByReason'] as List<dynamic>? ?? const [])
         .map((e) => RefusalCount.fromJson(Map<String, dynamic>.from(e as Map)))
         .toList(),

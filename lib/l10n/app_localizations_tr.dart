@@ -2343,7 +2343,14 @@ class AppLocalizationsTr extends AppLocalizations {
   String get reportKitchen => 'Kitchen';
 
   @override
-  String get reportCookTime => 'Average time to ready';
+  String get reportCookTime => 'Time to ready';
+
+  @override
+  String get reportForgottenTickets => 'Left on the screen';
+
+  @override
+  String get reportForgottenHint =>
+      'Dishes marked ready more than 2 hours after they were sent to the kitchen. Not counted in the time above.';
 
   @override
   String get reportCooked => 'Dishes put up';
