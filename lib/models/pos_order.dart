@@ -329,6 +329,9 @@ class PosOrderItem {
     this.billedQuantity = 0,
     this.cancelReason,
     this.cancelNote,
+    this.variantName,
+    this.variantNameRu,
+    this.variantNameTm,
     this.extras = const [],
     this.comboSlots = const [],
   });
@@ -362,6 +365,30 @@ class PosOrderItem {
               ? null
               : MenuIdRegistry.instance.dishName(dishId!, lang)),
   );
+
+  /// Which portion of the dish this is — "Большая", "0.5 л". Null for a dish
+  /// that comes one way only.
+  ///
+  /// Snapshotted on the line like the dish name, in the three languages the
+  /// server that took the order had. A line that does not say which portion
+  /// was ordered is a line the kitchen and the cashier have to guess at, and
+  /// the price alone does not tell them: two portions of two dishes can come
+  /// to the same money.
+  final String? variantName;
+  final String? variantNameRu;
+  final String? variantNameTm;
+
+  String? variantForLang(String lang) {
+    final snapshot = variantName;
+    if (snapshot == null || snapshot.trim().isEmpty) return null;
+    return resolveSnapshotName(
+      lang,
+      snapshot,
+      variantNameRu,
+      variantNameTm,
+      () => null,
+    );
+  }
 
   final int quantity;
   final double unitPrice;
@@ -453,6 +480,9 @@ class PosOrderItem {
       imageIdSnapshot: json['imageIdSnapshot'] as String?,
       imageUrl: json['imageUrl'] as String?,
       note: json['note'] as String?,
+      variantName: json['variantName'] as String?,
+      variantNameRu: json['variantNameRu'] as String?,
+      variantNameTm: json['variantNameTm'] as String?,
       served: json['served'] as bool? ?? false,
       status: json['status'] as String? ?? 'PENDING',
       billed: json['billed'] as bool? ?? true,

@@ -28,6 +28,7 @@ import '../l10n/app_localizations.dart';
 import '../utils/bill_discounts.dart';
 import '../blocs/couriers/couriers_state.dart';
 import 'dish_photo_placeholder.dart';
+import '../utils/phone_input_formatter.dart';
 
 /// A delivery drawn the courier-prepay way: its stage, and the runs the
 /// couriers bloc holds. Null for every other order — and for a delivery from
@@ -228,61 +229,116 @@ class PosOrderCard extends StatelessWidget {
         style: AppStyle.paraSm.copyWith(color: AppColors.textTertiary),
       ),
       if (order.deliveryAddress != null)
-        ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 260),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(
-                Icons.location_on_outlined,
-                size: 16,
-                color: AppColors.textTertiary,
-              ),
-              const SizedBox(width: 4),
-              Flexible(
-                child: Text(
-                  order.deliveryAddress!,
-                  style: AppStyle.paraSm.copyWith(
-                    color: AppColors.textSecondary,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+        // Flexible, and the only fact that is: when the row runs out of width
+        // the address is the one thing that can lose letters without losing
+        // its meaning. A number, a table or a phone cannot.
+        Flexible(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 260),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.location_on_outlined,
+                  size: 16,
+                  color: AppColors.textTertiary,
                 ),
-              ),
+                const SizedBox(width: 4),
+                Flexible(
+                  child: Text(
+                    order.deliveryAddress!,
+                    style: AppStyle.paraSm.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      // Who to ring about it. A dine-in order is a table you walk up to; a
+      // delivery or a bag over the counter is a person on the phone, and the
+      // number lived only inside the opened card — so chasing one order meant
+      // opening every order.
+      if (_isOffPremise && _customerPhone != null)
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.call_outlined,
+              size: 16,
+              color: AppColors.textTertiary,
+            ),
+            const SizedBox(width: 4),
+            Text(
+              _customerPhone!,
+              style: AppStyle.paraSm.copyWith(color: AppColors.textSecondary),
+            ),
+          ],
+        ),
+    ];
+
+    final topRow = Row(
+      children: [
+        // The facts take what is left after the time, the badge and the
+        // chevron, instead of sharing the row with a Spacer. A Spacer is a
+        // flex child: once the facts filled the row there was no free space
+        // left to give it, and the address ran straight into the clock.
+        Expanded(
+          child: Row(
+            children: [
+              for (var i = 0; i < facts.length; i++) ...[
+                if (i > 0) ...[
+                  const SizedBox(width: AppSpace.s3),
+                  _headerDivider(),
+                  const SizedBox(width: AppSpace.s3),
+                ],
+                facts[i],
+              ],
             ],
           ),
         ),
-    ];
+        const SizedBox(width: AppSpace.s3),
+        Text(
+          _formatOrderDateTime(order.updatedAt?.toLocal()),
+          style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
+        ),
+        const SizedBox(width: AppSpace.s4),
+        _buildStatusBadge(context, delivery),
+        if (onToggleExpanded != null) ...[
+          const SizedBox(width: AppSpace.s2),
+          Icon(
+            expanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
+            size: 22,
+            color: AppColors.textSecondary,
+          ),
+        ],
+      ],
+    );
+
+    // What is actually on the order, under the facts about it. Only while the
+    // card is shut: opened, the lines themselves are right below with their
+    // prices and their own pictures, and a strip repeating them is noise.
+    //
+    // A cashier scanning a list of shut cards is looking for an order by what
+    // is in it — "the one with the two breakfasts" — and until now the only
+    // way to find out was to open each one in turn.
+    final dishes = _collapsedDishes(context);
 
     final header = Padding(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpace.s4,
         vertical: AppSpace.s3,
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          for (var i = 0; i < facts.length; i++) ...[
-            if (i > 0) ...[
-              const SizedBox(width: AppSpace.s3),
-              _headerDivider(),
-              const SizedBox(width: AppSpace.s3),
-            ],
-            facts[i],
-          ],
-          const Spacer(),
-          Text(
-            _formatOrderDateTime(order.updatedAt?.toLocal()),
-            style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
-          ),
-          const SizedBox(width: AppSpace.s4),
-          _buildStatusBadge(context, delivery),
-          if (onToggleExpanded != null) ...[
-            const SizedBox(width: AppSpace.s2),
-            Icon(
-              expanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
-              size: 22,
-              color: AppColors.textSecondary,
-            ),
+          topRow,
+          if (!expanded && dishes.isNotEmpty) ...[
+            const SizedBox(height: AppSpace.s2),
+            Row(children: dishes),
           ],
         ],
       ),
@@ -296,6 +352,64 @@ class PosOrderCard extends StatelessWidget {
       color: Colors.transparent,
       child: InkWell(onTap: onToggleExpanded, child: header),
     );
+  }
+
+  /// A courier run or a bag over the counter — an order whose guest is not
+  /// in the room.
+  bool get _isOffPremise {
+    final type = order.orderType.toUpperCase();
+    return type == 'DELIVERY' || type == 'TAKEAWAY';
+  }
+
+  /// The guest's number, written the way the rest of the console writes one.
+  /// Null when the order carries none, which a takeaway rung up at the
+  /// counter usually does not.
+  String? get _customerPhone {
+    final stored = order.customerPhone?.trim();
+    if (stored == null || stored.isEmpty) return null;
+    final local = turkmenPhoneDisplay(stored);
+    // Anything that is not a Turkmen mobile is shown as it was stored rather
+    // than squeezed into a mask it does not fit.
+    return local.length < 9 ? stored : '+993 $local';
+  }
+
+  /// Past this many the strip stops naming dishes and starts counting them:
+  /// a row of twelve chips is as unreadable as no row at all.
+  static const int _collapsedDishLimit = 6;
+
+  /// The dishes named under the header while the card is shut.
+  ///
+  /// Cancelled lines are left out — the strip is for recognising the order,
+  /// and a dish that came off is not in it any more.
+  List<Widget> _collapsedDishes(BuildContext context) {
+    final lang = LanguageProvider.instance.lang;
+    final lines = [
+      for (final item in order.items)
+        if (item.status.toUpperCase() != 'CANCELLED') item,
+    ];
+    if (lines.isEmpty) return const [];
+
+    final shown = lines.take(_collapsedDishLimit).toList();
+    final hidden = lines.length - shown.length;
+
+    return [
+      for (var i = 0; i < shown.length; i++) ...[
+        if (i > 0) const SizedBox(width: AppSpace.s2),
+        // Loose, so a chip keeps its own width until the row runs out of
+        // room and then gives up letters rather than pushing its neighbours
+        // off the card.
+        Flexible(
+          child: _DishChip(item: shown[i], lang: lang),
+        ),
+      ],
+      if (hidden > 0) ...[
+        const SizedBox(width: AppSpace.s2),
+        Text(
+          '+$hidden',
+          style: AppStyle.b4Medium.copyWith(color: AppColors.textTertiary),
+        ),
+      ],
+    ];
   }
 
   /// The badge at the end of the header. A delivery drawn the new way says
@@ -1273,6 +1387,7 @@ class PosOrderCard extends StatelessWidget {
     // rows of a card that is already dense, to say what the row's own tap
     // could.
     final canEdit = _linesAreEditable && item.isEditable;
+    final variantLabel = item.variantForLang(LanguageProvider.instance.lang);
 
     final row = Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1344,12 +1459,19 @@ class PosOrderCard extends StatelessWidget {
               // Straight under the dish, in the space the price used to take.
               // As sibling bubbles in the old wrap they floated between two
               // dishes and read as belonging to whichever you looked at first.
-              if (addons.isNotEmpty) ...[
+              // The portion first, then what was added to it. A portion is
+              // not an extra — it is which of the dish was ordered — so it
+              // carries the brand tint and leads the row. A line that only
+              // said "Кофе" left the kitchen and the cashier to work out
+              // from the price which size it was, and two sizes of two
+              // dishes can come to the same money.
+              if (addons.isNotEmpty || variantLabel != null) ...[
                 const SizedBox(height: 5),
                 Wrap(
                   spacing: 6,
                   runSpacing: 4,
                   children: [
+                    if (variantLabel != null) _VariantChip(label: variantLabel),
                     for (final addon in addons) _AddonChip(addon: addon),
                   ],
                 ),
@@ -1559,6 +1681,96 @@ class _CancelReasonNote extends StatelessWidget {
 }
 
 /// One extra or combo pick, shown under the dish it belongs to.
+/// A dish named under the header of a shut card: its picture, what it is,
+/// which portion, and how many.
+class _DishChip extends StatelessWidget {
+  const _DishChip({required this.item, required this.lang});
+
+  final PosOrderItem item;
+  final String lang;
+
+  static const _fallback = Center(child: ZakazetMark(size: 12));
+
+  @override
+  Widget build(BuildContext context) {
+    final url = item.imageUrl;
+    final variant = item.variantForLang(lang);
+    final name = item.nameForLang(lang);
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(3, 3, 8, 3),
+      decoration: BoxDecoration(
+        color: AppColors.backgroundSecondary,
+        borderRadius: BorderRadius.circular(AppRadius.r8),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            height: 24,
+            width: 24,
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(AppRadius.r6),
+              color: AppColors.backgroundDefault,
+            ),
+            child: url == null || url.isEmpty
+                ? _fallback
+                : CachedNetworkImage(
+                    imageUrl: '${ApiConfig.baseUrl}$url',
+                    fit: BoxFit.cover,
+                    placeholder: (_, _) => _fallback,
+                    errorWidget: (_, _, _) => _fallback,
+                  ),
+          ),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(
+              variant == null ? name : '$name · $variant',
+              style: AppStyle.b4Medium.copyWith(color: AppColors.textSecondary),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          if (item.quantity > 1) ...[
+            const SizedBox(width: 4),
+            Text(
+              '×${item.quantity}',
+              style: AppStyle.b4Regular.copyWith(color: AppColors.textTertiary),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Which portion of the dish was ordered. Shaped like an extra's chip and
+/// coloured unlike one, because it is not an addition to the dish — it is
+/// which of the dish this line is.
+class _VariantChip extends StatelessWidget {
+  const _VariantChip({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: AppColors.backgroundBrandSoft,
+        borderRadius: BorderRadius.circular(AppRadius.r6),
+      ),
+      child: Text(
+        label,
+        style: AppStyle.b4Medium.copyWith(color: AppColors.textBrand),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+    );
+  }
+}
+
 class _AddonChip extends StatelessWidget {
   const _AddonChip({required this.addon});
 
