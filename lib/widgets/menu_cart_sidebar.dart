@@ -44,31 +44,22 @@ class MenuCartSidebar extends StatefulWidget {
   State<MenuCartSidebar> createState() => _MenuCartSidebarState();
 }
 
-class _MenuCartSidebarState extends State<MenuCartSidebar>
-    with WidgetsBindingObserver {
+/// Высоту клавиатуры панель больше не хранит сама.
+///
+/// Хранила — полем `keyboardHeight`, и оно же прибавлялось к настоящему
+/// `viewInsets.bottom` при отрисовке. Величина одна и та же, так что после
+/// возврата в приложение с поднятой клавиатурой панель поджималась вдвое.
+/// Вторая половина была ещё хуже: при фокусе в поле комментария высота
+/// бралась числом 310, выбранным под один планшет, — и это число никогда не
+/// срабатывало, потому что фокус-нода, которая его включала, ни к одному
+/// полю не была привязана. Осталось одно место, откуда берётся отступ:
+/// `MediaQuery.viewInsets.bottom`.
+class _MenuCartSidebarState extends State<MenuCartSidebar> {
   bool isExpanded = false;
   TextEditingController textController = TextEditingController();
 
-  double keyboardHeight = 0;
-  FocusNode notesFocusNode = FocusNode();
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addObserver(this);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _updateKeyboardHeightFromContext();
-    });
-    notesFocusNode.addListener(() {
-      setState(() {
-        keyboardHeight = notesFocusNode.hasFocus ? 310 : 0;
-      });
-    });
-  }
-
   @override
   void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
     textController.dispose();
     _addressController.dispose();
     _phoneController.dispose();
@@ -76,33 +67,7 @@ class _MenuCartSidebarState extends State<MenuCartSidebar>
     _phoneFieldFocus.dispose();
     _addressFieldFocus.dispose();
     _priceFieldFocus.dispose();
-    notesFocusNode.dispose();
     super.dispose();
-  }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    super.didChangeAppLifecycleState(state);
-    if (!mounted) return;
-    switch (state) {
-      case AppLifecycleState.paused:
-      case AppLifecycleState.inactive:
-      case AppLifecycleState.detached:
-        setState(() => keyboardHeight = 0);
-        break;
-      case AppLifecycleState.resumed:
-        _updateKeyboardHeightFromContext();
-      case AppLifecycleState.hidden:
-        break;
-    }
-  }
-
-  void _updateKeyboardHeightFromContext() {
-    if (!mounted) return;
-    final viewInsets = MediaQuery.of(context).viewInsets.bottom;
-    if (viewInsets != keyboardHeight) {
-      setState(() => keyboardHeight = viewInsets);
-    }
   }
 
   /// Что в панели стоит выше низа: отступ сверху (20) и шапка корзины (44
@@ -271,7 +236,7 @@ class _MenuCartSidebarState extends State<MenuCartSidebar>
             duration: const Duration(milliseconds: 200),
             width: isExpanded ? widget.expandedWidth : 103,
             height: MediaQuery.of(context).size.height,
-            padding: EdgeInsets.only(bottom: bottomInset + keyboardHeight),
+            padding: EdgeInsets.only(bottom: bottomInset),
             decoration: const BoxDecoration(
               color: AppColors.white,
               borderRadius: BorderRadius.only(
