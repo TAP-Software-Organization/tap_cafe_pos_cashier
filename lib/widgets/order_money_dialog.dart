@@ -54,6 +54,17 @@ class _OrderMoneyDialogState extends State<OrderMoneyDialog> {
     }
   }
 
+  /// Название услуги и её ставка, если она процентная: «Персонал 20%»
+  /// рядом с суммой отвечает на «почему столько» без похода в настройки.
+  String _serviceLabel(PosOrderServiceCharge service) {
+    final name = service.nameForLang(LanguageProvider.instance.lang);
+    if (!service.isPercent) return name;
+    final rate = service.amount == service.amount.roundToDouble()
+        ? service.amount.toStringAsFixed(0)
+        : '${service.amount}';
+    return '$name $rate%';
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = l10nOf(context);
@@ -165,6 +176,20 @@ class _OrderMoneyDialogState extends State<OrderMoneyDialog> {
                                   '${order.serviceChargePercent!.toStringAsFixed(0)}%'
                             : l10n.serviceCharge,
                         value: Money.format(order.serviceCharge),
+                      ),
+                    // Услуги филиала — здесь по той же причине, по какой они
+                    // есть на карточке: разбивка, в которой итог больше суммы
+                    // своих строк, хуже, чем никакой. Этот диалог открывают
+                    // как раз тогда, когда гость спросил «за что».
+                    for (final service in order.serviceCharges)
+                      _MoneyRow(
+                        label: _serviceLabel(service),
+                        value: service.isDiscount
+                            ? '-${Money.format(service.total)}'
+                            : Money.format(service.total),
+                        color: service.isDiscount
+                            ? AppColors.textSuccess
+                            : null,
                       ),
                     const SizedBox(height: AppSpace.s2),
                     const Divider(height: 1, color: AppColors.borderDefault),
