@@ -2298,6 +2298,11 @@ class AppLocalizationsRu extends AppLocalizations {
   String get orderStatusPending => 'Новый';
 
   @override
+  String orderSettledAt(String when) {
+    return 'закрыт $when';
+  }
+
+  @override
   String orderWaiting(String age) {
     return 'висит $age';
   }

@@ -234,9 +234,13 @@ class PosOrderCard extends StatelessWidget {
         // Flexible, and the only fact that is: when the row runs out of width
         // the address is the one thing that can lose letters without losing
         // its meaning. A number, a table or a phone cannot.
+        // Без потолка в 260 пикселей: он стоял, когда в этой строке жили ещё
+        // телефон, часы и дата, и обрывал «Ашхабад, Олимпийский дом, подъезд
+        // 4» на полуслове даже на пустой строке. Теперь строка короче, места
+        // хватает, и адрес теряет буквы, только если их правда некуда деть.
         Flexible(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 260),
+            constraints: const BoxConstraints(),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -283,6 +287,17 @@ class PosOrderCard extends StatelessWidget {
       // Только пока заказ живой: «висит четыре месяца» про закрытый счёт —
       // это не про работу зала, а про то, когда его завели.
       if (_takenAt != null && !order.isSettled) _OrderAge(since: _takenAt!),
+      // А у закрытого — когда он закрылся. Время приёма без него говорит
+      // половину: по карточке не понять, счёт вели десять минут или весь
+      // вечер. Отменённый считается закрытым так же: чем именно он кончился,
+      // уже сказано плашкой справа.
+      if (order.isSettled && order.settledAt != null)
+        _Fact(
+          icon: Icons.task_alt,
+          label: l10nOf(
+            context,
+          ).orderSettledAt(_formatOrderDateTime(order.settledAt!.toLocal())),
+        ),
     ];
 
     final topRow = Row(
@@ -329,7 +344,16 @@ class PosOrderCard extends StatelessWidget {
           ],
           if (!expanded && dishes.isNotEmpty) ...[
             const SizedBox(height: AppSpace.s2),
-            Row(children: dishes),
+            // Wrap, а не Row: в ряду все фишки были Flexible и делили ширину
+            // поровну, так что «Гренки» оставляли пустое место, а «Батырма из
+            // баклажанов» рядом обрывалась. Здесь каждая занимает свою ширину,
+            // а лишние переходят на вторую строку.
+            Wrap(
+              spacing: AppSpace.s2,
+              runSpacing: AppSpace.s2,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: dishes,
+            ),
           ],
         ],
       ),
@@ -405,22 +429,12 @@ class PosOrderCard extends StatelessWidget {
     final hidden = lines.length - shown.length;
 
     return [
-      for (var i = 0; i < shown.length; i++) ...[
-        if (i > 0) const SizedBox(width: AppSpace.s2),
-        // Loose, so a chip keeps its own width until the row runs out of
-        // room and then gives up letters rather than pushing its neighbours
-        // off the card.
-        Flexible(
-          child: _DishChip(item: shown[i], lang: lang),
-        ),
-      ],
-      if (hidden > 0) ...[
-        const SizedBox(width: AppSpace.s2),
+      for (final item in shown) _DishChip(item: item, lang: lang),
+      if (hidden > 0)
         Text(
           '+$hidden',
           style: AppStyle.b4Medium.copyWith(color: AppColors.textTertiary),
         ),
-      ],
     ];
   }
 
@@ -1838,7 +1852,10 @@ class _DishChip extends StatelessWidget {
                   ),
           ),
           const SizedBox(width: 6),
-          Flexible(
+          // Потолок на одну фишку, а не на её долю ряда: название блюда
+          // длиной в полкарточки — редкость, и обрывать стоит только его.
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 260),
             child: Text(
               variant == null ? name : '$name · $variant',
               style: AppStyle.b4Medium.copyWith(color: AppColors.textSecondary),

@@ -4044,6 +4044,12 @@ abstract class AppLocalizations {
   /// **'New'**
   String get orderStatusPending;
 
+  /// No description provided for @orderSettledAt.
+  ///
+  /// In en, this message translates to:
+  /// **'closed {when}'**
+  String orderSettledAt(String when);
+
   /// No description provided for @orderWaiting.
   ///
   /// In en, this message translates to:

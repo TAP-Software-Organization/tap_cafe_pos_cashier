@@ -786,6 +786,7 @@
   "bookingGuestsCount": "Гостей",
   "bookingNotes": "Комментарий",
   "orderStatusPending": "Новый",
+  "orderSettledAt": "закрыт {when}",
   "orderWaiting": "висит {age}",
   "ageMinutes": "{m} мин",
   "ageHours": "{h} ч {m} мин",

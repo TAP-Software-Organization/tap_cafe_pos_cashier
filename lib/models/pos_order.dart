@@ -44,6 +44,8 @@ class PosOrder {
     bool? awaitingAcceptance,
     this.createdAt,
     this.updatedAt,
+    this.closedAt,
+    this.cancelledAt,
   }) : _awaitingAcceptance = awaitingAcceptance;
 
   final String id;
@@ -167,6 +169,14 @@ class PosOrder {
       bookingFee > 0;
   final DateTime? createdAt;
   final DateTime? updatedAt;
+
+  /// Когда счёт закрыли и когда заказ сняли. Ровно один из двух заполнен у
+  /// settled-заказа, и оба пусты, пока он живой.
+  final DateTime? closedAt;
+  final DateTime? cancelledAt;
+
+  /// Когда заказ перестал быть живым, чем бы это ни кончилось.
+  DateTime? get settledAt => closedAt ?? cancelledAt;
   final List<PosOrderItem> items;
 
   /// The order's lines, grouped by the trip to the table they came on and in
@@ -294,6 +304,12 @@ class PosOrder {
       paymentMethod: json['paymentMethod'] as String?,
       createdAt: json['createdAt'] != null
           ? DateTime.tryParse(json['createdAt'] as String)
+          : null,
+      closedAt: json['closedAt'] != null
+          ? DateTime.tryParse(json['closedAt'] as String)
+          : null,
+      cancelledAt: json['cancelledAt'] != null
+          ? DateTime.tryParse(json['cancelledAt'] as String)
           : null,
       updatedAt: json['updatedAt'] != null
           ? DateTime.tryParse(json['updatedAt'] as String)

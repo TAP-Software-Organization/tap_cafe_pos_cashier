@@ -1295,6 +1295,8 @@
     }
   },
   "orderStatusPending": "New",
+  "orderSettledAt": "closed {when}",
+  "@orderSettledAt": {"placeholders": {"when": {"type": "String"}}},
   "orderWaiting": "waiting {age}",
   "@orderWaiting": {"placeholders": {"age": {"type": "String"}}},
   "ageMinutes": "{m} min",

@@ -786,6 +786,7 @@
   "bookingGuestsCount": "Myhman sany",
   "bookingNotes": "Bellik",
   "orderStatusPending": "Täze",
+  "orderSettledAt": "ýapyldy {when}",
   "orderWaiting": "{age} garaşýar",
   "ageMinutes": "{m} min",
   "ageHours": "{h} sag {m} min",

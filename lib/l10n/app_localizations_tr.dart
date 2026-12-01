@@ -2275,6 +2275,11 @@ class AppLocalizationsTr extends AppLocalizations {
   String get orderStatusPending => 'New';
 
   @override
+  String orderSettledAt(String when) {
+    return 'closed $when';
+  }
+
+  @override
   String orderWaiting(String age) {
     return 'waiting $age';
   }

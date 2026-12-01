@@ -2260,6 +2260,11 @@ class AppLocalizationsTk extends AppLocalizations {
   String get orderStatusPending => 'Täze';
 
   @override
+  String orderSettledAt(String when) {
+    return 'ýapyldy $when';
+  }
+
+  @override
   String orderWaiting(String age) {
     return '$age garaşýar';
   }
