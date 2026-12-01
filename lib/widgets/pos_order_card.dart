@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:tap_console/config/api_config.dart';
 import 'package:tap_console/l10n/app_l10n.dart';
@@ -258,54 +260,39 @@ class PosOrderCard extends StatelessWidget {
             ),
           ),
         ),
-      // Who to ring about it. A dine-in order is a table you walk up to; a
-      // delivery or a bag over the counter is a person on the phone, and the
-      // number lived only inside the opened card — so chasing one order meant
-      // opening every order.
+    ];
+
+    // Вторая строка: кому звонить, когда заказ завели и сколько он висит.
+    //
+    // Раньше всё это делило верхнюю строку с номером, столом, типом и
+    // адресом, и строке не хватало ширины — часы упирались в адрес. Это и
+    // факты другого рода: верхняя строка говорит, что это за заказ, вторая —
+    // как у него дела.
+    final whenFacts = <Widget>[
+      // A dine-in order is a table you walk up to; a delivery or a bag over
+      // the counter is a person on the phone, and the number lived only
+      // inside the opened card — so chasing one order meant opening every
+      // order.
       if (_isOffPremise && _customerPhone != null)
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(
-              Icons.call_outlined,
-              size: 16,
-              color: AppColors.textTertiary,
-            ),
-            const SizedBox(width: 4),
-            Text(
-              _customerPhone!,
-              style: AppStyle.paraSm.copyWith(color: AppColors.textSecondary),
-            ),
-          ],
+        _Fact(icon: Icons.call_outlined, label: _customerPhone!),
+      if (_takenAt != null)
+        _Fact(
+          icon: Icons.schedule,
+          label: _formatOrderDateTime(_takenAt!.toLocal()),
         ),
+      // Только пока заказ живой: «висит четыре месяца» про закрытый счёт —
+      // это не про работу зала, а про то, когда его завели.
+      if (_takenAt != null && !order.isSettled) _OrderAge(since: _takenAt!),
     ];
 
     final topRow = Row(
       children: [
-        // The facts take what is left after the time, the badge and the
-        // chevron, instead of sharing the row with a Spacer. A Spacer is a
-        // flex child: once the facts filled the row there was no free space
-        // left to give it, and the address ran straight into the clock.
-        Expanded(
-          child: Row(
-            children: [
-              for (var i = 0; i < facts.length; i++) ...[
-                if (i > 0) ...[
-                  const SizedBox(width: AppSpace.s3),
-                  _headerDivider(),
-                  const SizedBox(width: AppSpace.s3),
-                ],
-                facts[i],
-              ],
-            ],
-          ),
-        ),
+        // The facts take what is left after the badge and the chevron,
+        // instead of sharing the row with a Spacer. A Spacer is a flex child:
+        // once the facts filled the row there was no free space left to give
+        // it, and the address ran straight into what came after it.
+        Expanded(child: Row(children: _withDividers(facts))),
         const SizedBox(width: AppSpace.s3),
-        Text(
-          _formatOrderDateTime(order.updatedAt?.toLocal()),
-          style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
-        ),
-        const SizedBox(width: AppSpace.s4),
         _buildStatusBadge(context, delivery),
         if (onToggleExpanded != null) ...[
           const SizedBox(width: AppSpace.s2),
@@ -336,6 +323,10 @@ class PosOrderCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           topRow,
+          if (whenFacts.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Row(children: _withDividers(whenFacts)),
+          ],
           if (!expanded && dishes.isNotEmpty) ...[
             const SizedBox(height: AppSpace.s2),
             Row(children: dishes),
@@ -353,6 +344,27 @@ class PosOrderCard extends StatelessWidget {
       child: InkWell(onTap: onToggleExpanded, child: header),
     );
   }
+
+  /// Факты, разделённые чёрточками, а не каждый со своей: у заказа «с
+  /// собой» нет стола, и чёрточка при нём повисала в пустоте.
+  List<Widget> _withDividers(List<Widget> facts) => [
+    for (var i = 0; i < facts.length; i++) ...[
+      if (i > 0) ...[
+        const SizedBox(width: AppSpace.s3),
+        _headerDivider(),
+        const SizedBox(width: AppSpace.s3),
+      ],
+      facts[i],
+    ],
+  ];
+
+  /// Когда заказ завели.
+  ///
+  /// Не `updatedAt`, который карточка показывала раньше: тот двигается от
+  /// каждой правки, и час на карточке менялся оттого, что кассир дописал
+  /// блюдо. От него же считался бы и возраст — и заказ, который висит с утра,
+  /// выглядел бы свежим ровно потому, что к нему подходили.
+  DateTime? get _takenAt => order.createdAt ?? order.sentAt ?? order.updatedAt;
 
   /// A courier run or a bag over the counter — an order whose guest is not
   /// in the room.
@@ -1681,6 +1693,108 @@ class _CancelReasonNote extends StatelessWidget {
 }
 
 /// One extra or combo pick, shown under the dish it belongs to.
+/// Один факт второй строки: значок и подпись.
+class _Fact extends StatelessWidget {
+  const _Fact({required this.icon, required this.label, this.tone});
+
+  final IconData icon;
+  final String label;
+  final Color? tone;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = tone ?? AppColors.textTertiary;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 15, color: color),
+        const SizedBox(width: 4),
+        Text(label, style: AppStyle.paraXs.copyWith(color: color)),
+      ],
+    );
+  }
+}
+
+/// Сколько заказ уже висит.
+///
+/// Живым заказам это нужнее времени, когда их завели: «17:15» кассир ещё
+/// должен вычесть из текущего часа, а «висит 40 мин» читается сразу. Через
+/// час ожидания подпись краснеет — не как ошибка, а как то, на что стоит
+/// посмотреть раньше остальных.
+///
+/// Часы на весь список одни: двадцать пять карточек с собственным таймером
+/// будили бы кадр по очереди. Пока ни одной такой подписи на экране нет,
+/// таймера тоже нет.
+class _OrderAge extends StatefulWidget {
+  const _OrderAge({required this.since});
+
+  final DateTime since;
+
+  @override
+  State<_OrderAge> createState() => _OrderAgeState();
+}
+
+/// Через столько ожидание перестаёт быть обычным.
+const Duration _lateAfter = Duration(hours: 1);
+
+class _OrderAgeState extends State<_OrderAge> {
+  static final ValueNotifier<DateTime> _clock = ValueNotifier(DateTime.now());
+  static Timer? _timer;
+  static int _watchers = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _watchers++;
+    _timer ??= Timer.periodic(const Duration(seconds: 30), (_) {
+      _clock.value = DateTime.now();
+    });
+  }
+
+  @override
+  void dispose() {
+    _watchers--;
+    if (_watchers == 0) {
+      _timer?.cancel();
+      _timer = null;
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = l10nOf(context);
+    return ValueListenableBuilder<DateTime>(
+      valueListenable: _clock,
+      builder: (context, now, _) {
+        final waited = now.difference(widget.since);
+        // Часы устройства и часы коробки расходятся на секунды, и заказ,
+        // пришедший «из будущего», не должен висеть минус три минуты.
+        final age = waited.isNegative ? Duration.zero : waited;
+        final late = age >= _lateAfter;
+        return _Fact(
+          icon: Icons.hourglass_bottom,
+          label: l10n.orderWaiting(_formatAge(l10n, age)),
+          tone: late ? AppColors.textError : null,
+        );
+      },
+    );
+  }
+
+  /// Крупная единица и одна за ней: «2 ч 05 мин», «3 д 4 ч». Точность до
+  /// секунды здесь никому не нужна, а длинная строка занимает место соседних
+  /// фактов.
+  static String _formatAge(AppLocalizations l10n, Duration age) {
+    if (age.inDays >= 1) {
+      return l10n.ageDays(age.inDays, age.inHours % 24);
+    }
+    if (age.inHours >= 1) {
+      return l10n.ageHours(age.inHours, age.inMinutes % 60);
+    }
+    return l10n.ageMinutes(age.inMinutes);
+  }
+}
+
 /// A dish named under the header of a shut card: its picture, what it is,
 /// which portion, and how many.
 class _DishChip extends StatelessWidget {

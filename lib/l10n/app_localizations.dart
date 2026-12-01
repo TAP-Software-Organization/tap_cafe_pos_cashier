@@ -2190,6 +2190,96 @@ abstract class AppLocalizations {
   /// **'Service charge'**
   String get serviceCharge;
 
+  /// No description provided for @serviceCharges.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid services'**
+  String get serviceCharges;
+
+  /// No description provided for @serviceChargesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What the branch charges for besides the food: a VIP room, a corkage, a table setting. A service with a hall is put on every order at a table in it; without one the cashier adds it by hand.'**
+  String get serviceChargesHint;
+
+  /// No description provided for @noServiceCharges.
+  ///
+  /// In en, this message translates to:
+  /// **'No services yet'**
+  String get noServiceCharges;
+
+  /// No description provided for @addServiceCharge.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a service'**
+  String get addServiceCharge;
+
+  /// No description provided for @serviceChargeNameField.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get serviceChargeNameField;
+
+  /// No description provided for @serviceChargeNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'VIP room'**
+  String get serviceChargeNameHint;
+
+  /// No description provided for @serviceChargeFixed.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount'**
+  String get serviceChargeFixed;
+
+  /// No description provided for @serviceChargePercentType.
+  ///
+  /// In en, this message translates to:
+  /// **'Per cent'**
+  String get serviceChargePercentType;
+
+  /// No description provided for @serviceChargeAmountField.
+  ///
+  /// In en, this message translates to:
+  /// **'Price'**
+  String get serviceChargeAmountField;
+
+  /// No description provided for @serviceChargeHall.
+  ///
+  /// In en, this message translates to:
+  /// **'Hall'**
+  String get serviceChargeHall;
+
+  /// No description provided for @serviceChargeByHand.
+  ///
+  /// In en, this message translates to:
+  /// **'No hall — by hand'**
+  String get serviceChargeByHand;
+
+  /// No description provided for @serviceChargeNameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Name the service'**
+  String get serviceChargeNameRequired;
+
+  /// No description provided for @serviceChargeAmountInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Bad price: a percentage cannot be over 100'**
+  String get serviceChargeAmountInvalid;
+
+  /// No description provided for @deleteServiceCharge.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the service'**
+  String get deleteServiceCharge;
+
+  /// No description provided for @deleteServiceChargeConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete \"{name}\"? Bills that already carry it keep it.'**
+  String deleteServiceChargeConfirm(Object name);
+
   /// No description provided for @bookingFee.
   ///
   /// In en, this message translates to:
@@ -3953,6 +4043,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'New'**
   String get orderStatusPending;
+
+  /// No description provided for @orderWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'waiting {age}'**
+  String orderWaiting(String age);
+
+  /// No description provided for @ageMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{m} min'**
+  String ageMinutes(int m);
+
+  /// No description provided for @ageHours.
+  ///
+  /// In en, this message translates to:
+  /// **'{h} h {m} min'**
+  String ageHours(int h, int m);
+
+  /// No description provided for @ageDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{d} d {h} h'**
+  String ageDays(int d, int h);
 
   /// No description provided for @orderStatusAwaitingAcceptance.
   ///

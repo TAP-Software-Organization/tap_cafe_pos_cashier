@@ -1183,6 +1183,55 @@ class AppLocalizationsTr extends AppLocalizations {
   String get serviceCharge => 'Service charge';
 
   @override
+  String get serviceCharges => 'Paid services';
+
+  @override
+  String get serviceChargesHint =>
+      'What the branch charges for besides the food: a VIP room, a corkage, a table setting. A service with a hall is put on every order at a table in it; without one the cashier adds it by hand.';
+
+  @override
+  String get noServiceCharges => 'No services yet';
+
+  @override
+  String get addServiceCharge => 'Add a service';
+
+  @override
+  String get serviceChargeNameField => 'Name';
+
+  @override
+  String get serviceChargeNameHint => 'VIP room';
+
+  @override
+  String get serviceChargeFixed => 'Amount';
+
+  @override
+  String get serviceChargePercentType => 'Per cent';
+
+  @override
+  String get serviceChargeAmountField => 'Price';
+
+  @override
+  String get serviceChargeHall => 'Hall';
+
+  @override
+  String get serviceChargeByHand => 'No hall — by hand';
+
+  @override
+  String get serviceChargeNameRequired => 'Name the service';
+
+  @override
+  String get serviceChargeAmountInvalid =>
+      'Bad price: a percentage cannot be over 100';
+
+  @override
+  String get deleteServiceCharge => 'Delete the service';
+
+  @override
+  String deleteServiceChargeConfirm(Object name) {
+    return 'Delete \"$name\"? Bills that already carry it keep it.';
+  }
+
+  @override
   String get bookingFee => 'Table booking fee';
 
   @override
@@ -2224,6 +2273,26 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get orderStatusPending => 'New';
+
+  @override
+  String orderWaiting(String age) {
+    return 'waiting $age';
+  }
+
+  @override
+  String ageMinutes(int m) {
+    return '$m min';
+  }
+
+  @override
+  String ageHours(int h, int m) {
+    return '$h h $m min';
+  }
+
+  @override
+  String ageDays(int d, int h) {
+    return '$d d $h h';
+  }
 
   @override
   String get orderStatusAwaitingAcceptance => 'Waiting to be accepted';

@@ -1177,6 +1177,55 @@ class AppLocalizationsTk extends AppLocalizations {
   String get serviceCharge => 'Hyzmat tölegi';
 
   @override
+  String get serviceCharges => 'Tölegli hyzmatlar';
+
+  @override
+  String get serviceChargesHint =>
+      'Filial nahardan başga näme üçin pul alýar: VIP otag, probka ýygymy, saçak bezegi. Zally hyzmat şol zalyň stolundaky her sargyda goşulýar; zalsyzyny kassir elin goşýar.';
+
+  @override
+  String get noServiceCharges => 'Hyzmat ýok';
+
+  @override
+  String get addServiceCharge => 'Hyzmat goşmak';
+
+  @override
+  String get serviceChargeNameField => 'Ady';
+
+  @override
+  String get serviceChargeNameHint => 'VIP otag';
+
+  @override
+  String get serviceChargeFixed => 'Möçber';
+
+  @override
+  String get serviceChargePercentType => 'Göterim';
+
+  @override
+  String get serviceChargeAmountField => 'Bahasy';
+
+  @override
+  String get serviceChargeHall => 'Zal';
+
+  @override
+  String get serviceChargeByHand => 'Zalsyz — elin';
+
+  @override
+  String get serviceChargeNameRequired => 'Hyzmatyň adyny ýazyň';
+
+  @override
+  String get serviceChargeAmountInvalid =>
+      'Nädogry baha: göterim 100-den uly bolmaýar';
+
+  @override
+  String get deleteServiceCharge => 'Hyzmaty pozmak';
+
+  @override
+  String deleteServiceChargeConfirm(Object name) {
+    return '«$name» pozulsynmy? Eýýäm ýazylan hasaplarda galar.';
+  }
+
+  @override
   String get bookingFee => 'Stol brony tölegi';
 
   @override
@@ -2209,6 +2258,26 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get orderStatusPending => 'Täze';
+
+  @override
+  String orderWaiting(String age) {
+    return '$age garaşýar';
+  }
+
+  @override
+  String ageMinutes(int m) {
+    return '$m min';
+  }
+
+  @override
+  String ageHours(int h, int m) {
+    return '$h sag $m min';
+  }
+
+  @override
+  String ageDays(int d, int h) {
+    return '$d gün $h sag';
+  }
 
   @override
   String get orderStatusAwaitingAcceptance => 'Kabul edilmegine garaşýar';

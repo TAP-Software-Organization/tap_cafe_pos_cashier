@@ -1186,6 +1186,55 @@ class AppLocalizationsRu extends AppLocalizations {
   String get serviceCharge => 'Плата за сервис';
 
   @override
+  String get serviceCharges => 'Платные услуги';
+
+  @override
+  String get serviceChargesHint =>
+      'Что филиал берёт деньги за, кроме еды: VIP-комната, пробковый сбор, сервировка. Услуга с залом попадает в каждый заказ за столом этого зала; без зала её добавляет кассир вручную.';
+
+  @override
+  String get noServiceCharges => 'Услуг пока нет';
+
+  @override
+  String get addServiceCharge => 'Добавить услугу';
+
+  @override
+  String get serviceChargeNameField => 'Название';
+
+  @override
+  String get serviceChargeNameHint => 'VIP-комната';
+
+  @override
+  String get serviceChargeFixed => 'Сумма';
+
+  @override
+  String get serviceChargePercentType => 'Процент';
+
+  @override
+  String get serviceChargeAmountField => 'Цена';
+
+  @override
+  String get serviceChargeHall => 'Зал';
+
+  @override
+  String get serviceChargeByHand => 'Без зала — вручную';
+
+  @override
+  String get serviceChargeNameRequired => 'Введите название услуги';
+
+  @override
+  String get serviceChargeAmountInvalid =>
+      'Неверная цена: процент не больше 100';
+
+  @override
+  String get deleteServiceCharge => 'Удалить услугу';
+
+  @override
+  String deleteServiceChargeConfirm(Object name) {
+    return 'Удалить «$name»? В уже выставленных счетах она останется.';
+  }
+
+  @override
   String get bookingFee => 'Плата за бронь';
 
   @override
@@ -2247,6 +2296,26 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get orderStatusPending => 'Новый';
+
+  @override
+  String orderWaiting(String age) {
+    return 'висит $age';
+  }
+
+  @override
+  String ageMinutes(int m) {
+    return '$m мин';
+  }
+
+  @override
+  String ageHours(int h, int m) {
+    return '$h ч $m мин';
+  }
+
+  @override
+  String ageDays(int d, int h) {
+    return '$d д $h ч';
+  }
 
   @override
   String get orderStatusAwaitingAcceptance => 'Ждёт приёма';
