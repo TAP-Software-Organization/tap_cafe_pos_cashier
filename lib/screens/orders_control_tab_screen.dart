@@ -192,6 +192,16 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
       _searchController.clear();
     });
     context.read<OrderProvider>().showTable(null);
+    // Перечитать зал, а не показать тот, что был при входе в раздел.
+    //
+    // Столы загружались один раз, при открытии «Заказов», и дальше менялись
+    // только от оповещений. Пропустил оповещение — например, планшет на
+    // минуту потерял сеть — и зал врал до самого выхода из раздела:
+    // занятый стол показывался свободным, и гостя сажали к гостю.
+    //
+    // Возврат к залу — ровно тот момент, когда на него смотрят, и ровно
+    // один запрос.
+    context.read<TablesControlBloc>().add(const TablesControlFetchAll());
   }
 
   /// Someone tapped the banner announcing an order. Open the list it lives in
