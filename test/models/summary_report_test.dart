@@ -71,18 +71,45 @@ void main() {
 
   test('a kitchen that only prints reports no cooking time', () {
     final report = parse(const {
-      'kitchen': {'cooked': 0, 'averageMinutes': null, 'refusalsByReason': []},
+      'kitchen': {'cooked': 0, 'cookMinutes': null, 'refusalsByReason': []},
     });
 
-    expect(report.kitchen.averageMinutes, isNull);
+    expect(report.kitchen.cookMinutes, isNull);
     expect(report.kitchen.refusals, 0);
+  });
+
+  test('a box from before the median still answers with its average', () {
+    // Такая коробка шлёт только averageMinutes — своё среднее по всем
+    // блюдам. Это худшая цифра, чем медиана, но единственная, которая у
+    // неё есть, и показать её лучше, чем прочерк.
+    final report = parse(const {
+      'kitchen': {'cooked': 16, 'averageMinutes': 787, 'refusalsByReason': []},
+    });
+
+    expect(report.kitchen.cookMinutes, 787);
+    expect(report.kitchen.forgotten, 0);
+  });
+
+  test('tickets left on the screen are counted apart from the time', () {
+    final report = parse(const {
+      'kitchen': {
+        'cooked': 16,
+        'cookMinutes': 17,
+        'forgotten': 3,
+        'refusalsByReason': [],
+      },
+    });
+
+    expect(report.kitchen.cookMinutes, 17);
+    expect(report.kitchen.cooked, 16);
+    expect(report.kitchen.forgotten, 3);
   });
 
   test('adds up the refusals whatever the reasons were', () {
     final report = parse(const {
       'kitchen': {
         'cooked': 40,
-        'averageMinutes': 12,
+        'cookMinutes': 12,
         'refusalsByReason': [
           {'reason': 'OUT_OF_STOCK', 'count': 2},
           {'reason': 'QUALITY', 'count': 1},
@@ -90,7 +117,7 @@ void main() {
       },
     });
 
-    expect(report.kitchen.averageMinutes, 12);
+    expect(report.kitchen.cookMinutes, 12);
     expect(report.kitchen.refusals, 3);
     expect(report.kitchen.refusalsByReason.first.reason, 'OUT_OF_STOCK');
   });

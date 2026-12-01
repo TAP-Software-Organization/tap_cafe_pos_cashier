@@ -102,8 +102,11 @@ void main() {
     final api = await pump(tester, full());
 
     expect(api.asked, ['today']);
-    // Twice: the figure at the top, and the chart's key for the money line.
-    expect(find.text('Выручка'), findsNWidgets(2));
+    // Цифра наверху — одна. Вторым «Выручка» был ключ к линии на графике, а
+    // линии больше нет: деньги стали отдельной полосой со своей подписью,
+    // и подпись несёт валюту, потому что это уже не ключ, а ось.
+    expect(find.text('Выручка'), findsOneWidget);
+    expect(find.text('Выручка, m'), findsOneWidget);
   });
 
   testWidgets('shows the takings, the count and the average bill', (

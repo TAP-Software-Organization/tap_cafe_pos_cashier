@@ -107,11 +107,16 @@ void main() {
     expect(find.byIcon(Icons.keyboard_arrow_up), findsOneWidget);
   });
 
-  testWidgets('folded, the dishes and the money go', (tester) async {
+  testWidgets('folded, the money goes but the dishes are still named', (
+    tester,
+  ) async {
     await _pump(tester, expanded: false, onToggle: () {});
 
-    expect(find.text('Scrambled Eggs'), findsNothing);
+    // Деньги и строки заказа уходят — ради этого карточку и сворачивают.
     expect(find.text('24.00 m'), findsNothing);
+    // А названия блюд остаются полоской под шапкой: кассир ищет заказ по
+    // тому, что в нём, и раньше для этого приходилось раскрывать каждый.
+    expect(find.text('Scrambled Eggs'), findsOneWidget);
   });
 
   testWidgets('folded, it still says which order this is', (tester) async {
