@@ -54,9 +54,13 @@ void main() async {
   final isDesktop = Platform.isWindows || Platform.isMacOS || Platform.isLinux;
   if (isDesktop) {
     await windowManager.ensureInitialized();
-    const windowOptions = WindowOptions(
-      size: Size(1138, 710),
-      minimumSize: Size(1138, 710),
+    final windowOptions = WindowOptions(
+      size: const Size(1138, 710),
+      // На кассе минимум ставится позже, по развёрнутому окну (см. ниже):
+      // 1138x710 в логических точках при масштабе 125–150% шире самого
+      // экрана кассы, и Windows, пересчитывая окно под выехавшую клавиатуру,
+      // растягивала его до этого минимума — правый край уходил за экран.
+      minimumSize: Platform.isWindows ? null : const Size(1138, 710),
       center: true,
       backgroundColor: Colors.transparent,
       titleBarStyle: TitleBarStyle.normal,
@@ -82,11 +86,34 @@ void main() async {
       // Кассир ничего не теряет — свернуть и растащить окно мышью
       // по-прежнему можно. На маке и линуксе не трогаем: там это машина
       // разработчика, а не касса.
-      if (Platform.isWindows) await windowManager.maximize();
+      if (Platform.isWindows) await _maximizeAndHold();
     });
   }
 
   runApp(const TapConsoleApp());
+}
+
+/// Разворачивает окно кассы и держит его ровно в размер экрана.
+///
+/// Когда выезжает сенсорная клавиатура, Windows пересчитывает развёрнутое
+/// окно под оставшуюся рабочую область. Окно не может стать меньше своего
+/// минимума, поэтому раньше, с минимумом 1138x710 при масштабе экрана
+/// 125–150%, оно становилось шире экрана и правая часть обрезалась.
+///
+/// Здесь минимум = размер развёрнутого окна на этом экране. Шире экрана он
+/// не бывает, а меньше окно не сожмётся: клавиатура просто ложится поверх
+/// нижней части, раскладка кассы не прыгает.
+Future<void> _maximizeAndHold() async {
+  await windowManager.maximize();
+  // maximize() возвращается раньше, чем Windows применит размер.
+  for (var i = 0; i < 40 && !await windowManager.isMaximized(); i++) {
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+  }
+  await Future<void>.delayed(const Duration(milliseconds: 100));
+  final fitted = await windowManager.getSize();
+  if (fitted.width > 0 && fitted.height > 0) {
+    await windowManager.setMinimumSize(fitted);
+  }
 }
 
 class TapConsoleApp extends StatelessWidget {
