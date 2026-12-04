@@ -579,11 +579,26 @@ class OrderProvider extends ChangeNotifier {
     await fetchOrders();
   }
 
+  /// The courier has handed a delivery over and did not say so in their
+  /// app: the till says it, and the box closes a paid order.
+  Future<void> markDelivered(String orderId) async {
+    await _ordersApiService.markDelivered(orderId: orderId);
+    await fetchOrders();
+  }
+
   /// The food of a failed delivery came back: the courier gets their money
   /// back, and the order is cancelled — or, with [cancel] false, kept for
   /// another courier.
-  Future<void> courierReturned(String orderId, {bool cancel = true}) async {
-    await _ordersApiService.courierReturned(orderId: orderId, cancel: cancel);
+  Future<void> courierReturned(
+    String orderId, {
+    bool cancel = true,
+    bool notTaken = false,
+  }) async {
+    await _ordersApiService.courierReturned(
+      orderId: orderId,
+      cancel: cancel,
+      notTaken: notTaken,
+    );
     await fetchOrders();
   }
 

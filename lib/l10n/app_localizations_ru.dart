@@ -1203,20 +1203,6 @@ class AppLocalizationsRu extends AppLocalizations {
       'Что филиал добавляет к счёту сверх еды — обслуживание, VIP-комната, пробковый сбор — и что снимает с него: «Персонал — минус 20%». Цена суммой или процентом. Услуга «ставится сама» попадает в каждый заказ за столом; с залом — только в заказы этого зала. Остальные добавляет кассир вручную.';
 
   @override
-  String get orderServices => 'Услуги заказа';
-
-  @override
-  String get orderServicesHint =>
-      'Птичка — услуга в счёте. Обслуживание тоже здесь: снимете птичку — уйдёт из счёта.';
-
-  @override
-  String get orderServiceWaiveNote => 'Почему услугу убрали';
-
-  @override
-  String get orderServiceWaiveNoteHint =>
-      'Банкет по договору, извинились перед гостем…';
-
-  @override
   String get noServiceCharges => 'Услуг пока нет';
 
   @override
@@ -1245,13 +1231,6 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get serviceChargeHall => 'Зал';
-
-  @override
-  String get serviceChargeAuto => 'Ставится сама';
-
-  @override
-  String get serviceChargeAutoHint =>
-      'Попадёт в каждый заказ за столом без участия кассира. С залом — только в заказы этого зала.';
 
   @override
   String get serviceChargeByHand => 'Без зала — вручную';
@@ -3848,6 +3827,76 @@ class AppLocalizationsRu extends AppLocalizations {
   String onShiftSince(String time) {
     return 'с $time';
   }
+
+  @override
+  String get markDeliveredAction => 'Доставлен — завершить';
+
+  @override
+  String get markDeliveredCaption =>
+      'Если курьер не отметил доставку в приложении';
+
+  @override
+  String get markDeliveredConfirmTitle => 'Заказ доставлен?';
+
+  @override
+  String get markDeliveredConfirmBody =>
+      'Курьер отдал заказ гостю. Заказ завершится и уйдёт в историю.';
+
+  @override
+  String get markDeliveredNeedsBoxUpdate =>
+      'Бокс устарел — обновите его, чтобы отмечать доставку здесь';
+
+  @override
+  String get cancelReasonClientNoShow => 'Клиент не взял заказ';
+
+  @override
+  String get kitchenCancelWindow => 'Отмена после кухни';
+
+  @override
+  String get kitchenCancelWindowHint =>
+      'Столько минут после отправки на кухню кассир ещё может отменить заказ; дальше — только администратор филиала. Кухня получает чек отмены. 0 — после кухни только администратор. На доставку не распространяется.';
+
+  @override
+  String get kitchenCancelMinutesLabel => 'Кассир отменяет, мин';
+
+  @override
+  String get notTakenConfirmTitle => 'Клиент не взял заказ?';
+
+  @override
+  String get notTakenConfirmBody => 'Заказ отменится с этой причиной.';
+
+  @override
+  String notTakenConfirmBodyPaid(String amount) {
+    return 'Курьеру вернётся $amount, заказ отменится с этой причиной.';
+  }
+
+  @override
+  String get alsoPrintsAt => 'Печатать ещё на';
+
+  @override
+  String get alsoPrintsAtHint =>
+      'Позиция целиком печатается и там. Готовность отмечает основная станция.';
+
+  @override
+  String get orderServices => 'Услуги заказа';
+
+  @override
+  String get orderServicesHint =>
+      'Птичка — услуга в счёте. Обслуживание тоже здесь: снимете птичку — уйдёт из счёта.';
+
+  @override
+  String get orderServiceWaiveNote => 'Почему услугу убрали';
+
+  @override
+  String get orderServiceWaiveNoteHint =>
+      'Банкет по договору, извинились перед гостем…';
+
+  @override
+  String get serviceChargeAuto => 'Ставится сама';
+
+  @override
+  String get serviceChargeAutoHint =>
+      'Попадёт в каждый заказ за столом без участия кассира. С залом — только в заказы этого зала.';
 
   @override
   String get serviceChargeAutoEverywhere => 'Ставится сама на все столы';

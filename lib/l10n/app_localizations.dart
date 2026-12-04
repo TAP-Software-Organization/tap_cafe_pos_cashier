@@ -2220,30 +2220,6 @@ abstract class AppLocalizations {
   /// **'What the branch adds to the bill on top of the food — service, a VIP room, corkage — and what it takes off: “Staff, minus 20%”. Priced as a sum or a percentage. A service marked “applied automatically” lands on every dine-in order; with a hall, only on that hall’s. The rest the cashier adds by hand.'**
   String get serviceChargesHint;
 
-  /// No description provided for @orderServices.
-  ///
-  /// In en, this message translates to:
-  /// **'Services on the order'**
-  String get orderServices;
-
-  /// No description provided for @orderServicesHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Tick what goes on the bill. Service stands here too — take the tick off and it comes off the bill.'**
-  String get orderServicesHint;
-
-  /// No description provided for @orderServiceWaiveNote.
-  ///
-  /// In en, this message translates to:
-  /// **'Why a service was taken off'**
-  String get orderServiceWaiveNote;
-
-  /// No description provided for @orderServiceWaiveNoteHint.
-  ///
-  /// In en, this message translates to:
-  /// **'A banquet by contract, an apology to the guest…'**
-  String get orderServiceWaiveNoteHint;
-
   /// No description provided for @noServiceCharges.
   ///
   /// In en, this message translates to:
@@ -2303,18 +2279,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Hall'**
   String get serviceChargeHall;
-
-  /// No description provided for @serviceChargeAuto.
-  ///
-  /// In en, this message translates to:
-  /// **'Applied automatically'**
-  String get serviceChargeAuto;
-
-  /// No description provided for @serviceChargeAutoHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Lands on every dine-in order without the cashier. With a hall, only on that hall’s orders.'**
-  String get serviceChargeAutoHint;
 
   /// No description provided for @serviceChargeByHand.
   ///
@@ -6773,6 +6737,126 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'since {time}'**
   String onShiftSince(String time);
+
+  /// No description provided for @markDeliveredAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivered — finish'**
+  String get markDeliveredAction;
+
+  /// No description provided for @markDeliveredCaption.
+  ///
+  /// In en, this message translates to:
+  /// **'If the courier has not marked it in the app'**
+  String get markDeliveredCaption;
+
+  /// No description provided for @markDeliveredConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Order delivered?'**
+  String get markDeliveredConfirmTitle;
+
+  /// No description provided for @markDeliveredConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The courier handed the order to the guest. It will be finished and move to history.'**
+  String get markDeliveredConfirmBody;
+
+  /// No description provided for @markDeliveredNeedsBoxUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'The box is out of date — update it to mark deliveries here'**
+  String get markDeliveredNeedsBoxUpdate;
+
+  /// No description provided for @cancelReasonClientNoShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer did not take the order'**
+  String get cancelReasonClientNoShow;
+
+  /// No description provided for @kitchenCancelWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelling after the kitchen'**
+  String get kitchenCancelWindow;
+
+  /// No description provided for @kitchenCancelWindowHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For this many minutes after an order reaches the kitchen a cashier may still cancel it; after that only a branch admin can. The kitchen gets a cancellation slip. 0 — only an admin, once the kitchen has it. Deliveries are not limited.'**
+  String get kitchenCancelWindowHint;
+
+  /// No description provided for @kitchenCancelMinutesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cashier may cancel, min'**
+  String get kitchenCancelMinutesLabel;
+
+  /// No description provided for @notTakenConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer did not take the order?'**
+  String get notTakenConfirmTitle;
+
+  /// No description provided for @notTakenConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The order will be cancelled with this reason.'**
+  String get notTakenConfirmBody;
+
+  /// No description provided for @notTakenConfirmBodyPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'The courier gets {amount} back, and the order is cancelled with this reason.'**
+  String notTakenConfirmBodyPaid(String amount);
+
+  /// No description provided for @alsoPrintsAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Also prints at'**
+  String get alsoPrintsAt;
+
+  /// No description provided for @alsoPrintsAtHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The whole line prints there too. The main station marks it ready.'**
+  String get alsoPrintsAtHint;
+
+  /// No description provided for @orderServices.
+  ///
+  /// In en, this message translates to:
+  /// **'Services on the order'**
+  String get orderServices;
+
+  /// No description provided for @orderServicesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tick what goes on the bill. Service stands here too — take the tick off and it comes off the bill.'**
+  String get orderServicesHint;
+
+  /// No description provided for @orderServiceWaiveNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Why a service was taken off'**
+  String get orderServiceWaiveNote;
+
+  /// No description provided for @orderServiceWaiveNoteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A banquet by contract, an apology to the guest…'**
+  String get orderServiceWaiveNoteHint;
+
+  /// No description provided for @serviceChargeAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Applied automatically'**
+  String get serviceChargeAuto;
+
+  /// No description provided for @serviceChargeAutoHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Lands on every dine-in order without the cashier. With a hall, only on that hall’s orders.'**
+  String get serviceChargeAutoHint;
 
   /// No description provided for @serviceChargeAutoEverywhere.
   ///

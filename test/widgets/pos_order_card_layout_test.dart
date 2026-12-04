@@ -283,6 +283,16 @@ void main() {
       expect(yes.onPressed, isNotNull);
     });
 
+    /// «Клиент не взял заказ» belongs to a delivery; in the hall the guest is
+    /// standing right there.
+    testWidgets('a hall order is not offered the delivery reason', (
+      tester,
+    ) async {
+      await openCancel(tester);
+
+      expect(find.text('Клиент не взял заказ'), findsNothing);
+    });
+
     /// Five reasons a line each, a box and two buttons is a tall dialog,
     /// and the Windows till opens at 710 logical pixels tall.
     testWidgets('fits the shortest window the till opens at', (tester) async {

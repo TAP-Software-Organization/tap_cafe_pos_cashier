@@ -493,6 +493,10 @@ class MenuControlApiService {
     /// dish's routing untouched, true writes it, null included.
     bool setKitchenStation = false,
 
+    /// More stations the whole line prints at (card #176). Null leaves the
+    /// key out: a box from before #176 refuses one it does not know.
+    List<String>? extraStationIds,
+
     /// Whole minutes the kitchen needs. `setPrepMinutes` says whether the
     /// field was decided at all — false leaves it untouched, true writes it,
     /// null included, which is how a wrong estimate gets cleared.
@@ -540,6 +544,9 @@ class MenuControlApiService {
     // `setKitchenStation` decides whether the field is sent at all.
     if (setKitchenStation) {
       data['kitchenStationId'] = kitchenStationId;
+    }
+    if (extraStationIds != null) {
+      data['extraStationIds'] = extraStationIds;
     }
     // Same rule for the prep estimate: null clears it, which is what you want
     // when the number turned out to be wrong.
@@ -590,6 +597,10 @@ class MenuControlApiService {
     /// dish's routing untouched, true writes it, null included.
     bool setKitchenStation = false,
 
+    /// More stations the whole line prints at (card #176). Null leaves the
+    /// key out: a box from before #176 refuses one it does not know.
+    List<String>? extraStationIds,
+
     /// Whole minutes the kitchen needs. `setPrepMinutes` says whether the
     /// field was decided at all — false leaves it untouched, true writes it,
     /// null included, which is how a wrong estimate gets cleared.
@@ -632,6 +643,9 @@ class MenuControlApiService {
     // `setKitchenStation` decides whether the field is sent at all.
     if (setKitchenStation) {
       data['kitchenStationId'] = kitchenStationId;
+    }
+    if (extraStationIds != null) {
+      data['extraStationIds'] = extraStationIds;
     }
     // Same rule for the prep estimate: null clears it, which is what you want
     // when the number turned out to be wrong.

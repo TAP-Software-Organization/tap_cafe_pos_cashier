@@ -1200,20 +1200,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'What the branch adds to the bill on top of the food — service, a VIP room, corkage — and what it takes off: “Staff, minus 20%”. Priced as a sum or a percentage. A service marked “applied automatically” lands on every dine-in order; with a hall, only on that hall’s. The rest the cashier adds by hand.';
 
   @override
-  String get orderServices => 'Services on the order';
-
-  @override
-  String get orderServicesHint =>
-      'Tick what goes on the bill. Service stands here too — take the tick off and it comes off the bill.';
-
-  @override
-  String get orderServiceWaiveNote => 'Why a service was taken off';
-
-  @override
-  String get orderServiceWaiveNoteHint =>
-      'A banquet by contract, an apology to the guest…';
-
-  @override
   String get noServiceCharges => 'No services yet';
 
   @override
@@ -1242,13 +1228,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get serviceChargeHall => 'Hall';
-
-  @override
-  String get serviceChargeAuto => 'Applied automatically';
-
-  @override
-  String get serviceChargeAutoHint =>
-      'Lands on every dine-in order without the cashier. With a hall, only on that hall’s orders.';
 
   @override
   String get serviceChargeByHand => 'No hall — by hand';
@@ -3818,6 +3797,77 @@ class AppLocalizationsEn extends AppLocalizations {
   String onShiftSince(String time) {
     return 'since $time';
   }
+
+  @override
+  String get markDeliveredAction => 'Delivered — finish';
+
+  @override
+  String get markDeliveredCaption =>
+      'If the courier has not marked it in the app';
+
+  @override
+  String get markDeliveredConfirmTitle => 'Order delivered?';
+
+  @override
+  String get markDeliveredConfirmBody =>
+      'The courier handed the order to the guest. It will be finished and move to history.';
+
+  @override
+  String get markDeliveredNeedsBoxUpdate =>
+      'The box is out of date — update it to mark deliveries here';
+
+  @override
+  String get cancelReasonClientNoShow => 'Customer did not take the order';
+
+  @override
+  String get kitchenCancelWindow => 'Cancelling after the kitchen';
+
+  @override
+  String get kitchenCancelWindowHint =>
+      'For this many minutes after an order reaches the kitchen a cashier may still cancel it; after that only a branch admin can. The kitchen gets a cancellation slip. 0 — only an admin, once the kitchen has it. Deliveries are not limited.';
+
+  @override
+  String get kitchenCancelMinutesLabel => 'Cashier may cancel, min';
+
+  @override
+  String get notTakenConfirmTitle => 'Customer did not take the order?';
+
+  @override
+  String get notTakenConfirmBody =>
+      'The order will be cancelled with this reason.';
+
+  @override
+  String notTakenConfirmBodyPaid(String amount) {
+    return 'The courier gets $amount back, and the order is cancelled with this reason.';
+  }
+
+  @override
+  String get alsoPrintsAt => 'Also prints at';
+
+  @override
+  String get alsoPrintsAtHint =>
+      'The whole line prints there too. The main station marks it ready.';
+
+  @override
+  String get orderServices => 'Services on the order';
+
+  @override
+  String get orderServicesHint =>
+      'Tick what goes on the bill. Service stands here too — take the tick off and it comes off the bill.';
+
+  @override
+  String get orderServiceWaiveNote => 'Why a service was taken off';
+
+  @override
+  String get orderServiceWaiveNoteHint =>
+      'A banquet by contract, an apology to the guest…';
+
+  @override
+  String get serviceChargeAuto => 'Applied automatically';
+
+  @override
+  String get serviceChargeAutoHint =>
+      'Lands on every dine-in order without the cashier. With a hall, only on that hall’s orders.';
 
   @override
   String get serviceChargeAutoEverywhere =>

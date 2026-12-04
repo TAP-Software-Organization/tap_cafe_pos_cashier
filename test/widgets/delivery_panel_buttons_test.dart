@@ -206,6 +206,87 @@ void main() {
     });
   });
 
+  group('delivered, said at the till', () {
+    // The bug (Rasul, 4 Dec 2026): a delivery the courier paid for stayed
+    // "Оплачено курьером" for good — nothing on the till could finish it.
+    testWidgets('paid, waiting for the food: confirms, then tells the box', (
+      tester,
+    ) async {
+      final harness = await _pump(
+        tester,
+        deliveryOrder(paid: 120),
+        delivery: run(DeliveryRunStatus.assigned),
+      );
+      expect(find.text('Оплачено курьером'), findsWidgets);
+      expect(
+        find.text('Если курьер не отметил доставку в приложении'),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.byKey(const ValueKey('delivery-delivered')));
+      await tester.pumpAndSettle();
+      expect(find.text('Заказ доставлен?'), findsOneWidget);
+      await tester.tap(find.text('Доставлен — завершить').last);
+      await tester.pumpAndSettle();
+
+      expect(harness.ordersApi.delivered, ['o1']);
+    });
+
+    testWidgets('paid and on the road: offered too', (tester) async {
+      await _pump(
+        tester,
+        deliveryOrder(status: 'OUT_FOR_DELIVERY', paid: 120),
+        delivery: run(DeliveryRunStatus.onTheRoad),
+      );
+      expect(find.byKey(const ValueKey('delivery-delivered')), findsOneWidget);
+    });
+
+    testWidgets('backing out tells the box nothing', (tester) async {
+      final harness = await _pump(
+        tester,
+        deliveryOrder(paid: 120),
+        delivery: run(DeliveryRunStatus.assigned),
+      );
+      await tester.tap(find.byKey(const ValueKey('delivery-delivered')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Отмена').last);
+      await tester.pumpAndSettle();
+      expect(harness.ordersApi.delivered, isEmpty);
+    });
+
+    testWidgets('an older box without the route: says to update it', (
+      tester,
+    ) async {
+      final harness = await _pump(
+        tester,
+        deliveryOrder(paid: 120),
+        delivery: run(DeliveryRunStatus.assigned),
+      );
+      harness.ordersApi.failWith = const BoxTooOld('mark delivered');
+
+      await tester.tap(find.byKey(const ValueKey('delivery-delivered')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Доставлен — завершить').last);
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('Бокс устарел — обновите его, чтобы отмечать доставку здесь'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('a courier still to pay: no "delivered", the money first', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        deliveryOrder(),
+        delivery: run(DeliveryRunStatus.assigned),
+      );
+      expect(find.byKey(const ValueKey('delivery-delivered')), findsNothing);
+    });
+  });
+
   group('failed run', () {
     final failed = run(
       DeliveryRunStatus.failed,
@@ -385,6 +466,82 @@ void main() {
         delivery: run(DeliveryRunStatus.assigned),
       );
       expect(find.text('Отмена'), findsOneWidget);
+    });
+
+    /// Самая частая причина отменить доставку — гость не взял трубку или
+    /// отказался у двери. Готовым ответом, первым в ряду.
+    testWidgets('cancelling offers «Клиент не взял заказ» first', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        deliveryOrder(status: 'COOKING'),
+        delivery: run(DeliveryRunStatus.assigned),
+      );
+      await tester.tap(find.text('Отмена'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Отменить заказ?'), findsOneWidget);
+      final noShow = find.text('Клиент не взял заказ');
+      expect(noShow, findsOneWidget);
+      // First chip: left of the guest-changed-mind one.
+      expect(
+        tester.getTopLeft(noShow).dx,
+        lessThan(tester.getTopLeft(find.text('Передумал')).dx),
+      );
+
+      await tester.tap(noShow);
+      await tester.pumpAndSettle();
+      expect(
+        find.widgetWithText(TextField, 'Клиент не взял заказ'),
+        findsOneWidget,
+      );
+    });
+  });
+
+  /// Не все курьеры пользуются приложением, а «не доставлен» отмечало только
+  /// оно. Курьер без приложения заплатил, уехал, вернулся с едой — касса
+  /// говорит «Клиент не взял заказ» сама.
+  group('the guest did not take it, said at the till', () {
+    testWidgets('paid by the courier: gives the money back and cancels', (
+      tester,
+    ) async {
+      final harness = await _pump(
+        tester,
+        deliveryOrder(paid: 120),
+        delivery: run(DeliveryRunStatus.assigned),
+      );
+      // No ordinary cancel once the courier has paid — this instead.
+      expect(find.text('Отмена'), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('delivery-not-taken')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Клиент не взял заказ?'), findsOneWidget);
+      expect(find.textContaining('Курьеру вернётся 120.00 m'), findsOneWidget);
+      await tester.tap(find.text('Отменить заказ'));
+      await tester.pumpAndSettle();
+
+      expect(harness.ordersApi.notTakenOrders, ['o1']);
+    });
+
+    testWidgets('not offered before the courier is involved', (tester) async {
+      await _pump(
+        tester,
+        deliveryOrder(status: 'COOKING'),
+        delivery: run(DeliveryRunStatus.assigned),
+      );
+      // The ordinary cancel is there, with the reason among its presets.
+      expect(find.byKey(const ValueKey('delivery-not-taken')), findsNothing);
+    });
+
+    testWidgets('not for someone who cannot give money back', (tester) async {
+      await _pump(
+        tester,
+        deliveryOrder(paid: 120),
+        delivery: run(DeliveryRunStatus.assigned),
+        permissions: const [AppPermissions.ordersCreate],
+      );
+      expect(find.byKey(const ValueKey('delivery-not-taken')), findsNothing);
     });
   });
 

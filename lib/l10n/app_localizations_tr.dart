@@ -1200,20 +1200,6 @@ class AppLocalizationsTr extends AppLocalizations {
       'What the branch adds to the bill on top of the food — service, a VIP room, corkage — and what it takes off: “Staff, minus 20%”. Priced as a sum or a percentage. A service marked “applied automatically” lands on every dine-in order; with a hall, only on that hall’s. The rest the cashier adds by hand.';
 
   @override
-  String get orderServices => 'Services on the order';
-
-  @override
-  String get orderServicesHint =>
-      'Tick what goes on the bill. Service stands here too — take the tick off and it comes off the bill.';
-
-  @override
-  String get orderServiceWaiveNote => 'Why a service was taken off';
-
-  @override
-  String get orderServiceWaiveNoteHint =>
-      'A banquet by contract, an apology to the guest…';
-
-  @override
   String get noServiceCharges => 'No services yet';
 
   @override
@@ -1242,13 +1228,6 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get serviceChargeHall => 'Hall';
-
-  @override
-  String get serviceChargeAuto => 'Kendiliğinden eklenir';
-
-  @override
-  String get serviceChargeAutoHint =>
-      'Masadaki her siparişe kasiyersiz eklenir. Salon seçilirse yalnızca o salonun siparişlerine.';
 
   @override
   String get serviceChargeByHand => 'No hall — by hand';
@@ -3818,6 +3797,75 @@ class AppLocalizationsTr extends AppLocalizations {
   String onShiftSince(String time) {
     return '$time itibarıyla';
   }
+
+  @override
+  String get markDeliveredAction => 'Teslim edildi — tamamla';
+
+  @override
+  String get markDeliveredCaption => 'Kurye uygulamada işaretlemediyse';
+
+  @override
+  String get markDeliveredConfirmTitle => 'Sipariş teslim edildi mi?';
+
+  @override
+  String get markDeliveredConfirmBody =>
+      'Kurye siparişi misafire teslim etti. Sipariş tamamlanıp geçmişe taşınacak.';
+
+  @override
+  String get markDeliveredNeedsBoxUpdate =>
+      'Kutu eski — teslimatı burada işaretlemek için güncelleyin';
+
+  @override
+  String get cancelReasonClientNoShow => 'Müşteri siparişi almadı';
+
+  @override
+  String get kitchenCancelWindow => 'Mutfaktan sonra iptal';
+
+  @override
+  String get kitchenCancelWindowHint =>
+      'Sipariş mutfağa gittikten sonra bu kadar dakika kasiyer iptal edebilir; sonrasında yalnızca şube yöneticisi. Mutfağa iptal fişi basılır. 0 — mutfaktan sonra yalnızca yönetici. Paket servise uygulanmaz.';
+
+  @override
+  String get kitchenCancelMinutesLabel => 'Kasiyer iptal eder, dk';
+
+  @override
+  String get notTakenConfirmTitle => 'Müşteri siparişi almadı mı?';
+
+  @override
+  String get notTakenConfirmBody => 'Sipariş bu nedenle iptal edilecek.';
+
+  @override
+  String notTakenConfirmBodyPaid(String amount) {
+    return 'Kuryeye $amount geri verilir ve sipariş bu nedenle iptal edilir.';
+  }
+
+  @override
+  String get alsoPrintsAt => 'Ayrıca yazdırılır';
+
+  @override
+  String get alsoPrintsAtHint =>
+      'Satırın tamamı oraya da yazdırılır. Hazır olduğunu ana istasyon işaretler.';
+
+  @override
+  String get orderServices => 'Services on the order';
+
+  @override
+  String get orderServicesHint =>
+      'Tick what goes on the bill. Service stands here too — take the tick off and it comes off the bill.';
+
+  @override
+  String get orderServiceWaiveNote => 'Why a service was taken off';
+
+  @override
+  String get orderServiceWaiveNoteHint =>
+      'A banquet by contract, an apology to the guest…';
+
+  @override
+  String get serviceChargeAuto => 'Kendiliğinden eklenir';
+
+  @override
+  String get serviceChargeAutoHint =>
+      'Masadaki her siparişe kasiyersiz eklenir. Salon seçilirse yalnızca o salonun siparişlerine.';
 
   @override
   String get serviceChargeAutoEverywhere => 'Tüm masalara kendiliğinden';

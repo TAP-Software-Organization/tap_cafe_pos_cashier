@@ -44,6 +44,7 @@ class _OrderingTabState extends State<OrderingTab> {
   final _horizon = TextEditingController();
   final _hold = TextEditingController();
   final _lastSeating = TextEditingController();
+  final _cancelWindow = TextEditingController();
 
   @override
   void initState() {
@@ -56,6 +57,7 @@ class _OrderingTabState extends State<OrderingTab> {
     _horizon.dispose();
     _hold.dispose();
     _lastSeating.dispose();
+    _cancelWindow.dispose();
     super.dispose();
   }
 
@@ -72,6 +74,7 @@ class _OrderingTabState extends State<OrderingTab> {
         _horizon.text = '${s.bookingHorizonDays}';
         _hold.text = '${s.tableHoldMinutes}';
         _lastSeating.text = '${s.lastSeatingMinutes}';
+        _cancelWindow.text = '${s.kitchenCancelMinutes ?? ''}';
         _loading = false;
       });
     } catch (error) {
@@ -123,6 +126,20 @@ class _OrderingTabState extends State<OrderingTab> {
           bookingHorizonDays: int.tryParse(_horizon.text.trim()),
           tableHoldMinutes: int.tryParse(_hold.text.trim()),
           lastSeatingMinutes: int.tryParse(_lastSeating.text.trim()),
+        ),
+      ).then((_) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l10nOfRead(context).settingsSavedToast)),
+        );
+      });
+
+  /// Окно отмены после кухни. Пустое или не число — не отправляется: бокс
+  /// оставит то, что было, а не обнулит окно молча.
+  Future<void> _saveCancelWindow() =>
+      _patch(
+        () => _api.update(
+          kitchenCancelMinutes: int.tryParse(_cancelWindow.text.trim()),
         ),
       ).then((_) {
         if (!mounted) return;
@@ -278,6 +295,30 @@ class _OrderingTabState extends State<OrderingTab> {
                           ),
                       ],
                     ),
+                    // Только у бокса, который знает это правило: старый
+                    // поле не отдаёт, и настройка, которая ничего не
+                    // меняет, хуже, чем её отсутствие.
+                    if (s.kitchenCancelMinutes != null)
+                      SettingsCard(
+                        key: const ValueKey('kitchen-cancel-window'),
+                        title: l10n.kitchenCancelWindow,
+                        hint: l10n.kitchenCancelWindowHint,
+                        children: [
+                          SettingsNumberField(
+                            controller: _cancelWindow,
+                            label: l10n.kitchenCancelMinutesLabel,
+                            width: 240,
+                          ),
+                          const SizedBox(height: 16),
+                          AppButton.primary(
+                            onPressed: _saving ? () {} : _saveCancelWindow,
+                            text: _saving ? '…' : l10n.save,
+                            style: AppStyle.b1Semibold,
+                            boxShadow: const [],
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                          ),
+                        ],
+                      ),
                     SettingsCard(
                       title: l10n.bookingRules,
                       children: [

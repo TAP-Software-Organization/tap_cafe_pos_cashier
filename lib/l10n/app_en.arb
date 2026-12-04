@@ -598,10 +598,6 @@
   "orderServiceAdd": "Service",
   "serviceCharges": "Services and discounts",
   "serviceChargesHint": "What the branch adds to the bill on top of the food — service, a VIP room, corkage — and what it takes off: “Staff, minus 20%”. Priced as a sum or a percentage. A service marked “applied automatically” lands on every dine-in order; with a hall, only on that hall’s. The rest the cashier adds by hand.",
-  "orderServices": "Services on the order",
-  "orderServicesHint": "Tick what goes on the bill. Service stands here too — take the tick off and it comes off the bill.",
-  "orderServiceWaiveNote": "Why a service was taken off",
-  "orderServiceWaiveNoteHint": "A banquet by contract, an apology to the guest…",
   "noServiceCharges": "No services yet",
   "addServiceCharge": "Add a service",
   "serviceChargeNameField": "Name",
@@ -612,8 +608,6 @@
   "serviceChargePercentType": "Per cent",
   "serviceChargeAmountField": "Price",
   "serviceChargeHall": "Hall",
-  "serviceChargeAuto": "Applied automatically",
-  "serviceChargeAutoHint": "Lands on every dine-in order without the cashier. With a hall, only on that hall’s orders.",
   "serviceChargeByHand": "No hall — by hand",
   "serviceChargeNameRequired": "Name the service",
   "serviceChargeAmountInvalid": "Bad price: a percentage cannot be over 100",
@@ -2150,6 +2144,33 @@
       }
     }
   },
+  "markDeliveredAction": "Delivered — finish",
+  "markDeliveredCaption": "If the courier has not marked it in the app",
+  "markDeliveredConfirmTitle": "Order delivered?",
+  "markDeliveredConfirmBody": "The courier handed the order to the guest. It will be finished and move to history.",
+  "markDeliveredNeedsBoxUpdate": "The box is out of date — update it to mark deliveries here",
+  "cancelReasonClientNoShow": "Customer did not take the order",
+  "kitchenCancelWindow": "Cancelling after the kitchen",
+  "kitchenCancelWindowHint": "For this many minutes after an order reaches the kitchen a cashier may still cancel it; after that only a branch admin can. The kitchen gets a cancellation slip. 0 — only an admin, once the kitchen has it. Deliveries are not limited.",
+  "kitchenCancelMinutesLabel": "Cashier may cancel, min",
+  "notTakenConfirmTitle": "Customer did not take the order?",
+  "notTakenConfirmBody": "The order will be cancelled with this reason.",
+  "notTakenConfirmBodyPaid": "The courier gets {amount} back, and the order is cancelled with this reason.",
+  "@notTakenConfirmBodyPaid": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "alsoPrintsAt": "Also prints at",
+  "alsoPrintsAtHint": "The whole line prints there too. The main station marks it ready.",
+  "orderServices": "Services on the order",
+  "orderServicesHint": "Tick what goes on the bill. Service stands here too — take the tick off and it comes off the bill.",
+  "orderServiceWaiveNote": "Why a service was taken off",
+  "orderServiceWaiveNoteHint": "A banquet by contract, an apology to the guest…",
+  "serviceChargeAuto": "Applied automatically",
+  "serviceChargeAutoHint": "Lands on every dine-in order without the cashier. With a hall, only on that hall’s orders.",
   "serviceChargeAutoEverywhere": "Applied automatically, every table",
   "serviceChargeAutoInHall": "Applied automatically · {hall}",
   "@serviceChargeAutoInHall": {

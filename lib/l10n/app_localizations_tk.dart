@@ -1194,20 +1194,6 @@ class AppLocalizationsTk extends AppLocalizations {
       'Filial nahardan daşary hasaba näme goşýar — hyzmat, VIP otag, probka ýygymy — we näme aýyrýar: «Işgärler — minus 20%». Bahasy jem ýa göterim. «Özi goşulýar» bellikli hyzmat stoldaky her sargyda düşýär; zal saýlansa — diňe şol zala. Galanyny kassir elden goşýar.';
 
   @override
-  String get orderServices => 'Sargydyň hyzmatlary';
-
-  @override
-  String get orderServicesHint =>
-      'Bellik — hyzmat hasapda. Hyzmat hem şu ýerde: belligi aýyrsaňyz, hasapdan çykar.';
-
-  @override
-  String get orderServiceWaiveNote => 'Hyzmat näme üçin aýryldy';
-
-  @override
-  String get orderServiceWaiveNoteHint =>
-      'Şertnama boýunça banket, myhmandan ötünç soradyk…';
-
-  @override
   String get noServiceCharges => 'Hyzmat ýok';
 
   @override
@@ -1236,13 +1222,6 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get serviceChargeHall => 'Zal';
-
-  @override
-  String get serviceChargeAuto => 'Özi goşulýar';
-
-  @override
-  String get serviceChargeAutoHint =>
-      'Stoldaky her sargyda kassirsiz goşulýar. Zal saýlansa — diňe şol zalyň sargytlaryna.';
 
   @override
   String get serviceChargeByHand => 'Zalsyz — elin';
@@ -3786,6 +3765,75 @@ class AppLocalizationsTk extends AppLocalizations {
   String onShiftSince(String time) {
     return '$time-dan bäri';
   }
+
+  @override
+  String get markDeliveredAction => 'Eltildi — tamamla';
+
+  @override
+  String get markDeliveredCaption => 'Kurýer programmada bellemedik bolsa';
+
+  @override
+  String get markDeliveredConfirmTitle => 'Sargyt eltildimi?';
+
+  @override
+  String get markDeliveredConfirmBody =>
+      'Kurýer sargydy myhmana gowşurdy. Sargyt tamamlanar we taryha geçer.';
+
+  @override
+  String get markDeliveredNeedsBoxUpdate =>
+      'Box köne — eltilmegi şu ýerde bellemek üçin ony täzeläň';
+
+  @override
+  String get cancelReasonClientNoShow => 'Müşderi sargydy almady';
+
+  @override
+  String get kitchenCancelWindow => 'Aşhanadan soň ýatyrmak';
+
+  @override
+  String get kitchenCancelWindowHint =>
+      'Sargyt aşhana iberilenden soň şu minudyň dowamynda kassir ony ýatyryp bilýär; soňra diňe şahamçanyň administratory. Aşhana ýatyrma çegi gelýär. 0 — aşhanadan soň diňe administrator. Eltip bermäge degişli däl.';
+
+  @override
+  String get kitchenCancelMinutesLabel => 'Kassir ýatyrýar, min';
+
+  @override
+  String get notTakenConfirmTitle => 'Müşderi sargydy almadymy?';
+
+  @override
+  String get notTakenConfirmBody => 'Sargyt şu sebäp bilen ýatyrylar.';
+
+  @override
+  String notTakenConfirmBodyPaid(String amount) {
+    return 'Kurýere $amount gaýtarylar, sargyt şu sebäp bilen ýatyrylar.';
+  }
+
+  @override
+  String get alsoPrintsAt => 'Şeýle hem çap edilýär';
+
+  @override
+  String get alsoPrintsAtHint =>
+      'Tutuş pozisiýa ol ýerde hem çap ediler. Taýýardygyny esasy nokat belleýär.';
+
+  @override
+  String get orderServices => 'Sargydyň hyzmatlary';
+
+  @override
+  String get orderServicesHint =>
+      'Bellik — hyzmat hasapda. Hyzmat hem şu ýerde: belligi aýyrsaňyz, hasapdan çykar.';
+
+  @override
+  String get orderServiceWaiveNote => 'Hyzmat näme üçin aýryldy';
+
+  @override
+  String get orderServiceWaiveNoteHint =>
+      'Şertnama boýunça banket, myhmandan ötünç soradyk…';
+
+  @override
+  String get serviceChargeAuto => 'Özi goşulýar';
+
+  @override
+  String get serviceChargeAutoHint =>
+      'Stoldaky her sargyda kassirsiz goşulýar. Zal saýlansa — diňe şol zalyň sargytlaryna.';
 
   @override
   String get serviceChargeAutoEverywhere => 'Ähli stollara özi goşulýar';

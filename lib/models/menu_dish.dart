@@ -14,6 +14,7 @@ class MenuDish {
     this.imageId,
     this.imageUrl,
     this.kitchenStationId,
+    this.extraStationIds,
     this.nameTm,
     this.nameRu,
     this.nameEn,
@@ -46,6 +47,11 @@ class MenuDish {
   final String? imageId;
   final String? imageUrl;
   final String? kitchenStationId;
+
+  /// More stations the whole line prints at, besides [kitchenStationId]
+  /// (card #176). Null when the box did not answer the key at all — a box
+  /// from before #176, which would refuse the field on save.
+  final List<String>? extraStationIds;
   final String name;
   final String? nameTm;
   final String? nameRu;
@@ -129,6 +135,9 @@ class MenuDish {
       imageId: json['imageId'] as String?,
       imageUrl: json['imageUrl'] as String?,
       kitchenStationId: json['kitchenStationId'] as String?,
+      extraStationIds: json['extraStationIds'] is List
+          ? (json['extraStationIds'] as List).map((e) => e as String).toList()
+          : null,
       name: localized.name,
       nameTm: localized.nameTm,
       nameRu: localized.nameRu,
