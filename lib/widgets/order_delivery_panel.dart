@@ -85,7 +85,7 @@ class _DeliveryStageBuilderState extends State<DeliveryStageBuilder> {
 }
 
 /// What is going on in the work this panel can be busy with.
-enum _Busy { pay, card, foodBack, reassign }
+enum _Busy { pay, card, foodBack, reassign, delivered }
 
 /// Everything about the delivery on the order's own card: who carries it,
 /// where it has got to, the money, and the one thing to press next.
@@ -388,16 +388,25 @@ class _OrderDeliveryPanelState extends State<OrderDeliveryPanel> {
       case DeliveryStage.deliveredAwaitingCard:
         return _cardReceivedButton(l10n, allowed: canPay);
       case DeliveryStage.paidOnline:
-        return _courierControls(l10n, delivery, canAssign);
+        return [
+          ..._courierControls(l10n, delivery, canAssign),
+          ..._deliveredButton(l10n, allowed: canPay || canAssign),
+        ];
       case DeliveryStage.paidWaiting:
         // The courier's money is in: changing hands now would leave it with
         // the wrong person. Only an order nobody carries can be given out.
-        return delivery.hasCourier
-            ? const []
-            : _courierControls(l10n, delivery, canAssign);
+        // Either way the cafe can say it was delivered — the order used to
+        // stay "Оплачено курьером" for good when the courier did not tap
+        // Delivered in their app (Rasul, 4 Dec 2026).
+        return [
+          if (!delivery.hasCourier)
+            ..._courierControls(l10n, delivery, canAssign),
+          ..._deliveredButton(l10n, allowed: canPay || canAssign),
+        ];
+      case DeliveryStage.paidOnTheWay:
+        return _deliveredButton(l10n, allowed: canPay || canAssign);
       case DeliveryStage.failed:
         return _failedActions(l10n, money, canPay, canAssign, user);
-      case DeliveryStage.paidOnTheWay:
       case DeliveryStage.cancelled:
       case DeliveryStage.delivered:
         return const [];
@@ -475,6 +484,32 @@ class _OrderDeliveryPanelState extends State<OrderDeliveryPanel> {
       ),
       const SizedBox(height: AppSpace.s1),
       _caption(l10n.courierWillCollect(Money.format(money.fromGuest))),
+    ];
+  }
+
+  /// "Доставлен": the courier has handed the food over and did not tap it
+  /// in their app. The box marks the run delivered and closes the order the
+  /// courier has paid for.
+  List<Widget> _deliveredButton(
+    AppLocalizations l10n, {
+    required bool allowed,
+  }) {
+    return [
+      const SizedBox(height: AppSpace.s3),
+      _gated(
+        allowed: allowed,
+        hint: l10n.needsPaymentRight,
+        button: DsButton(
+          key: const ValueKey('delivery-delivered'),
+          label: l10n.markDeliveredAction,
+          icon: Icons.check_circle_outline,
+          expand: true,
+          busy: _busy == _Busy.delivered,
+          onPressed: allowed && _busy == null ? _markDelivered : null,
+        ),
+      ),
+      const SizedBox(height: AppSpace.s1),
+      _caption(l10n.markDeliveredCaption),
     ];
   }
 
@@ -689,8 +724,11 @@ class _OrderDeliveryPanelState extends State<OrderDeliveryPanel> {
     } catch (error) {
       if (mounted) {
         setState(
-          () =>
-              _error = error is ApiRefusal ? error.message : l10n.moneyNotSaved,
+          () => _error = error is ApiRefusal
+              ? error.message
+              : error is BoxTooOld
+              ? l10n.markDeliveredNeedsBoxUpdate
+              : l10n.moneyNotSaved,
         );
       }
       try {
@@ -750,6 +788,26 @@ class _OrderDeliveryPanelState extends State<OrderDeliveryPanel> {
       _Busy.card,
       () => orders.payOrder(_order.id, amount, type: 'CARD'),
     );
+  }
+
+  Future<void> _markDelivered() async {
+    final l10n = l10nOfRead(context);
+    final orders = context.read<OrderProvider>();
+    final couriers = context.read<CouriersBloc>();
+
+    final ok = await showConfirmDialog(
+      context: context,
+      title: l10n.markDeliveredConfirmTitle,
+      message: l10n.markDeliveredConfirmBody,
+      cancelLabel: l10n.cancel,
+      confirmLabel: l10n.markDeliveredAction,
+    );
+    if (ok != true || !mounted) return;
+    final done = await _run(
+      _Busy.delivered,
+      () => orders.markDelivered(_order.id),
+    );
+    if (done) couriers.add(CouriersLoadForOrder(_order.id, force: true));
   }
 
   Future<void> _foodReturned() async {

@@ -3827,4 +3827,22 @@ class AppLocalizationsRu extends AppLocalizations {
   String onShiftSince(String time) {
     return 'с $time';
   }
+
+  @override
+  String get markDeliveredAction => 'Доставлен — завершить';
+
+  @override
+  String get markDeliveredCaption =>
+      'Если курьер не отметил доставку в приложении';
+
+  @override
+  String get markDeliveredConfirmTitle => 'Заказ доставлен?';
+
+  @override
+  String get markDeliveredConfirmBody =>
+      'Курьер отдал заказ гостю. Заказ завершится и уйдёт в историю.';
+
+  @override
+  String get markDeliveredNeedsBoxUpdate =>
+      'Бокс устарел — обновите его, чтобы отмечать доставку здесь';
 }

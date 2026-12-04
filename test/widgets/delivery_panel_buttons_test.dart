@@ -206,6 +206,87 @@ void main() {
     });
   });
 
+  group('delivered, said at the till', () {
+    // The bug (Rasul, 4 Dec 2026): a delivery the courier paid for stayed
+    // "Оплачено курьером" for good — nothing on the till could finish it.
+    testWidgets('paid, waiting for the food: confirms, then tells the box', (
+      tester,
+    ) async {
+      final harness = await _pump(
+        tester,
+        deliveryOrder(paid: 120),
+        delivery: run(DeliveryRunStatus.assigned),
+      );
+      expect(find.text('Оплачено курьером'), findsWidgets);
+      expect(
+        find.text('Если курьер не отметил доставку в приложении'),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.byKey(const ValueKey('delivery-delivered')));
+      await tester.pumpAndSettle();
+      expect(find.text('Заказ доставлен?'), findsOneWidget);
+      await tester.tap(find.text('Доставлен — завершить').last);
+      await tester.pumpAndSettle();
+
+      expect(harness.ordersApi.delivered, ['o1']);
+    });
+
+    testWidgets('paid and on the road: offered too', (tester) async {
+      await _pump(
+        tester,
+        deliveryOrder(status: 'OUT_FOR_DELIVERY', paid: 120),
+        delivery: run(DeliveryRunStatus.onTheRoad),
+      );
+      expect(find.byKey(const ValueKey('delivery-delivered')), findsOneWidget);
+    });
+
+    testWidgets('backing out tells the box nothing', (tester) async {
+      final harness = await _pump(
+        tester,
+        deliveryOrder(paid: 120),
+        delivery: run(DeliveryRunStatus.assigned),
+      );
+      await tester.tap(find.byKey(const ValueKey('delivery-delivered')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Отмена').last);
+      await tester.pumpAndSettle();
+      expect(harness.ordersApi.delivered, isEmpty);
+    });
+
+    testWidgets('an older box without the route: says to update it', (
+      tester,
+    ) async {
+      final harness = await _pump(
+        tester,
+        deliveryOrder(paid: 120),
+        delivery: run(DeliveryRunStatus.assigned),
+      );
+      harness.ordersApi.failWith = const BoxTooOld('mark delivered');
+
+      await tester.tap(find.byKey(const ValueKey('delivery-delivered')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Доставлен — завершить').last);
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('Бокс устарел — обновите его, чтобы отмечать доставку здесь'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('a courier still to pay: no "delivered", the money first', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        deliveryOrder(),
+        delivery: run(DeliveryRunStatus.assigned),
+      );
+      expect(find.byKey(const ValueKey('delivery-delivered')), findsNothing);
+    });
+  });
+
   group('failed run', () {
     final failed = run(
       DeliveryRunStatus.failed,

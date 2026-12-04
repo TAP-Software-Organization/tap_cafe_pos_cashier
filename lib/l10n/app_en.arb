@@ -2083,5 +2083,10 @@
         "type": "String"
       }
     }
-  }
+  },
+  "markDeliveredAction": "Delivered — finish",
+  "markDeliveredCaption": "If the courier has not marked it in the app",
+  "markDeliveredConfirmTitle": "Order delivered?",
+  "markDeliveredConfirmBody": "The courier handed the order to the guest. It will be finished and move to history.",
+  "markDeliveredNeedsBoxUpdate": "The box is out of date — update it to mark deliveries here"
 }

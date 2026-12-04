@@ -8,6 +8,17 @@ import 'package:dio/dio.dart';
 /// and "it did not go through, try again" are different instructions. Reads
 /// exactly like the plain exception it replaces, so nothing that only prints
 /// it changes.
+/// The box does not know the route: it is older than this till. The till
+/// says "update the box" rather than "not saved".
+class BoxTooOld implements Exception {
+  const BoxTooOld(this.action);
+
+  final String action;
+
+  @override
+  String toString() => 'Exception: $action: the box is too old';
+}
+
 class ApiRefusal implements Exception {
   const ApiRefusal(this.action, this.message);
 

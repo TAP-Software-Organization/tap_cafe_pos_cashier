@@ -6737,6 +6737,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'since {time}'**
   String onShiftSince(String time);
+
+  /// No description provided for @markDeliveredAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivered — finish'**
+  String get markDeliveredAction;
+
+  /// No description provided for @markDeliveredCaption.
+  ///
+  /// In en, this message translates to:
+  /// **'If the courier has not marked it in the app'**
+  String get markDeliveredCaption;
+
+  /// No description provided for @markDeliveredConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Order delivered?'**
+  String get markDeliveredConfirmTitle;
+
+  /// No description provided for @markDeliveredConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The courier handed the order to the guest. It will be finished and move to history.'**
+  String get markDeliveredConfirmBody;
+
+  /// No description provided for @markDeliveredNeedsBoxUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'The box is out of date — update it to mark deliveries here'**
+  String get markDeliveredNeedsBoxUpdate;
 }
 
 class _AppLocalizationsDelegate

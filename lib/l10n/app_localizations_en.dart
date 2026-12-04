@@ -3797,4 +3797,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String onShiftSince(String time) {
     return 'since $time';
   }
+
+  @override
+  String get markDeliveredAction => 'Delivered — finish';
+
+  @override
+  String get markDeliveredCaption =>
+      'If the courier has not marked it in the app';
+
+  @override
+  String get markDeliveredConfirmTitle => 'Order delivered?';
+
+  @override
+  String get markDeliveredConfirmBody =>
+      'The courier handed the order to the guest. It will be finished and move to history.';
+
+  @override
+  String get markDeliveredNeedsBoxUpdate =>
+      'The box is out of date — update it to mark deliveries here';
 }

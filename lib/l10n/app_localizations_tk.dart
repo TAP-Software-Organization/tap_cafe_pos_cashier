@@ -3765,4 +3765,21 @@ class AppLocalizationsTk extends AppLocalizations {
   String onShiftSince(String time) {
     return '$time-dan bäri';
   }
+
+  @override
+  String get markDeliveredAction => 'Eltildi — tamamla';
+
+  @override
+  String get markDeliveredCaption => 'Kurýer programmada bellemedik bolsa';
+
+  @override
+  String get markDeliveredConfirmTitle => 'Sargyt eltildimi?';
+
+  @override
+  String get markDeliveredConfirmBody =>
+      'Kurýer sargydy myhmana gowşurdy. Sargyt tamamlanar we taryha geçer.';
+
+  @override
+  String get markDeliveredNeedsBoxUpdate =>
+      'Box köne — eltilmegi şu ýerde bellemek üçin ony täzeläň';
 }
