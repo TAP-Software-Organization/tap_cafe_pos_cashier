@@ -2220,6 +2220,30 @@ abstract class AppLocalizations {
   /// **'What the branch adds to the bill on top of the food — service, a VIP room, corkage — and what it takes off: “Staff, minus 20%”. Priced as a sum or a percentage. A service marked “applied automatically” lands on every dine-in order; with a hall, only on that hall’s. The rest the cashier adds by hand.'**
   String get serviceChargesHint;
 
+  /// No description provided for @orderServices.
+  ///
+  /// In en, this message translates to:
+  /// **'Services on the order'**
+  String get orderServices;
+
+  /// No description provided for @orderServicesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tick what goes on the bill. Service stands here too — take the tick off and it comes off the bill.'**
+  String get orderServicesHint;
+
+  /// No description provided for @orderServiceWaiveNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Why a service was taken off'**
+  String get orderServiceWaiveNote;
+
+  /// No description provided for @orderServiceWaiveNoteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A banquet by contract, an apology to the guest…'**
+  String get orderServiceWaiveNoteHint;
+
   /// No description provided for @noServiceCharges.
   ///
   /// In en, this message translates to:

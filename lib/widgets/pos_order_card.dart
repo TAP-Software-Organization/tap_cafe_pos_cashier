@@ -24,7 +24,6 @@ import 'order_courier_block.dart';
 import 'order_delivery_panel.dart';
 import 'order_line_editor.dart';
 import 'order_service_picker.dart';
-import '../services/orders_api_service.dart';
 import 'order_money_dialog.dart';
 import 'payment_drawer.dart';
 import '../providers/language_provider.dart';
@@ -387,10 +386,11 @@ class PosOrderCard extends StatelessWidget {
 
   /// Строка услуги в разбивке счёта, со способом её снять.
   ///
-  /// Крестик рядом с суммой, а не отдельной кнопкой внизу: услуг на заказе
-  /// может быть несколько, и «снять» без указания какую — это ещё один
-  /// выбор там, где он не нужен. Пока заказ закрыт, крестика нет: счёт
-  /// пробит, и менять его надо не отсюда.
+  /// Снимают не здесь: крестик у каждой строки был второй дверью к тому же
+  /// самому — и дверью, в которой нельзя написать, почему сняли. Нажатие на
+  /// строку открывает тот же список с птичками, что и кнопка «Услуги».
+  /// Пока заказ закрыт, строка не нажимается: счёт пробит, и менять его
+  /// надо не отсюда.
   Widget _serviceRow(BuildContext context, PosOrderServiceCharge service) {
     final editable =
         (context.watch<AuthProvider>().user?.canCreateOrders ?? false) &&
@@ -402,58 +402,37 @@ class PosOrderCard extends StatelessWidget {
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 4),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              _serviceLabel(context, service),
-              style: AppStyle.b2Regular.copyWith(
-                color: AppColors.textSecondary,
-              ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-          const SizedBox(width: AppSpace.s2),
-          Text(
-            '$money ${Money.currency}',
-            style: AppStyle.b2Semibold.copyWith(color: color),
-          ),
-          if (editable) ...[
-            const SizedBox(width: 4),
-            InkWell(
-              onTap: () => _removeService(context, service),
-              borderRadius: BorderRadius.circular(AppRadius.full),
-              child: const Padding(
-                padding: EdgeInsets.all(2),
-                child: Icon(
-                  Icons.close,
-                  size: 16,
-                  color: AppColors.textTertiary,
+      child: InkWell(
+        onTap: editable ? () => _addService(context) : null,
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                _serviceLabel(context, service),
+                style: AppStyle.b2Regular.copyWith(
+                  color: AppColors.textSecondary,
                 ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
             ),
+            const SizedBox(width: AppSpace.s2),
+            Text(
+              '$money ${Money.currency}',
+              style: AppStyle.b2Semibold.copyWith(color: color),
+            ),
+            if (editable) ...[
+              const SizedBox(width: 4),
+              const Icon(
+                Icons.chevron_right,
+                size: 16,
+                color: AppColors.textTertiary,
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
-  }
-
-  Future<void> _removeService(
-    BuildContext context,
-    PosOrderServiceCharge service,
-  ) async {
-    final provider = context.read<OrderProvider>();
-    final messenger = ScaffoldMessenger.of(context);
-    try {
-      await OrdersApiService().removeServiceCharge(
-        orderId: order.id,
-        rowId: service.id,
-      );
-      await provider.fetchOrders();
-    } catch (error) {
-      messenger.showSnackBar(SnackBar(content: Text('$error')));
-    }
   }
 
   /// Название услуги и ставка, если она процентная: «Персонал 20%» рядом с
@@ -974,12 +953,21 @@ class PosOrderCard extends StatelessWidget {
   /// ещё чаю. Бокс берёт добавку в любой живой заказ — вплоть до уже
   /// отданного — и сам снимает с него «готов», если новое блюдо ещё не
   /// приготовлено.
-  /// Поставить услугу на заказ. Список и само применение живут в панели;
-  /// сюда возвращается только то, поставили ли что-нибудь, — чтобы обновить
-  /// заказ на экране.
+  /// Открыть услуги заказа. Список, птички и само применение живут в панели;
+  /// сюда возвращается только то, изменили ли набор, — чтобы обновить заказ
+  /// на экране.
   Future<void> _addService(BuildContext context) async {
-    final applied = await showOrderServicePicker(context, orderId: order.id);
-    if (!applied || !context.mounted) return;
+    final changed = await showOrderServicePicker(
+      context,
+      orderId: order.id,
+      // Птички изначально стоят там, где услуга уже на заказе.
+      applied: {
+        for (final row in order.serviceCharges)
+          if (row.serviceChargeId.isNotEmpty) row.serviceChargeId,
+      },
+      note: order.serviceNote,
+    );
+    if (!changed || !context.mounted) return;
     await context.read<OrderProvider>().fetchOrders();
   }
 

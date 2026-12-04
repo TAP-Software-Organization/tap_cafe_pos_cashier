@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 
 import '../models/pos_order.dart' show parseApiDecimal;
 import '../models/printer_status.dart';
+import '../utils/snapshot_name.dart';
 import 'auth_service.dart';
 
 /// Branch-level knobs the manager owns. The service charge was already wired
@@ -567,6 +568,8 @@ class ServiceChargeRow {
   const ServiceChargeRow({
     required this.id,
     required this.name,
+    this.nameRu,
+    this.nameTm,
     this.direction = 'CHARGE',
     required this.chargeType,
     required this.amount,
@@ -579,6 +582,11 @@ class ServiceChargeRow {
 
   final String id;
   final String name;
+
+  /// Название на языке кассы, если его завели. Без него касса звала бы
+  /// услугу «Service» там, где на карточке заказа стоит «Обслуживание».
+  final String? nameRu;
+  final String? nameTm;
 
   /// `CHARGE` прибавляет к счёту, `DISCOUNT` отнимает. Сумма в обоих
   /// случаях неотрицательная — знак живёт здесь.
@@ -601,10 +609,17 @@ class ServiceChargeRow {
   bool get isPercent => chargeType == 'PERCENT';
   bool get isDiscount => direction == 'DISCOUNT';
 
+  /// То же разрешение имени, что у строки услуги на карточке заказа: иначе
+  /// одна и та же услуга зовётся в двух местах по-разному.
+  String nameForLang(String lang) =>
+      resolveSnapshotName(lang, name, nameRu, nameTm, () => null);
+
   factory ServiceChargeRow.fromJson(Map<String, dynamic> json) =>
       ServiceChargeRow(
         id: json['id'] as String,
         name: (json['name'] as String?) ?? '',
+        nameRu: json['nameRu'] as String?,
+        nameTm: json['nameTm'] as String?,
         direction: (json['direction'] as String?) ?? 'CHARGE',
         chargeType: (json['chargeType'] as String?) ?? 'FIXED',
         amount: parseApiDecimal(json['amount']),

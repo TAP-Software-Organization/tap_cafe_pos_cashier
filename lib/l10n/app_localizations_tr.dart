@@ -1200,6 +1200,20 @@ class AppLocalizationsTr extends AppLocalizations {
       'What the branch adds to the bill on top of the food — service, a VIP room, corkage — and what it takes off: “Staff, minus 20%”. Priced as a sum or a percentage. A service marked “applied automatically” lands on every dine-in order; with a hall, only on that hall’s. The rest the cashier adds by hand.';
 
   @override
+  String get orderServices => 'Services on the order';
+
+  @override
+  String get orderServicesHint =>
+      'Tick what goes on the bill. Service stands here too — take the tick off and it comes off the bill.';
+
+  @override
+  String get orderServiceWaiveNote => 'Why a service was taken off';
+
+  @override
+  String get orderServiceWaiveNoteHint =>
+      'A banquet by contract, an apology to the guest…';
+
+  @override
   String get noServiceCharges => 'No services yet';
 
   @override

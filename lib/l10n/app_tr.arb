@@ -1,4 +1,8 @@
 {
+  "orderServices": "Services on the order",
+  "orderServicesHint": "Tick what goes on the bill. Service stands here too — take the tick off and it comes off the bill.",
+  "orderServiceWaiveNote": "Why a service was taken off",
+  "orderServiceWaiveNoteHint": "A banquet by contract, an apology to the guest…",
   "@@locale": "tr",
   "licenceBannerWarning": "Lisans süresi bitmek üzere. Kalan gün: {days}. Zakazet ile iletişime geçin.",
   "@licenceBannerWarning": {

@@ -654,6 +654,30 @@ class OrdersApiService {
     }
   }
 
+  /// Переставить птички: сделать набор услуг заказа ровно таким.
+  ///
+  /// Одной операцией, а не «сними ту, поставь эту»: половина переставленных
+  /// птичек — счёт, которого кассир не собирал. Коробка проверяет право
+  /// снимать автоуслуги до того, как что-то запишет, и либо делает всё,
+  /// либо не делает ничего.
+  Future<void> setServiceCharges({
+    required String orderId,
+    required List<String> serviceChargeIds,
+    String? note,
+  }) async {
+    try {
+      await _authService.authenticatedDio.put(
+        '/orders/$orderId/service-charges',
+        data: {
+          'serviceChargeIds': serviceChargeIds,
+          if (note != null && note.isNotEmpty) 'note': note,
+        },
+      );
+    } on DioException catch (error) {
+      throw Exception(_message(error));
+    }
+  }
+
   /// Снять услугу с заказа.
   Future<void> removeServiceCharge({
     required String orderId,

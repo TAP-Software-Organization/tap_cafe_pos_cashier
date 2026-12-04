@@ -1194,6 +1194,20 @@ class AppLocalizationsTk extends AppLocalizations {
       'Filial nahardan daşary hasaba näme goşýar — hyzmat, VIP otag, probka ýygymy — we näme aýyrýar: «Işgärler — minus 20%». Bahasy jem ýa göterim. «Özi goşulýar» bellikli hyzmat stoldaky her sargyda düşýär; zal saýlansa — diňe şol zala. Galanyny kassir elden goşýar.';
 
   @override
+  String get orderServices => 'Sargydyň hyzmatlary';
+
+  @override
+  String get orderServicesHint =>
+      'Bellik — hyzmat hasapda. Hyzmat hem şu ýerde: belligi aýyrsaňyz, hasapdan çykar.';
+
+  @override
+  String get orderServiceWaiveNote => 'Hyzmat näme üçin aýryldy';
+
+  @override
+  String get orderServiceWaiveNoteHint =>
+      'Şertnama boýunça banket, myhmandan ötünç soradyk…';
+
+  @override
   String get noServiceCharges => 'Hyzmat ýok';
 
   @override

@@ -47,6 +47,7 @@ class PosOrder {
     this.closedAt,
     this.cancelledAt,
     this.serviceCharges = const [],
+    this.serviceNote,
   }) : _awaitingAcceptance = awaitingAcceptance;
 
   final String id;
@@ -166,6 +167,10 @@ class PosOrder {
   bool get hasMoneyBreakdown =>
       discountTotal > 0 ||
       serviceCharge > 0 ||
+      // Услуга теперь строка, а не число на заказе: без неё счёт, где к еде
+      // прибавилось одно обслуживание, показывал итог больше еды и ничем
+      // эту разницу не объяснял.
+      serviceCharges.isNotEmpty ||
       deliveryFee > 0 ||
       bookingFee > 0;
   final DateTime? createdAt;
@@ -182,6 +187,11 @@ class PosOrder {
   /// Услуги филиала, поставленные на этот заказ: VIP-комната, пробковый
   /// сбор, «Персонал — минус 20%».
   final List<PosOrderServiceCharge> serviceCharges;
+
+  /// Чем кассир объяснил снятую услугу. Пишется там же, где переставляют
+  /// птички, и остаётся на заказе — иначе «а почему тут нет обслуживания?»
+  /// не на что ответить.
+  final String? serviceNote;
   final List<PosOrderItem> items;
 
   /// The order's lines, grouped by the trip to the table they came on and in
@@ -316,6 +326,7 @@ class PosOrder {
       cancelledAt: json['cancelledAt'] != null
           ? DateTime.tryParse(json['cancelledAt'] as String)
           : null,
+      serviceNote: json['serviceNote'] as String?,
       serviceCharges: (json['serviceCharges'] as List<dynamic>? ?? const [])
           .map(
             (e) => PosOrderServiceCharge.fromJson(
@@ -702,6 +713,7 @@ class PosOrderComboOption {
 class PosOrderServiceCharge {
   const PosOrderServiceCharge({
     required this.id,
+    required this.serviceChargeId,
     required this.nameSnapshot,
     this.nameRuSnapshot,
     this.nameTmSnapshot,
@@ -712,6 +724,11 @@ class PosOrderServiceCharge {
   });
 
   final String id;
+
+  /// Какая услуга справочника за этой строкой. Нужен, чтобы касса знала,
+  /// где уже стоит птичка.
+  final String serviceChargeId;
+
   final String nameSnapshot;
   final String? nameRuSnapshot;
   final String? nameTmSnapshot;
@@ -743,6 +760,7 @@ class PosOrderServiceCharge {
   factory PosOrderServiceCharge.fromJson(Map<String, dynamic> json) =>
       PosOrderServiceCharge(
         id: json['id'] as String,
+        serviceChargeId: (json['serviceChargeId'] as String?) ?? '',
         nameSnapshot: (json['nameSnapshot'] as String?) ?? '',
         nameRuSnapshot: json['nameRuSnapshot'] as String?,
         nameTmSnapshot: json['nameTmSnapshot'] as String?,

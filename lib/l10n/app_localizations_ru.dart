@@ -1203,6 +1203,20 @@ class AppLocalizationsRu extends AppLocalizations {
       'Что филиал добавляет к счёту сверх еды — обслуживание, VIP-комната, пробковый сбор — и что снимает с него: «Персонал — минус 20%». Цена суммой или процентом. Услуга «ставится сама» попадает в каждый заказ за столом; с залом — только в заказы этого зала. Остальные добавляет кассир вручную.';
 
   @override
+  String get orderServices => 'Услуги заказа';
+
+  @override
+  String get orderServicesHint =>
+      'Птичка — услуга в счёте. Обслуживание тоже здесь: снимете птичку — уйдёт из счёта.';
+
+  @override
+  String get orderServiceWaiveNote => 'Почему услугу убрали';
+
+  @override
+  String get orderServiceWaiveNoteHint =>
+      'Банкет по договору, извинились перед гостем…';
+
+  @override
   String get noServiceCharges => 'Услуг пока нет';
 
   @override
