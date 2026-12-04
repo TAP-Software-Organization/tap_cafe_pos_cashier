@@ -606,6 +606,42 @@ class OrdersApiService {
     }
   }
 
+  /// The courier has handed the delivery over — said here, at the till.
+  ///
+  /// For a courier who did not tap "Delivered" in their app. The box marks
+  /// the run delivered and closes an order the courier has paid for; an
+  /// unpaid one stays open until the courier's money is in. A box older than
+  /// the route answers 404: [BoxTooOld].
+  Future<void> markDelivered({required String orderId}) async {
+    if (_authService.accessToken == null) {
+      throw StateError('Not authenticated');
+    }
+    try {
+      await _authService.authenticatedDio.post('/orders/$orderId/delivered');
+    } on DioException catch (error) {
+      if (error.response?.statusCode == 404) {
+        final data = error.response?.data;
+        final m = data is Map ? '${data['message'] ?? ''}' : '';
+        // "Order not found" is a real 404 of a new box; a route it does not
+        // have is "Cannot POST …".
+        if (!m.toLowerCase().contains('order not found')) {
+          throw const BoxTooOld('Failed to mark the delivery delivered');
+        }
+      }
+      final data = error.response?.data;
+      if (data is Map && data['message'] != null) {
+        final m = data['message'];
+        throw ApiRefusal(
+          'Failed to mark the delivery delivered',
+          m is List ? m.join(', ') : '$m',
+        );
+      }
+      throw Exception(
+        'Failed to mark the delivery delivered: ${error.message}',
+      );
+    }
+  }
+
   /// The food of a failed delivery is back at the counter.
   ///
   /// One move on the box: every payment the courier made is refunded into

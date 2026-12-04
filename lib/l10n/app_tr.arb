@@ -46,5 +46,10 @@
   "printerModelHint": "Xprinter çoğu yazıcıya uyar. Rusça harfler veya tablo çizgileri basılmıyorsa Zywell'i seçin.",
   "onShiftNow": "Şu an vardiyada:",
   "nobodyOnShift": "Şu an vardiyada kimse yok",
-  "onShiftSince": "{time} itibarıyla"
+  "onShiftSince": "{time} itibarıyla",
+  "markDeliveredAction": "Teslim edildi — tamamla",
+  "markDeliveredCaption": "Kurye uygulamada işaretlemediyse",
+  "markDeliveredConfirmTitle": "Sipariş teslim edildi mi?",
+  "markDeliveredConfirmBody": "Kurye siparişi misafire teslim etti. Sipariş tamamlanıp geçmişe taşınacak.",
+  "markDeliveredNeedsBoxUpdate": "Kutu eski — teslimatı burada işaretlemek için güncelleyin"
 }

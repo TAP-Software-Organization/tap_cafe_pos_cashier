@@ -3797,4 +3797,21 @@ class AppLocalizationsTr extends AppLocalizations {
   String onShiftSince(String time) {
     return '$time itibarıyla';
   }
+
+  @override
+  String get markDeliveredAction => 'Teslim edildi — tamamla';
+
+  @override
+  String get markDeliveredCaption => 'Kurye uygulamada işaretlemediyse';
+
+  @override
+  String get markDeliveredConfirmTitle => 'Sipariş teslim edildi mi?';
+
+  @override
+  String get markDeliveredConfirmBody =>
+      'Kurye siparişi misafire teslim etti. Sipariş tamamlanıp geçmişe taşınacak.';
+
+  @override
+  String get markDeliveredNeedsBoxUpdate =>
+      'Kutu eski — teslimatı burada işaretlemek için güncelleyin';
 }

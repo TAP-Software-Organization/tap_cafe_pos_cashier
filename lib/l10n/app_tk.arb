@@ -1355,5 +1355,10 @@
   "printerModelHint": "Xprinter printerleriň köpüsine gabat gelýär. Rus harplary ýa-da tablisanyň çyzyklary çap edilmese, Zywell saýlaň.",
   "onShiftNow": "Häzir smenada:",
   "nobodyOnShift": "Häzir smenada hiç kim ýok",
-  "onShiftSince": "{time}-dan bäri"
+  "onShiftSince": "{time}-dan bäri",
+  "markDeliveredAction": "Eltildi — tamamla",
+  "markDeliveredCaption": "Kurýer programmada bellemedik bolsa",
+  "markDeliveredConfirmTitle": "Sargyt eltildimi?",
+  "markDeliveredConfirmBody": "Kurýer sargydy myhmana gowşurdy. Sargyt tamamlanar we taryha geçer.",
+  "markDeliveredNeedsBoxUpdate": "Box köne — eltilmegi şu ýerde bellemek üçin ony täzeläň"
 }

@@ -160,6 +160,7 @@ class FakeOrdersApi implements OrdersApiService {
   final List<({String orderId, double amount, String type, double? given})>
   payments = [];
   final List<({String orderId, bool cancel})> returns = [];
+  final List<String> delivered = [];
   Object? failWith;
 
   @override
@@ -186,6 +187,12 @@ class FakeOrdersApi implements OrdersApiService {
   }) async {
     if (failWith != null) throw failWith!;
     returns.add((orderId: orderId, cancel: cancel));
+  }
+
+  @override
+  Future<void> markDelivered({required String orderId}) async {
+    if (failWith != null) throw failWith!;
+    delivered.add(orderId);
   }
 
   @override
