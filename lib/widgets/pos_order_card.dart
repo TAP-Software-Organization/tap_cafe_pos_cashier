@@ -14,12 +14,10 @@ import 'package:provider/provider.dart';
 import '../utils/money.dart';
 import '../utils/tokens.dart';
 import 'ds/ds.dart';
-import 'move_order_drawer.dart';
 import 'bill_picker_drawer.dart';
 import '../utils/api_error_message.dart';
 import 'confirm_dialog.dart';
-import '../screens/order_append_screen.dart';
-import 'change_order_type_drawer.dart';
+import '../screens/order_edit_screen.dart';
 import 'delivery_stage.dart';
 import 'order_courier_block.dart';
 import 'order_delivery_panel.dart';
@@ -972,28 +970,29 @@ class PosOrderCard extends StatelessWidget {
     await context.read<OrderProvider>().fetchOrders();
   }
 
-  Widget _addDishesButton(BuildContext context) => DsButton(
-    label: l10nOf(context).addDishes,
-    icon: Icons.playlist_add,
+  /// Одна кнопка на всё, что в заказе можно поменять.
+  ///
+  /// Кнопок было по одной на каждое изменение — «дописать блюда», «поменять
+  /// тип», «пересадить», «услуга», — и всё равно половины не было: снять
+  /// блюдо с заказа, ушедшего на кухню, нечем, а адрес и телефон доставки
+  /// после создания не правились вовсе. Гость, передумавший, куда везти,
+  /// стоил отмены заказа и набора его заново.
+  ///
+  /// Теперь за этой кнопкой тот же экран, на котором заказ набирали, только
+  /// с его содержимым: блюда, адрес, телефон, комментарий, тип — и одно
+  /// «Сохранить». Карточке остались деньги и судьба заказа: принять, счёт,
+  /// оплата, отмена.
+  Widget _editButton(BuildContext context) => DsButton(
+    key: const ValueKey('order-edit'),
+    label: l10nOf(context).editOrder,
+    icon: Icons.edit_outlined,
     expand: true,
     onPressed: () => Navigator.of(context).push(
       MaterialPageRoute<void>(
         fullscreenDialog: true,
-        builder: (_) => OrderAppendScreen(order: order),
+        builder: (_) => OrderEditScreen(order: order),
       ),
     ),
-  );
-
-  /// Перевести заказ между «с собой» и доставкой.
-  ///
-  /// Гость передумал забирать сам, или наоборот. Бокс откажет, если заказ
-  /// уже у курьера или по нему прошли деньги, — панель покажет отказ его
-  /// словами, а не промолчит.
-  Widget _changeTypeButton(BuildContext context) => DsButton(
-    label: l10nOf(context).changeOrderType,
-    icon: Icons.swap_horiz,
-    expand: true,
-    onPressed: () => showChangeOrderTypeDrawer(context, order: order),
   );
 
   Widget _buildActionButtons(BuildContext context, _DeliveryView? delivery) {
@@ -1124,38 +1123,11 @@ class PosOrderCard extends StatelessWidget {
             onPressed: order.handedOver ? null : () => _handOver(context),
           ),
         ],
+        // Блюда, адрес, телефон, комментарий, тип, услуга, пересадка — всё
+        // это за одной кнопкой, на экране самого заказа.
         if (canAppend) ...[
           if (canPay || canHandOver) const SizedBox(height: AppSpace.s2),
-          _addDishesButton(context),
-        ],
-        // Рядом с «дописать блюда»: и то и другое меняет счёт, и кассир,
-        // который ищет одно, смотрит в то же место.
-        if (canAddService) ...[
-          const SizedBox(height: AppSpace.s2),
-          DsButton(
-            label: l10nOf(context).orderServiceAdd,
-            icon: Icons.local_offer_outlined,
-            expand: true,
-            onPressed: () => _addService(context),
-          ),
-        ],
-        // Между «с собой» и доставкой. Заказ в зале держит стол: его
-        // переносят на другой стол, а не превращают в доставку.
-        if (canAppend && order.orderType.toUpperCase() != 'DINE_IN') ...[
-          const SizedBox(height: AppSpace.s2),
-          _changeTypeButton(context),
-        ],
-        // Guests get up and sit somewhere else. Offered wherever the order
-        // can still be changed at all, and only for an order that sits at a
-        // table — delivery and takeaway have none to move between.
-        if (canCancel && order.tableId != null) ...[
-          const SizedBox(height: AppSpace.s2),
-          DsButton(
-            label: l10nOf(context).moveOrder,
-            icon: Icons.swap_horiz,
-            expand: true,
-            onPressed: () => showMoveOrderDrawer(context, order: order),
-          ),
+          _editButton(context),
         ],
         if ((canPay || canHandOver) && canCancel)
           const SizedBox(height: AppSpace.s2),
@@ -1295,9 +1267,7 @@ class PosOrderCard extends StatelessWidget {
             order.orderStatus != 'CLOSED' &&
             order.orderStatus != 'CANCELLED') ...[
           const SizedBox(height: AppSpace.s2),
-          _addDishesButton(context),
-          const SizedBox(height: AppSpace.s2),
-          _changeTypeButton(context),
+          _editButton(context),
         ],
         if (cancellable) ...[
           const SizedBox(height: AppSpace.s2),

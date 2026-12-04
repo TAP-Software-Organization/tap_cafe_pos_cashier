@@ -1386,5 +1386,17 @@
     }
   },
   "serviceChargeTable": "Stol",
-  "serviceChargeAnyTable": "Islendik stol"
+  "serviceChargeAnyTable": "Islendik stol",
+  "editOrder": "Üýtget",
+  "editOrderTitle": "№{number} sargydy üýtget",
+  "editOrderHint": "Nahary aýryň, salgyny ýa-da telefony düzediň — soňra ýatda saklaň",
+  "orderLinesTitle": "Sargytda",
+  "orderKind": "Sargydyň görnüşi",
+  "removeFromOrder": "Aýyr",
+  "removeDishQuestion": "«{name}» sargytdan aýrylsynmy?",
+  "kitchenAlreadyHasDish": "Aşhana bu nahary eýýäm aldy — oňa ýatyrylan kagyz gider.",
+  "whoPaysForDish": "Onuň pulyny kim töleýär?",
+  "dishComingOff": "Aýrylar",
+  "orderSaved": "Sargyt ýatda saklandy",
+  "orderMustKeepADish": "Sargytda iň azyndan bir nahar galmaly"
 }
