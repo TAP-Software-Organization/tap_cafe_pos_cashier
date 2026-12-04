@@ -110,6 +110,12 @@ class _DishEditScreenState extends State<DishEditScreen> {
   /// order still advances, with nothing on paper.
   String? _stationId;
 
+  /// More stations the whole line prints at (card #176): the grill fries the
+  /// patty, the cold kitchen builds the salad. Null while the box has not
+  /// shown it knows the field — a box from before #176 refuses it — and then
+  /// the panel offers nothing and the save leaves it out.
+  List<String>? _extraStationIds;
+
   /// What this dish takes off the shelf. A new dish may not be saved without
   /// it — the box refuses one, because a dish that sells and never deducts
   /// makes the shelf drift from the day it is added.
@@ -247,7 +253,18 @@ class _DishEditScreenState extends State<DishEditScreen> {
     // Both of these read the bloc, which is not available from initState.
     if (!_stationSynced) {
       _stationSynced = true;
-      _stationId = _dishFromBloc()?.kitchenStationId;
+      final dish = _dishFromBloc();
+      _stationId = dish?.kitchenStationId;
+      // A new dish asks what the box answered for the others: a box that
+      // knows the field puts it on every dish, an empty list included.
+      _extraStationIds =
+          dish?.extraStationIds?.toList() ??
+          (widget.isCreating &&
+                  context.read<MenuControlBloc>().state.dishes.any(
+                    (d) => d.extraStationIds != null,
+                  )
+              ? <String>[]
+              : null);
       if (!widget.isCreating) _categoryIds = _categoryIdsForProduct();
     }
   }
@@ -464,6 +481,9 @@ class _DishEditScreenState extends State<DishEditScreen> {
           ingredientsEn: _trimmedOrNull(_ingredientsEn),
           kitchenStationId: _stationId,
           setKitchenStation: _stationId != null,
+          extraStationIds: _extraStationIds
+              ?.where((id) => id != _stationId)
+              .toList(),
           prepMinutes: _prepMinutesOrNull,
           setPrepMinutes: true,
           recipe: _recipe,
@@ -492,6 +512,9 @@ class _DishEditScreenState extends State<DishEditScreen> {
           ingredientsEn: _trimmedOrNull(_ingredientsEn),
           kitchenStationId: _stationId,
           setKitchenStation: _stationId != null,
+          extraStationIds: _extraStationIds
+              ?.where((id) => id != _stationId)
+              .toList(),
           prepMinutes: _prepMinutesOrNull,
           setPrepMinutes: true,
         ),
@@ -1168,12 +1191,47 @@ class _DishEditScreenState extends State<DishEditScreen> {
                         selected: _stationId == station.id,
                         onTap: () => setState(() {
                           _stationId = station.id;
+                          // The main station is never also an extra one.
+                          _extraStationIds?.remove(station.id);
                           _stationError = null;
                           _dirty = true;
                         }),
                       ),
                   ],
                 ),
+                if (_extraStationIds != null && stations.length > 1) ...[
+                  const SizedBox(height: AppSpace.s4),
+                  Text(l10n.alsoPrintsAt, style: AppStyle.labelSm),
+                  const SizedBox(height: AppSpace.s1),
+                  Text(
+                    l10n.alsoPrintsAtHint,
+                    style: AppStyle.paraXs.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpace.s2),
+                  Wrap(
+                    spacing: AppSpace.s2,
+                    runSpacing: AppSpace.s2,
+                    children: [
+                      for (final station in stations)
+                        if (station.id != null && station.id != _stationId)
+                          DsTagChip(
+                            label: station.name,
+                            caption: station.isActive
+                                ? null
+                                : l10n.printerDisabled,
+                            selected: _extraStationIds!.contains(station.id),
+                            onTap: () => setState(() {
+                              if (!_extraStationIds!.remove(station.id)) {
+                                _extraStationIds!.add(station.id!);
+                              }
+                              _dirty = true;
+                            }),
+                          ),
+                    ],
+                  ),
+                ],
               ],
             ),
     );

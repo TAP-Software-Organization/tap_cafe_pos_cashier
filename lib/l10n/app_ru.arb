@@ -1325,5 +1325,7 @@
   "kitchenCancelMinutesLabel": "Кассир отменяет, мин",
   "notTakenConfirmTitle": "Клиент не взял заказ?",
   "notTakenConfirmBody": "Заказ отменится с этой причиной.",
-  "notTakenConfirmBodyPaid": "Курьеру вернётся {amount}, заказ отменится с этой причиной."
+  "notTakenConfirmBodyPaid": "Курьеру вернётся {amount}, заказ отменится с этой причиной.",
+  "alsoPrintsAt": "Печатать ещё на",
+  "alsoPrintsAtHint": "Позиция целиком печатается и там. Готовность отмечает основная станция."
 }

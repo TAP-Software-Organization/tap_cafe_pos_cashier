@@ -58,5 +58,7 @@
   "kitchenCancelMinutesLabel": "Kasiyer iptal eder, dk",
   "notTakenConfirmTitle": "Müşteri siparişi almadı mı?",
   "notTakenConfirmBody": "Sipariş bu nedenle iptal edilecek.",
-  "notTakenConfirmBodyPaid": "Kuryeye {amount} geri verilir ve sipariş bu nedenle iptal edilir."
+  "notTakenConfirmBodyPaid": "Kuryeye {amount} geri verilir ve sipariş bu nedenle iptal edilir.",
+  "alsoPrintsAt": "Ayrıca yazdırılır",
+  "alsoPrintsAtHint": "Satırın tamamı oraya da yazdırılır. Hazır olduğunu ana istasyon işaretler."
 }

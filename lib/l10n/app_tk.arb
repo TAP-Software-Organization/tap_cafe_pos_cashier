@@ -1367,5 +1367,7 @@
   "kitchenCancelMinutesLabel": "Kassir ýatyrýar, min",
   "notTakenConfirmTitle": "Müşderi sargydy almadymy?",
   "notTakenConfirmBody": "Sargyt şu sebäp bilen ýatyrylar.",
-  "notTakenConfirmBodyPaid": "Kurýere {amount} gaýtarylar, sargyt şu sebäp bilen ýatyrylar."
+  "notTakenConfirmBodyPaid": "Kurýere {amount} gaýtarylar, sargyt şu sebäp bilen ýatyrylar.",
+  "alsoPrintsAt": "Şeýle hem çap edilýär",
+  "alsoPrintsAtHint": "Tutuş pozisiýa ol ýerde hem çap ediler. Taýýardygyny esasy nokat belleýär."
 }

@@ -3869,4 +3869,11 @@ class AppLocalizationsRu extends AppLocalizations {
   String notTakenConfirmBodyPaid(String amount) {
     return 'Курьеру вернётся $amount, заказ отменится с этой причиной.';
   }
+
+  @override
+  String get alsoPrintsAt => 'Печатать ещё на';
+
+  @override
+  String get alsoPrintsAtHint =>
+      'Позиция целиком печатается и там. Готовность отмечает основная станция.';
 }

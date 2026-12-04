@@ -3838,4 +3838,11 @@ class AppLocalizationsTr extends AppLocalizations {
   String notTakenConfirmBodyPaid(String amount) {
     return 'Kuryeye $amount geri verilir ve sipariş bu nedenle iptal edilir.';
   }
+
+  @override
+  String get alsoPrintsAt => 'Ayrıca yazdırılır';
+
+  @override
+  String get alsoPrintsAtHint =>
+      'Satırın tamamı oraya da yazdırılır. Hazır olduğunu ana istasyon işaretler.';
 }

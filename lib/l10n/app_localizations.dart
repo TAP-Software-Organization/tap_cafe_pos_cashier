@@ -6809,6 +6809,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The courier gets {amount} back, and the order is cancelled with this reason.'**
   String notTakenConfirmBodyPaid(String amount);
+
+  /// No description provided for @alsoPrintsAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Also prints at'**
+  String get alsoPrintsAt;
+
+  /// No description provided for @alsoPrintsAtHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The whole line prints there too. The main station marks it ready.'**
+  String get alsoPrintsAtHint;
 }
 
 class _AppLocalizationsDelegate

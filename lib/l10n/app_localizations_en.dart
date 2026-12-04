@@ -3840,4 +3840,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String notTakenConfirmBodyPaid(String amount) {
     return 'The courier gets $amount back, and the order is cancelled with this reason.';
   }
+
+  @override
+  String get alsoPrintsAt => 'Also prints at';
+
+  @override
+  String get alsoPrintsAtHint =>
+      'The whole line prints there too. The main station marks it ready.';
 }
