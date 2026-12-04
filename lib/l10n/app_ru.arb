@@ -1318,5 +1318,12 @@
   "markDeliveredCaption": "Если курьер не отметил доставку в приложении",
   "markDeliveredConfirmTitle": "Заказ доставлен?",
   "markDeliveredConfirmBody": "Курьер отдал заказ гостю. Заказ завершится и уйдёт в историю.",
-  "markDeliveredNeedsBoxUpdate": "Бокс устарел — обновите его, чтобы отмечать доставку здесь"
+  "markDeliveredNeedsBoxUpdate": "Бокс устарел — обновите его, чтобы отмечать доставку здесь",
+  "cancelReasonClientNoShow": "Клиент не взял заказ",
+  "kitchenCancelWindow": "Отмена после кухни",
+  "kitchenCancelWindowHint": "Столько минут после отправки на кухню кассир ещё может отменить заказ; дальше — только администратор филиала. Кухня получает чек отмены. 0 — после кухни только администратор. На доставку не распространяется.",
+  "kitchenCancelMinutesLabel": "Кассир отменяет, мин",
+  "notTakenConfirmTitle": "Клиент не взял заказ?",
+  "notTakenConfirmBody": "Заказ отменится с этой причиной.",
+  "notTakenConfirmBodyPaid": "Курьеру вернётся {amount}, заказ отменится с этой причиной."
 }

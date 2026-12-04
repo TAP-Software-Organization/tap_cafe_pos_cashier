@@ -3782,4 +3782,28 @@ class AppLocalizationsTk extends AppLocalizations {
   @override
   String get markDeliveredNeedsBoxUpdate =>
       'Box köne — eltilmegi şu ýerde bellemek üçin ony täzeläň';
+
+  @override
+  String get cancelReasonClientNoShow => 'Müşderi sargydy almady';
+
+  @override
+  String get kitchenCancelWindow => 'Aşhanadan soň ýatyrmak';
+
+  @override
+  String get kitchenCancelWindowHint =>
+      'Sargyt aşhana iberilenden soň şu minudyň dowamynda kassir ony ýatyryp bilýär; soňra diňe şahamçanyň administratory. Aşhana ýatyrma çegi gelýär. 0 — aşhanadan soň diňe administrator. Eltip bermäge degişli däl.';
+
+  @override
+  String get kitchenCancelMinutesLabel => 'Kassir ýatyrýar, min';
+
+  @override
+  String get notTakenConfirmTitle => 'Müşderi sargydy almadymy?';
+
+  @override
+  String get notTakenConfirmBody => 'Sargyt şu sebäp bilen ýatyrylar.';
+
+  @override
+  String notTakenConfirmBodyPaid(String amount) {
+    return 'Kurýere $amount gaýtarylar, sargyt şu sebäp bilen ýatyrylar.';
+  }
 }

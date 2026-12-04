@@ -1360,5 +1360,12 @@
   "markDeliveredCaption": "Kurýer programmada bellemedik bolsa",
   "markDeliveredConfirmTitle": "Sargyt eltildimi?",
   "markDeliveredConfirmBody": "Kurýer sargydy myhmana gowşurdy. Sargyt tamamlanar we taryha geçer.",
-  "markDeliveredNeedsBoxUpdate": "Box köne — eltilmegi şu ýerde bellemek üçin ony täzeläň"
+  "markDeliveredNeedsBoxUpdate": "Box köne — eltilmegi şu ýerde bellemek üçin ony täzeläň",
+  "cancelReasonClientNoShow": "Müşderi sargydy almady",
+  "kitchenCancelWindow": "Aşhanadan soň ýatyrmak",
+  "kitchenCancelWindowHint": "Sargyt aşhana iberilenden soň şu minudyň dowamynda kassir ony ýatyryp bilýär; soňra diňe şahamçanyň administratory. Aşhana ýatyrma çegi gelýär. 0 — aşhanadan soň diňe administrator. Eltip bermäge degişli däl.",
+  "kitchenCancelMinutesLabel": "Kassir ýatyrýar, min",
+  "notTakenConfirmTitle": "Müşderi sargydy almadymy?",
+  "notTakenConfirmBody": "Sargyt şu sebäp bilen ýatyrylar.",
+  "notTakenConfirmBodyPaid": "Kurýere {amount} gaýtarylar, sargyt şu sebäp bilen ýatyrylar."
 }

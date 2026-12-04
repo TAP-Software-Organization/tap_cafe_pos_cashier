@@ -51,5 +51,12 @@
   "markDeliveredCaption": "Kurye uygulamada işaretlemediyse",
   "markDeliveredConfirmTitle": "Sipariş teslim edildi mi?",
   "markDeliveredConfirmBody": "Kurye siparişi misafire teslim etti. Sipariş tamamlanıp geçmişe taşınacak.",
-  "markDeliveredNeedsBoxUpdate": "Kutu eski — teslimatı burada işaretlemek için güncelleyin"
+  "markDeliveredNeedsBoxUpdate": "Kutu eski — teslimatı burada işaretlemek için güncelleyin",
+  "cancelReasonClientNoShow": "Müşteri siparişi almadı",
+  "kitchenCancelWindow": "Mutfaktan sonra iptal",
+  "kitchenCancelWindowHint": "Sipariş mutfağa gittikten sonra bu kadar dakika kasiyer iptal edebilir; sonrasında yalnızca şube yöneticisi. Mutfağa iptal fişi basılır. 0 — mutfaktan sonra yalnızca yönetici. Paket servise uygulanmaz.",
+  "kitchenCancelMinutesLabel": "Kasiyer iptal eder, dk",
+  "notTakenConfirmTitle": "Müşteri siparişi almadı mı?",
+  "notTakenConfirmBody": "Sipariş bu nedenle iptal edilecek.",
+  "notTakenConfirmBodyPaid": "Kuryeye {amount} geri verilir ve sipariş bu nedenle iptal edilir."
 }

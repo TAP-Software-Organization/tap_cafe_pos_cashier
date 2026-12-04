@@ -21,6 +21,7 @@ class _FakeSettings implements SettingsApiService {
     this.freeDeliveryFrom,
     this.ordersPausedUntil,
     this.dineInEnabled = true,
+    this.kitchenCancelMinutes,
     List<BranchHoursRow>? hours,
     List<SpecialDay>? specialDays,
   }) : hours = hours ?? [],
@@ -30,6 +31,7 @@ class _FakeSettings implements SettingsApiService {
   double? freeDeliveryFrom;
   DateTime? ordersPausedUntil;
   bool dineInEnabled;
+  int? kitchenCancelMinutes;
   List<BranchHoursRow> hours;
   List<SpecialDay> specialDays;
 
@@ -47,6 +49,7 @@ class _FakeSettings implements SettingsApiService {
     ordersPausedUntil: ordersPausedUntil,
     dineInEnabled: dineInEnabled,
     specialDays: specialDays,
+    kitchenCancelMinutes: kitchenCancelMinutes,
   );
 
   @override
@@ -105,6 +108,7 @@ class _FakeSettings implements SettingsApiService {
     int? tableHoldMinutes,
     int? lastSeatingMinutes,
     List<SpecialDay>? specialDays,
+    int? kitchenCancelMinutes,
   }) async {
     updates++;
     lastUpdate = {
@@ -115,7 +119,11 @@ class _FakeSettings implements SettingsApiService {
       'setOrdersPausedUntil': setOrdersPausedUntil,
       'ordersPausedUntil': ordersPausedUntil,
       'specialDays': specialDays,
+      'kitchenCancelMinutes': kitchenCancelMinutes,
     };
+    if (kitchenCancelMinutes != null) {
+      this.kitchenCancelMinutes = kitchenCancelMinutes;
+    }
     if (deliveryFee != null) this.deliveryFee = deliveryFee;
     if (setFreeDeliveryFrom) this.freeDeliveryFrom = freeDeliveryFrom;
     if (dineInEnabled != null) this.dineInEnabled = dineInEnabled;
@@ -402,6 +410,42 @@ void main() {
         find.text('Часы не заданы — заведение считается открытым'),
         findsOneWidget,
       );
+    });
+  });
+
+  group('cancelling after the kitchen', () {
+    Widget tab(_FakeSettings api) => OrderingTab(
+      onSectionSelected: (_) {},
+      visibleSections: _sections,
+      api: api,
+    );
+
+    testWidgets('is not offered by a box that does not know the rule', (
+      tester,
+    ) async {
+      await _pump(tester, tab(_FakeSettings()));
+
+      expect(find.byKey(const ValueKey('kitchen-cancel-window')), findsNothing);
+    });
+
+    testWidgets('shows the branch window and saves a new one', (tester) async {
+      final api = _FakeSettings(kitchenCancelMinutes: 5);
+      await _pump(tester, tab(api));
+
+      final card = find.byKey(const ValueKey('kitchen-cancel-window'));
+      expect(card, findsOneWidget);
+      expect(find.text('Отмена после кухни'), findsOneWidget);
+
+      await tester.enterText(
+        find.descendant(of: card, matching: find.byType(TextField)),
+        '10',
+      );
+      await tester.tap(
+        find.descendant(of: card, matching: find.text('Сохранить')),
+      );
+      await tester.pumpAndSettle();
+
+      expect(api.lastUpdate['kitchenCancelMinutes'], 10);
     });
   });
 }

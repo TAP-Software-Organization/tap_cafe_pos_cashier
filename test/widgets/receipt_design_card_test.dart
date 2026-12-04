@@ -171,6 +171,7 @@ class _StubSettings extends SettingsApiService {
     int? tableHoldMinutes,
     int? lastSeatingMinutes,
     List<SpecialDay>? specialDays,
+    int? kitchenCancelMinutes,
   }) async {
     savedWith = {
       'slogan': receiptSlogan,

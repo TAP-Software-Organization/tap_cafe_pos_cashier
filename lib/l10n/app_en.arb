@@ -425,7 +425,11 @@
   "deleteStaff": "Delete",
   "staffSaved": "Saved",
   "deleteStaffConfirm": "Delete \"{name}\"? This cannot be undone.",
-  "@deleteStaffConfirm": { "placeholders": { "name": {} } },
+  "@deleteStaffConfirm": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "permissionOverrides": "Permission overrides",
   "permissionDefault": "Default",
   "permissionGrant": "Grant",
@@ -609,7 +613,11 @@
   "serviceChargeAmountInvalid": "Bad price: a percentage cannot be over 100",
   "deleteServiceCharge": "Delete the service",
   "deleteServiceChargeConfirm": "Delete \"{name}\"? Bills that already carry it keep it.",
-  "@deleteServiceChargeConfirm": { "placeholders": { "name": {} } },
+  "@deleteServiceChargeConfirm": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "bookingFee": "Table booking fee",
   "bookingFeeHint": "Charged once per booking, on top of the order and after any discount — like the delivery fee. The service percentage is not applied to it.",
   "bookingFeeField": "Amount",
@@ -1302,15 +1310,51 @@
   },
   "orderStatusPending": "New",
   "orderSettledAt": "closed {when}",
-  "@orderSettledAt": {"placeholders": {"when": {"type": "String"}}},
+  "@orderSettledAt": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
   "orderWaiting": "waiting {age}",
-  "@orderWaiting": {"placeholders": {"age": {"type": "String"}}},
+  "@orderWaiting": {
+    "placeholders": {
+      "age": {
+        "type": "String"
+      }
+    }
+  },
   "ageMinutes": "{m} min",
-  "@ageMinutes": {"placeholders": {"m": {"type": "int"}}},
+  "@ageMinutes": {
+    "placeholders": {
+      "m": {
+        "type": "int"
+      }
+    }
+  },
   "ageHours": "{h} h {m} min",
-  "@ageHours": {"placeholders": {"h": {"type": "int"}, "m": {"type": "int"}}},
+  "@ageHours": {
+    "placeholders": {
+      "h": {
+        "type": "int"
+      },
+      "m": {
+        "type": "int"
+      }
+    }
+  },
   "ageDays": "{d} d {h} h",
-  "@ageDays": {"placeholders": {"d": {"type": "int"}, "h": {"type": "int"}}},
+  "@ageDays": {
+    "placeholders": {
+      "d": {
+        "type": "int"
+      },
+      "h": {
+        "type": "int"
+      }
+    }
+  },
   "orderStatusAwaitingAcceptance": "Waiting to be accepted",
   "orderStatusAccepted": "Accepted",
   "orderStatusCooking": "Cooking",
@@ -1352,9 +1396,13 @@
   "reportKitchen": "Kitchen",
   "reportCookTime": "Time to ready",
   "reportForgottenTickets": "Left on the screen",
-  "@reportForgottenTickets": { "description": "Summary figure: dishes marked ready far too late to be cooking time" },
+  "@reportForgottenTickets": {
+    "description": "Summary figure: dishes marked ready far too late to be cooking time"
+  },
   "reportForgottenHint": "Dishes marked ready more than 2 hours after they were sent to the kitchen. Not counted in the time above.",
-  "@reportForgottenHint": { "description": "Note under the kitchen figures saying what the forgotten count is" },
+  "@reportForgottenHint": {
+    "description": "Note under the kitchen figures saying what the forgotten count is"
+  },
   "reportCooked": "Dishes put up",
   "reportRefusals": "Refused by the kitchen",
   "reportNoScreenKitchen": "No kitchen screen has answered in this period",
@@ -2067,11 +2115,23 @@
   },
   "paperWidth": "Paper width",
   "paperWidthMm": "{mm} mm",
-  "@paperWidthMm": {"placeholders": {"mm": {"type": "int"}}},
+  "@paperWidthMm": {
+    "placeholders": {
+      "mm": {
+        "type": "int"
+      }
+    }
+  },
   "paperWidthHint": "58 mm is also right for 50 and 57 mm printers.",
   "testPagePrinted": "Test page printed. Both frames on it should close at the right edge of the paper.",
   "testPageNotPrinted": "The test page did not print: {reason}",
-  "@testPageNotPrinted": {"placeholders": {"reason": {"type": "String"}}},
+  "@testPageNotPrinted": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
   "printerModel": "Printer model",
   "printerModelHint": "Xprinter covers most printers. Choose Zywell if Russian letters or the table lines do not print.",
   "onShiftNow": "On shift now:",
@@ -2088,5 +2148,19 @@
   "markDeliveredCaption": "If the courier has not marked it in the app",
   "markDeliveredConfirmTitle": "Order delivered?",
   "markDeliveredConfirmBody": "The courier handed the order to the guest. It will be finished and move to history.",
-  "markDeliveredNeedsBoxUpdate": "The box is out of date — update it to mark deliveries here"
+  "markDeliveredNeedsBoxUpdate": "The box is out of date — update it to mark deliveries here",
+  "cancelReasonClientNoShow": "Customer did not take the order",
+  "kitchenCancelWindow": "Cancelling after the kitchen",
+  "kitchenCancelWindowHint": "For this many minutes after an order reaches the kitchen a cashier may still cancel it; after that only a branch admin can. The kitchen gets a cancellation slip. 0 — only an admin, once the kitchen has it. Deliveries are not limited.",
+  "kitchenCancelMinutesLabel": "Cashier may cancel, min",
+  "notTakenConfirmTitle": "Customer did not take the order?",
+  "notTakenConfirmBody": "The order will be cancelled with this reason.",
+  "notTakenConfirmBodyPaid": "The courier gets {amount} back, and the order is cancelled with this reason.",
+  "@notTakenConfirmBodyPaid": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  }
 }

@@ -577,8 +577,16 @@ class OrderProvider extends ChangeNotifier {
   /// The food of a failed delivery came back: the courier gets their money
   /// back, and the order is cancelled — or, with [cancel] false, kept for
   /// another courier.
-  Future<void> courierReturned(String orderId, {bool cancel = true}) async {
-    await _ordersApiService.courierReturned(orderId: orderId, cancel: cancel);
+  Future<void> courierReturned(
+    String orderId, {
+    bool cancel = true,
+    bool notTaken = false,
+  }) async {
+    await _ordersApiService.courierReturned(
+      orderId: orderId,
+      cancel: cancel,
+      notTaken: notTaken,
+    );
     await fetchOrders();
   }
 

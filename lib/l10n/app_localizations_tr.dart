@@ -3814,4 +3814,28 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get markDeliveredNeedsBoxUpdate =>
       'Kutu eski — teslimatı burada işaretlemek için güncelleyin';
+
+  @override
+  String get cancelReasonClientNoShow => 'Müşteri siparişi almadı';
+
+  @override
+  String get kitchenCancelWindow => 'Mutfaktan sonra iptal';
+
+  @override
+  String get kitchenCancelWindowHint =>
+      'Sipariş mutfağa gittikten sonra bu kadar dakika kasiyer iptal edebilir; sonrasında yalnızca şube yöneticisi. Mutfağa iptal fişi basılır. 0 — mutfaktan sonra yalnızca yönetici. Paket servise uygulanmaz.';
+
+  @override
+  String get kitchenCancelMinutesLabel => 'Kasiyer iptal eder, dk';
+
+  @override
+  String get notTakenConfirmTitle => 'Müşteri siparişi almadı mı?';
+
+  @override
+  String get notTakenConfirmBody => 'Sipariş bu nedenle iptal edilecek.';
+
+  @override
+  String notTakenConfirmBodyPaid(String amount) {
+    return 'Kuryeye $amount geri verilir ve sipariş bu nedenle iptal edilir.';
+  }
 }

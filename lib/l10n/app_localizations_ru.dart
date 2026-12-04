@@ -3845,4 +3845,28 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get markDeliveredNeedsBoxUpdate =>
       'Бокс устарел — обновите его, чтобы отмечать доставку здесь';
+
+  @override
+  String get cancelReasonClientNoShow => 'Клиент не взял заказ';
+
+  @override
+  String get kitchenCancelWindow => 'Отмена после кухни';
+
+  @override
+  String get kitchenCancelWindowHint =>
+      'Столько минут после отправки на кухню кассир ещё может отменить заказ; дальше — только администратор филиала. Кухня получает чек отмены. 0 — после кухни только администратор. На доставку не распространяется.';
+
+  @override
+  String get kitchenCancelMinutesLabel => 'Кассир отменяет, мин';
+
+  @override
+  String get notTakenConfirmTitle => 'Клиент не взял заказ?';
+
+  @override
+  String get notTakenConfirmBody => 'Заказ отменится с этой причиной.';
+
+  @override
+  String notTakenConfirmBodyPaid(String amount) {
+    return 'Курьеру вернётся $amount, заказ отменится с этой причиной.';
+  }
 }

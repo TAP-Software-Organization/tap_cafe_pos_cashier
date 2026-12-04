@@ -16,6 +16,7 @@ import '../utils/tokens.dart';
 import 'ds/ds.dart';
 import 'move_order_drawer.dart';
 import 'bill_picker_drawer.dart';
+import '../utils/api_error_message.dart';
 import 'confirm_dialog.dart';
 import '../screens/order_append_screen.dart';
 import 'change_order_type_drawer.dart';
@@ -1235,6 +1236,19 @@ class PosOrderCard extends StatelessWidget {
             }.contains(stage) ||
             (stage == DeliveryStage.paidOnline && beforeTheRoad));
 
+    // «Клиент не взял заказ» for a courier without the app. Only the app could
+    // mark a run failed, so once the courier had paid — or left — the till
+    // had no way out: no cancel, and "Еда вернулась" waits for a failure that
+    // never comes. Who may give a courier their money back may say this.
+    // Not for a card paid online: that money is the guest's, not the drawer's.
+    final notTaken =
+        canPay &&
+        const {
+          DeliveryStage.paidWaiting,
+          DeliveryStage.paidOnTheWay,
+          DeliveryStage.takenUnpaid,
+        }.contains(stage);
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -1306,8 +1320,58 @@ class PosOrderCard extends StatelessWidget {
             onPressed: () => _cancelOrder(context),
           ),
         ],
+        if (notTaken) ...[
+          const SizedBox(height: AppSpace.s2),
+          DsButton(
+            key: const ValueKey('delivery-not-taken'),
+            label: l10n.cancelReasonClientNoShow,
+            icon: Icons.person_off_outlined,
+            variant: DsButtonVariant.danger,
+            expand: true,
+            onPressed: () => _deliveryNotTaken(context),
+          ),
+        ],
       ],
     );
+  }
+
+  /// The guest did not take the delivery, said at the till. The box pays the
+  /// courier back what they handed over, marks the run failed and cancels the
+  /// order with «Клиент не взял заказ».
+  Future<void> _deliveryNotTaken(BuildContext context) async {
+    final l10n = l10nOfRead(context);
+    final orders = context.read<OrderProvider>();
+    final paid = DeliveryMoney.of(order).paidByCourier;
+    final ok = await showConfirmDialog(
+      context: context,
+      title: l10n.notTakenConfirmTitle,
+      message: paid > 0.005
+          ? l10n.notTakenConfirmBodyPaid(Money.format(paid))
+          : l10n.notTakenConfirmBody,
+      cancelLabel: l10n.cancel,
+      confirmLabel: l10n.cancelOrderAction,
+      confirmIsDestructive: true,
+    );
+    if (ok != true || !context.mounted) return;
+    try {
+      await orders.courierReturned(order.id, notTaken: true);
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(l10n.orderCancelled('#${order.orderNumber}')),
+          backgroundColor: Colors.orange,
+          duration: const Duration(seconds: 2),
+        ),
+      );
+    } catch (error) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(error.toString().replaceFirst('Exception: ', '')),
+          backgroundColor: AppColors.textError,
+        ),
+      );
+    }
   }
 
   /// Guest-added lines waiting for someone to accept them and send them to
@@ -1436,8 +1500,10 @@ class PosOrderCard extends StatelessWidget {
   Future<void> _cancelOrder(BuildContext context) async {
     final reason = await showDialog<String>(
       context: context,
-      builder: (dialogContext) =>
-          _CancelOrderDialog(orderNumber: order.orderNumber),
+      builder: (dialogContext) => _CancelOrderDialog(
+        orderNumber: order.orderNumber,
+        isDelivery: order.orderType.toUpperCase() == 'DELIVERY',
+      ),
     );
 
     if (reason == null || !context.mounted) return;
@@ -1456,9 +1522,11 @@ class PosOrderCard extends StatelessWidget {
       );
     } catch (error) {
       if (!context.mounted) return;
+      // Бокс объясняет отказ сам — «заказ на кухне дольше 5 мин, отменить
+      // может только администратор». Показываем его слова без обёртки.
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(error.toString()),
+          content: Text(apiErrorMessage(error)),
           backgroundColor: AppColors.textError,
         ),
       );
@@ -2075,9 +2143,17 @@ class _AddonChip extends StatelessWidget {
 }
 
 class _CancelOrderDialog extends StatefulWidget {
-  const _CancelOrderDialog({required this.orderNumber});
+  const _CancelOrderDialog({
+    required this.orderNumber,
+    this.isDelivery = false,
+  });
 
   final int orderNumber;
+
+  /// Доставка получает свой готовый ответ первым: «клиент не взял заказ» —
+  /// не ответил на звонок или отказался у двери. Это самая частая причина
+  /// отмены доставки, и в зале она бессмысленна.
+  final bool isDelivery;
 
   @override
   State<_CancelOrderDialog> createState() => _CancelOrderDialogState();
@@ -2101,8 +2177,10 @@ class _CancelOrderDialogState extends State<_CancelOrderDialog> {
   /// The six the rest of the till already uses for a refused line, so the
   /// same words mean the same thing wherever they are read. Tapping one
   /// writes it into the box, which stays editable — "Другое" is a prompt to
-  /// type, not an answer.
+  /// type, not an answer. A delivery gets one more, first in the row:
+  /// «Клиент не взял заказ».
   List<String> _presets(AppLocalizations l10n) => [
+    if (widget.isDelivery) l10n.cancelReasonClientNoShow,
     l10n.cancelReasonGuestChangedMind,
     l10n.cancelReasonTooSlow,
     l10n.cancelReasonWrongItem,
