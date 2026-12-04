@@ -10,6 +10,7 @@ class _SlowOrdersApi implements OrdersApiService {
   final List<String?> askedFor = [];
   final List<String?> askedForType = [];
   final List<String?> askedForStatus = [];
+  final List<bool> askedForToday = [];
   final Map<String?, Duration> delays = {};
 
   @override
@@ -22,10 +23,12 @@ class _SlowOrdersApi implements OrdersApiService {
     String? orderType,
     DateTime? dateFrom,
     DateTime? dateTo,
+    bool settledToday = false,
   }) async {
     askedFor.add(tableId);
     askedForType.add(orderType);
     askedForStatus.add(status);
+    askedForToday.add(settledToday);
     await Future<void>.delayed(delays[tableId] ?? Duration.zero);
     return PaginatedOrders(
       items: [
@@ -183,6 +186,43 @@ void main() {
       expect(provider.orders, isNotEmpty);
 
       await again;
+    });
+  });
+
+  /// Экран стола и списки по типу — про сегодня; «Все заказы» — про всю
+  /// историю. Разница ровно в одном флаге, и он едет на коробку, которая
+  /// считает начало дня по часам филиала.
+  group('сегодняшние на экранах, вся история — в «Все заказы»', () {
+    test('стол и список по типу просят только сегодняшние доделанные', () async {
+      final api = _SlowOrdersApi();
+      final provider = OrderProvider(ordersApiService: api);
+
+      await provider.showTable('table-2');
+      await provider.showOrderType('DELIVERY');
+
+      expect(api.askedForToday, [true, true]);
+    });
+
+    test('«Все заказы» просит всё', () async {
+      final api = _SlowOrdersApi();
+      final provider = OrderProvider(ordersApiService: api);
+
+      await provider.showTable(null, settledToday: false);
+
+      expect(api.askedForToday.last, isFalse);
+    });
+
+    test('страница и поиск внутри «Все заказы» остаются про всю историю', () async {
+      // Иначе кассир, открывший старый счёт и набравший его номер, увидел
+      // бы пустой список.
+      final api = _SlowOrdersApi();
+      final provider = OrderProvider(ordersApiService: api);
+
+      await provider.showTable(null, settledToday: false);
+      await provider.setSearch('41');
+      await provider.setDateRange(DateTime(2026, 10, 1), DateTime(2026, 10, 31));
+
+      expect(api.askedForToday, everyElement(isFalse));
     });
   });
 }

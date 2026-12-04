@@ -80,6 +80,15 @@ class OrderProvider extends ChangeNotifier {
   DateTime? _dateFrom;
   DateTime? _dateTo;
 
+  /// Показывать ли из доделанных только сегодняшние.
+  ///
+  /// Экран стола и списки «Доставка» и «С собой» — про сегодняшний день, а
+  /// не про всю историю кафе: октябрьские отменённые счета на столе 4
+  /// никому не нужны. «Все заказы» — наоборот, про всю историю, и там этого
+  /// ограничения нет. Живые заказы приходят в обоих случаях любого
+  /// возраста: счёт, открытый вчера, сегодня ещё закрывают.
+  bool _settledToday = true;
+
   /// Bumps on each staff-event so the dashboard can react (toast / tab switch).
   int _staffEventSeq = 0;
   String? _staffEventMessage;
@@ -295,6 +304,7 @@ class OrderProvider extends ChangeNotifier {
     _tableFilter = null;
     _statusFilter = status;
     _searchQuery = null;
+    _settledToday = true;
     _page = 1;
     await _fetchForNewFilter();
   }
@@ -306,11 +316,12 @@ class OrderProvider extends ChangeNotifier {
   /// `setTableFilter(id)` back to back, firing two requests. The first still
   /// carried the *previous* table's id, and whichever answer landed last won —
   /// so the screen could say "Table 2" over Table 1's bills.
-  Future<void> showTable(String? tableId) async {
+  Future<void> showTable(String? tableId, {bool settledToday = true}) async {
     _tableFilter = tableId;
     _orderTypeFilter = null;
     _statusFilter = null;
     _searchQuery = null;
+    _settledToday = settledToday;
     _page = 1;
     await _fetchForNewFilter();
   }
@@ -429,6 +440,7 @@ class OrderProvider extends ChangeNotifier {
     search: _searchQuery,
     dateFrom: _dateFrom,
     dateTo: _dateTo,
+    settledToday: _settledToday,
   );
 
   /// Answers an order nobody has answered yet. Until this happens its lines

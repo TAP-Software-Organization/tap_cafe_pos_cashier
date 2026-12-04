@@ -32,6 +32,7 @@ class OrdersApiService {
     String? orderType,
     DateTime? dateFrom,
     DateTime? dateTo,
+    bool settledToday = false,
   }) async {
     if (_authService.accessToken == null) {
       throw StateError('Not authenticated');
@@ -59,6 +60,11 @@ class OrdersApiService {
           if (dateFrom != null)
             'dateFrom': _startOfDay(dateFrom).toIso8601String(),
           if (dateTo != null) 'dateTo': _endOfDay(dateTo).toIso8601String(),
+          // Доделанные — только сегодняшние. Флагом, а не временем: начало
+          // дня считает коробка, по часовому поясу филиала, потому что часы
+          // планшета врут. Живые приходят любого возраста: счёт, открытый
+          // вчера, сегодня ещё закрывают.
+          if (settledToday) 'settledToday': true,
         },
       );
 

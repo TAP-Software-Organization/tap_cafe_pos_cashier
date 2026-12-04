@@ -198,6 +198,7 @@ class FakeOrdersApi implements OrdersApiService {
     String? orderType,
     DateTime? dateFrom,
     DateTime? dateTo,
+    bool settledToday = false,
   }) async => PaginatedOrders.empty;
 
   @override

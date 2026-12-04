@@ -16,6 +16,7 @@ class _StubOrders extends OrdersApiService {
     String? orderType,
     DateTime? dateFrom,
     DateTime? dateTo,
+    bool settledToday = false,
   }) async => PaginatedOrders(
     items: const [],
     total: 0,

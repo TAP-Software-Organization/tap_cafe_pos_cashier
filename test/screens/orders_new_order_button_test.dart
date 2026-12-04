@@ -33,7 +33,7 @@ class _QuietOrders extends OrderProvider {
   Future<void> showOrderType(String? orderType, {String? status}) async {}
 
   @override
-  Future<void> showTable(String? tableId) async {}
+  Future<void> showTable(String? tableId, {bool settledToday = true}) async {}
 
   @override
   Future<void> loadTableLessCounts() async {}

@@ -75,6 +75,7 @@ class _StubOrdersApi implements OrdersApiService {
     String? orderType,
     DateTime? dateFrom,
     DateTime? dateTo,
+    bool settledToday = false,
   }) async {
     fetches += 1;
     return PaginatedOrders(

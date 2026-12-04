@@ -188,6 +188,9 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
   /// `showTable(null)` is already "the whole branch, no filters" — the list
   /// has always been able to show this, there was simply no way to ask for
   /// it. Only the screen had to learn a third thing to be.
+  ///
+  /// Единственный экран, где видно не только сегодняшнее: за октябрьским
+  /// счётом приходят сюда, а не на стол, где он мешал бы живым.
   void _openAllOrders() {
     setState(() {
       _table = null;
@@ -197,7 +200,7 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
       _status = null;
       _searchController.clear();
     });
-    context.read<OrderProvider>().showTable(null);
+    context.read<OrderProvider>().showTable(null, settledToday: false);
   }
 
   void _backToTables() {
