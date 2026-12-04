@@ -10,6 +10,7 @@ import '../providers/language_provider.dart';
 import '../providers/order_provider.dart';
 import '../services/orders_api_service.dart';
 import '../utils/api_error_message.dart';
+import '../utils/cancel_reasons.dart';
 import '../utils/colors.dart';
 import '../utils/delivery_price_input.dart';
 import '../utils/money.dart';
@@ -23,6 +24,31 @@ import '../widgets/menu_picker.dart';
 import '../widgets/move_order_drawer.dart';
 import '../widgets/order_service_picker.dart';
 import '../widgets/product_detail_drawer.dart';
+
+/// Решение кассира о строке, которую снимают с заказа после кухни.
+///
+/// Причина обязательна: кухне уходит бумага об отмене, и повар, уже
+/// поставивший блюдо на огонь, читает с неё, почему остановиться. Она же
+/// остаётся в заказе — через неделю это единственный след того, что
+/// произошло, и «OTHER» без пояснения не след, а пустая строка.
+class LineCancel {
+  const LineCancel({
+    required this.reason,
+    required this.chargeGuest,
+    this.note,
+  });
+
+  /// Одна из [cancelReasonCodes] — других коробка не принимает.
+  final String reason;
+
+  /// Что именно случилось, словами кассира. Печатается на бумаге об отмене
+  /// под причиной.
+  final String? note;
+
+  /// Платит ли гость за снятое. Блюдо приготовлено и продукты списаны, так
+  /// что это решение, а не следствие.
+  final bool chargeGuest;
+}
 
 /// Заказ целиком, как его набирали: меню слева, сам заказ справа.
 ///
@@ -63,9 +89,10 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
   /// это новая строка, и кухне уходит бумага на разницу, а не вместо.
   final Map<String, int> _quantities = {};
 
-  /// Что снимают. Значение — платит ли гость за снятое: у строки, которую
-  /// кухня уже видела, это решение кассира, у остальных решать нечего.
-  final Map<String, bool?> _removals = {};
+  /// Что снимают. Значение — решение кассира: причина, пояснение и платит
+  /// ли гость. Null у строки, которой кухня не видела: спрашивать нечего —
+  /// ничего не готовили, никому не говорили, спросить не у кого.
+  final Map<String, LineCancel?> _removals = {};
 
   late final TextEditingController _phone = TextEditingController(
     text: turkmenPhoneDisplay(widget.order.customerPhone ?? ''),
@@ -190,56 +217,24 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
       setState(() => _removals.remove(item.id));
       return;
     }
-    // Кухня эту строку уже видела: снять её — это отмена, и платит ли за
-    // неё гость, решает кассир. Блюдо приготовлено, продукты списаны.
+    // Кухня эту строку уже видела: снять её — это отмена. Спрашиваем
+    // причину — её прочитает повар на бумаге об отмене, и она останется в
+    // заказе, — и платит ли гость: блюдо приготовлено, продукты списаны.
     if (item.kitchenHasIt) {
-      final chargeGuest = await _askWhoPays(item);
-      if (chargeGuest == null || !mounted) return;
-      setState(() => _removals[item.id] = chargeGuest);
+      final decision = await _askWhyAndWhoPays(item);
+      if (decision == null || !mounted) return;
+      setState(() => _removals[item.id] = decision);
       return;
     }
     setState(() => _removals[item.id] = null);
   }
 
-  Future<bool?> _askWhoPays(PosOrderItem item) {
+  Future<LineCancel?> _askWhyAndWhoPays(PosOrderItem item) {
     // Read, а не watch: мы отвечаем на нажатие, а не строим дерево.
-    final l10n = l10nOfRead(context);
-    return showDialog<bool>(
+    final lang = LanguageProvider.instance.lang;
+    return showDialog<LineCancel>(
       context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: AppColors.backgroundTertiary,
-        title: Text(
-          l10n.removeDishQuestion(
-            item.nameForLang(LanguageProvider.instance.lang),
-          ),
-          style: AppStyle.h5Semibold,
-        ),
-        content: SizedBox(
-          width: 380,
-          child: Text(
-            '${l10n.kitchenAlreadyHasDish} ${l10n.whoPaysForDish}',
-            style: AppStyle.b2Regular.copyWith(color: AppColors.textSecondary),
-          ),
-        ),
-        actions: [
-          DsButton(
-            label: l10n.cancel,
-            size: DsButtonSize.sm,
-            onPressed: () => Navigator.of(context).pop(),
-          ),
-          DsButton(
-            label: l10n.keepCharge,
-            size: DsButtonSize.sm,
-            onPressed: () => Navigator.of(context).pop(true),
-          ),
-          DsButton(
-            label: l10n.writeOff,
-            variant: DsButtonVariant.danger,
-            size: DsButtonSize.sm,
-            onPressed: () => Navigator.of(context).pop(false),
-          ),
-        ],
-      ),
+      builder: (context) => _CancelLineDialog(name: item.nameForLang(lang)),
     );
   }
 
@@ -369,16 +364,19 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
       }
 
       for (final entry in _removals.entries.toList()) {
-        final chargeGuest = entry.value;
-        if (chargeGuest == null) {
+        final cancel = entry.value;
+        if (cancel == null) {
           await _api.removeItem(orderId: orderId, itemId: entry.key);
         } else {
-          // Кухне уходит бумага об отмене, и строка остаётся в заказе
-          // снятой: так видно, что готовили, и кто за это заплатил.
+          // Кухне уходит бумага об отмене — с причиной и пояснением, —
+          // и строка остаётся в заказе снятой: так видно, что готовили,
+          // почему сняли и кто за это заплатил.
           await _api.settleItemCancel(
             orderId: orderId,
             itemId: entry.key,
-            chargeGuest: chargeGuest,
+            chargeGuest: cancel.chargeGuest,
+            reason: cancel.reason,
+            note: cancel.note,
           );
         }
         _removals.remove(entry.key);
@@ -532,7 +530,7 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
                         quantity: _quantityOf(item),
                         maxQuantity: item.quantity,
                         removing: _removals.containsKey(item.id),
-                        chargeGuest: _removals[item.id],
+                        cancel: _removals[item.id],
                         locked: _saving || !item.isEditable,
                         onDecrement: () => _changeLineBy(item, -1),
                         onIncrement: () => _changeLineBy(item, 1),
@@ -564,7 +562,7 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
                         quantity: _added[index].quantity,
                         maxQuantity: 99,
                         removing: false,
-                        chargeGuest: null,
+                        cancel: null,
                         locked: _saving,
                         isNew: true,
                         onDecrement: () =>
@@ -1034,6 +1032,157 @@ class _SectionTitle extends StatelessWidget {
 }
 
 /// Строка в правой колонке: что это, сколько порций и чем это кончится.
+/// «Снять блюдо с заказа?» — причина, пояснение и кто за него платит.
+///
+/// Причина нажимается, а не печатается: за кассой в час пик всплывшая
+/// клавиатура поверх диалога — это то, как «потом впишу» становится пустой
+/// причиной. Шесть готовых ответов те же, что у отмены заказа, чтобы одни
+/// и те же слова значили одно и то же везде, где их читают.
+class _CancelLineDialog extends StatefulWidget {
+  const _CancelLineDialog({required this.name});
+
+  /// Блюдо, о котором спрашиваем, — на языке кассы.
+  final String name;
+
+  @override
+  State<_CancelLineDialog> createState() => _CancelLineDialogState();
+}
+
+class _CancelLineDialogState extends State<_CancelLineDialog> {
+  final TextEditingController _note = TextEditingController();
+  String? _reason;
+
+  /// «Другое» — это приглашение написать: без слов оно не называет ничего,
+  /// и повар на бумаге прочитает «Другое» и останется с вопросом.
+  bool get _ready =>
+      _reason != null && (_reason != 'OTHER' || _note.text.trim().isNotEmpty);
+
+  LineCancel _decision(bool chargeGuest) {
+    final note = _note.text.trim();
+    return LineCancel(
+      reason: _reason!,
+      note: note.isEmpty ? null : note,
+      chargeGuest: chargeGuest,
+    );
+  }
+
+  @override
+  void dispose() {
+    _note.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = l10nOf(context);
+    return AlertDialog(
+      backgroundColor: AppColors.backgroundTertiary,
+      title: Text(
+        l10n.removeDishQuestion(widget.name),
+        style: AppStyle.h5Semibold,
+      ),
+      content: SizedBox(
+        // Шире диалога из двух кнопок: «Закончились продукты» в строку из
+        // чипов иначе не встаёт.
+        width: 420,
+        // Касса под Windows открывается на 710 точках в высоту — чипы в
+        // шесть строк и клавиатура поверх оставляют от диалога полоску.
+        // Скроллится, чтобы кнопки оставались достижимы.
+        child: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                l10n.kitchenAlreadyHasDish,
+                style: AppStyle.b2Regular.copyWith(
+                  color: AppColors.textSecondary,
+                ),
+              ),
+              const SizedBox(height: AppSpace.s3),
+              Text(l10n.reasonLabel, style: AppStyle.b3Semibold),
+              const SizedBox(height: AppSpace.s2),
+              Wrap(
+                spacing: AppSpace.s2,
+                runSpacing: AppSpace.s2,
+                children: [
+                  for (final code in cancelReasonCodes)
+                    DsChoiceChip(
+                      key: ValueKey('cancel-reason-$code'),
+                      label: cancelReasonLabel(l10n, code),
+                      selected: _reason == code,
+                      onTap: () => setState(() => _reason = code),
+                    ),
+                ],
+              ),
+              const SizedBox(height: AppSpace.s3),
+              TextField(
+                key: const ValueKey('cancel-note'),
+                controller: _note,
+                maxLines: 2,
+                maxLength: 250,
+                onChanged: (_) => setState(() {}),
+                decoration: InputDecoration(
+                  counterText: '',
+                  hintText: l10n.comment,
+                  hintStyle: AppStyle.b2Medium.copyWith(
+                    color: AppColors.textDisabled,
+                  ),
+                  filled: true,
+                  fillColor: AppColors.white,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: const BorderSide(color: AppColors.borderSubtle),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: const BorderSide(color: AppColors.borderStrong),
+                  ),
+                ),
+              ),
+              const SizedBox(height: AppSpace.s3),
+              Text(
+                l10n.whoPaysForDish,
+                style: AppStyle.b3Semibold,
+              ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        DsButton(
+          label: l10n.cancel,
+          size: DsButtonSize.sm,
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+        DsButton(
+          key: const ValueKey('cancel-keep-charge'),
+          label: l10n.keepCharge,
+          size: DsButtonSize.sm,
+          // Без причины снимать нечем: коробка её примет и без неё, но
+          // записать «OTHER» за кассира значит потерять ответ навсегда.
+          onPressed: _ready
+              ? () => Navigator.of(context).pop(_decision(true))
+              : null,
+        ),
+        DsButton(
+          key: const ValueKey('cancel-write-off'),
+          label: l10n.writeOff,
+          variant: DsButtonVariant.danger,
+          size: DsButtonSize.sm,
+          onPressed: _ready
+              ? () => Navigator.of(context).pop(_decision(false))
+              : null,
+        ),
+      ],
+    );
+  }
+}
+
 class _LineRow extends StatelessWidget {
   const _LineRow({
     required this.name,
@@ -1041,7 +1190,7 @@ class _LineRow extends StatelessWidget {
     required this.quantity,
     required this.maxQuantity,
     required this.removing,
-    required this.chargeGuest,
+    required this.cancel,
     required this.locked,
     required this.onDecrement,
     required this.onIncrement,
@@ -1057,8 +1206,9 @@ class _LineRow extends StatelessWidget {
   /// Строку снимут с заказа, когда сохранят.
   final bool removing;
 
-  /// Платит ли гость за снятое. Null — снимать нечего было спрашивать.
-  final bool? chargeGuest;
+  /// Решение кассира о снятой строке: причина и платит ли гость. Null —
+  /// спрашивать было нечего: кухня эту строку не видела.
+  final LineCancel? cancel;
 
   /// Порции не меняются: блюдо уже у гостя, или идёт сохранение.
   final bool locked;
@@ -1098,11 +1248,27 @@ class _LineRow extends StatelessWidget {
               if (removing) ...[
                 const SizedBox(height: 2),
                 DsPill(
-                  label: chargeGuest == true
+                  label: cancel?.chargeGuest == true
                       ? '${l10n.dishComingOff} · ${l10n.keepCharge}'
                       : l10n.dishComingOff,
                   tone: DsTone.error,
                 ),
+                // Причина — рядом со строкой: кассир, снявший три блюда по
+                // разным причинам, перед «Сохранить» видит, что уедет.
+                if (cancel != null) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    [
+                      cancelReasonLabel(l10n, cancel!.reason),
+                      ?cancel!.note,
+                    ].join(' · '),
+                    style: AppStyle.b3Medium.copyWith(
+                      color: AppColors.textTertiary,
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
               ],
             ],
           ),

@@ -325,7 +325,9 @@ void main() {
     expect(box.seen, ['DELETE /orders/o1/items/i1']);
   });
 
-  testWidgets('за блюдо с кухни спрашивают, кто платит', (tester) async {
+  testWidgets('за блюдо с кухни спрашивают причину и кто платит', (
+    tester,
+  ) async {
     final box = await _pump(
       tester,
       order: _order(
@@ -340,14 +342,86 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Снять «Шашлык» с заказа?'), findsOneWidget);
-    await tester.tap(find.text('Снять со счёта'));
+    await tester.tap(find.byKey(const ValueKey('cancel-reason-TOO_SLOW')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('cancel-write-off')));
+    await tester.pumpAndSettle();
+
+    // Причина видна на самой строке, пока её не сохранили.
+    expect(find.text('Долго ждал'), findsOneWidget);
+    await _save(tester);
+
+    // Отмена, а не удаление: кухне уходит бумага с причиной, и в заказе
+    // видно, что блюдо готовили, почему сняли и денег за него не взяли.
+    expect(box.seen, ['POST /orders/o1/items/i1/cancel']);
+    expect(box.bodies.single, {'chargeGuest': false, 'reason': 'TOO_SLOW'});
+  });
+
+  testWidgets('без причины блюдо с кухни не снимается', (tester) async {
+    final box = await _pump(
+      tester,
+      order: _order(
+        items: [
+          _line(id: 'i1', name: 'Шашлык', status: 'SENT'),
+          _line(id: 'i2', name: 'Плов', status: 'SENT'),
+        ],
+      ),
+    );
+
+    await tester.tap(find.byTooltip('Снять').first);
+    await tester.pumpAndSettle();
+
+    // Кнопки есть, но нажать их нечем: причина — единственный след того,
+    // что произошло, и писать её за кассира нельзя.
+    for (final key in ['cancel-write-off', 'cancel-keep-charge']) {
+      final button = tester.widget<DsButton>(find.byKey(ValueKey(key)));
+      expect(button.onPressed, isNull, reason: key);
+    }
+
+    await tester.tap(find.byKey(const ValueKey('cancel-write-off')));
+    await tester.pumpAndSettle();
+    expect(find.text('Снять «Шашлык» с заказа?'), findsOneWidget);
+    expect(box.seen, isEmpty);
+  });
+
+  testWidgets('«Другое» без слов не ответ, а с пояснением — уезжает', (
+    tester,
+  ) async {
+    final box = await _pump(
+      tester,
+      order: _order(
+        items: [
+          _line(id: 'i1', name: 'Шашлык', status: 'COOKING'),
+          _line(id: 'i2', name: 'Плов', status: 'SENT'),
+        ],
+      ),
+    );
+
+    await tester.tap(find.byTooltip('Снять').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('cancel-reason-OTHER')));
+    await tester.pumpAndSettle();
+
+    final empty = tester.widget<DsButton>(
+      find.byKey(const ValueKey('cancel-keep-charge')),
+    );
+    expect(empty.onPressed, isNull);
+
+    await tester.enterText(
+      find.byKey(const ValueKey('cancel-note')),
+      'повар уронил',
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('cancel-keep-charge')));
     await tester.pumpAndSettle();
     await _save(tester);
 
-    // Отмена, а не удаление: кухне уходит бумага, и в заказе видно, что
-    // блюдо готовили и денег за него не взяли.
     expect(box.seen, ['POST /orders/o1/items/i1/cancel']);
-    expect(box.bodies.single, {'chargeGuest': false});
+    expect(box.bodies.single, {
+      'chargeGuest': true,
+      'reason': 'OTHER',
+      'note': 'повар уронил',
+    });
   });
 
   testWidgets('отказ от вопроса оставляет блюдо в заказе', (tester) async {

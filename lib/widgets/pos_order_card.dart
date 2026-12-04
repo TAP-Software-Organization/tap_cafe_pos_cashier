@@ -28,6 +28,7 @@ import 'payment_drawer.dart';
 import '../providers/language_provider.dart';
 import '../l10n/app_localizations.dart';
 import '../utils/bill_discounts.dart';
+import '../utils/cancel_reasons.dart';
 import '../blocs/couriers/couriers_state.dart';
 import 'dish_photo_placeholder.dart';
 import '../utils/phone_input_formatter.dart';
@@ -36,24 +37,6 @@ import '../utils/phone_input_formatter.dart';
 /// couriers bloc holds. Null for every other order — and for a delivery from
 /// a box that does not send `courierDue`, which is drawn as it always was.
 typedef _DeliveryView = ({DeliveryStage stage, CouriersState couriers});
-
-/// The reason a line was refused, in the console's language.
-String cancelReasonLabel(AppLocalizations l10n, String? reason) {
-  switch (reason) {
-    case 'GUEST_CHANGED_MIND':
-      return l10n.cancelReasonGuestChangedMind;
-    case 'TOO_SLOW':
-      return l10n.cancelReasonTooSlow;
-    case 'WRONG_ITEM':
-      return l10n.cancelReasonWrongItem;
-    case 'QUALITY':
-      return l10n.cancelReasonQuality;
-    case 'OUT_OF_STOCK':
-      return l10n.cancelReasonOutOfStock;
-    default:
-      return l10n.cancelReasonOther;
-  }
-}
 
 class _AddonRow {
   const _AddonRow(this.label, this.price);
