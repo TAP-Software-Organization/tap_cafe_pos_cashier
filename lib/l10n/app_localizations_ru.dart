@@ -3911,4 +3911,47 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get serviceChargeAnyTable => 'Любой стол';
+
+  @override
+  String get editOrder => 'Изменить';
+
+  @override
+  String editOrderTitle(int number) {
+    return 'Изменить заказ №$number';
+  }
+
+  @override
+  String get editOrderHint =>
+      'Снимите блюдо, поправьте адрес или телефон — и сохраните';
+
+  @override
+  String get orderLinesTitle => 'В заказе';
+
+  @override
+  String get orderKind => 'Тип заказа';
+
+  @override
+  String get removeFromOrder => 'Снять';
+
+  @override
+  String removeDishQuestion(String name) {
+    return 'Снять «$name» с заказа?';
+  }
+
+  @override
+  String get kitchenAlreadyHasDish =>
+      'Кухня уже получила это блюдо — ей уйдёт отмена.';
+
+  @override
+  String get whoPaysForDish => 'Кто за него платит?';
+
+  @override
+  String get dishComingOff => 'Снимут';
+
+  @override
+  String get orderSaved => 'Заказ сохранён';
+
+  @override
+  String get orderMustKeepADish =>
+      'В заказе должно остаться хотя бы одно блюдо';
 }

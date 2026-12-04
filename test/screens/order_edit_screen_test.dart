@@ -1,0 +1,606 @@
+import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
+import 'package:tap_console/blocs/cart/cart.dart';
+import 'package:tap_console/blocs/menu/menu_bloc.dart';
+import 'package:tap_console/blocs/menu/menu_event.dart';
+import 'package:tap_console/l10n/app_localizations.dart';
+import 'package:tap_console/models/menu_catalog.dart';
+import 'package:tap_console/models/menu_category.dart';
+import 'package:tap_console/models/menu_dish.dart';
+import 'package:tap_console/models/models.dart';
+import 'package:tap_console/models/pos_order.dart';
+import 'package:tap_console/providers/auth_provider.dart';
+import 'package:tap_console/providers/language_provider.dart';
+import 'package:tap_console/providers/order_provider.dart';
+import 'package:tap_console/screens/order_edit_screen.dart';
+import 'package:tap_console/services/auth_service.dart';
+import 'package:tap_console/services/menu_api_service.dart';
+import 'package:tap_console/services/orders_api_service.dart';
+import 'package:tap_console/utils/menu_id_registry.dart';
+import 'package:tap_console/widgets/ds/ds.dart';
+
+/// Заказ правят на том же экране, на котором набирали.
+///
+/// Кнопок на карточке было по одной на каждое изменение, и всё равно
+/// половины не было: снять блюдо, ушедшее на кухню, или поправить адрес
+/// доставки было нечем — гость, передумавший, куда везти, стоил отмены
+/// заказа и набора его заново.
+const _dishUuid = '11111111-1111-4111-8111-111111111111';
+
+class _OneDishMenu extends MenuApiService {
+  @override
+  Future<MenuCatalog> getCatalog() async => const MenuCatalog(
+    categories: [
+      MenuCategory(
+        id: 'c1',
+        branchId: 'b1',
+        name: 'Напитки',
+        sortOrder: 1,
+        dishes: [
+          MenuDish(
+            id: _dishUuid,
+            branchId: 'b1',
+            categoryIds: ['c1'],
+            name: 'Лимонад',
+            price: 22,
+          ),
+        ],
+      ),
+    ],
+    combos: [],
+    promotions: [],
+  );
+}
+
+class _SilentOrders extends OrderProvider {
+  int reads = 0;
+
+  @override
+  Future<void> fetchOrders({bool silent = false}) async {
+    reads++;
+  }
+}
+
+class _Cashier extends AuthProvider {
+  @override
+  AuthUser? get user => const AuthUser(
+    id: 'u1',
+    phone: '+99312000001',
+    username: 'cashier',
+    roleId: 'r1',
+    roleName: 'CASHIER',
+    branchId: 'b1',
+    mustChangePin: false,
+    permissions: [
+      AppPermissions.ordersView,
+      AppPermissions.ordersCreate,
+      // Снять строку, которую видела кухня, — это отмена, и право у неё
+      // то же.
+      AppPermissions.ordersCancel,
+    ],
+  );
+}
+
+/// Кассир, которому отменять не позволено: дописать блюда может, снять
+/// ушедшее на кухню — нет.
+class _NoCancelCashier extends AuthProvider {
+  @override
+  AuthUser? get user => const AuthUser(
+    id: 'u2',
+    phone: '+99312000002',
+    username: 'cashier2',
+    roleId: 'r2',
+    roleName: 'CASHIER',
+    branchId: 'b1',
+    mustChangePin: false,
+    permissions: [AppPermissions.ordersView, AppPermissions.ordersCreate],
+  );
+}
+
+class _FakeAuth extends AuthService {
+  _FakeAuth(this.dio) : super.forTesting();
+
+  final Dio dio;
+
+  @override
+  String? get accessToken => 'token';
+
+  @override
+  Dio get authenticatedDio => dio;
+}
+
+/// Записывает, что коробке отправили, и отвечает как коробка.
+Dio _box({
+  required List<String> seen,
+  required List<Object?> bodies,
+  String? refuse,
+}) {
+  final dio = Dio();
+  dio.interceptors.add(
+    InterceptorsWrapper(
+      onRequest: (options, handler) {
+        seen.add('${options.method} ${options.path}');
+        bodies.add(options.data);
+        final response = Response<dynamic>(
+          requestOptions: options,
+          statusCode: refuse == null ? 200 : 400,
+          data: refuse == null ? <String, dynamic>{} : {'message': refuse},
+        );
+        if (refuse != null) {
+          handler.reject(
+            DioException(
+              requestOptions: options,
+              response: response,
+              type: DioExceptionType.badResponse,
+            ),
+          );
+          return;
+        }
+        handler.resolve(response);
+      },
+    ),
+  );
+  return dio;
+}
+
+/// Строка заказа: [status] решает, видела ли её кухня.
+Map<String, dynamic> _line({
+  required String id,
+  required String name,
+  int quantity = 1,
+  String status = 'ACCEPTED',
+}) => {
+  'id': id,
+  'itemType': 'DISH',
+  'dishId': _dishUuid,
+  'nameSnapshot': name,
+  // Иначе имя строки подтянется из каталога по dishId, и в списке окажется
+  // блюдо меню, а не то, что заказали.
+  'nameRuSnapshot': name,
+  'quantity': quantity,
+  'unitPrice': '22.00',
+  'totalPrice': '${22 * quantity}.00',
+  'status': status,
+  'lockedAt': status == 'PENDING' ? null : '2026-12-04T18:00:00.000Z',
+};
+
+PosOrder _order({
+  String orderType = 'DELIVERY',
+  List<Map<String, dynamic>>? items,
+}) => PosOrder.fromJson({
+  'id': 'o1',
+  'orderNumber': 44,
+  'orderType': orderType,
+  'orderStatus': 'COOKING',
+  'items': items ?? [_line(id: 'i1', name: 'Шашлык')],
+  'total': '100.00',
+  'deliveryFee': '15.00',
+  'deliveryAddress': 'Мир 3, дом 8',
+  'customerPhone': '+99365123456',
+  'note': 'без лука',
+  'createdAt': '2026-12-04T18:00:00.000Z',
+});
+
+Future<({_SilentOrders orders, List<String> seen, List<Object?> bodies})> _pump(
+  WidgetTester tester, {
+  PosOrder? order,
+  AuthProvider? auth,
+  String? refuse,
+}) async {
+  tester.view.physicalSize = const Size(1600, 1000);
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.reset);
+
+  LanguageProvider.instance.setLanguage('ru');
+
+  final menu = MenuBloc(
+    menuApiService: _OneDishMenu(),
+    idRegistry: MenuIdRegistry.instance,
+  );
+  addTearDown(menu.close);
+  menu.add(const MenuLoadCategories());
+
+  final orders = _SilentOrders();
+  final seen = <String>[];
+  final bodies = <Object?>[];
+
+  await tester.pumpWidget(
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider<LanguageProvider>.value(
+          value: LanguageProvider.instance,
+        ),
+        ChangeNotifierProvider<AuthProvider>(
+          create: (_) => auth ?? _Cashier(),
+        ),
+        ChangeNotifierProvider<OrderProvider>.value(value: orders),
+        BlocProvider<MenuBloc>.value(value: menu),
+        BlocProvider<CartBloc>(
+          create: (_) => CartBloc(quoteDebounce: Duration.zero),
+        ),
+      ],
+      child: MaterialApp(
+        locale: const Locale('ru'),
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: OrderEditScreen(
+          order: order ?? _order(),
+          api: OrdersApiService(
+            authService: _FakeAuth(
+              _box(seen: seen, bodies: bodies, refuse: refuse),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+
+  return (orders: orders, seen: seen, bodies: bodies);
+}
+
+Future<void> _save(WidgetTester tester) async {
+  await tester.tap(find.text('Сохранить'));
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  testWidgets('экран открывается с содержимым заказа', (tester) async {
+    await _pump(tester);
+
+    expect(find.text('Изменить заказ №44'), findsOneWidget);
+    // Блюда, адрес, телефон и комментарий — всё уже в полях: их правят, а
+    // не набирают заново.
+    expect(find.text('Шашлык'), findsOneWidget);
+    expect(find.text('Мир 3, дом 8'), findsOneWidget);
+    expect(find.text('65 123456'), findsOneWidget);
+    expect(find.text('без лука'), findsOneWidget);
+  });
+
+  testWidgets('пока ничего не поправили, сохранять нечего', (tester) async {
+    final box = await _pump(tester);
+
+    await _save(tester);
+
+    expect(box.seen, isEmpty);
+  });
+
+  testWidgets('новый адрес и телефон уходят одним запросом', (tester) async {
+    final box = await _pump(tester);
+
+    await tester.enterText(
+      find.byKey(const ValueKey('edit-address')),
+      'Берзеньги, 12',
+    );
+    await tester.pumpAndSettle();
+    await _save(tester);
+
+    expect(box.seen, ['PATCH /orders/o1/details']);
+    expect(box.bodies.single, {'deliveryAddress': 'Берзеньги, 12'});
+  });
+
+  testWidgets('стёртый комментарий уходит пустой строкой, а не пропадает', (
+    tester,
+  ) async {
+    // Иначе коробка не отличит «сотри» от «не трогал».
+    final box = await _pump(tester);
+
+    await tester.enterText(find.byKey(const ValueKey('edit-note')), '');
+    await tester.pumpAndSettle();
+    await _save(tester);
+
+    expect(box.bodies.single, {'note': ''});
+  });
+
+  testWidgets('блюдо, которого кухня не видела, снимается молча', (
+    tester,
+  ) async {
+    final box = await _pump(
+      tester,
+      order: _order(
+        items: [
+          _line(id: 'i1', name: 'Шашлык', status: 'PENDING'),
+          _line(id: 'i2', name: 'Плов', status: 'PENDING'),
+        ],
+      ),
+    );
+
+    await tester.tap(find.byTooltip('Снять').first);
+    await tester.pumpAndSettle();
+    // Сняли — но пока не сохранили, на коробке ничего не менялось.
+    expect(box.seen, isEmpty);
+    expect(find.text('Снимут'), findsOneWidget);
+
+    await _save(tester);
+
+    expect(box.seen, ['DELETE /orders/o1/items/i1']);
+  });
+
+  testWidgets('за блюдо с кухни спрашивают причину и кто платит', (
+    tester,
+  ) async {
+    final box = await _pump(
+      tester,
+      order: _order(
+        items: [
+          _line(id: 'i1', name: 'Шашлык', status: 'SENT'),
+          _line(id: 'i2', name: 'Плов', status: 'SENT'),
+        ],
+      ),
+    );
+
+    await tester.tap(find.byTooltip('Снять').first);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Снять «Шашлык» с заказа?'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('cancel-reason-TOO_SLOW')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('cancel-write-off')));
+    await tester.pumpAndSettle();
+
+    // Причина видна на самой строке, пока её не сохранили.
+    expect(find.text('Долго ждал'), findsOneWidget);
+    await _save(tester);
+
+    // Отмена, а не удаление: кухне уходит бумага с причиной, и в заказе
+    // видно, что блюдо готовили, почему сняли и денег за него не взяли.
+    expect(box.seen, ['POST /orders/o1/items/i1/cancel']);
+    expect(box.bodies.single, {'chargeGuest': false, 'reason': 'TOO_SLOW'});
+  });
+
+  testWidgets('без причины блюдо с кухни не снимается', (tester) async {
+    final box = await _pump(
+      tester,
+      order: _order(
+        items: [
+          _line(id: 'i1', name: 'Шашлык', status: 'SENT'),
+          _line(id: 'i2', name: 'Плов', status: 'SENT'),
+        ],
+      ),
+    );
+
+    await tester.tap(find.byTooltip('Снять').first);
+    await tester.pumpAndSettle();
+
+    // Кнопки есть, но нажать их нечем: причина — единственный след того,
+    // что произошло, и писать её за кассира нельзя.
+    for (final key in ['cancel-write-off', 'cancel-keep-charge']) {
+      final button = tester.widget<DsButton>(find.byKey(ValueKey(key)));
+      expect(button.onPressed, isNull, reason: key);
+    }
+
+    await tester.tap(find.byKey(const ValueKey('cancel-write-off')));
+    await tester.pumpAndSettle();
+    expect(find.text('Снять «Шашлык» с заказа?'), findsOneWidget);
+    expect(box.seen, isEmpty);
+  });
+
+  testWidgets('«Другое» без слов не ответ, а с пояснением — уезжает', (
+    tester,
+  ) async {
+    final box = await _pump(
+      tester,
+      order: _order(
+        items: [
+          _line(id: 'i1', name: 'Шашлык', status: 'COOKING'),
+          _line(id: 'i2', name: 'Плов', status: 'SENT'),
+        ],
+      ),
+    );
+
+    await tester.tap(find.byTooltip('Снять').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('cancel-reason-OTHER')));
+    await tester.pumpAndSettle();
+
+    final empty = tester.widget<DsButton>(
+      find.byKey(const ValueKey('cancel-keep-charge')),
+    );
+    expect(empty.onPressed, isNull);
+
+    await tester.enterText(
+      find.byKey(const ValueKey('cancel-note')),
+      'повар уронил',
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('cancel-keep-charge')));
+    await tester.pumpAndSettle();
+    await _save(tester);
+
+    expect(box.seen, ['POST /orders/o1/items/i1/cancel']);
+    expect(box.bodies.single, {
+      'chargeGuest': true,
+      'reason': 'OTHER',
+      'note': 'повар уронил',
+    });
+  });
+
+  testWidgets('отказ от вопроса оставляет блюдо в заказе', (tester) async {
+    final box = await _pump(
+      tester,
+      order: _order(
+        items: [
+          _line(id: 'i1', name: 'Шашлык', status: 'SENT'),
+          _line(id: 'i2', name: 'Плов', status: 'SENT'),
+        ],
+      ),
+    );
+
+    await tester.tap(find.byTooltip('Снять').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Отмена'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Снимут'), findsNothing);
+    await _save(tester);
+    expect(box.seen, isEmpty);
+  });
+
+  testWidgets('последнее блюдо снять нельзя — пустого заказа не бывает', (
+    tester,
+  ) async {
+    final box = await _pump(
+      tester,
+      order: _order(
+        items: [_line(id: 'i1', name: 'Шашлык', status: 'PENDING')],
+      ),
+    );
+
+    await tester.tap(find.byTooltip('Снять').first);
+    await tester.pumpAndSettle();
+    await _save(tester);
+
+    expect(box.seen, isEmpty);
+    expect(
+      find.text('В заказе должно остаться хотя бы одно блюдо'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('порций становится меньше, а не больше, чем было', (
+    tester,
+  ) async {
+    final box = await _pump(
+      tester,
+      order: _order(
+        items: [_line(id: 'i1', name: 'Шашлык', quantity: 2, status: 'SENT')],
+      ),
+    );
+
+    await tester.tap(find.byIcon(Icons.remove).last);
+    await tester.pumpAndSettle();
+    await _save(tester);
+
+    expect(box.seen, ['PATCH /orders/o1/items/i1']);
+    expect(box.bodies.single, {'quantity': 1});
+  });
+
+  testWidgets('дописанное блюдо уходит добавкой, а не заменой', (tester) async {
+    final box = await _pump(tester);
+
+    await tester.tap(find.byIcon(Icons.add).first);
+    await tester.pumpAndSettle();
+    await _save(tester);
+
+    expect(box.seen, ['POST /orders/o1/items/batch']);
+  });
+
+  testWidgets('тип заказа меняется тут же, вместе с адресом', (tester) async {
+    final box = await _pump(tester);
+
+    await tester.tap(find.text('С собой'));
+    await tester.pumpAndSettle();
+    await _save(tester);
+
+    expect(box.seen, ['PATCH /orders/o1/type']);
+    expect(box.bodies.single, {
+      'orderType': 'TAKEAWAY',
+      'deliveryAddress': 'Мир 3, дом 8',
+    });
+  });
+
+  testWidgets('смена типа говорит, что будет со счётом', (tester) async {
+    // Что будет с деньгами, кассир читает до «Сохранить», а не узнаёт после.
+    await _pump(tester);
+
+    await tester.tap(find.text('С собой'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('уходит из счёта'), findsOneWidget);
+    expect(find.textContaining('аннулируется'), findsOneWidget);
+  });
+
+  testWidgets('доставка без телефона — курьеру некому звонить', (tester) async {
+    await _pump(
+      tester,
+      order: PosOrder.fromJson({
+        'id': 'o1',
+        'orderNumber': 44,
+        'orderType': 'DELIVERY',
+        'orderStatus': 'COOKING',
+        'items': [_line(id: 'i1', name: 'Шашлык')],
+        'total': '100.00',
+        'deliveryAddress': 'Мир 3, дом 8',
+        'createdAt': '2026-12-04T18:00:00.000Z',
+      }),
+    );
+
+    expect(find.textContaining('некому будет позвонить'), findsOneWidget);
+  });
+
+  testWidgets('у заказа в зале тип не переключают — зал держит стол', (
+    tester,
+  ) async {
+    await _pump(tester, order: _order(orderType: 'DINE_IN'));
+
+    expect(find.text('Тип заказа'), findsNothing);
+  });
+
+  testWidgets('без права отменять блюдо с кухни не снять', (tester) async {
+    // Коробка спросит то же право; кнопка, отвечающая отказом, хуже той,
+    // которой нет.
+    await _pump(
+      tester,
+      order: _order(items: [_line(id: 'i1', name: 'Шашлык', status: 'SENT')]),
+      auth: _NoCancelCashier(),
+    );
+
+    final remove = tester.widget<DsIconButton>(
+      find.ancestor(
+        of: find.byTooltip('Снять'),
+        matching: find.byType(DsIconButton),
+      ),
+    );
+    expect(remove.onPressed, isNull);
+  });
+
+  testWidgets('отказ коробки не стирает набранное — его можно повторить', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      order: _order(
+        items: [
+          _line(id: 'i1', name: 'Шашлык', status: 'PENDING'),
+          _line(id: 'i2', name: 'Плов', status: 'PENDING'),
+        ],
+      ),
+      refuse: 'Заказ закрыт',
+    );
+
+    await tester.tap(find.byTooltip('Снять').first);
+    await tester.pumpAndSettle();
+    await _save(tester);
+
+    expect(find.text('Снимут'), findsOneWidget);
+    expect(find.textContaining('Заказ закрыт'), findsOneWidget);
+    final save = tester.widget<DsButton>(
+      find.ancestor(
+        of: find.text('Сохранить'),
+        matching: find.byType(DsButton),
+      ),
+    );
+    expect(save.onPressed, isNotNull);
+  });
+
+  testWidgets('корзину кассы это не трогает', (tester) async {
+    // Корзина одна и держит новый заказ. Блюда, дописанные в чужой заказ,
+    // уехали бы вместе со следующим или затёрли бы набранное кассиром.
+    await _pump(tester);
+    final cart = tester.element(find.byType(OrderEditScreen)).read<CartBloc>();
+
+    await tester.tap(find.byIcon(Icons.add).first);
+    await tester.pumpAndSettle();
+
+    expect(cart.state.items, isEmpty);
+  });
+}

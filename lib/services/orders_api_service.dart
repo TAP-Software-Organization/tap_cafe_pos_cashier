@@ -480,6 +480,63 @@ class OrdersApiService {
     }
   }
 
+  /// Поправить то, что гость продиктовал: телефон, адрес, цену поездки,
+  /// комментарий.
+  ///
+  /// Шлётся только исправленное: поле, которого нет в запросе, бокс не
+  /// трогает. Пустая строка — «сотри», так снимают комментарий и телефон.
+  ///
+  /// Цена поездки живёт тремя состояниями, поэтому у неё отдельный флаг:
+  /// её не трогали, кассир назвал свою цифру, или вернул заказ на цену
+  /// филиала ([deliveryFee] = null при [setDeliveryFee]).
+  Future<void> updateOrderDetails({
+    required String orderId,
+    String? customerName,
+    String? customerPhone,
+    String? deliveryAddress,
+    String? note,
+    bool setDeliveryFee = false,
+    double? deliveryFee,
+  }) async {
+    if (_authService.accessToken == null) {
+      throw StateError('Not authenticated');
+    }
+    try {
+      await _authService.authenticatedDio.patch(
+        '/orders/$orderId/details',
+        data: {
+          if (customerName != null) 'customerName': customerName,
+          if (customerPhone != null) 'customerPhone': customerPhone,
+          if (deliveryAddress != null) 'deliveryAddress': deliveryAddress,
+          if (note != null) 'note': note,
+          if (setDeliveryFee) 'deliveryFee': deliveryFee,
+        },
+      );
+    } on DioException catch (error) {
+      throw Exception(_errorMessage(error, 'Failed to change the order'));
+    }
+  }
+
+  /// Снять строку, которой кухня ещё не видела.
+  ///
+  /// Для строки, ушедшей на кухню, это не удаление, а отмена — там кухне
+  /// уходит бумага, а кассир решает, платит ли гость: [settleItemCancel].
+  Future<void> removeItem({
+    required String orderId,
+    required String itemId,
+  }) async {
+    if (_authService.accessToken == null) {
+      throw StateError('Not authenticated');
+    }
+    try {
+      await _authService.authenticatedDio.delete(
+        '/orders/$orderId/items/$itemId',
+      );
+    } on DioException catch (error) {
+      throw Exception(_errorMessage(error, 'Failed to remove the item'));
+    }
+  }
+
   /// Prints a bill.
   ///
   /// [lines] picks which dishes go on this one — a table splitting the bill
