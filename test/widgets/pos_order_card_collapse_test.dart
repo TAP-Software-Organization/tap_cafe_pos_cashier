@@ -32,8 +32,9 @@ class _CashierAuth extends AuthProvider {
   );
 }
 
-PosOrder _order() => PosOrder.fromJson({
+PosOrder _order({String? note}) => PosOrder.fromJson({
   'id': 'o1',
+  if (note != null) 'note': note,
   'orderNumber': 3,
   'tableId': '10000000-0000-4000-8000-000000000001',
   'orderType': 'DINE_IN',
@@ -60,6 +61,7 @@ Future<void> _pump(
   WidgetTester tester, {
   required bool expanded,
   VoidCallback? onToggle,
+  String? note,
 }) async {
   LanguageProvider.instance.setLanguage('ru');
   tester.view.physicalSize = const Size(1138, 900);
@@ -87,7 +89,7 @@ Future<void> _pump(
         home: Scaffold(
           body: SingleChildScrollView(
             child: PosOrderCard(
-              order: _order(),
+              order: _order(note: note),
               expanded: expanded,
               onToggleExpanded: onToggle,
             ),
@@ -117,6 +119,25 @@ void main() {
     // А названия блюд остаются полоской под шапкой: кассир ищет заказ по
     // тому, что в нём, и раньше для этого приходилось раскрывать каждый.
     expect(find.text('Scrambled Eggs'), findsOneWidget);
+  });
+
+  testWidgets('свёрнутой карточке видно, что просил гость', (tester) async {
+    // «Без лука», «позвонить за десять минут» — это то, ради чего заказ
+    // открывали бы по одному. Комментарий был только в развёрнутой.
+    await _pump(
+      tester,
+      expanded: false,
+      onToggle: () {},
+      note: 'без лука, очень острое',
+    );
+
+    expect(find.text('«без лука, очень острое»'), findsOneWidget);
+  });
+
+  testWidgets('а без комментария лишней строки нет', (tester) async {
+    await _pump(tester, expanded: false, onToggle: () {});
+
+    expect(find.textContaining('«'), findsNothing);
   });
 
   testWidgets('folded, it still says which order this is', (tester) async {

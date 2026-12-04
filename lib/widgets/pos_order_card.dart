@@ -344,6 +344,20 @@ class PosOrderCard extends StatelessWidget {
             const SizedBox(height: 6),
             Row(children: _withDividers(whenFacts)),
           ],
+          // Комментарий — на свёрнутой карточке, а не только в развёрнутой.
+          //
+          // «Без лука», «позвонить за десять минут», «аллергия на орехи» —
+          // это то, ради чего заказ открывали бы поодиночке. Строкой под
+          // фактами и в кавычках: так её не спутать с названием блюда.
+          if (!expanded && _orderNote != null) ...[
+            const SizedBox(height: 6),
+            Text(
+              '«${_orderNote!}»',
+              style: AppStyle.b3Medium.copyWith(color: AppColors.textBrand),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ],
           if (!expanded && dishes.isNotEmpty) ...[
             const SizedBox(height: AppSpace.s2),
             // Wrap, а не Row: в ряду все фишки были Flexible и делили ширину
@@ -472,6 +486,12 @@ class PosOrderCard extends StatelessWidget {
   /// каждой правки, и час на карточке менялся оттого, что кассир дописал
   /// блюдо. От него же считался бы и возраст — и заказ, который висит с утра,
   /// выглядел бы свежим ровно потому, что к нему подходили.
+  /// Что просил гость. Пусто — когда не просил ничего.
+  String? get _orderNote {
+    final note = order.note?.trim();
+    return note == null || note.isEmpty ? null : note;
+  }
+
   DateTime? get _takenAt => order.createdAt ?? order.sentAt ?? order.updatedAt;
 
   /// A courier run or a bag over the counter — an order whose guest is not

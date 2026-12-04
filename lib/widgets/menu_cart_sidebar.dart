@@ -61,6 +61,7 @@ class _MenuCartSidebarState extends State<MenuCartSidebar> {
   @override
   void dispose() {
     textController.dispose();
+    _noteFieldFocus.dispose();
     _addressController.dispose();
     _phoneController.dispose();
     _priceController.dispose();
@@ -91,6 +92,7 @@ class _MenuCartSidebarState extends State<MenuCartSidebar> {
   /// Цена поездки — тоже с двух сторон: её ставят и в шапке быстрого
   /// заказа, и здесь.
   final TextEditingController _priceController = TextEditingController();
+  final FocusNode _noteFieldFocus = FocusNode();
   final FocusNode _phoneFieldFocus = FocusNode();
   final FocusNode _addressFieldFocus = FocusNode();
   final FocusNode _priceFieldFocus = FocusNode();
@@ -98,6 +100,13 @@ class _MenuCartSidebarState extends State<MenuCartSidebar> {
   /// Подхватить чужую правку — но не под курсором: иначе обновление увело бы
   /// каретку посреди набора.
   void _syncDetailFields(CartState cart) {
+    // Комментарий пишут в двух местах — в шапке быстрого заказа и здесь, —
+    // и до сих пор он синхронизировался только в одну сторону: поле в
+    // дравере не знало о том, что набрали наверху.
+    final note = cart.orderNote ?? '';
+    if (!_noteFieldFocus.hasFocus && textController.text != note) {
+      textController.text = note;
+    }
     final phone = turkmenPhoneDisplay(cart.customerPhone ?? '');
     if (!_phoneFieldFocus.hasFocus && _phoneController.text != phone) {
       _phoneController.text = phone;
@@ -138,7 +147,13 @@ class _MenuCartSidebarState extends State<MenuCartSidebar> {
       return;
     }
 
-    bloc.add(CartUpdateNote(textController.text));
+    // Комментарий больше не переписывается отсюда перед отправкой.
+    //
+    // Раньше здесь стояло `CartUpdateNote(textController.text)` — и если
+    // кассир написал комментарий в шапке, а дравер не открывал, поле в
+    // дравере было пустым, и эта строка стирала написанное. Заказ уходил
+    // без комментария, и на карточке его, разумеется, не было. Само поле
+    // шлёт событие на каждое изменение, так что переписывать нечего.
 
     // Taken before the send: a successful order clears the basket, and the
     // receipt is the cashier's one chance to check what went.
@@ -219,7 +234,9 @@ class _MenuCartSidebarState extends State<MenuCartSidebar> {
       listenWhen: (a, b) =>
           a.customerPhone != b.customerPhone ||
           a.deliveryAddress != b.deliveryAddress ||
-          a.deliveryPrice != b.deliveryPrice,
+          a.deliveryPrice != b.deliveryPrice ||
+          // Комментарий тоже приходит снаружи — из шапки быстрого заказа.
+          a.orderNote != b.orderNote,
       listener: (_, cart) => _syncDetailFields(cart),
       child: _panel(context),
     );
@@ -289,6 +306,7 @@ class _MenuCartSidebarState extends State<MenuCartSidebar> {
                     _OrderDetailsSheet(
                       cart: cartState,
                       noteController: textController,
+                      noteFocus: _noteFieldFocus,
                       addressController: _addressController,
                       addressFocus: _addressFieldFocus,
                       priceController: _priceController,
@@ -909,6 +927,7 @@ class _OrderDetailsSheet extends StatelessWidget {
   const _OrderDetailsSheet({
     required this.cart,
     required this.noteController,
+    required this.noteFocus,
     required this.addressController,
     required this.addressFocus,
     required this.priceController,
@@ -920,6 +939,9 @@ class _OrderDetailsSheet extends StatelessWidget {
 
   final CartState cart;
   final TextEditingController noteController;
+
+  /// Чтобы чужая правка не уводила каретку посреди набора.
+  final FocusNode noteFocus;
   final TextEditingController addressController;
   final FocusNode addressFocus;
   final TextEditingController priceController;
@@ -1072,6 +1094,7 @@ class _OrderDetailsSheet extends StatelessWidget {
                     const SizedBox(height: 6),
                     _SheetField(
                       controller: noteController,
+                      focusNode: noteFocus,
                       hint: l10n.notesPlaceholder,
                       height: 76,
                       maxLines: 3,

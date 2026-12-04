@@ -372,6 +372,43 @@ void main() {
       );
     });
 
+    testWidgets('комментарий из шапки доезжает до заказа', (tester) async {
+      // Комментарий пишут в двух местах: в шапке быстрого заказа и в
+      // дравере «Детали заказа». Перед отправкой корзина переписывала его
+      // текстом своего поля — а оно пустое, если кассир дравер не открывал.
+      // Написанное в шапке стиралось, заказ уходил без комментария, и на
+      // карточке его не было.
+      final api = _FakeOrdersApi();
+      final cart = await _pump(
+        tester,
+        expanded: true,
+        lines: 1,
+        withTable: true,
+        api: api,
+      );
+      cart.add(const CartUpdateNote('без лука'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Итого'));
+      await tester.pumpAndSettle();
+
+      expect(api.sent, isNotNull);
+      expect(api.sent!['note'], 'без лука');
+    });
+
+    testWidgets('написанное в шапке видно в корзине', (tester) async {
+      // Строка деталей показывает комментарий, как только он появился, —
+      // и этим же заменяет приглашение «Детали заказа».
+      final cart = await _pump(tester, expanded: true, lines: 1);
+      expect(find.text('Детали заказа'), findsOneWidget);
+
+      cart.add(const CartUpdateNote('позвонить за десять минут'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('«позвонить за десять минут»'), findsOneWidget);
+      expect(find.text('Детали заказа'), findsNothing);
+    });
+
     testWidgets('an incomplete order opens the details instead of sending', (
       tester,
     ) async {
