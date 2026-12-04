@@ -183,10 +183,15 @@ class FakeOrdersApi implements OrdersApiService {
   Future<void> courierReturned({
     required String orderId,
     bool cancel = true,
+    bool notTaken = false,
   }) async {
     if (failWith != null) throw failWith!;
     returns.add((orderId: orderId, cancel: cancel));
+    if (notTaken) notTakenOrders.add(orderId);
   }
+
+  /// Orders the till said the guest did not take.
+  final List<String> notTakenOrders = [];
 
   @override
   Future<PaginatedOrders> fetchOrders({

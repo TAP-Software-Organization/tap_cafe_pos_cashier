@@ -1355,5 +1355,12 @@
   "printerModelHint": "Xprinter printerleriň köpüsine gabat gelýär. Rus harplary ýa-da tablisanyň çyzyklary çap edilmese, Zywell saýlaň.",
   "onShiftNow": "Häzir smenada:",
   "nobodyOnShift": "Häzir smenada hiç kim ýok",
-  "onShiftSince": "{time}-dan bäri"
+  "onShiftSince": "{time}-dan bäri",
+  "cancelReasonClientNoShow": "Müşderi sargydy almady",
+  "kitchenCancelWindow": "Aşhanadan soň ýatyrmak",
+  "kitchenCancelWindowHint": "Sargyt aşhana iberilenden soň şu minudyň dowamynda kassir ony ýatyryp bilýär; soňra diňe şahamçanyň administratory. Aşhana ýatyrma çegi gelýär. 0 — aşhanadan soň diňe administrator. Eltip bermäge degişli däl.",
+  "kitchenCancelMinutesLabel": "Kassir ýatyrýar, min",
+  "notTakenConfirmTitle": "Müşderi sargydy almadymy?",
+  "notTakenConfirmBody": "Sargyt şu sebäp bilen ýatyrylar.",
+  "notTakenConfirmBodyPaid": "Kurýere {amount} gaýtarylar, sargyt şu sebäp bilen ýatyrylar."
 }

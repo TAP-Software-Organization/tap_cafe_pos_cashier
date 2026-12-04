@@ -1313,5 +1313,12 @@
   "printerModelHint": "Xprinter подходит большинству принтеров. Выберите Zywell, если не печатаются русские буквы или линии таблицы.",
   "onShiftNow": "Сейчас на смене:",
   "nobodyOnShift": "Сейчас на смене никого",
-  "onShiftSince": "с {time}"
+  "onShiftSince": "с {time}",
+  "cancelReasonClientNoShow": "Клиент не взял заказ",
+  "kitchenCancelWindow": "Отмена после кухни",
+  "kitchenCancelWindowHint": "Столько минут после отправки на кухню кассир ещё может отменить заказ; дальше — только администратор филиала. Кухня получает чек отмены. 0 — после кухни только администратор. На доставку не распространяется.",
+  "kitchenCancelMinutesLabel": "Кассир отменяет, мин",
+  "notTakenConfirmTitle": "Клиент не взял заказ?",
+  "notTakenConfirmBody": "Заказ отменится с этой причиной.",
+  "notTakenConfirmBodyPaid": "Курьеру вернётся {amount}, заказ отменится с этой причиной."
 }

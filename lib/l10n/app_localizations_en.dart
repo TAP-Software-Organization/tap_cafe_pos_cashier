@@ -3797,4 +3797,29 @@ class AppLocalizationsEn extends AppLocalizations {
   String onShiftSince(String time) {
     return 'since $time';
   }
+
+  @override
+  String get cancelReasonClientNoShow => 'Customer did not take the order';
+
+  @override
+  String get kitchenCancelWindow => 'Cancelling after the kitchen';
+
+  @override
+  String get kitchenCancelWindowHint =>
+      'For this many minutes after an order reaches the kitchen a cashier may still cancel it; after that only a branch admin can. The kitchen gets a cancellation slip. 0 — only an admin, once the kitchen has it. Deliveries are not limited.';
+
+  @override
+  String get kitchenCancelMinutesLabel => 'Cashier may cancel, min';
+
+  @override
+  String get notTakenConfirmTitle => 'Customer did not take the order?';
+
+  @override
+  String get notTakenConfirmBody =>
+      'The order will be cancelled with this reason.';
+
+  @override
+  String notTakenConfirmBodyPaid(String amount) {
+    return 'The courier gets $amount back, and the order is cancelled with this reason.';
+  }
 }

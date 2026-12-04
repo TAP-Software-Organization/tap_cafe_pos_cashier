@@ -319,6 +319,7 @@ class BranchSettings {
     this.lastSeatingMinutes = 30,
     this.specialDays = const [],
     this.stockEnabled = false,
+    this.kitchenCancelMinutes,
   });
 
   /// Added on top of the order, after any discount: 200 at 10% is charged 220.
@@ -406,6 +407,11 @@ class BranchSettings {
   /// почему, а экран не станет запрещать то, что на деле разрешено.
   final bool stockEnabled;
 
+  /// Сколько минут после отправки на кухню касса ещё отменяет заказ сама;
+  /// дальше — только администратор филиала. Null у бокса, который этого
+  /// правила не знает: тогда настройку не показываем и не шлём.
+  final int? kitchenCancelMinutes;
+
   factory BranchSettings.fromJson(Map<String, dynamic> json) => BranchSettings(
     serviceTaxPercent: (json['serviceTaxPercent'] as num?)?.toDouble() ?? 0,
     maxOrderDiscountPercent:
@@ -454,6 +460,7 @@ class BranchSettings {
         .map((e) => SpecialDay.fromJson(Map<String, dynamic>.from(e as Map)))
         .toList(),
     stockEnabled: json['stockEnabled'] as bool? ?? false,
+    kitchenCancelMinutes: (json['kitchenCancelMinutes'] as num?)?.toInt(),
   );
 }
 
@@ -510,6 +517,7 @@ Map<String, dynamic> settingsPatchBody({
   int? tableHoldMinutes,
   int? lastSeatingMinutes,
   List<SpecialDay>? specialDays,
+  int? kitchenCancelMinutes,
 }) => {
   if (serviceTaxPercent != null) 'serviceTaxPercent': serviceTaxPercent,
   if (maxOrderDiscountPercent != null)
@@ -553,6 +561,8 @@ Map<String, dynamic> settingsPatchBody({
   if (lastSeatingMinutes != null) 'lastSeatingMinutes': lastSeatingMinutes,
   if (specialDays != null)
     'specialDays': specialDays.map((d) => d.toJson()).toList(),
+  if (kitchenCancelMinutes != null)
+    'kitchenCancelMinutes': kitchenCancelMinutes,
 };
 
 /// Что филиал берёт деньги за, кроме еды: VIP-комната, пробковый сбор,
@@ -712,6 +722,7 @@ class SettingsApiService {
     int? tableHoldMinutes,
     int? lastSeatingMinutes,
     List<SpecialDay>? specialDays,
+    int? kitchenCancelMinutes,
   }) async {
     try {
       final response = await _authService.authenticatedDio.patch(
@@ -756,6 +767,7 @@ class SettingsApiService {
           tableHoldMinutes: tableHoldMinutes,
           lastSeatingMinutes: lastSeatingMinutes,
           specialDays: specialDays,
+          kitchenCancelMinutes: kitchenCancelMinutes,
         ),
       );
       return BranchSettings.fromJson(response.data as Map<String, dynamic>);

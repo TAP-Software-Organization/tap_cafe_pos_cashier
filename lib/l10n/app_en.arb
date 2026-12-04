@@ -2083,5 +2083,17 @@
         "type": "String"
       }
     }
+  },
+  "cancelReasonClientNoShow": "Customer did not take the order",
+  "kitchenCancelWindow": "Cancelling after the kitchen",
+  "kitchenCancelWindowHint": "For this many minutes after an order reaches the kitchen a cashier may still cancel it; after that only a branch admin can. The kitchen gets a cancellation slip. 0 — only an admin, once the kitchen has it. Deliveries are not limited.",
+  "kitchenCancelMinutesLabel": "Cashier may cancel, min",
+  "notTakenConfirmTitle": "Customer did not take the order?",
+  "notTakenConfirmBody": "The order will be cancelled with this reason.",
+  "notTakenConfirmBodyPaid": "The courier gets {amount} back, and the order is cancelled with this reason.",
+  "@notTakenConfirmBodyPaid": {
+    "placeholders": {
+      "amount": {"type": "String"}
+    }
   }
 }

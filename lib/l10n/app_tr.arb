@@ -46,5 +46,12 @@
   "printerModelHint": "Xprinter çoğu yazıcıya uyar. Rusça harfler veya tablo çizgileri basılmıyorsa Zywell'i seçin.",
   "onShiftNow": "Şu an vardiyada:",
   "nobodyOnShift": "Şu an vardiyada kimse yok",
-  "onShiftSince": "{time} itibarıyla"
+  "onShiftSince": "{time} itibarıyla",
+  "cancelReasonClientNoShow": "Müşteri siparişi almadı",
+  "kitchenCancelWindow": "Mutfaktan sonra iptal",
+  "kitchenCancelWindowHint": "Sipariş mutfağa gittikten sonra bu kadar dakika kasiyer iptal edebilir; sonrasında yalnızca şube yöneticisi. Mutfağa iptal fişi basılır. 0 — mutfaktan sonra yalnızca yönetici. Paket servise uygulanmaz.",
+  "kitchenCancelMinutesLabel": "Kasiyer iptal eder, dk",
+  "notTakenConfirmTitle": "Müşteri siparişi almadı mı?",
+  "notTakenConfirmBody": "Sipariş bu nedenle iptal edilecek.",
+  "notTakenConfirmBodyPaid": "Kuryeye {amount} geri verilir ve sipariş bu nedenle iptal edilir."
 }

@@ -6737,6 +6737,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'since {time}'**
   String onShiftSince(String time);
+
+  /// No description provided for @cancelReasonClientNoShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer did not take the order'**
+  String get cancelReasonClientNoShow;
+
+  /// No description provided for @kitchenCancelWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelling after the kitchen'**
+  String get kitchenCancelWindow;
+
+  /// No description provided for @kitchenCancelWindowHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For this many minutes after an order reaches the kitchen a cashier may still cancel it; after that only a branch admin can. The kitchen gets a cancellation slip. 0 — only an admin, once the kitchen has it. Deliveries are not limited.'**
+  String get kitchenCancelWindowHint;
+
+  /// No description provided for @kitchenCancelMinutesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cashier may cancel, min'**
+  String get kitchenCancelMinutesLabel;
+
+  /// No description provided for @notTakenConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer did not take the order?'**
+  String get notTakenConfirmTitle;
+
+  /// No description provided for @notTakenConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The order will be cancelled with this reason.'**
+  String get notTakenConfirmBody;
+
+  /// No description provided for @notTakenConfirmBodyPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'The courier gets {amount} back, and the order is cancelled with this reason.'**
+  String notTakenConfirmBodyPaid(String amount);
 }
 
 class _AppLocalizationsDelegate

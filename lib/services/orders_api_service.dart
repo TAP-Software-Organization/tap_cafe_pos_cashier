@@ -244,7 +244,9 @@ class OrdersApiService {
       final message = error.response?.data is Map
           ? ((error.response?.data as Map)['message'] ?? error.message)
           : error.message;
-      throw Exception('Failed to cancel order: $message');
+      // The box's own words: past the kitchen window it says who may cancel,
+      // and that is what the cashier needs to read, not a wrapper around it.
+      throw Exception('$message');
     }
   }
 
@@ -612,9 +614,13 @@ class OrdersApiService {
   /// the open shift, then the order is cancelled — or, with [cancel] false,
   /// kept for another courier, who pays at pickup. Only for a delivery whose
   /// run is FAILED; the box refuses anything else.
+  /// [notTaken] — «Клиент не взял заказ», said at the till for a courier
+  /// without the app: the box marks the run failed first. Sent only when
+  /// true, so a box from before it is asked exactly what it always was.
   Future<void> courierReturned({
     required String orderId,
     bool cancel = true,
+    bool notTaken = false,
   }) async {
     if (_authService.accessToken == null) {
       throw StateError('Not authenticated');
@@ -622,7 +628,7 @@ class OrdersApiService {
     try {
       await _authService.authenticatedDio.post(
         '/orders/$orderId/courier-returned',
-        data: {'cancel': cancel},
+        data: {'cancel': cancel, if (notTaken) 'notTaken': true},
       );
     } on DioException catch (error) {
       final data = error.response?.data;

@@ -69,6 +69,7 @@ class _FakeSettingsApi implements SettingsApiService {
     int? tableHoldMinutes,
     int? lastSeatingMinutes,
     List<SpecialDay>? specialDays,
+    int? kitchenCancelMinutes,
   }) async {
     updates++;
     lastSetFlag = setMenuPassword;
