@@ -1066,7 +1066,7 @@ class PosOrderCard extends StatelessWidget {
           ),
           const SizedBox(height: AppSpace.s2),
         ],
-        if (isDelivery && !isSettled && order.inTheKitchen)
+        if (isDelivery && !isSettled && order.readyForCourier)
           OrderCourierBlock(orderId: order.id),
         // A waiter has asked for a line to come off. The money decision is
         // the cashier's, and it sits above bill/pay for the same reason the
@@ -1201,10 +1201,12 @@ class PosOrderCard extends StatelessWidget {
         (run == null || run.isBeforeTheRoad) &&
         order.orderStatus.toUpperCase() != 'OUT_FOR_DELIVERY';
 
-    // Not before the kitchen has it, as before: the box refuses a courier for
-    // food nobody is cooking. Once money or a failed run is in the picture
-    // the panel is there regardless.
-    final showsPanel = order.inTheKitchen || stage != DeliveryStage.noCourier;
+    // Not before the order is accepted: the box refuses a courier for food
+    // nobody is cooking, and an accepted order is the kitchen's a moment
+    // later (see [PosOrder.readyForCourier]). Once money or a failed run is
+    // in the picture the panel is there regardless.
+    final showsPanel =
+        order.readyForCourier || stage != DeliveryStage.noCourier;
 
     final otherPayment =
         canPay &&

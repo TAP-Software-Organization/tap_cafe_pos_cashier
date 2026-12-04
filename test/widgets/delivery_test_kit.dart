@@ -46,6 +46,8 @@ const aman = Courier(
 /// A cash delivery of 135.00: 120.00 of food and 15.00 delivery fee, so the
 /// courier owes the cafe 120.00 at pickup. [withCourierFields] false is a box
 /// older than the courier-prepay change, which sends neither courier field.
+/// [inTheKitchen] false is the order as the box answers the accept: OPEN,
+/// lines taken, sentAt not stamped yet.
 PosOrder deliveryOrder({
   String id = 'o1',
   int number = 7,
@@ -56,6 +58,7 @@ PosOrder deliveryOrder({
   double total = 135,
   double fee = 15,
   String? cancelledReason,
+  bool inTheKitchen = true,
 }) {
   // The box's rule: a card order owes nothing from the courier, paid or not.
   final due = paymentMethod == 'CARD' ? 0.0 : total - fee;
@@ -65,7 +68,7 @@ PosOrder deliveryOrder({
     'orderNumber': number,
     'orderType': 'DELIVERY',
     'orderStatus': status,
-    'sentAt': '2026-10-17T11:00:00.000Z',
+    'sentAt': inTheKitchen ? '2026-10-17T11:00:00.000Z' : null,
     'billRequestedAt': '2026-10-17T11:20:00.000Z',
     'updatedAt': '2026-10-17T11:40:00.000Z',
     'deliveryAddress': 'Oguzhan 12, kw. 4',

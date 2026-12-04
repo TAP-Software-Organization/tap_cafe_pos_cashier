@@ -83,6 +83,26 @@ class PosOrder {
   /// True once the kitchen has the order.
   bool get inTheKitchen => sentAt != null;
 
+  /// Whether a courier may be named on this order yet.
+  ///
+  /// The kitchen having it is what the box checks. But the box hands an
+  /// accepted order to the kitchen a moment after it has already answered the
+  /// accept — the answer and the ORDER_UPDATED it sends both still say OPEN,
+  /// without sentAt — and a box from before 1.1.1 never says anything more.
+  /// The till kept that copy, and an accepted delivery ("Принят") showed no
+  /// "Назначить" until the list was read again for some other reason.
+  ///
+  /// So an order somebody here has accepted counts too: not PENDING, every
+  /// line taken, something on it to cook. By the time anyone presses the
+  /// button the box has stamped sentAt. A guest's request nobody has answered
+  /// is still left alone, as before.
+  bool get readyForCourier =>
+      inTheKitchen ||
+      (orderStatus.toUpperCase() != 'PENDING' &&
+          !isSettled &&
+          !awaitingAcceptance &&
+          items.isNotEmpty);
+
   /// Something on this order has never been on a bill — the guest ordered
   /// again after the first paper, or the first paper was only part of the
   /// order.
