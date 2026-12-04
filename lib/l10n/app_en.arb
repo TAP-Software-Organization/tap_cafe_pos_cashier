@@ -425,7 +425,11 @@
   "deleteStaff": "Delete",
   "staffSaved": "Saved",
   "deleteStaffConfirm": "Delete \"{name}\"? This cannot be undone.",
-  "@deleteStaffConfirm": { "placeholders": { "name": {} } },
+  "@deleteStaffConfirm": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "permissionOverrides": "Permission overrides",
   "permissionDefault": "Default",
   "permissionGrant": "Grant",
@@ -593,7 +597,7 @@
   "addOrderServiceHint": "Charges are added to the bill, discounts come off it. A percentage counts from the food after promotions.",
   "orderServiceAdd": "Service",
   "serviceCharges": "Services and discounts",
-  "serviceChargesHint": "What the branch adds to a bill besides the food — a VIP room, a corkage — and what it takes off: \"Staff — minus 20%\". Priced as a sum or a percentage. A service with a hall is put on every order at a table in it; without one the cashier adds it by hand.",
+  "serviceChargesHint": "What the branch adds to the bill on top of the food — service, a VIP room, corkage — and what it takes off: “Staff, minus 20%”. Priced as a sum or a percentage. A service marked “applied automatically” lands on every dine-in order; with a hall, only on that hall’s. The rest the cashier adds by hand.",
   "noServiceCharges": "No services yet",
   "addServiceCharge": "Add a service",
   "serviceChargeNameField": "Name",
@@ -604,12 +608,18 @@
   "serviceChargePercentType": "Per cent",
   "serviceChargeAmountField": "Price",
   "serviceChargeHall": "Hall",
+  "serviceChargeAuto": "Applied automatically",
+  "serviceChargeAutoHint": "Lands on every dine-in order without the cashier. With a hall, only on that hall’s orders.",
   "serviceChargeByHand": "No hall — by hand",
   "serviceChargeNameRequired": "Name the service",
   "serviceChargeAmountInvalid": "Bad price: a percentage cannot be over 100",
   "deleteServiceCharge": "Delete the service",
   "deleteServiceChargeConfirm": "Delete \"{name}\"? Bills that already carry it keep it.",
-  "@deleteServiceChargeConfirm": { "placeholders": { "name": {} } },
+  "@deleteServiceChargeConfirm": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "bookingFee": "Table booking fee",
   "bookingFeeHint": "Charged once per booking, on top of the order and after any discount — like the delivery fee. The service percentage is not applied to it.",
   "bookingFeeField": "Amount",
@@ -1302,15 +1312,51 @@
   },
   "orderStatusPending": "New",
   "orderSettledAt": "closed {when}",
-  "@orderSettledAt": {"placeholders": {"when": {"type": "String"}}},
+  "@orderSettledAt": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
   "orderWaiting": "waiting {age}",
-  "@orderWaiting": {"placeholders": {"age": {"type": "String"}}},
+  "@orderWaiting": {
+    "placeholders": {
+      "age": {
+        "type": "String"
+      }
+    }
+  },
   "ageMinutes": "{m} min",
-  "@ageMinutes": {"placeholders": {"m": {"type": "int"}}},
+  "@ageMinutes": {
+    "placeholders": {
+      "m": {
+        "type": "int"
+      }
+    }
+  },
   "ageHours": "{h} h {m} min",
-  "@ageHours": {"placeholders": {"h": {"type": "int"}, "m": {"type": "int"}}},
+  "@ageHours": {
+    "placeholders": {
+      "h": {
+        "type": "int"
+      },
+      "m": {
+        "type": "int"
+      }
+    }
+  },
   "ageDays": "{d} d {h} h",
-  "@ageDays": {"placeholders": {"d": {"type": "int"}, "h": {"type": "int"}}},
+  "@ageDays": {
+    "placeholders": {
+      "d": {
+        "type": "int"
+      },
+      "h": {
+        "type": "int"
+      }
+    }
+  },
   "orderStatusAwaitingAcceptance": "Waiting to be accepted",
   "orderStatusAccepted": "Accepted",
   "orderStatusCooking": "Cooking",
@@ -1352,9 +1398,13 @@
   "reportKitchen": "Kitchen",
   "reportCookTime": "Time to ready",
   "reportForgottenTickets": "Left on the screen",
-  "@reportForgottenTickets": { "description": "Summary figure: dishes marked ready far too late to be cooking time" },
+  "@reportForgottenTickets": {
+    "description": "Summary figure: dishes marked ready far too late to be cooking time"
+  },
   "reportForgottenHint": "Dishes marked ready more than 2 hours after they were sent to the kitchen. Not counted in the time above.",
-  "@reportForgottenHint": { "description": "Note under the kitchen figures saying what the forgotten count is" },
+  "@reportForgottenHint": {
+    "description": "Note under the kitchen figures saying what the forgotten count is"
+  },
   "reportCooked": "Dishes put up",
   "reportRefusals": "Refused by the kitchen",
   "reportNoScreenKitchen": "No kitchen screen has answered in this period",
@@ -2067,11 +2117,23 @@
   },
   "paperWidth": "Paper width",
   "paperWidthMm": "{mm} mm",
-  "@paperWidthMm": {"placeholders": {"mm": {"type": "int"}}},
+  "@paperWidthMm": {
+    "placeholders": {
+      "mm": {
+        "type": "int"
+      }
+    }
+  },
   "paperWidthHint": "58 mm is also right for 50 and 57 mm printers.",
   "testPagePrinted": "Test page printed. Both frames on it should close at the right edge of the paper.",
   "testPageNotPrinted": "The test page did not print: {reason}",
-  "@testPageNotPrinted": {"placeholders": {"reason": {"type": "String"}}},
+  "@testPageNotPrinted": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
   "printerModel": "Printer model",
   "printerModelHint": "Xprinter covers most printers. Choose Zywell if Russian letters or the table lines do not print.",
   "onShiftNow": "On shift now:",
@@ -2083,5 +2145,16 @@
         "type": "String"
       }
     }
-  }
+  },
+  "serviceChargeAutoEverywhere": "Applied automatically, every table",
+  "serviceChargeAutoInHall": "Applied automatically · {hall}",
+  "@serviceChargeAutoInHall": {
+    "placeholders": {
+      "hall": {
+        "type": "String"
+      }
+    }
+  },
+  "serviceChargeTable": "Table",
+  "serviceChargeAnyTable": "Any table"
 }

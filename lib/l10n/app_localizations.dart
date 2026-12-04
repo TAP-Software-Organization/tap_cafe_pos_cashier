@@ -2217,7 +2217,7 @@ abstract class AppLocalizations {
   /// No description provided for @serviceChargesHint.
   ///
   /// In en, this message translates to:
-  /// **'What the branch adds to a bill besides the food — a VIP room, a corkage — and what it takes off: \"Staff — minus 20%\". Priced as a sum or a percentage. A service with a hall is put on every order at a table in it; without one the cashier adds it by hand.'**
+  /// **'What the branch adds to the bill on top of the food — service, a VIP room, corkage — and what it takes off: “Staff, minus 20%”. Priced as a sum or a percentage. A service marked “applied automatically” lands on every dine-in order; with a hall, only on that hall’s. The rest the cashier adds by hand.'**
   String get serviceChargesHint;
 
   /// No description provided for @noServiceCharges.
@@ -2279,6 +2279,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Hall'**
   String get serviceChargeHall;
+
+  /// No description provided for @serviceChargeAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Applied automatically'**
+  String get serviceChargeAuto;
+
+  /// No description provided for @serviceChargeAutoHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Lands on every dine-in order without the cashier. With a hall, only on that hall’s orders.'**
+  String get serviceChargeAutoHint;
 
   /// No description provided for @serviceChargeByHand.
   ///
@@ -6737,6 +6749,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'since {time}'**
   String onShiftSince(String time);
+
+  /// No description provided for @serviceChargeAutoEverywhere.
+  ///
+  /// In en, this message translates to:
+  /// **'Applied automatically, every table'**
+  String get serviceChargeAutoEverywhere;
+
+  /// No description provided for @serviceChargeAutoInHall.
+  ///
+  /// In en, this message translates to:
+  /// **'Applied automatically · {hall}'**
+  String serviceChargeAutoInHall(String hall);
+
+  /// No description provided for @serviceChargeTable.
+  ///
+  /// In en, this message translates to:
+  /// **'Table'**
+  String get serviceChargeTable;
+
+  /// No description provided for @serviceChargeAnyTable.
+  ///
+  /// In en, this message translates to:
+  /// **'Any table'**
+  String get serviceChargeAnyTable;
 }
 
 class _AppLocalizationsDelegate

@@ -571,6 +571,8 @@ class ServiceChargeRow {
     required this.chargeType,
     required this.amount,
     this.hallId,
+    this.tableId,
+    this.isAuto = false,
     this.isActive = true,
     this.sortOrder = 0,
   });
@@ -585,6 +587,14 @@ class ServiceChargeRow {
   final String chargeType;
   final double amount;
   final String? hallId;
+
+  /// Один стол вместо целого зала: «вот эта кабинка стоит денег».
+  final String? tableId;
+
+  /// Встаёт на заказ сама, без кассира: так в справочник переехало
+  /// обслуживание, бывшее отдельным процентом на филиале.
+  final bool isAuto;
+
   final bool isActive;
   final int sortOrder;
 
@@ -599,6 +609,8 @@ class ServiceChargeRow {
         chargeType: (json['chargeType'] as String?) ?? 'FIXED',
         amount: parseApiDecimal(json['amount']),
         hallId: json['hallId'] as String?,
+        tableId: json['tableId'] as String?,
+        isAuto: (json['isAuto'] as bool?) ?? false,
         isActive: (json['isActive'] as bool?) ?? true,
         sortOrder: (json['sortOrder'] as num?)?.toInt() ?? 0,
       );
@@ -831,6 +843,8 @@ class SettingsApiService {
     required String chargeType,
     required double amount,
     String? hallId,
+    String? tableId,
+    bool isAuto = false,
   }) async {
     try {
       await _authService.authenticatedDio.post(
@@ -840,7 +854,9 @@ class SettingsApiService {
           'direction': direction,
           'chargeType': chargeType,
           'amount': amount,
+          'isAuto': isAuto,
           if (hallId != null) 'hallId': hallId,
+          if (tableId != null) 'tableId': tableId,
         },
       );
     } on DioException catch (error) {
@@ -859,6 +875,9 @@ class SettingsApiService {
     double? amount,
     String? hallId,
     bool clearHall = false,
+    String? tableId,
+    bool clearTable = false,
+    bool? isAuto,
     bool? isActive,
   }) async {
     try {
@@ -873,6 +892,11 @@ class SettingsApiService {
             'hallId': null
           else if (hallId != null)
             'hallId': hallId,
+          if (clearTable)
+            'tableId': null
+          else if (tableId != null)
+            'tableId': tableId,
+          if (isAuto != null) 'isAuto': isAuto,
           if (isActive != null) 'isActive': isActive,
         },
       );

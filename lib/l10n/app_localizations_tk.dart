@@ -1191,7 +1191,7 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get serviceChargesHint =>
-      'Filialyň hasaba nahardan başga goşýany — VIP otag, probka ýygymy — we aýyrýany: «Işgär — minus 20%». Bahasy möçber ýa göterim. Zally hyzmat şol zalyň stolundaky her sargyda goşulýar; zalsyzyny kassir elin goşýar.';
+      'Filial nahardan daşary hasaba näme goşýar — hyzmat, VIP otag, probka ýygymy — we näme aýyrýar: «Işgärler — minus 20%». Bahasy jem ýa göterim. «Özi goşulýar» bellikli hyzmat stoldaky her sargyda düşýär; zal saýlansa — diňe şol zala. Galanyny kassir elden goşýar.';
 
   @override
   String get noServiceCharges => 'Hyzmat ýok';
@@ -1222,6 +1222,13 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get serviceChargeHall => 'Zal';
+
+  @override
+  String get serviceChargeAuto => 'Özi goşulýar';
+
+  @override
+  String get serviceChargeAutoHint =>
+      'Stoldaky her sargyda kassirsiz goşulýar. Zal saýlansa — diňe şol zalyň sargytlaryna.';
 
   @override
   String get serviceChargeByHand => 'Zalsyz — elin';
@@ -3765,4 +3772,18 @@ class AppLocalizationsTk extends AppLocalizations {
   String onShiftSince(String time) {
     return '$time-dan bäri';
   }
+
+  @override
+  String get serviceChargeAutoEverywhere => 'Ähli stollara özi goşulýar';
+
+  @override
+  String serviceChargeAutoInHall(String hall) {
+    return 'Özi goşulýar · $hall';
+  }
+
+  @override
+  String get serviceChargeTable => 'Stol';
+
+  @override
+  String get serviceChargeAnyTable => 'Islendik stol';
 }

@@ -30,14 +30,11 @@ class ServiceChargeTab extends StatefulWidget {
 
 class _ServiceChargeTabState extends State<ServiceChargeTab> {
   final SettingsApiService _api = SettingsApiService();
-  final TextEditingController _percent = TextEditingController();
   final TextEditingController _bookingFee = TextEditingController();
 
   BranchSettings? _settings;
   bool _loading = true;
-  bool _saving = false;
   bool _savingFee = false;
-  String? _error;
   String? _feeError;
 
   @override
@@ -48,7 +45,6 @@ class _ServiceChargeTabState extends State<ServiceChargeTab> {
 
   @override
   void dispose() {
-    _percent.dispose();
     _bookingFee.dispose();
     super.dispose();
   }
@@ -56,21 +52,18 @@ class _ServiceChargeTabState extends State<ServiceChargeTab> {
   Future<void> _load() async {
     setState(() {
       _loading = true;
-      _error = null;
     });
     try {
       final settings = await _api.fetch();
       if (!mounted) return;
       setState(() {
         _settings = settings;
-        _percent.text = _format(settings.serviceTaxPercent);
         _bookingFee.text = _format(settings.bookingFee);
         _loading = false;
       });
     } catch (error) {
       if (!mounted) return;
       setState(() {
-        _error = '$error';
         _loading = false;
       });
     }
@@ -78,14 +71,6 @@ class _ServiceChargeTabState extends State<ServiceChargeTab> {
 
   static String _format(double value) =>
       value == value.roundToDouble() ? value.toStringAsFixed(0) : '$value';
-
-  double? get _entered {
-    final text = _percent.text.trim().replaceAll(',', '.');
-    if (text.isEmpty) return 0;
-    final value = double.tryParse(text);
-    if (value == null || value < 0 || value > 100) return null;
-    return value;
-  }
 
   double? get _enteredFee {
     final text = _bookingFee.text.trim().replaceAll(',', '.');
@@ -124,39 +109,9 @@ class _ServiceChargeTabState extends State<ServiceChargeTab> {
     }
   }
 
-  Future<void> _save() async {
-    final value = _entered;
-    if (value == null) {
-      setState(() => _error = l10nOfRead(context).serviceChargeInvalid);
-      return;
-    }
-    setState(() {
-      _saving = true;
-      _error = null;
-    });
-    try {
-      final saved = await _api.update(serviceTaxPercent: value);
-      if (!mounted) return;
-      setState(() {
-        _settings = saved;
-        _saving = false;
-      });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10nOfRead(context).serviceChargeSaved)),
-      );
-    } catch (error) {
-      if (!mounted) return;
-      setState(() {
-        _saving = false;
-        _error = '$error';
-      });
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n = l10nOf(context);
-    final value = _entered ?? 0;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -194,90 +149,14 @@ class _ServiceChargeTabState extends State<ServiceChargeTab> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(l10n.serviceCharge, style: AppStyle.h4Semibold),
-                      const SizedBox(height: 6),
-                      Text(
-                        l10n.serviceChargeHint,
-                        style: AppStyle.b2Regular.copyWith(
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                      const SizedBox(height: 20),
-                      SizedBox(
-                        width: 160,
-                        child: TextField(
-                          controller: _percent,
-                          keyboardType: const TextInputType.numberWithOptions(
-                            decimal: true,
-                          ),
-                          onChanged: (_) => setState(() => _error = null),
-                          decoration: InputDecoration(
-                            labelText: l10n.serviceChargePercentField,
-                            suffixText: '%',
-                            filled: true,
-                            fillColor: AppColors.backgroundSecondary,
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      // A worked example, because a percent on its own does not
-                      // tell a manager what a guest will actually be charged.
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          color: AppColors.backgroundBrandSoft,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Text(
-                          l10n.serviceChargeExample(
-                            '200',
-                            (200 * value / 100).toStringAsFixed(2),
-                            (200 + 200 * value / 100).toStringAsFixed(2),
-                          ),
-                          style: AppStyle.b1Medium,
-                        ),
-                      ),
-                      if (value == 0) ...[
-                        const SizedBox(height: 12),
-                        Text(
-                          l10n.serviceChargeOff,
-                          style: AppStyle.b2Regular.copyWith(
-                            color: AppColors.textTertiary,
-                          ),
-                        ),
-                      ],
-                      if (_error != null) ...[
-                        const SizedBox(height: 12),
-                        Text(
-                          _error!,
-                          style: AppStyle.b2Regular.copyWith(
-                            color: AppColors.textError,
-                          ),
-                        ),
-                      ],
-                      const SizedBox(height: 20),
-                      AppButton.primary(
-                        onPressed: _saving ? () {} : _save,
-                        text: _saving ? '…' : l10n.save,
-                        style: AppStyle.b1Semibold,
-                        boxShadow: const [],
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                      ),
-                      if (_settings != null) ...[
-                        const SizedBox(height: 12),
-                        Text(
-                          l10n.serviceChargeCurrent(
-                            _format(_settings!.serviceTaxPercent),
-                          ),
-                          style: AppStyle.b3Regular.copyWith(
-                            color: AppColors.textTertiary,
-                          ),
-                        ),
-                      ],
+                      // Процент за обслуживание отсюда ушёл.
+                      //
+                      // Он и был услугой — «за то, что вас обслужили», —
+                      // просто заведённой мимо справочника, где уже живут
+                      // VIP-комната и пробковый сбор. Теперь он заводится
+                      // там же, внизу этой страницы, с пометкой «ставится
+                      // сама»: одно понятие вместо двух, и кафе может
+                      // завести обслуживание отдельно по залам.
                       // What a booked table costs, beside the charge it is
                       // most like: both are added to the bill on top of the
                       // food, and a manager setting one is thinking about the

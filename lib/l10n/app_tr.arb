@@ -46,5 +46,18 @@
   "printerModelHint": "Xprinter çoğu yazıcıya uyar. Rusça harfler veya tablo çizgileri basılmıyorsa Zywell'i seçin.",
   "onShiftNow": "Şu an vardiyada:",
   "nobodyOnShift": "Şu an vardiyada kimse yok",
-  "onShiftSince": "{time} itibarıyla"
+  "onShiftSince": "{time} itibarıyla",
+  "serviceChargeAuto": "Kendiliğinden eklenir",
+  "serviceChargeAutoHint": "Masadaki her siparişe kasiyersiz eklenir. Salon seçilirse yalnızca o salonun siparişlerine.",
+  "serviceChargeAutoEverywhere": "Tüm masalara kendiliğinden",
+  "serviceChargeAutoInHall": "Kendiliğinden · {hall}",
+  "@serviceChargeAutoInHall": {
+    "placeholders": {
+      "hall": {
+        "type": "String"
+      }
+    }
+  },
+  "serviceChargeTable": "Masa",
+  "serviceChargeAnyTable": "Her masa"
 }

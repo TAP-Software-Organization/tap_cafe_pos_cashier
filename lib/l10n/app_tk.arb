@@ -364,7 +364,7 @@
   "addOrderServiceHint": "Goşmaçalar hasaba goşulýar, arzanladyşlar aýrylýar. Göterim aksiýalardan soňky nahardan hasaplanýar.",
   "orderServiceAdd": "Hyzmat",
   "serviceCharges": "Hyzmatlar we arzanladyşlar",
-  "serviceChargesHint": "Filialyň hasaba nahardan başga goşýany — VIP otag, probka ýygymy — we aýyrýany: «Işgär — minus 20%». Bahasy möçber ýa göterim. Zally hyzmat şol zalyň stolundaky her sargyda goşulýar; zalsyzyny kassir elin goşýar.",
+  "serviceChargesHint": "Filial nahardan daşary hasaba näme goşýar — hyzmat, VIP otag, probka ýygymy — we näme aýyrýar: «Işgärler — minus 20%». Bahasy jem ýa göterim. «Özi goşulýar» bellikli hyzmat stoldaky her sargyda düşýär; zal saýlansa — diňe şol zala. Galanyny kassir elden goşýar.",
   "noServiceCharges": "Hyzmat ýok",
   "addServiceCharge": "Hyzmat goşmak",
   "serviceChargeNameField": "Ady",
@@ -375,6 +375,8 @@
   "serviceChargePercentType": "Göterim",
   "serviceChargeAmountField": "Bahasy",
   "serviceChargeHall": "Zal",
+  "serviceChargeAuto": "Özi goşulýar",
+  "serviceChargeAutoHint": "Stoldaky her sargyda kassirsiz goşulýar. Zal saýlansa — diňe şol zalyň sargytlaryna.",
   "serviceChargeByHand": "Zalsyz — elin",
   "serviceChargeNameRequired": "Hyzmatyň adyny ýazyň",
   "serviceChargeAmountInvalid": "Nädogry baha: göterim 100-den uly bolmaýar",
@@ -1355,5 +1357,16 @@
   "printerModelHint": "Xprinter printerleriň köpüsine gabat gelýär. Rus harplary ýa-da tablisanyň çyzyklary çap edilmese, Zywell saýlaň.",
   "onShiftNow": "Häzir smenada:",
   "nobodyOnShift": "Häzir smenada hiç kim ýok",
-  "onShiftSince": "{time}-dan bäri"
+  "onShiftSince": "{time}-dan bäri",
+  "serviceChargeAutoEverywhere": "Ähli stollara özi goşulýar",
+  "serviceChargeAutoInHall": "Özi goşulýar · {hall}",
+  "@serviceChargeAutoInHall": {
+    "placeholders": {
+      "hall": {
+        "type": "String"
+      }
+    }
+  },
+  "serviceChargeTable": "Stol",
+  "serviceChargeAnyTable": "Islendik stol"
 }

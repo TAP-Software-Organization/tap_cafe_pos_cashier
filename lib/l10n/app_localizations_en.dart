@@ -1197,7 +1197,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get serviceChargesHint =>
-      'What the branch adds to a bill besides the food — a VIP room, a corkage — and what it takes off: \"Staff — minus 20%\". Priced as a sum or a percentage. A service with a hall is put on every order at a table in it; without one the cashier adds it by hand.';
+      'What the branch adds to the bill on top of the food — service, a VIP room, corkage — and what it takes off: “Staff, minus 20%”. Priced as a sum or a percentage. A service marked “applied automatically” lands on every dine-in order; with a hall, only on that hall’s. The rest the cashier adds by hand.';
 
   @override
   String get noServiceCharges => 'No services yet';
@@ -1228,6 +1228,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get serviceChargeHall => 'Hall';
+
+  @override
+  String get serviceChargeAuto => 'Applied automatically';
+
+  @override
+  String get serviceChargeAutoHint =>
+      'Lands on every dine-in order without the cashier. With a hall, only on that hall’s orders.';
 
   @override
   String get serviceChargeByHand => 'No hall — by hand';
@@ -3797,4 +3804,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String onShiftSince(String time) {
     return 'since $time';
   }
+
+  @override
+  String get serviceChargeAutoEverywhere =>
+      'Applied automatically, every table';
+
+  @override
+  String serviceChargeAutoInHall(String hall) {
+    return 'Applied automatically · $hall';
+  }
+
+  @override
+  String get serviceChargeTable => 'Table';
+
+  @override
+  String get serviceChargeAnyTable => 'Any table';
 }

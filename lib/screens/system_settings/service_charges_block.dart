@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../../l10n/app_l10n.dart';
 import '../../models/restaurant_hall.dart';
+import '../../models/restaurant_table.dart';
 import '../../services/settings_api_service.dart';
 import '../../services/tables_api_service.dart';
 import '../../utils/colors.dart';
@@ -43,6 +44,7 @@ class _ServiceChargesBlockState extends State<ServiceChargesBlock> {
 
   List<ServiceChargeRow> _charges = const [];
   List<RestaurantHall> _halls = const [];
+  List<RestaurantTable> _tablesList = const [];
   bool _loading = true;
   bool _saving = false;
   String? _error;
@@ -52,6 +54,11 @@ class _ServiceChargesBlockState extends State<ServiceChargesBlock> {
   String _type = 'FIXED';
   String _direction = 'CHARGE';
   String _hallId = _noHall;
+  String _tableId = _noHall;
+
+  /// Услуга встаёт на заказ сама, без кассира. Так в справочник переехало
+  /// обслуживание: раньше это был процент на филиале, отдельным понятием.
+  bool _auto = false;
 
   @override
   void initState() {
@@ -73,10 +80,14 @@ class _ServiceChargesBlockState extends State<ServiceChargesBlock> {
       // Залы нужны и для пикера, и чтобы в списке было написано, к какому
       // залу услуга привязана, а не голый id.
       final halls = await _tables.fetchHalls();
+      // И столы: услугу можно повесить на один стол, а не на весь зал —
+      // «вот эта кабинка стоит денег».
+      final tables = await _tables.fetchTables();
       if (!mounted) return;
       setState(() {
         _charges = charges;
         _halls = halls;
+        _tablesList = tables;
         _loading = false;
       });
     } catch (error) {
@@ -86,6 +97,14 @@ class _ServiceChargesBlockState extends State<ServiceChargesBlock> {
         _loading = false;
       });
     }
+  }
+
+  String? _tableName(String? id) {
+    if (id == null) return null;
+    for (final table in _tablesList) {
+      if (table.id == id) return table.name;
+    }
+    return null;
   }
 
   String? _hallName(String? id) {
@@ -105,6 +124,8 @@ class _ServiceChargesBlockState extends State<ServiceChargesBlock> {
       _type = row?.chargeType ?? 'FIXED';
       _direction = row?.direction ?? 'CHARGE';
       _hallId = row?.hallId ?? _noHall;
+      _tableId = row?.tableId ?? _noHall;
+      _auto = row?.isAuto ?? false;
     });
   }
 
@@ -137,11 +158,15 @@ class _ServiceChargesBlockState extends State<ServiceChargesBlock> {
     });
     try {
       final hallId = _hallId == _noHall ? null : _hallId;
+      // Стол перебивает зал: кабинка — это уже не «вся веранда».
+      final tableId = _tableId == _noHall ? null : _tableId;
       if (_editing == null || _editing!.isEmpty) {
         await _api.createServiceCharge(
           name: name,
           direction: _direction,
           chargeType: _type,
+          isAuto: _auto,
+          tableId: tableId,
           amount: amount,
           hallId: hallId,
         );
@@ -151,9 +176,12 @@ class _ServiceChargesBlockState extends State<ServiceChargesBlock> {
           name: name,
           direction: _direction,
           chargeType: _type,
+          isAuto: _auto,
+          tableId: tableId,
           amount: amount,
           hallId: hallId,
           clearHall: hallId == null,
+          clearTable: tableId == null,
         );
       }
       if (!mounted) return;
@@ -236,7 +264,9 @@ class _ServiceChargesBlockState extends State<ServiceChargesBlock> {
 
   Widget _row(BuildContext context, ServiceChargeRow row) {
     final l10n = l10nOf(context);
-    final hall = _hallName(row.hallId);
+    // Стол перебивает зал: услуга, повешенная на кабинку, достаётся ей, а
+    // не всей веранде.
+    final hall = _tableName(row.tableId) ?? _hallName(row.hallId);
     // Со знаком: «200.00 m» и «−200.00 m» в списке рядом должны различаться
     // раньше, чем кассир дочитает название.
     final sign = row.isDiscount ? '−' : '';
@@ -265,12 +295,19 @@ class _ServiceChargesBlockState extends State<ServiceChargesBlock> {
                     Text(row.name, style: AppStyle.b1Medium),
                     const SizedBox(height: 2),
                     Text(
-                      // Какому залу услуга достаётся сама, или что её
-                      // добавляют руками: без этого список не отличает
-                      // автоматическую услугу от ручной.
-                      hall ?? l10n.serviceChargeByHand,
+                      // Сама услуга встаёт или её добавляет кассир, и если
+                      // сама — то куда: во все заказы за столом или только в
+                      // заказы одного зала. Без этой строки список не
+                      // отличает обслуживание от пробкового сбора.
+                      row.isAuto
+                          ? (hall == null
+                                ? l10n.serviceChargeAutoEverywhere
+                                : l10n.serviceChargeAutoInHall(hall))
+                          : (hall ?? l10n.serviceChargeByHand),
                       style: AppStyle.b3Regular.copyWith(
-                        color: AppColors.textTertiary,
+                        color: row.isAuto
+                            ? AppColors.textBrand
+                            : AppColors.textTertiary,
                       ),
                     ),
                   ],
@@ -399,6 +436,42 @@ class _ServiceChargesBlockState extends State<ServiceChargesBlock> {
                 DsPickerOption(value: hall.id, label: hall.name),
             ],
             onSelected: (value) => setState(() => _hallId = value),
+          ),
+          const SizedBox(height: AppSpace.s3),
+          // Стол вместо зала: кабинка, терраса у окна, вип-угол. Выбранный
+          // стол перебивает зал — услуга достаётся ему одному.
+          DsPickerField<String>(
+            label: l10n.serviceChargeTable,
+            hint: l10n.serviceChargeAnyTable,
+            selected: _tableId,
+            options: [
+              DsPickerOption(value: _noHall, label: l10n.serviceChargeAnyTable),
+              for (final table in _tablesList)
+                DsPickerOption(
+                  value: table.id,
+                  label: _hallName(table.hallId) == null
+                      ? table.name
+                      : '${_hallName(table.hallId)} · ${table.name}',
+                ),
+            ],
+            onSelected: (value) => setState(() => _tableId = value),
+          ),
+          const SizedBox(height: AppSpace.s3),
+          // Та самая галочка, ради которой обслуживание и переехало сюда:
+          // услуга с ней встаёт на каждый заказ за столом сама. С залом —
+          // только на заказы этого зала, без зала — на все. Навынос и на
+          // доставку автоуслуги не попадают: за ними никто не ухаживал.
+          SwitchListTile.adaptive(
+            value: _auto,
+            onChanged: (value) => setState(() => _auto = value),
+            contentPadding: EdgeInsets.zero,
+            title: Text(l10n.serviceChargeAuto, style: AppStyle.b2Medium),
+            subtitle: Text(
+              l10n.serviceChargeAutoHint,
+              style: AppStyle.b3Regular.copyWith(
+                color: AppColors.textTertiary,
+              ),
+            ),
           ),
           if (_error != null) ...[
             const SizedBox(height: AppSpace.s3),

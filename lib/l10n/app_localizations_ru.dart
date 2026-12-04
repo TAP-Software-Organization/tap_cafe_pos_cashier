@@ -1200,7 +1200,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get serviceChargesHint =>
-      'Что филиал добавляет к счёту сверх еды — VIP-комната, пробковый сбор — и что снимает с него: «Персонал — минус 20%». Цена суммой или процентом. Услуга с залом попадает в каждый заказ за столом этого зала; без зала её добавляет кассир вручную.';
+      'Что филиал добавляет к счёту сверх еды — обслуживание, VIP-комната, пробковый сбор — и что снимает с него: «Персонал — минус 20%». Цена суммой или процентом. Услуга «ставится сама» попадает в каждый заказ за столом; с залом — только в заказы этого зала. Остальные добавляет кассир вручную.';
 
   @override
   String get noServiceCharges => 'Услуг пока нет';
@@ -1231,6 +1231,13 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get serviceChargeHall => 'Зал';
+
+  @override
+  String get serviceChargeAuto => 'Ставится сама';
+
+  @override
+  String get serviceChargeAutoHint =>
+      'Попадёт в каждый заказ за столом без участия кассира. С залом — только в заказы этого зала.';
 
   @override
   String get serviceChargeByHand => 'Без зала — вручную';
@@ -3827,4 +3834,18 @@ class AppLocalizationsRu extends AppLocalizations {
   String onShiftSince(String time) {
     return 'с $time';
   }
+
+  @override
+  String get serviceChargeAutoEverywhere => 'Ставится сама на все столы';
+
+  @override
+  String serviceChargeAutoInHall(String hall) {
+    return 'Ставится сама · $hall';
+  }
+
+  @override
+  String get serviceChargeTable => 'Стол';
+
+  @override
+  String get serviceChargeAnyTable => 'Любой стол';
 }

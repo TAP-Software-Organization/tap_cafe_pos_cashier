@@ -364,7 +364,7 @@
   "addOrderServiceHint": "Наценки прибавятся к счёту, скидки снимутся с него. Процент считается от еды после акций.",
   "orderServiceAdd": "Услуга",
   "serviceCharges": "Услуги и скидки",
-  "serviceChargesHint": "Что филиал добавляет к счёту сверх еды — VIP-комната, пробковый сбор — и что снимает с него: «Персонал — минус 20%». Цена суммой или процентом. Услуга с залом попадает в каждый заказ за столом этого зала; без зала её добавляет кассир вручную.",
+  "serviceChargesHint": "Что филиал добавляет к счёту сверх еды — обслуживание, VIP-комната, пробковый сбор — и что снимает с него: «Персонал — минус 20%». Цена суммой или процентом. Услуга «ставится сама» попадает в каждый заказ за столом; с залом — только в заказы этого зала. Остальные добавляет кассир вручную.",
   "noServiceCharges": "Услуг пока нет",
   "addServiceCharge": "Добавить услугу",
   "serviceChargeNameField": "Название",
@@ -375,6 +375,8 @@
   "serviceChargePercentType": "Процент",
   "serviceChargeAmountField": "Цена",
   "serviceChargeHall": "Зал",
+  "serviceChargeAuto": "Ставится сама",
+  "serviceChargeAutoHint": "Попадёт в каждый заказ за столом без участия кассира. С залом — только в заказы этого зала.",
   "serviceChargeByHand": "Без зала — вручную",
   "serviceChargeNameRequired": "Введите название услуги",
   "serviceChargeAmountInvalid": "Неверная цена: процент не больше 100",
@@ -1313,5 +1315,16 @@
   "printerModelHint": "Xprinter подходит большинству принтеров. Выберите Zywell, если не печатаются русские буквы или линии таблицы.",
   "onShiftNow": "Сейчас на смене:",
   "nobodyOnShift": "Сейчас на смене никого",
-  "onShiftSince": "с {time}"
+  "onShiftSince": "с {time}",
+  "serviceChargeAutoEverywhere": "Ставится сама на все столы",
+  "serviceChargeAutoInHall": "Ставится сама · {hall}",
+  "@serviceChargeAutoInHall": {
+    "placeholders": {
+      "hall": {
+        "type": "String"
+      }
+    }
+  },
+  "serviceChargeTable": "Стол",
+  "serviceChargeAnyTable": "Любой стол"
 }
