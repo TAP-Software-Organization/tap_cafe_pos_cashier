@@ -150,9 +150,11 @@ void main() {
     expect(find.text('Рис'), findsOneWidget);
     // Says plainly what one unit means on the shelf, so nobody types sacks
     // into a box that counts grams.
-    expect(find.text('мешок · 25000 г'), findsOneWidget);
+    expect(find.text('мешок'), findsOneWidget);
+    expect(find.text('25000 г'), findsOneWidget);
     expect(find.text('Соль'), findsOneWidget);
-    expect(find.text('г'), findsOneWidget);
+    // Each row can also be typed in its own base unit.
+    expect(find.text('г'), findsNWidgets(2));
   });
 
   testWidgets('sends only the rows somebody filled in', (tester) async {
@@ -241,6 +243,95 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.textContaining('does not belong'), findsOneWidget);
+  });
+
+  testWidgets(
+    'says what is left and what it cost last time, in the unit chosen',
+    (tester) async {
+      final api = _FakeStock(
+        ReceivingOptions(
+          products: const [
+            StockProductOption(
+              id: 'p-rice',
+              nameEn: 'Rice',
+              nameRu: 'Рис',
+              baseUnit: 'G',
+              onHand: 50000,
+              lastPricePerBase: 0.0048,
+              units: [
+                PurchaseUnit(
+                  id: 'u-sack',
+                  code: 'мешок',
+                  factorToBase: 25000,
+                  isDefault: true,
+                ),
+              ],
+            ),
+          ],
+          suppliers: const [],
+        ),
+      );
+      await _pump(tester, api);
+
+      // 50 000 g is two sacks; 0.0048 a gram is 120 a sack.
+      expect(find.text('Остаток: 2 мешок'), findsOneWidget);
+      expect(find.textContaining('Последняя цена: 120.00'), findsOneWidget);
+
+      await tester.tap(find.text('г'));
+      await tester.pumpAndSettle();
+      expect(find.text('Остаток: 50000 г'), findsOneWidget);
+
+      await tester.tap(find.text('мешок'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Подставить'));
+      await tester.pumpAndSettle();
+      await tester.enterText(_qtyOf('Рис').first, '2');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Принять'));
+      await tester.pumpAndSettle();
+
+      expect(api.posted.single['lines'], [
+        {
+          'productId': 'p-rice',
+          'quantity': 2.0,
+          'unitId': 'u-sack',
+          'unitPrice': 120.0,
+        },
+      ]);
+    },
+  );
+
+  testWidgets('offers кг for grams nobody gave a unit, and sends grams', (
+    tester,
+  ) async {
+    final api = _FakeStock(
+      ReceivingOptions.fromJson({
+        'products': [
+          {
+            'id': 'p-tom',
+            'nameEn': 'Tomato',
+            'nameRu': 'Помидоры',
+            'baseUnit': 'G',
+            'units': [],
+          },
+        ],
+        'suppliers': [],
+      }),
+    );
+    await _pump(tester, api);
+
+    expect(find.text('кг'), findsOneWidget);
+    // 5 kg at 30 a kilo: the box has no кг row, so it gets grams and a price per gram.
+    await tester.enterText(_qtyOf('Помидоры').first, '5');
+    await tester.enterText(_qtyOf('Помидоры').last, '30');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Принять'));
+    await tester.pumpAndSettle();
+
+    final line = (api.posted.single['lines'] as List).single as Map;
+    expect(line.containsKey('unitId'), isFalse);
+    expect(line['quantity'], 5000.0);
+    expect(line['unitPrice'], closeTo(0.03, 1e-9));
   });
 
   testWidgets('narrows the list as the cashier searches', (tester) async {

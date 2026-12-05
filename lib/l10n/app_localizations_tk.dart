@@ -3200,6 +3200,15 @@ class AppLocalizationsTk extends AppLocalizations {
   String get receivingDone => 'Kabul edildi';
 
   @override
+  String get receivingInStock => 'Galyndy';
+
+  @override
+  String get receivingLastPrice => 'Soňky baha';
+
+  @override
+  String get receivingUseLastPrice => 'Goý';
+
+  @override
   String get countTitle => 'Inwentarizasiýa';
 
   @override

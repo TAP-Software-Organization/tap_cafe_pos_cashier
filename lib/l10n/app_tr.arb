@@ -97,5 +97,8 @@
   "thisTillBadge": "Bu kasa",
   "noTillPrintersYet": "Henüz kasa yazıcısı yok — hesaplar şube yazıcısından çıkar.",
   "printerActive": "Aktif",
-  "printerOff": "Kapalı"
+  "printerOff": "Kapalı",
+  "receivingInStock": "Stokta",
+  "receivingLastPrice": "Son fiyat",
+  "receivingUseLastPrice": "Kullan"
 }

@@ -5736,6 +5736,24 @@ abstract class AppLocalizations {
   /// **'Taken in'**
   String get receivingDone;
 
+  /// No description provided for @receivingInStock.
+  ///
+  /// In en, this message translates to:
+  /// **'In stock'**
+  String get receivingInStock;
+
+  /// No description provided for @receivingLastPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Last price'**
+  String get receivingLastPrice;
+
+  /// No description provided for @receivingUseLastPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Use it'**
+  String get receivingUseLastPrice;
+
   /// No description provided for @countTitle.
   ///
   /// In en, this message translates to:

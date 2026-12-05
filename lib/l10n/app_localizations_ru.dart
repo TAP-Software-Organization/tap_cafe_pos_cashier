@@ -3255,6 +3255,15 @@ class AppLocalizationsRu extends AppLocalizations {
   String get receivingDone => 'Принято';
 
   @override
+  String get receivingInStock => 'Остаток';
+
+  @override
+  String get receivingLastPrice => 'Последняя цена';
+
+  @override
+  String get receivingUseLastPrice => 'Подставить';
+
+  @override
   String get countTitle => 'Инвентаризация';
 
   @override

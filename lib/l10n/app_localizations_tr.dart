@@ -3232,6 +3232,15 @@ class AppLocalizationsTr extends AppLocalizations {
   String get receivingDone => 'Taken in';
 
   @override
+  String get receivingInStock => 'Stokta';
+
+  @override
+  String get receivingLastPrice => 'Son fiyat';
+
+  @override
+  String get receivingUseLastPrice => 'Kullan';
+
+  @override
   String get countTitle => 'Stocktake';
 
   @override
