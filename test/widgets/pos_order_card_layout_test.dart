@@ -90,7 +90,11 @@ class _FullCashierAuth extends AuthProvider {
     roleName: 'CASHIER',
     branchId: 'b1',
     mustChangePin: false,
-    permissions: [AppPermissions.paymentsCapture, AppPermissions.ordersCancel],
+    permissions: [
+      AppPermissions.paymentsCapture,
+      AppPermissions.ordersCancel,
+      AppPermissions.ordersCreate,
+    ],
   );
 }
 
@@ -701,9 +705,13 @@ void main() {
     });
   });
 
-  /// Guests get up and sit somewhere else — but only an order that sits at a
-  /// table has anywhere to move to.
-  testWidgets('an order at a table can be moved', (tester) async {
+  /// Всё, что в заказе меняется, живёт за одной кнопкой.
+  ///
+  /// Кнопок было по одной на каждое изменение — дописать блюда, поменять
+  /// тип, пересадить, услуга, — и всё равно половины не было: снять блюдо,
+  /// ушедшее на кухню, или поправить адрес доставки было нечем. Карточке
+  /// остались деньги и судьба заказа.
+  testWidgets('в заказе меняют всё одной кнопкой «Изменить»', (tester) async {
     await _pump(
       tester,
       _order(lines: 2),
@@ -711,12 +719,14 @@ void main() {
       auth: _FullCashierAuth(),
     );
 
-    expect(find.text('Пересадить'), findsOneWidget);
+    expect(find.text('Изменить'), findsOneWidget);
+    expect(find.text('Пересадить'), findsNothing);
+    expect(find.text('Добавить блюда'), findsNothing);
+    expect(find.text('Поменять тип заказа'), findsNothing);
+    expect(find.text('Услуга'), findsNothing);
   });
 
-  testWidgets('a takeaway order is offered no table to move to', (
-    tester,
-  ) async {
+  testWidgets('та же кнопка у заказа с собой', (tester) async {
     await _pump(
       tester,
       _order(lines: 2, orderType: 'TAKEAWAY', tableId: null),
@@ -724,7 +734,7 @@ void main() {
       auth: _FullCashierAuth(),
     );
 
-    expect(find.text('Пересадить'), findsNothing);
+    expect(find.text('Изменить'), findsOneWidget);
   });
 
   /// "OPEN" is a database word, and on an order that arrived over sync it read

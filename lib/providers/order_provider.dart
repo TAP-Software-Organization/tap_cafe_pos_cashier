@@ -476,6 +476,45 @@ class OrderProvider extends ChangeNotifier {
     await refreshOrders();
   }
 
+  /// Заказ из уже прочитанного списка. Null — его на этой странице нет.
+  PosOrder? orderById(String orderId) {
+    for (final order in _orders) {
+      if (order.id == orderId) return order;
+    }
+    return null;
+  }
+
+  /// Поправить то, что гость продиктовал, и перечитать список.
+  Future<void> updateOrderDetails({
+    required String orderId,
+    String? customerName,
+    String? customerPhone,
+    String? deliveryAddress,
+    String? note,
+    bool setDeliveryFee = false,
+    double? deliveryFee,
+  }) async {
+    await _ordersApiService.updateOrderDetails(
+      orderId: orderId,
+      customerName: customerName,
+      customerPhone: customerPhone,
+      deliveryAddress: deliveryAddress,
+      note: note,
+      setDeliveryFee: setDeliveryFee,
+      deliveryFee: deliveryFee,
+    );
+    await fetchOrders();
+  }
+
+  /// Снять строку, которой кухня ещё не видела.
+  Future<void> removeItem({
+    required String orderId,
+    required String itemId,
+  }) async {
+    await _ordersApiService.removeItem(orderId: orderId, itemId: itemId);
+    await fetchOrders();
+  }
+
   /// Перевести заказ между «с собой» и доставкой и перечитать список.
   Future<void> changeOrderType({
     required String orderId,

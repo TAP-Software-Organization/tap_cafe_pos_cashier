@@ -514,6 +514,12 @@ class PosOrderItem {
   bool get isCancelled => status == 'CANCELLED';
   bool get awaitsCancelDecision => status == 'CANCEL_REQUESTED';
 
+  /// Кухня эту строку уже видела — значит, снятие её это отмена, а не
+  /// удаление: кухне уходит бумага, а кассир решает, платит ли гость.
+  ///
+  /// Строка, до кухни не дошедшая, снимается молча: отменять нечего.
+  bool get kitchenHasIt => status != 'PENDING' && status != 'ACCEPTED';
+
   /// A plate in front of the guest has nothing left to change about it. They
   /// can still refuse it, which goes through the cancellation flow instead.
   bool get isEditable => !served && !isCancelled && !awaitsCancelDecision;

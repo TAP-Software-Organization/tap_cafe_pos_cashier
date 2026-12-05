@@ -3885,6 +3885,49 @@ class AppLocalizationsEn extends AppLocalizations {
   String get serviceChargeAnyTable => 'Any table';
 
   @override
+  String get editOrder => 'Edit';
+
+  @override
+  String editOrderTitle(int number) {
+    return 'Edit order #$number';
+  }
+
+  @override
+  String get editOrderHint =>
+      'Take a dish off, fix the address or the phone — then save';
+
+  @override
+  String get orderLinesTitle => 'On the order';
+
+  @override
+  String get orderKind => 'Kind of order';
+
+  @override
+  String get removeFromOrder => 'Take off';
+
+  @override
+  String removeDishQuestion(String name) {
+    return 'Take «$name» off the order?';
+  }
+
+  @override
+  String get kitchenAlreadyHasDish =>
+      'The kitchen already has this dish — a cancellation slip goes out to them.';
+
+  @override
+  String get whoPaysForDish => 'Who pays for it?';
+
+  @override
+  String get dishComingOff => 'Coming off';
+
+  @override
+  String get orderSaved => 'Order saved';
+
+  @override
+  String get orderMustKeepADish =>
+      'An order is never empty — leave at least one dish on it';
+
+  @override
   String orderFullId(int number) {
     return 'ID $number';
   }

@@ -3850,6 +3850,48 @@ class AppLocalizationsTk extends AppLocalizations {
   String get serviceChargeAnyTable => 'Islendik stol';
 
   @override
+  String get editOrder => 'Üýtget';
+
+  @override
+  String editOrderTitle(int number) {
+    return '№$number sargydy üýtget';
+  }
+
+  @override
+  String get editOrderHint =>
+      'Nahary aýryň, salgyny ýa-da telefony düzediň — soňra ýatda saklaň';
+
+  @override
+  String get orderLinesTitle => 'Sargytda';
+
+  @override
+  String get orderKind => 'Sargydyň görnüşi';
+
+  @override
+  String get removeFromOrder => 'Aýyr';
+
+  @override
+  String removeDishQuestion(String name) {
+    return '«$name» sargytdan aýrylsynmy?';
+  }
+
+  @override
+  String get kitchenAlreadyHasDish =>
+      'Aşhana bu nahary eýýäm aldy — oňa ýatyrylan kagyz gider.';
+
+  @override
+  String get whoPaysForDish => 'Onuň pulyny kim töleýär?';
+
+  @override
+  String get dishComingOff => 'Aýrylar';
+
+  @override
+  String get orderSaved => 'Sargyt ýatda saklandy';
+
+  @override
+  String get orderMustKeepADish => 'Sargytda iň azyndan bir nahar galmaly';
+
+  @override
   String orderFullId(int number) {
     return 'ID $number';
   }

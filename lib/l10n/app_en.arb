@@ -2182,6 +2182,35 @@
   },
   "serviceChargeTable": "Table",
   "serviceChargeAnyTable": "Any table",
+  "editOrder": "Edit",
+  "@editOrder": {
+    "description": "The one button on an order card that leads to the order's own screen, where everything about it can be changed"
+  },
+  "editOrderTitle": "Edit order #{number}",
+  "@editOrderTitle": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "editOrderHint": "Take a dish off, fix the address or the phone — then save",
+  "orderLinesTitle": "On the order",
+  "orderKind": "Kind of order",
+  "removeFromOrder": "Take off",
+  "removeDishQuestion": "Take «{name}» off the order?",
+  "@removeDishQuestion": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "kitchenAlreadyHasDish": "The kitchen already has this dish — a cancellation slip goes out to them.",
+  "whoPaysForDish": "Who pays for it?",
+  "dishComingOff": "Coming off",
+  "orderSaved": "Order saved",
+  "orderMustKeepADish": "An order is never empty — leave at least one dish on it",
   "orderFullId": "ID {number}",
   "@orderFullId": {
     "description": "Full per-shift order number, shown small in order details next to the short 1-100 number",

@@ -1364,5 +1364,17 @@
   "thisTillBadge": "Эта касса",
   "noTillPrintersYet": "Принтеров касс пока нет — счета печатаются на принтере филиала.",
   "printerActive": "Активен",
-  "printerOff": "Выключен"
+  "printerOff": "Выключен",
+  "editOrder": "Изменить",
+  "editOrderTitle": "Изменить заказ №{number}",
+  "editOrderHint": "Снимите блюдо, поправьте адрес или телефон — и сохраните",
+  "orderLinesTitle": "В заказе",
+  "orderKind": "Тип заказа",
+  "removeFromOrder": "Снять",
+  "removeDishQuestion": "Снять «{name}» с заказа?",
+  "kitchenAlreadyHasDish": "Кухня уже получила это блюдо — ей уйдёт отмена.",
+  "whoPaysForDish": "Кто за него платит?",
+  "dishComingOff": "Снимут",
+  "orderSaved": "Заказ сохранён",
+  "orderMustKeepADish": "В заказе должно остаться хотя бы одно блюдо"
 }

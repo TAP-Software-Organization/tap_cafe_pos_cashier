@@ -6882,6 +6882,78 @@ abstract class AppLocalizations {
   /// **'Any table'**
   String get serviceChargeAnyTable;
 
+  /// The one button on an order card that leads to the order's own screen, where everything about it can be changed
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get editOrder;
+
+  /// No description provided for @editOrderTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit order #{number}'**
+  String editOrderTitle(int number);
+
+  /// No description provided for @editOrderHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Take a dish off, fix the address or the phone — then save'**
+  String get editOrderHint;
+
+  /// No description provided for @orderLinesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'On the order'**
+  String get orderLinesTitle;
+
+  /// No description provided for @orderKind.
+  ///
+  /// In en, this message translates to:
+  /// **'Kind of order'**
+  String get orderKind;
+
+  /// No description provided for @removeFromOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Take off'**
+  String get removeFromOrder;
+
+  /// No description provided for @removeDishQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Take «{name}» off the order?'**
+  String removeDishQuestion(String name);
+
+  /// No description provided for @kitchenAlreadyHasDish.
+  ///
+  /// In en, this message translates to:
+  /// **'The kitchen already has this dish — a cancellation slip goes out to them.'**
+  String get kitchenAlreadyHasDish;
+
+  /// No description provided for @whoPaysForDish.
+  ///
+  /// In en, this message translates to:
+  /// **'Who pays for it?'**
+  String get whoPaysForDish;
+
+  /// No description provided for @dishComingOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Coming off'**
+  String get dishComingOff;
+
+  /// No description provided for @orderSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Order saved'**
+  String get orderSaved;
+
+  /// No description provided for @orderMustKeepADish.
+  ///
+  /// In en, this message translates to:
+  /// **'An order is never empty — leave at least one dish on it'**
+  String get orderMustKeepADish;
+
   /// Full per-shift order number, shown small in order details next to the short 1-100 number
   ///
   /// In en, this message translates to:
