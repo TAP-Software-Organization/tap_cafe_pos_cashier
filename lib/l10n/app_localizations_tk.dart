@@ -3856,4 +3856,14 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get dishComposition => 'Düzümi';
+
+  @override
+  String get passStationLabel => 'Paýlaýyş stoly — ähli tagamlar';
+
+  @override
+  String get passStationHint =>
+      'Sargydyň ähli tagamlary bu ýerde hem çap edilýär, haýsy stansiýa bişirse-de.';
+
+  @override
+  String get passStationBadge => 'Paýlaýyş';
 }

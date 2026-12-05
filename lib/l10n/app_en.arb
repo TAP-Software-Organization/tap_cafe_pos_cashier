@@ -2194,5 +2194,11 @@
   "dishComposition": "Composition",
   "@dishComposition": {
     "description": "Heading over the list of products a dish is made of (no quantities)"
+  },
+  "passStationLabel": "Pass station — gets every dish",
+  "passStationHint": "Every dish of the order prints here too, whatever station cooks it.",
+  "passStationBadge": "Pass",
+  "@passStationBadge": {
+    "description": "Short tag on a kitchen station that receives every dish of the order (pass / expo station)"
   }
 }

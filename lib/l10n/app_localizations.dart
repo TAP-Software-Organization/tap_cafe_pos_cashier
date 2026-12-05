@@ -6893,6 +6893,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Composition'**
   String get dishComposition;
+
+  /// No description provided for @passStationLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Pass station — gets every dish'**
+  String get passStationLabel;
+
+  /// No description provided for @passStationHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Every dish of the order prints here too, whatever station cooks it.'**
+  String get passStationHint;
+
+  /// Short tag on a kitchen station that receives every dish of the order (pass / expo station)
+  ///
+  /// In en, this message translates to:
+  /// **'Pass'**
+  String get passStationBadge;
 }
 
 class _AppLocalizationsDelegate

@@ -3891,4 +3891,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dishComposition => 'Composition';
+
+  @override
+  String get passStationLabel => 'Pass station — gets every dish';
+
+  @override
+  String get passStationHint =>
+      'Every dish of the order prints here too, whatever station cooks it.';
+
+  @override
+  String get passStationBadge => 'Pass';
 }

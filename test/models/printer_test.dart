@@ -296,4 +296,40 @@ void main() {
       expect(zywell.copyWith(name: 'Mangal 2').printerModel, 'zywell');
     });
   });
+
+  // «Стол раздачи»: станция, на которую печатаются все блюда заказа.
+  group('printsAll', () {
+    test('читается из ответа бокса и уходит обратно', () {
+      final station = Printer.fromJson({
+        'id': 's1',
+        'name': 'Раздача',
+        'printerIp': '192.168.1.60',
+        'printsAll': true,
+      });
+      expect(station.printsAll, isTrue);
+      expect(station.toCreateJson()['printsAll'], isTrue);
+      expect(station.toUpdateJson()['printsAll'], isTrue);
+
+      final off = Printer.fromJson({
+        'id': 's2',
+        'name': 'Гриль',
+        'printsAll': false,
+      });
+      expect(off.printsAll, isFalse);
+      expect(off.toUpdateJson()['printsAll'], isFalse);
+    });
+
+    test('старый бокс поле не отдаёт — и не получает', () {
+      final station = Printer.fromJson({'id': 's1', 'name': 'Гриль'});
+      expect(station.printsAll, isNull);
+      expect(station.toCreateJson().containsKey('printsAll'), isFalse);
+      expect(station.toUpdateJson().containsKey('printsAll'), isFalse);
+    });
+
+    test('copyWith сохраняет и меняет флаг', () {
+      const station = Printer(name: 'Раздача', printerIp: '', printsAll: true);
+      expect(station.copyWith(name: 'Раздача 2').printsAll, isTrue);
+      expect(station.copyWith(printsAll: false).printsAll, isFalse);
+    });
+  });
 }

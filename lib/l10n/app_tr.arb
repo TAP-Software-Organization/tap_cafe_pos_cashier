@@ -79,5 +79,8 @@
   "serviceChargeTable": "Masa",
   "serviceChargeAnyTable": "Her masa",
   "orderFullId": "ID {number}",
-  "dishComposition": "İçindekiler"
+  "dishComposition": "İçindekiler",
+  "passStationLabel": "Servis masası — tüm yemekler",
+  "passStationHint": "Siparişin tüm yemekleri, hangi istasyonda pişerse pişsin, burada da yazdırılır.",
+  "passStationBadge": "Servis"
 }

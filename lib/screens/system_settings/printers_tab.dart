@@ -101,6 +101,11 @@ class _PrintersControlTabScreenState extends State<PrintersControlTabScreen> {
       _settings?.receiptPrinterModel != null ||
       _stations.any((s) => s.printerModel != null);
 
+  /// Whether the box knows the pass station («стол раздачи»). One from
+  /// before the flag leaves `printsAll` out of the station list and would
+  /// refuse the field, so the switch is neither shown nor sent.
+  bool get _supportsPrintsAll => _stations.any((s) => s.printsAll != null);
+
   /// A session is issued by one machine and means nothing to another, so a
   /// till that has been pointed somewhere else has to sign in again. Doing it
   /// here, immediately, beats the alternative: every screen failing with 401
@@ -305,6 +310,7 @@ class _PrintersControlTabScreenState extends State<PrintersControlTabScreen> {
                               receiptExists: _hasReceipt,
                               supportsPaperWidth: _supportsPaperWidth,
                               supportsPrinterModel: _supportsPrinterModel,
+                              supportsPrintsAll: _supportsPrintsAll,
                               onSaveKitchen: _saveKitchen,
                               onSaveReceipt: _saveReceipt,
                               onCancel: _cancelCreate,
@@ -330,6 +336,7 @@ class _PrintersControlTabScreenState extends State<PrintersControlTabScreen> {
                                   _settings!.receiptPrinterModel,
                               supportsPaperWidth: _supportsPaperWidth,
                               supportsPrinterModel: _supportsPrinterModel,
+                              supportsPrintsAll: _supportsPrintsAll,
                               onSaveKitchen: _saveKitchen,
                               onSaveReceipt: _saveReceipt,
                               onDelete: _deleteReceipt,
@@ -348,6 +355,7 @@ class _PrintersControlTabScreenState extends State<PrintersControlTabScreen> {
                               receiptExists: _hasReceipt,
                               supportsPaperWidth: _supportsPaperWidth,
                               supportsPrinterModel: _supportsPrinterModel,
+                              supportsPrintsAll: _supportsPrintsAll,
                               onSaveKitchen: _saveKitchen,
                               onSaveReceipt: _saveReceipt,
                               onDelete: () => _deleteStation(station),
@@ -394,6 +402,7 @@ class _PrinterRow extends StatefulWidget {
     this.supportsPaperWidth = false,
     this.receiptPrinterModel,
     this.supportsPrinterModel = false,
+    this.supportsPrintsAll = false,
     this.isCreating = false,
     this.canManage = true,
     this.canManageStations = true,
@@ -424,6 +433,9 @@ class _PrinterRow extends StatefulWidget {
 
   /// Whether the box can be told a printer make (see the screen's getter).
   final bool supportsPrinterModel;
+
+  /// Whether the box knows the pass station flag (see the screen's getter).
+  final bool supportsPrintsAll;
 
   final bool isCreating;
 
@@ -490,6 +502,10 @@ class _PrinterRowState extends State<_PrinterRow> {
   /// differently, and the box encodes the ticket for the one chosen here.
   late String _printerModel;
 
+  /// «Стол раздачи»: сюда печатаются все блюда заказа, в дополнение к
+  /// станции, которая их готовит.
+  late bool _printsAll;
+
   String get _storedPrinterModel =>
       (widget.role == PrinterRole.receipt
               ? widget.receiptPrinterModel
@@ -522,6 +538,7 @@ class _PrinterRowState extends State<_PrinterRow> {
     _ticketMode = widget.printer?.ticketMode ?? TicketMode.printer;
     _paperWidth = _storedPaperWidth;
     _printerModel = _storedPrinterModel;
+    _printsAll = widget.printer?.printsAll ?? false;
   }
 
   @override
@@ -597,6 +614,7 @@ class _PrinterRowState extends State<_PrinterRow> {
             ticketMode: _ticketMode,
             paperWidth: widget.supportsPaperWidth ? _paperWidth : null,
             printerModel: widget.supportsPrinterModel ? _printerModel : null,
+            printsAll: widget.supportsPrintsAll ? _printsAll : null,
           ),
         );
       }
@@ -704,6 +722,7 @@ class _PrinterRowState extends State<_PrinterRow> {
       _ticketMode = widget.printer?.ticketMode ?? TicketMode.printer;
       _paperWidth = _storedPaperWidth;
       _printerModel = _storedPrinterModel;
+      _printsAll = widget.printer?.printsAll ?? false;
     });
   }
 
@@ -824,6 +843,12 @@ class _PrinterRowState extends State<_PrinterRow> {
               textAlign: TextAlign.right,
             ),
           ),
+        // Стол раздачи получает все блюда заказа — это видно в списке сразу,
+        // не открывая станцию.
+        if (!receipt && widget.printer!.printsAll == true) ...[
+          DsBadge(label: l10n.passStationBadge, tone: DsTone.brand),
+          const SizedBox(width: AppSpace.s2),
+        ],
         DsBadge(label: label, tone: tone, showDot: true),
         if (hasIp) ...[
           const SizedBox(width: AppSpace.s3),
@@ -1010,6 +1035,37 @@ class _PrinterRowState extends State<_PrinterRow> {
               ),
               DsSegmentItem(value: TicketMode.both, label: l10n.ticketModeBoth),
             ],
+          ),
+        ],
+        // Стол раздачи: на него печатается каждое блюдо заказа, на какой бы
+        // станции его ни готовили. Только у станции кухни и только если бокс
+        // знает этот флаг.
+        if (!receipt && widget.supportsPrintsAll) ...[
+          const SizedBox(height: AppSpace.s4),
+          Row(
+            children: [
+              DsSwitch(
+                value: _printsAll,
+                semanticLabel: l10n.passStationLabel,
+                onChanged: _isSaving
+                    ? null
+                    : (v) => setState(() => _printsAll = v),
+              ),
+              const SizedBox(width: AppSpace.s2),
+              Flexible(
+                child: Text(
+                  l10n.passStationLabel,
+                  style: AppStyle.labelSm.copyWith(
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            l10n.passStationHint,
+            style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
           ),
         ],
         const SizedBox(height: AppSpace.s4),

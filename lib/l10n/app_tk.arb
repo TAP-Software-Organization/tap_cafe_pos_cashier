@@ -1388,5 +1388,8 @@
   "serviceChargeTable": "Stol",
   "serviceChargeAnyTable": "Islendik stol",
   "orderFullId": "ID {number}",
-  "dishComposition": "Düzümi"
+  "dishComposition": "Düzümi",
+  "passStationLabel": "Paýlaýyş stoly — ähli tagamlar",
+  "passStationHint": "Sargydyň ähli tagamlary bu ýerde hem çap edilýär, haýsy stansiýa bişirse-de.",
+  "passStationBadge": "Paýlaýyş"
 }

@@ -16,6 +16,7 @@ class Printer {
     this.ticketMode = TicketMode.printer,
     this.paperWidth,
     this.printerModel,
+    this.printsAll,
   });
 
   /// The ESC/POS default. Stations are created on this unless told otherwise.
@@ -51,6 +52,11 @@ class Printer {
   /// prints for an Xprinter, and must not be sent the field.
   final String? printerModel;
 
+  /// «Стол раздачи»: сюда печатаются все блюда заказа, в дополнение к
+  /// станции, которая их готовит. Null — бокс старше этого флага: тогда
+  /// переключатель не показывается и поле не отправляется.
+  final bool? printsAll;
+
   /// Whether this station is worked off a tablet.
   bool get onScreen => ticketMode != TicketMode.printer;
 
@@ -79,6 +85,7 @@ class Printer {
       ticketMode: TicketMode.fromJson(json['ticketMode'] as String?),
       paperWidth: (json['paperWidth'] as num?)?.toInt(),
       printerModel: json['printerModel'] as String?,
+      printsAll: json['printsAll'] as bool?,
     );
   }
 
@@ -91,6 +98,7 @@ class Printer {
     'ticketMode': ticketMode.wire,
     if (paperWidth != null) 'paperWidth': paperWidth,
     if (printerModel != null) 'printerModel': printerModel,
+    if (printsAll != null) 'printsAll': printsAll,
   };
 
   /// An empty address is sent as null, not '' — "this station has no printer"
@@ -104,6 +112,7 @@ class Printer {
     'ticketMode': ticketMode.wire,
     if (paperWidth != null) 'paperWidth': paperWidth,
     if (printerModel != null) 'printerModel': printerModel,
+    if (printsAll != null) 'printsAll': printsAll,
   };
 
   Printer copyWith({
@@ -115,6 +124,7 @@ class Printer {
     TicketMode? ticketMode,
     int? paperWidth,
     String? printerModel,
+    bool? printsAll,
   }) => Printer(
     id: id,
     name: name ?? this.name,
@@ -126,6 +136,7 @@ class Printer {
     ticketMode: ticketMode ?? this.ticketMode,
     paperWidth: paperWidth ?? this.paperWidth,
     printerModel: printerModel ?? this.printerModel,
+    printsAll: printsAll ?? this.printsAll,
   );
 }
 

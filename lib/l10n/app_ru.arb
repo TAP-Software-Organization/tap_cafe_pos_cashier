@@ -1346,5 +1346,8 @@
   "serviceChargeTable": "Стол",
   "serviceChargeAnyTable": "Любой стол",
   "orderFullId": "ID {number}",
-  "dishComposition": "Состав"
+  "dishComposition": "Состав",
+  "passStationLabel": "Стол раздачи — все блюда",
+  "passStationHint": "Сюда печатаются все блюда заказа, на какой бы станции их ни готовили.",
+  "passStationBadge": "Раздача"
 }

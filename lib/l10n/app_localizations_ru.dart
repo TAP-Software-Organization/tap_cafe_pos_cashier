@@ -3919,4 +3919,14 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get dishComposition => 'Состав';
+
+  @override
+  String get passStationLabel => 'Стол раздачи — все блюда';
+
+  @override
+  String get passStationHint =>
+      'Сюда печатаются все блюда заказа, на какой бы станции их ни готовили.';
+
+  @override
+  String get passStationBadge => 'Раздача';
 }

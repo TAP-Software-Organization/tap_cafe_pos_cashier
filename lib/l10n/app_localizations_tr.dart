@@ -3888,4 +3888,14 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get dishComposition => 'İçindekiler';
+
+  @override
+  String get passStationLabel => 'Servis masası — tüm yemekler';
+
+  @override
+  String get passStationHint =>
+      'Siparişin tüm yemekleri, hangi istasyonda pişerse pişsin, burada da yazdırılır.';
+
+  @override
+  String get passStationBadge => 'Servis';
 }
