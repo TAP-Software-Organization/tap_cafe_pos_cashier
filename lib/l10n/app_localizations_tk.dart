@@ -3866,4 +3866,52 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get passStationBadge => 'Paýlaýyş';
+
+  @override
+  String get tillPrintersTitle => 'Kassalaryň printerleri';
+
+  @override
+  String get tillPrintersSubtitle => 'Her kassanyň öz çek printeri bolup biler';
+
+  @override
+  String get thisTillPrinter => 'Bu kassanyň printeri';
+
+  @override
+  String get thisTillPrinterHint =>
+      'Bu enjamda saklanýar: bu kassadan hasaplar saýlanan printerde çap edilýär.';
+
+  @override
+  String get branchDefaultPrinter => 'Şahamçanyň esasy printeri';
+
+  @override
+  String get receiptPrinterDefaultTag => 'esasy';
+
+  @override
+  String get addTillPrinter => 'Kassa printerini goşmak';
+
+  @override
+  String get tillPrinterNameHint => 'Meselem, Kassa 2';
+
+  @override
+  String get courierReceiptSwitch => 'Kurýer üçin çek';
+
+  @override
+  String get courierReceiptHint =>
+      'Eltip bermek sargytlary üçin kurýeriň çeki şu printerde çap edilýär. Beýle printer ýeke-täk: belligi öňküsinden aýrylýar.';
+
+  @override
+  String get courierBadge => 'Kurýer';
+
+  @override
+  String get thisTillBadge => 'Bu kassa';
+
+  @override
+  String get noTillPrintersYet =>
+      'Kassa printerleri entek ýok — hasaplar şahamçanyň printerinde çap edilýär.';
+
+  @override
+  String get printerActive => 'Işjeň';
+
+  @override
+  String get printerOff => 'Öçürilen';
 }

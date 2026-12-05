@@ -485,9 +485,13 @@ class OrdersApiService {
   /// [lines] picks which dishes go on this one — a table splitting the bill
   /// pays for its own half now and the rest stays on the order. Null bills the
   /// whole order, which is what most bills are.
+  ///
+  /// [printerId] — принтер этой кассы. Без него бокс печатает на принтере
+  /// филиала, как всегда; старому боксу он не отправляется вовсе.
   Future<void> requestBill({
     required String orderId,
     List<({String itemId, int quantity})>? lines,
+    String? printerId,
   }) async {
     if (_authService.accessToken == null) {
       throw StateError('Not authenticated');
@@ -501,6 +505,7 @@ class OrdersApiService {
               for (final line in lines)
                 {'itemId': line.itemId, 'quantity': line.quantity},
             ],
+          'printerId': ?printerId,
         },
       );
     } on DioException catch (error) {

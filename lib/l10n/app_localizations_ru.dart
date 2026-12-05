@@ -3929,4 +3929,53 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get passStationBadge => 'Раздача';
+
+  @override
+  String get tillPrintersTitle => 'Принтеры касс';
+
+  @override
+  String get tillPrintersSubtitle =>
+      'У каждой кассы может быть свой принтер чеков';
+
+  @override
+  String get thisTillPrinter => 'Принтер этой кассы';
+
+  @override
+  String get thisTillPrinterHint =>
+      'Хранится на этом устройстве: счета с этой кассы печатаются на выбранном принтере.';
+
+  @override
+  String get branchDefaultPrinter => 'Принтер филиала по умолчанию';
+
+  @override
+  String get receiptPrinterDefaultTag => 'по умолчанию';
+
+  @override
+  String get addTillPrinter => 'Добавить принтер кассы';
+
+  @override
+  String get tillPrinterNameHint => 'Например, Касса 2';
+
+  @override
+  String get courierReceiptSwitch => 'Чек для курьеров';
+
+  @override
+  String get courierReceiptHint =>
+      'На этом принтере печатается чек курьеру для заказов доставки. Такой принтер один: отметка снимается с прежнего.';
+
+  @override
+  String get courierBadge => 'Курьер';
+
+  @override
+  String get thisTillBadge => 'Эта касса';
+
+  @override
+  String get noTillPrintersYet =>
+      'Принтеров касс пока нет — счета печатаются на принтере филиала.';
+
+  @override
+  String get printerActive => 'Активен';
+
+  @override
+  String get printerOff => 'Выключен';
 }

@@ -18,6 +18,7 @@ import '../../widgets/receipt_design_card.dart';
 import '../../widgets/receipt_logo_card.dart';
 import 'shared/system_settings_section.dart';
 import 'shared/system_settings_section_switcher.dart';
+import 'till_printers_panel.dart';
 
 /// What a printer is for.
 ///
@@ -50,6 +51,10 @@ class _PrintersControlTabScreenState extends State<PrintersControlTabScreen> {
   bool _isLoading = true;
   bool _isCreatingNew = false;
   String? _error;
+
+  /// Бокс знает принтеры касс — тогда принтер чеков филиала становится
+  /// принтером «по умолчанию» и подписан так.
+  bool _hasTillPrinters = false;
 
   @override
   void initState() {
@@ -256,6 +261,16 @@ class _PrintersControlTabScreenState extends State<PrintersControlTabScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                // Принтеры касс — сверху: «принтер этой кассы» и есть то, за
+                // чем сюда приходит кассир. На старом боксе панели нет.
+                TillPrintersPanel(
+                  canManage: canManageReceipt,
+                  onSupportKnown: (known) {
+                    if (mounted && known != _hasTillPrinters) {
+                      setState(() => _hasTillPrinters = known);
+                    }
+                  },
+                ),
                 DsPanel(
                   title: l10n.printers,
                   subtitle: l10n.navSubPrinters,
@@ -334,6 +349,7 @@ class _PrintersControlTabScreenState extends State<PrintersControlTabScreen> {
                               receiptPaperWidth: _settings!.receiptPaperWidth,
                               receiptPrinterModel:
                                   _settings!.receiptPrinterModel,
+                              isBranchDefault: _hasTillPrinters,
                               supportsPaperWidth: _supportsPaperWidth,
                               supportsPrinterModel: _supportsPrinterModel,
                               supportsPrintsAll: _supportsPrintsAll,
@@ -403,6 +419,7 @@ class _PrinterRow extends StatefulWidget {
     this.receiptPrinterModel,
     this.supportsPrinterModel = false,
     this.supportsPrintsAll = false,
+    this.isBranchDefault = false,
     this.isCreating = false,
     this.canManage = true,
     this.canManageStations = true,
@@ -436,6 +453,10 @@ class _PrinterRow extends StatefulWidget {
 
   /// Whether the box knows the pass station flag (see the screen's getter).
   final bool supportsPrintsAll;
+
+  /// Принтер чеков филиала, когда у касс есть свои: на нём печатается всё,
+  /// для чего касса свой не выбрала.
+  final bool isBranchDefault;
 
   final bool isCreating;
 
@@ -745,7 +766,11 @@ class _PrinterRowState extends State<_PrinterRow> {
     final l10n = l10nOf(context);
     final receipt = widget.role == PrinterRole.receipt;
 
-    final name = receipt ? l10n.receiptPrinter : widget.printer!.name;
+    final name = receipt
+        ? (widget.isBranchDefault
+              ? '${l10n.receiptPrinter} · ${l10n.receiptPrinterDefaultTag}'
+              : l10n.receiptPrinter)
+        : widget.printer!.name;
     final address = receipt
         ? '${widget.receiptIp}:${widget.receiptPort}'
         : (widget.printer!.address.isEmpty ? '—' : widget.printer!.address);

@@ -82,5 +82,20 @@
   "dishComposition": "İçindekiler",
   "passStationLabel": "Servis masası — tüm yemekler",
   "passStationHint": "Siparişin tüm yemekleri, hangi istasyonda pişerse pişsin, burada da yazdırılır.",
-  "passStationBadge": "Servis"
+  "passStationBadge": "Servis",
+  "tillPrintersTitle": "Kasa yazıcıları",
+  "tillPrintersSubtitle": "Her kasanın kendi fiş yazıcısı olabilir",
+  "thisTillPrinter": "Bu kasanın yazıcısı",
+  "thisTillPrinterHint": "Bu cihazda saklanır: bu kasadaki hesaplar seçilen yazıcıdan çıkar.",
+  "branchDefaultPrinter": "Şubenin varsayılan yazıcısı",
+  "receiptPrinterDefaultTag": "varsayılan",
+  "addTillPrinter": "Kasa yazıcısı ekle",
+  "tillPrinterNameHint": "Örneğin, Kasa 2",
+  "courierReceiptSwitch": "Kurye fişi",
+  "courierReceiptHint": "Paket siparişlerinde kurye fişi bu yazıcıdan çıkar. Böyle yalnızca bir yazıcı olur: yenisi işaretlenince eskisinin işareti kalkar.",
+  "courierBadge": "Kurye",
+  "thisTillBadge": "Bu kasa",
+  "noTillPrintersYet": "Henüz kasa yazıcısı yok — hesaplar şube yazıcısından çıkar.",
+  "printerActive": "Aktif",
+  "printerOff": "Kapalı"
 }

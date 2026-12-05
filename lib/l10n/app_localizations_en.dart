@@ -3901,4 +3901,53 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get passStationBadge => 'Pass';
+
+  @override
+  String get tillPrintersTitle => 'Till printers';
+
+  @override
+  String get tillPrintersSubtitle =>
+      'Each till can have its own receipt printer';
+
+  @override
+  String get thisTillPrinter => 'This till\'s printer';
+
+  @override
+  String get thisTillPrinterHint =>
+      'Stored on this device: bills from this till print on the chosen printer.';
+
+  @override
+  String get branchDefaultPrinter => 'Branch default printer';
+
+  @override
+  String get receiptPrinterDefaultTag => 'default';
+
+  @override
+  String get addTillPrinter => 'Add till printer';
+
+  @override
+  String get tillPrinterNameHint => 'e.g. Till 2';
+
+  @override
+  String get courierReceiptSwitch => 'Courier receipt';
+
+  @override
+  String get courierReceiptHint =>
+      'The courier\'s receipt for delivery orders prints here. There is only one such printer: marking a new one unmarks the old one.';
+
+  @override
+  String get courierBadge => 'Courier';
+
+  @override
+  String get thisTillBadge => 'This till';
+
+  @override
+  String get noTillPrintersYet =>
+      'No till printers yet — bills print on the branch printer.';
+
+  @override
+  String get printerActive => 'Active';
+
+  @override
+  String get printerOff => 'Off';
 }

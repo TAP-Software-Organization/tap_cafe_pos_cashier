@@ -3898,4 +3898,52 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get passStationBadge => 'Servis';
+
+  @override
+  String get tillPrintersTitle => 'Kasa yazıcıları';
+
+  @override
+  String get tillPrintersSubtitle => 'Her kasanın kendi fiş yazıcısı olabilir';
+
+  @override
+  String get thisTillPrinter => 'Bu kasanın yazıcısı';
+
+  @override
+  String get thisTillPrinterHint =>
+      'Bu cihazda saklanır: bu kasadaki hesaplar seçilen yazıcıdan çıkar.';
+
+  @override
+  String get branchDefaultPrinter => 'Şubenin varsayılan yazıcısı';
+
+  @override
+  String get receiptPrinterDefaultTag => 'varsayılan';
+
+  @override
+  String get addTillPrinter => 'Kasa yazıcısı ekle';
+
+  @override
+  String get tillPrinterNameHint => 'Örneğin, Kasa 2';
+
+  @override
+  String get courierReceiptSwitch => 'Kurye fişi';
+
+  @override
+  String get courierReceiptHint =>
+      'Paket siparişlerinde kurye fişi bu yazıcıdan çıkar. Böyle yalnızca bir yazıcı olur: yenisi işaretlenince eskisinin işareti kalkar.';
+
+  @override
+  String get courierBadge => 'Kurye';
+
+  @override
+  String get thisTillBadge => 'Bu kasa';
+
+  @override
+  String get noTillPrintersYet =>
+      'Henüz kasa yazıcısı yok — hesaplar şube yazıcısından çıkar.';
+
+  @override
+  String get printerActive => 'Aktif';
+
+  @override
+  String get printerOff => 'Kapalı';
 }

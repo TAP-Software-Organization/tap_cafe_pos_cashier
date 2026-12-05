@@ -8,6 +8,7 @@ import '../models/pos_order.dart';
 import '../services/auth_service.dart';
 import '../services/orders_api_service.dart';
 import '../services/socket_service.dart';
+import '../services/till_printer_choice.dart';
 import '../utils/order_number.dart';
 import 'language_provider.dart';
 
@@ -52,13 +53,19 @@ class OrderProvider extends ChangeNotifier {
     OrdersApiService? ordersApiService,
     SocketService? socketService,
     AuthService? authService,
+    Future<String?> Function()? billPrinterId,
   }) : _ordersApiService = ordersApiService ?? OrdersApiService(),
        _socketService = socketService ?? SocketService.instance,
-       _authService = authService ?? AuthService.instance;
+       _authService = authService ?? AuthService.instance,
+       _billPrinterId =
+           billPrinterId ?? TillPrinterChoice.instance.printerIdForBill;
 
   final OrdersApiService _ordersApiService;
   final SocketService _socketService;
   final AuthService _authService;
+
+  /// Принтер этой кассы для счёта, или null — принтер филиала.
+  final Future<String?> Function() _billPrinterId;
 
   StreamSubscription<Map<String, dynamic>>? _eventSub;
   StreamSubscription<bool>? _connectionSub;
@@ -559,7 +566,11 @@ class OrderProvider extends ChangeNotifier {
     String orderId, {
     List<({String itemId, int quantity})>? lines,
   }) async {
-    await _ordersApiService.requestBill(orderId: orderId, lines: lines);
+    await _ordersApiService.requestBill(
+      orderId: orderId,
+      lines: lines,
+      printerId: await _billPrinterId(),
+    );
     await fetchOrders();
   }
 

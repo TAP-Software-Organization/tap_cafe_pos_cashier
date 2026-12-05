@@ -24,6 +24,7 @@ export 'summary_report.dart';
 export 'pos_order.dart';
 export 'printer.dart';
 export 'printer_status.dart';
+export 'receipt_printer.dart';
 export 'product.dart';
 export 'restaurant_hall.dart';
 export 'restaurant_table.dart';

@@ -2200,5 +2200,23 @@
   "passStationBadge": "Pass",
   "@passStationBadge": {
     "description": "Short tag on a kitchen station that receives every dish of the order (pass / expo station)"
+  },
+  "tillPrintersTitle": "Till printers",
+  "tillPrintersSubtitle": "Each till can have its own receipt printer",
+  "thisTillPrinter": "This till's printer",
+  "thisTillPrinterHint": "Stored on this device: bills from this till print on the chosen printer.",
+  "branchDefaultPrinter": "Branch default printer",
+  "receiptPrinterDefaultTag": "default",
+  "addTillPrinter": "Add till printer",
+  "tillPrinterNameHint": "e.g. Till 2",
+  "courierReceiptSwitch": "Courier receipt",
+  "courierReceiptHint": "The courier's receipt for delivery orders prints here. There is only one such printer: marking a new one unmarks the old one.",
+  "courierBadge": "Courier",
+  "thisTillBadge": "This till",
+  "noTillPrintersYet": "No till printers yet — bills print on the branch printer.",
+  "printerActive": "Active",
+  "printerOff": "Off",
+  "@thisTillPrinter": {
+    "description": "Picker label: which receipt printer bills from this particular till print on; stored locally on the device"
   }
 }

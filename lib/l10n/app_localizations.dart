@@ -6911,6 +6911,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Pass'**
   String get passStationBadge;
+
+  /// No description provided for @tillPrintersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Till printers'**
+  String get tillPrintersTitle;
+
+  /// No description provided for @tillPrintersSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Each till can have its own receipt printer'**
+  String get tillPrintersSubtitle;
+
+  /// Picker label: which receipt printer bills from this particular till print on; stored locally on the device
+  ///
+  /// In en, this message translates to:
+  /// **'This till\'s printer'**
+  String get thisTillPrinter;
+
+  /// No description provided for @thisTillPrinterHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Stored on this device: bills from this till print on the chosen printer.'**
+  String get thisTillPrinterHint;
+
+  /// No description provided for @branchDefaultPrinter.
+  ///
+  /// In en, this message translates to:
+  /// **'Branch default printer'**
+  String get branchDefaultPrinter;
+
+  /// No description provided for @receiptPrinterDefaultTag.
+  ///
+  /// In en, this message translates to:
+  /// **'default'**
+  String get receiptPrinterDefaultTag;
+
+  /// No description provided for @addTillPrinter.
+  ///
+  /// In en, this message translates to:
+  /// **'Add till printer'**
+  String get addTillPrinter;
+
+  /// No description provided for @tillPrinterNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Till 2'**
+  String get tillPrinterNameHint;
+
+  /// No description provided for @courierReceiptSwitch.
+  ///
+  /// In en, this message translates to:
+  /// **'Courier receipt'**
+  String get courierReceiptSwitch;
+
+  /// No description provided for @courierReceiptHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The courier\'s receipt for delivery orders prints here. There is only one such printer: marking a new one unmarks the old one.'**
+  String get courierReceiptHint;
+
+  /// No description provided for @courierBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Courier'**
+  String get courierBadge;
+
+  /// No description provided for @thisTillBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'This till'**
+  String get thisTillBadge;
+
+  /// No description provided for @noTillPrintersYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No till printers yet — bills print on the branch printer.'**
+  String get noTillPrintersYet;
+
+  /// No description provided for @printerActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get printerActive;
+
+  /// No description provided for @printerOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get printerOff;
 }
 
 class _AppLocalizationsDelegate

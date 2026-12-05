@@ -1391,5 +1391,20 @@
   "dishComposition": "Düzümi",
   "passStationLabel": "Paýlaýyş stoly — ähli tagamlar",
   "passStationHint": "Sargydyň ähli tagamlary bu ýerde hem çap edilýär, haýsy stansiýa bişirse-de.",
-  "passStationBadge": "Paýlaýyş"
+  "passStationBadge": "Paýlaýyş",
+  "tillPrintersTitle": "Kassalaryň printerleri",
+  "tillPrintersSubtitle": "Her kassanyň öz çek printeri bolup biler",
+  "thisTillPrinter": "Bu kassanyň printeri",
+  "thisTillPrinterHint": "Bu enjamda saklanýar: bu kassadan hasaplar saýlanan printerde çap edilýär.",
+  "branchDefaultPrinter": "Şahamçanyň esasy printeri",
+  "receiptPrinterDefaultTag": "esasy",
+  "addTillPrinter": "Kassa printerini goşmak",
+  "tillPrinterNameHint": "Meselem, Kassa 2",
+  "courierReceiptSwitch": "Kurýer üçin çek",
+  "courierReceiptHint": "Eltip bermek sargytlary üçin kurýeriň çeki şu printerde çap edilýär. Beýle printer ýeke-täk: belligi öňküsinden aýrylýar.",
+  "courierBadge": "Kurýer",
+  "thisTillBadge": "Bu kassa",
+  "noTillPrintersYet": "Kassa printerleri entek ýok — hasaplar şahamçanyň printerinde çap edilýär.",
+  "printerActive": "Işjeň",
+  "printerOff": "Öçürilen"
 }

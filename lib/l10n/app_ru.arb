@@ -1349,5 +1349,20 @@
   "dishComposition": "Состав",
   "passStationLabel": "Стол раздачи — все блюда",
   "passStationHint": "Сюда печатаются все блюда заказа, на какой бы станции их ни готовили.",
-  "passStationBadge": "Раздача"
+  "passStationBadge": "Раздача",
+  "tillPrintersTitle": "Принтеры касс",
+  "tillPrintersSubtitle": "У каждой кассы может быть свой принтер чеков",
+  "thisTillPrinter": "Принтер этой кассы",
+  "thisTillPrinterHint": "Хранится на этом устройстве: счета с этой кассы печатаются на выбранном принтере.",
+  "branchDefaultPrinter": "Принтер филиала по умолчанию",
+  "receiptPrinterDefaultTag": "по умолчанию",
+  "addTillPrinter": "Добавить принтер кассы",
+  "tillPrinterNameHint": "Например, Касса 2",
+  "courierReceiptSwitch": "Чек для курьеров",
+  "courierReceiptHint": "На этом принтере печатается чек курьеру для заказов доставки. Такой принтер один: отметка снимается с прежнего.",
+  "courierBadge": "Курьер",
+  "thisTillBadge": "Эта касса",
+  "noTillPrintersYet": "Принтеров касс пока нет — счета печатаются на принтере филиала.",
+  "printerActive": "Активен",
+  "printerOff": "Выключен"
 }
