@@ -3911,4 +3911,12 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get serviceChargeAnyTable => 'Любой стол';
+
+  @override
+  String orderFullId(int number) {
+    return 'ID $number';
+  }
+
+  @override
+  String get dishComposition => 'Состав';
 }

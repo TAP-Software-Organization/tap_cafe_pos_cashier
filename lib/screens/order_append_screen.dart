@@ -185,7 +185,7 @@ class _OrderAppendScreenState extends State<OrderAppendScreen> {
         child: Column(
           children: [
             _Header(
-              title: l10n.addDishesToOrderTitle(widget.order.orderNumber),
+              title: l10n.addDishesToOrderTitle(widget.order.publicNumber),
               subtitle: [
                 orderTypeLabel(
                   l10n,

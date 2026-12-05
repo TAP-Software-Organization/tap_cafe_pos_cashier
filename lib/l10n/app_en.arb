@@ -2181,5 +2181,18 @@
     }
   },
   "serviceChargeTable": "Table",
-  "serviceChargeAnyTable": "Any table"
+  "serviceChargeAnyTable": "Any table",
+  "orderFullId": "ID {number}",
+  "@orderFullId": {
+    "description": "Full per-shift order number, shown small in order details next to the short 1-100 number",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "dishComposition": "Composition",
+  "@dishComposition": {
+    "description": "Heading over the list of products a dish is made of (no quantities)"
+  }
 }

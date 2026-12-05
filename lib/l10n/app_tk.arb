@@ -1386,5 +1386,7 @@
     }
   },
   "serviceChargeTable": "Stol",
-  "serviceChargeAnyTable": "Islendik stol"
+  "serviceChargeAnyTable": "Islendik stol",
+  "orderFullId": "ID {number}",
+  "dishComposition": "Düzümi"
 }

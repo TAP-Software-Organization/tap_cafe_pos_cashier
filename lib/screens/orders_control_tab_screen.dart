@@ -29,13 +29,20 @@ import '../models/models.dart';
 /// Если набрано похожее на телефон, пробелы, скобки и чёрточки убираются.
 /// Всё остальное — название блюда, имя, комментарий — уходит как есть:
 /// в «Чи-борек» чёрточка часть слова, а не разделитель цифр.
+///
+/// «#12» и «№ 12» — номер заказа так, как он написан на чеке: знак
+/// отбрасывается, и в поиск уходит число. Бокс сам понимает короткий номер:
+/// 1…100 находит 12, 112, 212… (живые первыми), больше 100 — точный номер.
 String normalizeOrderQuery(String raw) {
   final query = raw.trim();
+  final numbered = _numberSign.firstMatch(query);
+  if (numbered != null) return numbered.group(1)!;
   if (query.isEmpty || !_phoneish.hasMatch(query)) return query;
   return query.replaceAll(RegExp(r'[\s()-]'), '');
 }
 
 final RegExp _phoneish = RegExp(r'^[\d\s()+-]+$');
+final RegExp _numberSign = RegExp(r'^[#№]\s*(\d+)$');
 
 class OrdersControlTabScreen extends StatefulWidget {
   const OrdersControlTabScreen({

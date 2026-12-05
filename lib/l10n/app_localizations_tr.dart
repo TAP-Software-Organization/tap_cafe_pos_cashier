@@ -3880,4 +3880,12 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get serviceChargeAnyTable => 'Her masa';
+
+  @override
+  String orderFullId(int number) {
+    return 'ID $number';
+  }
+
+  @override
+  String get dishComposition => 'İçindekiler';
 }

@@ -192,7 +192,7 @@ class _PaymentDrawerState extends State<PaymentDrawer> {
 
     return DsDrawerSheet(
       title: l10n.paymentTitle,
-      subtitle: '#${_order.orderNumber}',
+      subtitle: '#${_order.publicNumber}',
       footer: _closingShort
           ? DsButton(
               label: l10n.writeOffConfirm(Money.format(_due)),

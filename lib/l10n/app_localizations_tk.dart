@@ -3848,4 +3848,12 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get serviceChargeAnyTable => 'Islendik stol';
+
+  @override
+  String orderFullId(int number) {
+    return 'ID $number';
+  }
+
+  @override
+  String get dishComposition => 'Düzümi';
 }

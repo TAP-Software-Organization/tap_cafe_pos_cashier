@@ -103,7 +103,7 @@ class _OrderMoneyDialogState extends State<OrderMoneyDialog> {
                         ),
                         Text(
                           [
-                            '#${order.orderNumber}',
+                            '#${order.publicNumber}',
                             if (order.tableName != null) order.tableName!,
                           ].join(' · '),
                           style: AppStyle.paraSm.copyWith(

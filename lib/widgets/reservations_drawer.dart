@@ -495,7 +495,7 @@ class _PreorderPanel extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  '${l10n.bookingPreorder} · №${preorder.orderNumber}',
+                  '${l10n.bookingPreorder} · №${preorder.publicNumber}',
                   style: AppStyle.paraXs.copyWith(color: AppColors.textBrand),
                 ),
               ),

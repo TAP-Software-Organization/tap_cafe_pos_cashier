@@ -275,7 +275,7 @@ class _BillPickerDrawerState extends State<BillPickerDrawer> {
 
     return DsDrawerSheet(
       title: l10n.billPickerTitle,
-      subtitle: '#${widget.order.orderNumber} · ${l10n.billPickerByRounds}',
+      subtitle: '#${widget.order.publicNumber} · ${l10n.billPickerByRounds}',
       footer: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,

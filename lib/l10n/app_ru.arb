@@ -1344,5 +1344,7 @@
     }
   },
   "serviceChargeTable": "Стол",
-  "serviceChargeAnyTable": "Любой стол"
+  "serviceChargeAnyTable": "Любой стол",
+  "orderFullId": "ID {number}",
+  "dishComposition": "Состав"
 }

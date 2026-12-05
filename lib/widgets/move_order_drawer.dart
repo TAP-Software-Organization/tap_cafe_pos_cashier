@@ -89,7 +89,7 @@ class _MoveOrderDrawerState extends State<MoveOrderDrawer> {
 
         return DsDrawerSheet(
           title: l10n.moveOrder,
-          subtitle: '#${widget.order.orderNumber}',
+          subtitle: '#${widget.order.publicNumber}',
           onClose: () => Navigator.of(context).pop(),
           footer: Row(
             mainAxisAlignment: MainAxisAlignment.end,

@@ -101,7 +101,7 @@ class _ChangeOrderTypeDrawerState extends State<ChangeOrderTypeDrawer> {
 
     return DsDrawerSheet(
       title: l10n.changeOrderType,
-      subtitle: '#${widget.order.orderNumber}',
+      subtitle: '#${widget.order.publicNumber}',
       onClose: () => Navigator.of(context).pop(),
       footer: Row(
         mainAxisAlignment: MainAxisAlignment.end,

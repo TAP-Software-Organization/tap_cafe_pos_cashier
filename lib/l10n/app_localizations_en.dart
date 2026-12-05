@@ -3883,4 +3883,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get serviceChargeAnyTable => 'Any table';
+
+  @override
+  String orderFullId(int number) {
+    return 'ID $number';
+  }
+
+  @override
+  String get dishComposition => 'Composition';
 }

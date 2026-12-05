@@ -1,6 +1,7 @@
 import '../utils/menu_id_registry.dart';
 import '../utils/snapshot_name.dart';
 import '../utils/bill_discounts.dart';
+import '../utils/order_number.dart';
 
 double parseApiDecimal(dynamic value) {
   if (value == null) return 0;
@@ -52,6 +53,9 @@ class PosOrder {
 
   final String id;
   final int orderNumber;
+
+  /// Номер для людей, 1…100 — тот, что бокс печатает на чеках.
+  int get publicNumber => publicOrderNumber(orderNumber);
   final String orderType;
   final String orderStatus;
   final String? tableId;

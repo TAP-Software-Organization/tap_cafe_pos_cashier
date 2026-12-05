@@ -209,7 +209,7 @@ class PosOrderCard extends StatelessWidget {
       // receipt call the order by, so it stays even though the table now says
       // which order this is.
       Text(
-        '#${order.orderNumber}',
+        '#${order.publicNumber}',
         style: AppStyle.labelMd.copyWith(color: AppColors.textPrimary),
       ),
       if (order.tableName != null)
@@ -689,6 +689,16 @@ class PosOrderCard extends StatelessWidget {
                     stage: delivery!.stage,
                     couriers: delivery.couriers,
                   ),
+                // Полный номер смены, мелко и один раз: на чеке и в шапке
+                // карточки стоит короткий 1…100, а этот нужен, когда заказ
+                // ищут в отчёте или сверяют с боксом.
+                const SizedBox(height: AppSpace.s3),
+                Text(
+                  l10nOf(context).orderFullId(order.orderNumber),
+                  style: AppStyle.paraXs.copyWith(
+                    color: AppColors.textTertiary,
+                  ),
+                ),
               ],
             ),
           ),
@@ -1346,7 +1356,7 @@ class PosOrderCard extends StatelessWidget {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(l10n.orderCancelled('#${order.orderNumber}')),
+          content: Text(l10n.orderCancelled('#${order.publicNumber}')),
           backgroundColor: Colors.orange,
           duration: const Duration(seconds: 2),
         ),
@@ -1489,7 +1499,7 @@ class PosOrderCard extends StatelessWidget {
     final reason = await showDialog<String>(
       context: context,
       builder: (dialogContext) => _CancelOrderDialog(
-        orderNumber: order.orderNumber,
+        orderNumber: order.publicNumber,
         isDelivery: order.orderType.toUpperCase() == 'DELIVERY',
       ),
     );
@@ -1502,7 +1512,7 @@ class PosOrderCard extends StatelessWidget {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            l10nOf(context).orderCancelled('#${order.orderNumber}'),
+            l10nOf(context).orderCancelled('#${order.publicNumber}'),
           ),
           backgroundColor: Colors.orange,
           duration: const Duration(seconds: 2),

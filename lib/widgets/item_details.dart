@@ -7,6 +7,7 @@ import 'package:tap_console/models/menu_combo_option.dart';
 import 'package:tap_console/models/menu_combo_slot.dart';
 import 'package:tap_console/models/menu_dish.dart';
 import 'package:tap_console/models/menu_extra.dart';
+import 'package:tap_console/models/dish_composition.dart';
 import 'package:tap_console/models/dish_variant.dart';
 import 'package:tap_console/models/modificator.dart';
 import 'package:tap_console/models/product.dart';
@@ -19,6 +20,7 @@ import 'package:tap_console/widgets/buttons.dart';
 import 'package:tap_console/config/api_config.dart';
 import 'package:tap_console/models/app_permissions.dart';
 import 'package:tap_console/providers/auth_provider.dart';
+import 'package:tap_console/services/menu_control_api_service.dart';
 import 'package:provider/provider.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
@@ -41,11 +43,20 @@ class ItemDetails extends StatefulWidget {
   /// does nothing at all. Only the Scaffold that owns it can close it.
   final VoidCallback onClose;
 
+  /// Откуда взять состав блюда. Не задан — с бокса, `GET
+  /// /menu/dishes/:id/composition`; тесты подставляют свой.
+  final Future<List<DishCompositionItem>> Function(
+    String dishId,
+    String? variantId,
+  )?
+  loadComposition;
+
   const ItemDetails({
     super.key,
     required this.product,
     required this.onAddToCart,
     required this.onClose,
+    this.loadComposition,
   });
 
   @override
@@ -92,6 +103,50 @@ class _ItemDetailsState extends State<ItemDetails> {
     if (widget.product.variants.isNotEmpty) {
       _selectedVariantId = widget.product.variants.first.id;
     }
+    _loadComposition();
+  }
+
+  /// Состав по техкарте, по порции: ключ — id порции, '' для блюда без них.
+  /// Живёт, пока открыт лист: вернулся к уже виденной порции — без запроса.
+  final Map<String, List<DishCompositionItem>> _composition = {};
+  final Set<String> _compositionAsked = {};
+
+  /// Что сейчас на экране. Держит прошлую порцию, пока грузится новая, чтобы
+  /// блок не мигал при каждом нажатии на размер.
+  List<DishCompositionItem> _shownComposition = const [];
+
+  Future<void> _loadComposition() async {
+    if (_combo != null) return;
+    final dishId = MenuIdRegistry.instance.productUuidFor(widget.product.id);
+    if (dishId == null) return;
+    final variantId = _selectedVariantId;
+    final key = variantId ?? '';
+    final cached = _composition[key];
+    if (cached != null) {
+      setState(() => _shownComposition = cached);
+      return;
+    }
+    if (!_compositionAsked.add(key)) return;
+
+    List<DishCompositionItem> items;
+    try {
+      final load =
+          widget.loadComposition ??
+          (id, variant) => MenuControlApiService().fetchDishComposition(
+            id,
+            variantId: variant,
+          );
+      items = await load(dishId, variantId);
+    } catch (_) {
+      // Старый бокс, нет сети, нет права — состава просто нет. Кассиру это
+      // не ошибка: блюдо продаётся и без него.
+      items = const [];
+    }
+    if (!mounted) return;
+    setState(() {
+      _composition[key] = items;
+      if ((_selectedVariantId ?? '') == key) _shownComposition = items;
+    });
   }
 
   void _applyDefaultSlotSelections() {
@@ -150,6 +205,7 @@ class _ItemDetailsState extends State<ItemDetails> {
 
   void _selectVariant(String id) {
     setState(() => _selectedVariantId = id);
+    _loadComposition();
   }
 
   void _toggleModificator(int id) {
@@ -350,6 +406,23 @@ class _ItemDetailsState extends State<ItemDetails> {
                         onTap: () => _selectVariant(variant.id),
                         indented: false,
                       ),
+                  ],
+                  // Из чего блюдо — названия без граммовки. Пустой ответ или
+                  // старый бокс без этого адреса — блока нет вовсе.
+                  if (!isCombo && _shownComposition.isNotEmpty) ...[
+                    _SectionLabel(l10n.dishComposition),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
+                      child: Text(
+                        _shownComposition
+                            .map((item) => item.nameForLang(lang))
+                            .where((name) => name.isNotEmpty)
+                            .join(', '),
+                        style: AppStyle.paraSm.copyWith(
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ),
                   ],
                   if (!isCombo && extras.isNotEmpty) ...[
                     _SectionLabel(l10n.addOnsLabel),

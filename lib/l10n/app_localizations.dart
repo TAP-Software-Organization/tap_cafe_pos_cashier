@@ -6881,6 +6881,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Any table'**
   String get serviceChargeAnyTable;
+
+  /// Full per-shift order number, shown small in order details next to the short 1-100 number
+  ///
+  /// In en, this message translates to:
+  /// **'ID {number}'**
+  String orderFullId(int number);
+
+  /// Heading over the list of products a dish is made of (no quantities)
+  ///
+  /// In en, this message translates to:
+  /// **'Composition'**
+  String get dishComposition;
 }
 
 class _AppLocalizationsDelegate

@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 
+import '../models/dish_composition.dart';
 import '../models/dish_variant.dart';
 import '../models/menu_category.dart';
 import '../models/menu_combo.dart';
@@ -472,6 +473,31 @@ class MenuControlApiService {
           ? ((error.response?.data as Map)['message'] ?? error.message)
           : error.message;
       throw Exception('Failed to fetch dishes: $message');
+    }
+  }
+
+  /// Состав блюда по техкарте — названия продуктов, без граммовки.
+  ///
+  /// `GET /menu/dishes/:dishId/composition?variantId=` — у порции своя
+  /// техкарта, поэтому выбранная порция идёт в запрос. Старый бокс этого
+  /// адреса не знает и отвечает 404: это не ошибка, а пустой состав.
+  Future<List<DishCompositionItem>> fetchDishComposition(
+    String dishId, {
+    String? variantId,
+  }) async {
+    if (_authService.accessToken == null) {
+      throw StateError('Not authenticated');
+    }
+
+    try {
+      final response = await _authService.authenticatedDio.get(
+        '/menu/dishes/$dishId/composition',
+        queryParameters: {'variantId': ?variantId},
+      );
+      return DishCompositionItem.listFromResponse(response.data);
+    } on DioException catch (error) {
+      if (error.response?.statusCode == 404) return const [];
+      rethrow;
     }
   }
 

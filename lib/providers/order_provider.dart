@@ -8,6 +8,7 @@ import '../models/pos_order.dart';
 import '../services/auth_service.dart';
 import '../services/orders_api_service.dart';
 import '../services/socket_service.dart';
+import '../utils/order_number.dart';
 import 'language_provider.dart';
 
 /// A table a waiter took even though a booking was holding it.
@@ -731,7 +732,7 @@ class OrderProvider extends ChangeNotifier {
 
     final table = raw['table'];
     final tableName = table is Map ? table['name']?.toString() : null;
-    _newOrderNumber = raw['orderNumber']?.toString() ?? '—';
+    _newOrderNumber = publicOrderNumberText(raw['orderNumber']);
     _newOrderWhere = tableName ?? raw['orderType']?.toString();
     _newOrderId = id;
     _newOrderTableId = raw['tableId']?.toString();
@@ -744,18 +745,21 @@ class OrderProvider extends ChangeNotifier {
       case 'NEW_ORDER_PENDING':
         final order = payload['order'];
         final number = order is Map ? order['orderNumber'] : null;
-        if (number != null) return 'New order #$number';
+        if (number != null) {
+          return 'New order #${publicOrderNumberText(number)}';
+        }
         return 'New order received';
       case 'GUEST_ITEMS_ADDED':
         final order = payload['order'];
         final number = order is Map ? order['orderNumber'] : null;
         return number != null
-            ? 'Guest added to order #$number'
+            ? 'Guest added to order #${publicOrderNumberText(number)}'
             : 'Guest added to an order';
       case 'KITCHEN_PRINT_FAILED':
         final number = payload['orderNumber'];
         return number != null
-            ? 'Kitchen ticket for order #$number did not print'
+            ? 'Kitchen ticket for order '
+                  '#${publicOrderNumberText(number)} did not print'
             : 'Kitchen ticket did not print';
       case 'ORDER_ITEM_CANCEL_REQUESTED':
         // Drawn as a banner, which writes its own words — this is only the
