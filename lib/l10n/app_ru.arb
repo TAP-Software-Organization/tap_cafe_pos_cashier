@@ -1382,5 +1382,20 @@
   "orderMustKeepADish": "В заказе должно остаться хотя бы одно блюдо",
   "scheduledForLabel": "Приготовить к",
   "scheduledForAsap": "Как можно скорее",
-  "scheduledForAt": "к {time}"
+  "scheduledForAt": "к {time}",
+  "splitOrder": "Разделить заказ",
+  "splitOrderHint": "выбранное уйдёт в новый заказ без стола",
+  "splitOrderConfirm": "Вынести в новый заказ",
+  "splitOrderNothingPicked": "Выберите, что вынести",
+  "splitOrderKeepOne": "В этом заказе должно остаться хотя бы одно блюдо — чтобы перенести всё, пересадите стол",
+  "splitOrderDone": "Заказ разделён — новый в списке",
+  "printReceipt": "Напечатать чек",
+  "receiptSentToPrinter": "Чек отправлен на печать",
+  "updateBoxToReprintClosed": "Обновите бокс, чтобы печатать чек закрытого заказа",
+  "voidPaymentTitle": "Отменить оплату",
+  "voidPaymentConfirm": "Отменить оплату {amount}? Заказ снова станет неоплаченным.",
+  "voidPaymentAction": "Отменить",
+  "voidPaymentNone": "Оплат по заказу нет",
+  "voidPaymentVoided": "отменена",
+  "voidPaymentRefunded": "возврат"
 }

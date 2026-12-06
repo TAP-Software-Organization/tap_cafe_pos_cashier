@@ -119,6 +119,10 @@ class _PaymentDrawerState extends State<PaymentDrawer> {
   }
 
   Future<void> _take() async {
+    // Два нажатия, пришедшие в один кадр, оба застают кнопку живой: кадр с
+    // заблокированной кнопкой ещё не нарисован. Флаг — до первого await.
+    if (!_canTake) return;
+    _busy = true;
     final provider = context.read<OrderProvider>();
     setState(() {
       _busy = true;
@@ -154,11 +158,14 @@ class _PaymentDrawerState extends State<PaymentDrawer> {
       return;
     }
 
+    // Поле остаётся пустым, а не с остатком: шторка не закрывается после
+    // части оплаты, и второе случайное «Принять» с готовой суммой оплачивало
+    // следующий заход (Lounge Bar, 6 дек). Остаток — кнопкой «Всё» или руками.
     setState(() {
       _order = fresh.first;
       _busy = false;
       _lastFour.clear();
-      _receivedController.text = Money.amount(_order.amountDue);
+      _receivedController.clear();
     });
     await _loadPayments();
   }
@@ -658,12 +665,19 @@ class _ChangeRow extends StatelessWidget {
   }
 }
 
-/// Opens the payment drawer for one bill.
+/// Открывает шторку — одну.
+///
+/// Нажатия, накопившиеся, пока тяжёлая карточка перерисовывалась, приходили
+/// в старое дерево, и каждое открывало свою шторку поверх предыдущей. Пока
+/// поверх карточки уже что-то открыто, её маршрут не верхний — нажатие
+/// ничего не делает. Без общего флага: шторка, закрытая как угодно, не
+/// оставит его поднятым.
 Future<void> showPaymentDrawer(
   BuildContext context, {
   required PosOrder order,
-}) {
-  return showDsDrawer<void>(
+}) async {
+  if (ModalRoute.of(context)?.isCurrent == false) return;
+  await showDsDrawer<void>(
     context: context,
     builder: (_) => PaymentDrawer(order: order),
   );

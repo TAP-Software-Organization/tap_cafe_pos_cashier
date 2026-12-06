@@ -2260,5 +2260,21 @@
         "type": "String"
       }
     }
-  }
+  },
+  "splitOrder": "Split order",
+  "splitOrderHint": "the picked dishes go to a new order without a table",
+  "splitOrderConfirm": "Move to a new order",
+  "splitOrderNothingPicked": "Pick the dishes to move",
+  "splitOrderKeepOne": "At least one dish has to stay on this order — to move all of it, move the table instead",
+  "splitOrderDone": "Order split — the new one is in the list",
+  "printReceipt": "Print receipt",
+  "receiptSentToPrinter": "Receipt sent to the printer",
+  "updateBoxToReprintClosed": "Update the box to print the receipt of a closed order",
+  "voidPaymentTitle": "Void payment",
+  "voidPaymentConfirm": "Void the payment of {amount}? The order will be unpaid again.",
+  "@voidPaymentConfirm": {"placeholders": {"amount": {"type": "String"}}},
+  "voidPaymentAction": "Void",
+  "voidPaymentNone": "No payments on this order",
+  "voidPaymentVoided": "voided",
+  "voidPaymentRefunded": "refund"
 }
