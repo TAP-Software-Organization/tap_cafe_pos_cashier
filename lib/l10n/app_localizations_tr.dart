@@ -3104,6 +3104,65 @@ class AppLocalizationsTr extends AppLocalizations {
   String get deliveryFilterDelivered => 'Delivered';
 
   @override
+  String get deliveryFilterCourierPaid => 'Paid by courier';
+
+  @override
+  String get noDeliveriesCourierPaid => 'No orders paid by a courier';
+
+  @override
+  String courierPaidListSummary(int count, String amount) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count orders for $amount',
+      one: '$count order for $amount',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get closeAllOrders => 'Close all orders';
+
+  @override
+  String closeAllConfirmTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Close $count orders?',
+      one: 'Close $count order?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String closeAllConfirmBody(String amount) {
+    return 'The couriers have already paid $amount. Every order goes delivered and closes; no new payment is taken.';
+  }
+
+  @override
+  String closeAllResult(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count orders closed',
+      one: '$count order closed',
+      zero: 'Nothing was closed',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String closeAllFailed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count could not be closed:',
+      one: '$count could not be closed:',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get noDeliveriesLive => 'No deliveries in progress';
 
   @override

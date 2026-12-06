@@ -5496,6 +5496,54 @@ abstract class AppLocalizations {
   /// **'Delivered'**
   String get deliveryFilterDelivered;
 
+  /// No description provided for @deliveryFilterCourierPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid by courier'**
+  String get deliveryFilterCourierPaid;
+
+  /// No description provided for @noDeliveriesCourierPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'No orders paid by a courier'**
+  String get noDeliveriesCourierPaid;
+
+  /// No description provided for @courierPaidListSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} order for {amount}} other{{count} orders for {amount}}}'**
+  String courierPaidListSummary(int count, String amount);
+
+  /// No description provided for @closeAllOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'Close all orders'**
+  String get closeAllOrders;
+
+  /// No description provided for @closeAllConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{Close {count} order?} other{Close {count} orders?}}'**
+  String closeAllConfirmTitle(int count);
+
+  /// No description provided for @closeAllConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The couriers have already paid {amount}. Every order goes delivered and closes; no new payment is taken.'**
+  String closeAllConfirmBody(String amount);
+
+  /// No description provided for @closeAllResult.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Nothing was closed} one{{count} order closed} other{{count} orders closed}}'**
+  String closeAllResult(int count);
+
+  /// No description provided for @closeAllFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} could not be closed:} other{{count} could not be closed:}}'**
+  String closeAllFailed(int count);
+
   /// No description provided for @noDeliveriesLive.
   ///
   /// In en, this message translates to:

@@ -1810,6 +1810,52 @@
   "courierLoadFailed": "Couldn't load the courier",
   "deliveryFilterFailed": "Not delivered",
   "deliveryFilterDelivered": "Delivered",
+  "deliveryFilterCourierPaid": "Paid by courier",
+  "noDeliveriesCourierPaid": "No orders paid by a courier",
+  "courierPaidListSummary": "{count, plural, one{{count} order for {amount}} other{{count} orders for {amount}}}",
+  "@courierPaidListSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "closeAllOrders": "Close all orders",
+  "closeAllConfirmTitle": "{count, plural, one{Close {count} order?} other{Close {count} orders?}}",
+  "@closeAllConfirmTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "closeAllConfirmBody": "The couriers have already paid {amount}. Every order goes delivered and closes; no new payment is taken.",
+  "@closeAllConfirmBody": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "closeAllResult": "{count, plural, =0{Nothing was closed} one{{count} order closed} other{{count} orders closed}}",
+  "@closeAllResult": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "closeAllFailed": "{count, plural, one{{count} could not be closed:} other{{count} could not be closed:}}",
+  "@closeAllFailed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "noDeliveriesLive": "No deliveries in progress",
   "noDeliveriesFailed": "Every delivery is on track",
   "needsPaymentRight": "Needs the right to take payments",

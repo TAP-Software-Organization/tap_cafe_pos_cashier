@@ -3072,6 +3072,61 @@ class AppLocalizationsTk extends AppLocalizations {
   String get deliveryFilterDelivered => 'Eltilenler';
 
   @override
+  String get deliveryFilterCourierPaid => 'Kurýer töledi';
+
+  @override
+  String get noDeliveriesCourierPaid => 'Kurýeriň tölän sargytlary ýok';
+
+  @override
+  String courierPaidListSummary(int count, String amount) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sargyt, jemi $amount',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get closeAllOrders => 'Ähli sargytlary ýap';
+
+  @override
+  String closeAllConfirmTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sargydy ýapmalymy?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String closeAllConfirmBody(String amount) {
+    return 'Kurýerler eýýäm $amount töledi. Ähli sargytlar eltildi diýlip ýapylar, täze töleg döredilmeýär.';
+  }
+
+  @override
+  String closeAllResult(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sargyt ýapyldy',
+      zero: 'Hiç zat ýapylmady',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String closeAllFailed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sargyt ýapylmady:',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get noDeliveriesLive => 'Işde eltip bermek ýok';
 
   @override
