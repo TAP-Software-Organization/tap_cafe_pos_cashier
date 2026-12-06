@@ -4030,4 +4030,15 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get printerOff => 'Выключен';
+
+  @override
+  String get scheduledForLabel => 'Ко времени';
+
+  @override
+  String get scheduledForAsap => 'Как можно скорее';
+
+  @override
+  String scheduledForAt(String time) {
+    return 'к $time';
+  }
 }

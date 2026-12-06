@@ -2250,5 +2250,15 @@
   "printerOff": "Off",
   "@thisTillPrinter": {
     "description": "Picker label: which receipt printer bills from this particular till print on; stored locally on the device"
+  },
+  "scheduledForLabel": "For a time",
+  "scheduledForAsap": "As soon as possible",
+  "scheduledForAt": "for {time}",
+  "@scheduledForAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
   }
 }

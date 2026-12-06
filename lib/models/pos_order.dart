@@ -44,6 +44,7 @@ class PosOrder {
     this.customerPhone,
     bool? awaitingAcceptance,
     this.createdAt,
+    this.scheduledFor,
     this.updatedAt,
     this.closedAt,
     this.cancelledAt,
@@ -198,6 +199,10 @@ class PosOrder {
       deliveryFee > 0 ||
       bookingFee > 0;
   final DateTime? createdAt;
+
+  /// Ко времени: к какому часу гость просил заказ. null — как можно скорее,
+  /// и у бокса старше 1.1.9, который поля не шлёт.
+  final DateTime? scheduledFor;
   final DateTime? updatedAt;
 
   /// Когда счёт закрыли и когда заказ сняли. Ровно один из двух заполнен у
@@ -341,6 +346,9 @@ class PosOrder {
           ? null
           : parseApiDecimal(json['courierDueLeft']),
       paymentMethod: json['paymentMethod'] as String?,
+      scheduledFor: DateTime.tryParse(
+        json['scheduledFor'] as String? ?? '',
+      )?.toLocal(),
       createdAt: json['createdAt'] != null
           ? DateTime.tryParse(json['createdAt'] as String)
           : null,

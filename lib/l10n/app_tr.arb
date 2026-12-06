@@ -100,5 +100,8 @@
   "printerOff": "Kapalı",
   "receivingInStock": "Stokta",
   "receivingLastPrice": "Son fiyat",
-  "receivingUseLastPrice": "Kullan"
+  "receivingUseLastPrice": "Kullan",
+  "scheduledForLabel": "Belirli saate",
+  "scheduledForAsap": "En kısa sürede",
+  "scheduledForAt": "{time} için"
 }

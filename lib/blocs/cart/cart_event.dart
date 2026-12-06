@@ -287,3 +287,13 @@ class CartQuoteRequested extends CartEvent {
   @override
   List<Object?> get props => const [];
 }
+
+/// Ко времени: к какому часу гость просит заказ. null — «как можно скорее».
+class CartUpdateScheduledFor extends CartEvent {
+  final DateTime? scheduledFor;
+
+  const CartUpdateScheduledFor(this.scheduledFor);
+
+  @override
+  List<Object?> get props => [scheduledFor];
+}

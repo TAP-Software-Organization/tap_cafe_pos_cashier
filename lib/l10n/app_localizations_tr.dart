@@ -3998,4 +3998,15 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get printerOff => 'Kapalı';
+
+  @override
+  String get scheduledForLabel => 'Belirli saate';
+
+  @override
+  String get scheduledForAsap => 'En kısa sürede';
+
+  @override
+  String scheduledForAt(String time) {
+    return '$time için';
+  }
 }

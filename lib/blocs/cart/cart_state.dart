@@ -22,6 +22,10 @@ class CartState extends Equatable {
   /// придумывала десятку, показывала 40 m там, где заказ стоил 30, и ровно
   /// из-за этого цену когда-то у неё забрали.
   final double? deliveryPrice;
+
+  /// Ко времени: гость просит заказ к 18:30. null — «как можно скорее».
+  /// Кухня получает такой заказ за 30 минут до времени (бокс 1.1.9).
+  final DateTime? scheduledFor;
   final bool? isExpanded;
   final bool isCreatingOrder;
   final String? orderError;
@@ -51,6 +55,7 @@ class CartState extends Equatable {
     this.customerPhone,
     this.deliveryAddress,
     this.deliveryPrice,
+    this.scheduledFor,
     this.isExpanded,
     this.isCreatingOrder = false,
     this.lastOrderNumber,
@@ -86,6 +91,8 @@ class CartState extends Equatable {
     String? deliveryAddress,
     double? deliveryPrice,
     bool clearDeliveryPrice = false,
+    DateTime? scheduledFor,
+    bool clearScheduledFor = false,
     bool? isExpanded,
     bool? isCreatingOrder,
     int? lastOrderNumber,
@@ -107,6 +114,9 @@ class CartState extends Equatable {
       deliveryPrice: clearDeliveryPrice
           ? null
           : (deliveryPrice ?? this.deliveryPrice),
+      scheduledFor: clearScheduledFor
+          ? null
+          : (scheduledFor ?? this.scheduledFor),
       isExpanded: isExpanded ?? this.isExpanded,
       isCreatingOrder: isCreatingOrder ?? this.isCreatingOrder,
       lastOrderNumber: lastOrderNumber ?? this.lastOrderNumber,
@@ -159,6 +169,7 @@ class CartState extends Equatable {
     customerPhone,
     deliveryAddress,
     deliveryPrice,
+    scheduledFor,
     totalAmount,
     itemCount,
     isExpanded,

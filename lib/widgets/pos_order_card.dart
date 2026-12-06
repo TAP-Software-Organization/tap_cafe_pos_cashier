@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:tap_console/config/api_config.dart';
 import 'package:tap_console/l10n/app_l10n.dart';
+import 'package:tap_console/screens/quick_order_screen.dart' show scheduledLabel;
 import 'package:tap_console/models/models.dart';
 import 'package:tap_console/models/pos_order.dart';
 import 'package:tap_console/providers/providers.dart';
@@ -213,6 +214,19 @@ class PosOrderCard extends StatelessWidget {
         _orderTypeLabel(context),
         style: AppStyle.paraSm.copyWith(color: AppColors.textTertiary),
       ),
+      // Ко времени: «к 18:30» — кассир видит, к какому часу просили.
+      if (order.scheduledFor != null)
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.schedule, size: 16, color: AppColors.accentBrand),
+            const SizedBox(width: 4),
+            Text(
+              scheduledLabel(l10nOf(context), order.scheduledFor!),
+              style: AppStyle.labelSm.copyWith(color: AppColors.accentBrand),
+            ),
+          ],
+        ),
       if (order.deliveryAddress != null)
         // Flexible, and the only fact that is: when the row runs out of width
         // the address is the one thing that can lose letters without losing

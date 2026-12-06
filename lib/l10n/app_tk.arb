@@ -1421,5 +1421,8 @@
   "whoPaysForDish": "Onuň pulyny kim töleýär?",
   "dishComingOff": "Aýrylar",
   "orderSaved": "Sargyt ýatda saklandy",
-  "orderMustKeepADish": "Sargytda iň azyndan bir nahar galmaly"
+  "orderMustKeepADish": "Sargytda iň azyndan bir nahar galmaly",
+  "scheduledForLabel": "Wagtyna",
+  "scheduledForAsap": "Mümkin boldugyça çalt",
+  "scheduledForAt": "{time} üçin"
 }

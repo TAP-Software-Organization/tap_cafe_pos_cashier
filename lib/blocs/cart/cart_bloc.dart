@@ -41,6 +41,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     on<CartDecrementProduct>(_onDecrementProduct);
     on<CartRemoveModificator>(_onRemoveModificator);
     on<CartClear>(_onClear);
+    on<CartUpdateScheduledFor>(_onUpdateScheduledFor);
     on<CartUpdateOrderType>(_onUpdateOrderType);
     on<CartUpdateTableNumber>(_onUpdateTableNumber);
     on<CartUpdateDeliveryAddress>(_onUpdateDeliveryAddress);
@@ -423,6 +424,18 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     emit(const CartState());
   }
 
+  void _onUpdateScheduledFor(
+    CartUpdateScheduledFor event,
+    Emitter<CartState> emit,
+  ) {
+    emit(
+      state.copyWith(
+        scheduledFor: event.scheduledFor,
+        clearScheduledFor: event.scheduledFor == null,
+      ),
+    );
+  }
+
   void _onUpdateOrderType(CartUpdateOrderType event, Emitter<CartState> emit) {
     emit(
       state.copyWith(
@@ -605,6 +618,9 @@ class CartBloc extends Bloc<CartEvent, CartState> {
           'deliveryAddress': state.deliveryAddress!.trim(),
         if (type == OrderType.delivery && state.deliveryPrice != null)
           'deliveryFee': state.deliveryPrice,
+        // Ко времени — только у доставки и «с собой»: за столом гость уже здесь.
+        if (type != OrderType.dineIn && state.scheduledFor != null)
+          'scheduledFor': state.scheduledFor!.toUtc().toIso8601String(),
         if (state.customerName?.trim().isNotEmpty ?? false)
           'customerName': state.customerName!.trim(),
         if (state.customerPhone?.trim().isNotEmpty ?? false)

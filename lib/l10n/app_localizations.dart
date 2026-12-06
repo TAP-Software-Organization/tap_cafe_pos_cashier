@@ -7091,6 +7091,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Off'**
   String get printerOff;
+
+  /// No description provided for @scheduledForLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'For a time'**
+  String get scheduledForLabel;
+
+  /// No description provided for @scheduledForAsap.
+  ///
+  /// In en, this message translates to:
+  /// **'As soon as possible'**
+  String get scheduledForAsap;
+
+  /// No description provided for @scheduledForAt.
+  ///
+  /// In en, this message translates to:
+  /// **'for {time}'**
+  String scheduledForAt(String time);
 }
 
 class _AppLocalizationsDelegate

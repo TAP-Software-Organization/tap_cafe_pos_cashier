@@ -4002,4 +4002,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get printerOff => 'Off';
+
+  @override
+  String get scheduledForLabel => 'For a time';
+
+  @override
+  String get scheduledForAsap => 'As soon as possible';
+
+  @override
+  String scheduledForAt(String time) {
+    return 'for $time';
+  }
 }

@@ -1379,5 +1379,8 @@
   "whoPaysForDish": "Кто за него платит?",
   "dishComingOff": "Снимут",
   "orderSaved": "Заказ сохранён",
-  "orderMustKeepADish": "В заказе должно остаться хотя бы одно блюдо"
+  "orderMustKeepADish": "В заказе должно остаться хотя бы одно блюдо",
+  "scheduledForLabel": "Ко времени",
+  "scheduledForAsap": "Как можно скорее",
+  "scheduledForAt": "к {time}"
 }
