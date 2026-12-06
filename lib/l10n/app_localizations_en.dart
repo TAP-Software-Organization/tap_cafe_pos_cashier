@@ -4002,4 +4002,73 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get printerOff => 'Off';
+
+  @override
+  String get debtsTab => 'Debts';
+
+  @override
+  String get navSubDebts => 'Bills on a tab and paying them back';
+
+  @override
+  String get putOnTab => 'On tab';
+
+  @override
+  String get debtorCustomers => 'Customers';
+
+  @override
+  String get debtorStaff => 'Staff';
+
+  @override
+  String get debtorSearch => 'Name or phone';
+
+  @override
+  String get debtorNone => 'Nobody found';
+
+  @override
+  String get debtNewCustomer => 'New customer';
+
+  @override
+  String get debtCustomerName => 'Name';
+
+  @override
+  String get debtCustomerPhone => 'Phone';
+
+  @override
+  String get debtNote => 'Note';
+
+  @override
+  String get debtsOpen => 'Owed';
+
+  @override
+  String get debtsClosed => 'Repaid';
+
+  @override
+  String get debtsAll => 'All';
+
+  @override
+  String get debtsEmpty => 'No debts';
+
+  @override
+  String get debtRepay => 'Repay';
+
+  @override
+  String get debtRepayTitle => 'Debt repayment';
+
+  @override
+  String get costPriceLabel => 'At cost';
+
+  @override
+  String debtConfirm(String amount) {
+    return 'Put $amount on the tab';
+  }
+
+  @override
+  String debtsTotalOwed(String amount) {
+    return 'Owed in total: $amount';
+  }
+
+  @override
+  String debtRemaining(String amount) {
+    return 'Left: $amount';
+  }
 }

@@ -4030,4 +4030,73 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get printerOff => 'Выключен';
+
+  @override
+  String get debtsTab => 'Долги';
+
+  @override
+  String get navSubDebts => 'Заказы в долг и их погашение';
+
+  @override
+  String get putOnTab => 'В долг';
+
+  @override
+  String get debtorCustomers => 'Клиенты';
+
+  @override
+  String get debtorStaff => 'Сотрудники';
+
+  @override
+  String get debtorSearch => 'Имя или телефон';
+
+  @override
+  String get debtorNone => 'Никого не нашли';
+
+  @override
+  String get debtNewCustomer => 'Новый клиент';
+
+  @override
+  String get debtCustomerName => 'Имя';
+
+  @override
+  String get debtCustomerPhone => 'Телефон';
+
+  @override
+  String get debtNote => 'Комментарий';
+
+  @override
+  String get debtsOpen => 'Не погашены';
+
+  @override
+  String get debtsClosed => 'Погашен';
+
+  @override
+  String get debtsAll => 'Все';
+
+  @override
+  String get debtsEmpty => 'Долгов нет';
+
+  @override
+  String get debtRepay => 'Погасить';
+
+  @override
+  String get debtRepayTitle => 'Погашение долга';
+
+  @override
+  String get costPriceLabel => 'По закупочной';
+
+  @override
+  String debtConfirm(String amount) {
+    return 'Записать $amount в долг';
+  }
+
+  @override
+  String debtsTotalOwed(String amount) {
+    return 'Всего долгов: $amount';
+  }
+
+  @override
+  String debtRemaining(String amount) {
+    return 'Осталось: $amount';
+  }
 }

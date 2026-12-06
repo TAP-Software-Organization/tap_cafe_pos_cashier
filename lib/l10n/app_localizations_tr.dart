@@ -3998,4 +3998,73 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get printerOff => 'Kapalı';
+
+  @override
+  String get debtsTab => 'Borçlar';
+
+  @override
+  String get navSubDebts => 'Veresiye hesaplar ve ödemeleri';
+
+  @override
+  String get putOnTab => 'Veresiye';
+
+  @override
+  String get debtorCustomers => 'Müşteriler';
+
+  @override
+  String get debtorStaff => 'Personel';
+
+  @override
+  String get debtorSearch => 'Ad veya telefon';
+
+  @override
+  String get debtorNone => 'Kimse bulunamadı';
+
+  @override
+  String get debtNewCustomer => 'Yeni müşteri';
+
+  @override
+  String get debtCustomerName => 'Ad';
+
+  @override
+  String get debtCustomerPhone => 'Telefon';
+
+  @override
+  String get debtNote => 'Not';
+
+  @override
+  String get debtsOpen => 'Ödenmemiş';
+
+  @override
+  String get debtsClosed => 'Ödendi';
+
+  @override
+  String get debtsAll => 'Tümü';
+
+  @override
+  String get debtsEmpty => 'Borç yok';
+
+  @override
+  String get debtRepay => 'Öde';
+
+  @override
+  String get debtRepayTitle => 'Borç ödemesi';
+
+  @override
+  String get costPriceLabel => 'Maliyet fiyatı';
+
+  @override
+  String debtConfirm(String amount) {
+    return '$amount veresiyeye yaz';
+  }
+
+  @override
+  String debtsTotalOwed(String amount) {
+    return 'Toplam borç: $amount';
+  }
+
+  @override
+  String debtRemaining(String amount) {
+    return 'Kalan: $amount';
+  }
 }

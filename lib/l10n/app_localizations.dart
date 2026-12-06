@@ -7091,6 +7091,132 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Off'**
   String get printerOff;
+
+  /// No description provided for @debtsTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Debts'**
+  String get debtsTab;
+
+  /// No description provided for @navSubDebts.
+  ///
+  /// In en, this message translates to:
+  /// **'Bills on a tab and paying them back'**
+  String get navSubDebts;
+
+  /// No description provided for @putOnTab.
+  ///
+  /// In en, this message translates to:
+  /// **'On tab'**
+  String get putOnTab;
+
+  /// No description provided for @debtorCustomers.
+  ///
+  /// In en, this message translates to:
+  /// **'Customers'**
+  String get debtorCustomers;
+
+  /// No description provided for @debtorStaff.
+  ///
+  /// In en, this message translates to:
+  /// **'Staff'**
+  String get debtorStaff;
+
+  /// No description provided for @debtorSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Name or phone'**
+  String get debtorSearch;
+
+  /// No description provided for @debtorNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody found'**
+  String get debtorNone;
+
+  /// No description provided for @debtNewCustomer.
+  ///
+  /// In en, this message translates to:
+  /// **'New customer'**
+  String get debtNewCustomer;
+
+  /// No description provided for @debtCustomerName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get debtCustomerName;
+
+  /// No description provided for @debtCustomerPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone'**
+  String get debtCustomerPhone;
+
+  /// No description provided for @debtNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get debtNote;
+
+  /// No description provided for @debtsOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Owed'**
+  String get debtsOpen;
+
+  /// No description provided for @debtsClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Repaid'**
+  String get debtsClosed;
+
+  /// No description provided for @debtsAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get debtsAll;
+
+  /// No description provided for @debtsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No debts'**
+  String get debtsEmpty;
+
+  /// No description provided for @debtRepay.
+  ///
+  /// In en, this message translates to:
+  /// **'Repay'**
+  String get debtRepay;
+
+  /// No description provided for @debtRepayTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Debt repayment'**
+  String get debtRepayTitle;
+
+  /// No description provided for @costPriceLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'At cost'**
+  String get costPriceLabel;
+
+  /// No description provided for @debtConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Put {amount} on the tab'**
+  String debtConfirm(String amount);
+
+  /// No description provided for @debtsTotalOwed.
+  ///
+  /// In en, this message translates to:
+  /// **'Owed in total: {amount}'**
+  String debtsTotalOwed(String amount);
+
+  /// No description provided for @debtRemaining.
+  ///
+  /// In en, this message translates to:
+  /// **'Left: {amount}'**
+  String debtRemaining(String amount);
 }
 
 class _AppLocalizationsDelegate

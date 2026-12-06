@@ -586,6 +586,7 @@ class ServiceChargeRow {
     this.hallId,
     this.tableId,
     this.isAuto = false,
+    this.atCost = false,
     this.isActive = true,
     this.sortOrder = 0,
   });
@@ -613,6 +614,10 @@ class ServiceChargeRow {
   /// обслуживание, бывшее отдельным процентом на филиале.
   final bool isAuto;
 
+  /// «По закупочной»: the order costs what its tech cards cost. Only someone
+  /// with orders.cost_price may tick it.
+  final bool atCost;
+
   final bool isActive;
   final int sortOrder;
 
@@ -636,6 +641,7 @@ class ServiceChargeRow {
         hallId: json['hallId'] as String?,
         tableId: json['tableId'] as String?,
         isAuto: (json['isAuto'] as bool?) ?? false,
+        atCost: (json['atCost'] as bool?) ?? false,
         isActive: (json['isActive'] as bool?) ?? true,
         sortOrder: (json['sortOrder'] as num?)?.toInt() ?? 0,
       );

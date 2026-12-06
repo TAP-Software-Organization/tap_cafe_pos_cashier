@@ -3965,4 +3965,73 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get printerOff => 'Öçürilen';
+
+  @override
+  String get debtsTab => 'Bergiler';
+
+  @override
+  String get navSubDebts => 'Bergä berlen sargytlar we tölegi';
+
+  @override
+  String get putOnTab => 'Bergä';
+
+  @override
+  String get debtorCustomers => 'Müşderiler';
+
+  @override
+  String get debtorStaff => 'Işgärler';
+
+  @override
+  String get debtorSearch => 'Ady ýa-da telefony';
+
+  @override
+  String get debtorNone => 'Hiç kim tapylmady';
+
+  @override
+  String get debtNewCustomer => 'Täze müşderi';
+
+  @override
+  String get debtCustomerName => 'Ady';
+
+  @override
+  String get debtCustomerPhone => 'Telefon';
+
+  @override
+  String get debtNote => 'Bellik';
+
+  @override
+  String get debtsOpen => 'Tölenmedik';
+
+  @override
+  String get debtsClosed => 'Tölendi';
+
+  @override
+  String get debtsAll => 'Hemmesi';
+
+  @override
+  String get debtsEmpty => 'Bergi ýok';
+
+  @override
+  String get debtRepay => 'Tölemek';
+
+  @override
+  String get debtRepayTitle => 'Bergini tölemek';
+
+  @override
+  String get costPriceLabel => 'Satyn alyş bahasy';
+
+  @override
+  String debtConfirm(String amount) {
+    return '$amount bergä ýaz';
+  }
+
+  @override
+  String debtsTotalOwed(String amount) {
+    return 'Jemi bergi: $amount';
+  }
+
+  @override
+  String debtRemaining(String amount) {
+    return 'Galdy: $amount';
+  }
 }

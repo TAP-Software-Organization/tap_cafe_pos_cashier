@@ -2250,5 +2250,47 @@
   "printerOff": "Off",
   "@thisTillPrinter": {
     "description": "Picker label: which receipt printer bills from this particular till print on; stored locally on the device"
+  },
+  "debtsTab": "Debts",
+  "navSubDebts": "Bills on a tab and paying them back",
+  "putOnTab": "On tab",
+  "debtorCustomers": "Customers",
+  "debtorStaff": "Staff",
+  "debtorSearch": "Name or phone",
+  "debtorNone": "Nobody found",
+  "debtNewCustomer": "New customer",
+  "debtCustomerName": "Name",
+  "debtCustomerPhone": "Phone",
+  "debtNote": "Note",
+  "debtsOpen": "Owed",
+  "debtsClosed": "Repaid",
+  "debtsAll": "All",
+  "debtsEmpty": "No debts",
+  "debtRepay": "Repay",
+  "debtRepayTitle": "Debt repayment",
+  "costPriceLabel": "At cost",
+  "debtConfirm": "Put {amount} on the tab",
+  "@debtConfirm": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "debtsTotalOwed": "Owed in total: {amount}",
+  "@debtsTotalOwed": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "debtRemaining": "Left: {amount}",
+  "@debtRemaining": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
   }
 }

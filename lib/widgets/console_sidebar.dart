@@ -29,6 +29,7 @@ class ConsoleTabInfo {
     DashboardTab.stock: ConsoleTabInfo(Icons.inventory_2_outlined),
     DashboardTab.staff: ConsoleTabInfo(Icons.groups_outlined),
     DashboardTab.promotions: ConsoleTabInfo(Icons.sell_outlined),
+    DashboardTab.debts: ConsoleTabInfo(Icons.assignment_ind_outlined),
   };
 
   static IconData iconFor(DashboardTab tab) =>
@@ -55,6 +56,8 @@ class ConsoleTabInfo {
         return l10n.staff;
       case DashboardTab.promotions:
         return l10n.promotions;
+      case DashboardTab.debts:
+        return l10n.debtsTab;
     }
   }
 
@@ -77,6 +80,8 @@ class ConsoleTabInfo {
         return l10n.navSubStaff;
       case DashboardTab.promotions:
         return l10n.navSubPromotions;
+      case DashboardTab.debts:
+        return l10n.navSubDebts;
     }
   }
 }
