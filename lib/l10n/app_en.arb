@@ -2250,5 +2250,30 @@
   "printerOff": "Off",
   "@thisTillPrinter": {
     "description": "Picker label: which receipt printer bills from this particular till print on; stored locally on the device"
-  }
+  },
+  "orderClosedBy": "closed by {name}, {when}",
+  "@orderClosedBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "roundAuthorLabel": "{round} · {name}",
+  "@roundAuthorLabel": {
+    "placeholders": {
+      "round": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chargeGuestAnyway": "Charge anyway",
+  "removedByWaiter": "Removed by the waiter",
+  "dontCharge": "Don’t charge"
 }

@@ -4030,4 +4030,23 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get printerOff => 'Выключен';
+
+  @override
+  String orderClosedBy(String name, String when) {
+    return 'Закрыл: $name, $when';
+  }
+
+  @override
+  String roundAuthorLabel(String round, String name) {
+    return '$round · $name';
+  }
+
+  @override
+  String get chargeGuestAnyway => 'Взять с гостя';
+
+  @override
+  String get removedByWaiter => 'Убрал официант';
+
+  @override
+  String get dontCharge => 'Не брать';
 }

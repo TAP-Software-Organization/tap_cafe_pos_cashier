@@ -1421,5 +1421,10 @@
   "whoPaysForDish": "Onuň pulyny kim töleýär?",
   "dishComingOff": "Aýrylar",
   "orderSaved": "Sargyt ýatda saklandy",
-  "orderMustKeepADish": "Sargytda iň azyndan bir nahar galmaly"
+  "orderMustKeepADish": "Sargytda iň azyndan bir nahar galmaly",
+  "orderClosedBy": "Ýapan: {name}, {when}",
+  "roundAuthorLabel": "{round} · {name}",
+  "chargeGuestAnyway": "Myhmandan al",
+  "removedByWaiter": "Ofisiant aýyrdy",
+  "dontCharge": "Alma"
 }

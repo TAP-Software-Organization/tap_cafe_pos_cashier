@@ -1379,5 +1379,10 @@
   "whoPaysForDish": "Кто за него платит?",
   "dishComingOff": "Снимут",
   "orderSaved": "Заказ сохранён",
-  "orderMustKeepADish": "В заказе должно остаться хотя бы одно блюдо"
+  "orderMustKeepADish": "В заказе должно остаться хотя бы одно блюдо",
+  "orderClosedBy": "Закрыл: {name}, {when}",
+  "roundAuthorLabel": "{round} · {name}",
+  "chargeGuestAnyway": "Взять с гостя",
+  "removedByWaiter": "Убрал официант",
+  "dontCharge": "Не брать"
 }

@@ -3998,4 +3998,23 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get printerOff => 'Kapalı';
+
+  @override
+  String orderClosedBy(String name, String when) {
+    return 'Kapatan: $name, $when';
+  }
+
+  @override
+  String roundAuthorLabel(String round, String name) {
+    return '$round · $name';
+  }
+
+  @override
+  String get chargeGuestAnyway => 'Yine de al';
+
+  @override
+  String get removedByWaiter => 'Garson kaldırdı';
+
+  @override
+  String get dontCharge => 'Alma';
 }

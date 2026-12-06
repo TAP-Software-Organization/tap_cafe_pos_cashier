@@ -7091,6 +7091,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Off'**
   String get printerOff;
+
+  /// No description provided for @orderClosedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'closed by {name}, {when}'**
+  String orderClosedBy(String name, String when);
+
+  /// No description provided for @roundAuthorLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{round} · {name}'**
+  String roundAuthorLabel(String round, String name);
+
+  /// No description provided for @chargeGuestAnyway.
+  ///
+  /// In en, this message translates to:
+  /// **'Charge anyway'**
+  String get chargeGuestAnyway;
+
+  /// No description provided for @removedByWaiter.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed by the waiter'**
+  String get removedByWaiter;
+
+  /// No description provided for @dontCharge.
+  ///
+  /// In en, this message translates to:
+  /// **'Don’t charge'**
+  String get dontCharge;
 }
 
 class _AppLocalizationsDelegate

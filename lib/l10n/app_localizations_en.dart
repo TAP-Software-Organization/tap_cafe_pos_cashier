@@ -4002,4 +4002,23 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get printerOff => 'Off';
+
+  @override
+  String orderClosedBy(String name, String when) {
+    return 'closed by $name, $when';
+  }
+
+  @override
+  String roundAuthorLabel(String round, String name) {
+    return '$round · $name';
+  }
+
+  @override
+  String get chargeGuestAnyway => 'Charge anyway';
+
+  @override
+  String get removedByWaiter => 'Removed by the waiter';
+
+  @override
+  String get dontCharge => 'Don’t charge';
 }
