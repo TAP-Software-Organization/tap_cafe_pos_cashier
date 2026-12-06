@@ -3126,6 +3126,73 @@ class AppLocalizationsRu extends AppLocalizations {
   String get deliveryFilterDelivered => 'Доставлены';
 
   @override
+  String get deliveryFilterCourierPaid => 'Оплачено курьером';
+
+  @override
+  String get noDeliveriesCourierPaid => 'Нет заказов, оплаченных курьером';
+
+  @override
+  String courierPaidListSummary(int count, String amount) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count заказа на $amount',
+      many: '$count заказов на $amount',
+      few: '$count заказа на $amount',
+      one: '$count заказ на $amount',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get closeAllOrders => 'Закрыть все заказы';
+
+  @override
+  String closeAllConfirmTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Закрыть $count заказа?',
+      many: 'Закрыть $count заказов?',
+      few: 'Закрыть $count заказа?',
+      one: 'Закрыть $count заказ?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String closeAllConfirmBody(String amount) {
+    return 'Курьеры уже заплатили $amount. Все заказы станут доставленными и закроются, новая оплата не создаётся.';
+  }
+
+  @override
+  String closeAllResult(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Закрыто $count заказа',
+      many: 'Закрыто $count заказов',
+      few: 'Закрыто $count заказа',
+      one: 'Закрыт $count заказ',
+      zero: 'Ничего не закрыто',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String closeAllFailed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Не удалось закрыть $count:',
+      many: 'Не удалось закрыть $count:',
+      few: 'Не удалось закрыть $count:',
+      one: 'Не удалось закрыть $count:',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get noDeliveriesLive => 'Доставок в работе нет';
 
   @override

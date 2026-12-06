@@ -652,6 +652,35 @@ class OrderProvider extends ChangeNotifier {
     await fetchOrders();
   }
 
+  /// «Закрыть все заказы» on the «Оплачено курьером» list: every one of
+  /// [orders] is said delivered, one after another, through the same box
+  /// call as the single "Delivered" button. The courier's money is already on
+  /// the till, so nothing is paid here — the box marks the run and the order
+  /// DELIVERED and closes the paid order itself.
+  ///
+  /// One order the box refuses does not stop the rest: the ones that went
+  /// through are counted, the others come back with what went wrong. The
+  /// list is read again once, at the end.
+  Future<({int closed, List<({PosOrder order, Object error})> failed})>
+  markDeliveredMany(List<PosOrder> orders) async {
+    var closed = 0;
+    final failed = <({PosOrder order, Object error})>[];
+    for (final order in orders) {
+      try {
+        await _ordersApiService.markDelivered(orderId: order.id);
+        closed++;
+      } catch (error) {
+        failed.add((order: order, error: error));
+      }
+    }
+    try {
+      await fetchOrders();
+    } catch (_) {
+      // The result is what the cashier needs; the list catches up by socket.
+    }
+    return (closed: closed, failed: failed);
+  }
+
   /// The food of a failed delivery came back: the courier gets their money
   /// back, and the order is cancelled — or, with [cancel] false, kept for
   /// another courier.

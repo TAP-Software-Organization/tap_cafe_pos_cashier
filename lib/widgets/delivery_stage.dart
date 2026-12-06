@@ -65,6 +65,12 @@ enum DeliveryStage {
       this == DeliveryStage.paidOnTheWay ||
       this == DeliveryStage.paidWaiting;
 
+  /// The courier paid the cafe at pickup and the order is not closed yet —
+  /// the «Оплачено курьером» list, which the cashier closes in one go. A card
+  /// paid online is not here: no courier's money changed hands for it.
+  bool get isPaidByCourier =>
+      this == DeliveryStage.paidWaiting || this == DeliveryStage.paidOnTheWay;
+
   /// Where the stage sorts in the live delivery list — the more urgent, the
   /// higher. Within a rank the server's order stands.
   int get urgency => switch (this) {
@@ -220,6 +226,26 @@ DeliveryStage? deliveryStage(PosOrder order, CourierDelivery? delivery) {
   if (!courierNamed) return DeliveryStage.noCourier;
 
   return status == 'READY' ? DeliveryStage.courierToPay : DeliveryStage.cooking;
+}
+
+/// The live delivery list cut in two: what still needs the cashier, and
+/// what the courier has already paid for at pickup («Оплачено курьером»).
+///
+/// The cafe used to keep the paid ones in the same list until each was
+/// marked delivered by hand, and on a busy evening they buried the ones
+/// still owing money (Rasul for Lounge Bar, 6 Dec 2026). The order of each
+/// half is the order [orders] came in.
+({List<PosOrder> open, List<PosOrder> courierPaid}) splitCourierPaid(
+  List<PosOrder> orders,
+  CourierDelivery? Function(String orderId) runOf,
+) {
+  final open = <PosOrder>[];
+  final paid = <PosOrder>[];
+  for (final order in orders) {
+    final stage = deliveryStage(order, runOf(order.id));
+    (stage?.isPaidByCourier ?? false ? paid : open).add(order);
+  }
+  return (open: open, courierPaid: paid);
 }
 
 /// Why the courier could not deliver, in the console's language. Null when

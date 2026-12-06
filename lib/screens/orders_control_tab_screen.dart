@@ -11,6 +11,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../blocs/blocs.dart';
 import '../providers/providers.dart';
 import '../services/orders_api_service.dart' show kOrdersLive;
+import '../utils/api_error_message.dart';
+import '../widgets/confirm_dialog.dart';
 import '../widgets/delivery_stage.dart';
 import '../widgets/pos_order_card.dart';
 import '../utils/money.dart';
@@ -92,6 +94,14 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
   /// status, not the order's — the order goes back to READY — so this is
   /// picked out here, from the live list, rather than asked of the server.
   bool _onlyFailed = false;
+
+  /// The delivery list's «Оплачено курьером» chip: live deliveries the
+  /// courier has already paid for at pickup. They leave the «Открытые» list
+  /// and sit here, where the cashier closes them all at once.
+  bool _onlyCourierPaid = false;
+
+  /// «Закрыть все заказы» is running.
+  bool _closingAll = false;
 
   /// Delivery orders this screen has already asked the runs of, so a list
   /// that rebuilds on every event does not ask again each time.
@@ -185,6 +195,7 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
       _showingAll = false;
       _status = status;
       _onlyFailed = false;
+      _onlyCourierPaid = false;
       _searchController.clear();
     });
     context.read<OrderProvider>().showOrderType(orderType, status: status);
@@ -416,11 +427,14 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
     }
     if (_status != kOrdersLive) return orders;
 
+    final split = splitCourierPaid(orders, runs.deliveryFor);
+    if (_onlyCourierPaid) return split.courierPaid;
+
     // A box that does not send courierDue gets no stage, and its list stays
     // exactly as the server ordered it.
     final indexed = [
-      for (var i = 0; i < orders.length; i++)
-        (order: orders[i], stage: stageOf(orders[i]), at: i),
+      for (var i = 0; i < split.open.length; i++)
+        (order: split.open[i], stage: stageOf(split.open[i]), at: i),
     ].where((e) => e.stage?.isActive ?? true).toList();
     indexed.sort((a, b) {
       final byUrgency =
@@ -453,6 +467,7 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
 
     return Column(
       children: [
+        if (runs != null && _onlyCourierPaid) _buildCourierPaidHeader(orders),
         Expanded(
           child: RefreshIndicator(
             onRefresh: () => provider.refreshOrders(),
@@ -711,19 +726,50 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
                   scrollDirection: Axis.horizontal,
                   child: Row(
                     children: [
-                      for (final (status, failed, label)
-                          in <(String?, bool, String)>[
-                            (kOrdersLive, false, l10n.ordersFilterLive),
-                            (kOrdersLive, true, l10n.deliveryFilterFailed),
-                            ('CLOSED', false, l10n.deliveryFilterDelivered),
-                            ('CANCELLED', false, l10n.orderStatusCancelled),
-                            (null, false, l10n.all),
+                      for (final (status, failed, paid, label)
+                          in <(String?, bool, bool, String)>[
+                            (kOrdersLive, false, false, l10n.ordersFilterLive),
+                            (
+                              kOrdersLive,
+                              false,
+                              true,
+                              l10n.deliveryFilterCourierPaid,
+                            ),
+                            (
+                              kOrdersLive,
+                              true,
+                              false,
+                              l10n.deliveryFilterFailed,
+                            ),
+                            (
+                              'CLOSED',
+                              false,
+                              false,
+                              l10n.deliveryFilterDelivered,
+                            ),
+                            (
+                              'CANCELLED',
+                              false,
+                              false,
+                              l10n.orderStatusCancelled,
+                            ),
+                            (null, false, false, l10n.all),
                           ]) ...[
                         DsChoiceChip(
+                          key: paid
+                              ? const ValueKey('delivery-chip-courier-paid')
+                              : null,
                           label: label,
                           compact: true,
-                          selected: _status == status && _onlyFailed == failed,
-                          onTap: () => _pickDeliveryChip(status, failed),
+                          selected:
+                              _status == status &&
+                              _onlyFailed == failed &&
+                              _onlyCourierPaid == paid,
+                          onTap: () => _pickDeliveryChip(
+                            status,
+                            failed,
+                            courierPaid: paid,
+                          ),
                         ),
                         const SizedBox(width: AppSpace.s2),
                       ],
@@ -753,6 +799,120 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
     );
   }
 
+  /// The head of the «Оплачено курьером» list: how many, for how much, and
+  /// «Закрыть все заказы».
+  Widget _buildCourierPaidHeader(List<PosOrder> paid) {
+    final l10n = l10nOf(context);
+    final user = context.watch<AuthProvider>().user;
+    // Whoever may press "Delivered" on one of them may press it on all.
+    final allowed =
+        (user?.canCapturePayments ?? false) ||
+        (user?.canAssignDeliveries ?? false);
+    final sum = paid.fold<double>(
+      0,
+      (s, o) => s + DeliveryMoney.of(o).paidByCourier,
+    );
+    return Container(
+      key: const ValueKey('courier-paid-header'),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpace.s6,
+        AppSpace.s3,
+        AppSpace.s6,
+        0,
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              l10n.courierPaidListSummary(paid.length, Money.format(sum)),
+              style: AppStyle.labelSm.copyWith(color: AppColors.textPrimary),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          const SizedBox(width: AppSpace.s3),
+          DsButton.primary(
+            key: const ValueKey('courier-paid-close-all'),
+            label: l10n.closeAllOrders,
+            size: DsButtonSize.sm,
+            busy: _closingAll,
+            onPressed: allowed && !_closingAll
+                ? () => _closeAllCourierPaid(paid, sum)
+                : null,
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Every order on the «Оплачено курьером» list goes delivered and closes.
+  ///
+  /// The courier's money is already on the till, so this takes none: it is
+  /// the single "Delivered" button pressed for each in turn, and the box
+  /// closes a paid order as it marks it delivered. One the box refuses is
+  /// named at the end; the rest go through regardless.
+  Future<void> _closeAllCourierPaid(List<PosOrder> paid, double sum) async {
+    if (paid.isEmpty) return;
+    final l10n = l10nOf(context);
+    final orders = context.read<OrderProvider>();
+    final couriers = context.read<CouriersBloc>();
+    final batch = List<PosOrder>.of(paid);
+
+    final ok = await showConfirmDialog(
+      context: context,
+      title: l10n.closeAllConfirmTitle(batch.length),
+      message: l10n.closeAllConfirmBody(Money.format(sum)),
+      cancelLabel: l10n.cancel,
+      confirmLabel: l10n.closeAllOrders,
+    );
+    if (ok != true || !mounted) return;
+
+    setState(() => _closingAll = true);
+    final result = await orders.markDeliveredMany(batch);
+    for (final order in batch) {
+      couriers.add(CouriersLoadForOrder(order.id, force: true));
+    }
+    if (!mounted) return;
+    setState(() => _closingAll = false);
+
+    String reason(Object error) => error is ApiRefusal
+        ? error.message
+        : error is BoxTooOld
+        ? l10n.markDeliveredNeedsBoxUpdate
+        : l10n.moneyNotSaved;
+
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        key: const ValueKey('courier-paid-close-all-result'),
+        title: Text(l10n.closeAllResult(result.closed)),
+        content: result.failed.isEmpty
+            ? null
+            : Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(l10n.closeAllFailed(result.failed.length)),
+                  const SizedBox(height: AppSpace.s2),
+                  for (final f in result.failed)
+                    Text(
+                      '№${f.order.orderNumber} — ${reason(f.error)}',
+                      style: AppStyle.paraXs.copyWith(
+                        color: AppColors.textError,
+                      ),
+                    ),
+                ],
+              ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: Text(l10n.close),
+          ),
+        ],
+      ),
+    );
+  }
+
   /// Still going, by the order status alone — what the type list always
   /// counted, and still counts for takeaway and for an older box.
   static bool _isLiveLegacy(PosOrder order) =>
@@ -760,12 +920,21 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
 
   /// "Доставлены" asks the server for CLOSED: a delivery only closes once it
   /// is delivered and paid for, and one delivered but unpaid is still live.
-  void _pickDeliveryChip(String? status, bool onlyFailed) {
-    if (_status == status && _onlyFailed == onlyFailed) return;
+  void _pickDeliveryChip(
+    String? status,
+    bool onlyFailed, {
+    bool courierPaid = false,
+  }) {
+    if (_status == status &&
+        _onlyFailed == onlyFailed &&
+        _onlyCourierPaid == courierPaid) {
+      return;
+    }
     final refetch = _status != status;
     setState(() {
       _status = status;
       _onlyFailed = onlyFailed;
+      _onlyCourierPaid = courierPaid;
     });
     if (refetch) context.read<OrderProvider>().setStatusFilter(status);
   }
@@ -1042,6 +1211,8 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
         icon: Icons.delivery_dining_outlined,
         title: _onlyFailed
             ? l10n.noDeliveriesFailed
+            : _onlyCourierPaid
+            ? l10n.noDeliveriesCourierPaid
             : _status == kOrdersLive
             ? l10n.noDeliveriesLive
             : l10n.noDeliveryOrders,
