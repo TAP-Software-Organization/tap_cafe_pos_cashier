@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:intl/intl.dart';
 
 import '../blocs/blocs.dart';
 import '../l10n/app_l10n.dart';
@@ -385,6 +386,10 @@ class _HeaderState extends State<_Header> {
                   onChanged: (v) =>
                       context.read<CartBloc>().add(CartUpdateNote(v)),
                 ),
+                // Приготовить к 18:30 — за столом, с собой или в доставку.
+                // Кухня получит заказ за полчаса до этого.
+                const SizedBox(height: AppSpace.s2),
+                const ScheduledForField(key: ValueKey('header-scheduled')),
               ],
             ),
           ),
@@ -464,3 +469,130 @@ class _HeaderField extends StatelessWidget {
     );
   }
 }
+
+/// «Приготовить к»: как можно скорее или к часу, который назвал гость —
+/// у любого заказа: стол, с собой, доставка.
+///
+/// Время выбирают часами: оно сегодня, а если этот час сегодня уже прошёл —
+/// завтра. Крестик возвращает «как можно скорее».
+class ScheduledForField extends StatelessWidget {
+  const ScheduledForField({super.key});
+
+  /// Ближайший такой час: сегодня, или завтра, если сегодня он прошёл.
+  static DateTime nextAt(TimeOfDay time, DateTime now) {
+    final today = DateTime(
+      now.year,
+      now.month,
+      now.day,
+      time.hour,
+      time.minute,
+    );
+    return today.isAfter(now) ? today : today.add(const Duration(days: 1));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = l10nOf(context);
+    return BlocBuilder<CartBloc, CartState>(
+      buildWhen: (a, b) => a.scheduledFor != b.scheduledFor,
+      builder: (context, cart) {
+        final when = cart.scheduledFor;
+        final text = when == null
+            ? '${l10n.scheduledForLabel}: ${l10n.scheduledForAsap}'
+            : '${l10n.scheduledForLabel} ${scheduledTime(when)}';
+        return SizedBox(
+          height: 40,
+          child: Material(
+            color: AppColors.backgroundSecondary,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(AppRadius.r12),
+              side: BorderSide(
+                color: when == null
+                    ? AppColors.borderDefault
+                    : AppColors.accentBrand,
+              ),
+            ),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(AppRadius.r12),
+              onTap: () async {
+                final bloc = context.read<CartBloc>();
+                final now = DateTime.now();
+                final start = when ?? now.add(const Duration(hours: 1));
+                final picked = await showTimePicker(
+                  context: context,
+                  initialTime: TimeOfDay.fromDateTime(start),
+                  builder: (context, child) => MediaQuery(
+                    data: MediaQuery.of(
+                      context,
+                    ).copyWith(alwaysUse24HourFormat: true),
+                    child: child!,
+                  ),
+                );
+                if (picked == null) return;
+                bloc.add(
+                  CartUpdateScheduledFor(nextAt(picked, DateTime.now())),
+                );
+              },
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.schedule,
+                      size: 18,
+                      color: when == null
+                          ? AppColors.textTertiary
+                          : AppColors.accentBrand,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        text,
+                        style: AppStyle.b2Medium.copyWith(
+                          color: when == null
+                              ? AppColors.textTertiary
+                              : AppColors.textPrimary,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    if (when != null)
+                      IconButton(
+                        key: const ValueKey('scheduled-clear'),
+                        onPressed: () => context.read<CartBloc>().add(
+                          const CartUpdateScheduledFor(null),
+                        ),
+                        icon: const Icon(Icons.close, size: 18),
+                        color: AppColors.textSecondary,
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(),
+                        tooltip: l10n.scheduledForAsap,
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// «18:30», а для другого дня — «18:30 07.12».
+String scheduledTime(DateTime when, [DateTime? now]) {
+  final local = when.toLocal();
+  final today = now ?? DateTime.now();
+  final sameDay =
+      local.year == today.year &&
+      local.month == today.month &&
+      local.day == today.day;
+  return sameDay
+      ? DateFormat('HH:mm').format(local)
+      : DateFormat('HH:mm dd.MM').format(local);
+}
+
+/// «к 18:30», а для другого дня — «к 18:30 07.12».
+String scheduledLabel(AppLocalizations l10n, DateTime when, [DateTime? now]) =>
+    l10n.scheduledForAt(scheduledTime(when, now));

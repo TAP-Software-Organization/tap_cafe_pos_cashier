@@ -453,7 +453,7 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
         child: Column(
           children: [
             _EditHeader(
-              title: l10n.editOrderTitle(order.orderNumber),
+              title: l10n.editOrderTitle(order.publicNumber),
               subtitle: [
                 orderTypeLabel(l10n, _type),
                 ?order.tableName,

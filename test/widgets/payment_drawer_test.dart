@@ -164,7 +164,7 @@ void main() {
       expect(find.byType(PaymentDrawer), findsNothing);
     });
 
-    testWidgets('a part payment keeps the drawer open on the remainder', (
+    testWidgets('a part payment keeps the drawer open, the field empty', (
       tester,
     ) async {
       // The second half is what happens next. It used to close, leaving the
@@ -179,8 +179,88 @@ void main() {
       expect(p.captured.single.amount, 50);
       expect(find.byType(PaymentDrawer), findsOneWidget);
 
+      // Пусто, а не остаток: второе случайное «Принять» оплачивало
+      // следующий заход (Lounge Bar, 6 дек).
       final field = tester.widget<TextField>(find.byType(TextField).first);
-      expect(field.controller?.text, '50.00');
+      expect(field.controller?.text, '');
+      await tester.tap(find.textContaining('Принять'));
+      await tester.pumpAndSettle();
+      expect(p.captured, hasLength(1));
+
+      await tester.tap(find.text('Всё'));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<TextField>(find.byType(TextField).first).controller?.text,
+        '50.00',
+      );
+    });
+
+    testWidgets('two taps in one frame take the money once', (tester) async {
+      final p = await _pump(tester, order: _order(total: 100));
+
+      await tester.tap(find.text('Половина'));
+      await tester.pumpAndSettle();
+      // Без pump между ними: второе нажатие застаёт кнопку ещё живой.
+      await tester.tap(find.textContaining('Принять'));
+      await tester.tap(find.textContaining('Принять'));
+      await tester.pumpAndSettle();
+
+      expect(p.captured, hasLength(1));
+    });
+
+    testWidgets('one drawer, however many times Pay is pressed', (
+      tester,
+    ) async {
+      LanguageProvider.instance.setLanguage('ru');
+      tester.view.physicalSize = const Size(1280, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      final provider = _FakeOrders(order: _order(total: 100));
+
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<LanguageProvider>.value(
+              value: LanguageProvider.instance,
+            ),
+            ChangeNotifierProvider<OrderProvider>.value(value: provider),
+          ],
+          child: MaterialApp(
+            locale: const Locale('ru'),
+            localizationsDelegates: const [
+              AppLocalizations.delegate,
+              GlobalMaterialLocalizations.delegate,
+              GlobalWidgetsLocalizations.delegate,
+              GlobalCupertinoLocalizations.delegate,
+            ],
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Scaffold(
+              body: Builder(
+                builder: (context) => TextButton(
+                  onPressed: () =>
+                      showPaymentDrawer(context, order: provider.order),
+                  child: const Text('pay'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      // Карточка перерисовывается долго — нажатия копятся до кадра.
+      await tester.tap(find.text('pay'));
+      await tester.tap(find.text('pay'));
+      await tester.tap(find.text('pay'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(PaymentDrawer), findsOneWidget);
+
+      // Закрыли — открывается снова.
+      Navigator.of(tester.element(find.byType(PaymentDrawer))).pop();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('pay'));
+      await tester.pumpAndSettle();
+      expect(find.byType(PaymentDrawer), findsOneWidget);
     });
 
     testWidgets('a mixed bill says which half went where', (tester) async {
@@ -195,6 +275,7 @@ void main() {
       await tester.tap(find.text('Карта'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField).first, '30');
+      await tester.pump();
       await tester.tap(find.textContaining('Принять'));
       await tester.pumpAndSettle();
 

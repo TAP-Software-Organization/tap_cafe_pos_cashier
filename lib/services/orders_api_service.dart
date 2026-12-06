@@ -542,9 +542,13 @@ class OrdersApiService {
   /// [lines] picks which dishes go on this one — a table splitting the bill
   /// pays for its own half now and the rest stays on the order. Null bills the
   /// whole order, which is what most bills are.
+  ///
+  /// [printerId] — принтер этой кассы. Без него бокс печатает на принтере
+  /// филиала, как всегда; старому боксу он не отправляется вовсе.
   Future<void> requestBill({
     required String orderId,
     List<({String itemId, int quantity})>? lines,
+    String? printerId,
   }) async {
     if (_authService.accessToken == null) {
       throw StateError('Not authenticated');
@@ -558,6 +562,7 @@ class OrdersApiService {
               for (final line in lines)
                 {'itemId': line.itemId, 'quantity': line.quantity},
             ],
+          'printerId': ?printerId,
         },
       );
     } on DioException catch (error) {
@@ -565,6 +570,41 @@ class OrdersApiService {
           ? ((error.response?.data as Map)['message'] ?? error.message)
           : error.message;
       throw Exception('Failed to print the bill: $message');
+    }
+  }
+
+  /// Takes the picked lines out into a new order of their own.
+  ///
+  /// The cashier forgot to close the order of guests who left and the next
+  /// guests ordered on top of it. The new order gets its own number and bill;
+  /// it goes to [tableId] when a free table is named, otherwise to no table —
+  /// a table holds one live order at a time.
+  Future<Map<String, dynamic>> splitOrder({
+    required String orderId,
+    required List<({String itemId, int quantity})> lines,
+    String? tableId,
+  }) async {
+    if (_authService.accessToken == null) {
+      throw StateError('Not authenticated');
+    }
+    try {
+      final response = await _authService.authenticatedDio.post(
+        '/orders/$orderId/split',
+        data: {
+          'lines': [
+            for (final line in lines)
+              {'itemId': line.itemId, 'quantity': line.quantity},
+          ],
+          'tableId': ?tableId,
+        },
+      );
+      final data = response.data;
+      return data is Map<String, dynamic> ? data : <String, dynamic>{};
+    } on DioException catch (error) {
+      final message = error.response?.data is Map
+          ? ((error.response?.data as Map)['message'] ?? error.message)
+          : error.message;
+      throw Exception('Failed to split the order: $message');
     }
   }
 
@@ -594,6 +634,26 @@ class OrdersApiService {
       return const [];
     } on DioException catch (error) {
       throw Exception('Failed to load payments: ${_message(error)}');
+    }
+  }
+
+  /// Отменяет одну принятую оплату.
+  ///
+  /// Бокс пересчитывает, сколько оплачено; закрытый этой оплатой заказ
+  /// возвращается в работу и снова занимает стол. Отказ бокса (оплата из
+  /// закрытой смены, за столом уже новый заказ) — [ApiRefusal] с его словами.
+  Future<void> voidPayment(String paymentId) async {
+    if (_authService.accessToken == null) {
+      throw StateError('Not authenticated');
+    }
+    try {
+      await _authService.authenticatedDio.post('/payments/$paymentId/void');
+    } on DioException catch (error) {
+      final data = error.response?.data;
+      if (data is Map && data['message'] != null) {
+        throw ApiRefusal('Failed to void payment', _message(error));
+      }
+      throw Exception('Failed to void payment: ${error.message}');
     }
   }
 

@@ -8,6 +8,8 @@ import '../models/pos_order.dart';
 import '../services/auth_service.dart';
 import '../services/orders_api_service.dart';
 import '../services/socket_service.dart';
+import '../services/till_printer_choice.dart';
+import '../utils/order_number.dart';
 import 'language_provider.dart';
 
 /// A table a waiter took even though a booking was holding it.
@@ -51,13 +53,19 @@ class OrderProvider extends ChangeNotifier {
     OrdersApiService? ordersApiService,
     SocketService? socketService,
     AuthService? authService,
+    Future<String?> Function()? billPrinterId,
   }) : _ordersApiService = ordersApiService ?? OrdersApiService(),
        _socketService = socketService ?? SocketService.instance,
-       _authService = authService ?? AuthService.instance;
+       _authService = authService ?? AuthService.instance,
+       _billPrinterId =
+           billPrinterId ?? TillPrinterChoice.instance.printerIdForBill;
 
   final OrdersApiService _ordersApiService;
   final SocketService _socketService;
   final AuthService _authService;
+
+  /// Принтер этой кассы для счёта, или null — принтер филиала.
+  final Future<String?> Function() _billPrinterId;
 
   StreamSubscription<Map<String, dynamic>>? _eventSub;
   StreamSubscription<bool>? _connectionSub;
@@ -597,7 +605,26 @@ class OrderProvider extends ChangeNotifier {
     String orderId, {
     List<({String itemId, int quantity})>? lines,
   }) async {
-    await _ordersApiService.requestBill(orderId: orderId, lines: lines);
+    await _ordersApiService.requestBill(
+      orderId: orderId,
+      lines: lines,
+      printerId: await _billPrinterId(),
+    );
+    await fetchOrders();
+  }
+
+  /// Takes the picked lines out into a new order; see
+  /// [OrdersApiService.splitOrder].
+  Future<void> splitOrder(
+    String orderId, {
+    required List<({String itemId, int quantity})> lines,
+    String? tableId,
+  }) async {
+    await _ordersApiService.splitOrder(
+      orderId: orderId,
+      lines: lines,
+      tableId: tableId,
+    );
     await fetchOrders();
   }
 
@@ -625,6 +652,35 @@ class OrderProvider extends ChangeNotifier {
     await fetchOrders();
   }
 
+  /// «Закрыть все заказы» on the «Оплачено курьером» list: every one of
+  /// [orders] is said delivered, one after another, through the same box
+  /// call as the single "Delivered" button. The courier's money is already on
+  /// the till, so nothing is paid here — the box marks the run and the order
+  /// DELIVERED and closes the paid order itself.
+  ///
+  /// One order the box refuses does not stop the rest: the ones that went
+  /// through are counted, the others come back with what went wrong. The
+  /// list is read again once, at the end.
+  Future<({int closed, List<({PosOrder order, Object error})> failed})>
+  markDeliveredMany(List<PosOrder> orders) async {
+    var closed = 0;
+    final failed = <({PosOrder order, Object error})>[];
+    for (final order in orders) {
+      try {
+        await _ordersApiService.markDelivered(orderId: order.id);
+        closed++;
+      } catch (error) {
+        failed.add((order: order, error: error));
+      }
+    }
+    try {
+      await fetchOrders();
+    } catch (_) {
+      // The result is what the cashier needs; the list catches up by socket.
+    }
+    return (closed: closed, failed: failed);
+  }
+
   /// The food of a failed delivery came back: the courier gets their money
   /// back, and the order is cancelled — or, with [cancel] false, kept for
   /// another courier.
@@ -643,6 +699,13 @@ class OrderProvider extends ChangeNotifier {
 
   Future<List<Map<String, dynamic>>> paymentsFor(String orderId) =>
       _ordersApiService.listPayments(orderId);
+
+  /// Отменяет оплату и перечитывает заказы: отменённая оплата могла вернуть
+  /// закрытый заказ в работу.
+  Future<void> voidPayment(String paymentId) async {
+    await _ordersApiService.voidPayment(paymentId);
+    await fetchOrders();
+  }
 
   /// Closes a bill. [writeOffReason] is what the branch is giving up and why,
   /// and the server insists on it whenever the bill is short.
@@ -770,7 +833,7 @@ class OrderProvider extends ChangeNotifier {
 
     final table = raw['table'];
     final tableName = table is Map ? table['name']?.toString() : null;
-    _newOrderNumber = raw['orderNumber']?.toString() ?? '—';
+    _newOrderNumber = publicOrderNumberText(raw['orderNumber']);
     _newOrderWhere = tableName ?? raw['orderType']?.toString();
     _newOrderId = id;
     _newOrderTableId = raw['tableId']?.toString();
@@ -783,18 +846,21 @@ class OrderProvider extends ChangeNotifier {
       case 'NEW_ORDER_PENDING':
         final order = payload['order'];
         final number = order is Map ? order['orderNumber'] : null;
-        if (number != null) return 'New order #$number';
+        if (number != null) {
+          return 'New order #${publicOrderNumberText(number)}';
+        }
         return 'New order received';
       case 'GUEST_ITEMS_ADDED':
         final order = payload['order'];
         final number = order is Map ? order['orderNumber'] : null;
         return number != null
-            ? 'Guest added to order #$number'
+            ? 'Guest added to order #${publicOrderNumberText(number)}'
             : 'Guest added to an order';
       case 'KITCHEN_PRINT_FAILED':
         final number = payload['orderNumber'];
         return number != null
-            ? 'Kitchen ticket for order #$number did not print'
+            ? 'Kitchen ticket for order '
+                  '#${publicOrderNumberText(number)} did not print'
             : 'Kitchen ticket did not print';
       case 'ORDER_ITEM_CANCEL_REQUESTED':
         // Drawn as a banner, which writes its own words — this is only the

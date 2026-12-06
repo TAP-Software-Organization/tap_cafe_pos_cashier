@@ -3126,6 +3126,73 @@ class AppLocalizationsRu extends AppLocalizations {
   String get deliveryFilterDelivered => 'Доставлены';
 
   @override
+  String get deliveryFilterCourierPaid => 'Оплачено курьером';
+
+  @override
+  String get noDeliveriesCourierPaid => 'Нет заказов, оплаченных курьером';
+
+  @override
+  String courierPaidListSummary(int count, String amount) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count заказа на $amount',
+      many: '$count заказов на $amount',
+      few: '$count заказа на $amount',
+      one: '$count заказ на $amount',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get closeAllOrders => 'Закрыть все заказы';
+
+  @override
+  String closeAllConfirmTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Закрыть $count заказа?',
+      many: 'Закрыть $count заказов?',
+      few: 'Закрыть $count заказа?',
+      one: 'Закрыть $count заказ?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String closeAllConfirmBody(String amount) {
+    return 'Курьеры уже заплатили $amount. Все заказы станут доставленными и закроются, новая оплата не создаётся.';
+  }
+
+  @override
+  String closeAllResult(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Закрыто $count заказа',
+      many: 'Закрыто $count заказов',
+      few: 'Закрыто $count заказа',
+      one: 'Закрыт $count заказ',
+      zero: 'Ничего не закрыто',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String closeAllFailed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Не удалось закрыть $count:',
+      many: 'Не удалось закрыть $count:',
+      few: 'Не удалось закрыть $count:',
+      one: 'Не удалось закрыть $count:',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get noDeliveriesLive => 'Доставок в работе нет';
 
   @override
@@ -3253,6 +3320,15 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get receivingDone => 'Принято';
+
+  @override
+  String get receivingInStock => 'Остаток';
+
+  @override
+  String get receivingLastPrice => 'Последняя цена';
+
+  @override
+  String get receivingUseLastPrice => 'Подставить';
 
   @override
   String get countTitle => 'Инвентаризация';
@@ -3954,4 +4030,255 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get orderMustKeepADish =>
       'В заказе должно остаться хотя бы одно блюдо';
+
+  @override
+  String orderFullId(int number) {
+    return 'ID $number';
+  }
+
+  @override
+  String get dishComposition => 'Состав';
+
+  @override
+  String get passStationLabel => 'Стол раздачи — все блюда';
+
+  @override
+  String get passStationHint =>
+      'Сюда печатаются все блюда заказа, на какой бы станции их ни готовили.';
+
+  @override
+  String get passStationBadge => 'Раздача';
+
+  @override
+  String get barStationLabel => 'Бар — не на раздачу';
+
+  @override
+  String get barStationHint =>
+      'Блюда, которые готовит только эта станция, не печатаются на столе раздачи.';
+
+  @override
+  String get barStationBadge => 'Бар';
+
+  @override
+  String get tillPrintersTitle => 'Принтеры касс';
+
+  @override
+  String get tillPrintersSubtitle =>
+      'У каждой кассы может быть свой принтер чеков';
+
+  @override
+  String get thisTillPrinter => 'Принтер этой кассы';
+
+  @override
+  String get thisTillPrinterHint =>
+      'Хранится на этом устройстве: счета с этой кассы печатаются на выбранном принтере.';
+
+  @override
+  String get branchDefaultPrinter => 'Принтер филиала по умолчанию';
+
+  @override
+  String get receiptPrinterDefaultTag => 'по умолчанию';
+
+  @override
+  String get addTillPrinter => 'Добавить принтер кассы';
+
+  @override
+  String get tillPrinterNameHint => 'Например, Касса 2';
+
+  @override
+  String get courierReceiptSwitch => 'Чек для курьеров';
+
+  @override
+  String get courierReceiptHint =>
+      'На этом принтере печатается чек курьеру для заказов доставки. Такой принтер один: отметка снимается с прежнего.';
+
+  @override
+  String get courierBadge => 'Курьер';
+
+  @override
+  String get thisTillBadge => 'Эта касса';
+
+  @override
+  String get noTillPrintersYet =>
+      'Принтеров касс пока нет — счета печатаются на принтере филиала.';
+
+  @override
+  String get printerActive => 'Активен';
+
+  @override
+  String get printerOff => 'Выключен';
+
+  @override
+  String get scheduledForLabel => 'Приготовить к';
+
+  @override
+  String get scheduledForAsap => 'Как можно скорее';
+
+  @override
+  String scheduledForAt(String time) {
+    return 'к $time';
+  }
+
+  @override
+  String get splitOrder => 'Разделить заказ';
+
+  @override
+  String get splitOrderHint => 'выбранное уйдёт в новый заказ без стола';
+
+  @override
+  String get splitOrderConfirm => 'Вынести в новый заказ';
+
+  @override
+  String get splitOrderNothingPicked => 'Выберите, что вынести';
+
+  @override
+  String get splitOrderKeepOne =>
+      'В этом заказе должно остаться хотя бы одно блюдо — чтобы перенести всё, пересадите стол';
+
+  @override
+  String get splitOrderDone => 'Заказ разделён — новый в списке';
+
+  @override
+  String get printReceipt => 'Напечатать чек';
+
+  @override
+  String get receiptSentToPrinter => 'Чек отправлен на печать';
+
+  @override
+  String get updateBoxToReprintClosed =>
+      'Обновите бокс, чтобы печатать чек закрытого заказа';
+
+  @override
+  String get voidPaymentTitle => 'Отменить оплату';
+
+  @override
+  String voidPaymentConfirm(String amount) {
+    return 'Отменить оплату $amount? Заказ снова станет неоплаченным.';
+  }
+
+  @override
+  String get voidPaymentAction => 'Отменить';
+
+  @override
+  String get voidPaymentNone => 'Оплат по заказу нет';
+
+  @override
+  String get voidPaymentVoided => 'отменена';
+
+  @override
+  String get voidPaymentRefunded => 'возврат';
+
+  @override
+  String get serviceChargeWhere => 'Где ставится';
+
+  @override
+  String get serviceChargeAllTables => 'Все столы';
+
+  @override
+  String get serviceChargeWholeHall => 'Весь зал';
+
+  @override
+  String get serviceChargeWhereHint =>
+      'Отметьте залы целиком или отдельные столы — одна услуга встанет на все отмеченные. Ничего не отмечено — на все столы.';
+
+  @override
+  String serviceChargeTablesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count стола',
+      many: '$count столов',
+      few: '$count стола',
+      one: '$count стол',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String orderClosedBy(String name, String when) {
+    return 'Закрыл: $name, $when';
+  }
+
+  @override
+  String roundAuthorLabel(String round, String name) {
+    return '$round · $name';
+  }
+
+  @override
+  String get chargeGuestAnyway => 'Взять с гостя';
+
+  @override
+  String get removedByWaiter => 'Убрал официант';
+
+  @override
+  String get dontCharge => 'Не брать';
+
+  @override
+  String get debtsTab => 'Долги';
+
+  @override
+  String get navSubDebts => 'Заказы в долг и их погашение';
+
+  @override
+  String get putOnTab => 'В долг';
+
+  @override
+  String get debtorCustomers => 'Клиенты';
+
+  @override
+  String get debtorStaff => 'Сотрудники';
+
+  @override
+  String get debtorSearch => 'Имя или телефон';
+
+  @override
+  String get debtorNone => 'Никого не нашли';
+
+  @override
+  String get debtNewCustomer => 'Новый клиент';
+
+  @override
+  String get debtCustomerName => 'Имя';
+
+  @override
+  String get debtCustomerPhone => 'Телефон';
+
+  @override
+  String get debtNote => 'Комментарий';
+
+  @override
+  String get debtsOpen => 'Не погашены';
+
+  @override
+  String get debtsClosed => 'Погашен';
+
+  @override
+  String get debtsAll => 'Все';
+
+  @override
+  String get debtsEmpty => 'Долгов нет';
+
+  @override
+  String get debtRepay => 'Погасить';
+
+  @override
+  String get debtRepayTitle => 'Погашение долга';
+
+  @override
+  String get costPriceLabel => 'По закупочной';
+
+  @override
+  String debtConfirm(String amount) {
+    return 'Записать $amount в долг';
+  }
+
+  @override
+  String debtsTotalOwed(String amount) {
+    return 'Всего долгов: $amount';
+  }
+
+  @override
+  String debtRemaining(String amount) {
+    return 'Осталось: $amount';
+  }
 }

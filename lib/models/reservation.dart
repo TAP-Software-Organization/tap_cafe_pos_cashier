@@ -1,4 +1,5 @@
 import 'pos_order.dart' show parseApiDecimal;
+import '../utils/order_number.dart';
 
 /// A table held for a guest.
 ///
@@ -102,6 +103,9 @@ class Preorder {
 
   final String id;
   final int orderNumber;
+
+  /// Номер для людей, 1…100 — тот, что бокс печатает на чеках.
+  int get publicNumber => publicOrderNumber(orderNumber);
   final String status;
   final double total;
   final List<PreorderLine> items;

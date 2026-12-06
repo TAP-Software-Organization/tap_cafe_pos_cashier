@@ -37,6 +37,10 @@ class _ReceivingSheetState extends State<ReceivingSheet> {
   final Map<String, TextEditingController> _qty = {};
   final Map<String, TextEditingController> _price = {};
 
+  /// The unit each line is typed in: a purchase unit's id, or '' for the
+  /// product's own base unit. Starts at what the cafe usually buys it by.
+  final Map<String, String> _unitOf = {};
+
   ReceivingOptions? _options;
   String? _supplierId;
   String? _error;
@@ -84,6 +88,16 @@ class _ReceivingSheetState extends State<ReceivingSheet> {
 
   void _recount() => setState(() {});
 
+  /// The unit a line is typed in. Null: the base unit, one to one.
+  PurchaseUnit? _unit(StockProductOption p) {
+    final id = _unitOf[p.id] ?? p.defaultUnit?.id ?? '';
+    if (id.isEmpty) return null;
+    for (final u in p.units) {
+      if (u.id == id) return u;
+    }
+    return null;
+  }
+
   double _number_(String raw) =>
       double.tryParse(raw.trim().replaceAll(',', '.')) ?? 0;
 
@@ -114,15 +128,7 @@ class _ReceivingSheetState extends State<ReceivingSheet> {
       await widget.api.receive(
         supplierId: _supplierId,
         number: _number.text,
-        lines: [
-          for (final p in filled)
-            {
-              'productId': p.id,
-              'quantity': _number_(_qty[p.id]!.text),
-              if (p.defaultUnit != null) 'unitId': p.defaultUnit!.id,
-              'unitPrice': _number_(_price[p.id]?.text ?? ''),
-            },
-        ],
+        lines: [for (final p in filled) _line(p)],
       );
       if (mounted) Navigator.of(context).pop(true);
     } catch (e) {
@@ -132,6 +138,27 @@ class _ReceivingSheetState extends State<ReceivingSheet> {
         _error = '$e'.replaceFirst('Exception: ', '');
       });
     }
+  }
+
+  /// One invoice line as the box takes it. кг / л the till made up has no id
+  /// on the box, so it goes as grams (millilitres) and a price per one.
+  Map<String, dynamic> _line(StockProductOption p) {
+    final unit = _unit(p);
+    final qty = _number_(_qty[p.id]!.text);
+    final price = _number_(_price[p.id]?.text ?? '');
+    if (unit != null && unit.isVirtual) {
+      return {
+        'productId': p.id,
+        'quantity': qty * unit.factorToBase,
+        'unitPrice': price / unit.factorToBase,
+      };
+    }
+    return {
+      'productId': p.id,
+      'quantity': qty,
+      if (unit != null) 'unitId': unit.id,
+      'unitPrice': price,
+    };
   }
 
   @override
@@ -256,7 +283,14 @@ class _ReceivingSheetState extends State<ReceivingSheet> {
 
   /// One product: name, what it is bought by, how much came and at what price.
   Widget _row(StockProductOption p, String lang, AppLocalizations l10n) {
-    final unit = p.defaultUnit;
+    final unit = _unit(p);
+    final base = unitLabelOf(l10n, p.baseUnit);
+    final factor = unit?.factorToBase ?? 1;
+    final said = unit?.code ?? base;
+    final lastEach = p.lastPricePerBase == null
+        ? null
+        : p.lastPricePerBase! * factor;
+    final priceBox = _controller(_price, p.id);
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpace.s2),
       child: Row(
@@ -269,16 +303,73 @@ class _ReceivingSheetState extends State<ReceivingSheet> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(p.name(lang), style: AppStyle.labelSm),
-                Text(
-                  // Says plainly what one unit means on the shelf, so nobody
-                  // types sacks into a box that counts grams.
-                  unit == null
-                      ? unitLabelOf(l10n, p.baseUnit)
-                      : '${unit.code} · ${_short(unit.factorToBase)} ${unitLabelOf(l10n, p.baseUnit)}',
-                  style: AppStyle.paraXs.copyWith(
-                    color: AppColors.textTertiary,
-                  ),
+                const SizedBox(height: 4),
+                // What the quantity and the price are typed in. Says plainly
+                // what one unit means on the shelf, so nobody types sacks
+                // into a box that counts grams.
+                Wrap(
+                  spacing: 4,
+                  runSpacing: 4,
+                  children: [
+                    DsTagChip(
+                      label: base,
+                      selected: unit == null,
+                      showCheck: false,
+                      onTap: _busy
+                          ? null
+                          : () => setState(() => _unitOf[p.id] = ''),
+                    ),
+                    for (final u in p.units)
+                      DsTagChip(
+                        label: u.code,
+                        caption: '${_short(u.factorToBase)} $base',
+                        selected: unit?.id == u.id,
+                        showCheck: false,
+                        onTap: _busy
+                            ? null
+                            : () => setState(() => _unitOf[p.id] = u.id),
+                      ),
+                  ],
                 ),
+                // In the unit chosen above, so «2 мешка» sits next to what is
+                // left and what it cost last time, not grams to divide in
+                // one's head (Rasul, 5 Dec 2026). A box before 1.1.7 sends
+                // neither, and the line stays empty.
+                if (p.onHand != null || lastEach != null) ...[
+                  const SizedBox(height: 4),
+                  Wrap(
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: AppSpace.s2,
+                    children: [
+                      if (p.onHand != null)
+                        Text(
+                          '${l10n.receivingInStock}: ${_short(p.onHand! / factor)} $said',
+                          style: AppStyle.paraXs.copyWith(
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                      if (lastEach != null)
+                        Text(
+                          '${l10n.receivingLastPrice}: ${Money.format(lastEach)} / $said',
+                          style: AppStyle.paraXs.copyWith(
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                      if (lastEach != null &&
+                          priceBox.text.trim().isEmpty &&
+                          !_busy)
+                        InkWell(
+                          onTap: () => priceBox.text = _price4(lastEach),
+                          child: Text(
+                            l10n.receivingUseLastPrice,
+                            style: AppStyle.labelXs.copyWith(
+                              color: AppColors.textBrand,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
               ],
             ),
           ),
@@ -299,7 +390,7 @@ class _ReceivingSheetState extends State<ReceivingSheet> {
             flex: 2,
             child: DsField(
               label: l10n.receivingPrice,
-              controller: _controller(_price, p.id),
+              controller: priceBox,
               keyboardType: const TextInputType.numberWithOptions(
                 decimal: true,
               ),
@@ -309,6 +400,12 @@ class _ReceivingSheetState extends State<ReceivingSheet> {
         ],
       ),
     );
+  }
+
+  /// A price to type back in: per gram it is 0.0048, so two places are not enough.
+  String _price4(double v) {
+    final s = v.toStringAsFixed(4);
+    return s.contains('.') ? s.replaceFirst(RegExp(r'\.?0+$'), '') : s;
   }
 
   String _short(double v) =>

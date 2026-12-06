@@ -1810,6 +1810,52 @@
   "courierLoadFailed": "Couldn't load the courier",
   "deliveryFilterFailed": "Not delivered",
   "deliveryFilterDelivered": "Delivered",
+  "deliveryFilterCourierPaid": "Paid by courier",
+  "noDeliveriesCourierPaid": "No orders paid by a courier",
+  "courierPaidListSummary": "{count, plural, one{{count} order for {amount}} other{{count} orders for {amount}}}",
+  "@courierPaidListSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "closeAllOrders": "Close all orders",
+  "closeAllConfirmTitle": "{count, plural, one{Close {count} order?} other{Close {count} orders?}}",
+  "@closeAllConfirmTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "closeAllConfirmBody": "The couriers have already paid {amount}. Every order goes delivered and closes; no new payment is taken.",
+  "@closeAllConfirmBody": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "closeAllResult": "{count, plural, =0{Nothing was closed} one{{count} order closed} other{{count} orders closed}}",
+  "@closeAllResult": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "closeAllFailed": "{count, plural, one{{count} could not be closed:} other{{count} could not be closed:}}",
+  "@closeAllFailed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "noDeliveriesLive": "No deliveries in progress",
   "noDeliveriesFailed": "Every delivery is on track",
   "needsPaymentRight": "Needs the right to take payments",
@@ -1871,6 +1917,9 @@
   "receivingNothingTyped": "Put a quantity against what came",
   "receivingNoProducts": "No product by that name",
   "receivingDone": "Taken in",
+  "receivingInStock": "In stock",
+  "receivingLastPrice": "Last price",
+  "receivingUseLastPrice": "Use it",
   "countTitle": "Stocktake",
   "countSubtitle": "What is actually on the shelf",
   "countPlace": "Where",
@@ -2210,5 +2259,156 @@
   "whoPaysForDish": "Who pays for it?",
   "dishComingOff": "Coming off",
   "orderSaved": "Order saved",
-  "orderMustKeepADish": "An order is never empty — leave at least one dish on it"
+  "orderMustKeepADish": "An order is never empty — leave at least one dish on it",
+  "orderFullId": "ID {number}",
+  "@orderFullId": {
+    "description": "Full per-shift order number, shown small in order details next to the short 1-100 number",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "dishComposition": "Composition",
+  "@dishComposition": {
+    "description": "Heading over the list of products a dish is made of (no quantities)"
+  },
+  "passStationLabel": "Pass station — gets every dish",
+  "passStationHint": "Every dish of the order prints here too, whatever station cooks it.",
+  "passStationBadge": "Pass",
+  "barStationLabel": "Bar — not on the pass",
+  "barStationHint": "Dishes only this station makes do not print on the pass station.",
+  "barStationBadge": "Bar",
+  "@passStationBadge": {
+    "description": "Short tag on a kitchen station that receives every dish of the order (pass / expo station)"
+  },
+  "tillPrintersTitle": "Till printers",
+  "tillPrintersSubtitle": "Each till can have its own receipt printer",
+  "thisTillPrinter": "This till's printer",
+  "thisTillPrinterHint": "Stored on this device: bills from this till print on the chosen printer.",
+  "branchDefaultPrinter": "Branch default printer",
+  "receiptPrinterDefaultTag": "default",
+  "addTillPrinter": "Add till printer",
+  "tillPrinterNameHint": "e.g. Till 2",
+  "courierReceiptSwitch": "Courier receipt",
+  "courierReceiptHint": "The courier's receipt for delivery orders prints here. There is only one such printer: marking a new one unmarks the old one.",
+  "courierBadge": "Courier",
+  "thisTillBadge": "This till",
+  "noTillPrintersYet": "No till printers yet — bills print on the branch printer.",
+  "printerActive": "Active",
+  "printerOff": "Off",
+  "@thisTillPrinter": {
+    "description": "Picker label: which receipt printer bills from this particular till print on; stored locally on the device"
+  },
+  "scheduledForLabel": "Ready by",
+  "scheduledForAsap": "As soon as possible",
+  "scheduledForAt": "for {time}",
+  "@scheduledForAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "splitOrder": "Split order",
+  "splitOrderHint": "the picked dishes go to a new order without a table",
+  "splitOrderConfirm": "Move to a new order",
+  "splitOrderNothingPicked": "Pick the dishes to move",
+  "splitOrderKeepOne": "At least one dish has to stay on this order — to move all of it, move the table instead",
+  "splitOrderDone": "Order split — the new one is in the list",
+  "printReceipt": "Print receipt",
+  "receiptSentToPrinter": "Receipt sent to the printer",
+  "updateBoxToReprintClosed": "Update the box to print the receipt of a closed order",
+  "voidPaymentTitle": "Void payment",
+  "voidPaymentConfirm": "Void the payment of {amount}? The order will be unpaid again.",
+  "@voidPaymentConfirm": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "voidPaymentAction": "Void",
+  "voidPaymentNone": "No payments on this order",
+  "voidPaymentVoided": "voided",
+  "voidPaymentRefunded": "refund",
+  "serviceChargeWhere": "Where it applies",
+  "serviceChargeAllTables": "All tables",
+  "serviceChargeWholeHall": "Whole hall",
+  "serviceChargeWhereHint": "Mark whole halls or single tables — one service goes on all of them. Nothing marked — every table.",
+  "serviceChargeTablesCount": "{count, plural, one{{count} table} other{{count} tables}}",
+  "@serviceChargeTablesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "orderClosedBy": "closed by {name}, {when}",
+  "@orderClosedBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "roundAuthorLabel": "{round} · {name}",
+  "@roundAuthorLabel": {
+    "placeholders": {
+      "round": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chargeGuestAnyway": "Charge anyway",
+  "removedByWaiter": "Removed by the waiter",
+  "dontCharge": "Don’t charge",
+  "debtsTab": "Debts",
+  "navSubDebts": "Bills on a tab and paying them back",
+  "putOnTab": "On tab",
+  "debtorCustomers": "Customers",
+  "debtorStaff": "Staff",
+  "debtorSearch": "Name or phone",
+  "debtorNone": "Nobody found",
+  "debtNewCustomer": "New customer",
+  "debtCustomerName": "Name",
+  "debtCustomerPhone": "Phone",
+  "debtNote": "Note",
+  "debtsOpen": "Owed",
+  "debtsClosed": "Repaid",
+  "debtsAll": "All",
+  "debtsEmpty": "No debts",
+  "debtRepay": "Repay",
+  "debtRepayTitle": "Debt repayment",
+  "costPriceLabel": "At cost",
+  "debtConfirm": "Put {amount} on the tab",
+  "@debtConfirm": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "debtsTotalOwed": "Owed in total: {amount}",
+  "@debtsTotalOwed": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "debtRemaining": "Left: {amount}",
+  "@debtRemaining": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  }
 }

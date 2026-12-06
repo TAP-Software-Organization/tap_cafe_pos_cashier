@@ -275,7 +275,7 @@ class _BillPickerDrawerState extends State<BillPickerDrawer> {
 
     return DsDrawerSheet(
       title: l10n.billPickerTitle,
-      subtitle: '#${widget.order.orderNumber} · ${l10n.billPickerByRounds}',
+      subtitle: '#${widget.order.publicNumber} · ${l10n.billPickerByRounds}',
       footer: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -790,9 +790,19 @@ class _RoundCard extends StatelessWidget {
   );
 }
 
-/// Opens the bill picker for one order.
-Future<void> showBillPicker(BuildContext context, {required PosOrder order}) {
-  return showDsDrawer<void>(
+/// Открывает шторку — одну.
+///
+/// Нажатия, накопившиеся, пока тяжёлая карточка перерисовывалась, приходили
+/// в старое дерево, и каждое открывало свою шторку поверх предыдущей. Пока
+/// поверх карточки уже что-то открыто, её маршрут не верхний — нажатие
+/// ничего не делает. Без общего флага: шторка, закрытая как угодно, не
+/// оставит его поднятым.
+Future<void> showBillPicker(
+  BuildContext context, {
+  required PosOrder order,
+}) async {
+  if (ModalRoute.of(context)?.isCurrent == false) return;
+  await showDsDrawer<void>(
     context: context,
     builder: (_) => BillPickerDrawer(order: order),
   );

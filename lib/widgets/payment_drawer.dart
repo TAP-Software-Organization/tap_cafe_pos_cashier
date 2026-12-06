@@ -4,12 +4,14 @@ import 'package:provider/provider.dart';
 
 import '../l10n/app_l10n.dart';
 import '../l10n/app_localizations.dart';
+import '../models/app_permissions.dart';
 import '../models/pos_order.dart';
 import '../providers/providers.dart';
 import '../utils/colors.dart';
 import '../utils/money.dart';
 import '../utils/style.dart';
 import '../utils/tokens.dart';
+import 'debt_close_sheet.dart';
 import 'ds/ds.dart';
 
 enum _Method { cash, card }
@@ -119,6 +121,10 @@ class _PaymentDrawerState extends State<PaymentDrawer> {
   }
 
   Future<void> _take() async {
+    // Два нажатия, пришедшие в один кадр, оба застают кнопку живой: кадр с
+    // заблокированной кнопкой ещё не нарисован. Флаг — до первого await.
+    if (!_canTake) return;
+    _busy = true;
     final provider = context.read<OrderProvider>();
     setState(() {
       _busy = true;
@@ -154,11 +160,14 @@ class _PaymentDrawerState extends State<PaymentDrawer> {
       return;
     }
 
+    // Поле остаётся пустым, а не с остатком: шторка не закрывается после
+    // части оплаты, и второе случайное «Принять» с готовой суммой оплачивало
+    // следующий заход (Lounge Bar, 6 дек). Остаток — кнопкой «Всё» или руками.
     setState(() {
       _order = fresh.first;
       _busy = false;
       _lastFour.clear();
-      _receivedController.text = Money.amount(_order.amountDue);
+      _receivedController.clear();
     });
     await _loadPayments();
   }
@@ -186,13 +195,40 @@ class _PaymentDrawerState extends State<PaymentDrawer> {
     }
   }
 
+  /// «В долг»: the rest of the bill is owed by a customer or one of the
+  /// staff. A delivery is settled by its courier, so it never goes on a tab.
+  bool get _mayPutOnTab {
+    if (_order.orderType == 'DELIVERY') return false;
+    try {
+      return context.read<AuthProvider>().user?.canPutOnTab ?? false;
+    } on ProviderNotFoundException {
+      // A drawer opened without a signed-in session around it (a test, a
+      // preview) offers no tab.
+      return false;
+    }
+  }
+
+  Future<void> _putOnTab() async {
+    final provider = context.read<OrderProvider>();
+    final navigator = Navigator.of(context);
+    final done = await showDebtCloseSheet(
+      context,
+      orderId: _order.id,
+      orderLabel: '#${_order.publicNumber}',
+      amount: _due,
+    );
+    if (!done) return;
+    await provider.fetchOrders();
+    navigator.pop();
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = l10nOf(context);
 
     return DsDrawerSheet(
       title: l10n.paymentTitle,
-      subtitle: '#${_order.orderNumber}',
+      subtitle: '#${_order.publicNumber}',
       footer: _closingShort
           ? DsButton(
               label: l10n.writeOffConfirm(Money.format(_due)),
@@ -296,17 +332,27 @@ class _PaymentDrawerState extends State<PaymentDrawer> {
     const SizedBox(height: AppSpace.s5),
     // The way out for a bill that will not be paid. Deliberately plain and at
     // the bottom: it is the rare case, and it costs the branch money.
-    Align(
-      alignment: Alignment.centerLeft,
-      child: DsButton(
-        label: l10n.writeOffOpen,
-        size: DsButtonSize.sm,
-        icon: Icons.money_off,
-        onPressed: () => setState(() {
-          _closingShort = true;
-          _error = null;
-        }),
-      ),
+    Wrap(
+      spacing: AppSpace.s2,
+      runSpacing: AppSpace.s2,
+      children: [
+        DsButton(
+          label: l10n.writeOffOpen,
+          size: DsButtonSize.sm,
+          icon: Icons.money_off,
+          onPressed: () => setState(() {
+            _closingShort = true;
+            _error = null;
+          }),
+        ),
+        if (_mayPutOnTab)
+          DsButton(
+            label: l10n.putOnTab,
+            size: DsButtonSize.sm,
+            icon: Icons.assignment_ind_outlined,
+            onPressed: _busy ? null : _putOnTab,
+          ),
+      ],
     ),
   ];
 
@@ -658,12 +704,19 @@ class _ChangeRow extends StatelessWidget {
   }
 }
 
-/// Opens the payment drawer for one bill.
+/// Открывает шторку — одну.
+///
+/// Нажатия, накопившиеся, пока тяжёлая карточка перерисовывалась, приходили
+/// в старое дерево, и каждое открывало свою шторку поверх предыдущей. Пока
+/// поверх карточки уже что-то открыто, её маршрут не верхний — нажатие
+/// ничего не делает. Без общего флага: шторка, закрытая как угодно, не
+/// оставит его поднятым.
 Future<void> showPaymentDrawer(
   BuildContext context, {
   required PosOrder order,
-}) {
-  return showDsDrawer<void>(
+}) async {
+  if (ModalRoute.of(context)?.isCurrent == false) return;
+  await showDsDrawer<void>(
     context: context,
     builder: (_) => PaymentDrawer(order: order),
   );

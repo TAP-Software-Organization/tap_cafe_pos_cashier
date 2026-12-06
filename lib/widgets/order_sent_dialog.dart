@@ -9,6 +9,7 @@ import '../providers/language_provider.dart';
 import '../utils/colors.dart';
 import '../utils/menu_id_registry.dart';
 import '../utils/money.dart';
+import '../utils/order_number.dart';
 import '../utils/style.dart';
 import '../utils/tokens.dart';
 import 'buttons.dart';
@@ -121,7 +122,9 @@ class OrderSentDialog extends StatelessWidget {
                       children: [
                         Text(
                           orderNumber != null
-                              ? l10n.orderNumberSent(orderNumber!)
+                              ? l10n.orderNumberSent(
+                                  publicOrderNumber(orderNumber!),
+                                )
                               : l10n.orderSubmitted,
                           style: AppStyle.h4Semibold.copyWith(
                             color: AppColors.textPrimary,

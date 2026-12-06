@@ -3104,6 +3104,65 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deliveryFilterDelivered => 'Delivered';
 
   @override
+  String get deliveryFilterCourierPaid => 'Paid by courier';
+
+  @override
+  String get noDeliveriesCourierPaid => 'No orders paid by a courier';
+
+  @override
+  String courierPaidListSummary(int count, String amount) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count orders for $amount',
+      one: '$count order for $amount',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get closeAllOrders => 'Close all orders';
+
+  @override
+  String closeAllConfirmTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Close $count orders?',
+      one: 'Close $count order?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String closeAllConfirmBody(String amount) {
+    return 'The couriers have already paid $amount. Every order goes delivered and closes; no new payment is taken.';
+  }
+
+  @override
+  String closeAllResult(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count orders closed',
+      one: '$count order closed',
+      zero: 'Nothing was closed',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String closeAllFailed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count could not be closed:',
+      one: '$count could not be closed:',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get noDeliveriesLive => 'No deliveries in progress';
 
   @override
@@ -3230,6 +3289,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get receivingDone => 'Taken in';
+
+  @override
+  String get receivingInStock => 'In stock';
+
+  @override
+  String get receivingLastPrice => 'Last price';
+
+  @override
+  String get receivingUseLastPrice => 'Use it';
 
   @override
   String get countTitle => 'Stocktake';
@@ -3926,4 +3994,254 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get orderMustKeepADish =>
       'An order is never empty — leave at least one dish on it';
+
+  @override
+  String orderFullId(int number) {
+    return 'ID $number';
+  }
+
+  @override
+  String get dishComposition => 'Composition';
+
+  @override
+  String get passStationLabel => 'Pass station — gets every dish';
+
+  @override
+  String get passStationHint =>
+      'Every dish of the order prints here too, whatever station cooks it.';
+
+  @override
+  String get passStationBadge => 'Pass';
+
+  @override
+  String get barStationLabel => 'Bar — not on the pass';
+
+  @override
+  String get barStationHint =>
+      'Dishes only this station makes do not print on the pass station.';
+
+  @override
+  String get barStationBadge => 'Bar';
+
+  @override
+  String get tillPrintersTitle => 'Till printers';
+
+  @override
+  String get tillPrintersSubtitle =>
+      'Each till can have its own receipt printer';
+
+  @override
+  String get thisTillPrinter => 'This till\'s printer';
+
+  @override
+  String get thisTillPrinterHint =>
+      'Stored on this device: bills from this till print on the chosen printer.';
+
+  @override
+  String get branchDefaultPrinter => 'Branch default printer';
+
+  @override
+  String get receiptPrinterDefaultTag => 'default';
+
+  @override
+  String get addTillPrinter => 'Add till printer';
+
+  @override
+  String get tillPrinterNameHint => 'e.g. Till 2';
+
+  @override
+  String get courierReceiptSwitch => 'Courier receipt';
+
+  @override
+  String get courierReceiptHint =>
+      'The courier\'s receipt for delivery orders prints here. There is only one such printer: marking a new one unmarks the old one.';
+
+  @override
+  String get courierBadge => 'Courier';
+
+  @override
+  String get thisTillBadge => 'This till';
+
+  @override
+  String get noTillPrintersYet =>
+      'No till printers yet — bills print on the branch printer.';
+
+  @override
+  String get printerActive => 'Active';
+
+  @override
+  String get printerOff => 'Off';
+
+  @override
+  String get scheduledForLabel => 'Ready by';
+
+  @override
+  String get scheduledForAsap => 'As soon as possible';
+
+  @override
+  String scheduledForAt(String time) {
+    return 'for $time';
+  }
+
+  @override
+  String get splitOrder => 'Split order';
+
+  @override
+  String get splitOrderHint =>
+      'the picked dishes go to a new order without a table';
+
+  @override
+  String get splitOrderConfirm => 'Move to a new order';
+
+  @override
+  String get splitOrderNothingPicked => 'Pick the dishes to move';
+
+  @override
+  String get splitOrderKeepOne =>
+      'At least one dish has to stay on this order — to move all of it, move the table instead';
+
+  @override
+  String get splitOrderDone => 'Order split — the new one is in the list';
+
+  @override
+  String get printReceipt => 'Print receipt';
+
+  @override
+  String get receiptSentToPrinter => 'Receipt sent to the printer';
+
+  @override
+  String get updateBoxToReprintClosed =>
+      'Update the box to print the receipt of a closed order';
+
+  @override
+  String get voidPaymentTitle => 'Void payment';
+
+  @override
+  String voidPaymentConfirm(String amount) {
+    return 'Void the payment of $amount? The order will be unpaid again.';
+  }
+
+  @override
+  String get voidPaymentAction => 'Void';
+
+  @override
+  String get voidPaymentNone => 'No payments on this order';
+
+  @override
+  String get voidPaymentVoided => 'voided';
+
+  @override
+  String get voidPaymentRefunded => 'refund';
+
+  @override
+  String get serviceChargeWhere => 'Where it applies';
+
+  @override
+  String get serviceChargeAllTables => 'All tables';
+
+  @override
+  String get serviceChargeWholeHall => 'Whole hall';
+
+  @override
+  String get serviceChargeWhereHint =>
+      'Mark whole halls or single tables — one service goes on all of them. Nothing marked — every table.';
+
+  @override
+  String serviceChargeTablesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count tables',
+      one: '$count table',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String orderClosedBy(String name, String when) {
+    return 'closed by $name, $when';
+  }
+
+  @override
+  String roundAuthorLabel(String round, String name) {
+    return '$round · $name';
+  }
+
+  @override
+  String get chargeGuestAnyway => 'Charge anyway';
+
+  @override
+  String get removedByWaiter => 'Removed by the waiter';
+
+  @override
+  String get dontCharge => 'Don’t charge';
+
+  @override
+  String get debtsTab => 'Debts';
+
+  @override
+  String get navSubDebts => 'Bills on a tab and paying them back';
+
+  @override
+  String get putOnTab => 'On tab';
+
+  @override
+  String get debtorCustomers => 'Customers';
+
+  @override
+  String get debtorStaff => 'Staff';
+
+  @override
+  String get debtorSearch => 'Name or phone';
+
+  @override
+  String get debtorNone => 'Nobody found';
+
+  @override
+  String get debtNewCustomer => 'New customer';
+
+  @override
+  String get debtCustomerName => 'Name';
+
+  @override
+  String get debtCustomerPhone => 'Phone';
+
+  @override
+  String get debtNote => 'Note';
+
+  @override
+  String get debtsOpen => 'Owed';
+
+  @override
+  String get debtsClosed => 'Repaid';
+
+  @override
+  String get debtsAll => 'All';
+
+  @override
+  String get debtsEmpty => 'No debts';
+
+  @override
+  String get debtRepay => 'Repay';
+
+  @override
+  String get debtRepayTitle => 'Debt repayment';
+
+  @override
+  String get costPriceLabel => 'At cost';
+
+  @override
+  String debtConfirm(String amount) {
+    return 'Put $amount on the tab';
+  }
+
+  @override
+  String debtsTotalOwed(String amount) {
+    return 'Owed in total: $amount';
+  }
+
+  @override
+  String debtRemaining(String amount) {
+    return 'Left: $amount';
+  }
 }

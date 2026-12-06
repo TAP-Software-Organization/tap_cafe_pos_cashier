@@ -3072,6 +3072,61 @@ class AppLocalizationsTk extends AppLocalizations {
   String get deliveryFilterDelivered => 'Eltilenler';
 
   @override
+  String get deliveryFilterCourierPaid => 'Kurýer töledi';
+
+  @override
+  String get noDeliveriesCourierPaid => 'Kurýeriň tölän sargytlary ýok';
+
+  @override
+  String courierPaidListSummary(int count, String amount) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sargyt, jemi $amount',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get closeAllOrders => 'Ähli sargytlary ýap';
+
+  @override
+  String closeAllConfirmTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sargydy ýapmalymy?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String closeAllConfirmBody(String amount) {
+    return 'Kurýerler eýýäm $amount töledi. Ähli sargytlar eltildi diýlip ýapylar, täze töleg döredilmeýär.';
+  }
+
+  @override
+  String closeAllResult(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sargyt ýapyldy',
+      zero: 'Hiç zat ýapylmady',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String closeAllFailed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sargyt ýapylmady:',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get noDeliveriesLive => 'Işde eltip bermek ýok';
 
   @override
@@ -3198,6 +3253,15 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get receivingDone => 'Kabul edildi';
+
+  @override
+  String get receivingInStock => 'Galyndy';
+
+  @override
+  String get receivingLastPrice => 'Soňky baha';
+
+  @override
+  String get receivingUseLastPrice => 'Goý';
 
   @override
   String get countTitle => 'Inwentarizasiýa';
@@ -3890,4 +3954,251 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get orderMustKeepADish => 'Sargytda iň azyndan bir nahar galmaly';
+
+  @override
+  String orderFullId(int number) {
+    return 'ID $number';
+  }
+
+  @override
+  String get dishComposition => 'Düzümi';
+
+  @override
+  String get passStationLabel => 'Paýlaýyş stoly — ähli tagamlar';
+
+  @override
+  String get passStationHint =>
+      'Sargydyň ähli tagamlary bu ýerde hem çap edilýär, haýsy stansiýa bişirse-de.';
+
+  @override
+  String get passStationBadge => 'Paýlaýyş';
+
+  @override
+  String get barStationLabel => 'Bar — paýlaýyşa däl';
+
+  @override
+  String get barStationHint =>
+      'Diňe şu stansiýanyň taýýarlaýan tagamlary paýlaýyş stolunda çap edilmeýär.';
+
+  @override
+  String get barStationBadge => 'Bar';
+
+  @override
+  String get tillPrintersTitle => 'Kassalaryň printerleri';
+
+  @override
+  String get tillPrintersSubtitle => 'Her kassanyň öz çek printeri bolup biler';
+
+  @override
+  String get thisTillPrinter => 'Bu kassanyň printeri';
+
+  @override
+  String get thisTillPrinterHint =>
+      'Bu enjamda saklanýar: bu kassadan hasaplar saýlanan printerde çap edilýär.';
+
+  @override
+  String get branchDefaultPrinter => 'Şahamçanyň esasy printeri';
+
+  @override
+  String get receiptPrinterDefaultTag => 'esasy';
+
+  @override
+  String get addTillPrinter => 'Kassa printerini goşmak';
+
+  @override
+  String get tillPrinterNameHint => 'Meselem, Kassa 2';
+
+  @override
+  String get courierReceiptSwitch => 'Kurýer üçin çek';
+
+  @override
+  String get courierReceiptHint =>
+      'Eltip bermek sargytlary üçin kurýeriň çeki şu printerde çap edilýär. Beýle printer ýeke-täk: belligi öňküsinden aýrylýar.';
+
+  @override
+  String get courierBadge => 'Kurýer';
+
+  @override
+  String get thisTillBadge => 'Bu kassa';
+
+  @override
+  String get noTillPrintersYet =>
+      'Kassa printerleri entek ýok — hasaplar şahamçanyň printerinde çap edilýär.';
+
+  @override
+  String get printerActive => 'Işjeň';
+
+  @override
+  String get printerOff => 'Öçürilen';
+
+  @override
+  String get scheduledForLabel => 'Taýýar bolmaly';
+
+  @override
+  String get scheduledForAsap => 'Mümkin boldugyça çalt';
+
+  @override
+  String scheduledForAt(String time) {
+    return '$time üçin';
+  }
+
+  @override
+  String get splitOrder => 'Sargydy bölmek';
+
+  @override
+  String get splitOrderHint => 'saýlananlar stolsuz täze sargyda geçer';
+
+  @override
+  String get splitOrderConfirm => 'Täze sargyda çykarmak';
+
+  @override
+  String get splitOrderNothingPicked => 'Näme çykarjagyňyzy saýlaň';
+
+  @override
+  String get splitOrderKeepOne =>
+      'Bu sargytda iň bolmanda bir nahar galmaly — hemmesini geçirmek üçin stoly üýtgediň';
+
+  @override
+  String get splitOrderDone => 'Sargyt bölündi — täzesi sanawda';
+
+  @override
+  String get printReceipt => 'Çek çap etmek';
+
+  @override
+  String get receiptSentToPrinter => 'Çek çap etmäge iberildi';
+
+  @override
+  String get updateBoxToReprintClosed =>
+      'Ýapylan sargydyň çegini çap etmek üçin boksy täzeläň';
+
+  @override
+  String get voidPaymentTitle => 'Tölegi ýatyrmak';
+
+  @override
+  String voidPaymentConfirm(String amount) {
+    return '$amount tölegi ýatyrmalymy? Sargyt ýene tölenmedik bolar.';
+  }
+
+  @override
+  String get voidPaymentAction => 'Ýatyrmak';
+
+  @override
+  String get voidPaymentNone => 'Bu sargyt boýunça töleg ýok';
+
+  @override
+  String get voidPaymentVoided => 'ýatyryldy';
+
+  @override
+  String get voidPaymentRefunded => 'yzyna gaýtarma';
+
+  @override
+  String get serviceChargeWhere => 'Nirede goýulýar';
+
+  @override
+  String get serviceChargeAllTables => 'Ähli stollar';
+
+  @override
+  String get serviceChargeWholeHall => 'Tutuş zal';
+
+  @override
+  String get serviceChargeWhereHint =>
+      'Tutuş zallary ýa-da aýry stollary belläň — bir hyzmat belleneniň hemmesine goýlar. Hiç zat bellenmedik — ähli stollara.';
+
+  @override
+  String serviceChargeTablesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count stol',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String orderClosedBy(String name, String when) {
+    return 'Ýapan: $name, $when';
+  }
+
+  @override
+  String roundAuthorLabel(String round, String name) {
+    return '$round · $name';
+  }
+
+  @override
+  String get chargeGuestAnyway => 'Myhmandan al';
+
+  @override
+  String get removedByWaiter => 'Ofisiant aýyrdy';
+
+  @override
+  String get dontCharge => 'Alma';
+
+  @override
+  String get debtsTab => 'Bergiler';
+
+  @override
+  String get navSubDebts => 'Bergä berlen sargytlar we tölegi';
+
+  @override
+  String get putOnTab => 'Bergä';
+
+  @override
+  String get debtorCustomers => 'Müşderiler';
+
+  @override
+  String get debtorStaff => 'Işgärler';
+
+  @override
+  String get debtorSearch => 'Ady ýa-da telefony';
+
+  @override
+  String get debtorNone => 'Hiç kim tapylmady';
+
+  @override
+  String get debtNewCustomer => 'Täze müşderi';
+
+  @override
+  String get debtCustomerName => 'Ady';
+
+  @override
+  String get debtCustomerPhone => 'Telefon';
+
+  @override
+  String get debtNote => 'Bellik';
+
+  @override
+  String get debtsOpen => 'Tölenmedik';
+
+  @override
+  String get debtsClosed => 'Tölendi';
+
+  @override
+  String get debtsAll => 'Hemmesi';
+
+  @override
+  String get debtsEmpty => 'Bergi ýok';
+
+  @override
+  String get debtRepay => 'Tölemek';
+
+  @override
+  String get debtRepayTitle => 'Bergini tölemek';
+
+  @override
+  String get costPriceLabel => 'Satyn alyş bahasy';
+
+  @override
+  String debtConfirm(String amount) {
+    return '$amount bergä ýaz';
+  }
+
+  @override
+  String debtsTotalOwed(String amount) {
+    return 'Jemi bergi: $amount';
+  }
+
+  @override
+  String debtRemaining(String amount) {
+    return 'Galdy: $amount';
+  }
 }

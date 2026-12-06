@@ -10,6 +10,9 @@ class StockProductOption {
     required this.units,
     this.nameRu,
     this.nameTm,
+    this.onHand,
+    this.lastPricePerBase,
+    this.lastPriceAt,
   });
 
   final String id;
@@ -23,6 +26,14 @@ class StockProductOption {
   /// The units it is bought in. Empty means it is bought as it is counted.
   final List<PurchaseUnit> units;
 
+  /// What the cafe holds now, in the base unit. Null from a box before 1.1.7.
+  final double? onHand;
+
+  /// What one base unit cost on the last priced delivery. Null: never priced,
+  /// or a box before 1.1.7.
+  final double? lastPricePerBase;
+  final DateTime? lastPriceAt;
+
   String name(String lang) => pickName(lang, nameEn, nameRu, nameTm);
 
   /// What a line starts with: the unit the cafe usually buys this by.
@@ -30,17 +41,30 @@ class StockProductOption {
       ? null
       : units.firstWhere((u) => u.isDefault, orElse: () => units.first);
 
-  factory StockProductOption.fromJson(Map<String, dynamic> json) =>
-      StockProductOption(
-        id: json['id'] as String,
-        nameEn: json['nameEn'] as String,
-        nameRu: json['nameRu'] as String?,
-        nameTm: json['nameTm'] as String?,
-        baseUnit: json['baseUnit'] as String? ?? 'G',
-        units: ((json['units'] as List<dynamic>?) ?? const [])
+  factory StockProductOption.fromJson(Map<String, dynamic> json) {
+    final base = json['baseUnit'] as String? ?? 'G';
+    final last = json['lastPrice'];
+    return StockProductOption(
+      id: json['id'] as String,
+      nameEn: json['nameEn'] as String,
+      nameRu: json['nameRu'] as String?,
+      nameTm: json['nameTm'] as String?,
+      baseUnit: base,
+      units: PurchaseUnit.withMetric(
+        ((json['units'] as List<dynamic>?) ?? const [])
             .map((e) => PurchaseUnit.fromJson(e as Map<String, dynamic>))
             .toList(),
-      );
+        base,
+      ),
+      onHand: json['onHand'] == null
+          ? null
+          : double.tryParse('${json['onHand']}'),
+      lastPricePerBase: last is Map
+          ? double.tryParse('${last['perBase']}')
+          : null,
+      lastPriceAt: last is Map ? DateTime.tryParse('${last['at']}') : null,
+    );
+  }
 }
 
 /// A unit the cafe buys in, and what one of them is worth on the shelf.
@@ -56,6 +80,31 @@ class PurchaseUnit {
   final String code;
   final double factorToBase;
   final bool isDefault;
+
+  /// A unit the till made up, not one the box keeps: it has no id to send.
+  bool get isVirtual => id.startsWith('metric:');
+
+  /// Grams are bought by the kilo and millilitres by the litre: a product
+  /// nobody gave a purchase unit still gets кг / л (Rasul, 5 Dec 2026). A
+  /// unit of 1000 already on the product is that same thing.
+  static List<PurchaseUnit> withMetric(List<PurchaseUnit> units, String base) {
+    if (units.any((u) => u.factorToBase == 1000)) return units;
+    final code = switch (base) {
+      'G' => 'кг',
+      'ML' => 'л',
+      _ => null,
+    };
+    if (code == null) return units;
+    return [
+      ...units,
+      PurchaseUnit(
+        id: 'metric:$code',
+        code: code,
+        factorToBase: 1000,
+        isDefault: !units.any((u) => u.isDefault),
+      ),
+    ];
+  }
 
   factory PurchaseUnit.fromJson(Map<String, dynamic> json) => PurchaseUnit(
     id: json['id'] as String,

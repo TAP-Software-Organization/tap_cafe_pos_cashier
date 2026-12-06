@@ -3104,6 +3104,65 @@ class AppLocalizationsTr extends AppLocalizations {
   String get deliveryFilterDelivered => 'Delivered';
 
   @override
+  String get deliveryFilterCourierPaid => 'Paid by courier';
+
+  @override
+  String get noDeliveriesCourierPaid => 'No orders paid by a courier';
+
+  @override
+  String courierPaidListSummary(int count, String amount) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count orders for $amount',
+      one: '$count order for $amount',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get closeAllOrders => 'Close all orders';
+
+  @override
+  String closeAllConfirmTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Close $count orders?',
+      one: 'Close $count order?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String closeAllConfirmBody(String amount) {
+    return 'The couriers have already paid $amount. Every order goes delivered and closes; no new payment is taken.';
+  }
+
+  @override
+  String closeAllResult(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count orders closed',
+      one: '$count order closed',
+      zero: 'Nothing was closed',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String closeAllFailed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count could not be closed:',
+      one: '$count could not be closed:',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get noDeliveriesLive => 'No deliveries in progress';
 
   @override
@@ -3230,6 +3289,15 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get receivingDone => 'Taken in';
+
+  @override
+  String get receivingInStock => 'Stokta';
+
+  @override
+  String get receivingLastPrice => 'Son fiyat';
+
+  @override
+  String get receivingUseLastPrice => 'Kullan';
 
   @override
   String get countTitle => 'Stocktake';
@@ -3923,4 +3991,251 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get orderMustKeepADish =>
       'An order is never empty — leave at least one dish on it';
+
+  @override
+  String orderFullId(int number) {
+    return 'ID $number';
+  }
+
+  @override
+  String get dishComposition => 'İçindekiler';
+
+  @override
+  String get passStationLabel => 'Servis masası — tüm yemekler';
+
+  @override
+  String get passStationHint =>
+      'Siparişin tüm yemekleri, hangi istasyonda pişerse pişsin, burada da yazdırılır.';
+
+  @override
+  String get passStationBadge => 'Servis';
+
+  @override
+  String get barStationLabel => 'Bar — servise gitmez';
+
+  @override
+  String get barStationHint =>
+      'Yalnızca bu istasyonun hazırladığı yemekler servis masasında yazdırılmaz.';
+
+  @override
+  String get barStationBadge => 'Bar';
+
+  @override
+  String get tillPrintersTitle => 'Kasa yazıcıları';
+
+  @override
+  String get tillPrintersSubtitle => 'Her kasanın kendi fiş yazıcısı olabilir';
+
+  @override
+  String get thisTillPrinter => 'Bu kasanın yazıcısı';
+
+  @override
+  String get thisTillPrinterHint =>
+      'Bu cihazda saklanır: bu kasadaki hesaplar seçilen yazıcıdan çıkar.';
+
+  @override
+  String get branchDefaultPrinter => 'Şubenin varsayılan yazıcısı';
+
+  @override
+  String get receiptPrinterDefaultTag => 'varsayılan';
+
+  @override
+  String get addTillPrinter => 'Kasa yazıcısı ekle';
+
+  @override
+  String get tillPrinterNameHint => 'Örneğin, Kasa 2';
+
+  @override
+  String get courierReceiptSwitch => 'Kurye fişi';
+
+  @override
+  String get courierReceiptHint =>
+      'Paket siparişlerinde kurye fişi bu yazıcıdan çıkar. Böyle yalnızca bir yazıcı olur: yenisi işaretlenince eskisinin işareti kalkar.';
+
+  @override
+  String get courierBadge => 'Kurye';
+
+  @override
+  String get thisTillBadge => 'Bu kasa';
+
+  @override
+  String get noTillPrintersYet =>
+      'Henüz kasa yazıcısı yok — hesaplar şube yazıcısından çıkar.';
+
+  @override
+  String get printerActive => 'Aktif';
+
+  @override
+  String get printerOff => 'Kapalı';
+
+  @override
+  String get scheduledForLabel => 'Hazır olsun';
+
+  @override
+  String get scheduledForAsap => 'En kısa sürede';
+
+  @override
+  String scheduledForAt(String time) {
+    return '$time için';
+  }
+
+  @override
+  String get splitOrder => 'Siparişi böl';
+
+  @override
+  String get splitOrderHint => 'seçilenler masasız yeni bir siparişe geçer';
+
+  @override
+  String get splitOrderConfirm => 'Yeni siparişe taşı';
+
+  @override
+  String get splitOrderNothingPicked => 'Taşınacakları seçin';
+
+  @override
+  String get splitOrderKeepOne =>
+      'Bu siparişte en az bir yemek kalmalı — hepsini taşımak için masayı değiştirin';
+
+  @override
+  String get splitOrderDone => 'Sipariş bölündü — yenisi listede';
+
+  @override
+  String get printReceipt => 'Fiş yazdır';
+
+  @override
+  String get receiptSentToPrinter => 'Fiş yazıcıya gönderildi';
+
+  @override
+  String get updateBoxToReprintClosed =>
+      'Kapalı siparişin fişini yazdırmak için kutuyu güncelleyin';
+
+  @override
+  String get voidPaymentTitle => 'Ödemeyi iptal et';
+
+  @override
+  String voidPaymentConfirm(String amount) {
+    return '$amount tutarındaki ödeme iptal edilsin mi? Sipariş yeniden ödenmemiş olacak.';
+  }
+
+  @override
+  String get voidPaymentAction => 'İptal et';
+
+  @override
+  String get voidPaymentNone => 'Bu siparişte ödeme yok';
+
+  @override
+  String get voidPaymentVoided => 'iptal edildi';
+
+  @override
+  String get voidPaymentRefunded => 'iade';
+
+  @override
+  String get serviceChargeWhere => 'Nerede uygulanır';
+
+  @override
+  String get serviceChargeAllTables => 'Tüm masalar';
+
+  @override
+  String get serviceChargeWholeHall => 'Tüm salon';
+
+  @override
+  String get serviceChargeWhereHint =>
+      'Salonların tamamını veya tek tek masaları işaretleyin — tek hizmet hepsine uygulanır. Hiçbiri işaretli değilse — tüm masalar.';
+
+  @override
+  String serviceChargeTablesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count masa',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String orderClosedBy(String name, String when) {
+    return 'Kapatan: $name, $when';
+  }
+
+  @override
+  String roundAuthorLabel(String round, String name) {
+    return '$round · $name';
+  }
+
+  @override
+  String get chargeGuestAnyway => 'Yine de al';
+
+  @override
+  String get removedByWaiter => 'Garson kaldırdı';
+
+  @override
+  String get dontCharge => 'Alma';
+
+  @override
+  String get debtsTab => 'Borçlar';
+
+  @override
+  String get navSubDebts => 'Veresiye hesaplar ve ödemeleri';
+
+  @override
+  String get putOnTab => 'Veresiye';
+
+  @override
+  String get debtorCustomers => 'Müşteriler';
+
+  @override
+  String get debtorStaff => 'Personel';
+
+  @override
+  String get debtorSearch => 'Ad veya telefon';
+
+  @override
+  String get debtorNone => 'Kimse bulunamadı';
+
+  @override
+  String get debtNewCustomer => 'Yeni müşteri';
+
+  @override
+  String get debtCustomerName => 'Ad';
+
+  @override
+  String get debtCustomerPhone => 'Telefon';
+
+  @override
+  String get debtNote => 'Not';
+
+  @override
+  String get debtsOpen => 'Ödenmemiş';
+
+  @override
+  String get debtsClosed => 'Ödendi';
+
+  @override
+  String get debtsAll => 'Tümü';
+
+  @override
+  String get debtsEmpty => 'Borç yok';
+
+  @override
+  String get debtRepay => 'Öde';
+
+  @override
+  String get debtRepayTitle => 'Borç ödemesi';
+
+  @override
+  String get costPriceLabel => 'Maliyet fiyatı';
+
+  @override
+  String debtConfirm(String amount) {
+    return '$amount veresiyeye yaz';
+  }
+
+  @override
+  String debtsTotalOwed(String amount) {
+    return 'Toplam borç: $amount';
+  }
+
+  @override
+  String debtRemaining(String amount) {
+    return 'Kalan: $amount';
+  }
 }
