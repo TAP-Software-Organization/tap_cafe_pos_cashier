@@ -290,12 +290,20 @@ class PosOrderCard extends StatelessWidget {
       // половину: по карточке не понять, счёт вели десять минут или весь
       // вечер. Отменённый считается закрытым так же: чем именно он кончился,
       // уже сказано плашкой справа.
+      // Кто закрыл — рядом со временем, одной подписью: «Закрыл: Miyassar,
+      // 19:12». У заказов, закрытых до этой записи, имени нет — тогда, как
+      // и раньше, одно время.
       if (order.isSettled && order.settledAt != null)
         _Fact(
           icon: Icons.task_alt,
-          label: l10nOf(
-            context,
-          ).orderSettledAt(_formatOrderDateTime(order.settledAt!.toLocal())),
+          label: order.closedAt != null && order.closedByName != null
+              ? l10nOf(context).orderClosedBy(
+                  order.closedByName!,
+                  _formatOrderDateTime(order.closedAt!.toLocal()),
+                )
+              : l10nOf(context).orderSettledAt(
+                  _formatOrderDateTime(order.settledAt!.toLocal()),
+                ),
         ),
     ];
 
@@ -610,11 +618,15 @@ class PosOrderCard extends StatelessWidget {
                 // ordered a burger, ate, then ordered cake has two rounds, and
                 // the waiter and the guest both think of them separately.
                 // Below two rounds a heading is noise, so there is none.
+                // Кто добавил подзаказ — в заголовке, рядом с номером. Один
+                // подзаказ получает заголовок только ради имени: иначе он шум.
                 for (final group in order.rounds) ...[
-                  if (order.hasSeveralRounds)
+                  if (order.hasSeveralRounds ||
+                      PosOrder.roundAuthor(group.items) != null)
                     _RoundHeader(
                       round: group.round,
                       items: group.items,
+                      author: PosOrder.roundAuthor(group.items),
                       isFirst: group.round == order.rounds.first.round,
                     ),
                   for (var i = 0; i < group.items.length; i++)
@@ -1636,6 +1648,24 @@ class PosOrderCard extends StatelessWidget {
     'READY',
   ].contains(order.orderStatus.toUpperCase());
 
+  /// Кассир решает про блюдо, которое официант уже убрал со счёта.
+  Future<void> _settleWaiterRemoval(
+    BuildContext context,
+    PosOrderItem item,
+    bool chargeGuest,
+  ) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await context.read<OrderProvider>().settleItemCancel(
+        orderId: order.id,
+        itemId: item.id,
+        chargeGuest: chargeGuest,
+      );
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(e.toString())));
+    }
+  }
+
   /// One dish of the order, as a single full-width line.
   ///
   /// Reads like a bill line: how many and which dish on the left, what it
@@ -1671,6 +1701,20 @@ class PosOrderCard extends StatelessWidget {
       // above has something to point at.
       if (item.awaitsAcceptance)
         DsPill(label: l10n.awaitingAcceptance, tone: DsTone.warning),
+      // Официант убрал блюдо — оно уже не в счёте. «Взять с гостя» за уже
+      // приготовленное — явное действие кассира, не по умолчанию; и обратно.
+      if (!order.isSettled && item.removedByWaiter)
+        DsButton(
+          label: l10n.chargeGuestAnyway,
+          size: DsButtonSize.sm,
+          onPressed: () => _settleWaiterRemoval(context, item, true),
+        )
+      else if (!order.isSettled && item.chargedAfterWaiterRemoval)
+        DsButton(
+          label: l10n.dontCharge,
+          size: DsButtonSize.sm,
+          onPressed: () => _settleWaiterRemoval(context, item, false),
+        ),
     ];
 
     // Changing a line opens by tapping the line itself. The row carried an
@@ -1893,11 +1937,15 @@ class _RoundHeader extends StatelessWidget {
     required this.round,
     required this.items,
     required this.isFirst,
+    this.author,
   });
 
   final int round;
   final List<PosOrderItem> items;
   final bool isFirst;
+
+  /// Кто добавил этот подзаказ. Null — не показываем.
+  final String? author;
 
   @override
   Widget build(BuildContext context) {
@@ -1912,7 +1960,9 @@ class _RoundHeader extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Text(
-            l10n.roundLabel(round),
+            author == null
+                ? l10n.roundLabel(round)
+                : l10n.roundAuthorLabel(l10n.roundLabel(round), author!),
             style: AppStyle.b3Semibold.copyWith(
               color: AppColors.textTertiary,
               letterSpacing: 12 * 0.06,
@@ -1941,7 +1991,11 @@ class _CancelReasonNote extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final reason = cancelReasonLabel(l10nOf(context), item.cancelReason);
+    final l10n = l10nOf(context);
+    final why = cancelReasonLabel(l10n, item.cancelReason);
+    final reason = item.cancelRequestedAt != null && item.isCancelled
+        ? '${l10n.removedByWaiter} · $why'
+        : why;
     final note = item.cancelNote?.trim();
 
     return Padding(

@@ -2275,7 +2275,13 @@
   "updateBoxToReprintClosed": "Update the box to print the receipt of a closed order",
   "voidPaymentTitle": "Void payment",
   "voidPaymentConfirm": "Void the payment of {amount}? The order will be unpaid again.",
-  "@voidPaymentConfirm": {"placeholders": {"amount": {"type": "String"}}},
+  "@voidPaymentConfirm": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "voidPaymentAction": "Void",
   "voidPaymentNone": "No payments on this order",
   "voidPaymentVoided": "voided",
@@ -2291,5 +2297,30 @@
         "type": "int"
       }
     }
-  }
+  },
+  "orderClosedBy": "closed by {name}, {when}",
+  "@orderClosedBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "roundAuthorLabel": "{round} · {name}",
+  "@roundAuthorLabel": {
+    "placeholders": {
+      "round": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chargeGuestAnyway": "Charge anyway",
+  "removedByWaiter": "Removed by the waiter",
+  "dontCharge": "Don’t charge"
 }

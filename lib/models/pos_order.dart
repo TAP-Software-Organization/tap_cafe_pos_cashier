@@ -47,6 +47,7 @@ class PosOrder {
     this.scheduledFor,
     this.updatedAt,
     this.closedAt,
+    this.closedByName,
     this.cancelledAt,
     this.serviceCharges = const [],
     this.serviceNote,
@@ -210,6 +211,11 @@ class PosOrder {
   final DateTime? closedAt;
   final DateTime? cancelledAt;
 
+  /// Кто закрыл заказ — имя сотрудника, принявшего последнюю оплату. Null у
+  /// заказов, закрытых до того, как бокс начал это записывать, и у бокса
+  /// старше 1.1.8: тогда в карточке просто «закрыт 19:12», без имени.
+  final String? closedByName;
+
   /// Когда заказ перестал быть живым, чем бы это ни кончилось.
   DateTime? get settledAt => closedAt ?? cancelledAt;
 
@@ -239,6 +245,17 @@ class PosOrder {
     return [
       for (final number in numbers) (round: number, items: byRound[number]!),
     ];
+  }
+
+  /// Кто добавил подзаказ: имя первого сотрудника, записанного на его
+  /// строках. Null, если автора нет — гость сам заказал с планшета, или
+  /// строки старше этой записи.
+  static String? roundAuthor(List<PosOrderItem> items) {
+    for (final item in items) {
+      final name = item.addedByName;
+      if (name != null) return name;
+    }
+    return null;
   }
 
   /// True once the guest has been back for more — below that a single group
@@ -358,6 +375,7 @@ class PosOrder {
       cancelledAt: json['cancelledAt'] != null
           ? DateTime.tryParse(json['cancelledAt'] as String)
           : null,
+      closedByName: _nonEmpty(json['closedByName']),
       serviceNote: json['serviceNote'] as String?,
       serviceCharges: (json['serviceCharges'] as List<dynamic>? ?? const [])
           .map(
@@ -397,6 +415,8 @@ class PosOrderItem {
     this.status = 'PENDING',
     this.billed = true,
     this.roundNumber = 1,
+    this.addedByName,
+    this.cancelRequestedAt,
     this.billedQuantity = 0,
     this.cancelReason,
     this.cancelNote,
@@ -504,6 +524,24 @@ class PosOrderItem {
   /// eats, then orders cake has two rounds, and the screens group by it.
   final int roundNumber;
 
+  /// Кто добавил эту строку (подзаказ). Null у старых строк и у того, что
+  /// гость заказал сам.
+  final String? addedByName;
+
+  /// Когда официант попросил снять строку. Новый бокс снимает её сразу и со
+  /// счёта (6 дек 2026): строка CANCELLED, а это поле говорит, что убрал
+  /// официант, а не кассир.
+  final DateTime? cancelRequestedAt;
+
+  /// Официант убрал блюдо, и оно уже не в счёте. Кассир может явно
+  /// «взять с гостя» — за уже приготовленное.
+  bool get removedByWaiter =>
+      isCancelled && cancelRequestedAt != null && !billed;
+
+  /// Убранное официантом блюдо, которое кассир всё же оставил в счёте.
+  bool get chargedAfterWaiterRemoval =>
+      isCancelled && cancelRequestedAt != null && billed;
+
   /// How many of this line have already been printed on a bill. A table
   /// splitting the bill pays for the first round, then asks for the rest —
   /// this is what the picker leaves ticked the second time.
@@ -564,6 +602,10 @@ class PosOrderItem {
       status: json['status'] as String? ?? 'PENDING',
       billed: json['billed'] as bool? ?? true,
       roundNumber: (json['roundNumber'] as num?)?.toInt() ?? 1,
+      addedByName: _nonEmpty(json['addedByName']),
+      cancelRequestedAt: json['cancelRequestedAt'] is String
+          ? DateTime.tryParse(json['cancelRequestedAt'] as String)
+          : null,
       billedQuantity: (json['billedQuantity'] as num?)?.toInt() ?? 0,
       cancelReason: json['cancelReason'] as String?,
       cancelNote: json['cancelNote'] as String?,
@@ -807,4 +849,11 @@ class PosOrderServiceCharge {
         amount: parseApiDecimal(json['amount']),
         total: parseApiDecimal(json['total']),
       );
+}
+
+/// Имя из ответа сервера, или null, если его нет или оно пустое.
+String? _nonEmpty(Object? value) {
+  if (value is! String) return null;
+  final trimmed = value.trim();
+  return trimmed.isEmpty ? null : trimmed;
 }

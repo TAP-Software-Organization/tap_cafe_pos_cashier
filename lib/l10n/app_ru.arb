@@ -1412,5 +1412,10 @@
         "type": "int"
       }
     }
-  }
+  },
+  "orderClosedBy": "Закрыл: {name}, {when}",
+  "roundAuthorLabel": "{round} · {name}",
+  "chargeGuestAnyway": "Взять с гостя",
+  "removedByWaiter": "Убрал официант",
+  "dontCharge": "Не брать"
 }

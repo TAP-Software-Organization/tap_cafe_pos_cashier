@@ -133,5 +133,10 @@
         "type": "int"
       }
     }
-  }
+  },
+  "orderClosedBy": "Kapatan: {name}, {when}",
+  "roundAuthorLabel": "{round} · {name}",
+  "chargeGuestAnyway": "Yine de al",
+  "removedByWaiter": "Garson kaldırdı",
+  "dontCharge": "Alma"
 }

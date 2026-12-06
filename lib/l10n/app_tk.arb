@@ -1454,5 +1454,10 @@
         "type": "int"
       }
     }
-  }
+  },
+  "orderClosedBy": "Ýapan: {name}, {when}",
+  "roundAuthorLabel": "{round} · {name}",
+  "chargeGuestAnyway": "Myhmandan al",
+  "removedByWaiter": "Ofisiant aýyrdy",
+  "dontCharge": "Alma"
 }
