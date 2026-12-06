@@ -9,6 +9,12 @@ class AppPermissions {
   static const reportsView = 'reports.view';
   static const ordersCancel = 'orders.cancel';
 
+  /// «По закупочной»: put the at-cost service on an order or take it off.
+  static const ordersCostPrice = 'orders.cost_price';
+
+  /// «В долг»: close a bill as owed by a customer or one of the staff.
+  static const ordersDebt = 'orders.debt';
+
   static const paymentsCapture = 'payments.capture';
   static const paymentsRefund = 'payments.refund';
   static const paymentsVoid = 'payments.void';
@@ -50,6 +56,16 @@ extension AuthUserPermissionChecks on AuthUser {
   bool get canViewReports => hasPermission(AppPermissions.reportsView);
 
   bool get canCancelOrders => hasPermission(AppPermissions.ordersCancel);
+
+  /// Sees and ticks the «По закупочной» service — the box answers 403 to
+  /// anyone else, so the till does not offer it.
+  bool get canCostPrice => hasPermission(AppPermissions.ordersCostPrice);
+
+  /// May close a bill «В долг».
+  bool get canPutOnTab => hasPermission(AppPermissions.ordersDebt);
+
+  /// Sees the «Долги» list and takes money towards a debt.
+  bool get canSeeDebts => canPutOnTab || canCapturePayments;
 
   bool get canCapturePayments => hasPermission(AppPermissions.paymentsCapture);
 

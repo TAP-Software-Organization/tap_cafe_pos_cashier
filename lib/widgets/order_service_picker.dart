@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../l10n/app_l10n.dart';
+import '../models/app_permissions.dart';
+import '../providers/auth_provider.dart';
 import '../providers/language_provider.dart';
 import '../services/orders_api_service.dart';
 import '../services/settings_api_service.dart';
@@ -80,12 +83,24 @@ class _OrderServicePickerState extends State<OrderServicePicker> {
     try {
       final rows = await _settings.fetchServiceCharges();
       if (!mounted) return;
+      // «По закупочной» — только тому, у кого orders.cost_price: коробка
+      // остальным ответит 403, и показывать им птичку незачем. Уже стоящую
+      // показываем всем — иначе сохранение тихо сняло бы её (и тоже 403).
+      bool mayCost;
+      try {
+        mayCost = context.read<AuthProvider>().user?.canCostPrice ?? false;
+      } on ProviderNotFoundException {
+        mayCost = false;
+      }
       setState(() {
         // Выключенная услуга не предлагается — выключили, значит не продаём,
         // — но если она уже стоит на этом заказе, её надо показать: иначе
         // сохранение тихо сняло бы то, чего кассир не видел.
         _rows = rows
             .where((r) => r.isActive || widget.applied.contains(r.id))
+            .where(
+              (r) => !r.atCost || mayCost || widget.applied.contains(r.id),
+            )
             .toList();
         _loading = false;
       });
@@ -200,7 +215,9 @@ class _OrderServicePickerState extends State<OrderServicePicker> {
 
   Widget _row(ServiceChargeRow row) {
     final sign = row.isDiscount ? '−' : '';
-    final price = row.isPercent
+    final price = row.atCost
+        ? l10nOf(context).costPriceLabel
+        : row.isPercent
         ? '$sign${_formatAmount(row.amount)} %'
         : '$sign${Money.format(row.amount)}';
     final ticked = _ticked.contains(row.id);

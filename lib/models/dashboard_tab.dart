@@ -7,4 +7,5 @@ enum DashboardTab {
   printers,
   staff,
   promotions,
+  debts,
 }
