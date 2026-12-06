@@ -3955,6 +3955,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get passStationBadge => 'Pass';
 
   @override
+  String get barStationLabel => 'Bar — not on the pass';
+
+  @override
+  String get barStationHint =>
+      'Dishes only this station makes do not print on the pass station.';
+
+  @override
+  String get barStationBadge => 'Bar';
+
+  @override
   String get tillPrintersTitle => 'Till printers';
 
   @override
@@ -4002,4 +4012,28 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get printerOff => 'Off';
+
+  @override
+  String get serviceChargeWhere => 'Where it applies';
+
+  @override
+  String get serviceChargeAllTables => 'All tables';
+
+  @override
+  String get serviceChargeWholeHall => 'Whole hall';
+
+  @override
+  String get serviceChargeWhereHint =>
+      'Mark whole halls or single tables — one service goes on all of them. Nothing marked — every table.';
+
+  @override
+  String serviceChargeTablesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count tables',
+      one: '$count table',
+    );
+    return '$_temp0';
+  }
 }

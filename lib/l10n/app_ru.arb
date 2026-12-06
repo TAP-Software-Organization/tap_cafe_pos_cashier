@@ -1353,6 +1353,9 @@
   "passStationLabel": "Стол раздачи — все блюда",
   "passStationHint": "Сюда печатаются все блюда заказа, на какой бы станции их ни готовили.",
   "passStationBadge": "Раздача",
+  "barStationLabel": "Бар — не на раздачу",
+  "barStationHint": "Блюда, которые готовит только эта станция, не печатаются на столе раздачи.",
+  "barStationBadge": "Бар",
   "tillPrintersTitle": "Принтеры касс",
   "tillPrintersSubtitle": "У каждой кассы может быть свой принтер чеков",
   "thisTillPrinter": "Принтер этой кассы",
@@ -1379,5 +1382,17 @@
   "whoPaysForDish": "Кто за него платит?",
   "dishComingOff": "Снимут",
   "orderSaved": "Заказ сохранён",
-  "orderMustKeepADish": "В заказе должно остаться хотя бы одно блюдо"
+  "orderMustKeepADish": "В заказе должно остаться хотя бы одно блюдо",
+  "serviceChargeWhere": "Где ставится",
+  "serviceChargeAllTables": "Все столы",
+  "serviceChargeWholeHall": "Весь зал",
+  "serviceChargeWhereHint": "Отметьте залы целиком или отдельные столы — одна услуга встанет на все отмеченные. Ничего не отмечено — на все столы.",
+  "serviceChargeTablesCount": "{count, plural, one{{count} стол} few{{count} стола} many{{count} столов} other{{count} стола}}",
+  "@serviceChargeTablesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

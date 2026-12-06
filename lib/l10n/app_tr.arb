@@ -83,6 +83,9 @@
   "passStationLabel": "Servis masası — tüm yemekler",
   "passStationHint": "Siparişin tüm yemekleri, hangi istasyonda pişerse pişsin, burada da yazdırılır.",
   "passStationBadge": "Servis",
+  "barStationLabel": "Bar — servise gitmez",
+  "barStationHint": "Yalnızca bu istasyonun hazırladığı yemekler servis masasında yazdırılmaz.",
+  "barStationBadge": "Bar",
   "tillPrintersTitle": "Kasa yazıcıları",
   "tillPrintersSubtitle": "Her kasanın kendi fiş yazıcısı olabilir",
   "thisTillPrinter": "Bu kasanın yazıcısı",
@@ -100,5 +103,17 @@
   "printerOff": "Kapalı",
   "receivingInStock": "Stokta",
   "receivingLastPrice": "Son fiyat",
-  "receivingUseLastPrice": "Kullan"
+  "receivingUseLastPrice": "Kullan",
+  "serviceChargeWhere": "Nerede uygulanır",
+  "serviceChargeAllTables": "Tüm masalar",
+  "serviceChargeWholeHall": "Tüm salon",
+  "serviceChargeWhereHint": "Salonların tamamını veya tek tek masaları işaretleyin — tek hizmet hepsine uygulanır. Hiçbiri işaretli değilse — tüm masalar.",
+  "serviceChargeTablesCount": "{count, plural, other{{count} masa}}",
+  "@serviceChargeTablesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

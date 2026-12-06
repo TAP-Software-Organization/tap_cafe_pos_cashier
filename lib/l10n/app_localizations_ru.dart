@@ -3983,6 +3983,16 @@ class AppLocalizationsRu extends AppLocalizations {
   String get passStationBadge => 'Раздача';
 
   @override
+  String get barStationLabel => 'Бар — не на раздачу';
+
+  @override
+  String get barStationHint =>
+      'Блюда, которые готовит только эта станция, не печатаются на столе раздачи.';
+
+  @override
+  String get barStationBadge => 'Бар';
+
+  @override
   String get tillPrintersTitle => 'Принтеры касс';
 
   @override
@@ -4030,4 +4040,30 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get printerOff => 'Выключен';
+
+  @override
+  String get serviceChargeWhere => 'Где ставится';
+
+  @override
+  String get serviceChargeAllTables => 'Все столы';
+
+  @override
+  String get serviceChargeWholeHall => 'Весь зал';
+
+  @override
+  String get serviceChargeWhereHint =>
+      'Отметьте залы целиком или отдельные столы — одна услуга встанет на все отмеченные. Ничего не отмечено — на все столы.';
+
+  @override
+  String serviceChargeTablesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count стола',
+      many: '$count столов',
+      few: '$count стола',
+      one: '$count стол',
+    );
+    return '$_temp0';
+  }
 }

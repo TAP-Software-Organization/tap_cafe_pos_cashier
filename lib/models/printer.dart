@@ -17,6 +17,7 @@ class Printer {
     this.paperWidth,
     this.printerModel,
     this.printsAll,
+    this.isBar,
   });
 
   /// The ESC/POS default. Stations are created on this unless told otherwise.
@@ -57,6 +58,11 @@ class Printer {
   /// переключатель не показывается и поле не отправляется.
   final bool? printsAll;
 
+  /// «Бар — не на раздачу»: блюда, которые готовит только эта станция, не
+  /// печатаются на столе раздачи. Null — бокс старше флага (до 1.1.8): тогда
+  /// переключатель не показывается и поле не отправляется.
+  final bool? isBar;
+
   /// Whether this station is worked off a tablet.
   bool get onScreen => ticketMode != TicketMode.printer;
 
@@ -86,6 +92,7 @@ class Printer {
       paperWidth: (json['paperWidth'] as num?)?.toInt(),
       printerModel: json['printerModel'] as String?,
       printsAll: json['printsAll'] as bool?,
+      isBar: json['isBar'] as bool?,
     );
   }
 
@@ -99,6 +106,7 @@ class Printer {
     if (paperWidth != null) 'paperWidth': paperWidth,
     if (printerModel != null) 'printerModel': printerModel,
     if (printsAll != null) 'printsAll': printsAll,
+    if (isBar != null) 'isBar': isBar,
   };
 
   /// An empty address is sent as null, not '' — "this station has no printer"
@@ -113,6 +121,7 @@ class Printer {
     if (paperWidth != null) 'paperWidth': paperWidth,
     if (printerModel != null) 'printerModel': printerModel,
     if (printsAll != null) 'printsAll': printsAll,
+    if (isBar != null) 'isBar': isBar,
   };
 
   Printer copyWith({
@@ -125,6 +134,7 @@ class Printer {
     int? paperWidth,
     String? printerModel,
     bool? printsAll,
+    bool? isBar,
   }) => Printer(
     id: id,
     name: name ?? this.name,
@@ -137,6 +147,7 @@ class Printer {
     paperWidth: paperWidth ?? this.paperWidth,
     printerModel: printerModel ?? this.printerModel,
     printsAll: printsAll ?? this.printsAll,
+    isBar: isBar ?? this.isBar,
   );
 }
 

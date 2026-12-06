@@ -3919,6 +3919,16 @@ class AppLocalizationsTk extends AppLocalizations {
   String get passStationBadge => 'Paýlaýyş';
 
   @override
+  String get barStationLabel => 'Bar — paýlaýyşa däl';
+
+  @override
+  String get barStationHint =>
+      'Diňe şu stansiýanyň taýýarlaýan tagamlary paýlaýyş stolunda çap edilmeýär.';
+
+  @override
+  String get barStationBadge => 'Bar';
+
+  @override
   String get tillPrintersTitle => 'Kassalaryň printerleri';
 
   @override
@@ -3965,4 +3975,27 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get printerOff => 'Öçürilen';
+
+  @override
+  String get serviceChargeWhere => 'Nirede goýulýar';
+
+  @override
+  String get serviceChargeAllTables => 'Ähli stollar';
+
+  @override
+  String get serviceChargeWholeHall => 'Tutuş zal';
+
+  @override
+  String get serviceChargeWhereHint =>
+      'Tutuş zallary ýa-da aýry stollary belläň — bir hyzmat belleneniň hemmesine goýlar. Hiç zat bellenmedik — ähli stollara.';
+
+  @override
+  String serviceChargeTablesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count stol',
+    );
+    return '$_temp0';
+  }
 }

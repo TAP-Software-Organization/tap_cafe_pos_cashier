@@ -3952,6 +3952,16 @@ class AppLocalizationsTr extends AppLocalizations {
   String get passStationBadge => 'Servis';
 
   @override
+  String get barStationLabel => 'Bar — servise gitmez';
+
+  @override
+  String get barStationHint =>
+      'Yalnızca bu istasyonun hazırladığı yemekler servis masasında yazdırılmaz.';
+
+  @override
+  String get barStationBadge => 'Bar';
+
+  @override
   String get tillPrintersTitle => 'Kasa yazıcıları';
 
   @override
@@ -3998,4 +4008,27 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get printerOff => 'Kapalı';
+
+  @override
+  String get serviceChargeWhere => 'Nerede uygulanır';
+
+  @override
+  String get serviceChargeAllTables => 'Tüm masalar';
+
+  @override
+  String get serviceChargeWholeHall => 'Tüm salon';
+
+  @override
+  String get serviceChargeWhereHint =>
+      'Salonların tamamını veya tek tek masaları işaretleyin — tek hizmet hepsine uygulanır. Hiçbiri işaretli değilse — tüm masalar.';
+
+  @override
+  String serviceChargeTablesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count masa',
+    );
+    return '$_temp0';
+  }
 }

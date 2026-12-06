@@ -7002,6 +7002,24 @@ abstract class AppLocalizations {
   /// **'Pass'**
   String get passStationBadge;
 
+  /// No description provided for @barStationLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Bar — not on the pass'**
+  String get barStationLabel;
+
+  /// No description provided for @barStationHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Dishes only this station makes do not print on the pass station.'**
+  String get barStationHint;
+
+  /// No description provided for @barStationBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Bar'**
+  String get barStationBadge;
+
   /// No description provided for @tillPrintersTitle.
   ///
   /// In en, this message translates to:
@@ -7091,6 +7109,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Off'**
   String get printerOff;
+
+  /// No description provided for @serviceChargeWhere.
+  ///
+  /// In en, this message translates to:
+  /// **'Where it applies'**
+  String get serviceChargeWhere;
+
+  /// No description provided for @serviceChargeAllTables.
+  ///
+  /// In en, this message translates to:
+  /// **'All tables'**
+  String get serviceChargeAllTables;
+
+  /// No description provided for @serviceChargeWholeHall.
+  ///
+  /// In en, this message translates to:
+  /// **'Whole hall'**
+  String get serviceChargeWholeHall;
+
+  /// No description provided for @serviceChargeWhereHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark whole halls or single tables — one service goes on all of them. Nothing marked — every table.'**
+  String get serviceChargeWhereHint;
+
+  /// No description provided for @serviceChargeTablesCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} table} other{{count} tables}}'**
+  String serviceChargeTablesCount(int count);
 }
 
 class _AppLocalizationsDelegate
