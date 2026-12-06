@@ -655,7 +655,9 @@ void main() {
       find.text('Merdan · оплатил 120.00 m · доставлен 12:40'),
       findsOneWidget,
     );
-    expect(find.byType(DsButton), findsNothing);
+    // Одна кнопка — копия чека закрытого заказа (6 дек 2026).
+    expect(find.byType(DsButton), findsOneWidget);
+    expect(find.byKey(const ValueKey('order-reprint-closed')), findsOneWidget);
   });
 
   testWidgets('an older box: the delivery card is exactly as before', (

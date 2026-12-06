@@ -100,5 +100,20 @@
   "printerOff": "Kapalı",
   "receivingInStock": "Stokta",
   "receivingLastPrice": "Son fiyat",
-  "receivingUseLastPrice": "Kullan"
+  "receivingUseLastPrice": "Kullan",
+  "splitOrder": "Siparişi böl",
+  "splitOrderHint": "seçilenler masasız yeni bir siparişe geçer",
+  "splitOrderConfirm": "Yeni siparişe taşı",
+  "splitOrderNothingPicked": "Taşınacakları seçin",
+  "splitOrderKeepOne": "Bu siparişte en az bir yemek kalmalı — hepsini taşımak için masayı değiştirin",
+  "splitOrderDone": "Sipariş bölündü — yenisi listede",
+  "printReceipt": "Fiş yazdır",
+  "receiptSentToPrinter": "Fiş yazıcıya gönderildi",
+  "updateBoxToReprintClosed": "Kapalı siparişin fişini yazdırmak için kutuyu güncelleyin",
+  "voidPaymentTitle": "Ödemeyi iptal et",
+  "voidPaymentConfirm": "{amount} tutarındaki ödeme iptal edilsin mi? Sipariş yeniden ödenmemiş olacak.",
+  "voidPaymentAction": "İptal et",
+  "voidPaymentNone": "Bu siparişte ödeme yok",
+  "voidPaymentVoided": "iptal edildi",
+  "voidPaymentRefunded": "iade"
 }

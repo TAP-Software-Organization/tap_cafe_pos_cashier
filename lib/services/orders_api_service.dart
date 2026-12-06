@@ -573,6 +573,41 @@ class OrdersApiService {
     }
   }
 
+  /// Takes the picked lines out into a new order of their own.
+  ///
+  /// The cashier forgot to close the order of guests who left and the next
+  /// guests ordered on top of it. The new order gets its own number and bill;
+  /// it goes to [tableId] when a free table is named, otherwise to no table —
+  /// a table holds one live order at a time.
+  Future<Map<String, dynamic>> splitOrder({
+    required String orderId,
+    required List<({String itemId, int quantity})> lines,
+    String? tableId,
+  }) async {
+    if (_authService.accessToken == null) {
+      throw StateError('Not authenticated');
+    }
+    try {
+      final response = await _authService.authenticatedDio.post(
+        '/orders/$orderId/split',
+        data: {
+          'lines': [
+            for (final line in lines)
+              {'itemId': line.itemId, 'quantity': line.quantity},
+          ],
+          'tableId': ?tableId,
+        },
+      );
+      final data = response.data;
+      return data is Map<String, dynamic> ? data : <String, dynamic>{};
+    } on DioException catch (error) {
+      final message = error.response?.data is Map
+          ? ((error.response?.data as Map)['message'] ?? error.message)
+          : error.message;
+      throw Exception('Failed to split the order: $message');
+    }
+  }
+
   /// Takes the money and finishes the order in one step: capturing a payment
   /// that covers the total closes the order and frees the table. There is no
   /// separate "paid" state to close afterwards.
@@ -599,6 +634,26 @@ class OrdersApiService {
       return const [];
     } on DioException catch (error) {
       throw Exception('Failed to load payments: ${_message(error)}');
+    }
+  }
+
+  /// Отменяет одну принятую оплату.
+  ///
+  /// Бокс пересчитывает, сколько оплачено; закрытый этой оплатой заказ
+  /// возвращается в работу и снова занимает стол. Отказ бокса (оплата из
+  /// закрытой смены, за столом уже новый заказ) — [ApiRefusal] с его словами.
+  Future<void> voidPayment(String paymentId) async {
+    if (_authService.accessToken == null) {
+      throw StateError('Not authenticated');
+    }
+    try {
+      await _authService.authenticatedDio.post('/payments/$paymentId/void');
+    } on DioException catch (error) {
+      final data = error.response?.data;
+      if (data is Map && data['message'] != null) {
+        throw ApiRefusal('Failed to void payment', _message(error));
+      }
+      throw Exception('Failed to void payment: ${error.message}');
     }
   }
 

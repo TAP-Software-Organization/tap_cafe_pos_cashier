@@ -25,6 +25,8 @@ import 'order_line_editor.dart';
 import 'order_service_picker.dart';
 import 'order_money_dialog.dart';
 import 'payment_drawer.dart';
+import 'split_order_drawer.dart';
+import 'void_payment_drawer.dart';
 import '../providers/language_provider.dart';
 import '../l10n/app_localizations.dart';
 import '../utils/bill_discounts.dart';
@@ -658,6 +660,27 @@ class PosOrderCard extends StatelessWidget {
                 // order has no buttons left, and what it came to is still the
                 // first thing anyone asks about it.
                 _buildMoneySummary(context, delivery),
+                // Закрытый заказ: кнопок у него не осталось, а копию чека
+                // гость просит и после оплаты.
+                if (order.orderStatus.toUpperCase() == 'CLOSED' &&
+                    (context.watch<AuthProvider>().user?.canCapturePayments ??
+                        false)) ...[
+                  const SizedBox(height: AppSpace.s4),
+                  _reprintClosedButton(context),
+                ],
+                // Деньги на заказе есть — их можно снять: не та сумма, не тот
+                // способ, не тот заказ. Закрытый заказ после этого снова в
+                // работе.
+                if (_canVoidPayment(context)) ...[
+                  const SizedBox(height: AppSpace.s2),
+                  DsButton(
+                    key: const ValueKey('order-void-payment'),
+                    label: l10nOf(context).voidPaymentTitle,
+                    icon: Icons.undo,
+                    expand: true,
+                    onPressed: () => showVoidPayment(context, order: order),
+                  ),
+                ],
                 if (_canShowActions(delivery)) ...[
                   const SizedBox(height: AppSpace.s4),
                   _buildActionButtons(context, delivery),
@@ -1067,7 +1090,7 @@ class PosOrderCard extends StatelessWidget {
           _buildNewItemsBanner(context),
           const SizedBox(height: AppSpace.s2),
         ],
-        if (canPay)
+        if (canPay && !isSettled)
           // Closing is two moves: the bill prints, the guest checks it, then
           // they pay. Paying stays out of reach until the bill has been out,
           // so the order of events at the counter is the order on screen.
@@ -1106,7 +1129,7 @@ class PosOrderCard extends StatelessWidget {
         // the waiter's to serve and a delivery is the courier's. Sits under
         // bill and pay because that is the order of events at a counter.
         if (canHandOver) ...[
-          if (canPay) const SizedBox(height: AppSpace.s2),
+          if (canPay && !isSettled) const SizedBox(height: AppSpace.s2),
           DsButton(
             label: order.handedOver
                 ? l10nOf(context).orderHandedOver
@@ -1121,6 +1144,19 @@ class PosOrderCard extends StatelessWidget {
         if (canAppend) ...[
           if (canPay || canHandOver) const SizedBox(height: AppSpace.s2),
           _editButton(context),
+        ],
+        // Поверх заказа ушедших гостей заказали новые: их часть выносится в
+        // свой заказ. Не для доставки и не когда деньги уже взяты — бокс
+        // такое не делит.
+        if (canAppend && _canSplit) ...[
+          const SizedBox(height: AppSpace.s2),
+          DsButton(
+            key: const ValueKey('order-split'),
+            label: l10nOf(context).splitOrder,
+            icon: Icons.call_split,
+            expand: true,
+            onPressed: () => showSplitOrder(context, order: order),
+          ),
         ],
         if ((canPay || canHandOver) && canCancel)
           const SizedBox(height: AppSpace.s2),
@@ -1442,6 +1478,67 @@ class PosOrderCard extends StatelessWidget {
     }
     if (!context.mounted) return;
     await showBillPicker(context, order: order);
+  }
+
+  /// Делить есть что: заказ принят, денег на нём нет, и живых блюд больше
+  /// одного — иначе в старом заказе не останется ничего.
+  bool get _canSplit {
+    if (order.orderType.toUpperCase() == 'DELIVERY') return false;
+    final status = order.orderStatus.toUpperCase();
+    if (status == 'PENDING' || status == 'CLOSED' || status == 'CANCELLED') {
+      return false;
+    }
+    if (order.amountPaid > 0.005) return false;
+    final units = order.items
+        .where((i) => !i.isCancelled)
+        .fold<int>(0, (sum, i) => sum + i.quantity);
+    return units > 1;
+  }
+
+  /// Отменить оплату может тот, кому бокс это разрешает (payments.void).
+  /// Не у доставки: там деньги курьера, у них свой путь назад.
+  bool _canVoidPayment(BuildContext context) {
+    final user = context.watch<AuthProvider>().user;
+    if (user == null || !user.hasPermission(AppPermissions.paymentsVoid)) {
+      return false;
+    }
+    if (order.orderType.toUpperCase() == 'DELIVERY') return false;
+    if (order.orderStatus.toUpperCase() == 'CANCELLED') return false;
+    return order.amountPaid > 0.005;
+  }
+
+  Widget _reprintClosedButton(BuildContext context) => DsButton(
+    key: const ValueKey('order-reprint-closed'),
+    label: l10nOf(context).printReceipt,
+    icon: Icons.print_outlined,
+    expand: true,
+    onPressed: () => _reprintClosed(context),
+  );
+
+  /// Копия чека закрытого заказа. Бокс печатает её и ничего в заказе не
+  /// меняет. Бокс старой версии отвечает «already closed» — тогда кассиру
+  /// говорят, что дело в боксе.
+  Future<void> _reprintClosed(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final provider = context.read<OrderProvider>();
+    final l10n = l10nOfRead(context);
+    try {
+      await provider.requestBill(order.id);
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.receiptSentToPrinter)),
+      );
+    } catch (e) {
+      final message = apiErrorMessage(e);
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            message.toLowerCase().contains('closed')
+                ? l10n.updateBoxToReprintClosed
+                : message,
+          ),
+        ),
+      );
+    }
   }
 
   Future<void> _payOrder(BuildContext context) async {

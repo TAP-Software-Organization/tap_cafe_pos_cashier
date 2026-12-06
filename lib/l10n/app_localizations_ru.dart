@@ -4030,4 +4030,53 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get printerOff => 'Выключен';
+
+  @override
+  String get splitOrder => 'Разделить заказ';
+
+  @override
+  String get splitOrderHint => 'выбранное уйдёт в новый заказ без стола';
+
+  @override
+  String get splitOrderConfirm => 'Вынести в новый заказ';
+
+  @override
+  String get splitOrderNothingPicked => 'Выберите, что вынести';
+
+  @override
+  String get splitOrderKeepOne =>
+      'В этом заказе должно остаться хотя бы одно блюдо — чтобы перенести всё, пересадите стол';
+
+  @override
+  String get splitOrderDone => 'Заказ разделён — новый в списке';
+
+  @override
+  String get printReceipt => 'Напечатать чек';
+
+  @override
+  String get receiptSentToPrinter => 'Чек отправлен на печать';
+
+  @override
+  String get updateBoxToReprintClosed =>
+      'Обновите бокс, чтобы печатать чек закрытого заказа';
+
+  @override
+  String get voidPaymentTitle => 'Отменить оплату';
+
+  @override
+  String voidPaymentConfirm(String amount) {
+    return 'Отменить оплату $amount? Заказ снова станет неоплаченным.';
+  }
+
+  @override
+  String get voidPaymentAction => 'Отменить';
+
+  @override
+  String get voidPaymentNone => 'Оплат по заказу нет';
+
+  @override
+  String get voidPaymentVoided => 'отменена';
+
+  @override
+  String get voidPaymentRefunded => 'возврат';
 }

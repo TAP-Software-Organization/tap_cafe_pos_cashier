@@ -3998,4 +3998,53 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get printerOff => 'Kapalı';
+
+  @override
+  String get splitOrder => 'Siparişi böl';
+
+  @override
+  String get splitOrderHint => 'seçilenler masasız yeni bir siparişe geçer';
+
+  @override
+  String get splitOrderConfirm => 'Yeni siparişe taşı';
+
+  @override
+  String get splitOrderNothingPicked => 'Taşınacakları seçin';
+
+  @override
+  String get splitOrderKeepOne =>
+      'Bu siparişte en az bir yemek kalmalı — hepsini taşımak için masayı değiştirin';
+
+  @override
+  String get splitOrderDone => 'Sipariş bölündü — yenisi listede';
+
+  @override
+  String get printReceipt => 'Fiş yazdır';
+
+  @override
+  String get receiptSentToPrinter => 'Fiş yazıcıya gönderildi';
+
+  @override
+  String get updateBoxToReprintClosed =>
+      'Kapalı siparişin fişini yazdırmak için kutuyu güncelleyin';
+
+  @override
+  String get voidPaymentTitle => 'Ödemeyi iptal et';
+
+  @override
+  String voidPaymentConfirm(String amount) {
+    return '$amount tutarındaki ödeme iptal edilsin mi? Sipariş yeniden ödenmemiş olacak.';
+  }
+
+  @override
+  String get voidPaymentAction => 'İptal et';
+
+  @override
+  String get voidPaymentNone => 'Bu siparişte ödeme yok';
+
+  @override
+  String get voidPaymentVoided => 'iptal edildi';
+
+  @override
+  String get voidPaymentRefunded => 'iade';
 }

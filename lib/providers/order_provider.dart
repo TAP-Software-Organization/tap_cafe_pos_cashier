@@ -613,6 +613,21 @@ class OrderProvider extends ChangeNotifier {
     await fetchOrders();
   }
 
+  /// Takes the picked lines out into a new order; see
+  /// [OrdersApiService.splitOrder].
+  Future<void> splitOrder(
+    String orderId, {
+    required List<({String itemId, int quantity})> lines,
+    String? tableId,
+  }) async {
+    await _ordersApiService.splitOrder(
+      orderId: orderId,
+      lines: lines,
+      tableId: tableId,
+    );
+    await fetchOrders();
+  }
+
   Future<void> payOrder(
     String orderId,
     double amount, {
@@ -655,6 +670,13 @@ class OrderProvider extends ChangeNotifier {
 
   Future<List<Map<String, dynamic>>> paymentsFor(String orderId) =>
       _ordersApiService.listPayments(orderId);
+
+  /// Отменяет оплату и перечитывает заказы: отменённая оплата могла вернуть
+  /// закрытый заказ в работу.
+  Future<void> voidPayment(String paymentId) async {
+    await _ordersApiService.voidPayment(paymentId);
+    await fetchOrders();
+  }
 
   /// Closes a bill. [writeOffReason] is what the branch is giving up and why,
   /// and the server insists on it whenever the bill is short.

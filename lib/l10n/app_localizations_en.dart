@@ -4002,4 +4002,54 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get printerOff => 'Off';
+
+  @override
+  String get splitOrder => 'Split order';
+
+  @override
+  String get splitOrderHint =>
+      'the picked dishes go to a new order without a table';
+
+  @override
+  String get splitOrderConfirm => 'Move to a new order';
+
+  @override
+  String get splitOrderNothingPicked => 'Pick the dishes to move';
+
+  @override
+  String get splitOrderKeepOne =>
+      'At least one dish has to stay on this order — to move all of it, move the table instead';
+
+  @override
+  String get splitOrderDone => 'Order split — the new one is in the list';
+
+  @override
+  String get printReceipt => 'Print receipt';
+
+  @override
+  String get receiptSentToPrinter => 'Receipt sent to the printer';
+
+  @override
+  String get updateBoxToReprintClosed =>
+      'Update the box to print the receipt of a closed order';
+
+  @override
+  String get voidPaymentTitle => 'Void payment';
+
+  @override
+  String voidPaymentConfirm(String amount) {
+    return 'Void the payment of $amount? The order will be unpaid again.';
+  }
+
+  @override
+  String get voidPaymentAction => 'Void';
+
+  @override
+  String get voidPaymentNone => 'No payments on this order';
+
+  @override
+  String get voidPaymentVoided => 'voided';
+
+  @override
+  String get voidPaymentRefunded => 'refund';
 }

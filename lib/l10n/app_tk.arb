@@ -1421,5 +1421,20 @@
   "whoPaysForDish": "Onuň pulyny kim töleýär?",
   "dishComingOff": "Aýrylar",
   "orderSaved": "Sargyt ýatda saklandy",
-  "orderMustKeepADish": "Sargytda iň azyndan bir nahar galmaly"
+  "orderMustKeepADish": "Sargytda iň azyndan bir nahar galmaly",
+  "splitOrder": "Sargydy bölmek",
+  "splitOrderHint": "saýlananlar stolsuz täze sargyda geçer",
+  "splitOrderConfirm": "Täze sargyda çykarmak",
+  "splitOrderNothingPicked": "Näme çykarjagyňyzy saýlaň",
+  "splitOrderKeepOne": "Bu sargytda iň bolmanda bir nahar galmaly — hemmesini geçirmek üçin stoly üýtgediň",
+  "splitOrderDone": "Sargyt bölündi — täzesi sanawda",
+  "printReceipt": "Çek çap etmek",
+  "receiptSentToPrinter": "Çek çap etmäge iberildi",
+  "updateBoxToReprintClosed": "Ýapylan sargydyň çegini çap etmek üçin boksy täzeläň",
+  "voidPaymentTitle": "Tölegi ýatyrmak",
+  "voidPaymentConfirm": "{amount} tölegi ýatyrmalymy? Sargyt ýene tölenmedik bolar.",
+  "voidPaymentAction": "Ýatyrmak",
+  "voidPaymentNone": "Bu sargyt boýunça töleg ýok",
+  "voidPaymentVoided": "ýatyryldy",
+  "voidPaymentRefunded": "yzyna gaýtarma"
 }

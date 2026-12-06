@@ -7091,6 +7091,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Off'**
   String get printerOff;
+
+  /// No description provided for @splitOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Split order'**
+  String get splitOrder;
+
+  /// No description provided for @splitOrderHint.
+  ///
+  /// In en, this message translates to:
+  /// **'the picked dishes go to a new order without a table'**
+  String get splitOrderHint;
+
+  /// No description provided for @splitOrderConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to a new order'**
+  String get splitOrderConfirm;
+
+  /// No description provided for @splitOrderNothingPicked.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick the dishes to move'**
+  String get splitOrderNothingPicked;
+
+  /// No description provided for @splitOrderKeepOne.
+  ///
+  /// In en, this message translates to:
+  /// **'At least one dish has to stay on this order — to move all of it, move the table instead'**
+  String get splitOrderKeepOne;
+
+  /// No description provided for @splitOrderDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Order split — the new one is in the list'**
+  String get splitOrderDone;
+
+  /// No description provided for @printReceipt.
+  ///
+  /// In en, this message translates to:
+  /// **'Print receipt'**
+  String get printReceipt;
+
+  /// No description provided for @receiptSentToPrinter.
+  ///
+  /// In en, this message translates to:
+  /// **'Receipt sent to the printer'**
+  String get receiptSentToPrinter;
+
+  /// No description provided for @updateBoxToReprintClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Update the box to print the receipt of a closed order'**
+  String get updateBoxToReprintClosed;
+
+  /// No description provided for @voidPaymentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Void payment'**
+  String get voidPaymentTitle;
+
+  /// No description provided for @voidPaymentConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Void the payment of {amount}? The order will be unpaid again.'**
+  String voidPaymentConfirm(String amount);
+
+  /// No description provided for @voidPaymentAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Void'**
+  String get voidPaymentAction;
+
+  /// No description provided for @voidPaymentNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No payments on this order'**
+  String get voidPaymentNone;
+
+  /// No description provided for @voidPaymentVoided.
+  ///
+  /// In en, this message translates to:
+  /// **'voided'**
+  String get voidPaymentVoided;
+
+  /// No description provided for @voidPaymentRefunded.
+  ///
+  /// In en, this message translates to:
+  /// **'refund'**
+  String get voidPaymentRefunded;
 }
 
 class _AppLocalizationsDelegate

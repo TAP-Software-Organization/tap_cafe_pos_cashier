@@ -3965,4 +3965,53 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get printerOff => 'Öçürilen';
+
+  @override
+  String get splitOrder => 'Sargydy bölmek';
+
+  @override
+  String get splitOrderHint => 'saýlananlar stolsuz täze sargyda geçer';
+
+  @override
+  String get splitOrderConfirm => 'Täze sargyda çykarmak';
+
+  @override
+  String get splitOrderNothingPicked => 'Näme çykarjagyňyzy saýlaň';
+
+  @override
+  String get splitOrderKeepOne =>
+      'Bu sargytda iň bolmanda bir nahar galmaly — hemmesini geçirmek üçin stoly üýtgediň';
+
+  @override
+  String get splitOrderDone => 'Sargyt bölündi — täzesi sanawda';
+
+  @override
+  String get printReceipt => 'Çek çap etmek';
+
+  @override
+  String get receiptSentToPrinter => 'Çek çap etmäge iberildi';
+
+  @override
+  String get updateBoxToReprintClosed =>
+      'Ýapylan sargydyň çegini çap etmek üçin boksy täzeläň';
+
+  @override
+  String get voidPaymentTitle => 'Tölegi ýatyrmak';
+
+  @override
+  String voidPaymentConfirm(String amount) {
+    return '$amount tölegi ýatyrmalymy? Sargyt ýene tölenmedik bolar.';
+  }
+
+  @override
+  String get voidPaymentAction => 'Ýatyrmak';
+
+  @override
+  String get voidPaymentNone => 'Bu sargyt boýunça töleg ýok';
+
+  @override
+  String get voidPaymentVoided => 'ýatyryldy';
+
+  @override
+  String get voidPaymentRefunded => 'yzyna gaýtarma';
 }
