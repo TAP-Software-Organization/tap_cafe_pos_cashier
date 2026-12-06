@@ -4011,6 +4011,16 @@ class AppLocalizationsTr extends AppLocalizations {
   String get passStationBadge => 'Servis';
 
   @override
+  String get barStationLabel => 'Bar — servise gitmez';
+
+  @override
+  String get barStationHint =>
+      'Yalnızca bu istasyonun hazırladığı yemekler servis masasında yazdırılmaz.';
+
+  @override
+  String get barStationBadge => 'Bar';
+
+  @override
   String get tillPrintersTitle => 'Kasa yazıcıları';
 
   @override
@@ -4067,5 +4077,165 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String scheduledForAt(String time) {
     return '$time için';
+  }
+
+  @override
+  String get splitOrder => 'Siparişi böl';
+
+  @override
+  String get splitOrderHint => 'seçilenler masasız yeni bir siparişe geçer';
+
+  @override
+  String get splitOrderConfirm => 'Yeni siparişe taşı';
+
+  @override
+  String get splitOrderNothingPicked => 'Taşınacakları seçin';
+
+  @override
+  String get splitOrderKeepOne =>
+      'Bu siparişte en az bir yemek kalmalı — hepsini taşımak için masayı değiştirin';
+
+  @override
+  String get splitOrderDone => 'Sipariş bölündü — yenisi listede';
+
+  @override
+  String get printReceipt => 'Fiş yazdır';
+
+  @override
+  String get receiptSentToPrinter => 'Fiş yazıcıya gönderildi';
+
+  @override
+  String get updateBoxToReprintClosed =>
+      'Kapalı siparişin fişini yazdırmak için kutuyu güncelleyin';
+
+  @override
+  String get voidPaymentTitle => 'Ödemeyi iptal et';
+
+  @override
+  String voidPaymentConfirm(String amount) {
+    return '$amount tutarındaki ödeme iptal edilsin mi? Sipariş yeniden ödenmemiş olacak.';
+  }
+
+  @override
+  String get voidPaymentAction => 'İptal et';
+
+  @override
+  String get voidPaymentNone => 'Bu siparişte ödeme yok';
+
+  @override
+  String get voidPaymentVoided => 'iptal edildi';
+
+  @override
+  String get voidPaymentRefunded => 'iade';
+
+  @override
+  String get serviceChargeWhere => 'Nerede uygulanır';
+
+  @override
+  String get serviceChargeAllTables => 'Tüm masalar';
+
+  @override
+  String get serviceChargeWholeHall => 'Tüm salon';
+
+  @override
+  String get serviceChargeWhereHint =>
+      'Salonların tamamını veya tek tek masaları işaretleyin — tek hizmet hepsine uygulanır. Hiçbiri işaretli değilse — tüm masalar.';
+
+  @override
+  String serviceChargeTablesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count masa',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String orderClosedBy(String name, String when) {
+    return 'Kapatan: $name, $when';
+  }
+
+  @override
+  String roundAuthorLabel(String round, String name) {
+    return '$round · $name';
+  }
+
+  @override
+  String get chargeGuestAnyway => 'Yine de al';
+
+  @override
+  String get removedByWaiter => 'Garson kaldırdı';
+
+  @override
+  String get dontCharge => 'Alma';
+
+  @override
+  String get debtsTab => 'Borçlar';
+
+  @override
+  String get navSubDebts => 'Veresiye hesaplar ve ödemeleri';
+
+  @override
+  String get putOnTab => 'Veresiye';
+
+  @override
+  String get debtorCustomers => 'Müşteriler';
+
+  @override
+  String get debtorStaff => 'Personel';
+
+  @override
+  String get debtorSearch => 'Ad veya telefon';
+
+  @override
+  String get debtorNone => 'Kimse bulunamadı';
+
+  @override
+  String get debtNewCustomer => 'Yeni müşteri';
+
+  @override
+  String get debtCustomerName => 'Ad';
+
+  @override
+  String get debtCustomerPhone => 'Telefon';
+
+  @override
+  String get debtNote => 'Not';
+
+  @override
+  String get debtsOpen => 'Ödenmemiş';
+
+  @override
+  String get debtsClosed => 'Ödendi';
+
+  @override
+  String get debtsAll => 'Tümü';
+
+  @override
+  String get debtsEmpty => 'Borç yok';
+
+  @override
+  String get debtRepay => 'Öde';
+
+  @override
+  String get debtRepayTitle => 'Borç ödemesi';
+
+  @override
+  String get costPriceLabel => 'Maliyet fiyatı';
+
+  @override
+  String debtConfirm(String amount) {
+    return '$amount veresiyeye yaz';
+  }
+
+  @override
+  String debtsTotalOwed(String amount) {
+    return 'Toplam borç: $amount';
+  }
+
+  @override
+  String debtRemaining(String amount) {
+    return 'Kalan: $amount';
   }
 }

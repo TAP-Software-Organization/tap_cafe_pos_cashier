@@ -3974,6 +3974,16 @@ class AppLocalizationsTk extends AppLocalizations {
   String get passStationBadge => 'Paýlaýyş';
 
   @override
+  String get barStationLabel => 'Bar — paýlaýyşa däl';
+
+  @override
+  String get barStationHint =>
+      'Diňe şu stansiýanyň taýýarlaýan tagamlary paýlaýyş stolunda çap edilmeýär.';
+
+  @override
+  String get barStationBadge => 'Bar';
+
+  @override
   String get tillPrintersTitle => 'Kassalaryň printerleri';
 
   @override
@@ -4030,5 +4040,165 @@ class AppLocalizationsTk extends AppLocalizations {
   @override
   String scheduledForAt(String time) {
     return '$time üçin';
+  }
+
+  @override
+  String get splitOrder => 'Sargydy bölmek';
+
+  @override
+  String get splitOrderHint => 'saýlananlar stolsuz täze sargyda geçer';
+
+  @override
+  String get splitOrderConfirm => 'Täze sargyda çykarmak';
+
+  @override
+  String get splitOrderNothingPicked => 'Näme çykarjagyňyzy saýlaň';
+
+  @override
+  String get splitOrderKeepOne =>
+      'Bu sargytda iň bolmanda bir nahar galmaly — hemmesini geçirmek üçin stoly üýtgediň';
+
+  @override
+  String get splitOrderDone => 'Sargyt bölündi — täzesi sanawda';
+
+  @override
+  String get printReceipt => 'Çek çap etmek';
+
+  @override
+  String get receiptSentToPrinter => 'Çek çap etmäge iberildi';
+
+  @override
+  String get updateBoxToReprintClosed =>
+      'Ýapylan sargydyň çegini çap etmek üçin boksy täzeläň';
+
+  @override
+  String get voidPaymentTitle => 'Tölegi ýatyrmak';
+
+  @override
+  String voidPaymentConfirm(String amount) {
+    return '$amount tölegi ýatyrmalymy? Sargyt ýene tölenmedik bolar.';
+  }
+
+  @override
+  String get voidPaymentAction => 'Ýatyrmak';
+
+  @override
+  String get voidPaymentNone => 'Bu sargyt boýunça töleg ýok';
+
+  @override
+  String get voidPaymentVoided => 'ýatyryldy';
+
+  @override
+  String get voidPaymentRefunded => 'yzyna gaýtarma';
+
+  @override
+  String get serviceChargeWhere => 'Nirede goýulýar';
+
+  @override
+  String get serviceChargeAllTables => 'Ähli stollar';
+
+  @override
+  String get serviceChargeWholeHall => 'Tutuş zal';
+
+  @override
+  String get serviceChargeWhereHint =>
+      'Tutuş zallary ýa-da aýry stollary belläň — bir hyzmat belleneniň hemmesine goýlar. Hiç zat bellenmedik — ähli stollara.';
+
+  @override
+  String serviceChargeTablesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count stol',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String orderClosedBy(String name, String when) {
+    return 'Ýapan: $name, $when';
+  }
+
+  @override
+  String roundAuthorLabel(String round, String name) {
+    return '$round · $name';
+  }
+
+  @override
+  String get chargeGuestAnyway => 'Myhmandan al';
+
+  @override
+  String get removedByWaiter => 'Ofisiant aýyrdy';
+
+  @override
+  String get dontCharge => 'Alma';
+
+  @override
+  String get debtsTab => 'Bergiler';
+
+  @override
+  String get navSubDebts => 'Bergä berlen sargytlar we tölegi';
+
+  @override
+  String get putOnTab => 'Bergä';
+
+  @override
+  String get debtorCustomers => 'Müşderiler';
+
+  @override
+  String get debtorStaff => 'Işgärler';
+
+  @override
+  String get debtorSearch => 'Ady ýa-da telefony';
+
+  @override
+  String get debtorNone => 'Hiç kim tapylmady';
+
+  @override
+  String get debtNewCustomer => 'Täze müşderi';
+
+  @override
+  String get debtCustomerName => 'Ady';
+
+  @override
+  String get debtCustomerPhone => 'Telefon';
+
+  @override
+  String get debtNote => 'Bellik';
+
+  @override
+  String get debtsOpen => 'Tölenmedik';
+
+  @override
+  String get debtsClosed => 'Tölendi';
+
+  @override
+  String get debtsAll => 'Hemmesi';
+
+  @override
+  String get debtsEmpty => 'Bergi ýok';
+
+  @override
+  String get debtRepay => 'Tölemek';
+
+  @override
+  String get debtRepayTitle => 'Bergini tölemek';
+
+  @override
+  String get costPriceLabel => 'Satyn alyş bahasy';
+
+  @override
+  String debtConfirm(String amount) {
+    return '$amount bergä ýaz';
+  }
+
+  @override
+  String debtsTotalOwed(String amount) {
+    return 'Jemi bergi: $amount';
+  }
+
+  @override
+  String debtRemaining(String amount) {
+    return 'Galdy: $amount';
   }
 }

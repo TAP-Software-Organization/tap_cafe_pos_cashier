@@ -7050,6 +7050,24 @@ abstract class AppLocalizations {
   /// **'Pass'**
   String get passStationBadge;
 
+  /// No description provided for @barStationLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Bar — not on the pass'**
+  String get barStationLabel;
+
+  /// No description provided for @barStationHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Dishes only this station makes do not print on the pass station.'**
+  String get barStationHint;
+
+  /// No description provided for @barStationBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Bar'**
+  String get barStationBadge;
+
   /// No description provided for @tillPrintersTitle.
   ///
   /// In en, this message translates to:
@@ -7157,6 +7175,282 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'for {time}'**
   String scheduledForAt(String time);
+
+  /// No description provided for @splitOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Split order'**
+  String get splitOrder;
+
+  /// No description provided for @splitOrderHint.
+  ///
+  /// In en, this message translates to:
+  /// **'the picked dishes go to a new order without a table'**
+  String get splitOrderHint;
+
+  /// No description provided for @splitOrderConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to a new order'**
+  String get splitOrderConfirm;
+
+  /// No description provided for @splitOrderNothingPicked.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick the dishes to move'**
+  String get splitOrderNothingPicked;
+
+  /// No description provided for @splitOrderKeepOne.
+  ///
+  /// In en, this message translates to:
+  /// **'At least one dish has to stay on this order — to move all of it, move the table instead'**
+  String get splitOrderKeepOne;
+
+  /// No description provided for @splitOrderDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Order split — the new one is in the list'**
+  String get splitOrderDone;
+
+  /// No description provided for @printReceipt.
+  ///
+  /// In en, this message translates to:
+  /// **'Print receipt'**
+  String get printReceipt;
+
+  /// No description provided for @receiptSentToPrinter.
+  ///
+  /// In en, this message translates to:
+  /// **'Receipt sent to the printer'**
+  String get receiptSentToPrinter;
+
+  /// No description provided for @updateBoxToReprintClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Update the box to print the receipt of a closed order'**
+  String get updateBoxToReprintClosed;
+
+  /// No description provided for @voidPaymentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Void payment'**
+  String get voidPaymentTitle;
+
+  /// No description provided for @voidPaymentConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Void the payment of {amount}? The order will be unpaid again.'**
+  String voidPaymentConfirm(String amount);
+
+  /// No description provided for @voidPaymentAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Void'**
+  String get voidPaymentAction;
+
+  /// No description provided for @voidPaymentNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No payments on this order'**
+  String get voidPaymentNone;
+
+  /// No description provided for @voidPaymentVoided.
+  ///
+  /// In en, this message translates to:
+  /// **'voided'**
+  String get voidPaymentVoided;
+
+  /// No description provided for @voidPaymentRefunded.
+  ///
+  /// In en, this message translates to:
+  /// **'refund'**
+  String get voidPaymentRefunded;
+
+  /// No description provided for @serviceChargeWhere.
+  ///
+  /// In en, this message translates to:
+  /// **'Where it applies'**
+  String get serviceChargeWhere;
+
+  /// No description provided for @serviceChargeAllTables.
+  ///
+  /// In en, this message translates to:
+  /// **'All tables'**
+  String get serviceChargeAllTables;
+
+  /// No description provided for @serviceChargeWholeHall.
+  ///
+  /// In en, this message translates to:
+  /// **'Whole hall'**
+  String get serviceChargeWholeHall;
+
+  /// No description provided for @serviceChargeWhereHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark whole halls or single tables — one service goes on all of them. Nothing marked — every table.'**
+  String get serviceChargeWhereHint;
+
+  /// No description provided for @serviceChargeTablesCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} table} other{{count} tables}}'**
+  String serviceChargeTablesCount(int count);
+
+  /// No description provided for @orderClosedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'closed by {name}, {when}'**
+  String orderClosedBy(String name, String when);
+
+  /// No description provided for @roundAuthorLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{round} · {name}'**
+  String roundAuthorLabel(String round, String name);
+
+  /// No description provided for @chargeGuestAnyway.
+  ///
+  /// In en, this message translates to:
+  /// **'Charge anyway'**
+  String get chargeGuestAnyway;
+
+  /// No description provided for @removedByWaiter.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed by the waiter'**
+  String get removedByWaiter;
+
+  /// No description provided for @dontCharge.
+  ///
+  /// In en, this message translates to:
+  /// **'Don’t charge'**
+  String get dontCharge;
+
+  /// No description provided for @debtsTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Debts'**
+  String get debtsTab;
+
+  /// No description provided for @navSubDebts.
+  ///
+  /// In en, this message translates to:
+  /// **'Bills on a tab and paying them back'**
+  String get navSubDebts;
+
+  /// No description provided for @putOnTab.
+  ///
+  /// In en, this message translates to:
+  /// **'On tab'**
+  String get putOnTab;
+
+  /// No description provided for @debtorCustomers.
+  ///
+  /// In en, this message translates to:
+  /// **'Customers'**
+  String get debtorCustomers;
+
+  /// No description provided for @debtorStaff.
+  ///
+  /// In en, this message translates to:
+  /// **'Staff'**
+  String get debtorStaff;
+
+  /// No description provided for @debtorSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Name or phone'**
+  String get debtorSearch;
+
+  /// No description provided for @debtorNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody found'**
+  String get debtorNone;
+
+  /// No description provided for @debtNewCustomer.
+  ///
+  /// In en, this message translates to:
+  /// **'New customer'**
+  String get debtNewCustomer;
+
+  /// No description provided for @debtCustomerName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get debtCustomerName;
+
+  /// No description provided for @debtCustomerPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone'**
+  String get debtCustomerPhone;
+
+  /// No description provided for @debtNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get debtNote;
+
+  /// No description provided for @debtsOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Owed'**
+  String get debtsOpen;
+
+  /// No description provided for @debtsClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Repaid'**
+  String get debtsClosed;
+
+  /// No description provided for @debtsAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get debtsAll;
+
+  /// No description provided for @debtsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No debts'**
+  String get debtsEmpty;
+
+  /// No description provided for @debtRepay.
+  ///
+  /// In en, this message translates to:
+  /// **'Repay'**
+  String get debtRepay;
+
+  /// No description provided for @debtRepayTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Debt repayment'**
+  String get debtRepayTitle;
+
+  /// No description provided for @costPriceLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'At cost'**
+  String get costPriceLabel;
+
+  /// No description provided for @debtConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Put {amount} on the tab'**
+  String debtConfirm(String amount);
+
+  /// No description provided for @debtsTotalOwed.
+  ///
+  /// In en, this message translates to:
+  /// **'Owed in total: {amount}'**
+  String debtsTotalOwed(String amount);
+
+  /// No description provided for @debtRemaining.
+  ///
+  /// In en, this message translates to:
+  /// **'Left: {amount}'**
+  String debtRemaining(String amount);
 }
 
 class _AppLocalizationsDelegate

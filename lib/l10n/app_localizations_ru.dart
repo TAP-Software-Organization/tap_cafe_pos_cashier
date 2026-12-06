@@ -4050,6 +4050,16 @@ class AppLocalizationsRu extends AppLocalizations {
   String get passStationBadge => 'Раздача';
 
   @override
+  String get barStationLabel => 'Бар — не на раздачу';
+
+  @override
+  String get barStationHint =>
+      'Блюда, которые готовит только эта станция, не печатаются на столе раздачи.';
+
+  @override
+  String get barStationBadge => 'Бар';
+
+  @override
   String get tillPrintersTitle => 'Принтеры касс';
 
   @override
@@ -4107,5 +4117,168 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String scheduledForAt(String time) {
     return 'к $time';
+  }
+
+  @override
+  String get splitOrder => 'Разделить заказ';
+
+  @override
+  String get splitOrderHint => 'выбранное уйдёт в новый заказ без стола';
+
+  @override
+  String get splitOrderConfirm => 'Вынести в новый заказ';
+
+  @override
+  String get splitOrderNothingPicked => 'Выберите, что вынести';
+
+  @override
+  String get splitOrderKeepOne =>
+      'В этом заказе должно остаться хотя бы одно блюдо — чтобы перенести всё, пересадите стол';
+
+  @override
+  String get splitOrderDone => 'Заказ разделён — новый в списке';
+
+  @override
+  String get printReceipt => 'Напечатать чек';
+
+  @override
+  String get receiptSentToPrinter => 'Чек отправлен на печать';
+
+  @override
+  String get updateBoxToReprintClosed =>
+      'Обновите бокс, чтобы печатать чек закрытого заказа';
+
+  @override
+  String get voidPaymentTitle => 'Отменить оплату';
+
+  @override
+  String voidPaymentConfirm(String amount) {
+    return 'Отменить оплату $amount? Заказ снова станет неоплаченным.';
+  }
+
+  @override
+  String get voidPaymentAction => 'Отменить';
+
+  @override
+  String get voidPaymentNone => 'Оплат по заказу нет';
+
+  @override
+  String get voidPaymentVoided => 'отменена';
+
+  @override
+  String get voidPaymentRefunded => 'возврат';
+
+  @override
+  String get serviceChargeWhere => 'Где ставится';
+
+  @override
+  String get serviceChargeAllTables => 'Все столы';
+
+  @override
+  String get serviceChargeWholeHall => 'Весь зал';
+
+  @override
+  String get serviceChargeWhereHint =>
+      'Отметьте залы целиком или отдельные столы — одна услуга встанет на все отмеченные. Ничего не отмечено — на все столы.';
+
+  @override
+  String serviceChargeTablesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count стола',
+      many: '$count столов',
+      few: '$count стола',
+      one: '$count стол',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String orderClosedBy(String name, String when) {
+    return 'Закрыл: $name, $when';
+  }
+
+  @override
+  String roundAuthorLabel(String round, String name) {
+    return '$round · $name';
+  }
+
+  @override
+  String get chargeGuestAnyway => 'Взять с гостя';
+
+  @override
+  String get removedByWaiter => 'Убрал официант';
+
+  @override
+  String get dontCharge => 'Не брать';
+
+  @override
+  String get debtsTab => 'Долги';
+
+  @override
+  String get navSubDebts => 'Заказы в долг и их погашение';
+
+  @override
+  String get putOnTab => 'В долг';
+
+  @override
+  String get debtorCustomers => 'Клиенты';
+
+  @override
+  String get debtorStaff => 'Сотрудники';
+
+  @override
+  String get debtorSearch => 'Имя или телефон';
+
+  @override
+  String get debtorNone => 'Никого не нашли';
+
+  @override
+  String get debtNewCustomer => 'Новый клиент';
+
+  @override
+  String get debtCustomerName => 'Имя';
+
+  @override
+  String get debtCustomerPhone => 'Телефон';
+
+  @override
+  String get debtNote => 'Комментарий';
+
+  @override
+  String get debtsOpen => 'Не погашены';
+
+  @override
+  String get debtsClosed => 'Погашен';
+
+  @override
+  String get debtsAll => 'Все';
+
+  @override
+  String get debtsEmpty => 'Долгов нет';
+
+  @override
+  String get debtRepay => 'Погасить';
+
+  @override
+  String get debtRepayTitle => 'Погашение долга';
+
+  @override
+  String get costPriceLabel => 'По закупочной';
+
+  @override
+  String debtConfirm(String amount) {
+    return 'Записать $amount в долг';
+  }
+
+  @override
+  String debtsTotalOwed(String amount) {
+    return 'Всего долгов: $amount';
+  }
+
+  @override
+  String debtRemaining(String amount) {
+    return 'Осталось: $amount';
   }
 }

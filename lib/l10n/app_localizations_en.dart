@@ -4014,6 +4014,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get passStationBadge => 'Pass';
 
   @override
+  String get barStationLabel => 'Bar — not on the pass';
+
+  @override
+  String get barStationHint =>
+      'Dishes only this station makes do not print on the pass station.';
+
+  @override
+  String get barStationBadge => 'Bar';
+
+  @override
   String get tillPrintersTitle => 'Till printers';
 
   @override
@@ -4071,5 +4081,167 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String scheduledForAt(String time) {
     return 'for $time';
+  }
+
+  @override
+  String get splitOrder => 'Split order';
+
+  @override
+  String get splitOrderHint =>
+      'the picked dishes go to a new order without a table';
+
+  @override
+  String get splitOrderConfirm => 'Move to a new order';
+
+  @override
+  String get splitOrderNothingPicked => 'Pick the dishes to move';
+
+  @override
+  String get splitOrderKeepOne =>
+      'At least one dish has to stay on this order — to move all of it, move the table instead';
+
+  @override
+  String get splitOrderDone => 'Order split — the new one is in the list';
+
+  @override
+  String get printReceipt => 'Print receipt';
+
+  @override
+  String get receiptSentToPrinter => 'Receipt sent to the printer';
+
+  @override
+  String get updateBoxToReprintClosed =>
+      'Update the box to print the receipt of a closed order';
+
+  @override
+  String get voidPaymentTitle => 'Void payment';
+
+  @override
+  String voidPaymentConfirm(String amount) {
+    return 'Void the payment of $amount? The order will be unpaid again.';
+  }
+
+  @override
+  String get voidPaymentAction => 'Void';
+
+  @override
+  String get voidPaymentNone => 'No payments on this order';
+
+  @override
+  String get voidPaymentVoided => 'voided';
+
+  @override
+  String get voidPaymentRefunded => 'refund';
+
+  @override
+  String get serviceChargeWhere => 'Where it applies';
+
+  @override
+  String get serviceChargeAllTables => 'All tables';
+
+  @override
+  String get serviceChargeWholeHall => 'Whole hall';
+
+  @override
+  String get serviceChargeWhereHint =>
+      'Mark whole halls or single tables — one service goes on all of them. Nothing marked — every table.';
+
+  @override
+  String serviceChargeTablesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count tables',
+      one: '$count table',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String orderClosedBy(String name, String when) {
+    return 'closed by $name, $when';
+  }
+
+  @override
+  String roundAuthorLabel(String round, String name) {
+    return '$round · $name';
+  }
+
+  @override
+  String get chargeGuestAnyway => 'Charge anyway';
+
+  @override
+  String get removedByWaiter => 'Removed by the waiter';
+
+  @override
+  String get dontCharge => 'Don’t charge';
+
+  @override
+  String get debtsTab => 'Debts';
+
+  @override
+  String get navSubDebts => 'Bills on a tab and paying them back';
+
+  @override
+  String get putOnTab => 'On tab';
+
+  @override
+  String get debtorCustomers => 'Customers';
+
+  @override
+  String get debtorStaff => 'Staff';
+
+  @override
+  String get debtorSearch => 'Name or phone';
+
+  @override
+  String get debtorNone => 'Nobody found';
+
+  @override
+  String get debtNewCustomer => 'New customer';
+
+  @override
+  String get debtCustomerName => 'Name';
+
+  @override
+  String get debtCustomerPhone => 'Phone';
+
+  @override
+  String get debtNote => 'Note';
+
+  @override
+  String get debtsOpen => 'Owed';
+
+  @override
+  String get debtsClosed => 'Repaid';
+
+  @override
+  String get debtsAll => 'All';
+
+  @override
+  String get debtsEmpty => 'No debts';
+
+  @override
+  String get debtRepay => 'Repay';
+
+  @override
+  String get debtRepayTitle => 'Debt repayment';
+
+  @override
+  String get costPriceLabel => 'At cost';
+
+  @override
+  String debtConfirm(String amount) {
+    return 'Put $amount on the tab';
+  }
+
+  @override
+  String debtsTotalOwed(String amount) {
+    return 'Owed in total: $amount';
+  }
+
+  @override
+  String debtRemaining(String amount) {
+    return 'Left: $amount';
   }
 }
