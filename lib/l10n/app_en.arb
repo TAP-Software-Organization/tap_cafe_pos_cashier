@@ -2230,6 +2230,9 @@
   "passStationLabel": "Pass station — gets every dish",
   "passStationHint": "Every dish of the order prints here too, whatever station cooks it.",
   "passStationBadge": "Pass",
+  "barStationLabel": "Bar — not on the pass",
+  "barStationHint": "Dishes only this station makes do not print on the pass station.",
+  "barStationBadge": "Bar",
   "@passStationBadge": {
     "description": "Short tag on a kitchen station that receives every dish of the order (pass / expo station)"
   },
@@ -2276,5 +2279,17 @@
   "voidPaymentAction": "Void",
   "voidPaymentNone": "No payments on this order",
   "voidPaymentVoided": "voided",
-  "voidPaymentRefunded": "refund"
+  "voidPaymentRefunded": "refund",
+  "serviceChargeWhere": "Where it applies",
+  "serviceChargeAllTables": "All tables",
+  "serviceChargeWholeHall": "Whole hall",
+  "serviceChargeWhereHint": "Mark whole halls or single tables — one service goes on all of them. Nothing marked — every table.",
+  "serviceChargeTablesCount": "{count, plural, one{{count} table} other{{count} tables}}",
+  "@serviceChargeTablesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

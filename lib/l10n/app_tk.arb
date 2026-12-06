@@ -1395,6 +1395,9 @@
   "passStationLabel": "Paýlaýyş stoly — ähli tagamlar",
   "passStationHint": "Sargydyň ähli tagamlary bu ýerde hem çap edilýär, haýsy stansiýa bişirse-de.",
   "passStationBadge": "Paýlaýyş",
+  "barStationLabel": "Bar — paýlaýyşa däl",
+  "barStationHint": "Diňe şu stansiýanyň taýýarlaýan tagamlary paýlaýyş stolunda çap edilmeýär.",
+  "barStationBadge": "Bar",
   "tillPrintersTitle": "Kassalaryň printerleri",
   "tillPrintersSubtitle": "Her kassanyň öz çek printeri bolup biler",
   "thisTillPrinter": "Bu kassanyň printeri",
@@ -1439,5 +1442,17 @@
   "voidPaymentAction": "Ýatyrmak",
   "voidPaymentNone": "Bu sargyt boýunça töleg ýok",
   "voidPaymentVoided": "ýatyryldy",
-  "voidPaymentRefunded": "yzyna gaýtarma"
+  "voidPaymentRefunded": "yzyna gaýtarma",
+  "serviceChargeWhere": "Nirede goýulýar",
+  "serviceChargeAllTables": "Ähli stollar",
+  "serviceChargeWholeHall": "Tutuş zal",
+  "serviceChargeWhereHint": "Tutuş zallary ýa-da aýry stollary belläň — bir hyzmat belleneniň hemmesine goýlar. Hiç zat bellenmedik — ähli stollara.",
+  "serviceChargeTablesCount": "{count, plural, other{{count} stol}}",
+  "@serviceChargeTablesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }
