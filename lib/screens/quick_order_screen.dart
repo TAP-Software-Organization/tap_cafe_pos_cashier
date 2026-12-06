@@ -386,12 +386,10 @@ class _HeaderState extends State<_Header> {
                   onChanged: (v) =>
                       context.read<CartBloc>().add(CartUpdateNote(v)),
                 ),
-                // Ко времени: гость звонит и просит к 18:30. Кухня получит
-                // заказ за полчаса до этого. За столом гость уже здесь.
-                if (type != OrderType.dineIn) ...[
-                  const SizedBox(height: AppSpace.s2),
-                  const ScheduledForField(key: ValueKey('header-scheduled')),
-                ],
+                // Приготовить к 18:30 — за столом, с собой или в доставку.
+                // Кухня получит заказ за полчаса до этого.
+                const SizedBox(height: AppSpace.s2),
+                const ScheduledForField(key: ValueKey('header-scheduled')),
               ],
             ),
           ),
@@ -472,7 +470,8 @@ class _HeaderField extends StatelessWidget {
   }
 }
 
-/// «Ко времени»: как можно скорее или к часу, который назвал гость.
+/// «Приготовить к»: как можно скорее или к часу, который назвал гость —
+/// у любого заказа: стол, с собой, доставка.
 ///
 /// Время выбирают часами: оно сегодня, а если этот час сегодня уже прошёл —
 /// завтра. Крестик возвращает «как можно скорее».
@@ -481,7 +480,13 @@ class ScheduledForField extends StatelessWidget {
 
   /// Ближайший такой час: сегодня, или завтра, если сегодня он прошёл.
   static DateTime nextAt(TimeOfDay time, DateTime now) {
-    final today = DateTime(now.year, now.month, now.day, time.hour, time.minute);
+    final today = DateTime(
+      now.year,
+      now.month,
+      now.day,
+      time.hour,
+      time.minute,
+    );
     return today.isAfter(now) ? today : today.add(const Duration(days: 1));
   }
 
@@ -494,7 +499,7 @@ class ScheduledForField extends StatelessWidget {
         final when = cart.scheduledFor;
         final text = when == null
             ? '${l10n.scheduledForLabel}: ${l10n.scheduledForAsap}'
-            : '${l10n.scheduledForLabel}: ${scheduledLabel(l10n, when)}';
+            : '${l10n.scheduledForLabel} ${scheduledTime(when)}';
         return SizedBox(
           height: 40,
           child: Material(
@@ -524,7 +529,9 @@ class ScheduledForField extends StatelessWidget {
                   ),
                 );
                 if (picked == null) return;
-                bloc.add(CartUpdateScheduledFor(nextAt(picked, DateTime.now())));
+                bloc.add(
+                  CartUpdateScheduledFor(nextAt(picked, DateTime.now())),
+                );
               },
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -573,15 +580,19 @@ class ScheduledForField extends StatelessWidget {
   }
 }
 
-/// «к 18:30», а для другого дня — «к 18:30 07.12».
-String scheduledLabel(AppLocalizations l10n, DateTime when, [DateTime? now]) {
+/// «18:30», а для другого дня — «18:30 07.12».
+String scheduledTime(DateTime when, [DateTime? now]) {
   final local = when.toLocal();
   final today = now ?? DateTime.now();
-  final sameDay = local.year == today.year &&
+  final sameDay =
+      local.year == today.year &&
       local.month == today.month &&
       local.day == today.day;
-  final time = sameDay
+  return sameDay
       ? DateFormat('HH:mm').format(local)
       : DateFormat('HH:mm dd.MM').format(local);
-  return l10n.scheduledForAt(time);
 }
+
+/// «к 18:30», а для другого дня — «к 18:30 07.12».
+String scheduledLabel(AppLocalizations l10n, DateTime when, [DateTime? now]) =>
+    l10n.scheduledForAt(scheduledTime(when, now));

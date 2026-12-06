@@ -2251,7 +2251,7 @@
   "@thisTillPrinter": {
     "description": "Picker label: which receipt printer bills from this particular till print on; stored locally on the device"
   },
-  "scheduledForLabel": "For a time",
+  "scheduledForLabel": "Ready by",
   "scheduledForAsap": "As soon as possible",
   "scheduledForAt": "for {time}",
   "@scheduledForAt": {

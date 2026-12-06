@@ -116,6 +116,22 @@ void main() {
     await cart.close();
   });
 
+  test('стол тоже может попросить «приготовить к»', () async {
+    final cart = makeBloc();
+    final when = DateTime(2026, 12, 6, 19, 0);
+    cart.add(CartAddProduct(product: _product(_latteUuid, 'Латте', 28)));
+    cart.add(const CartUpdateTableNumber('4', tableId: 'table-4'));
+    cart.add(CartUpdateScheduledFor(when));
+    await settle();
+
+    cart.add(const CartCreateOrder(source: 'Admin'));
+    await settle();
+
+    expect(api.created.single['orderType'], 'DINE_IN');
+    expect(api.created.single['scheduledFor'], when.toUtc().toIso8601String());
+    await cart.close();
+  });
+
   test('час, который сегодня прошёл, — это завтра', () {
     final now = DateTime(2026, 12, 6, 20, 0);
     expect(
@@ -132,7 +148,10 @@ void main() {
     final l10n = AppLocalizationsRu();
     final now = DateTime(2026, 12, 6, 12, 0);
     expect(scheduledLabel(l10n, DateTime(2026, 12, 6, 18, 30), now), 'к 18:30');
-    expect(scheduledLabel(l10n, DateTime(2026, 12, 7, 9, 5), now), 'к 09:05 07.12');
+    expect(
+      scheduledLabel(l10n, DateTime(2026, 12, 7, 9, 5), now),
+      'к 09:05 07.12',
+    );
   });
 
   test('заказ из бокса несёт время, старый бокс — нет', () {

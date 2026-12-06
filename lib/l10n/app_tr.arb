@@ -101,7 +101,7 @@
   "receivingInStock": "Stokta",
   "receivingLastPrice": "Son fiyat",
   "receivingUseLastPrice": "Kullan",
-  "scheduledForLabel": "Belirli saate",
+  "scheduledForLabel": "Hazır olsun",
   "scheduledForAsap": "En kısa sürede",
   "scheduledForAt": "{time} için"
 }

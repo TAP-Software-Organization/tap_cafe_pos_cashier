@@ -4000,7 +4000,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get printerOff => 'Kapalı';
 
   @override
-  String get scheduledForLabel => 'Belirli saate';
+  String get scheduledForLabel => 'Hazır olsun';
 
   @override
   String get scheduledForAsap => 'En kısa sürede';

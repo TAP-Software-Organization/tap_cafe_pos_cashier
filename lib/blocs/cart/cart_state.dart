@@ -23,8 +23,8 @@ class CartState extends Equatable {
   /// из-за этого цену когда-то у неё забрали.
   final double? deliveryPrice;
 
-  /// Ко времени: гость просит заказ к 18:30. null — «как можно скорее».
-  /// Кухня получает такой заказ за 30 минут до времени (бокс 1.1.9).
+  /// Приготовить к 18:30 — стол, с собой, доставка. null — «как можно
+  /// скорее». Кухня получает такой заказ за 30 минут до времени (бокс 1.1.9).
   final DateTime? scheduledFor;
   final bool? isExpanded;
   final bool isCreatingOrder;

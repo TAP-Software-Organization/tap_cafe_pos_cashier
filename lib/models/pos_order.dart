@@ -200,7 +200,7 @@ class PosOrder {
       bookingFee > 0;
   final DateTime? createdAt;
 
-  /// Ко времени: к какому часу гость просил заказ. null — как можно скорее,
+  /// Приготовить к: к какому часу заказ должен быть готов. null — как можно скорее,
   /// и у бокса старше 1.1.9, который поля не шлёт.
   final DateTime? scheduledFor;
   final DateTime? updatedAt;

@@ -1422,7 +1422,7 @@
   "dishComingOff": "Aýrylar",
   "orderSaved": "Sargyt ýatda saklandy",
   "orderMustKeepADish": "Sargytda iň azyndan bir nahar galmaly",
-  "scheduledForLabel": "Wagtyna",
+  "scheduledForLabel": "Taýýar bolmaly",
   "scheduledForAsap": "Mümkin boldugyça çalt",
   "scheduledForAt": "{time} üçin"
 }

@@ -4032,7 +4032,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get printerOff => 'Выключен';
 
   @override
-  String get scheduledForLabel => 'Ко времени';
+  String get scheduledForLabel => 'Приготовить к';
 
   @override
   String get scheduledForAsap => 'Как можно скорее';

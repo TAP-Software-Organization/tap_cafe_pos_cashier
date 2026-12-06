@@ -618,8 +618,8 @@ class CartBloc extends Bloc<CartEvent, CartState> {
           'deliveryAddress': state.deliveryAddress!.trim(),
         if (type == OrderType.delivery && state.deliveryPrice != null)
           'deliveryFee': state.deliveryPrice,
-        // Ко времени — только у доставки и «с собой»: за столом гость уже здесь.
-        if (type != OrderType.dineIn && state.scheduledFor != null)
+        // Приготовить к 18:30 — у любого заказа: стол, с собой, доставка.
+        if (state.scheduledFor != null)
           'scheduledFor': state.scheduledFor!.toUtc().toIso8601String(),
         if (state.customerName?.trim().isNotEmpty ?? false)
           'customerName': state.customerName!.trim(),

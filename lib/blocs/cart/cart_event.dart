@@ -288,7 +288,7 @@ class CartQuoteRequested extends CartEvent {
   List<Object?> get props => const [];
 }
 
-/// Ко времени: к какому часу гость просит заказ. null — «как можно скорее».
+/// Приготовить к: к какому часу заказ должен быть готов. null — «как можно скорее».
 class CartUpdateScheduledFor extends CartEvent {
   final DateTime? scheduledFor;
 

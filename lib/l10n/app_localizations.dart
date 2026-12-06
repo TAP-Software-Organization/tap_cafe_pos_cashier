@@ -7095,7 +7095,7 @@ abstract class AppLocalizations {
   /// No description provided for @scheduledForLabel.
   ///
   /// In en, this message translates to:
-  /// **'For a time'**
+  /// **'Ready by'**
   String get scheduledForLabel;
 
   /// No description provided for @scheduledForAsap.

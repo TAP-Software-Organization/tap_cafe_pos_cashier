@@ -1380,7 +1380,7 @@
   "dishComingOff": "Снимут",
   "orderSaved": "Заказ сохранён",
   "orderMustKeepADish": "В заказе должно остаться хотя бы одно блюдо",
-  "scheduledForLabel": "Ко времени",
+  "scheduledForLabel": "Приготовить к",
   "scheduledForAsap": "Как можно скорее",
   "scheduledForAt": "к {time}"
 }

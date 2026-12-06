@@ -214,7 +214,7 @@ class PosOrderCard extends StatelessWidget {
         _orderTypeLabel(context),
         style: AppStyle.paraSm.copyWith(color: AppColors.textTertiary),
       ),
-      // Ко времени: «к 18:30» — кассир видит, к какому часу просили.
+      // Приготовить к: «к 18:30» — к какому часу заказ должен быть готов.
       if (order.scheduledFor != null)
         Row(
           mainAxisSize: MainAxisSize.min,

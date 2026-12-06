@@ -3967,7 +3967,7 @@ class AppLocalizationsTk extends AppLocalizations {
   String get printerOff => 'Öçürilen';
 
   @override
-  String get scheduledForLabel => 'Wagtyna';
+  String get scheduledForLabel => 'Taýýar bolmaly';
 
   @override
   String get scheduledForAsap => 'Mümkin boldugyça çalt';
