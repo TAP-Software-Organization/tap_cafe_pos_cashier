@@ -19,6 +19,7 @@ class CatalogProduct {
     this.nameRu,
     this.nameTm,
     this.categoryId,
+    this.storagePlaceId,
     this.minQty,
     this.plannedYield,
   });
@@ -35,6 +36,12 @@ class CatalogProduct {
   /// rest», and so does a row whose group has been switched off: the id is
   /// kept either way, so switching a group back on puts its shelf back.
   final String? categoryId;
+
+  /// Где кафе эту позицию держит — её дом, а не остаток. Пусто: кафе не
+  /// сказало, и списки пишут об этом прямо. Позиция, принятая не в своё
+  /// место, лежит не дома и никуда не пропадает: остаток по-прежнему сумма
+  /// движений по всем местам.
+  final String? storagePlaceId;
 
   /// Below this the branch is warned. Null: no warning.
   final double? minQty;
@@ -61,6 +68,7 @@ class CatalogProduct {
     nameTm: json['nameTm'] as String?,
     baseUnit: json['baseUnit'] as String? ?? 'G',
     categoryId: json['categoryId'] as String?,
+    storagePlaceId: json['storagePlaceId'] as String?,
     minQty: json['minQty'] == null ? null : _num(json['minQty']),
     plannedYield: json['plannedYield'] == null
         ? null

@@ -2102,6 +2102,14 @@
   "catalogNewGroup": "New group",
   "catalogGroup": "Group",
   "catalogGroupRest": "The rest",
+  "stockPlaceNone": "No place",
+  "@stockPlaceNone": {
+    "description": "Heading over products the cafe gave no storage place"
+  },
+  "catalogPlace": "Storage place",
+  "@catalogPlace": {
+    "description": "Label of the product card's storage place field"
+  },
   "catalogGroupsEmpty": "No groups yet — the whole shelf is one list",
   "catalogGroupInUse": "In use",
   "catalogGroupInUseHint": "Switched off, its ingredients keep it and wait under «the rest».",

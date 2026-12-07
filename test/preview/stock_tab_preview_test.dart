@@ -149,6 +149,7 @@ class _Shelf extends StockApiService {
       nameRu: 'Говядина',
       baseUnit: 'G',
       categoryId: 'c-meat',
+      storagePlaceId: 'pl1',
       isActive: true,
       isSemiFinished: false,
       avgCost: 100,
@@ -160,6 +161,7 @@ class _Shelf extends StockApiService {
       nameRu: 'Баранина',
       baseUnit: 'G',
       categoryId: 'c-meat',
+      storagePlaceId: 'pl1',
       isActive: true,
       isSemiFinished: false,
       avgCost: 150,
@@ -171,6 +173,7 @@ class _Shelf extends StockApiService {
       nameRu: 'Джек Дэниелс 0,7',
       baseUnit: 'PCS',
       categoryId: 'c-whisky',
+      storagePlaceId: 'pl2',
       isActive: true,
       isSemiFinished: false,
       avgCost: 300,
@@ -249,7 +252,7 @@ void main() {
 
   // Ширина, которую склад получает на кассе 1280.
   testWidgets('остатки по группам, кнопки под списком', (tester) async {
-    await _draw(tester, size: const Size(1180, 720));
+    await _draw(tester, size: const Size(1180, 860));
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile('stock_tab.png'),
@@ -257,7 +260,7 @@ void main() {
   });
 
   testWidgets('справочник, та же полоса кнопок', (tester) async {
-    await _draw(tester, size: const Size(1180, 720));
+    await _draw(tester, size: const Size(1180, 860));
     await tester.tap(find.text('Справочник'));
     await tester.pumpAndSettle();
     await expectLater(

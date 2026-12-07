@@ -54,6 +54,7 @@ class _FakeStock extends StockApiService {
     this.categories = const [],
     this.suppliers = const [],
     this.places = const [],
+    this.homes = const [],
   });
 
   final List<Producible> items;
@@ -66,6 +67,9 @@ class _FakeStock extends StockApiService {
   bool categoriesFail = false;
   final List<CatalogSupplier> suppliers;
   final List<CatalogPlace> places;
+
+  /// Места, которые приёмка предлагает как дома позиций.
+  final List<StoragePlaceOption> homes;
   final List<Map<String, Object?>> posted = [];
 
   /// Что ушло в PATCH карточки: по нему проверяется, что «не прислали» и
@@ -86,7 +90,7 @@ class _FakeStock extends StockApiService {
 
   @override
   Future<ReceivingOptions> receivingOptions() async =>
-      const ReceivingOptions(products: [], suppliers: []);
+      ReceivingOptions(products: const [], suppliers: const [], places: homes);
 
   @override
   Future<List<CatalogProduct>> catalogProducts({
@@ -772,6 +776,195 @@ void main() {
         );
         final heading = tester.getTopLeft(find.text('ПИВО'));
         expect(warning.dy, lessThan(heading.dy));
+      });
+    });
+
+    group('места хранения', () {
+      const kitchen = StoragePlaceOption(
+        id: 'pl1',
+        nameEn: 'Kitchen',
+        nameRu: 'Кухня',
+        isDefault: true,
+      );
+      const bar = StoragePlaceOption(
+        id: 'pl2',
+        nameEn: 'Bar',
+        nameRu: 'Бар',
+        isDefault: false,
+      );
+
+      CatalogProduct at(String place) => CatalogProduct(
+        id: 'p-beer',
+        nameEn: 'Beer',
+        nameRu: 'Пиво 0,5',
+        baseUnit: 'PCS',
+        categoryId: 'c-beer',
+        storagePlaceId: place,
+        isActive: true,
+        isSemiFinished: false,
+        avgCost: 10,
+        onHand: 12,
+      );
+
+      testWidgets('место — внешняя ось, группа живёт внутри него', (
+        tester,
+      ) async {
+        await openCatalog(
+          tester,
+          _FakeStock(
+            const [],
+            catalog: [at('pl2'), _rice()],
+            categories: [group_('c-beer', 'Пиво', 0)],
+            homes: const [kitchen, bar],
+          ),
+        );
+
+        // Место пишется как кафе его назвало, группа — прописными.
+        expect(find.text('Бар'), findsOneWidget);
+        expect(find.text('ПИВО'), findsOneWidget);
+        // «Рис» дома не имеет и ждёт под «Без места».
+        expect(find.text('Без места'), findsOneWidget);
+        // Заголовок места стоит выше группы, которая в нём лежит.
+        expect(
+          tester.getTopLeft(find.text('Бар')).dy,
+          lessThan(tester.getTopLeft(find.text('ПИВО')).dy),
+        );
+        // И левее её: группа с отступом, видно, что она внутри.
+        expect(
+          tester.getTopLeft(find.text('Бар')).dx,
+          lessThan(tester.getTopLeft(find.text('ПИВО')).dx),
+        );
+      });
+
+      // Пока ни у одной позиции дома нет, внешней оси не существует: ровно
+      // то, что сегодня у «Lounge Bar» — 266 позиций из 267 без места.
+      testWidgets('ни одного дома — списка по местам нет вовсе', (
+        tester,
+      ) async {
+        await openCatalog(
+          tester,
+          _FakeStock(
+            const [],
+            catalog: [beer(), _rice()],
+            categories: [group_('c-beer', 'Пиво', 0)],
+            homes: const [kitchen, bar],
+          ),
+        );
+
+        expect(find.text('Без места'), findsNothing);
+        expect(find.text('Кухня'), findsNothing);
+        expect(find.text('ПИВО'), findsOneWidget);
+      });
+
+      testWidgets('свёрнутое место прячет и свои группы', (tester) async {
+        await openCatalog(
+          tester,
+          _FakeStock(
+            const [],
+            catalog: [at('pl2'), _rice()],
+            categories: [group_('c-beer', 'Пиво', 0)],
+            homes: const [kitchen, bar],
+          ),
+        );
+        expect(find.text('Пиво 0,5'), findsOneWidget);
+
+        await tester.tap(find.text('Бар'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Бар'), findsOneWidget);
+        expect(find.text('ПИВО'), findsNothing);
+        expect(find.text('Пиво 0,5'), findsNothing);
+        // Соседнее место не тронуто.
+        expect(find.text('Рис'), findsOneWidget);
+      });
+
+      testWidgets('остатки делятся так же, дом берётся из карточки', (
+        tester,
+      ) async {
+        final api = _FakeStock(
+          const [],
+          held: [
+            StockBalance(
+              id: 'p-beer',
+              nameEn: 'Beer',
+              nameRu: 'Пиво 0,5',
+              unit: 'PCS',
+              onHand: 12,
+              value: 0,
+              low: false,
+            ),
+          ],
+          catalog: [at('pl2')],
+          categories: [group_('c-beer', 'Пиво', 0)],
+          homes: const [kitchen, bar],
+        );
+        await _pump(tester, api, openBatches: false);
+        await tester.tap(find.text('Остатки'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Бар'), findsOneWidget);
+        expect(find.text('ПИВО'), findsOneWidget);
+        expect(find.text('Пиво 0,5'), findsOneWidget);
+      });
+
+      testWidgets('выбранный дом уходит в карточку', (tester) async {
+        final api = _FakeStock(
+          const [],
+          catalog: [beer()],
+          categories: [group_('c-beer', 'Пиво', 0)],
+          homes: const [kitchen, bar],
+        );
+        await openCatalog(tester, api);
+        await tester.tap(find.text('Пиво 0,5'));
+        await tester.pumpAndSettle();
+
+        await tester.tap(
+          find.descendant(
+            of: find.byType(DsPickerField<String>),
+            matching: find.text('Без места'),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Бар').last);
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(find.text('Сохранить'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Сохранить'));
+        await tester.pumpAndSettle();
+
+        expect(api.patched.single['storagePlaceId'], 'pl2');
+      });
+
+      // Старая касса дома не знает и шлёт карточку целиком: пропущенный ключ
+      // обязан значить «оставь», а не «убери».
+      testWidgets('не тронутый дом в карточку не уходит', (tester) async {
+        final api = _FakeStock(
+          const [],
+          catalog: [at('pl2')],
+          categories: [group_('c-beer', 'Пиво', 0)],
+          homes: const [kitchen, bar],
+        );
+        await openCatalog(tester, api);
+        await tester.tap(find.text('Пиво 0,5'));
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(find.text('Сохранить'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Сохранить'));
+        await tester.pumpAndSettle();
+
+        expect(api.patched.single.containsKey('storagePlaceId'), isFalse);
+      });
+
+      // Мест нет — спрашивать «где живёт» нечего.
+      testWidgets('без мест поля в карточке нет', (tester) async {
+        await openCatalog(
+          tester,
+          _FakeStock(const [], catalog: [beer()]),
+        );
+        await tester.tap(find.text('Пиво 0,5'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Место хранения'), findsNothing);
       });
     });
 

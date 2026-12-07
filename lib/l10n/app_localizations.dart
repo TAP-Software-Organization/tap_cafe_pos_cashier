@@ -6552,6 +6552,18 @@ abstract class AppLocalizations {
   /// **'The rest'**
   String get catalogGroupRest;
 
+  /// Heading over products the cafe gave no storage place
+  ///
+  /// In en, this message translates to:
+  /// **'No place'**
+  String get stockPlaceNone;
+
+  /// Label of the product card's storage place field
+  ///
+  /// In en, this message translates to:
+  /// **'Storage place'**
+  String get catalogPlace;
+
   /// No description provided for @catalogGroupsEmpty.
   ///
   /// In en, this message translates to:

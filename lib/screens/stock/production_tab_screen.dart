@@ -222,7 +222,12 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
     final saved = await showDsDrawer<bool>(
       context: context,
       builder: (_) =>
-          ProductSheet(api: _api, product: product, categories: _categories),
+          ProductSheet(
+            api: _api,
+            product: product,
+            categories: _categories,
+            places: _places,
+          ),
     );
     if (saved == true && mounted) await _load();
   }
@@ -523,6 +528,9 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
                     ],
                   ),
                   const SizedBox(height: 2),
+                  // Место в строке не пишем: над ней стоит его заголовок, и
+                  // повторять его у каждой позиции значит засорять подпись
+                  // тем, что и так видно.
                   Text(
                     '${_qty(p.onHand)} ${unitLabel(l10n, p.baseUnit)}'
                     '${p.avgCost == 0 ? '' : ' · ${Money.format(p.avgCost)}/${unitLabel(l10n, p.baseUnit)}'}',
@@ -564,7 +572,13 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
     AppLocalizations l10n,
     String lang,
     List<CatalogProduct> shown,
-  ) => _grouped(l10n, lang, shown, (p) => p.categoryId);
+  ) => _grouped(
+    l10n,
+    lang,
+    shown,
+    (p) => p.categoryId,
+    placeOf: (p) => p.storagePlaceId,
+  );
 
   /// The same division for «Остатки». The balance row itself carries no group
   /// — it comes down from a route that predates them — so the group is taken
@@ -580,17 +594,78 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
       for (final p in _catalog)
         if (p.categoryId != null) p.id: p.categoryId!,
     };
-    return _grouped(l10n, lang, shown, (b) => group[b.id]);
+    final home = _home;
+    return _grouped(
+      l10n,
+      lang,
+      shown,
+      (b) => group[b.id],
+      placeOf: (b) => home[b.id],
+    );
   }
 
-  /// Rows under their group's heading, in the order the cafe put the groups
-  /// in. Whatever points at no group, or at one switched off, lands under
-  /// «the rest» — which is what makes switching one off safe.
+  /// Две оси полки: сначала место хранения, внутри — группа справочника.
+  ///
+  /// Кафе думает о складе так же: сперва «кухня или бар», потом «мясное или
+  /// молочное». Одной осью на семистах позициях не обойтись, а двумя
+  /// списками сразу — тем более.
+  ///
+  /// Место, которого кафе не назвало, ждёт под «Без места», группа — под
+  /// «Остальными». Ни то, ни другое не ошибка: заголовок появляется только
+  /// когда есть от чего отделять, и пока ни у одной позиции места нет,
+  /// внешней оси просто не существует — список выглядит ровно как раньше.
   List<Object> _grouped<T>(
     AppLocalizations l10n,
     String lang,
     List<T> shown,
+    String? Function(T) categoryOf, {
+    String? Function(T)? placeOf,
+  }) {
+    if (placeOf == null) return _byGroup(l10n, lang, shown, categoryOf, '');
+
+    final knownPlaces = {for (final p in _places) p.id};
+    final buckets = <String, List<T>>{};
+    for (final row in shown) {
+      final id = placeOf(row);
+      final key = id != null && knownPlaces.contains(id) ? id : '';
+      buckets.putIfAbsent(key, () => <T>[]).add(row);
+    }
+    // Ни одного дома — внешней оси нет: делить нечего, и лишний заголовок
+    // над всем списком был бы просто словом.
+    if (buckets.length == 1 && buckets.containsKey('')) {
+      return _byGroup(l10n, lang, shown, categoryOf, '');
+    }
+
+    final entries = <Object>[];
+    void place(String key, String title, List<T> rows) {
+      final mark = 'place:$key';
+      entries.add(_CatalogHeading(mark, title, rows.length, isPlace: true));
+      if (_folded.contains(mark)) return;
+      entries.addAll(_byGroup(l10n, lang, rows, categoryOf, '$key/'));
+    }
+
+    for (final p in _places) {
+      final rows = buckets[p.id];
+      if (rows == null || rows.isEmpty) continue;
+      place(p.id, p.name(lang), rows);
+    }
+    final homeless = buckets[''];
+    if (homeless != null && homeless.isNotEmpty) {
+      place('', l10n.stockPlaceNone, homeless);
+    }
+    return entries;
+  }
+
+  /// Одна пачка строк, разложенная по группам справочника. `prefix` держит
+  /// ключи свёрнутого врозь: одна и та же группа под двумя местами
+  /// складывается порознь, иначе «мясное» на кухне прятало бы «мясное» в
+  /// баре.
+  List<Object> _byGroup<T>(
+    AppLocalizations l10n,
+    String lang,
+    List<T> shown,
     String? Function(T) categoryOf,
+    String prefix,
   ) {
     final live = _categories.where((c) => c.isActive).toList();
     final known = {for (final c in live) c.id};
@@ -605,25 +680,33 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
     for (final c in live) {
       final items = buckets[c.id];
       if (items == null || items.isEmpty) continue;
-      entries.add(_CatalogHeading(c.id, c.name(lang), items.length));
+      final mark = '$prefix${c.id}';
+      entries.add(_CatalogHeading(mark, c.name(lang), items.length));
       // Свёрнутая группа отдаёт только заголовок: число над ним и есть
       // ответ, сколько в ней позиций.
-      if (!_folded.contains(c.id)) entries.addAll(items as Iterable<Object>);
+      if (!_folded.contains(mark)) entries.addAll(items as Iterable<Object>);
     }
     final rest = buckets[''];
     if (rest != null && rest.isNotEmpty) {
       // Заголовок «Остальные» нужен только когда есть от чего отделять. Без
       // групп сворачивать нечего, и список остаётся плоским, как был.
       final lone = entries.isEmpty;
+      final mark = '$prefix-rest';
       if (!lone) {
-        entries.add(_CatalogHeading('', l10n.catalogGroupRest, rest.length));
+        entries.add(_CatalogHeading(mark, l10n.catalogGroupRest, rest.length));
       }
-      if (lone || !_folded.contains('')) {
+      if (lone || !_folded.contains(mark)) {
         entries.addAll(rest as Iterable<Object>);
       }
     }
     return entries;
   }
+
+  /// Дом каждой позиции, по её id. Строка остатка места не несёт — ручка
+  /// остатков старше домов, — и берёт его отсюда, из карточки с тем же id.
+  Map<String, String?> get _home => {
+    for (final p in _catalog) p.id: p.storagePlaceId,
+  };
 
   /// A group's name over the rows it holds, and how many they are: the cafe
   /// reads its shelf by the label, not by scrolling for the turn. One widget
@@ -631,34 +714,46 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
   /// the same way and the eye does not have to re-learn the list.
   Widget _heading(_CatalogHeading h) {
     final folded = _folded.contains(h.key);
+    // Место — внешняя ось: крупнее, чернее и с воздухом над собой. Группа
+    // живёт под ним с отступом, чтобы было видно, что она внутри, а не рядом.
     return InkWell(
       onTap: () => setState(() {
         if (!_folded.remove(h.key)) _folded.add(h.key);
       }),
       child: Padding(
-        padding: const EdgeInsets.symmetric(
-          vertical: AppSpace.s2,
-          horizontal: AppSpace.s1,
+        padding: EdgeInsets.only(
+          top: h.isPlace ? AppSpace.s4 : AppSpace.s2,
+          bottom: AppSpace.s2,
+          left: h.isPlace ? AppSpace.s1 : AppSpace.s5,
+          right: AppSpace.s1,
         ),
         child: Row(
           children: [
             Icon(
               folded ? Icons.chevron_right : Icons.expand_more,
-              size: 18,
-              color: AppColors.textTertiary,
+              size: h.isPlace ? 20 : 18,
+              color: h.isPlace
+                  ? AppColors.textSecondary
+                  : AppColors.textTertiary,
             ),
             const SizedBox(width: AppSpace.s2),
             Expanded(
               child: Text(
-                h.title.toUpperCase(),
-                style: AppStyle.labelXs.copyWith(
-                  color: AppColors.textSecondary,
-                ),
+                h.isPlace ? h.title : h.title.toUpperCase(),
+                style: h.isPlace
+                    ? AppStyle.labelMd.copyWith(color: AppColors.textPrimary)
+                    : AppStyle.labelXs.copyWith(
+                        color: AppColors.textSecondary,
+                      ),
               ),
             ),
             Text(
               '${h.count}',
-              style: AppStyle.paraXs.copyWith(color: AppColors.textFaint),
+              style: AppStyle.paraXs.copyWith(
+                color: h.isPlace
+                    ? AppColors.textTertiary
+                    : AppColors.textFaint,
+              ),
             ),
           ],
         ),
@@ -960,12 +1055,17 @@ class _ProductionSheetState extends State<_ProductionSheet> {
 
 /// A group's name standing over the rows it holds.
 class _CatalogHeading {
-  const _CatalogHeading(this.key, this.title, this.count);
+  const _CatalogHeading(this.key, this.title, this.count, {this.isPlace = false});
 
-  /// The group's id, or '' for «the rest» — what the folded set remembers.
+  /// What the folded set remembers. A place is `place:<id>`, a group is
+  /// `<place>/<category>` — the same group under two places folds apart.
   final String key;
   final String title;
   final int count;
+
+  /// Внешняя ось: место хранения. Рисуется крупнее группы, и группы живут
+  /// под ним с отступом.
+  final bool isPlace;
 }
 
 /// Trailing zeros help nobody on a kitchen screen.
