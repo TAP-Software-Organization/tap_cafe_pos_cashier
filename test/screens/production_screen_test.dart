@@ -622,6 +622,196 @@ void main() {
       expect(find.text('ОВОЩИ'), findsNothing);
     });
 
+    /// Остатки — вторая половина того же экрана, и делиться она обязана так
+    /// же: кафе читает полку по ярлыку. Группу строка остатка не приносит,
+    /// её берут из карточки с тем же id.
+    group('на остатках', () {
+      StockBalance held_(String id, String nameRu) => StockBalance(
+        id: id,
+        nameEn: nameRu,
+        nameRu: nameRu,
+        unit: 'PCS',
+        onHand: 12,
+        value: 0,
+        low: false,
+      );
+
+      Future<void> openBalances(WidgetTester tester, _FakeStock api) async {
+        await _pump(tester, api, openBatches: false);
+        await tester.tap(find.text('Остатки'));
+        await tester.pumpAndSettle();
+      }
+
+      testWidgets('позиция стоит под своей группой', (tester) async {
+        await openBalances(
+          tester,
+          _FakeStock(
+            const [],
+            held: [held_('p-beer', 'Пиво 0,5'), held_('p-rice', 'Рис')],
+            catalog: [beer(), _rice()],
+            categories: [group_('c-beer', 'Пиво', 0)],
+          ),
+        );
+
+        expect(find.text('ПИВО'), findsOneWidget);
+        // «Рис» группы не имеет и ждёт в «Остальных».
+        expect(find.text('ОСТАЛЬНЫЕ'), findsOneWidget);
+        expect(find.text('Пиво 0,5'), findsOneWidget);
+        expect(find.text('Рис'), findsOneWidget);
+      });
+
+      testWidgets('без групп остатки выглядят, как выглядели', (tester) async {
+        await openBalances(
+          tester,
+          _FakeStock(
+            const [],
+            held: [held_('p-rice', 'Рис')],
+            catalog: [_rice()],
+          ),
+        );
+
+        expect(find.text('ОСТАЛЬНЫЕ'), findsNothing);
+        expect(find.text('Рис'), findsOneWidget);
+      });
+
+      // Бокс на прошлом релизе этой ручки не знает: остатки обязаны остаться
+      // читаемыми, без заголовков и без ошибки.
+      testWidgets('бокс без групп — остатки всё равно читаются', (
+        tester,
+      ) async {
+        final api = _FakeStock(
+          const [],
+          held: [held_('p-beer', 'Пиво 0,5')],
+          catalog: [beer()],
+          categories: [group_('c-beer', 'Пиво', 0)],
+        )..categoriesFail = true;
+        await openBalances(tester, api);
+
+        expect(find.text('ПИВО'), findsNothing);
+        expect(find.text('ОСТАЛЬНЫЕ'), findsNothing);
+        expect(find.text('Пиво 0,5'), findsOneWidget);
+      });
+
+      // Строка «ниже нуля» — это кнопка, а не позиция склада: она обязана
+      // остаться первой, над всеми заголовками.
+      testWidgets('предупреждение о минусе стоит выше групп', (tester) async {
+        await openBalances(
+          tester,
+          _FakeStock(
+            const [],
+            held: [
+              StockBalance(
+                id: 'p-beer',
+                nameEn: 'Beer',
+                nameRu: 'Пиво 0,5',
+                unit: 'PCS',
+                onHand: -3,
+                value: 0,
+                low: false,
+              ),
+            ],
+            catalog: [beer()],
+            categories: [group_('c-beer', 'Пиво', 0)],
+          ),
+        );
+
+        final warning = tester.getTopLeft(
+          find.textContaining('не оформили приготовление'),
+        );
+        final heading = tester.getTopLeft(find.text('ПИВО'));
+        expect(warning.dy, lessThan(heading.dy));
+      });
+    });
+
+    group('сворачивание', () {
+      testWidgets('заголовок складывает свою группу и раскрывает обратно', (
+        tester,
+      ) async {
+        await openCatalog(
+          tester,
+          _FakeStock(
+            const [],
+            catalog: [_rice(), beer()],
+            categories: [group_('c-beer', 'Пиво', 0)],
+          ),
+        );
+        expect(find.text('Пиво 0,5'), findsOneWidget);
+
+        await tester.tap(find.text('ПИВО'));
+        await tester.pumpAndSettle();
+
+        // Заголовок остаётся — число над ним и говорит, сколько внутри.
+        expect(find.text('ПИВО'), findsOneWidget);
+        expect(find.text('Пиво 0,5'), findsNothing);
+        // Соседняя группа не тронута.
+        expect(find.text('Рис'), findsOneWidget);
+
+        await tester.tap(find.text('ПИВО'));
+        await tester.pumpAndSettle();
+        expect(find.text('Пиво 0,5'), findsOneWidget);
+      });
+
+      testWidgets('«Остальные» складываются так же', (tester) async {
+        await openCatalog(
+          tester,
+          _FakeStock(
+            const [],
+            catalog: [_rice(), beer()],
+            categories: [group_('c-beer', 'Пиво', 0)],
+          ),
+        );
+
+        await tester.tap(find.text('ОСТАЛЬНЫЕ'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Рис'), findsNothing);
+        expect(find.text('Пиво 0,5'), findsOneWidget);
+      });
+
+      // Полка одна: свёрнутое на одной половине свёрнуто и на другой.
+      testWidgets('свёрнутое на остатках свёрнуто и в справочнике', (
+        tester,
+      ) async {
+        final api = _FakeStock(
+          const [],
+          held: [
+            StockBalance(
+              id: 'p-beer',
+              nameEn: 'Beer',
+              nameRu: 'Пиво 0,5',
+              unit: 'PCS',
+              onHand: 12,
+              value: 0,
+              low: false,
+            ),
+          ],
+          catalog: [beer()],
+          categories: [group_('c-beer', 'Пиво', 0)],
+        );
+        await _pump(tester, api, openBatches: false);
+        await tester.tap(find.text('Остатки'));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('ПИВО'));
+        await tester.pumpAndSettle();
+        expect(find.text('Пиво 0,5'), findsNothing);
+
+        await tester.tap(find.text('Справочник'));
+        await tester.pumpAndSettle();
+        expect(find.text('ПИВО'), findsOneWidget);
+        expect(find.text('Пиво 0,5'), findsNothing);
+      });
+
+      // Без групп список плоский, и складывать нечего: единственный
+      // «Остальные» заголовка не получает, а значит и не исчезает.
+      testWidgets('без групп складывать нечего', (tester) async {
+        await openCatalog(tester, _FakeStock(const [], catalog: [_rice()]));
+
+        expect(find.byIcon(Icons.expand_more), findsNothing);
+        expect(find.text('Рис'), findsOneWidget);
+      });
+    });
+
     testWidgets('без групп заголовков нет вообще', (tester) async {
       await openCatalog(tester, _FakeStock(const [], catalog: [_rice()]));
 

@@ -64,6 +64,12 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
 
   /// Narrowed to what is in the minus, after the cashier tapped the warning.
   bool _onlyNegative = false;
+
+  /// Группы, которые кассир свернул. На обеих половинах склада одна и та же:
+  /// полка одна, и свёрнутое на «Остатках» остаётся свёрнутым в
+  /// «Справочнике» — иначе глазу пришлось бы заново учить список. Живёт
+  /// только пока экран открыт: вернулся в склад — всё снова раскрыто.
+  final Set<String> _folded = <String>{};
   String? _error;
   bool _loading = false;
 
@@ -443,31 +449,8 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
           );
         }
         final entry = entries[rawIndex];
-        // A group's name over the rows it holds, and how many they are: the
-        // cafe reads its shelf by the label, not by scrolling for the turn.
         if (entry is _CatalogHeading) {
-          return Padding(
-            padding: const EdgeInsets.only(
-              top: AppSpace.s2,
-              bottom: AppSpace.s1,
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    entry.title.toUpperCase(),
-                    style: AppStyle.labelXs.copyWith(
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                ),
-                Text(
-                  '${entry.count}',
-                  style: AppStyle.paraXs.copyWith(color: AppColors.textFaint),
-                ),
-              ],
-            ),
-          );
+          return _heading(entry);
         }
         final p = entry as CatalogProduct;
         return DsRow(
@@ -550,31 +533,106 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
     AppLocalizations l10n,
     String lang,
     List<CatalogProduct> shown,
+  ) => _grouped(l10n, lang, shown, (p) => p.categoryId);
+
+  /// The same division for «Остатки». The balance row itself carries no group
+  /// — it comes down from a route that predates them — so the group is taken
+  /// from the catalogue row with the same id, which this screen has already
+  /// loaded. Nothing to ask the box for, and a box that answers no groups at
+  /// all leaves the shelf exactly as it was.
+  List<Object> _balanceEntries(
+    AppLocalizations l10n,
+    String lang,
+    List<StockBalance> shown,
+  ) {
+    final group = {
+      for (final p in _catalog)
+        if (p.categoryId != null) p.id: p.categoryId!,
+    };
+    return _grouped(l10n, lang, shown, (b) => group[b.id]);
+  }
+
+  /// Rows under their group's heading, in the order the cafe put the groups
+  /// in. Whatever points at no group, or at one switched off, lands under
+  /// «the rest» — which is what makes switching one off safe.
+  List<Object> _grouped<T>(
+    AppLocalizations l10n,
+    String lang,
+    List<T> shown,
+    String? Function(T) categoryOf,
   ) {
     final live = _categories.where((c) => c.isActive).toList();
     final known = {for (final c in live) c.id};
-    final buckets = <String, List<CatalogProduct>>{};
-    for (final p in shown) {
-      final id = p.categoryId;
+    final buckets = <String, List<T>>{};
+    for (final row in shown) {
+      final id = categoryOf(row);
       final key = id != null && known.contains(id) ? id : '';
-      buckets.putIfAbsent(key, () => <CatalogProduct>[]).add(p);
+      buckets.putIfAbsent(key, () => <T>[]).add(row);
     }
 
     final entries = <Object>[];
     for (final c in live) {
       final items = buckets[c.id];
       if (items == null || items.isEmpty) continue;
-      entries.add(_CatalogHeading(c.name(lang), items.length));
-      entries.addAll(items);
+      entries.add(_CatalogHeading(c.id, c.name(lang), items.length));
+      // Свёрнутая группа отдаёт только заголовок: число над ним и есть
+      // ответ, сколько в ней позиций.
+      if (!_folded.contains(c.id)) entries.addAll(items as Iterable<Object>);
     }
     final rest = buckets[''];
     if (rest != null && rest.isNotEmpty) {
-      if (entries.isNotEmpty) {
-        entries.add(_CatalogHeading(l10n.catalogGroupRest, rest.length));
+      // Заголовок «Остальные» нужен только когда есть от чего отделять. Без
+      // групп сворачивать нечего, и список остаётся плоским, как был.
+      final lone = entries.isEmpty;
+      if (!lone) {
+        entries.add(_CatalogHeading('', l10n.catalogGroupRest, rest.length));
       }
-      entries.addAll(rest);
+      if (lone || !_folded.contains('')) {
+        entries.addAll(rest as Iterable<Object>);
+      }
     }
     return entries;
+  }
+
+  /// A group's name over the rows it holds, and how many they are: the cafe
+  /// reads its shelf by the label, not by scrolling for the turn. One widget
+  /// for both halves of the tab, so «Остатки» and «Номенклатура» are divided
+  /// the same way and the eye does not have to re-learn the list.
+  Widget _heading(_CatalogHeading h) {
+    final folded = _folded.contains(h.key);
+    return InkWell(
+      onTap: () => setState(() {
+        if (!_folded.remove(h.key)) _folded.add(h.key);
+      }),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          vertical: AppSpace.s2,
+          horizontal: AppSpace.s1,
+        ),
+        child: Row(
+          children: [
+            Icon(
+              folded ? Icons.chevron_right : Icons.expand_more,
+              size: 18,
+              color: AppColors.textTertiary,
+            ),
+            const SizedBox(width: AppSpace.s2),
+            Expanded(
+              child: Text(
+                h.title.toUpperCase(),
+                style: AppStyle.labelXs.copyWith(
+                  color: AppColors.textSecondary,
+                ),
+              ),
+            ),
+            Text(
+              '${h.count}',
+              style: AppStyle.paraXs.copyWith(color: AppColors.textFaint),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   /// What the branch holds. The first thing a cashier wants from this tab,
@@ -593,9 +651,10 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
     // line at the top, because the cafe otherwise wonders where a dish went.
     final negative = _balances.where((b) => b.onHand < 0).toList();
     final shown = _onlyNegative ? negative : _balances;
+    final entries = _balanceEntries(l10n, lang, shown);
     return ListView.separated(
       padding: const EdgeInsets.all(AppSpace.s4),
-      itemCount: shown.length + (negative.isEmpty ? 0 : 1),
+      itemCount: entries.length + (negative.isEmpty ? 0 : 1),
       separatorBuilder: (_, _) => const SizedBox(height: AppSpace.s2),
       itemBuilder: (_, rawIndex) {
         if (negative.isNotEmpty && rawIndex == 0) {
@@ -622,7 +681,9 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
             ],
           );
         }
-        final b = shown[rawIndex - (negative.isEmpty ? 0 : 1)];
+        final entry = entries[rawIndex - (negative.isEmpty ? 0 : 1)];
+        if (entry is _CatalogHeading) return _heading(entry);
+        final b = entry as StockBalance;
         return DsRow(
           // The row is the question «why is this number what it is», and the
           // ledger is the answer; one tap is the whole distance between them.
@@ -868,8 +929,10 @@ class _ProductionSheetState extends State<_ProductionSheet> {
 
 /// A group's name standing over the rows it holds.
 class _CatalogHeading {
-  const _CatalogHeading(this.title, this.count);
+  const _CatalogHeading(this.key, this.title, this.count);
 
+  /// The group's id, or '' for «the rest» — what the folded set remembers.
+  final String key;
   final String title;
   final int count;
 }
