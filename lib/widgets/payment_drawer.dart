@@ -196,9 +196,9 @@ class _PaymentDrawerState extends State<PaymentDrawer> {
   }
 
   /// «В долг»: the rest of the bill is owed by a customer or one of the
-  /// staff. A delivery is settled by its courier, so it never goes on a tab.
+  /// staff. A delivery can go on a tab too (Rasul, 8 Dec 2026), for the bill
+  /// without the delivery fee — the fee is the courier's. Box 1.1.12+.
   bool get _mayPutOnTab {
-    if (_order.orderType == 'DELIVERY') return false;
     try {
       return context.read<AuthProvider>().user?.canPutOnTab ?? false;
     } on ProviderNotFoundException {
@@ -208,6 +208,13 @@ class _PaymentDrawerState extends State<PaymentDrawer> {
     }
   }
 
+  /// What goes on the tab: for a delivery the bill less the courier's fee.
+  double get _tabAmount {
+    if (_order.orderType != 'DELIVERY') return _due;
+    final left = _order.total - _order.deliveryFee - _order.amountPaid;
+    return left > 0 ? left : 0;
+  }
+
   Future<void> _putOnTab() async {
     final provider = context.read<OrderProvider>();
     final navigator = Navigator.of(context);
@@ -215,7 +222,7 @@ class _PaymentDrawerState extends State<PaymentDrawer> {
       context,
       orderId: _order.id,
       orderLabel: '#${_order.publicNumber}',
-      amount: _due,
+      amount: _tabAmount,
     );
     if (!done) return;
     await provider.fetchOrders();
