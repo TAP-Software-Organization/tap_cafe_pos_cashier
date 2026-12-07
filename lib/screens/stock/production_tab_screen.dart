@@ -90,7 +90,14 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
         _api.catalogProducts(includeInactive: true),
         // Switched-off groups as well, so a product still pointing at one is
         // shown under «the rest» rather than under a name nobody can see.
-        _api.catalogCategories(includeInactive: true),
+        //
+        // Their absence is not an error, which is why this one answer is
+        // allowed to fail: a box still on the previous release has no such
+        // route at all, and a 404 there must leave the shelf readable exactly
+        // as it was before groups existed — not blank the whole tab.
+        _api
+            .catalogCategories(includeInactive: true)
+            .catchError((Object _) => const <CatalogCategory>[]),
       ]);
       if (!mounted) return;
       setState(() {

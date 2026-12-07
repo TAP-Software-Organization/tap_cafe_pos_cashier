@@ -60,6 +60,10 @@ class _FakeStock extends StockApiService {
   final List<StockBalance> held;
   final List<CatalogProduct> catalog;
   final List<CatalogCategory> categories;
+
+  /// Старый бокс этой ручки не знает и отвечает 404; справочник обязан
+  /// читаться, как читался до групп.
+  bool categoriesFail = false;
   final List<CatalogSupplier> suppliers;
   final List<CatalogPlace> places;
   final List<Map<String, Object?>> posted = [];
@@ -101,7 +105,10 @@ class _FakeStock extends StockApiService {
   @override
   Future<List<CatalogCategory>> catalogCategories({
     bool includeInactive = false,
-  }) async => categories;
+  }) async {
+    if (categoriesFail) throw Exception('404 Not Found');
+    return categories;
+  }
 
   @override
   Future<CatalogCategory> saveCategory(
@@ -709,6 +716,20 @@ void main() {
       expect(api.savedCategories.last.$2['sortOrder'], 1);
       // Имя едет вместе с номером: PATCH несёт строку целиком.
       expect(api.savedCategories.first.$2['nameEn'], 'Овощи');
+    });
+
+    testWidgets('бокс без этой ручки — справочник читается как раньше', (
+      tester,
+    ) async {
+      final api = _FakeStock(const [], catalog: [_rice(), beer()])
+        ..categoriesFail = true;
+      await openCatalog(tester, api);
+
+      // Ни ошибки на весь экран, ни пустого списка: позиции на месте.
+      expect(find.textContaining('Не удалось'), findsNothing);
+      expect(find.text('Рис'), findsOneWidget);
+      expect(find.text('Пиво 0,5'), findsOneWidget);
+      expect(find.text('ОСТАЛЬНЫЕ'), findsNothing);
     });
   });
 }
