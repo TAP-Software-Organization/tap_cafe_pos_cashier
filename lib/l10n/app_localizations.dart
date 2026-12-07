@@ -7869,20 +7869,32 @@ abstract class AppLocalizations {
   /// No description provided for @rpWaitersTitle.
   ///
   /// In en, this message translates to:
-  /// **'Waiters — what they sold'**
+  /// **'Waiters — orders served'**
   String get rpWaitersTitle;
 
   /// No description provided for @rpWaitersHint.
   ///
   /// In en, this message translates to:
-  /// **'An order counts for the waiter who served it, or whoever opened it. Guest-site orders have nobody.'**
+  /// **'Waiters do not take money: this is the sum of the orders they served, not cash. An order counts for the waiter who served it, or whoever opened it.'**
   String get rpWaitersHint;
 
   /// No description provided for @rpCashiersTitle.
   ///
   /// In en, this message translates to:
-  /// **'Cashiers — money taken'**
+  /// **'Cashiers — money received'**
   String get rpCashiersTitle;
+
+  /// No description provided for @rpOrdersSum.
+  ///
+  /// In en, this message translates to:
+  /// **'Orders sum'**
+  String get rpOrdersSum;
+
+  /// No description provided for @rpCashiersHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Money each cashier took at the till: payments for orders and debts paid back, minus refunds.'**
+  String get rpCashiersHint;
 
   /// No description provided for @rpEmployee.
   ///

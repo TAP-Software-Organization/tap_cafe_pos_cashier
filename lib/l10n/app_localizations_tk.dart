@@ -4414,14 +4414,21 @@ class AppLocalizationsTk extends AppLocalizations {
   String get rpCombo => 'toplum';
 
   @override
-  String get rpWaitersTitle => 'Ofisiantlar — satuw';
+  String get rpWaitersTitle => 'Ofisiantlar — hyzmat edilen sargytlar';
 
   @override
   String get rpWaitersHint =>
-      'Sargyt ony hyzmat eden ofisianta, bolmasa ony açana ýazylýar. Saýtdan gelen sargytlarda işgär ýok.';
+      'Ofisiantlar pul almaýar: bu olaryň hyzmat eden sargytlarynyň jemi, nagt pul däl. Sargyt hyzmat eden ofisianta, bolmasa ony açana ýazylýar.';
 
   @override
-  String get rpCashiersTitle => 'Kassirler — kabul edilen pul';
+  String get rpCashiersTitle => 'Kassirler — alnan pul';
+
+  @override
+  String get rpOrdersSum => 'Sargytlaryň jemi';
+
+  @override
+  String get rpCashiersHint =>
+      'Her kassiriň kassada alan puly: sargytlaryň tölegleri we üzülen bergiler, yzyna gaýtarylanlar aýrylan.';
 
   @override
   String get rpEmployee => 'Işgär';

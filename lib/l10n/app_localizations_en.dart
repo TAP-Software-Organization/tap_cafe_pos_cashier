@@ -4458,14 +4458,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rpCombo => 'combo';
 
   @override
-  String get rpWaitersTitle => 'Waiters — what they sold';
+  String get rpWaitersTitle => 'Waiters — orders served';
 
   @override
   String get rpWaitersHint =>
-      'An order counts for the waiter who served it, or whoever opened it. Guest-site orders have nobody.';
+      'Waiters do not take money: this is the sum of the orders they served, not cash. An order counts for the waiter who served it, or whoever opened it.';
 
   @override
-  String get rpCashiersTitle => 'Cashiers — money taken';
+  String get rpCashiersTitle => 'Cashiers — money received';
+
+  @override
+  String get rpOrdersSum => 'Orders sum';
+
+  @override
+  String get rpCashiersHint =>
+      'Money each cashier took at the till: payments for orders and debts paid back, minus refunds.';
 
   @override
   String get rpEmployee => 'Employee';

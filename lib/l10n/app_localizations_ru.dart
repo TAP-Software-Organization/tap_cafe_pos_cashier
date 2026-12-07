@@ -4494,14 +4494,21 @@ class AppLocalizationsRu extends AppLocalizations {
   String get rpCombo => 'комбо';
 
   @override
-  String get rpWaitersTitle => 'Официанты — продажи';
+  String get rpWaitersTitle => 'Официанты — обслуженные заказы';
 
   @override
   String get rpWaitersHint =>
-      'Заказ засчитывается официанту, который его обслужил, иначе тому, кто его открыл. У заказов с сайта сотрудника нет.';
+      'Официанты деньги не принимают: здесь сумма заказов, которые они обслужили, а не деньги в кассе. Заказ засчитывается официанту, который его обслужил, иначе тому, кто его открыл.';
 
   @override
-  String get rpCashiersTitle => 'Кассиры — принятые деньги';
+  String get rpCashiersTitle => 'Кассиры — полученные деньги';
+
+  @override
+  String get rpOrdersSum => 'Сумма заказов';
+
+  @override
+  String get rpCashiersHint =>
+      'Деньги, которые каждый кассир принял на кассе: оплаты заказов и погашенные долги, минус возвраты.';
 
   @override
   String get rpEmployee => 'Сотрудник';
