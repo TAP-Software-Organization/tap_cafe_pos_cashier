@@ -7511,6 +7511,1038 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Left: {amount}'**
   String debtRemaining(String amount);
+
+  /// No description provided for @rpTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Reports'**
+  String get rpTab;
+
+  /// No description provided for @navSubReports.
+  ///
+  /// In en, this message translates to:
+  /// **'Every cabinet report, offline too'**
+  String get navSubReports;
+
+  /// No description provided for @rpSales.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales'**
+  String get rpSales;
+
+  /// No description provided for @rpDishes.
+  ///
+  /// In en, this message translates to:
+  /// **'Dishes'**
+  String get rpDishes;
+
+  /// No description provided for @rpCancellationsTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancellations'**
+  String get rpCancellationsTab;
+
+  /// No description provided for @rpJournal.
+  ///
+  /// In en, this message translates to:
+  /// **'Journal'**
+  String get rpJournal;
+
+  /// No description provided for @rpDelivery.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery'**
+  String get rpDelivery;
+
+  /// No description provided for @rpYesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday'**
+  String get rpYesterday;
+
+  /// No description provided for @rp7Days.
+  ///
+  /// In en, this message translates to:
+  /// **'7 days'**
+  String get rp7Days;
+
+  /// No description provided for @rp30Days.
+  ///
+  /// In en, this message translates to:
+  /// **'30 days'**
+  String get rp30Days;
+
+  /// No description provided for @rpCustomPeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom period'**
+  String get rpCustomPeriod;
+
+  /// No description provided for @rpNoRights.
+  ///
+  /// In en, this message translates to:
+  /// **'Reports need the reports or stock permission.'**
+  String get rpNoRights;
+
+  /// No description provided for @rpBoxTooOldTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Update the box to 1.1.13'**
+  String get rpBoxTooOldTitle;
+
+  /// No description provided for @rpBoxTooOldBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This report is built by the box itself, so it works without the internet. The box in this cafe is older than 1.1.13 and does not have it yet — update the box, and the report appears here.'**
+  String get rpBoxTooOldBody;
+
+  /// No description provided for @rpLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t build the report.'**
+  String get rpLoadFailed;
+
+  /// No description provided for @rpNoData.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing in this period'**
+  String get rpNoData;
+
+  /// No description provided for @rpTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total'**
+  String get rpTotal;
+
+  /// No description provided for @rpVsPrevious.
+  ///
+  /// In en, this message translates to:
+  /// **'vs the previous period'**
+  String get rpVsPrevious;
+
+  /// No description provided for @rpOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'Orders'**
+  String get rpOrders;
+
+  /// No description provided for @rpGuests.
+  ///
+  /// In en, this message translates to:
+  /// **'Guests'**
+  String get rpGuests;
+
+  /// No description provided for @rpPaidAtTill.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid at the till'**
+  String get rpPaidAtTill;
+
+  /// No description provided for @rpRefunds.
+  ///
+  /// In en, this message translates to:
+  /// **'Refunds'**
+  String get rpRefunds;
+
+  /// No description provided for @rpOnTab.
+  ///
+  /// In en, this message translates to:
+  /// **'On a tab'**
+  String get rpOnTab;
+
+  /// No description provided for @rpDebtsRepaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Debts paid back'**
+  String get rpDebtsRepaid;
+
+  /// No description provided for @rpMoneyReceived.
+  ///
+  /// In en, this message translates to:
+  /// **'Money received'**
+  String get rpMoneyReceived;
+
+  /// No description provided for @rpMoneyReceivedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid + debts paid back − refunds'**
+  String get rpMoneyReceivedHint;
+
+  /// No description provided for @rpInclDebtsRepaid.
+  ///
+  /// In en, this message translates to:
+  /// **'incl. debts paid back'**
+  String get rpInclDebtsRepaid;
+
+  /// No description provided for @rpCancelledOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled orders'**
+  String get rpCancelledOrders;
+
+  /// No description provided for @rpOnTheHouse.
+  ///
+  /// In en, this message translates to:
+  /// **'On the house'**
+  String get rpOnTheHouse;
+
+  /// No description provided for @rpRevenueByDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Revenue by day'**
+  String get rpRevenueByDay;
+
+  /// No description provided for @rpByChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'By channel'**
+  String get rpByChannel;
+
+  /// No description provided for @rpPaymentsTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'Payments taken'**
+  String get rpPaymentsTaken;
+
+  /// No description provided for @rpPaymentsPlanned.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment method (as ordered)'**
+  String get rpPaymentsPlanned;
+
+  /// No description provided for @rpDayByDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Day by day'**
+  String get rpDayByDay;
+
+  /// No description provided for @rpDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get rpDate;
+
+  /// No description provided for @rpNoSales.
+  ///
+  /// In en, this message translates to:
+  /// **'No sales in this period'**
+  String get rpNoSales;
+
+  /// No description provided for @rpChannelDineIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Dine-in'**
+  String get rpChannelDineIn;
+
+  /// No description provided for @rpChannelDelivery.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery'**
+  String get rpChannelDelivery;
+
+  /// No description provided for @rpChannelTakeaway.
+  ///
+  /// In en, this message translates to:
+  /// **'Takeaway'**
+  String get rpChannelTakeaway;
+
+  /// No description provided for @rpMethodCash.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash'**
+  String get rpMethodCash;
+
+  /// No description provided for @rpMethodCard.
+  ///
+  /// In en, this message translates to:
+  /// **'Card'**
+  String get rpMethodCard;
+
+  /// No description provided for @rpMethodGiftCard.
+  ///
+  /// In en, this message translates to:
+  /// **'Gift card'**
+  String get rpMethodGiftCard;
+
+  /// No description provided for @rpMethodUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Not stated'**
+  String get rpMethodUnknown;
+
+  /// No description provided for @rpDishRevenue.
+  ///
+  /// In en, this message translates to:
+  /// **'Dish revenue'**
+  String get rpDishRevenue;
+
+  /// No description provided for @rpAfterLineDiscounts.
+  ///
+  /// In en, this message translates to:
+  /// **'after line discounts'**
+  String get rpAfterLineDiscounts;
+
+  /// No description provided for @rpPortionsSold.
+  ///
+  /// In en, this message translates to:
+  /// **'Portions sold'**
+  String get rpPortionsSold;
+
+  /// No description provided for @rpDishesSold.
+  ///
+  /// In en, this message translates to:
+  /// **'Dishes sold'**
+  String get rpDishesSold;
+
+  /// No description provided for @rpLineDiscounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Line discounts'**
+  String get rpLineDiscounts;
+
+  /// No description provided for @rpByCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'By category'**
+  String get rpByCategory;
+
+  /// No description provided for @rpAbcTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'ABC analysis'**
+  String get rpAbcTitle;
+
+  /// No description provided for @rpAbcHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A — the dishes that bring the first 80% of the money, B — the next 15%, C — the last 5%. C dishes are the first to review: rework, reprice or take off the menu.'**
+  String get rpAbcHint;
+
+  /// No description provided for @rpCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Category'**
+  String get rpCategory;
+
+  /// No description provided for @rpAllCategories.
+  ///
+  /// In en, this message translates to:
+  /// **'All categories'**
+  String get rpAllCategories;
+
+  /// No description provided for @rpNoCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'No category'**
+  String get rpNoCategory;
+
+  /// No description provided for @rpDish.
+  ///
+  /// In en, this message translates to:
+  /// **'Dish'**
+  String get rpDish;
+
+  /// No description provided for @rpQty.
+  ///
+  /// In en, this message translates to:
+  /// **'Qty'**
+  String get rpQty;
+
+  /// No description provided for @rpAvgPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Avg price'**
+  String get rpAvgPrice;
+
+  /// No description provided for @rpShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get rpShare;
+
+  /// No description provided for @rpCombo.
+  ///
+  /// In en, this message translates to:
+  /// **'combo'**
+  String get rpCombo;
+
+  /// No description provided for @rpWaitersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiters — what they sold'**
+  String get rpWaitersTitle;
+
+  /// No description provided for @rpWaitersHint.
+  ///
+  /// In en, this message translates to:
+  /// **'An order counts for the waiter who served it, or whoever opened it. Guest-site orders have nobody.'**
+  String get rpWaitersHint;
+
+  /// No description provided for @rpCashiersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cashiers — money taken'**
+  String get rpCashiersTitle;
+
+  /// No description provided for @rpEmployee.
+  ///
+  /// In en, this message translates to:
+  /// **'Employee'**
+  String get rpEmployee;
+
+  /// No description provided for @rpCancellations.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancellations'**
+  String get rpCancellations;
+
+  /// No description provided for @rpPayments.
+  ///
+  /// In en, this message translates to:
+  /// **'Payments'**
+  String get rpPayments;
+
+  /// No description provided for @rpNobodyRecorded.
+  ///
+  /// In en, this message translates to:
+  /// **'Online / not recorded'**
+  String get rpNobodyRecorded;
+
+  /// No description provided for @rpNoOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'No orders in this period'**
+  String get rpNoOrders;
+
+  /// No description provided for @rpNoTillPayments.
+  ///
+  /// In en, this message translates to:
+  /// **'The till has not sent any payments for this period.'**
+  String get rpNoTillPayments;
+
+  /// No description provided for @rpLinesOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Lines taken off bills'**
+  String get rpLinesOff;
+
+  /// No description provided for @rpLostTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Lost in total'**
+  String get rpLostTotal;
+
+  /// No description provided for @rpWhyLinesOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Why lines were taken off'**
+  String get rpWhyLinesOff;
+
+  /// No description provided for @rpOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Order'**
+  String get rpOrder;
+
+  /// No description provided for @rpPlaced.
+  ///
+  /// In en, this message translates to:
+  /// **'Placed'**
+  String get rpPlaced;
+
+  /// No description provided for @rpReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason'**
+  String get rpReason;
+
+  /// No description provided for @rpCancelledBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled by'**
+  String get rpCancelledBy;
+
+  /// No description provided for @rpAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount'**
+  String get rpAmount;
+
+  /// No description provided for @rpWhen.
+  ///
+  /// In en, this message translates to:
+  /// **'When'**
+  String get rpWhen;
+
+  /// No description provided for @rpBy.
+  ///
+  /// In en, this message translates to:
+  /// **'By'**
+  String get rpBy;
+
+  /// No description provided for @rpNotStated.
+  ///
+  /// In en, this message translates to:
+  /// **'Not stated'**
+  String get rpNotStated;
+
+  /// No description provided for @rpNoCancelledOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'No cancelled orders in this period'**
+  String get rpNoCancelledOrders;
+
+  /// No description provided for @rpNoLinesOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing was taken off a bill in this period'**
+  String get rpNoLinesOff;
+
+  /// No description provided for @rpNoWriteOffs.
+  ///
+  /// In en, this message translates to:
+  /// **'No bills were written off in this period'**
+  String get rpNoWriteOffs;
+
+  /// No description provided for @rpStaffMember.
+  ///
+  /// In en, this message translates to:
+  /// **'Staff member'**
+  String get rpStaffMember;
+
+  /// No description provided for @rpAllStaff.
+  ///
+  /// In en, this message translates to:
+  /// **'All staff'**
+  String get rpAllStaff;
+
+  /// No description provided for @rpAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Action'**
+  String get rpAction;
+
+  /// No description provided for @rpAllActions.
+  ///
+  /// In en, this message translates to:
+  /// **'All actions'**
+  String get rpAllActions;
+
+  /// No description provided for @rpOrderNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Order №'**
+  String get rpOrderNumber;
+
+  /// No description provided for @rpJournalTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Activity log'**
+  String get rpJournalTitle;
+
+  /// No description provided for @rpTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Time'**
+  String get rpTime;
+
+  /// No description provided for @rpDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Details'**
+  String get rpDetails;
+
+  /// No description provided for @rpGuest.
+  ///
+  /// In en, this message translates to:
+  /// **'Guest'**
+  String get rpGuest;
+
+  /// No description provided for @rpNothingRecorded.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing was recorded in this period'**
+  String get rpNothingRecorded;
+
+  /// No description provided for @rpJournalTruncated.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the latest entries are shown — narrow the period or add a filter.'**
+  String get rpJournalTruncated;
+
+  /// No description provided for @rpOwedToCafe.
+  ///
+  /// In en, this message translates to:
+  /// **'Owed to the cafe'**
+  String get rpOwedToCafe;
+
+  /// No description provided for @rpAllOpenDebts.
+  ///
+  /// In en, this message translates to:
+  /// **'all open debts'**
+  String get rpAllOpenDebts;
+
+  /// No description provided for @rpOpenDebts.
+  ///
+  /// In en, this message translates to:
+  /// **'Open debts'**
+  String get rpOpenDebts;
+
+  /// No description provided for @rpRepaidShown.
+  ///
+  /// In en, this message translates to:
+  /// **'Repaid (shown)'**
+  String get rpRepaidShown;
+
+  /// No description provided for @rpDebtsNotRepaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Not repaid'**
+  String get rpDebtsNotRepaid;
+
+  /// No description provided for @rpDebtsRepaidFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Repaid'**
+  String get rpDebtsRepaidFilter;
+
+  /// No description provided for @rpDebtsAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All debts'**
+  String get rpDebtsAll;
+
+  /// No description provided for @rpNameOrPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Name or phone'**
+  String get rpNameOrPhone;
+
+  /// No description provided for @rpDebtsPeriodNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The period does not apply: a debt stays here until it is repaid.'**
+  String get rpDebtsPeriodNote;
+
+  /// No description provided for @rpNoDebts.
+  ///
+  /// In en, this message translates to:
+  /// **'No debts'**
+  String get rpNoDebts;
+
+  /// No description provided for @rpDebtor.
+  ///
+  /// In en, this message translates to:
+  /// **'Debtor'**
+  String get rpDebtor;
+
+  /// No description provided for @rpTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'Taken'**
+  String get rpTaken;
+
+  /// No description provided for @rpRepaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Repaid'**
+  String get rpRepaid;
+
+  /// No description provided for @rpLeftToPay.
+  ///
+  /// In en, this message translates to:
+  /// **'Left to pay'**
+  String get rpLeftToPay;
+
+  /// No description provided for @rpRepaidOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Repaid on'**
+  String get rpRepaidOn;
+
+  /// No description provided for @rpNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get rpNote;
+
+  /// No description provided for @rpLeftInList.
+  ///
+  /// In en, this message translates to:
+  /// **'Left to pay in this list'**
+  String get rpLeftInList;
+
+  /// No description provided for @rpDeliveryFees.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery fees'**
+  String get rpDeliveryFees;
+
+  /// No description provided for @rpDeliveries.
+  ///
+  /// In en, this message translates to:
+  /// **'Deliveries'**
+  String get rpDeliveries;
+
+  /// No description provided for @rpAvgDeliveryFee.
+  ///
+  /// In en, this message translates to:
+  /// **'Average delivery fee'**
+  String get rpAvgDeliveryFee;
+
+  /// No description provided for @rpFreeDeliveries.
+  ///
+  /// In en, this message translates to:
+  /// **'Free deliveries'**
+  String get rpFreeDeliveries;
+
+  /// No description provided for @rpCouriersEarned.
+  ///
+  /// In en, this message translates to:
+  /// **'Couriers earned'**
+  String get rpCouriersEarned;
+
+  /// No description provided for @rpCourierEarned.
+  ///
+  /// In en, this message translates to:
+  /// **'Courier earned'**
+  String get rpCourierEarned;
+
+  /// No description provided for @rpLeftToCafe.
+  ///
+  /// In en, this message translates to:
+  /// **'Left to the cafe'**
+  String get rpLeftToCafe;
+
+  /// No description provided for @rpClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed'**
+  String get rpClosed;
+
+  /// No description provided for @rpStillOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Still open'**
+  String get rpStillOpen;
+
+  /// No description provided for @rpCancelledDeliveries.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled deliveries'**
+  String get rpCancelledDeliveries;
+
+  /// No description provided for @rpDeliveryFeesByDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery fees by day'**
+  String get rpDeliveryFeesByDay;
+
+  /// No description provided for @rpByCourier.
+  ///
+  /// In en, this message translates to:
+  /// **'By courier'**
+  String get rpByCourier;
+
+  /// No description provided for @rpByDay.
+  ///
+  /// In en, this message translates to:
+  /// **'By day'**
+  String get rpByDay;
+
+  /// No description provided for @rpByDeliveryPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'By delivery price'**
+  String get rpByDeliveryPrice;
+
+  /// No description provided for @rpNoCourier.
+  ///
+  /// In en, this message translates to:
+  /// **'No courier assigned'**
+  String get rpNoCourier;
+
+  /// No description provided for @rpCourier.
+  ///
+  /// In en, this message translates to:
+  /// **'Courier'**
+  String get rpCourier;
+
+  /// No description provided for @rpCourierMoneyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Courier money shows once deliveries are given to couriers at the till or in the courier app.'**
+  String get rpCourierMoneyHint;
+
+  /// No description provided for @rpNoDeliveries.
+  ///
+  /// In en, this message translates to:
+  /// **'No deliveries in this period'**
+  String get rpNoDeliveries;
+
+  /// No description provided for @rpDelivered.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivered'**
+  String get rpDelivered;
+
+  /// No description provided for @rpCashCollected.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash collected'**
+  String get rpCashCollected;
+
+  /// No description provided for @rpCashNotHandedOver.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash not handed over'**
+  String get rpCashNotHandedOver;
+
+  /// No description provided for @rpPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Price'**
+  String get rpPrice;
+
+  /// No description provided for @rpFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Free'**
+  String get rpFree;
+
+  /// No description provided for @rpStockTurnover.
+  ///
+  /// In en, this message translates to:
+  /// **'Turnover sheet'**
+  String get rpStockTurnover;
+
+  /// No description provided for @rpStockBalances.
+  ///
+  /// In en, this message translates to:
+  /// **'Balances'**
+  String get rpStockBalances;
+
+  /// No description provided for @rpStockMovements.
+  ///
+  /// In en, this message translates to:
+  /// **'Movements'**
+  String get rpStockMovements;
+
+  /// No description provided for @rpStockWaste.
+  ///
+  /// In en, this message translates to:
+  /// **'Write-offs'**
+  String get rpStockWaste;
+
+  /// No description provided for @rpStockAtStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock at start'**
+  String get rpStockAtStart;
+
+  /// No description provided for @rpCameIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Came in'**
+  String get rpCameIn;
+
+  /// No description provided for @rpWentOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Went out'**
+  String get rpWentOut;
+
+  /// No description provided for @rpStockAtEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock at end'**
+  String get rpStockAtEnd;
+
+  /// No description provided for @rpWrittenOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Written off'**
+  String get rpWrittenOff;
+
+  /// No description provided for @rpTurnoverByProduct.
+  ///
+  /// In en, this message translates to:
+  /// **'Turnover by product'**
+  String get rpTurnoverByProduct;
+
+  /// No description provided for @rpTurnoverHint.
+  ///
+  /// In en, this message translates to:
+  /// **'At start + came in − went out ± moves and stocktake = at end. Money at average purchase cost.'**
+  String get rpTurnoverHint;
+
+  /// No description provided for @rpNoStockMovements.
+  ///
+  /// In en, this message translates to:
+  /// **'No stock movements yet. Stock is counted once the cafe receives goods and sells from the warehouse.'**
+  String get rpNoStockMovements;
+
+  /// No description provided for @rpProduct.
+  ///
+  /// In en, this message translates to:
+  /// **'Product'**
+  String get rpProduct;
+
+  /// No description provided for @rpAtStart.
+  ///
+  /// In en, this message translates to:
+  /// **'At start'**
+  String get rpAtStart;
+
+  /// No description provided for @rpBought.
+  ///
+  /// In en, this message translates to:
+  /// **'Bought'**
+  String get rpBought;
+
+  /// No description provided for @rpProduced.
+  ///
+  /// In en, this message translates to:
+  /// **'Produced'**
+  String get rpProduced;
+
+  /// No description provided for @rpUsedInSales.
+  ///
+  /// In en, this message translates to:
+  /// **'Used in sales'**
+  String get rpUsedInSales;
+
+  /// No description provided for @rpIntoProduction.
+  ///
+  /// In en, this message translates to:
+  /// **'Into production'**
+  String get rpIntoProduction;
+
+  /// No description provided for @rpMovesReturns.
+  ///
+  /// In en, this message translates to:
+  /// **'Moves & returns'**
+  String get rpMovesReturns;
+
+  /// No description provided for @rpStocktake.
+  ///
+  /// In en, this message translates to:
+  /// **'Stocktake'**
+  String get rpStocktake;
+
+  /// No description provided for @rpAtEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'At end'**
+  String get rpAtEnd;
+
+  /// No description provided for @rpValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Value'**
+  String get rpValue;
+
+  /// No description provided for @rpWasteByReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Write-offs by reason'**
+  String get rpWasteByReason;
+
+  /// No description provided for @rpMostWrittenOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Most written off'**
+  String get rpMostWrittenOff;
+
+  /// No description provided for @rpStockValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock value'**
+  String get rpStockValue;
+
+  /// No description provided for @rpBelowMinimum.
+  ///
+  /// In en, this message translates to:
+  /// **'Below minimum'**
+  String get rpBelowMinimum;
+
+  /// No description provided for @rpBalancesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What is on the shelf now, by storage place. Money at average purchase cost.'**
+  String get rpBalancesHint;
+
+  /// No description provided for @rpStoragePlace.
+  ///
+  /// In en, this message translates to:
+  /// **'Storage place'**
+  String get rpStoragePlace;
+
+  /// No description provided for @rpOnHand.
+  ///
+  /// In en, this message translates to:
+  /// **'On hand'**
+  String get rpOnHand;
+
+  /// No description provided for @rpMinimum.
+  ///
+  /// In en, this message translates to:
+  /// **'Minimum'**
+  String get rpMinimum;
+
+  /// No description provided for @rpUnitKg.
+  ///
+  /// In en, this message translates to:
+  /// **'kg'**
+  String get rpUnitKg;
+
+  /// No description provided for @rpUnitL.
+  ///
+  /// In en, this message translates to:
+  /// **'l'**
+  String get rpUnitL;
+
+  /// No description provided for @rpOrdersCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} order} other{{count} orders}}'**
+  String rpOrdersCount(int count);
+
+  /// No description provided for @rpPaymentsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} payment} other{{count} payments}}'**
+  String rpPaymentsCount(int count);
+
+  /// No description provided for @rpLinesCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} line} other{{count} lines}}'**
+  String rpLinesCount(int count);
+
+  /// No description provided for @rpBillsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} bill} other{{count} bills}}'**
+  String rpBillsCount(int count);
+
+  /// No description provided for @rpDishesCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} dish} other{{count} dishes}}'**
+  String rpDishesCount(int count);
+
+  /// No description provided for @rpShowMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Show {count} more'**
+  String rpShowMore(int count);
+
+  /// No description provided for @rpShownOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing {shown} of {total}'**
+  String rpShownOf(int shown, int total);
 }
 
 class _AppLocalizationsDelegate

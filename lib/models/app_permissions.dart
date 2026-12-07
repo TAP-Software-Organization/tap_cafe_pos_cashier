@@ -124,6 +124,17 @@ extension AuthUserPermissionChecks on AuthUser {
       hasPermission(AppPermissions.stockManage) ||
       hasPermission(AppPermissions.menuManage);
 
+  /// Sees the stock reports — balances, movements, write-offs, the turnover
+  /// sheet. The box's `/reports/stock/*` take stock.view, stock.manage or
+  /// menu.manage; moving goods alone (stock.move) is not enough there.
+  bool get canViewStockReports =>
+      hasPermission(AppPermissions.stockView) ||
+      hasPermission(AppPermissions.stockManage) ||
+      hasPermission(AppPermissions.menuManage);
+
+  /// The «Отчёты» tab: the cabinet's reports, read from the box.
+  bool get canOpenReports => canViewReports || canViewStockReports;
+
   bool get canOpenShift => hasPermission(AppPermissions.shiftsOpen);
 
   bool get canCloseShift => hasPermission(AppPermissions.shiftsClose);

@@ -1,5 +1,6 @@
 enum DashboardTab {
   summary,
+  reports,
   menu,
   orders,
   stock,

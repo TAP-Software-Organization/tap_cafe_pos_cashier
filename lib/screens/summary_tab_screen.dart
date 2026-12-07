@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../l10n/app_l10n.dart';
+import '../models/report_json.dart';
 import '../models/summary_report.dart';
 import '../providers/language_provider.dart';
 import '../providers/report_provider.dart';
@@ -115,7 +116,8 @@ class _SummaryTabScreenState extends State<SummaryTabScreen> {
                             ),
                           ),
                         ),
-                      if (report != null) ..._body(context, report),
+                      if (report != null)
+                        ..._body(context, report, provider.dashboard),
                     ],
                   ),
                 ),
@@ -178,9 +180,17 @@ class _SummaryTabScreenState extends State<SummaryTabScreen> {
     return report.period == 'today' ? to : '${d(report.from)} — $to';
   }
 
-  List<Widget> _body(BuildContext context, SummaryReport report) {
+  List<Widget> _body(
+    BuildContext context,
+    SummaryReport report,
+    ReportJson? dashboard,
+  ) {
     final l10n = l10nOf(context);
     final money = report.money;
+    // «Получено денег»: what really came into the till in the window — paid
+    // less refunds, plus debts paid back. Only a box from 1.1.13 on knows it;
+    // an older one leaves the figure out rather than showing a nought.
+    final received = dashboard?.o('kpis').o('revenue');
 
     return [
       Wrap(
@@ -192,6 +202,14 @@ class _SummaryTabScreenState extends State<SummaryTabScreen> {
             value: Money.format(money.turnover),
             tone: DsTone.brand,
           ),
+          if (received != null && received.has('value'))
+            _Figure(
+              label: l10n.rpMoneyReceived,
+              value: Money.format(received.n('value')),
+              hint: received.n('debts') > 0
+                  ? '${l10n.rpInclDebtsRepaid}: ${Money.format(received.n('debts'))}'
+                  : null,
+            ),
           _Figure(label: l10n.reportOrders, value: '${money.orders}'),
           _Figure(
             label: l10n.reportAverageCheck,
@@ -267,11 +285,15 @@ class _Figure extends StatelessWidget {
     required this.label,
     required this.value,
     this.tone = DsTone.neutral,
+    this.hint,
   });
 
   final String label;
   final String value;
   final DsTone tone;
+
+  /// A small line under the figure: what it includes.
+  final String? hint;
 
   @override
   Widget build(BuildContext context) {
@@ -303,6 +325,13 @@ class _Figure extends StatelessWidget {
                   : AppColors.textPrimary,
             ),
           ),
+          if (hint != null) ...[
+            const SizedBox(height: 4),
+            Text(
+              hint!,
+              style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
+            ),
+          ],
         ],
       ),
     );

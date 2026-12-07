@@ -37,6 +37,7 @@ import 'quick_order_screen.dart';
 import 'new_order_start.dart';
 import 'orders_control_tab_screen.dart';
 import 'summary_tab_screen.dart';
+import 'reports/reports_tab_screen.dart';
 import 'menu_control/menu_control_tab_screen.dart';
 import 'system_settings/system_settings_tab_screen.dart';
 import 'staff_control/staff_control_tab_screen.dart';
@@ -117,6 +118,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
     return [
       // The owner's screen, and only theirs: a cashier runs the floor.
       if (user?.canViewReports ?? false) DashboardTab.summary,
+      // Every report of the cloud cabinet, from the box — there with the
+      // internet down. Stock reports need a stock right, the rest reports.view.
+      if (user?.canOpenReports ?? false) DashboardTab.reports,
       if (user?.canViewMenu ?? false) DashboardTab.menu,
       if (user?.canViewOrders ?? false) DashboardTab.orders,
       // Whoever may look at the shelf at all. What they can do once they are
@@ -154,6 +158,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
     switch (tab) {
       case DashboardTab.summary:
         context.read<ReportProvider>().load();
+      case DashboardTab.reports:
+        // Each report loads itself for the period on screen.
+        break;
       case DashboardTab.stock:
         // The screen loads its own list: what the kitchen can make changes
         // with the recipes, not with anything this dashboard already holds.
@@ -553,6 +560,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
     switch (tab) {
       case DashboardTab.summary:
         return const SummaryTabScreen();
+      case DashboardTab.reports:
+        final user = context.read<AuthProvider>().user;
+        return ReportsTabScreen(
+          showSales: user?.canViewReports ?? false,
+          showStock: user?.canViewStockReports ?? false,
+        );
       case DashboardTab.menu:
         return MenuTabScreen(onShowProductDetails: _showProductDetails);
       case DashboardTab.orders:

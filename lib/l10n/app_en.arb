@@ -2426,5 +2426,229 @@
         "type": "String"
       }
     }
+  },
+  "rpTab": "Reports",
+  "navSubReports": "Every cabinet report, offline too",
+  "rpSales": "Sales",
+  "rpDishes": "Dishes",
+  "rpCancellationsTab": "Cancellations",
+  "rpJournal": "Journal",
+  "rpDelivery": "Delivery",
+  "rpYesterday": "Yesterday",
+  "rp7Days": "7 days",
+  "rp30Days": "30 days",
+  "rpCustomPeriod": "Custom period",
+  "rpNoRights": "Reports need the reports or stock permission.",
+  "rpBoxTooOldTitle": "Update the box to 1.1.13",
+  "rpBoxTooOldBody": "This report is built by the box itself, so it works without the internet. The box in this cafe is older than 1.1.13 and does not have it yet — update the box, and the report appears here.",
+  "rpLoadFailed": "Couldn't build the report.",
+  "rpNoData": "Nothing in this period",
+  "rpTotal": "Total",
+  "rpVsPrevious": "vs the previous period",
+  "rpOrders": "Orders",
+  "rpGuests": "Guests",
+  "rpPaidAtTill": "Paid at the till",
+  "rpRefunds": "Refunds",
+  "rpOnTab": "On a tab",
+  "rpDebtsRepaid": "Debts paid back",
+  "rpMoneyReceived": "Money received",
+  "rpMoneyReceivedHint": "Paid + debts paid back − refunds",
+  "rpInclDebtsRepaid": "incl. debts paid back",
+  "rpCancelledOrders": "Cancelled orders",
+  "rpOnTheHouse": "On the house",
+  "rpRevenueByDay": "Revenue by day",
+  "rpByChannel": "By channel",
+  "rpPaymentsTaken": "Payments taken",
+  "rpPaymentsPlanned": "Payment method (as ordered)",
+  "rpDayByDay": "Day by day",
+  "rpDate": "Date",
+  "rpNoSales": "No sales in this period",
+  "rpChannelDineIn": "Dine-in",
+  "rpChannelDelivery": "Delivery",
+  "rpChannelTakeaway": "Takeaway",
+  "rpMethodCash": "Cash",
+  "rpMethodCard": "Card",
+  "rpMethodGiftCard": "Gift card",
+  "rpMethodUnknown": "Not stated",
+  "rpDishRevenue": "Dish revenue",
+  "rpAfterLineDiscounts": "after line discounts",
+  "rpPortionsSold": "Portions sold",
+  "rpDishesSold": "Dishes sold",
+  "rpLineDiscounts": "Line discounts",
+  "rpByCategory": "By category",
+  "rpAbcTitle": "ABC analysis",
+  "rpAbcHint": "A — the dishes that bring the first 80% of the money, B — the next 15%, C — the last 5%. C dishes are the first to review: rework, reprice or take off the menu.",
+  "rpCategory": "Category",
+  "rpAllCategories": "All categories",
+  "rpNoCategory": "No category",
+  "rpDish": "Dish",
+  "rpQty": "Qty",
+  "rpAvgPrice": "Avg price",
+  "rpShare": "Share",
+  "rpCombo": "combo",
+  "rpWaitersTitle": "Waiters — what they sold",
+  "rpWaitersHint": "An order counts for the waiter who served it, or whoever opened it. Guest-site orders have nobody.",
+  "rpCashiersTitle": "Cashiers — money taken",
+  "rpEmployee": "Employee",
+  "rpCancellations": "Cancellations",
+  "rpPayments": "Payments",
+  "rpNobodyRecorded": "Online / not recorded",
+  "rpNoOrders": "No orders in this period",
+  "rpNoTillPayments": "The till has not sent any payments for this period.",
+  "rpLinesOff": "Lines taken off bills",
+  "rpLostTotal": "Lost in total",
+  "rpWhyLinesOff": "Why lines were taken off",
+  "rpOrder": "Order",
+  "rpPlaced": "Placed",
+  "rpReason": "Reason",
+  "rpCancelledBy": "Cancelled by",
+  "rpAmount": "Amount",
+  "rpWhen": "When",
+  "rpBy": "By",
+  "rpNotStated": "Not stated",
+  "rpNoCancelledOrders": "No cancelled orders in this period",
+  "rpNoLinesOff": "Nothing was taken off a bill in this period",
+  "rpNoWriteOffs": "No bills were written off in this period",
+  "rpStaffMember": "Staff member",
+  "rpAllStaff": "All staff",
+  "rpAction": "Action",
+  "rpAllActions": "All actions",
+  "rpOrderNumber": "Order №",
+  "rpJournalTitle": "Activity log",
+  "rpTime": "Time",
+  "rpDetails": "Details",
+  "rpGuest": "Guest",
+  "rpNothingRecorded": "Nothing was recorded in this period",
+  "rpJournalTruncated": "Only the latest entries are shown — narrow the period or add a filter.",
+  "rpOwedToCafe": "Owed to the cafe",
+  "rpAllOpenDebts": "all open debts",
+  "rpOpenDebts": "Open debts",
+  "rpRepaidShown": "Repaid (shown)",
+  "rpDebtsNotRepaid": "Not repaid",
+  "rpDebtsRepaidFilter": "Repaid",
+  "rpDebtsAll": "All debts",
+  "rpNameOrPhone": "Name or phone",
+  "rpDebtsPeriodNote": "The period does not apply: a debt stays here until it is repaid.",
+  "rpNoDebts": "No debts",
+  "rpDebtor": "Debtor",
+  "rpTaken": "Taken",
+  "rpRepaid": "Repaid",
+  "rpLeftToPay": "Left to pay",
+  "rpRepaidOn": "Repaid on",
+  "rpNote": "Note",
+  "rpLeftInList": "Left to pay in this list",
+  "rpDeliveryFees": "Delivery fees",
+  "rpDeliveries": "Deliveries",
+  "rpAvgDeliveryFee": "Average delivery fee",
+  "rpFreeDeliveries": "Free deliveries",
+  "rpCouriersEarned": "Couriers earned",
+  "rpCourierEarned": "Courier earned",
+  "rpLeftToCafe": "Left to the cafe",
+  "rpClosed": "Closed",
+  "rpStillOpen": "Still open",
+  "rpCancelledDeliveries": "Cancelled deliveries",
+  "rpDeliveryFeesByDay": "Delivery fees by day",
+  "rpByCourier": "By courier",
+  "rpByDay": "By day",
+  "rpByDeliveryPrice": "By delivery price",
+  "rpNoCourier": "No courier assigned",
+  "rpCourier": "Courier",
+  "rpCourierMoneyHint": "Courier money shows once deliveries are given to couriers at the till or in the courier app.",
+  "rpNoDeliveries": "No deliveries in this period",
+  "rpDelivered": "Delivered",
+  "rpCashCollected": "Cash collected",
+  "rpCashNotHandedOver": "Cash not handed over",
+  "rpPrice": "Price",
+  "rpFree": "Free",
+  "rpStockTurnover": "Turnover sheet",
+  "rpStockBalances": "Balances",
+  "rpStockMovements": "Movements",
+  "rpStockWaste": "Write-offs",
+  "rpStockAtStart": "Stock at start",
+  "rpCameIn": "Came in",
+  "rpWentOut": "Went out",
+  "rpStockAtEnd": "Stock at end",
+  "rpWrittenOff": "Written off",
+  "rpTurnoverByProduct": "Turnover by product",
+  "rpTurnoverHint": "At start + came in − went out ± moves and stocktake = at end. Money at average purchase cost.",
+  "rpNoStockMovements": "No stock movements yet. Stock is counted once the cafe receives goods and sells from the warehouse.",
+  "rpProduct": "Product",
+  "rpAtStart": "At start",
+  "rpBought": "Bought",
+  "rpProduced": "Produced",
+  "rpUsedInSales": "Used in sales",
+  "rpIntoProduction": "Into production",
+  "rpMovesReturns": "Moves & returns",
+  "rpStocktake": "Stocktake",
+  "rpAtEnd": "At end",
+  "rpValue": "Value",
+  "rpWasteByReason": "Write-offs by reason",
+  "rpMostWrittenOff": "Most written off",
+  "rpStockValue": "Stock value",
+  "rpBelowMinimum": "Below minimum",
+  "rpBalancesHint": "What is on the shelf now, by storage place. Money at average purchase cost.",
+  "rpStoragePlace": "Storage place",
+  "rpOnHand": "On hand",
+  "rpMinimum": "Minimum",
+  "rpUnitKg": "kg",
+  "rpUnitL": "l",
+  "rpOrdersCount": "{count, plural, one{{count} order} other{{count} orders}}",
+  "@rpOrdersCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "rpPaymentsCount": "{count, plural, one{{count} payment} other{{count} payments}}",
+  "@rpPaymentsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "rpLinesCount": "{count, plural, one{{count} line} other{{count} lines}}",
+  "@rpLinesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "rpBillsCount": "{count, plural, one{{count} bill} other{{count} bills}}",
+  "@rpBillsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "rpDishesCount": "{count, plural, one{{count} dish} other{{count} dishes}}",
+  "@rpDishesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "rpShowMore": "Show {count} more",
+  "@rpShowMore": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "rpShownOf": "Showing {shown} of {total}",
+  "@rpShownOf": {
+    "placeholders": {
+      "shown": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
   }
 }

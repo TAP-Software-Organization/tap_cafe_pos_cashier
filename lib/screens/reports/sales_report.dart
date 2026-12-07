@@ -1,0 +1,280 @@
+import 'package:flutter/material.dart';
+
+import '../../l10n/app_l10n.dart';
+import '../../l10n/app_localizations.dart';
+import '../../models/report_json.dart';
+import '../../models/report_period.dart';
+import '../../services/reports_api_service.dart';
+import '../../utils/colors.dart';
+import '../../widgets/ds/ds.dart';
+import 'report_kit.dart';
+
+/// «Продажи» — the cabinet's SalesReport: takings with the change on the
+/// previous period, the money that came in, the shape of the days, hours and
+/// weekdays, the channels, how people paid, and the period day by day.
+class SalesReport extends StatelessWidget {
+  const SalesReport({
+    super.key,
+    required this.api,
+    required this.period,
+    required this.reloadKey,
+  });
+
+  final ReportsApiService api;
+  final ReportPeriod period;
+  final Object reloadKey;
+
+  @override
+  Widget build(BuildContext context) {
+    return ReportLoader(
+      reloadKey: reloadKey,
+      load: () => api.fetchReport('sales', query: period.query),
+      builder: (context, d) => _SalesBody(d),
+    );
+  }
+}
+
+String rpChannelLabel(AppLocalizations l10n, String? type) => switch (type) {
+  'DINE_IN' => l10n.rpChannelDineIn,
+  'DELIVERY' => l10n.rpChannelDelivery,
+  'TAKEAWAY' => l10n.rpChannelTakeaway,
+  _ => type ?? '—',
+};
+
+String rpMethodLabel(AppLocalizations l10n, String? method) => switch (method) {
+  'CASH' => l10n.rpMethodCash,
+  'CARD' => l10n.rpMethodCard,
+  'GIFT_CARD' => l10n.rpMethodGiftCard,
+  _ => l10n.rpMethodUnknown,
+};
+
+Color rpMethodColor(String? method) => switch (method) {
+  'CASH' => AppColors.success600,
+  'CARD' => AppColors.info500,
+  'GIFT_CARD' => AppColors.warning600,
+  _ => AppColors.grayscale400,
+};
+
+Color rpChannelColor(String? type) => switch (type) {
+  'DINE_IN' => AppColors.primary500,
+  'DELIVERY' => AppColors.info500,
+  'TAKEAWAY' => AppColors.feature500,
+  _ => AppColors.grayscale500,
+};
+
+class _SalesBody extends StatelessWidget {
+  const _SalesBody(this.d);
+
+  final ReportJson d;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = l10nOf(context);
+    final s = d.o('summary');
+    final p = d.o('previous');
+    final byDay = d.l('byDay');
+    final byHour = {for (final r in d.l('byHour')) r.i('hour'): r};
+    final byWeekday = {for (final r in d.l('byWeekday')) r.i('weekday'): r};
+    // The till's own payments when there are any; otherwise what the guests
+    // said they would pay with.
+    final till = d.l('payments');
+    final payRows = till.isNotEmpty
+        ? [
+            for (final r in till)
+              RpBar(
+                label: rpMethodLabel(l10n, r.s('method')),
+                value: r.n('amount'),
+                sub: '${r.i('payments')}',
+                color: rpMethodColor(r.s('method')),
+              ),
+          ]
+        : [
+            for (final r in d.l('plannedPayments'))
+              RpBar(
+                label: rpMethodLabel(l10n, r.s('method')),
+                value: r.n('revenue'),
+                sub: '${r.i('orders')}',
+                color: rpMethodColor(r.s('method')),
+              ),
+          ];
+
+    return RpBody(
+      children: [
+        RpKpiGrid(
+          children: [
+            RpKpi(
+              label: l10n.reportTurnover,
+              value: rpMoney(s.n('revenue')),
+              cur: s.n('revenue'),
+              prev: p.n('revenue'),
+              hint: l10n.rpVsPrevious,
+              tone: DsTone.brand,
+            ),
+            RpKpi(
+              label: l10n.rpOrders,
+              value: '${s.i('orders')}',
+              cur: s.n('orders'),
+              prev: p.n('orders'),
+            ),
+            RpKpi(
+              label: l10n.reportAverageCheck,
+              value: rpMoney(s.n('avgCheck')),
+              cur: s.n('avgCheck'),
+              prev: p.n('avgCheck'),
+            ),
+            RpKpi(
+              label: l10n.rpGuests,
+              value: '${s.i('guests')}',
+              cur: s.n('guests'),
+              prev: p.n('guests'),
+            ),
+            RpKpi(
+              label: l10n.reportDiscounts,
+              value: rpMoney(s.n('discounts')),
+              cur: s.n('discounts'),
+              prev: p.n('discounts'),
+              invert: true,
+            ),
+            RpKpi(
+              label: l10n.rpPaidAtTill,
+              value: rpMoney(s.n('paid')),
+              hint: s.n('refunds') > 0
+                  ? '${l10n.rpRefunds}: ${rpMoney(s.n('refunds'))}'
+                  : null,
+            ),
+            RpKpi(
+              label: l10n.rpOnTab,
+              value: rpMoney(s.n('onTab')),
+              hint: l10n.rpOrdersCount(s.i('onTabOrders')),
+            ),
+            RpKpi(
+              label: l10n.rpDebtsRepaid,
+              value: rpMoney(s.n('debtsRepaid')),
+              hint: l10n.rpPaymentsCount(s.i('debtsRepaidCount')),
+            ),
+            RpKpi(
+              label: l10n.rpMoneyReceived,
+              value: rpMoney(s.n('moneyIn')),
+              hint: l10n.rpMoneyReceivedHint,
+            ),
+            RpKpi(
+              label: l10n.rpCancelledOrders,
+              value: rpMoney(s.n('cancelledAmount')),
+              hint: l10n.rpOrdersCount(s.i('cancelledOrders')),
+            ),
+            RpKpi(
+              label: l10n.rpOnTheHouse,
+              value: rpMoney(s.n('writeOffs')),
+              cur: s.n('writeOffs'),
+              prev: p.n('writeOffs'),
+              invert: true,
+            ),
+          ],
+        ),
+        RpPanel(
+          title: l10n.rpRevenueByDay,
+          child: RpColumns(
+            data: [
+              for (final r in byDay)
+                RpColumn(label: _dayLabel(r.s('date')), value: r.n('revenue')),
+            ],
+          ),
+        ),
+        RpTwo(
+          left: RpPanel(
+            title: l10n.reportGroupHours,
+            child: RpColumns(
+              height: 110,
+              data: [
+                for (var h = 0; h < 24; h++)
+                  RpColumn(
+                    label: h.toString().padLeft(2, '0'),
+                    value: byHour[h]?.n('revenue') ?? 0,
+                  ),
+              ],
+            ),
+          ),
+          right: RpPanel(
+            title: l10n.reportGroupWeekdays,
+            child: RpColumns(
+              height: 110,
+              data: [
+                for (var w = 1; w <= 7; w++)
+                  RpColumn(
+                    label: rpWeekdayShort(context, w),
+                    value: byWeekday[w]?.n('revenue') ?? 0,
+                  ),
+              ],
+            ),
+          ),
+        ),
+        RpTwo(
+          left: RpPanel(
+            title: l10n.rpByChannel,
+            child: RpBarList(
+              rows: [
+                for (final r in d.l('channels'))
+                  RpBar(
+                    label: rpChannelLabel(l10n, r.s('type')),
+                    value: r.n('revenue'),
+                    sub: '${r.i('orders')}',
+                    color: rpChannelColor(r.s('type')),
+                  ),
+              ],
+            ),
+          ),
+          right: RpPanel(
+            title: till.isNotEmpty
+                ? l10n.rpPaymentsTaken
+                : l10n.rpPaymentsPlanned,
+            child: RpBarList(rows: payRows),
+          ),
+        ),
+        RpPanel(
+          title: l10n.rpDayByDay,
+          child: RpTable(
+            empty: l10n.rpNoSales,
+            columns: [
+              RpCol(l10n.rpDate, flex: 2),
+              RpCol(l10n.rpOrders, numeric: true),
+              RpCol(l10n.rpGuests, numeric: true),
+              RpCol(l10n.reportDiscounts, numeric: true),
+              RpCol(l10n.reportAverageCheck, numeric: true),
+              RpCol(l10n.reportTurnover, numeric: true),
+            ],
+            rows: [
+              for (final r in byDay)
+                [
+                  _dayLabel(r.s('date'), weekday: context),
+                  '${r.i('orders')}',
+                  '${r.i('guests')}',
+                  rpMoney(r.n('discounts')),
+                  rpMoney(
+                    r.i('orders') == 0 ? 0 : r.n('revenue') / r.i('orders'),
+                  ),
+                  RpStrong(rpMoney(r.n('revenue'))),
+                ],
+            ],
+            totals: [
+              l10n.rpTotal,
+              '${rpSum(byDay, 'orders').round()}',
+              '${rpSum(byDay, 'guests').round()}',
+              rpMoney(rpSum(byDay, 'discounts')),
+              null,
+              rpMoney(rpSum(byDay, 'revenue')),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  String _dayLabel(String? ymd, {BuildContext? weekday}) {
+    final day = rpYmd(ymd);
+    if (day == null) return ymd ?? '';
+    final base = rpDayMonth(day);
+    return weekday == null
+        ? base
+        : '$base ${rpWeekdayShort(weekday, day.weekday)}';
+  }
+}

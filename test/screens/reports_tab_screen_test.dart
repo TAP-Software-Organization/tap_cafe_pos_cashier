@@ -1,0 +1,648 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
+import 'package:tap_console/l10n/app_localizations.dart';
+import 'package:tap_console/models/report_json.dart';
+import 'package:tap_console/models/report_period.dart';
+import 'package:tap_console/providers/language_provider.dart';
+import 'package:tap_console/screens/reports/reports_tab_screen.dart';
+import 'package:tap_console/services/reports_api_service.dart';
+import 'package:tap_console/utils/api_error_message.dart';
+
+/// A box that answers the reports from prepared JSON and remembers what it
+/// was asked. A report it has no answer for is a 404 — an older box.
+class FakeBox extends ReportsApiService {
+  FakeBox(this.answers);
+
+  final Map<String, Object> answers;
+  final asked = <(String, Map<String, String>)>[];
+
+  @override
+  Future<ReportJson> fetchReport(
+    String report, {
+    Map<String, String> query = const {},
+  }) async {
+    asked.add((report, query));
+    final a = answers[report];
+    if (a == null) throw const BoxTooOld('Failed to load the report');
+    if (a is List) return ReportJson({'items': a});
+    return ReportJson(a as Map<String, dynamic>);
+  }
+}
+
+final _now = DateTime(2026, 12, 8, 15, 30);
+
+Future<FakeBox> pump(
+  WidgetTester tester,
+  Map<String, Object> answers, {
+  bool showSales = true,
+  bool showStock = true,
+}) async {
+  tester.view.physicalSize = const Size(1400, 1000);
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.reset);
+
+  final box = FakeBox(answers);
+  LanguageProvider.instance.setLanguage('ru');
+  await tester.pumpWidget(
+    ChangeNotifierProvider<LanguageProvider>.value(
+      value: LanguageProvider.instance,
+      child: MaterialApp(
+        locale: const Locale('ru'),
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: ReportsTabScreen(
+            api: box,
+            now: _now,
+            showSales: showSales,
+            showStock: showStock,
+          ),
+        ),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+  return box;
+}
+
+/// `/reports/sales` exactly as the box sends it.
+Map<String, dynamic> sales() => {
+  'period': {
+    'from': '2026-12-08',
+    'to': '2026-12-08',
+    'days': 1,
+    'timezone': 'Asia/Ashgabat',
+  },
+  'currency': 'TMT',
+  'summary': {
+    'revenue': 1240.5,
+    'orders': 42,
+    'guests': 77,
+    'avgCheck': 29.535714,
+    'subtotal': 1300,
+    'discounts': 59.5,
+    'deliveryFees': 0,
+    'bookingFees': 0,
+    'tax': 0,
+    'writeOffs': 0,
+    'cancelledOrders': 2,
+    'cancelledAmount': 64,
+    'paid': 1100,
+    'refunds': 20,
+    'onTab': 140.5,
+    'onTabOrders': 3,
+    'debtsRepaid': 54,
+    'debtsRepaidCount': 1,
+    'moneyIn': 1134,
+  },
+  'previous': {
+    'revenue': 1000,
+    'orders': 40,
+    'guests': 70,
+    'avgCheck': 25,
+    'discounts': 0,
+    'writeOffs': 0,
+  },
+  'byDay': [
+    {
+      'date': '2026-12-08',
+      'revenue': 1240.5,
+      'orders': 42,
+      'guests': 77,
+      'discounts': 59.5,
+    },
+  ],
+  'byHour': [
+    {'hour': 12, 'orders': 10, 'revenue': 300},
+    {'hour': 13, 'orders': 32, 'revenue': 940.5},
+  ],
+  'byWeekday': [
+    {'weekday': 2, 'orders': 42, 'revenue': 1240.5},
+  ],
+  'channels': [
+    {'type': 'DINE_IN', 'orders': 40, 'revenue': 1200, 'guests': 75},
+    {'type': 'TAKEAWAY', 'orders': 2, 'revenue': 40.5, 'guests': 2},
+  ],
+  'payments': [
+    {'method': 'CASH', 'payments': 30, 'amount': 800, 'refunds': 20},
+    {'method': 'CARD', 'payments': 9, 'amount': 300, 'refunds': 0},
+  ],
+  'plannedPayments': [
+    {'method': 'CASH', 'orders': 42, 'revenue': 1240.5},
+  ],
+};
+
+void main() {
+  group('Продажи', () {
+    testWidgets('opens on today and asks the box for that day', (tester) async {
+      final box = await pump(tester, {'sales': sales()});
+
+      expect(box.asked.single.$1, 'sales');
+      expect(box.asked.single.$2, {'from': '2026-12-08', 'to': '2026-12-08'});
+      expect(find.text('08.12.2026'), findsOneWidget);
+    });
+
+    testWidgets('shows the cabinet\'s figures', (tester) async {
+      await pump(tester, {'sales': sales()});
+
+      expect(find.text('Выручка'), findsWidgets);
+      expect(find.text('1240.50 m'), findsWidgets);
+      expect(find.text('Получено денег'), findsOneWidget);
+      expect(find.text('1134.00 m'), findsOneWidget);
+      expect(find.text('В долг'), findsOneWidget);
+      expect(find.text('140.50 m'), findsOneWidget);
+      expect(find.text('Погашено долгов'), findsOneWidget);
+      expect(find.text('Возвраты: 20.00 m'), findsOneWidget);
+      // +24% on the 1000 before.
+      expect(find.textContaining('24%'), findsOneWidget);
+    });
+
+    testWidgets('says the till took the money, by method', (tester) async {
+      await pump(tester, {'sales': sales()});
+
+      // The till's own payments, not what the guests said they would use.
+      expect(find.text('Принятые оплаты'), findsOneWidget);
+      expect(find.text('Наличные'), findsOneWidget);
+      expect(find.text('800.00 m'), findsOneWidget);
+      expect(find.text('В зале'), findsOneWidget);
+    });
+
+    testWidgets('a switch of period asks again for those days', (tester) async {
+      final box = await pump(tester, {'sales': sales()});
+
+      await tester.tap(find.text('7 дней'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Вчера'));
+      await tester.pumpAndSettle();
+
+      expect(box.asked.map((a) => a.$2).toList(), [
+        {'from': '2026-12-08', 'to': '2026-12-08'},
+        {'from': '2026-12-02', 'to': '2026-12-08'},
+        {'from': '2026-12-07', 'to': '2026-12-07'},
+      ]);
+    });
+
+    testWidgets('«Обновить» asks again for the same days', (tester) async {
+      final box = await pump(tester, {'sales': sales()});
+
+      await tester.tap(find.text('Обновить'));
+      await tester.pumpAndSettle();
+
+      expect(box.asked.length, 2);
+      expect(box.asked[1].$1, box.asked[0].$1);
+      expect(box.asked[1].$2, box.asked[0].$2);
+    });
+
+    testWidgets('an empty answer does not break the screen', (tester) async {
+      await pump(tester, {'sales': <String, dynamic>{}});
+
+      expect(find.text('0.00 m'), findsWidgets);
+      expect(find.text('За этот период продаж нет'), findsOneWidget);
+    });
+  });
+
+  group('an older box', () {
+    testWidgets('a 404 says to update the box, not an error dump', (
+      tester,
+    ) async {
+      await pump(tester, const {});
+
+      expect(find.text('Обновите бокс до 1.1.13'), findsOneWidget);
+      expect(find.textContaining('Cannot GET'), findsNothing);
+      expect(find.textContaining('Exception'), findsNothing);
+      // No retry under the message: the box will not grow the route on its
+      // own. The one «Обновить» is the header's.
+      expect(find.text('Обновить'), findsOneWidget);
+    });
+
+    testWidgets('every section says the same', (tester) async {
+      await pump(tester, const {});
+
+      for (final section in ['Блюда', 'Отмены', 'Журнал', 'Доставка']) {
+        await tester.tap(find.text(section).first);
+        await tester.pumpAndSettle();
+        expect(find.text('Обновите бокс до 1.1.13'), findsOneWidget);
+      }
+    });
+  });
+
+  group('sections', () {
+    testWidgets('without reports.view only the stock reports are offered', (
+      tester,
+    ) async {
+      final box = await pump(tester, {
+        'stock/turnover': {'items': <Object>[]},
+        'stock/waste': {'byReason': <Object>[], 'byProduct': <Object>[]},
+      }, showSales: false);
+
+      expect(find.text('Продажи'), findsNothing);
+      expect(find.text('Оборотная ведомость'), findsWidgets);
+      expect(box.asked.map((a) => a.$1), ['stock/turnover', 'stock/waste']);
+      // The stock reports take instants, the first and last of the day.
+      expect(box.asked.first.$2.keys, containsAll(['from', 'to']));
+      expect(box.asked.first.$2['from'], contains('T'));
+    });
+
+    testWidgets('dishes: names in the till\'s language, ABC class', (
+      tester,
+    ) async {
+      await pump(tester, {
+        'sales': sales(),
+        'dishes': {
+          'totals': {'revenue': 200, 'qty': 10, 'discount': 0, 'dishes': 1},
+          'items': [
+            {
+              'key': 'd1',
+              'dishId': 'd1',
+              'kind': 'DISH',
+              'name': 'Latte',
+              'nameRu': 'Латте',
+              'category': 'Coffee',
+              'categoryRu': 'Кофе',
+              'qty': 10,
+              'orders': 8,
+              'gross': 200,
+              'discount': 0,
+              'revenue': 200,
+              'avgPrice': 20,
+              'share': 1,
+              'abc': 'A',
+            },
+          ],
+          'categories': [
+            {
+              'category': 'Coffee',
+              'categoryRu': 'Кофе',
+              'qty': 10,
+              'revenue': 200,
+              'dishes': 1,
+              'share': 1,
+            },
+          ],
+        },
+      });
+
+      await tester.tap(find.text('Блюда').first);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Латте'), findsOneWidget);
+      expect(find.text('Latte'), findsNothing);
+      expect(find.text('Кофе'), findsWidgets);
+      expect(find.text('100.0%'), findsOneWidget);
+    });
+
+    testWidgets('debts: the period does not apply, strings are money', (
+      tester,
+    ) async {
+      final box = await pump(tester, {
+        'sales': sales(),
+        'debts': {
+          'openCount': 1,
+          'totalOwed': '54.00',
+          'debts': [
+            {
+              'id': 'x',
+              'orderNumber': 12,
+              'debtorKind': 'CUSTOMER',
+              'debtorName': 'Aman',
+              'amount': '80.00',
+              'repaidAmount': '26.00',
+              'remaining': '54.00',
+              'createdAt': '2026-12-07T10:00:00.000Z',
+              'closedAt': null,
+              'payments': <Object>[],
+            },
+          ],
+        },
+      });
+
+      await tester.tap(find.text('Долги').first);
+      await tester.pumpAndSettle();
+
+      expect(box.asked.last.$1, 'debts');
+      expect(box.asked.last.$2, {'status': 'open'});
+      expect(find.text('Aman'), findsOneWidget);
+      expect(find.text('54.00 m'), findsWidgets);
+      expect(find.text('№12'), findsOneWidget);
+    });
+  });
+
+  testWidgets('every section draws the box\'s JSON without an error', (
+    tester,
+  ) async {
+    final product = {
+      'id': 'p1',
+      'nameEn': 'Milk',
+      'nameRu': 'Молоко',
+      'nameTm': 'Süýt',
+      'baseUnit': 'ML',
+      'minQty': '5000',
+    };
+    final place = {'id': 's1', 'nameEn': 'Bar', 'nameRu': 'Бар'};
+    await pump(tester, {
+      'sales': sales(),
+      'staff': {
+        'waiters': [
+          {
+            'userId': 'u1',
+            'name': 'Merdan',
+            'phone': '+99361000000',
+            'orders': 12,
+            'revenue': 600,
+            'guests': 20,
+            'cancelled': 1,
+            'discounts': 10,
+            'avgCheck': 50,
+          },
+          {
+            'userId': null,
+            'name': null,
+            'phone': null,
+            'orders': 2,
+            'revenue': 40,
+            'guests': 2,
+            'cancelled': 0,
+            'discounts': 0,
+            'avgCheck': 20,
+          },
+        ],
+        'cashiers': [
+          {
+            'userId': 'u2',
+            'name': 'Aýna',
+            'payments': 30,
+            'amount': 1100,
+            'cash': 800,
+            'card': 300,
+            'giftCard': 0,
+            'refunds': 20,
+          },
+        ],
+      },
+      'cancellations': {
+        'totals': {
+          'orders': 1,
+          'ordersAmount': 64,
+          'lines': 1,
+          'linesAmount': 12,
+          'writeOffs': 1,
+          'writeOffsAmount': 30,
+        },
+        'orders': [
+          {
+            'id': 'o1',
+            'number': 15,
+            'publicNumber': 7,
+            'type': 'DINE_IN',
+            'total': 64,
+            'createdAt': '2026-12-08T08:00:00.000Z',
+            'reason': 'Гость ушёл',
+            'by': 'Merdan',
+          },
+        ],
+        'itemReasons': [
+          {'reason': 'TOO_SLOW', 'lines': 1, 'qty': 1, 'amount': 12},
+        ],
+        'items': [
+          {
+            'id': 'i1',
+            'orderNumber': 16,
+            'name': 'Tea',
+            'nameRu': 'Чай',
+            'qty': 1,
+            'amount': 12,
+            'reason': 'TOO_SLOW',
+            'note': 'ждал 40 минут',
+            'at': '2026-12-08T09:00:00.000Z',
+            'by': 'Aýna',
+          },
+        ],
+        'writeOffs': [
+          {
+            'id': 'o2',
+            'number': 17,
+            'total': 30,
+            'amount': 30,
+            'reason': 'день рождения',
+            'at': '2026-12-08T10:00:00.000Z',
+            'by': 'Aýna',
+          },
+        ],
+      },
+      'events': {
+        'truncated': true,
+        'staff': [
+          {'id': '00000000-0000-0000-0000-000000000001', 'name': 'Aýna'},
+        ],
+        'events': [
+          {
+            'id': 'e1',
+            'at': '2026-12-08T09:00:00.000Z',
+            'orderId': 'o1',
+            'orderNumber': 15,
+            'action': 'payment.captured',
+            'actorUserId': '00000000-0000-0000-0000-000000000001',
+            'actorName': 'Aýna',
+            'actorRole': 'CASHIER',
+            'device': 'cashier',
+            'amount': 64,
+            'details': {'type': 'CASH', 'given': 100, 'change': 36},
+          },
+          {
+            'id': 'e2',
+            'at': '2026-12-08T09:05:00.000Z',
+            'orderId': 'o3',
+            'orderNumber': null,
+            'action': 'order.something_new',
+            'actorUserId': null,
+            'actorName': null,
+            'actorRole': null,
+            'device': 'guest',
+            'amount': null,
+            'details': null,
+          },
+        ],
+      },
+      'delivery': {
+        'summary': {
+          'orders': 3,
+          'fees': 30,
+          'freeOrders': 1,
+          'closedOrders': 2,
+          'closedFees': 20,
+          'courierFees': 15,
+          'cashCollected': 200,
+          'cashHandedOver': 150,
+          'avgFee': 10,
+          'openOrders': 1,
+          'openFees': 10,
+          'cafeKeeps': 15,
+          'cashOnHand': 50,
+          'cancelledOrders': 0,
+          'cancelledFees': 0,
+        },
+        'previous': {'orders': 1, 'fees': 10},
+        'byDay': [
+          {
+            'date': '2026-12-08',
+            'orders': 3,
+            'fees': 30,
+            'courierFees': 15,
+            'cafeKeeps': 15,
+          },
+        ],
+        'byCourier': [
+          {
+            'courierId': 'c1',
+            'name': 'Batyr',
+            'orders': 3,
+            'delivered': 2,
+            'fees': 30,
+            'courierFees': 15,
+            'cafeKeeps': 15,
+            'cashCollected': 200,
+            'cashHandedOver': 150,
+            'cashOnHand': 50,
+          },
+        ],
+        'byFee': [
+          {'fee': 15, 'orders': 2, 'amount': 30},
+          {'fee': 0, 'orders': 1, 'amount': 0},
+        ],
+      },
+      'stock/turnover': {
+        'from': '2026-12-07T19:00:00.000Z',
+        'to': '2026-12-08T18:59:59.999Z',
+        'items': [
+          {
+            'product': product,
+            'avgCost': '0.0200',
+            'opening': '10000',
+            'purchase': '5000',
+            'production': '0',
+            'transferIn': '0',
+            'returns': '0',
+            'incoming': '5000',
+            'sale': '3000',
+            'productionOut': '0',
+            'waste': '500',
+            'transferOut': '0',
+            'outgoing': '3500',
+            'adjust': '-100',
+            'closing': '11400',
+            'openingValue': '200',
+            'incomingValue': '100',
+            'outgoingValue': '70',
+            'wasteValue': '10',
+            'closingValue': '228',
+          },
+        ],
+      },
+      'stock/waste': {
+        'byReason': [
+          {'reason': 'SPOILED', 'quantity': '500', 'value': '10'},
+        ],
+        'byProduct': [
+          {
+            'product': product,
+            'reason': 'SPOILED',
+            'quantity': '500',
+            'value': '10',
+          },
+        ],
+      },
+      'stock/balances': [
+        {'product': product, 'place': place, 'onHand': '4000', 'value': '80'},
+      ],
+      'stock/movements': {
+        'total': 1,
+        'rows': [
+          {
+            'id': 'm1',
+            'occurredAt': '2026-12-08T09:00:00.000Z',
+            'qtyDelta': '-500',
+            'valueDelta': '0',
+            'reason': 'WASTE',
+            'wasteReason': 'SPOILED',
+            'note': null,
+            'product': product,
+            'storagePlace': place,
+            'createdByUser': {'id': 'u2', 'username': 'Aýna'},
+          },
+        ],
+      },
+    });
+
+    Future<void> open(String label) async {
+      await tester.tap(find.text(label).first);
+      await tester.pumpAndSettle();
+      expect(find.text('Обновите бокс до 1.1.13'), findsNothing);
+      expect(find.text('Не удалось построить отчёт.'), findsNothing);
+    }
+
+    await open('Сотрудники');
+    expect(find.text('Merdan'), findsOneWidget);
+    expect(find.text('Онлайн / не указан'), findsOneWidget);
+
+    await open('Отмены');
+    expect(find.text('#7'), findsOneWidget);
+    expect(find.text('1× Чай'), findsOneWidget);
+    expect(find.text('106.00 m'), findsOneWidget);
+
+    await open('Журнал');
+    expect(find.text('Принята оплата'), findsOneWidget);
+    // A newer box's action the till has no name for is shown as is.
+    expect(find.text('order.something_new'), findsOneWidget);
+    expect(find.textContaining('сузьте период'), findsOneWidget);
+
+    await open('Доставка');
+    expect(find.text('Batyr'), findsOneWidget);
+    expect(find.text('Бесплатно'), findsOneWidget);
+
+    await open('Склад');
+    expect(find.text('Молоко'), findsWidgets);
+    expect(find.text('11.4 л'), findsOneWidget);
+
+    await open('Остатки');
+    expect(find.text('Бар'), findsOneWidget);
+    // 4 l on hand against a 5 l minimum.
+    expect(find.text('4 л'), findsOneWidget);
+
+    await open('Движения');
+    expect(find.text('-0.5 л'), findsOneWidget);
+
+    await open('Списания');
+    expect(find.text('Испортилось'), findsWidgets);
+  });
+
+  group('ReportPeriod', () {
+    test('presets count calendar days back from today', () {
+      final now = DateTime(2026, 3, 1, 9);
+      expect(ReportPeriod.preset(ReportPreset.yesterday, now: now).query, {
+        'from': '2026-02-28',
+        'to': '2026-02-28',
+      });
+      expect(ReportPeriod.preset(ReportPreset.month, now: now).query, {
+        'from': '2026-01-31',
+        'to': '2026-03-01',
+      });
+    });
+
+    test('a custom range given backwards is put the right way round', () {
+      final p = ReportPeriod.custom(
+        DateTime(2026, 12, 5),
+        DateTime(2026, 12, 1),
+      );
+      expect(p.query, {'from': '2026-12-01', 'to': '2026-12-05'});
+      expect(p.days, 5);
+      expect(p.label, '01.12 — 05.12.2026');
+    });
+  });
+}

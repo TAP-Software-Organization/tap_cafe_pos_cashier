@@ -4313,4 +4313,584 @@ class AppLocalizationsRu extends AppLocalizations {
   String debtRemaining(String amount) {
     return 'Осталось: $amount';
   }
+
+  @override
+  String get rpTab => 'Отчёты';
+
+  @override
+  String get navSubReports => 'Все отчёты кабинета — и без интернета';
+
+  @override
+  String get rpSales => 'Продажи';
+
+  @override
+  String get rpDishes => 'Блюда';
+
+  @override
+  String get rpCancellationsTab => 'Отмены';
+
+  @override
+  String get rpJournal => 'Журнал';
+
+  @override
+  String get rpDelivery => 'Доставка';
+
+  @override
+  String get rpYesterday => 'Вчера';
+
+  @override
+  String get rp7Days => '7 дней';
+
+  @override
+  String get rp30Days => '30 дней';
+
+  @override
+  String get rpCustomPeriod => 'Свой период';
+
+  @override
+  String get rpNoRights => 'Для отчётов нужен доступ к отчётам или складу.';
+
+  @override
+  String get rpBoxTooOldTitle => 'Обновите бокс до 1.1.13';
+
+  @override
+  String get rpBoxTooOldBody =>
+      'Этот отчёт строит сам бокс, поэтому он работает и без интернета. Бокс в этом кафе старше 1.1.13 и такого отчёта ещё не знает — обновите бокс, и отчёт появится здесь.';
+
+  @override
+  String get rpLoadFailed => 'Не удалось построить отчёт.';
+
+  @override
+  String get rpNoData => 'За этот период ничего нет';
+
+  @override
+  String get rpTotal => 'Итого';
+
+  @override
+  String get rpVsPrevious => 'к прошлому периоду';
+
+  @override
+  String get rpOrders => 'Заказы';
+
+  @override
+  String get rpGuests => 'Гости';
+
+  @override
+  String get rpPaidAtTill => 'Оплачено на кассе';
+
+  @override
+  String get rpRefunds => 'Возвраты';
+
+  @override
+  String get rpOnTab => 'В долг';
+
+  @override
+  String get rpDebtsRepaid => 'Погашено долгов';
+
+  @override
+  String get rpMoneyReceived => 'Получено денег';
+
+  @override
+  String get rpMoneyReceivedHint => 'Оплачено + погашенные долги − возвраты';
+
+  @override
+  String get rpInclDebtsRepaid => 'в т.ч. погашенные долги';
+
+  @override
+  String get rpCancelledOrders => 'Отменённые заказы';
+
+  @override
+  String get rpOnTheHouse => 'За счёт заведения';
+
+  @override
+  String get rpRevenueByDay => 'Выручка по дням';
+
+  @override
+  String get rpByChannel => 'По каналам';
+
+  @override
+  String get rpPaymentsTaken => 'Принятые оплаты';
+
+  @override
+  String get rpPaymentsPlanned => 'Способ оплаты (как выбрал гость)';
+
+  @override
+  String get rpDayByDay => 'По дням';
+
+  @override
+  String get rpDate => 'Дата';
+
+  @override
+  String get rpNoSales => 'За этот период продаж нет';
+
+  @override
+  String get rpChannelDineIn => 'В зале';
+
+  @override
+  String get rpChannelDelivery => 'Доставка';
+
+  @override
+  String get rpChannelTakeaway => 'С собой';
+
+  @override
+  String get rpMethodCash => 'Наличные';
+
+  @override
+  String get rpMethodCard => 'Карта';
+
+  @override
+  String get rpMethodGiftCard => 'Подарочная карта';
+
+  @override
+  String get rpMethodUnknown => 'Не указано';
+
+  @override
+  String get rpDishRevenue => 'Выручка блюд';
+
+  @override
+  String get rpAfterLineDiscounts => 'после скидок на позиции';
+
+  @override
+  String get rpPortionsSold => 'Продано порций';
+
+  @override
+  String get rpDishesSold => 'Продано блюд';
+
+  @override
+  String get rpLineDiscounts => 'Скидки на позиции';
+
+  @override
+  String get rpByCategory => 'По категориям';
+
+  @override
+  String get rpAbcTitle => 'ABC-анализ';
+
+  @override
+  String get rpAbcHint =>
+      'A — блюда, которые приносят первые 80% денег, B — следующие 15%, C — последние 5%. Блюда группы C пересматривают первыми: доработать, изменить цену или убрать из меню.';
+
+  @override
+  String get rpCategory => 'Категория';
+
+  @override
+  String get rpAllCategories => 'Все категории';
+
+  @override
+  String get rpNoCategory => 'Без категории';
+
+  @override
+  String get rpDish => 'Блюдо';
+
+  @override
+  String get rpQty => 'Кол-во';
+
+  @override
+  String get rpAvgPrice => 'Ср. цена';
+
+  @override
+  String get rpShare => 'Доля';
+
+  @override
+  String get rpCombo => 'комбо';
+
+  @override
+  String get rpWaitersTitle => 'Официанты — продажи';
+
+  @override
+  String get rpWaitersHint =>
+      'Заказ засчитывается официанту, который его обслужил, иначе тому, кто его открыл. У заказов с сайта сотрудника нет.';
+
+  @override
+  String get rpCashiersTitle => 'Кассиры — принятые деньги';
+
+  @override
+  String get rpEmployee => 'Сотрудник';
+
+  @override
+  String get rpCancellations => 'Отмены';
+
+  @override
+  String get rpPayments => 'Оплат';
+
+  @override
+  String get rpNobodyRecorded => 'Онлайн / не указан';
+
+  @override
+  String get rpNoOrders => 'За этот период заказов нет';
+
+  @override
+  String get rpNoTillPayments => 'Касса не передала оплат за этот период.';
+
+  @override
+  String get rpLinesOff => 'Снятые позиции';
+
+  @override
+  String get rpLostTotal => 'Всего потеряно';
+
+  @override
+  String get rpWhyLinesOff => 'Почему снимали позиции';
+
+  @override
+  String get rpOrder => 'Заказ';
+
+  @override
+  String get rpPlaced => 'Создан';
+
+  @override
+  String get rpReason => 'Причина';
+
+  @override
+  String get rpCancelledBy => 'Кто отменил';
+
+  @override
+  String get rpAmount => 'Сумма';
+
+  @override
+  String get rpWhen => 'Когда';
+
+  @override
+  String get rpBy => 'Кто';
+
+  @override
+  String get rpNotStated => 'Не указано';
+
+  @override
+  String get rpNoCancelledOrders => 'За этот период отмен нет';
+
+  @override
+  String get rpNoLinesOff => 'За этот период позиции не снимали';
+
+  @override
+  String get rpNoWriteOffs =>
+      'За этот период за счёт заведения ничего не списывали';
+
+  @override
+  String get rpStaffMember => 'Сотрудник';
+
+  @override
+  String get rpAllStaff => 'Все сотрудники';
+
+  @override
+  String get rpAction => 'Действие';
+
+  @override
+  String get rpAllActions => 'Все действия';
+
+  @override
+  String get rpOrderNumber => '№ заказа';
+
+  @override
+  String get rpJournalTitle => 'Журнал действий';
+
+  @override
+  String get rpTime => 'Время';
+
+  @override
+  String get rpDetails => 'Подробности';
+
+  @override
+  String get rpGuest => 'Гость';
+
+  @override
+  String get rpNothingRecorded => 'За этот период ничего не записано';
+
+  @override
+  String get rpJournalTruncated =>
+      'Показаны только последние записи — сузьте период или добавьте фильтр.';
+
+  @override
+  String get rpOwedToCafe => 'Должны кафе';
+
+  @override
+  String get rpAllOpenDebts => 'все непогашенные долги';
+
+  @override
+  String get rpOpenDebts => 'Непогашенных долгов';
+
+  @override
+  String get rpRepaidShown => 'Погашено (в списке)';
+
+  @override
+  String get rpDebtsNotRepaid => 'Не погашены';
+
+  @override
+  String get rpDebtsRepaidFilter => 'Погашены';
+
+  @override
+  String get rpDebtsAll => 'Все долги';
+
+  @override
+  String get rpNameOrPhone => 'Имя или телефон';
+
+  @override
+  String get rpDebtsPeriodNote =>
+      'Период здесь не действует: долг виден, пока его не погасят.';
+
+  @override
+  String get rpNoDebts => 'Долгов нет';
+
+  @override
+  String get rpDebtor => 'Должник';
+
+  @override
+  String get rpTaken => 'Взят';
+
+  @override
+  String get rpRepaid => 'Погашено';
+
+  @override
+  String get rpLeftToPay => 'Осталось';
+
+  @override
+  String get rpRepaidOn => 'Погашен';
+
+  @override
+  String get rpNote => 'Комментарий';
+
+  @override
+  String get rpLeftInList => 'Осталось погасить по списку';
+
+  @override
+  String get rpDeliveryFees => 'Плата за доставку';
+
+  @override
+  String get rpDeliveries => 'Доставок';
+
+  @override
+  String get rpAvgDeliveryFee => 'Средняя плата';
+
+  @override
+  String get rpFreeDeliveries => 'Бесплатных доставок';
+
+  @override
+  String get rpCouriersEarned => 'Заработали курьеры';
+
+  @override
+  String get rpCourierEarned => 'Заработок курьера';
+
+  @override
+  String get rpLeftToCafe => 'Остаётся кафе';
+
+  @override
+  String get rpClosed => 'Закрыто';
+
+  @override
+  String get rpStillOpen => 'Ещё открыты';
+
+  @override
+  String get rpCancelledDeliveries => 'Отменённые доставки';
+
+  @override
+  String get rpDeliveryFeesByDay => 'Плата за доставку по дням';
+
+  @override
+  String get rpByCourier => 'По курьерам';
+
+  @override
+  String get rpByDay => 'По дням';
+
+  @override
+  String get rpByDeliveryPrice => 'По цене доставки';
+
+  @override
+  String get rpNoCourier => 'Курьер не назначен';
+
+  @override
+  String get rpCourier => 'Курьер';
+
+  @override
+  String get rpCourierMoneyHint =>
+      'Заработок курьеров появится, когда доставки будут назначаться курьерам на кассе или в приложении курьера.';
+
+  @override
+  String get rpNoDeliveries => 'За этот период доставок нет';
+
+  @override
+  String get rpDelivered => 'Доставлено';
+
+  @override
+  String get rpCashCollected => 'Наличные собрал';
+
+  @override
+  String get rpCashNotHandedOver => 'Не сдал наличными';
+
+  @override
+  String get rpPrice => 'Цена';
+
+  @override
+  String get rpFree => 'Бесплатно';
+
+  @override
+  String get rpStockTurnover => 'Оборотная ведомость';
+
+  @override
+  String get rpStockBalances => 'Остатки';
+
+  @override
+  String get rpStockMovements => 'Движения';
+
+  @override
+  String get rpStockWaste => 'Списания';
+
+  @override
+  String get rpStockAtStart => 'Остаток на начало';
+
+  @override
+  String get rpCameIn => 'Приход';
+
+  @override
+  String get rpWentOut => 'Расход';
+
+  @override
+  String get rpStockAtEnd => 'Остаток на конец';
+
+  @override
+  String get rpWrittenOff => 'Списано';
+
+  @override
+  String get rpTurnoverByProduct => 'Оборотная ведомость';
+
+  @override
+  String get rpTurnoverHint =>
+      'Начало + приход − расход ± перемещения и инвентаризация = конец. Суммы по средней закупочной цене.';
+
+  @override
+  String get rpNoStockMovements =>
+      'Движений по складу пока нет. Склад начинает считаться, когда кафе принимает товар и продаёт со склада.';
+
+  @override
+  String get rpProduct => 'Товар';
+
+  @override
+  String get rpAtStart => 'Начало';
+
+  @override
+  String get rpBought => 'Закуплено';
+
+  @override
+  String get rpProduced => 'Произведено';
+
+  @override
+  String get rpUsedInSales => 'Продано';
+
+  @override
+  String get rpIntoProduction => 'В производство';
+
+  @override
+  String get rpMovesReturns => 'Перемещения и возвраты';
+
+  @override
+  String get rpStocktake => 'Инвентаризация';
+
+  @override
+  String get rpAtEnd => 'Конец';
+
+  @override
+  String get rpValue => 'Сумма';
+
+  @override
+  String get rpWasteByReason => 'Списания по причинам';
+
+  @override
+  String get rpMostWrittenOff => 'Больше всего списано';
+
+  @override
+  String get rpStockValue => 'Стоимость остатков';
+
+  @override
+  String get rpBelowMinimum => 'Ниже минимума';
+
+  @override
+  String get rpBalancesHint =>
+      'Что лежит сейчас, по местам хранения. Суммы по средней закупочной цене.';
+
+  @override
+  String get rpStoragePlace => 'Место хранения';
+
+  @override
+  String get rpOnHand => 'Остаток';
+
+  @override
+  String get rpMinimum => 'Минимум';
+
+  @override
+  String get rpUnitKg => 'кг';
+
+  @override
+  String get rpUnitL => 'л';
+
+  @override
+  String rpOrdersCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count заказа',
+      many: '$count заказов',
+      few: '$count заказа',
+      one: '$count заказ',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String rpPaymentsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count оплаты',
+      many: '$count оплат',
+      few: '$count оплаты',
+      one: '$count оплата',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String rpLinesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count позиции',
+      many: '$count позиций',
+      few: '$count позиции',
+      one: '$count позиция',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String rpBillsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count счёта',
+      many: '$count счетов',
+      few: '$count счёта',
+      one: '$count счёт',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String rpDishesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count блюда',
+      many: '$count блюд',
+      few: '$count блюда',
+      one: '$count блюдо',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String rpShowMore(int count) {
+    return 'Показать ещё $count';
+  }
+
+  @override
+  String rpShownOf(int shown, int total) {
+    return 'Показано $shown из $total';
+  }
 }

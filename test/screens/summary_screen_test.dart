@@ -1,4 +1,5 @@
 import 'package:tap_console/l10n/app_localizations.dart';
+import 'package:tap_console/models/report_json.dart';
 import 'package:tap_console/models/summary_report.dart';
 import 'package:tap_console/providers/language_provider.dart';
 import 'package:tap_console/providers/report_provider.dart';
@@ -12,27 +13,38 @@ import 'package:provider/provider.dart';
 /// A server that answers with one prepared summary and remembers what it was
 /// asked for.
 class _StubReports extends ReportsApiService {
-  _StubReports(this.report);
+  _StubReports(this.report, {this.dashboard});
 
   final Map<String, dynamic> report;
+
+  /// The box's `/reports/dashboard`; null is an older box that has none.
+  final Map<String, dynamic>? dashboard;
   final asked = <String>[];
+  final askedDashboard = <String>[];
 
   @override
   Future<SummaryReport> fetchSummary(String period) async {
     asked.add(period);
     return SummaryReport.fromJson(report);
   }
+
+  @override
+  Future<ReportJson?> fetchDashboard(String range) async {
+    askedDashboard.add(range);
+    return dashboard == null ? null : ReportJson(dashboard!);
+  }
 }
 
 Future<_StubReports> pump(
   WidgetTester tester,
-  Map<String, dynamic> report,
-) async {
+  Map<String, dynamic> report, {
+  Map<String, dynamic>? dashboard,
+}) async {
   tester.view.physicalSize = const Size(1280, 900);
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
 
-  final api = _StubReports(report);
+  final api = _StubReports(report, dashboard: dashboard);
   LanguageProvider.instance.setLanguage('ru');
   await tester.pumpWidget(
     MultiProvider(
@@ -209,5 +221,47 @@ void main() {
     });
 
     expect(find.textContaining('кухня с экрана не отвечала'), findsOneWidget);
+  });
+
+  testWidgets('shows «Получено денег» from the box\'s Сводка, with debts', (
+    tester,
+  ) async {
+    final api = await pump(
+      tester,
+      full(),
+      dashboard: {
+        'kpis': {
+          'revenue': {'value': 1310.5, 'prev': 900, 'debts': 54},
+        },
+      },
+    );
+
+    expect(api.askedDashboard, ['today']);
+    expect(find.text('Получено денег'), findsOneWidget);
+    expect(find.text('1310.50 m'), findsOneWidget);
+    expect(find.text('в т.ч. погашенные долги: 54.00 m'), findsOneWidget);
+  });
+
+  testWidgets('an older box: no «Получено денег», the rest as before', (
+    tester,
+  ) async {
+    await pump(tester, full());
+
+    expect(find.text('Получено денег'), findsNothing);
+    expect(find.textContaining('1240.00'), findsOneWidget);
+  });
+
+  testWidgets('the week asks the box\'s Сводка for the last 7 days', (
+    tester,
+  ) async {
+    final api = await pump(tester, full());
+
+    await tester.tap(find.text('Неделя'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Всё время'));
+    await tester.pumpAndSettle();
+
+    // «Всё время» has no window on the cabinet's Сводка, so it is not asked.
+    expect(api.askedDashboard, ['today', '7d']);
   });
 }

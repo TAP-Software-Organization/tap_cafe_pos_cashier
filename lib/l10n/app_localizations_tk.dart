@@ -4232,4 +4232,544 @@ class AppLocalizationsTk extends AppLocalizations {
   String debtRemaining(String amount) {
     return 'Galdy: $amount';
   }
+
+  @override
+  String get rpTab => 'Hasabatlar';
+
+  @override
+  String get navSubReports => 'Kabinetiň ähli hasabatlary — internetsiz hem';
+
+  @override
+  String get rpSales => 'Satuw';
+
+  @override
+  String get rpDishes => 'Tagamlar';
+
+  @override
+  String get rpCancellationsTab => 'Ýatyrylanlar';
+
+  @override
+  String get rpJournal => 'Žurnal';
+
+  @override
+  String get rpDelivery => 'Eltip bermek';
+
+  @override
+  String get rpYesterday => 'Düýn';
+
+  @override
+  String get rp7Days => '7 gün';
+
+  @override
+  String get rp30Days => '30 gün';
+
+  @override
+  String get rpCustomPeriod => 'Öz döwrüň';
+
+  @override
+  String get rpNoRights => 'Hasabatlar üçin hasabat ýa-da ammar rugsady gerek.';
+
+  @override
+  String get rpBoxTooOldTitle => 'Boksy 1.1.13-e çenli täzeläň';
+
+  @override
+  String get rpBoxTooOldBody =>
+      'Bu hasabaty boksuň özi düzýär, şonuň üçin internetsiz hem işleýär. Bu kafedäki boks 1.1.13-den köne we bu hasabaty entek bilmeýär — boksy täzeläň, hasabat şu ýerde peýda bolar.';
+
+  @override
+  String get rpLoadFailed => 'Hasabat düzüp bolmady.';
+
+  @override
+  String get rpNoData => 'Bu döwürde hiç zat ýok';
+
+  @override
+  String get rpTotal => 'Jemi';
+
+  @override
+  String get rpVsPrevious => 'öňki döwre görä';
+
+  @override
+  String get rpOrders => 'Sargytlar';
+
+  @override
+  String get rpGuests => 'Myhmanlar';
+
+  @override
+  String get rpPaidAtTill => 'Kassada tölenen';
+
+  @override
+  String get rpRefunds => 'Yzyna gaýtarylan';
+
+  @override
+  String get rpOnTab => 'Bergä';
+
+  @override
+  String get rpDebtsRepaid => 'Üzülen bergiler';
+
+  @override
+  String get rpMoneyReceived => 'Alnan pul';
+
+  @override
+  String get rpMoneyReceivedHint =>
+      'Tölenen + üzülen bergiler − yzyna gaýtarylan';
+
+  @override
+  String get rpInclDebtsRepaid => 'şol sanda üzülen bergiler';
+
+  @override
+  String get rpCancelledOrders => 'Ýatyrylan sargytlar';
+
+  @override
+  String get rpOnTheHouse => 'Kafäniň hasabyna';
+
+  @override
+  String get rpRevenueByDay => 'Günler boýunça girdeji';
+
+  @override
+  String get rpByChannel => 'Kanallar boýunça';
+
+  @override
+  String get rpPaymentsTaken => 'Kabul edilen tölegler';
+
+  @override
+  String get rpPaymentsPlanned => 'Töleg usuly (myhman saýlan)';
+
+  @override
+  String get rpDayByDay => 'Günler boýunça';
+
+  @override
+  String get rpDate => 'Sene';
+
+  @override
+  String get rpNoSales => 'Bu döwürde satuw ýok';
+
+  @override
+  String get rpChannelDineIn => 'Kafede';
+
+  @override
+  String get rpChannelDelivery => 'Eltip bermek';
+
+  @override
+  String get rpChannelTakeaway => 'Alyp gitmek';
+
+  @override
+  String get rpMethodCash => 'Nagt';
+
+  @override
+  String get rpMethodCard => 'Kart';
+
+  @override
+  String get rpMethodGiftCard => 'Sowgat kart';
+
+  @override
+  String get rpMethodUnknown => 'Görkezilmedik';
+
+  @override
+  String get rpDishRevenue => 'Tagamlaryň girdejisi';
+
+  @override
+  String get rpAfterLineDiscounts => 'pozisiýa arzanladyşyndan soň';
+
+  @override
+  String get rpPortionsSold => 'Satylan porsiýa';
+
+  @override
+  String get rpDishesSold => 'Satylan tagam';
+
+  @override
+  String get rpLineDiscounts => 'Pozisiýa arzanladyşlary';
+
+  @override
+  String get rpByCategory => 'Kategoriýalar boýunça';
+
+  @override
+  String get rpAbcTitle => 'ABC-derňew';
+
+  @override
+  String get rpAbcHint =>
+      'A — puluň ilkinji 80%-ini getirýän tagamlar, B — indiki 15%, C — soňky 5%. C toparyndaky tagamlara ilki seredilýär: gaýtadan işlemek, bahany üýtgetmek ýa-da menýudan aýyrmak.';
+
+  @override
+  String get rpCategory => 'Kategoriýa';
+
+  @override
+  String get rpAllCategories => 'Ähli kategoriýalar';
+
+  @override
+  String get rpNoCategory => 'Kategoriýasyz';
+
+  @override
+  String get rpDish => 'Tagam';
+
+  @override
+  String get rpQty => 'Mukdary';
+
+  @override
+  String get rpAvgPrice => 'Ort. baha';
+
+  @override
+  String get rpShare => 'Paýy';
+
+  @override
+  String get rpCombo => 'toplum';
+
+  @override
+  String get rpWaitersTitle => 'Ofisiantlar — satuw';
+
+  @override
+  String get rpWaitersHint =>
+      'Sargyt ony hyzmat eden ofisianta, bolmasa ony açana ýazylýar. Saýtdan gelen sargytlarda işgär ýok.';
+
+  @override
+  String get rpCashiersTitle => 'Kassirler — kabul edilen pul';
+
+  @override
+  String get rpEmployee => 'Işgär';
+
+  @override
+  String get rpCancellations => 'Ýatyrylanlar';
+
+  @override
+  String get rpPayments => 'Töleg';
+
+  @override
+  String get rpNobodyRecorded => 'Onlaýn / görkezilmedik';
+
+  @override
+  String get rpNoOrders => 'Bu döwürde sargyt ýok';
+
+  @override
+  String get rpNoTillPayments => 'Kassa bu döwür üçin töleg ibermedi.';
+
+  @override
+  String get rpLinesOff => 'Aýrylan pozisiýalar';
+
+  @override
+  String get rpLostTotal => 'Jemi ýitgi';
+
+  @override
+  String get rpWhyLinesOff => 'Pozisiýalar näme üçin aýryldy';
+
+  @override
+  String get rpOrder => 'Sargyt';
+
+  @override
+  String get rpPlaced => 'Döredildi';
+
+  @override
+  String get rpReason => 'Sebäbi';
+
+  @override
+  String get rpCancelledBy => 'Kim ýatyrdy';
+
+  @override
+  String get rpAmount => 'Möçberi';
+
+  @override
+  String get rpWhen => 'Haçan';
+
+  @override
+  String get rpBy => 'Kim';
+
+  @override
+  String get rpNotStated => 'Görkezilmedik';
+
+  @override
+  String get rpNoCancelledOrders => 'Bu döwürde ýatyrylan sargyt ýok';
+
+  @override
+  String get rpNoLinesOff => 'Bu döwürde pozisiýa aýrylmady';
+
+  @override
+  String get rpNoWriteOffs => 'Bu döwürde kafäniň hasabyna hiç zat ýazylmady';
+
+  @override
+  String get rpStaffMember => 'Işgär';
+
+  @override
+  String get rpAllStaff => 'Ähli işgärler';
+
+  @override
+  String get rpAction => 'Hereket';
+
+  @override
+  String get rpAllActions => 'Ähli hereketler';
+
+  @override
+  String get rpOrderNumber => 'Sargyt №';
+
+  @override
+  String get rpJournalTitle => 'Hereketler žurnaly';
+
+  @override
+  String get rpTime => 'Wagt';
+
+  @override
+  String get rpDetails => 'Jikme-jiklikler';
+
+  @override
+  String get rpGuest => 'Myhman';
+
+  @override
+  String get rpNothingRecorded => 'Bu döwürde hiç zat ýazylmady';
+
+  @override
+  String get rpJournalTruncated =>
+      'Diňe soňky ýazgylar görkezilýär — döwri gysgaldyň ýa-da süzgüç goşuň.';
+
+  @override
+  String get rpOwedToCafe => 'Kafe bermeli';
+
+  @override
+  String get rpAllOpenDebts => 'ähli tölenmedik bergiler';
+
+  @override
+  String get rpOpenDebts => 'Tölenmedik bergiler';
+
+  @override
+  String get rpRepaidShown => 'Tölendi (sanawda)';
+
+  @override
+  String get rpDebtsNotRepaid => 'Tölenmedik';
+
+  @override
+  String get rpDebtsRepaidFilter => 'Tölenen';
+
+  @override
+  String get rpDebtsAll => 'Ähli bergiler';
+
+  @override
+  String get rpNameOrPhone => 'Ady ýa-da telefony';
+
+  @override
+  String get rpDebtsPeriodNote =>
+      'Döwür bu ýerde täsir etmeýär: berg tölenýänçä görünýär.';
+
+  @override
+  String get rpNoDebts => 'Berg ýok';
+
+  @override
+  String get rpDebtor => 'Bergidar';
+
+  @override
+  String get rpTaken => 'Alnan';
+
+  @override
+  String get rpRepaid => 'Tölendi';
+
+  @override
+  String get rpLeftToPay => 'Galan';
+
+  @override
+  String get rpRepaidOn => 'Tölenen wagty';
+
+  @override
+  String get rpNote => 'Bellik';
+
+  @override
+  String get rpLeftInList => 'Sanaw boýunça galan';
+
+  @override
+  String get rpDeliveryFees => 'Eltip bermek tölegi';
+
+  @override
+  String get rpDeliveries => 'Eltip bermeler';
+
+  @override
+  String get rpAvgDeliveryFee => 'Ortaça töleg';
+
+  @override
+  String get rpFreeDeliveries => 'Mugt eltip bermeler';
+
+  @override
+  String get rpCouriersEarned => 'Kurýerleriň gazanjy';
+
+  @override
+  String get rpCourierEarned => 'Kurýeriň gazanjy';
+
+  @override
+  String get rpLeftToCafe => 'Kafede galýany';
+
+  @override
+  String get rpClosed => 'Ýapyldy';
+
+  @override
+  String get rpStillOpen => 'Entek açyk';
+
+  @override
+  String get rpCancelledDeliveries => 'Ýatyrylan eltip bermeler';
+
+  @override
+  String get rpDeliveryFeesByDay => 'Eltip bermek tölegi günler boýunça';
+
+  @override
+  String get rpByCourier => 'Kurýerler boýunça';
+
+  @override
+  String get rpByDay => 'Günler boýunça';
+
+  @override
+  String get rpByDeliveryPrice => 'Eltip bermegiň bahasy boýunça';
+
+  @override
+  String get rpNoCourier => 'Kurýer bellenmedik';
+
+  @override
+  String get rpCourier => 'Kurýer';
+
+  @override
+  String get rpCourierMoneyHint =>
+      'Kurýerleriň gazanjy eltip bermeler kassada ýa-da kurýer programmasynda kurýerlere berlende görüner.';
+
+  @override
+  String get rpNoDeliveries => 'Bu döwürde eltip berme ýok';
+
+  @override
+  String get rpDelivered => 'Eltildi';
+
+  @override
+  String get rpCashCollected => 'Ýygnan nagt puly';
+
+  @override
+  String get rpCashNotHandedOver => 'Tabşyrylmadyk nagt';
+
+  @override
+  String get rpPrice => 'Bahasy';
+
+  @override
+  String get rpFree => 'Mugt';
+
+  @override
+  String get rpStockTurnover => 'Dolanyşyk sanawy';
+
+  @override
+  String get rpStockBalances => 'Galyndylar';
+
+  @override
+  String get rpStockMovements => 'Hereketler';
+
+  @override
+  String get rpStockWaste => 'Hasapdan çykarmalar';
+
+  @override
+  String get rpStockAtStart => 'Başdaky galyndy';
+
+  @override
+  String get rpCameIn => 'Giriş';
+
+  @override
+  String get rpWentOut => 'Çykyş';
+
+  @override
+  String get rpStockAtEnd => 'Ahyrky galyndy';
+
+  @override
+  String get rpWrittenOff => 'Hasapdan çykaryldy';
+
+  @override
+  String get rpTurnoverByProduct => 'Dolanyşyk sanawy';
+
+  @override
+  String get rpTurnoverHint =>
+      'Başy + giriş − çykyş ± geçirmeler we inwentarizasiýa = ahyry. Pul ortaça satyn alyş bahasy boýunça.';
+
+  @override
+  String get rpNoStockMovements =>
+      'Ammarda hereket entek ýok. Kafe haryt kabul edip, ammardan satyp başlanda ammar hasaplanýar.';
+
+  @override
+  String get rpProduct => 'Haryt';
+
+  @override
+  String get rpAtStart => 'Başy';
+
+  @override
+  String get rpBought => 'Satyn alnan';
+
+  @override
+  String get rpProduced => 'Öndürilen';
+
+  @override
+  String get rpUsedInSales => 'Satylan';
+
+  @override
+  String get rpIntoProduction => 'Önümçilige';
+
+  @override
+  String get rpMovesReturns => 'Geçirmeler we gaýtarmalar';
+
+  @override
+  String get rpStocktake => 'Inwentarizasiýa';
+
+  @override
+  String get rpAtEnd => 'Ahyry';
+
+  @override
+  String get rpValue => 'Bahasy';
+
+  @override
+  String get rpWasteByReason => 'Sebäpler boýunça hasapdan çykarmak';
+
+  @override
+  String get rpMostWrittenOff => 'Iň köp hasapdan çykarylan';
+
+  @override
+  String get rpStockValue => 'Galyndylaryň bahasy';
+
+  @override
+  String get rpBelowMinimum => 'Minimumdan az';
+
+  @override
+  String get rpBalancesHint =>
+      'Häzir näme bar, saklanýan ýerler boýunça. Pul ortaça satyn alyş bahasy boýunça.';
+
+  @override
+  String get rpStoragePlace => 'Saklanýan ýer';
+
+  @override
+  String get rpOnHand => 'Bar';
+
+  @override
+  String get rpMinimum => 'Minimum';
+
+  @override
+  String get rpUnitKg => 'kg';
+
+  @override
+  String get rpUnitL => 'l';
+
+  @override
+  String rpOrdersCount(int count) {
+    return '$count sargyt';
+  }
+
+  @override
+  String rpPaymentsCount(int count) {
+    return '$count töleg';
+  }
+
+  @override
+  String rpLinesCount(int count) {
+    return '$count pozisiýa';
+  }
+
+  @override
+  String rpBillsCount(int count) {
+    return '$count hasap';
+  }
+
+  @override
+  String rpDishesCount(int count) {
+    return '$count tagam';
+  }
+
+  @override
+  String rpShowMore(int count) {
+    return 'Ýene $count görkez';
+  }
+
+  @override
+  String rpShownOf(int shown, int total) {
+    return '$total-dan $shown görkezilýär';
+  }
 }

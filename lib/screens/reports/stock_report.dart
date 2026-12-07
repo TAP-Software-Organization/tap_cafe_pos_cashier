@@ -1,0 +1,489 @@
+import 'package:flutter/material.dart';
+
+import '../../l10n/app_l10n.dart';
+import '../../l10n/app_localizations.dart';
+import '../../models/report_json.dart';
+import '../../models/report_period.dart';
+import '../../providers/language_provider.dart';
+import '../../services/reports_api_service.dart';
+import '../../utils/colors.dart';
+import '../../utils/style.dart';
+import '../../utils/tokens.dart';
+import '../../widgets/ds/ds.dart';
+import '../stock/movement_history_sheet.dart' show reasonWord, wasteWord;
+import 'report_kit.dart';
+
+/// Which of the four stock reports is showing.
+enum StockReportView { turnover, balances, movements, waste }
+
+/// «Склад» — the cabinet's StockReport (the turnover sheet and write-offs),
+/// plus the box's balances and movement ledger, all read from the box's own
+/// ledger.
+class StockReport extends StatefulWidget {
+  const StockReport({
+    super.key,
+    required this.api,
+    required this.period,
+    required this.reloadKey,
+  });
+
+  final ReportsApiService api;
+  final ReportPeriod period;
+  final Object reloadKey;
+
+  @override
+  State<StockReport> createState() => _StockReportState();
+}
+
+class _StockReportState extends State<StockReport> {
+  StockReportView _view = StockReportView.turnover;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = l10nOf(context);
+    final at = widget.period.instantQuery;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Align(
+          alignment: Alignment.centerLeft,
+          child: DsSegment<StockReportView>(
+            compact: true,
+            value: _view,
+            onChanged: (v) => setState(() => _view = v),
+            items: [
+              DsSegmentItem(
+                value: StockReportView.turnover,
+                label: l10n.rpStockTurnover,
+              ),
+              DsSegmentItem(
+                value: StockReportView.balances,
+                label: l10n.rpStockBalances,
+              ),
+              DsSegmentItem(
+                value: StockReportView.movements,
+                label: l10n.rpStockMovements,
+              ),
+              DsSegmentItem(
+                value: StockReportView.waste,
+                label: l10n.rpStockWaste,
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: AppSpace.s4),
+        switch (_view) {
+          StockReportView.turnover => ReportLoader(
+            key: const ValueKey('turnover'),
+            reloadKey: widget.reloadKey,
+            load: () async {
+              final both = await Future.wait([
+                widget.api.fetchReport('stock/turnover', query: at),
+                widget.api.fetchReport('stock/waste', query: at),
+              ]);
+              return ReportJson({
+                'turnover': both[0].raw,
+                'waste': both[1].raw,
+              });
+            },
+            builder: (context, d) =>
+                _Turnover(d.o('turnover'), waste: d.o('waste')),
+          ),
+          StockReportView.balances => ReportLoader(
+            key: const ValueKey('balances'),
+            reloadKey: widget.reloadKey,
+            load: () => widget.api.fetchReport('stock/balances'),
+            builder: (context, d) => _Balances(d.l('items')),
+          ),
+          StockReportView.movements => ReportLoader(
+            key: const ValueKey('movements'),
+            reloadKey: widget.reloadKey,
+            load: () => widget.api.fetchReport(
+              'stock/movements',
+              query: {...at, 'take': '500'},
+            ),
+            builder: (context, d) => _Movements(d),
+          ),
+          StockReportView.waste => ReportLoader(
+            key: const ValueKey('waste'),
+            reloadKey: widget.reloadKey,
+            load: () => widget.api.fetchReport('stock/waste', query: at),
+            builder: (context, d) => _Waste(d),
+          ),
+        },
+      ],
+    );
+  }
+}
+
+/// Grams and millilitres read as kilos and litres; pieces stay pieces.
+String _qty(AppLocalizations l10n, ReportJson product, double v) {
+  if (v == 0) return '—';
+  final unit = product.s('baseUnit') ?? 'PCS';
+  final (div, label) = switch (unit) {
+    'G' => (1000.0, l10n.rpUnitKg),
+    'ML' => (1000.0, l10n.rpUnitL),
+    _ => (1.0, l10n.unitPcs),
+  };
+  final x = v / div;
+  final text = x == x.roundToDouble()
+      ? x.toStringAsFixed(0)
+      : x.toStringAsFixed(3).replaceFirst(RegExp(r'0+$'), '');
+  return '$text $label';
+}
+
+String _product(ReportJson p, String lang) => p.name(lang);
+
+class _Turnover extends StatelessWidget {
+  const _Turnover(this.d, {required this.waste});
+
+  final ReportJson d;
+  final ReportJson waste;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = l10nOf(context);
+    final lang = LanguageProvider.instance.lang;
+    final items = d.l('items');
+    // Transfers and sale returns net, so every row adds up:
+    // start + bought + produced − sold − into production − written off
+    // ± other ± stocktake = end.
+    double other(ReportJson r) =>
+        r.n('transferIn') + r.n('returns') - r.n('transferOut');
+    bool used(String key) => items.any((r) => r.n(key) != 0);
+    final showProduction = used('production');
+    final showProductionOut = used('productionOut');
+    final showOther = items.any((r) => other(r) != 0);
+    final showAdjust = used('adjust');
+
+    String q(ReportJson r, double v) => _qty(l10n, r.o('product'), v);
+    Widget tinted(String text, double v, Color color) => Text(
+      text,
+      textAlign: TextAlign.right,
+      style: AppStyle.paraSm.copyWith(
+        color: v != 0 ? color : AppColors.textPrimary,
+      ),
+    );
+
+    return RpBody(
+      children: [
+        RpKpiGrid(
+          children: [
+            RpKpi(
+              label: l10n.rpStockAtStart,
+              value: rpMoney(rpSum(items, 'openingValue')),
+            ),
+            RpKpi(
+              label: l10n.rpCameIn,
+              value: rpMoney(rpSum(items, 'incomingValue')),
+            ),
+            RpKpi(
+              label: l10n.rpWentOut,
+              value: rpMoney(rpSum(items, 'outgoingValue')),
+            ),
+            RpKpi(
+              label: l10n.rpStockAtEnd,
+              value: rpMoney(rpSum(items, 'closingValue')),
+              hint:
+                  '${l10n.rpWrittenOff}: ${rpMoney(rpSum(items, 'wasteValue'))}',
+            ),
+          ],
+        ),
+        RpPanel(
+          title: l10n.rpTurnoverByProduct,
+          subtitle: l10n.rpTurnoverHint,
+          child: RpTable(
+            empty: l10n.rpNoStockMovements,
+            columns: [
+              RpCol(l10n.rpProduct, flex: 4),
+              RpCol(l10n.rpAtStart, numeric: true),
+              RpCol(l10n.rpBought, numeric: true),
+              if (showProduction) RpCol(l10n.rpProduced, numeric: true),
+              RpCol(l10n.rpUsedInSales, numeric: true),
+              if (showProductionOut)
+                RpCol(l10n.rpIntoProduction, numeric: true),
+              RpCol(l10n.rpWrittenOff, numeric: true),
+              if (showOther) RpCol(l10n.rpMovesReturns, numeric: true),
+              if (showAdjust) RpCol(l10n.rpStocktake, numeric: true),
+              RpCol(l10n.rpAtEnd, numeric: true),
+              RpCol(l10n.rpValue, numeric: true),
+            ],
+            rows: [
+              for (final r in items)
+                [
+                  RpTwoLine(_product(r.o('product'), lang), null, bold: true),
+                  q(r, r.n('opening')),
+                  tinted(
+                    q(r, r.n('purchase')),
+                    r.n('purchase'),
+                    AppColors.textSuccess,
+                  ),
+                  if (showProduction) q(r, r.n('production')),
+                  q(r, r.n('sale')),
+                  if (showProductionOut) q(r, r.n('productionOut')),
+                  tinted(q(r, r.n('waste')), r.n('waste'), AppColors.textError),
+                  if (showOther) q(r, other(r)),
+                  if (showAdjust) q(r, r.n('adjust')),
+                  q(r, r.n('closing')),
+                  RpStrong(rpMoney(r.n('closingValue'))),
+                ],
+            ],
+            totals: [
+              l10n.rpTotal,
+              null,
+              null,
+              if (showProduction) null,
+              null,
+              if (showProductionOut) null,
+              null,
+              if (showOther) null,
+              if (showAdjust) null,
+              null,
+              rpMoney(rpSum(items, 'closingValue')),
+            ],
+          ),
+        ),
+        _WasteBars(waste),
+      ],
+    );
+  }
+}
+
+class _WasteBars extends StatelessWidget {
+  const _WasteBars(this.waste);
+
+  final ReportJson waste;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = l10nOf(context);
+    final lang = LanguageProvider.instance.lang;
+    final byProduct = waste.l('byProduct');
+    return RpTwo(
+      left: RpPanel(
+        title: l10n.rpWasteByReason,
+        child: RpBarList(
+          rows: [
+            for (final r in waste.l('byReason'))
+              RpBar(
+                label: r.s('reason') == null
+                    ? l10n.rpNotStated
+                    : wasteWord(l10n, r.s('reason')!),
+                value: r.n('value'),
+                color: AppColors.error500,
+              ),
+          ],
+        ),
+      ),
+      right: RpPanel(
+        title: l10n.rpMostWrittenOff,
+        child: RpBarList(
+          rows: [
+            for (final r in byProduct.take(8))
+              RpBar(
+                label: _product(r.o('product'), lang),
+                value: r.n('value'),
+                sub: _qty(l10n, r.o('product'), r.n('quantity')),
+                color: AppColors.error500,
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Waste extends StatelessWidget {
+  const _Waste(this.d);
+
+  final ReportJson d;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = l10nOf(context);
+    final lang = LanguageProvider.instance.lang;
+    final byProduct = d.l('byProduct');
+    return RpBody(
+      children: [
+        RpKpiGrid(
+          children: [
+            RpKpi(
+              label: l10n.rpWrittenOff,
+              value: rpMoney(rpSum(d.l('byReason'), 'value')),
+              tone: DsTone.error,
+            ),
+          ],
+        ),
+        _WasteBars(d),
+        RpPanel(
+          title: l10n.rpStockWaste,
+          child: RpTable(
+            empty: l10n.rpNoData,
+            columns: [
+              RpCol(l10n.rpProduct, flex: 4),
+              RpCol(l10n.rpReason, flex: 2),
+              RpCol(l10n.rpQty, numeric: true),
+              RpCol(l10n.rpValue, numeric: true),
+            ],
+            rows: [
+              for (final r in byProduct)
+                [
+                  RpTwoLine(_product(r.o('product'), lang), null, bold: true),
+                  r.s('reason') == null
+                      ? l10n.rpNotStated
+                      : wasteWord(l10n, r.s('reason')!),
+                  _qty(l10n, r.o('product'), r.n('quantity')),
+                  RpStrong(rpMoney(r.n('value'))),
+                ],
+            ],
+            totals: [
+              l10n.rpTotal,
+              null,
+              null,
+              rpMoney(rpSum(byProduct, 'value')),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _Balances extends StatelessWidget {
+  const _Balances(this.rows);
+
+  final List<ReportJson> rows;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = l10nOf(context);
+    final lang = LanguageProvider.instance.lang;
+    return RpBody(
+      children: [
+        RpKpiGrid(
+          children: [
+            RpKpi(
+              label: l10n.rpStockValue,
+              value: rpMoney(rpSum(rows, 'value')),
+              tone: DsTone.brand,
+            ),
+            RpKpi(
+              label: l10n.rpBelowMinimum,
+              value: '${rows.where(_low).length}',
+              tone: rows.any(_low) ? DsTone.error : DsTone.neutral,
+            ),
+          ],
+        ),
+        RpPanel(
+          title: l10n.rpStockBalances,
+          subtitle: l10n.rpBalancesHint,
+          child: RpTable(
+            empty: l10n.rpNoStockMovements,
+            columns: [
+              RpCol(l10n.rpProduct, flex: 4),
+              RpCol(l10n.rpStoragePlace, flex: 3),
+              RpCol(l10n.rpOnHand, numeric: true),
+              RpCol(l10n.rpMinimum, numeric: true),
+              RpCol(l10n.rpValue, numeric: true),
+            ],
+            rows: [
+              for (final r in rows)
+                [
+                  RpTwoLine(_product(r.o('product'), lang), null, bold: true),
+                  r.has('place') ? r.o('place').name(lang) : '—',
+                  _low(r)
+                      ? RpStrong(
+                          _qty(l10n, r.o('product'), r.n('onHand')),
+                          error: true,
+                        )
+                      : _qty(l10n, r.o('product'), r.n('onHand')),
+                  r.o('product').has('minQty')
+                      ? _qty(l10n, r.o('product'), r.o('product').n('minQty'))
+                      : '—',
+                  RpStrong(rpMoney(r.n('value'))),
+                ],
+            ],
+            totals: [
+              l10n.rpTotal,
+              null,
+              null,
+              null,
+              rpMoney(rpSum(rows, 'value')),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// Under the product's minimum. The minimum is the product's across the
+  /// branch, so a place row only flags when it is the whole story — still
+  /// useful: a minimum is set to be noticed.
+  static bool _low(ReportJson r) {
+    final min = r.o('product');
+    return min.has('minQty') &&
+        min.n('minQty') > 0 &&
+        r.n('onHand') < min.n('minQty');
+  }
+}
+
+class _Movements extends StatelessWidget {
+  const _Movements(this.d);
+
+  final ReportJson d;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = l10nOf(context);
+    final lang = LanguageProvider.instance.lang;
+    final rows = d.l('rows');
+    final total = d.i('total');
+    return RpPanel(
+      title: l10n.rpStockMovements,
+      subtitle: total > rows.length ? l10n.rpShownOf(rows.length, total) : null,
+      child: RpTable(
+        empty: l10n.rpNoStockMovements,
+        columns: [
+          RpCol(l10n.rpWhen, flex: 2),
+          RpCol(l10n.rpProduct, flex: 4),
+          RpCol(l10n.rpStoragePlace, flex: 3),
+          RpCol(l10n.rpReason, flex: 3),
+          RpCol(l10n.rpQty, numeric: true),
+          RpCol(l10n.rpValue, numeric: true),
+          RpCol(l10n.rpBy, flex: 2),
+        ],
+        rows: [
+          for (final r in rows)
+            [
+              rpWhen(r.at('occurredAt')),
+              RpTwoLine(
+                _product(r.o('product'), lang),
+                r.s('note'),
+                bold: true,
+              ),
+              r.has('storagePlace') ? r.o('storagePlace').name(lang) : '—',
+              RpTwoLine(
+                reasonWord(l10n, r.s('reason') ?? ''),
+                r.s('wasteReason') == null
+                    ? null
+                    : wasteWord(l10n, r.s('wasteReason')!),
+              ),
+              Text(
+                '${r.n('qtyDelta') > 0 ? '+' : ''}${_qty(l10n, r.o('product'), r.n('qtyDelta'))}',
+                textAlign: TextAlign.right,
+                style: AppStyle.paraSm.copyWith(
+                  color: r.n('qtyDelta') < 0
+                      ? AppColors.textError
+                      : AppColors.textSuccess,
+                ),
+              ),
+              r.n('valueDelta') == 0 ? '—' : rpMoney(r.n('valueDelta')),
+              r.o('createdByUser').s('username') ??
+                  r.o('createdByUser').s('phone') ??
+                  '—',
+            ],
+        ],
+      ),
+    );
+  }
+}

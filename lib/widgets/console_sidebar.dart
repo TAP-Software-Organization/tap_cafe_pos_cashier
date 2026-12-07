@@ -22,6 +22,7 @@ class ConsoleTabInfo {
 
   static const Map<DashboardTab, ConsoleTabInfo> _byTab = {
     DashboardTab.summary: ConsoleTabInfo(Icons.insights_outlined),
+    DashboardTab.reports: ConsoleTabInfo(Icons.bar_chart_outlined),
     DashboardTab.menu: ConsoleTabInfo(Icons.restaurant_outlined),
     DashboardTab.orders: ConsoleTabInfo(Icons.receipt_long_outlined),
     DashboardTab.settings: ConsoleTabInfo(Icons.storefront_outlined),
@@ -40,6 +41,8 @@ class ConsoleTabInfo {
     switch (tab) {
       case DashboardTab.summary:
         return l10n.summary;
+      case DashboardTab.reports:
+        return l10n.rpTab;
       case DashboardTab.menu:
         return l10n.menu;
       case DashboardTab.orders:
@@ -66,6 +69,8 @@ class ConsoleTabInfo {
     switch (tab) {
       case DashboardTab.summary:
         return l10n.navSubSummary;
+      case DashboardTab.reports:
+        return l10n.navSubReports;
       case DashboardTab.menu:
         return l10n.navSubMenu;
       case DashboardTab.orders:

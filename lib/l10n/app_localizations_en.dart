@@ -4277,4 +4277,574 @@ class AppLocalizationsEn extends AppLocalizations {
   String debtRemaining(String amount) {
     return 'Left: $amount';
   }
+
+  @override
+  String get rpTab => 'Reports';
+
+  @override
+  String get navSubReports => 'Every cabinet report, offline too';
+
+  @override
+  String get rpSales => 'Sales';
+
+  @override
+  String get rpDishes => 'Dishes';
+
+  @override
+  String get rpCancellationsTab => 'Cancellations';
+
+  @override
+  String get rpJournal => 'Journal';
+
+  @override
+  String get rpDelivery => 'Delivery';
+
+  @override
+  String get rpYesterday => 'Yesterday';
+
+  @override
+  String get rp7Days => '7 days';
+
+  @override
+  String get rp30Days => '30 days';
+
+  @override
+  String get rpCustomPeriod => 'Custom period';
+
+  @override
+  String get rpNoRights => 'Reports need the reports or stock permission.';
+
+  @override
+  String get rpBoxTooOldTitle => 'Update the box to 1.1.13';
+
+  @override
+  String get rpBoxTooOldBody =>
+      'This report is built by the box itself, so it works without the internet. The box in this cafe is older than 1.1.13 and does not have it yet — update the box, and the report appears here.';
+
+  @override
+  String get rpLoadFailed => 'Couldn\'t build the report.';
+
+  @override
+  String get rpNoData => 'Nothing in this period';
+
+  @override
+  String get rpTotal => 'Total';
+
+  @override
+  String get rpVsPrevious => 'vs the previous period';
+
+  @override
+  String get rpOrders => 'Orders';
+
+  @override
+  String get rpGuests => 'Guests';
+
+  @override
+  String get rpPaidAtTill => 'Paid at the till';
+
+  @override
+  String get rpRefunds => 'Refunds';
+
+  @override
+  String get rpOnTab => 'On a tab';
+
+  @override
+  String get rpDebtsRepaid => 'Debts paid back';
+
+  @override
+  String get rpMoneyReceived => 'Money received';
+
+  @override
+  String get rpMoneyReceivedHint => 'Paid + debts paid back − refunds';
+
+  @override
+  String get rpInclDebtsRepaid => 'incl. debts paid back';
+
+  @override
+  String get rpCancelledOrders => 'Cancelled orders';
+
+  @override
+  String get rpOnTheHouse => 'On the house';
+
+  @override
+  String get rpRevenueByDay => 'Revenue by day';
+
+  @override
+  String get rpByChannel => 'By channel';
+
+  @override
+  String get rpPaymentsTaken => 'Payments taken';
+
+  @override
+  String get rpPaymentsPlanned => 'Payment method (as ordered)';
+
+  @override
+  String get rpDayByDay => 'Day by day';
+
+  @override
+  String get rpDate => 'Date';
+
+  @override
+  String get rpNoSales => 'No sales in this period';
+
+  @override
+  String get rpChannelDineIn => 'Dine-in';
+
+  @override
+  String get rpChannelDelivery => 'Delivery';
+
+  @override
+  String get rpChannelTakeaway => 'Takeaway';
+
+  @override
+  String get rpMethodCash => 'Cash';
+
+  @override
+  String get rpMethodCard => 'Card';
+
+  @override
+  String get rpMethodGiftCard => 'Gift card';
+
+  @override
+  String get rpMethodUnknown => 'Not stated';
+
+  @override
+  String get rpDishRevenue => 'Dish revenue';
+
+  @override
+  String get rpAfterLineDiscounts => 'after line discounts';
+
+  @override
+  String get rpPortionsSold => 'Portions sold';
+
+  @override
+  String get rpDishesSold => 'Dishes sold';
+
+  @override
+  String get rpLineDiscounts => 'Line discounts';
+
+  @override
+  String get rpByCategory => 'By category';
+
+  @override
+  String get rpAbcTitle => 'ABC analysis';
+
+  @override
+  String get rpAbcHint =>
+      'A — the dishes that bring the first 80% of the money, B — the next 15%, C — the last 5%. C dishes are the first to review: rework, reprice or take off the menu.';
+
+  @override
+  String get rpCategory => 'Category';
+
+  @override
+  String get rpAllCategories => 'All categories';
+
+  @override
+  String get rpNoCategory => 'No category';
+
+  @override
+  String get rpDish => 'Dish';
+
+  @override
+  String get rpQty => 'Qty';
+
+  @override
+  String get rpAvgPrice => 'Avg price';
+
+  @override
+  String get rpShare => 'Share';
+
+  @override
+  String get rpCombo => 'combo';
+
+  @override
+  String get rpWaitersTitle => 'Waiters — what they sold';
+
+  @override
+  String get rpWaitersHint =>
+      'An order counts for the waiter who served it, or whoever opened it. Guest-site orders have nobody.';
+
+  @override
+  String get rpCashiersTitle => 'Cashiers — money taken';
+
+  @override
+  String get rpEmployee => 'Employee';
+
+  @override
+  String get rpCancellations => 'Cancellations';
+
+  @override
+  String get rpPayments => 'Payments';
+
+  @override
+  String get rpNobodyRecorded => 'Online / not recorded';
+
+  @override
+  String get rpNoOrders => 'No orders in this period';
+
+  @override
+  String get rpNoTillPayments =>
+      'The till has not sent any payments for this period.';
+
+  @override
+  String get rpLinesOff => 'Lines taken off bills';
+
+  @override
+  String get rpLostTotal => 'Lost in total';
+
+  @override
+  String get rpWhyLinesOff => 'Why lines were taken off';
+
+  @override
+  String get rpOrder => 'Order';
+
+  @override
+  String get rpPlaced => 'Placed';
+
+  @override
+  String get rpReason => 'Reason';
+
+  @override
+  String get rpCancelledBy => 'Cancelled by';
+
+  @override
+  String get rpAmount => 'Amount';
+
+  @override
+  String get rpWhen => 'When';
+
+  @override
+  String get rpBy => 'By';
+
+  @override
+  String get rpNotStated => 'Not stated';
+
+  @override
+  String get rpNoCancelledOrders => 'No cancelled orders in this period';
+
+  @override
+  String get rpNoLinesOff => 'Nothing was taken off a bill in this period';
+
+  @override
+  String get rpNoWriteOffs => 'No bills were written off in this period';
+
+  @override
+  String get rpStaffMember => 'Staff member';
+
+  @override
+  String get rpAllStaff => 'All staff';
+
+  @override
+  String get rpAction => 'Action';
+
+  @override
+  String get rpAllActions => 'All actions';
+
+  @override
+  String get rpOrderNumber => 'Order №';
+
+  @override
+  String get rpJournalTitle => 'Activity log';
+
+  @override
+  String get rpTime => 'Time';
+
+  @override
+  String get rpDetails => 'Details';
+
+  @override
+  String get rpGuest => 'Guest';
+
+  @override
+  String get rpNothingRecorded => 'Nothing was recorded in this period';
+
+  @override
+  String get rpJournalTruncated =>
+      'Only the latest entries are shown — narrow the period or add a filter.';
+
+  @override
+  String get rpOwedToCafe => 'Owed to the cafe';
+
+  @override
+  String get rpAllOpenDebts => 'all open debts';
+
+  @override
+  String get rpOpenDebts => 'Open debts';
+
+  @override
+  String get rpRepaidShown => 'Repaid (shown)';
+
+  @override
+  String get rpDebtsNotRepaid => 'Not repaid';
+
+  @override
+  String get rpDebtsRepaidFilter => 'Repaid';
+
+  @override
+  String get rpDebtsAll => 'All debts';
+
+  @override
+  String get rpNameOrPhone => 'Name or phone';
+
+  @override
+  String get rpDebtsPeriodNote =>
+      'The period does not apply: a debt stays here until it is repaid.';
+
+  @override
+  String get rpNoDebts => 'No debts';
+
+  @override
+  String get rpDebtor => 'Debtor';
+
+  @override
+  String get rpTaken => 'Taken';
+
+  @override
+  String get rpRepaid => 'Repaid';
+
+  @override
+  String get rpLeftToPay => 'Left to pay';
+
+  @override
+  String get rpRepaidOn => 'Repaid on';
+
+  @override
+  String get rpNote => 'Note';
+
+  @override
+  String get rpLeftInList => 'Left to pay in this list';
+
+  @override
+  String get rpDeliveryFees => 'Delivery fees';
+
+  @override
+  String get rpDeliveries => 'Deliveries';
+
+  @override
+  String get rpAvgDeliveryFee => 'Average delivery fee';
+
+  @override
+  String get rpFreeDeliveries => 'Free deliveries';
+
+  @override
+  String get rpCouriersEarned => 'Couriers earned';
+
+  @override
+  String get rpCourierEarned => 'Courier earned';
+
+  @override
+  String get rpLeftToCafe => 'Left to the cafe';
+
+  @override
+  String get rpClosed => 'Closed';
+
+  @override
+  String get rpStillOpen => 'Still open';
+
+  @override
+  String get rpCancelledDeliveries => 'Cancelled deliveries';
+
+  @override
+  String get rpDeliveryFeesByDay => 'Delivery fees by day';
+
+  @override
+  String get rpByCourier => 'By courier';
+
+  @override
+  String get rpByDay => 'By day';
+
+  @override
+  String get rpByDeliveryPrice => 'By delivery price';
+
+  @override
+  String get rpNoCourier => 'No courier assigned';
+
+  @override
+  String get rpCourier => 'Courier';
+
+  @override
+  String get rpCourierMoneyHint =>
+      'Courier money shows once deliveries are given to couriers at the till or in the courier app.';
+
+  @override
+  String get rpNoDeliveries => 'No deliveries in this period';
+
+  @override
+  String get rpDelivered => 'Delivered';
+
+  @override
+  String get rpCashCollected => 'Cash collected';
+
+  @override
+  String get rpCashNotHandedOver => 'Cash not handed over';
+
+  @override
+  String get rpPrice => 'Price';
+
+  @override
+  String get rpFree => 'Free';
+
+  @override
+  String get rpStockTurnover => 'Turnover sheet';
+
+  @override
+  String get rpStockBalances => 'Balances';
+
+  @override
+  String get rpStockMovements => 'Movements';
+
+  @override
+  String get rpStockWaste => 'Write-offs';
+
+  @override
+  String get rpStockAtStart => 'Stock at start';
+
+  @override
+  String get rpCameIn => 'Came in';
+
+  @override
+  String get rpWentOut => 'Went out';
+
+  @override
+  String get rpStockAtEnd => 'Stock at end';
+
+  @override
+  String get rpWrittenOff => 'Written off';
+
+  @override
+  String get rpTurnoverByProduct => 'Turnover by product';
+
+  @override
+  String get rpTurnoverHint =>
+      'At start + came in − went out ± moves and stocktake = at end. Money at average purchase cost.';
+
+  @override
+  String get rpNoStockMovements =>
+      'No stock movements yet. Stock is counted once the cafe receives goods and sells from the warehouse.';
+
+  @override
+  String get rpProduct => 'Product';
+
+  @override
+  String get rpAtStart => 'At start';
+
+  @override
+  String get rpBought => 'Bought';
+
+  @override
+  String get rpProduced => 'Produced';
+
+  @override
+  String get rpUsedInSales => 'Used in sales';
+
+  @override
+  String get rpIntoProduction => 'Into production';
+
+  @override
+  String get rpMovesReturns => 'Moves & returns';
+
+  @override
+  String get rpStocktake => 'Stocktake';
+
+  @override
+  String get rpAtEnd => 'At end';
+
+  @override
+  String get rpValue => 'Value';
+
+  @override
+  String get rpWasteByReason => 'Write-offs by reason';
+
+  @override
+  String get rpMostWrittenOff => 'Most written off';
+
+  @override
+  String get rpStockValue => 'Stock value';
+
+  @override
+  String get rpBelowMinimum => 'Below minimum';
+
+  @override
+  String get rpBalancesHint =>
+      'What is on the shelf now, by storage place. Money at average purchase cost.';
+
+  @override
+  String get rpStoragePlace => 'Storage place';
+
+  @override
+  String get rpOnHand => 'On hand';
+
+  @override
+  String get rpMinimum => 'Minimum';
+
+  @override
+  String get rpUnitKg => 'kg';
+
+  @override
+  String get rpUnitL => 'l';
+
+  @override
+  String rpOrdersCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count orders',
+      one: '$count order',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String rpPaymentsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count payments',
+      one: '$count payment',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String rpLinesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count lines',
+      one: '$count line',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String rpBillsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count bills',
+      one: '$count bill',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String rpDishesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count dishes',
+      one: '$count dish',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String rpShowMore(int count) {
+    return 'Show $count more';
+  }
+
+  @override
+  String rpShownOf(int shown, int total) {
+    return 'Showing $shown of $total';
+  }
 }
