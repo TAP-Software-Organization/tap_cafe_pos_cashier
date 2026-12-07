@@ -3753,6 +3753,12 @@ class AppLocalizationsRu extends AppLocalizations {
   String get catalogGroupRest => 'Остальные';
 
   @override
+  String get stockPlaceNone => 'Без места';
+
+  @override
+  String get catalogPlace => 'Место хранения';
+
+  @override
   String get catalogGroupsEmpty => 'Групп пока нет — весь склад одним списком';
 
   @override

@@ -1255,6 +1255,14 @@
   "catalogNewGroup": "Новая группа",
   "catalogGroup": "Группа",
   "catalogGroupRest": "Остальные",
+  "stockPlaceNone": "Без места",
+  "@stockPlaceNone": {
+    "description": "Heading over products the cafe gave no storage place"
+  },
+  "catalogPlace": "Место хранения",
+  "@catalogPlace": {
+    "description": "Label of the product card's storage place field"
+  },
   "catalogGroupsEmpty": "Групп пока нет — весь склад одним списком",
   "catalogGroupInUse": "В работе",
   "catalogGroupInUseHint": "Выключенная остаётся у своих ингредиентов — они ждут в «Остальных».",
