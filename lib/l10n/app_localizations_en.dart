@@ -4114,7 +4114,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get splitOrderHint =>
-      'the picked dishes go to a new order without a table';
+      'the picked dishes go to a separate bill at the same table';
 
   @override
   String get splitOrderConfirm => 'Move to a new order';
@@ -4127,7 +4127,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'At least one dish has to stay on this order — to move all of it, move the table instead';
 
   @override
-  String get splitOrderDone => 'Order split — the new one is in the list';
+  String get splitOrderDone =>
+      'Order split — the new bill is at the same table';
 
   @override
   String get printReceipt => 'Print receipt';

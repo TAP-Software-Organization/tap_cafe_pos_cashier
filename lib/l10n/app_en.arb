@@ -2319,11 +2319,11 @@
     }
   },
   "splitOrder": "Split order",
-  "splitOrderHint": "the picked dishes go to a new order without a table",
+  "splitOrderHint": "the picked dishes go to a separate bill at the same table",
   "splitOrderConfirm": "Move to a new order",
   "splitOrderNothingPicked": "Pick the dishes to move",
   "splitOrderKeepOne": "At least one dish has to stay on this order — to move all of it, move the table instead",
-  "splitOrderDone": "Order split — the new one is in the list",
+  "splitOrderDone": "Order split — the new bill is at the same table",
   "printReceipt": "Print receipt",
   "receiptSentToPrinter": "Receipt sent to the printer",
   "updateBoxToReprintClosed": "Update the box to print the receipt of a closed order",

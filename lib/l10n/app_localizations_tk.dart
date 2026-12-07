@@ -4071,7 +4071,7 @@ class AppLocalizationsTk extends AppLocalizations {
   String get splitOrder => 'Sargydy bölmek';
 
   @override
-  String get splitOrderHint => 'saýlananlar stolsuz täze sargyda geçer';
+  String get splitOrderHint => 'saýlananlar şol stoluň aýratyn hasabyna geçer';
 
   @override
   String get splitOrderConfirm => 'Täze sargyda çykarmak';
@@ -4084,7 +4084,7 @@ class AppLocalizationsTk extends AppLocalizations {
       'Bu sargytda iň bolmanda bir nahar galmaly — hemmesini geçirmek üçin stoly üýtgediň';
 
   @override
-  String get splitOrderDone => 'Sargyt bölündi — täzesi sanawda';
+  String get splitOrderDone => 'Sargyt bölündi — täze hasap şol stolda';
 
   @override
   String get printReceipt => 'Çek çap etmek';

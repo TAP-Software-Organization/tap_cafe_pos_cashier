@@ -286,6 +286,10 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
         }
       } else if (orderType != null) {
         _openOrderType(orderType);
+      } else if (orderId != null) {
+        // An order on no table and of no pile of its own — a bill split off a
+        // table. «Все заказы» is the one list that holds it.
+        _openAllOrders();
       }
 
       // Открываем тот заказ, к которому человека привели: подсветка гаснет

@@ -4148,7 +4148,8 @@ class AppLocalizationsRu extends AppLocalizations {
   String get splitOrder => 'Разделить заказ';
 
   @override
-  String get splitOrderHint => 'выбранное уйдёт в новый заказ без стола';
+  String get splitOrderHint =>
+      'выбранное уйдёт в отдельный счёт за этим же столом';
 
   @override
   String get splitOrderConfirm => 'Вынести в новый заказ';
@@ -4161,7 +4162,7 @@ class AppLocalizationsRu extends AppLocalizations {
       'В этом заказе должно остаться хотя бы одно блюдо — чтобы перенести всё, пересадите стол';
 
   @override
-  String get splitOrderDone => 'Заказ разделён — новый в списке';
+  String get splitOrderDone => 'Заказ разделён — новый счёт за этим же столом';
 
   @override
   String get printReceipt => 'Напечатать чек';

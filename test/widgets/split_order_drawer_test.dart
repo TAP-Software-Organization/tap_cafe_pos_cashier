@@ -18,7 +18,7 @@ class _SpyOrders extends OrderProvider {
   List<({String itemId, int quantity})>? sent;
 
   @override
-  Future<void> splitOrder(
+  Future<({String? id, String? tableId})> splitOrder(
     String orderId, {
     required List<({String itemId, int quantity})> lines,
     String? tableId,
@@ -26,6 +26,7 @@ class _SpyOrders extends OrderProvider {
     if (fails != null) throw Exception('Failed to split the order: $fails');
     this.orderId = orderId;
     sent = lines;
+    return (id: 'split-1', tableId: 't1');
   }
 }
 

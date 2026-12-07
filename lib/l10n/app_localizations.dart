@@ -7233,7 +7233,7 @@ abstract class AppLocalizations {
   /// No description provided for @splitOrderHint.
   ///
   /// In en, this message translates to:
-  /// **'the picked dishes go to a new order without a table'**
+  /// **'the picked dishes go to a separate bill at the same table'**
   String get splitOrderHint;
 
   /// No description provided for @splitOrderConfirm.
@@ -7257,7 +7257,7 @@ abstract class AppLocalizations {
   /// No description provided for @splitOrderDone.
   ///
   /// In en, this message translates to:
-  /// **'Order split — the new one is in the list'**
+  /// **'Order split — the new bill is at the same table'**
   String get splitOrderDone;
 
   /// No description provided for @printReceipt.

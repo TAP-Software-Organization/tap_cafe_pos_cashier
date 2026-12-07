@@ -96,7 +96,7 @@ class _SplitOrderDrawerState extends State<SplitOrderDrawer> {
       _error = null;
     });
     try {
-      await provider.splitOrder(
+      final made = await provider.splitOrder(
         widget.order.id,
         lines: [
           for (final entry in _picked.entries)
@@ -105,6 +105,9 @@ class _SplitOrderDrawerState extends State<SplitOrderDrawer> {
       );
       navigator.pop();
       messenger.showSnackBar(SnackBar(content: Text(done)));
+      // Straight to the new bill: at its table beside the main one, or — from
+      // an older box, which leaves it on no table — in «Все заказы».
+      provider.focusOrder(orderId: made.id, tableId: made.tableId);
     } catch (e) {
       if (!mounted) return;
       setState(() {

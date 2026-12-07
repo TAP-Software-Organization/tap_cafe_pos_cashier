@@ -615,17 +615,24 @@ class OrderProvider extends ChangeNotifier {
 
   /// Takes the picked lines out into a new order; see
   /// [OrdersApiService.splitOrder].
-  Future<void> splitOrder(
+  /// Splits [lines] off into a new bill and answers where it went, so the
+  /// screen can take the cashier to it. A box from 7 Dec 2026 keeps it at the
+  /// same table beside the main bill; an older box leaves it on no table,
+  /// which only «Все заказы» shows.
+  Future<({String? id, String? tableId})> splitOrder(
     String orderId, {
     required List<({String itemId, int quantity})> lines,
     String? tableId,
   }) async {
-    await _ordersApiService.splitOrder(
+    final result = await _ordersApiService.splitOrder(
       orderId: orderId,
       lines: lines,
       tableId: tableId,
     );
     await fetchOrders();
+    final split = result['split'];
+    if (split is! Map) return (id: null, tableId: null);
+    return (id: split['id']?.toString(), tableId: split['tableId']?.toString());
   }
 
   Future<void> payOrder(
