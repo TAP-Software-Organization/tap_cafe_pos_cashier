@@ -521,6 +521,58 @@ void main() {
     },
   );
 
+  group('раскладка склада', () {
+    // Наверху — только «на что я смотрю»; всё, что что-то делает, под
+    // списком. Кассир сначала находит позицию глазами.
+    testWidgets('«новый ингредиент» стоит правее половин склада', (
+      tester,
+    ) async {
+      await _pump(tester, _FakeStock(const [], catalog: [_rice()]));
+      await tester.tap(find.text('Справочник'));
+      await tester.pumpAndSettle();
+
+      final segment = tester.getTopLeft(find.text('Остатки'));
+      final button = tester.getTopLeft(find.text('Новый ингредиент'));
+      expect(button.dx, greaterThan(segment.dx));
+      // И на одной высоте с ними, а не строкой ниже.
+      expect((button.dy - segment.dy).abs(), lessThan(40));
+    });
+
+    testWidgets('кнопки действий лежат под списком', (tester) async {
+      await _pump(tester, _FakeStock(const [], catalog: [_rice()]));
+      await tester.tap(find.text('Справочник'));
+      await tester.pumpAndSettle();
+
+      final row = tester.getTopLeft(find.text('Рис'));
+      for (final label in const [
+        'Приход',
+        'Списание',
+        'Инвентаризация',
+        'Группы',
+        'Поставщики',
+        'Места хранения',
+      ]) {
+        expect(find.text(label), findsOneWidget, reason: label);
+        expect(
+          tester.getTopLeft(find.text(label)).dy,
+          greaterThan(row.dy),
+          reason: label,
+        );
+      }
+    });
+
+    // Полоса под списком одна и та же на всех трёх половинах: кнопка, которая
+    // прыгает при переключении, хуже кнопки на своём месте.
+    testWidgets('полоса не меняется от половины склада', (tester) async {
+      await _pump(tester, _FakeStock(const [], catalog: [_rice()]));
+
+      expect(find.text('Места хранения'), findsOneWidget);
+      await tester.tap(find.text('Справочник'));
+      await tester.pumpAndSettle();
+      expect(find.text('Места хранения'), findsOneWidget);
+    });
+  });
+
   testWidgets('справочник ведёт и поставщиков, и места хранения', (
     tester,
   ) async {

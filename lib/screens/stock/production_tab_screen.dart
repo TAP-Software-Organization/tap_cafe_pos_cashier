@@ -281,10 +281,11 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
             AppSpace.s4,
             0,
           ),
-          child: Wrap(
-            spacing: AppSpace.s2,
-            runSpacing: AppSpace.s2,
-            crossAxisAlignment: WrapCrossAlignment.center,
+          // Наверху — только то, что отвечает «на что я смотрю»: половины
+          // склада слева, «новый ингредиент» справым краем. Всё, что что-то
+          // делает, ушло под список: кассир сначала находит позицию глазами,
+          // и ряд кнопок над ней этому только мешал.
+          child: Row(
             children: [
               DsSegment<_StockView>(
                 value: _view,
@@ -304,57 +305,15 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
                   ),
                 ],
               ),
-              // Moving goods is one key and naming them is another (card
-              // #134): a cashier takes the delivery, the branch admin says
-              // what a new ingredient is called.
-              if (canMove) ...[
-                DsButton(
-                  label: l10n.receivingTitle,
-                  icon: Icons.local_shipping_outlined,
-                  onPressed: _receive,
-                ),
-                DsButton(
-                  label: l10n.stockWriteOffTitle,
-                  icon: Icons.delete_outline,
-                  onPressed: () => _move(StockMove.writeOff),
-                ),
-                if (_places.length > 1)
-                  DsButton(
-                    label: l10n.stockTransferTitle,
-                    icon: Icons.swap_horiz,
-                    onPressed: () => _move(StockMove.transfer),
-                  ),
-                DsButton(
-                  label: l10n.countOpen,
-                  icon: Icons.fact_check_outlined,
-                  onPressed: _stocktake,
-                ),
-              ],
-              if (canManage && _view == _StockView.catalog) ...[
+              const Spacer(),
+              // Naming an ingredient is the branch admin's key, not the
+              // cashier's (card #134), and it belongs to the catalogue half.
+              if (canManage && _view == _StockView.catalog)
                 DsButton.primary(
                   label: l10n.catalogNewProduct,
                   icon: Icons.add,
                   onPressed: () => _editProduct(),
                 ),
-                // The shelves the catalogue is read in. Kept beside the other
-                // two directories: naming a group is the same kind of
-                // decision as naming a storage place, not part of a product.
-                DsButton(
-                  label: l10n.catalogGroups,
-                  icon: Icons.folder_outlined,
-                  onPressed: () => _editDirectory(DirectoryKind.categories),
-                ),
-                DsButton(
-                  label: l10n.catalogSuppliers,
-                  icon: Icons.local_shipping_outlined,
-                  onPressed: () => _editDirectory(DirectoryKind.suppliers),
-                ),
-                DsButton(
-                  label: l10n.catalogPlaces,
-                  icon: Icons.warehouse_outlined,
-                  onPressed: () => _editDirectory(DirectoryKind.places),
-                ),
-              ],
             ],
           ),
         ),
@@ -386,7 +345,79 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
                   ),
           ),
         ),
+        _actionBar(l10n, canMove: canMove, canManage: canManage),
       ],
+    );
+  }
+
+  /// Everything that *does* something, in one strip under the list.
+  ///
+  /// Moving goods is one key and naming them is another (card #134): a
+  /// cashier takes the delivery, the branch admin says what a new ingredient
+  /// is called and keeps the three directories. Somebody with neither key
+  /// gets no strip at all rather than an empty grey band.
+  Widget _actionBar(
+    AppLocalizations l10n, {
+    required bool canMove,
+    required bool canManage,
+  }) {
+    final buttons = <Widget>[
+      if (canMove) ...[
+        DsButton(
+          label: l10n.receivingTitle,
+          icon: Icons.local_shipping_outlined,
+          onPressed: _receive,
+        ),
+        DsButton(
+          label: l10n.stockWriteOffTitle,
+          icon: Icons.delete_outline,
+          onPressed: () => _move(StockMove.writeOff),
+        ),
+        // Перемещать можно только когда есть куда: одно место хранения —
+        // кнопка, которая всегда отвечает «некуда».
+        if (_places.length > 1)
+          DsButton(
+            label: l10n.stockTransferTitle,
+            icon: Icons.swap_horiz,
+            onPressed: () => _move(StockMove.transfer),
+          ),
+        DsButton(
+          label: l10n.countOpen,
+          icon: Icons.fact_check_outlined,
+          onPressed: _stocktake,
+        ),
+      ],
+      // Справочники: назвать группу — такое же решение, как назвать место
+      // хранения, и к отдельной позиции ни одно из них не относится.
+      if (canManage) ...[
+        DsButton(
+          label: l10n.catalogGroups,
+          icon: Icons.folder_outlined,
+          onPressed: () => _editDirectory(DirectoryKind.categories),
+        ),
+        DsButton(
+          label: l10n.catalogSuppliers,
+          icon: Icons.local_shipping_outlined,
+          onPressed: () => _editDirectory(DirectoryKind.suppliers),
+        ),
+        DsButton(
+          label: l10n.catalogPlaces,
+          icon: Icons.warehouse_outlined,
+          onPressed: () => _editDirectory(DirectoryKind.places),
+        ),
+      ],
+    ];
+    if (buttons.isEmpty) return const SizedBox.shrink();
+    return Container(
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: AppColors.borderDefault)),
+      ),
+      padding: const EdgeInsets.all(AppSpace.s4),
+      child: Wrap(
+        spacing: AppSpace.s2,
+        runSpacing: AppSpace.s2,
+        children: buttons,
+      ),
     );
   }
 
