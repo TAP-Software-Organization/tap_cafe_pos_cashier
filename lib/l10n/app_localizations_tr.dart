@@ -3716,6 +3716,12 @@ class AppLocalizationsTr extends AppLocalizations {
   String get catalogGroupRest => 'The rest';
 
   @override
+  String get stockPlaceNone => 'No place';
+
+  @override
+  String get catalogPlace => 'Storage place';
+
+  @override
   String get catalogGroupsEmpty =>
       'No groups yet — the whole shelf is one list';
 

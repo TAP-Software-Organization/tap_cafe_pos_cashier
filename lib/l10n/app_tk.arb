@@ -1255,6 +1255,14 @@
   "catalogNewGroup": "Täze topar",
   "catalogGroup": "Topar",
   "catalogGroupRest": "Galanlar",
+  "stockPlaceNone": "Ýersiz",
+  "@stockPlaceNone": {
+    "description": "Heading over products the cafe gave no storage place"
+  },
+  "catalogPlace": "Saklanýan ýeri",
+  "@catalogPlace": {
+    "description": "Label of the product card's storage place field"
+  },
   "catalogGroupsEmpty": "Heniz topar ýok — ähli ammar bir sanaw",
   "catalogGroupInUse": "Işleýär",
   "catalogGroupInUseHint": "Öçürilen topar ingredientlerinde galýar — olar «Galanlarda» garaşýar.",

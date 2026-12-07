@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../l10n/app_l10n.dart';
 import '../../l10n/app_localizations.dart';
+import '../../models/receiving.dart';
 import '../../models/stock_catalog.dart';
 import '../../providers/language_provider.dart';
 import '../../services/stock_api_service.dart';
@@ -27,6 +28,7 @@ class ProductSheet extends StatefulWidget {
     required this.api,
     this.product,
     this.categories = const <CatalogCategory>[],
+    this.places = const <StoragePlaceOption>[],
   });
 
   final StockApiService api;
@@ -37,6 +39,10 @@ class ProductSheet extends StatefulWidget {
   /// The groups the branch sorts its catalogue into. Empty is a cafe that has
   /// named none — then there is nothing to choose and the field stays away.
   final List<CatalogCategory> categories;
+
+  /// Места хранения филиала. Пусто — кафе ни одного не завело, и поля нет:
+  /// спрашивать «где живёт» там, где мест не существует, незачем.
+  final List<StoragePlaceOption> places;
 
   @override
   State<ProductSheet> createState() => _ProductSheetState();
@@ -61,6 +67,14 @@ class _ProductSheetState extends State<ProductSheet> {
   /// what is saved and the box keeps the group the row already has — which is
   /// what protects a product whose group is switched off from losing it.
   bool _categoryPicked = false;
+
+  /// Где позиция живёт. Пустая строка — «Без места»: не id, а ответ.
+  late String _storagePlaceId;
+
+  /// Выбрали ли дом здесь. Не трогали — ключ в запрос не уходит, и бокс
+  /// оставляет тот, что был: старая касса шлёт карточку целиком и про дома
+  /// не знает, а молча обнулять чужую работу нельзя.
+  bool _placePicked = false;
 
   bool _busy = false;
   String? _error;
@@ -87,6 +101,10 @@ class _ProductSheetState extends State<ProductSheet> {
     // another group, so switching the group back on puts the shelf back.
     final live = widget.categories.where((c) => c.isActive).map((c) => c.id);
     _categoryId = live.contains(p?.categoryId) ? p!.categoryId! : '';
+    final homes = widget.places.map((e) => e.id);
+    _storagePlaceId = homes.contains(p?.storagePlaceId)
+        ? p!.storagePlaceId!
+        : '';
   }
 
   @override
@@ -137,6 +155,9 @@ class _ProductSheetState extends State<ProductSheet> {
       // always explicit — nothing to keep, and «the rest» is a real answer.
       if (_categoryPicked || _isNew)
         'categoryId': _categoryId.isEmpty ? null : _categoryId,
+      // То же и с домом: null убирает, пропущенный ключ оставляет.
+      if (_placePicked || _isNew)
+        'storagePlaceId': _storagePlaceId.isEmpty ? null : _storagePlaceId,
       if (_number(_minQty) != null) 'minQty': _number(_minQty),
       if (_number(_plannedYield) != null)
         'plannedYield': _number(_plannedYield),
@@ -273,6 +294,30 @@ class _ProductSheetState extends State<ProductSheet> {
                   DsPickerOption(
                     value: c.id,
                     label: c.name(context.watch<LanguageProvider>().lang),
+                  ),
+              ],
+            ),
+            const SizedBox(height: AppSpace.s4),
+          ],
+
+          // Где кафе её держит. Склад делится по местам, и позиция без дома
+          // ждёт в конце под «Без места» — это ответ, а не ошибка.
+          if (widget.places.isNotEmpty) ...[
+            DsPickerField<String>(
+              label: l10n.catalogPlace,
+              hint: l10n.stockPlaceNone,
+              selected: _storagePlaceId,
+              enabled: !_busy,
+              onSelected: (v) => setState(() {
+                _storagePlaceId = v;
+                _placePicked = true;
+              }),
+              options: [
+                DsPickerOption(value: '', label: l10n.stockPlaceNone),
+                for (final e in widget.places)
+                  DsPickerOption(
+                    value: e.id,
+                    label: e.name(context.watch<LanguageProvider>().lang),
                   ),
               ],
             ),

@@ -3679,6 +3679,12 @@ class AppLocalizationsTk extends AppLocalizations {
   String get catalogGroupRest => 'Galanlar';
 
   @override
+  String get stockPlaceNone => 'Ýersiz';
+
+  @override
+  String get catalogPlace => 'Saklanýan ýeri';
+
+  @override
   String get catalogGroupsEmpty => 'Heniz topar ýok — ähli ammar bir sanaw';
 
   @override
