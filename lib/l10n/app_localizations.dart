@@ -6528,6 +6528,54 @@ abstract class AppLocalizations {
   /// **'Show retired'**
   String get catalogShowRetired;
 
+  /// No description provided for @catalogGroups.
+  ///
+  /// In en, this message translates to:
+  /// **'Groups'**
+  String get catalogGroups;
+
+  /// No description provided for @catalogNewGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'New group'**
+  String get catalogNewGroup;
+
+  /// No description provided for @catalogGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Group'**
+  String get catalogGroup;
+
+  /// No description provided for @catalogGroupRest.
+  ///
+  /// In en, this message translates to:
+  /// **'The rest'**
+  String get catalogGroupRest;
+
+  /// No description provided for @catalogGroupsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No groups yet — the whole shelf is one list'**
+  String get catalogGroupsEmpty;
+
+  /// No description provided for @catalogGroupInUse.
+  ///
+  /// In en, this message translates to:
+  /// **'In use'**
+  String get catalogGroupInUse;
+
+  /// No description provided for @catalogGroupInUseHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Switched off, its ingredients keep it and wait under «the rest».'**
+  String get catalogGroupInUseHint;
+
+  /// No description provided for @catalogGroupOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Switched off'**
+  String get catalogGroupOff;
+
   /// No description provided for @catalogSuppliers.
   ///
   /// In en, this message translates to:

@@ -3667,6 +3667,31 @@ class AppLocalizationsTk extends AppLocalizations {
   String get catalogShowRetired => 'Arhiwi görkez';
 
   @override
+  String get catalogGroups => 'Toparlar';
+
+  @override
+  String get catalogNewGroup => 'Täze topar';
+
+  @override
+  String get catalogGroup => 'Topar';
+
+  @override
+  String get catalogGroupRest => 'Galanlar';
+
+  @override
+  String get catalogGroupsEmpty => 'Heniz topar ýok — ähli ammar bir sanaw';
+
+  @override
+  String get catalogGroupInUse => 'Işleýär';
+
+  @override
+  String get catalogGroupInUseHint =>
+      'Öçürilen topar ingredientlerinde galýar — olar «Galanlarda» garaşýar.';
+
+  @override
+  String get catalogGroupOff => 'Öçürilen';
+
+  @override
   String get catalogSuppliers => 'Üpjün edijiler';
 
   @override

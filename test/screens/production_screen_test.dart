@@ -12,6 +12,7 @@ import 'package:tap_console/providers/auth_provider.dart';
 import 'package:tap_console/providers/language_provider.dart';
 import 'package:tap_console/screens/stock/production_tab_screen.dart';
 import 'package:tap_console/services/stock_api_service.dart';
+import 'package:tap_console/widgets/ds/ds.dart';
 
 /// The screen where the cook says what they made (card #130).
 ///
@@ -50,6 +51,7 @@ class _FakeStock extends StockApiService {
     this.items, {
     this.held = const [],
     this.catalog = const [],
+    this.categories = const [],
     this.suppliers = const [],
     this.places = const [],
   });
@@ -57,9 +59,17 @@ class _FakeStock extends StockApiService {
   final List<Producible> items;
   final List<StockBalance> held;
   final List<CatalogProduct> catalog;
+  final List<CatalogCategory> categories;
   final List<CatalogSupplier> suppliers;
   final List<CatalogPlace> places;
   final List<Map<String, Object?>> posted = [];
+
+  /// Что ушло в PATCH карточки: по нему проверяется, что «не прислали» и
+  /// «прислали null» — разные вещи.
+  final List<Map<String, dynamic>> patched = [];
+
+  /// Группы, которые сохранили: (id, тело запроса).
+  final List<(String?, Map<String, dynamic>)> savedCategories = [];
   String? failWith;
 
   @override
@@ -78,6 +88,37 @@ class _FakeStock extends StockApiService {
   Future<List<CatalogProduct>> catalogProducts({
     bool includeInactive = false,
   }) async => catalog;
+
+  @override
+  Future<CatalogProduct> updateProduct(
+    String id,
+    Map<String, dynamic> body,
+  ) async {
+    patched.add(body);
+    return catalog.firstWhere((p) => p.id == id);
+  }
+
+  @override
+  Future<List<CatalogCategory>> catalogCategories({
+    bool includeInactive = false,
+  }) async => categories;
+
+  @override
+  Future<CatalogCategory> saveCategory(
+    String? id,
+    Map<String, dynamic> body,
+  ) async {
+    savedCategories.add((id, body));
+    return categories.firstWhere(
+      (c) => c.id == id,
+      orElse: () => CatalogCategory(
+        id: 'c-new',
+        nameEn: '${body['nameEn']}',
+        sortOrder: 0,
+        isActive: true,
+      ),
+    );
+  }
 
   @override
   Future<List<CatalogSupplier>> catalogSuppliers() async => suppliers;
@@ -518,5 +559,156 @@ void main() {
       findsAtLeastNWidgets(2),
       reason: 'подзаголовок и поле',
     );
+  });
+
+  // ----- the groups the catalogue is read in -----
+
+  group('группы справочника', () {
+    CatalogCategory group_(
+      String id,
+      String name,
+      int order, {
+      bool active = true,
+    }) => CatalogCategory(
+      id: id,
+      nameEn: name,
+      nameRu: name,
+      sortOrder: order,
+      isActive: active,
+    );
+
+    CatalogProduct beer({String? categoryId = 'c-beer'}) => CatalogProduct(
+      id: 'p-beer',
+      nameEn: 'Beer',
+      nameRu: 'Пиво 0,5',
+      baseUnit: 'PCS',
+      categoryId: categoryId,
+      isActive: true,
+      isSemiFinished: false,
+      avgCost: 10,
+      onHand: 12,
+    );
+
+    Future<void> openCatalog(WidgetTester tester, _FakeStock api) async {
+      await _pump(tester, api, openBatches: false);
+      await tester.tap(find.text('Справочник'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('каждая группа стоит над своими строками', (tester) async {
+      await openCatalog(
+        tester,
+        _FakeStock(
+          const [],
+          catalog: [_rice(), beer()],
+          categories: [
+            group_('c-beer', 'Пиво', 0),
+            group_('c-veg', 'Овощи', 1),
+          ],
+        ),
+      );
+
+      expect(find.text('ПИВО'), findsOneWidget);
+      // Непривязанное ждёт в «Остальных» — это место, а не строка справочника.
+      expect(find.text('ОСТАЛЬНЫЕ'), findsOneWidget);
+      // Пустая группа заголовка не получает: называть нечего.
+      expect(find.text('ОВОЩИ'), findsNothing);
+    });
+
+    testWidgets('без групп заголовков нет вообще', (tester) async {
+      await openCatalog(tester, _FakeStock(const [], catalog: [_rice()]));
+
+      expect(find.text('ОСТАЛЬНЫЕ'), findsNothing);
+      expect(find.text('Рис'), findsOneWidget);
+    });
+
+    testWidgets('выключенная группа — её позиции ждут в «Остальных»', (
+      tester,
+    ) async {
+      await openCatalog(
+        tester,
+        _FakeStock(
+          const [],
+          catalog: [beer()],
+          categories: [group_('c-beer', 'Пиво', 0, active: false)],
+        ),
+      );
+
+      expect(find.text('ПИВО'), findsNothing);
+      expect(find.text('Пиво 0,5'), findsOneWidget, reason: 'позиция видна');
+    });
+
+    testWidgets('выбранная группа уходит в карточку', (tester) async {
+      final api = _FakeStock(
+        const [],
+        catalog: [_rice()],
+        categories: [group_('c-beer', 'Пиво', 0)],
+      );
+      await openCatalog(tester, api);
+
+      await tester.tap(find.text('Рис'));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(
+          of: find.byType(DsPickerField<String>),
+          matching: find.text('Остальные'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Пиво'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Сохранить'));
+      await tester.pumpAndSettle();
+
+      expect(api.patched.single['categoryId'], 'c-beer');
+    });
+
+    testWidgets('не тронутая группа в карточку не уходит', (tester) async {
+      final api = _FakeStock(
+        const [],
+        catalog: [beer()],
+        // Группа выключена: карточка показывает «Остальные», и сохранение
+        // карточки не должно отобрать у позиции её группу.
+        categories: [group_('c-beer', 'Пиво', 0, active: false)],
+      );
+      await openCatalog(tester, api);
+
+      await tester.tap(find.text('Пиво 0,5'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Сохранить'));
+      await tester.pumpAndSettle();
+
+      expect(api.patched.single.containsKey('categoryId'), isFalse);
+    });
+
+    testWidgets('стрелка переставляет группу и перенумеровывает список', (
+      tester,
+    ) async {
+      final api = _FakeStock(
+        const [],
+        catalog: [_rice()],
+        categories: [
+          group_('c-beer', 'Пиво', 0),
+          group_('c-veg', 'Овощи', 1),
+          group_('c-meat', 'Мясо', 2),
+        ],
+      );
+      await openCatalog(tester, api);
+
+      await tester.tap(find.text('Группы'));
+      await tester.pumpAndSettle();
+      // «Пиво» вниз: меняются номера только у него и у «Овощей».
+      await tester.tap(find.byIcon(Icons.arrow_downward).first);
+      await tester.pumpAndSettle();
+
+      expect(api.savedCategories.map((e) => e.$1).toList(), [
+        'c-veg',
+        'c-beer',
+      ]);
+      expect(api.savedCategories.first.$2['sortOrder'], 0);
+      expect(api.savedCategories.last.$2['sortOrder'], 1);
+      // Имя едет вместе с номером: PATCH несёт строку целиком.
+      expect(api.savedCategories.first.$2['nameEn'], 'Овощи');
+    });
   });
 }

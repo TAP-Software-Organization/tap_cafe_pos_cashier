@@ -55,6 +55,10 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
   /// the shelf but not keep it — the box answers 403 and the tab says so.
   List<CatalogProduct> _catalog = const [];
 
+  /// The groups the branch sorts that catalogue into, in its own order. A
+  /// cafe that has named none sees the plain list it always saw.
+  List<CatalogCategory> _categories = const [];
+
   /// Retired products are out of the way until somebody asks for them.
   bool _showRetired = false;
 
@@ -84,6 +88,9 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
         // Retired rows come down too: a product taken out of use still has to
         // be findable to be put back.
         _api.catalogProducts(includeInactive: true),
+        // Switched-off groups as well, so a product still pointing at one is
+        // shown under «the rest» rather than under a name nobody can see.
+        _api.catalogCategories(includeInactive: true),
       ]);
       if (!mounted) return;
       setState(() {
@@ -91,6 +98,7 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
         _balances = results[1] as List<StockBalance>;
         _places = (results[2] as ReceivingOptions).places;
         _catalog = results[3] as List<CatalogProduct>;
+        _categories = results[4] as List<CatalogCategory>;
         _loading = false;
       });
     } catch (e) {
@@ -200,7 +208,8 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
   Future<void> _editProduct([CatalogProduct? product]) async {
     final saved = await showDsDrawer<bool>(
       context: context,
-      builder: (_) => ProductSheet(api: _api, product: product),
+      builder: (_) =>
+          ProductSheet(api: _api, product: product, categories: _categories),
     );
     if (saved == true && mounted) await _load();
   }
@@ -314,6 +323,14 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
                   icon: Icons.add,
                   onPressed: () => _editProduct(),
                 ),
+                // The shelves the catalogue is read in. Kept beside the other
+                // two directories: naming a group is the same kind of
+                // decision as naming a storage place, not part of a product.
+                DsButton(
+                  label: l10n.catalogGroups,
+                  icon: Icons.folder_outlined,
+                  onPressed: () => _editDirectory(DirectoryKind.categories),
+                ),
                 DsButton(
                   label: l10n.catalogSuppliers,
                   icon: Icons.local_shipping_outlined,
@@ -385,12 +402,14 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
       );
     }
 
+    final entries = _catalogEntries(l10n, lang, shown);
+
     return ListView.separated(
       padding: const EdgeInsets.all(AppSpace.s4),
-      itemCount: shown.length + (retired == 0 ? 0 : 1),
+      itemCount: entries.length + (retired == 0 ? 0 : 1),
       separatorBuilder: (_, _) => const SizedBox(height: AppSpace.s2),
       itemBuilder: (_, rawIndex) {
-        if (retired != 0 && rawIndex == shown.length) {
+        if (retired != 0 && rawIndex == entries.length) {
           return DsRow(
             onTap: () => setState(() => _showRetired = !_showRetired),
             padding: const EdgeInsets.all(AppSpace.s4),
@@ -416,7 +435,34 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
             ],
           );
         }
-        final p = shown[rawIndex];
+        final entry = entries[rawIndex];
+        // A group's name over the rows it holds, and how many they are: the
+        // cafe reads its shelf by the label, not by scrolling for the turn.
+        if (entry is _CatalogHeading) {
+          return Padding(
+            padding: const EdgeInsets.only(
+              top: AppSpace.s2,
+              bottom: AppSpace.s1,
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    entry.title.toUpperCase(),
+                    style: AppStyle.labelXs.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ),
+                Text(
+                  '${entry.count}',
+                  style: AppStyle.paraXs.copyWith(color: AppColors.textFaint),
+                ),
+              ],
+            ),
+          );
+        }
+        final p = entry as CatalogProduct;
         return DsRow(
           onTap: canManage ? () => _editProduct(p) : null,
           padding: const EdgeInsets.all(AppSpace.s4),
@@ -483,6 +529,45 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
         );
       },
     );
+  }
+
+  /// The catalogue laid out by group: each group in the cafe's own order with
+  /// its rows under its name, and «the rest» at the end.
+  ///
+  /// «The rest» is a place, not a row of the directory: everything with no
+  /// group lands there, and so does everything whose group has been switched
+  /// off — which is what makes switching one off safe. Its heading is left
+  /// away when it is the only one, because a cafe that has named no groups
+  /// has nothing to divide and the word would stand over the whole list.
+  List<Object> _catalogEntries(
+    AppLocalizations l10n,
+    String lang,
+    List<CatalogProduct> shown,
+  ) {
+    final live = _categories.where((c) => c.isActive).toList();
+    final known = {for (final c in live) c.id};
+    final buckets = <String, List<CatalogProduct>>{};
+    for (final p in shown) {
+      final id = p.categoryId;
+      final key = id != null && known.contains(id) ? id : '';
+      buckets.putIfAbsent(key, () => <CatalogProduct>[]).add(p);
+    }
+
+    final entries = <Object>[];
+    for (final c in live) {
+      final items = buckets[c.id];
+      if (items == null || items.isEmpty) continue;
+      entries.add(_CatalogHeading(c.name(lang), items.length));
+      entries.addAll(items);
+    }
+    final rest = buckets[''];
+    if (rest != null && rest.isNotEmpty) {
+      if (entries.isNotEmpty) {
+        entries.add(_CatalogHeading(l10n.catalogGroupRest, rest.length));
+      }
+      entries.addAll(rest);
+    }
+    return entries;
   }
 
   /// What the branch holds. The first thing a cashier wants from this tab,
@@ -772,6 +857,14 @@ class _ProductionSheetState extends State<_ProductionSheet> {
       ),
     );
   }
+}
+
+/// A group's name standing over the rows it holds.
+class _CatalogHeading {
+  const _CatalogHeading(this.title, this.count);
+
+  final String title;
+  final int count;
 }
 
 /// Trailing zeros help nobody on a kitchen screen.

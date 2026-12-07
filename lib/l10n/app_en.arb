@@ -2098,6 +2098,14 @@
       }
     }
   },
+  "catalogGroups": "Groups",
+  "catalogNewGroup": "New group",
+  "catalogGroup": "Group",
+  "catalogGroupRest": "The rest",
+  "catalogGroupsEmpty": "No groups yet — the whole shelf is one list",
+  "catalogGroupInUse": "In use",
+  "catalogGroupInUseHint": "Switched off, its ingredients keep it and wait under «the rest».",
+  "catalogGroupOff": "Switched off",
   "catalogSuppliers": "Suppliers",
   "catalogPlaces": "Storage places",
   "catalogNewSupplier": "New supplier",

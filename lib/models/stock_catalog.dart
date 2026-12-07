@@ -18,6 +18,7 @@ class CatalogProduct {
     required this.onHand,
     this.nameRu,
     this.nameTm,
+    this.categoryId,
     this.minQty,
     this.plannedYield,
   });
@@ -29,6 +30,11 @@ class CatalogProduct {
 
   /// G, ML or PCS — what it is held and counted in.
   final String baseUnit;
+
+  /// Which group of the catalogue it sits in. Null — it waits under «the
+  /// rest», and so does a row whose group has been switched off: the id is
+  /// kept either way, so switching a group back on puts its shelf back.
+  final String? categoryId;
 
   /// Below this the branch is warned. Null: no warning.
   final double? minQty;
@@ -54,6 +60,7 @@ class CatalogProduct {
     nameRu: json['nameRu'] as String?,
     nameTm: json['nameTm'] as String?,
     baseUnit: json['baseUnit'] as String? ?? 'G',
+    categoryId: json['categoryId'] as String?,
     minQty: json['minQty'] == null ? null : _num(json['minQty']),
     plannedYield: json['plannedYield'] == null
         ? null
@@ -121,6 +128,46 @@ class CatalogRecipeLine {
       baseUnit: product?['baseUnit'] as String?,
     );
   }
+}
+
+/// A group the catalogue is sorted into: «Beer», «Vegetables and fruit».
+///
+/// The cafe's own shelf labels, not a list we hand them: a bar of 700 bottles
+/// and a kitchen of 700 ingredients are the same flat list until the cafe says
+/// where things belong. Switching one off is not deleting it — the products
+/// keep its id and wait under «the rest», so the grouping comes back whole.
+class CatalogCategory {
+  const CatalogCategory({
+    required this.id,
+    required this.nameEn,
+    required this.sortOrder,
+    required this.isActive,
+    this.nameRu,
+    this.nameTm,
+  });
+
+  final String id;
+  final String nameEn;
+  final String? nameRu;
+  final String? nameTm;
+
+  /// Where it sits in the list. The cafe's order, not the alphabet: drinks are
+  /// read in the order the bar pours them.
+  final int sortOrder;
+
+  final bool isActive;
+
+  String name(String lang) => pickName(lang, nameEn, nameRu, nameTm);
+
+  factory CatalogCategory.fromJson(Map<String, dynamic> json) =>
+      CatalogCategory(
+        id: json['id'] as String,
+        nameEn: json['nameEn'] as String,
+        nameRu: json['nameRu'] as String?,
+        nameTm: json['nameTm'] as String?,
+        sortOrder: (json['sortOrder'] as num?)?.toInt() ?? 0,
+        isActive: json['isActive'] as bool? ?? true,
+      );
 }
 
 /// Whose name goes on a delivery note.

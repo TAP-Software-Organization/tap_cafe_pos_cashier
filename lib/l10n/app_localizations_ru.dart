@@ -3741,6 +3741,31 @@ class AppLocalizationsRu extends AppLocalizations {
   String get catalogShowRetired => 'Показать архив';
 
   @override
+  String get catalogGroups => 'Группы';
+
+  @override
+  String get catalogNewGroup => 'Новая группа';
+
+  @override
+  String get catalogGroup => 'Группа';
+
+  @override
+  String get catalogGroupRest => 'Остальные';
+
+  @override
+  String get catalogGroupsEmpty => 'Групп пока нет — весь склад одним списком';
+
+  @override
+  String get catalogGroupInUse => 'В работе';
+
+  @override
+  String get catalogGroupInUseHint =>
+      'Выключенная остаётся у своих ингредиентов — они ждут в «Остальных».';
+
+  @override
+  String get catalogGroupOff => 'Выключена';
+
+  @override
   String get catalogSuppliers => 'Поставщики';
 
   @override

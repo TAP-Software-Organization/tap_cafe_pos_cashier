@@ -3704,6 +3704,32 @@ class AppLocalizationsTr extends AppLocalizations {
   String get catalogShowRetired => 'Show retired';
 
   @override
+  String get catalogGroups => 'Groups';
+
+  @override
+  String get catalogNewGroup => 'New group';
+
+  @override
+  String get catalogGroup => 'Group';
+
+  @override
+  String get catalogGroupRest => 'The rest';
+
+  @override
+  String get catalogGroupsEmpty =>
+      'No groups yet — the whole shelf is one list';
+
+  @override
+  String get catalogGroupInUse => 'In use';
+
+  @override
+  String get catalogGroupInUseHint =>
+      'Switched off, its ingredients keep it and wait under «the rest».';
+
+  @override
+  String get catalogGroupOff => 'Switched off';
+
+  @override
   String get catalogSuppliers => 'Suppliers';
 
   @override

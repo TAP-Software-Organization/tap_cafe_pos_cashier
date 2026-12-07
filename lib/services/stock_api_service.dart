@@ -322,6 +322,46 @@ class StockApiService {
     }
   }
 
+  /// The groups the catalogue is sorted into, in the cafe's own order.
+  ///
+  /// Switched-off ones come down too when asked for: a group taken out of use
+  /// still has to be findable to be put back, and its products are sitting
+  /// under «the rest» meanwhile.
+  Future<List<CatalogCategory>> catalogCategories({
+    bool includeInactive = false,
+  }) async {
+    try {
+      final response = await _authService.authenticatedDio.get(
+        '/stock/categories',
+        queryParameters: includeInactive ? {'includeInactive': 'true'} : null,
+      );
+      final data = response.data;
+      if (data is! List) {
+        throw Exception('Unexpected categories response format');
+      }
+      return data
+          .map((e) => CatalogCategory.fromJson(e as Map<String, dynamic>))
+          .toList();
+    } on DioException catch (error) {
+      throw Exception('Failed to load the groups: ${_message(error)}');
+    }
+  }
+
+  Future<CatalogCategory> saveCategory(
+    String? id,
+    Map<String, dynamic> body,
+  ) async {
+    try {
+      final dio = _authService.authenticatedDio;
+      final response = id == null
+          ? await dio.post('/stock/categories', data: body)
+          : await dio.patch('/stock/categories/$id', data: body);
+      return CatalogCategory.fromJson(response.data as Map<String, dynamic>);
+    } on DioException catch (error) {
+      throw Exception(_message(error));
+    }
+  }
+
   /// Whose name goes on a delivery note.
   Future<List<CatalogSupplier>> catalogSuppliers() async {
     try {

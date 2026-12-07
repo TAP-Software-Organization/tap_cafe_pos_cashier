@@ -22,12 +22,21 @@ import 'receiving_sheet.dart' show unitLabelOf;
 /// is the same synced row the cafe admin writes, so neither side is the
 /// authority and both see the same shelf.
 class ProductSheet extends StatefulWidget {
-  const ProductSheet({super.key, required this.api, this.product});
+  const ProductSheet({
+    super.key,
+    required this.api,
+    this.product,
+    this.categories = const <CatalogCategory>[],
+  });
 
   final StockApiService api;
 
   /// Null when naming something new.
   final CatalogProduct? product;
+
+  /// The groups the branch sorts its catalogue into. Empty is a cafe that has
+  /// named none — then there is nothing to choose and the field stays away.
+  final List<CatalogCategory> categories;
 
   @override
   State<ProductSheet> createState() => _ProductSheetState();
@@ -44,10 +53,24 @@ class _ProductSheetState extends State<ProductSheet> {
   /// would reinterpret every number already written against it.
   late String _unit;
 
+  /// Which group it belongs to. Empty string is «the rest»: a place in the
+  /// list rather than a row of the directory, so it is not a group id.
+  late String _categoryId;
+
+  /// Whether the group was chosen here. Untouched, the field is left out of
+  /// what is saved and the box keeps the group the row already has — which is
+  /// what protects a product whose group is switched off from losing it.
+  bool _categoryPicked = false;
+
   bool _busy = false;
   String? _error;
 
   bool get _isNew => widget.product == null;
+
+  /// A switched-off group is not offered: it is out of use, and the products
+  /// already in it are shown under «the rest» until it is switched back on.
+  List<CatalogCategory> get _liveCategories =>
+      widget.categories.where((c) => c.isActive).toList();
 
   @override
   void initState() {
@@ -59,6 +82,11 @@ class _ProductSheetState extends State<ProductSheet> {
     _minQty = TextEditingController(text: _plain(p?.minQty));
     _plannedYield = TextEditingController(text: _plain(p?.plannedYield));
     _unit = p?.baseUnit ?? 'G';
+    // A group that has been switched off reads as «the rest», the same way
+    // the list below shows it — the row keeps its id until somebody picks
+    // another group, so switching the group back on puts the shelf back.
+    final live = widget.categories.where((c) => c.isActive).map((c) => c.id);
+    _categoryId = live.contains(p?.categoryId) ? p!.categoryId! : '';
   }
 
   @override
@@ -105,6 +133,10 @@ class _ProductSheetState extends State<ProductSheet> {
       if (ru.isNotEmpty) 'nameRu': ru,
       if (tm.isNotEmpty) 'nameTm': tm,
       'baseUnit': _unit,
+      // Null clears the group; the key left out keeps it. A new product is
+      // always explicit — nothing to keep, and «the rest» is a real answer.
+      if (_categoryPicked || _isNew)
+        'categoryId': _categoryId.isEmpty ? null : _categoryId,
       if (_number(_minQty) != null) 'minQty': _number(_minQty),
       if (_number(_plannedYield) != null)
         'plannedYield': _number(_plannedYield),
@@ -219,6 +251,33 @@ class _ProductSheetState extends State<ProductSheet> {
             ),
           ],
           const SizedBox(height: AppSpace.s4),
+
+          // Which shelf of the catalogue it belongs on. Left away entirely
+          // for a cafe with no groups: a field whose only answer is «the
+          // rest» asks a question that has not been posed yet.
+          if (_liveCategories.isNotEmpty) ...[
+            DsPickerField<String>(
+              label: l10n.catalogGroup,
+              hint: l10n.catalogGroupRest,
+              selected: _categoryId,
+              enabled: !_busy,
+              onSelected: (v) => setState(() {
+                _categoryId = v;
+                _categoryPicked = true;
+              }),
+              options: [
+                // «The rest» first, because it is the answer for anything
+                // nobody has sorted yet — and the way back out of a group.
+                DsPickerOption(value: '', label: l10n.catalogGroupRest),
+                for (final c in _liveCategories)
+                  DsPickerOption(
+                    value: c.id,
+                    label: c.name(context.watch<LanguageProvider>().lang),
+                  ),
+              ],
+            ),
+            const SizedBox(height: AppSpace.s4),
+          ],
 
           DsField(
             label: '${l10n.catalogMinQty}, ${unitLabelOf(l10n, _unit)}',

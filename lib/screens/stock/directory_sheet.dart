@@ -11,9 +11,9 @@ import '../../utils/style.dart';
 import '../../utils/tokens.dart';
 import '../../widgets/ds/ds.dart';
 
-/// The two short lists the store room leans on: who delivers, and where it is
-/// kept (card #134).
-enum DirectoryKind { suppliers, places }
+/// The short lists the store room leans on: who delivers, where it is kept,
+/// and the groups the catalogue is sorted into (cards #134, #140).
+enum DirectoryKind { suppliers, places, categories }
 
 /// One sheet for both, list and form in the same panel.
 ///
@@ -40,6 +40,7 @@ class _DirectorySheetState extends State<DirectorySheet> {
 
   List<CatalogSupplier> _suppliers = const [];
   List<CatalogPlace> _places = const [];
+  List<CatalogCategory> _categories = const [];
 
   /// Whether naming the warehouse under each place tells the cook anything.
   bool get _manyWarehouses =>
@@ -56,6 +57,7 @@ class _DirectorySheetState extends State<DirectorySheet> {
   String? _error;
 
   bool get _isSuppliers => widget.kind == DirectoryKind.suppliers;
+  bool get _isCategories => widget.kind == DirectoryKind.categories;
 
   @override
   void initState() {
@@ -76,7 +78,16 @@ class _DirectorySheetState extends State<DirectorySheet> {
   Future<void> _load() async {
     setState(() => _loading = true);
     try {
-      if (_isSuppliers) {
+      if (_isCategories) {
+        // Switched-off groups come down too: taking one out of use is not
+        // deleting it, and putting it back is a tap on the same row.
+        final rows = await widget.api.catalogCategories(includeInactive: true);
+        if (!mounted) return;
+        setState(() {
+          _categories = rows;
+          _loading = false;
+        });
+      } else if (_isSuppliers) {
         final rows = await widget.api.catalogSuppliers();
         if (!mounted) return;
         setState(() {
@@ -100,19 +111,70 @@ class _DirectorySheetState extends State<DirectorySheet> {
     }
   }
 
-  void _openForm({CatalogSupplier? supplier, CatalogPlace? place}) {
+  void _openForm({
+    CatalogSupplier? supplier,
+    CatalogPlace? place,
+    CatalogCategory? category,
+  }) {
     setState(() {
       _error = null;
-      _editingId = supplier?.id ?? place?.id ?? '';
-      _isActive = supplier?.isActive ?? place?.isActive ?? true;
+      _editingId = supplier?.id ?? place?.id ?? category?.id ?? '';
+      _isActive =
+          supplier?.isActive ?? place?.isActive ?? category?.isActive ?? true;
       _isDefault = place?.isDefault ?? false;
-      _name.text = supplier?.name ?? place?.nameEn ?? '';
-      _nameRu.text = place?.nameRu ?? '';
-      _nameTm.text = place?.nameTm ?? '';
+      _name.text = supplier?.name ?? place?.nameEn ?? category?.nameEn ?? '';
+      _nameRu.text = place?.nameRu ?? category?.nameRu ?? '';
+      _nameTm.text = place?.nameTm ?? category?.nameTm ?? '';
       _phone.text = supplier?.phone ?? '';
       _note.text = supplier?.note ?? '';
     });
   }
+
+  /// Move a group one place up or down the list.
+  ///
+  /// The list is renumbered from the top and only the rows whose number
+  /// actually changed are written. Swapping two numbers would read the same
+  /// until a cafe has two groups both left at zero — then the pair swaps
+  /// nothing and the row appears not to move.
+  Future<void> _reorder(int index, int delta) async {
+    final other = index + delta;
+    if (other < 0 || other >= _categories.length) return;
+    final ordered = [..._categories];
+    ordered.insert(other, ordered.removeAt(index));
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      for (var i = 0; i < ordered.length; i++) {
+        if (ordered[i].sortOrder == i) continue;
+        await widget.api.saveCategory(
+          ordered[i].id,
+          _namesOf(ordered[i])..['sortOrder'] = i,
+        );
+      }
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _dirty = true;
+      });
+      await _load();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _error = '$e';
+      });
+    }
+  }
+
+  /// A group's names as the box wants them back: PATCH carries the whole row,
+  /// so moving one must not blank out what it is called.
+  Map<String, dynamic> _namesOf(CatalogCategory c) => <String, dynamic>{
+    'nameEn': c.nameEn,
+    if (c.nameRu != null) 'nameRu': c.nameRu,
+    if (c.nameTm != null) 'nameTm': c.nameTm,
+  };
 
   Future<void> _save() async {
     final l10n = l10nOfRead(context);
@@ -133,7 +195,17 @@ class _DirectorySheetState extends State<DirectorySheet> {
     });
     final id = _editingId!.isEmpty ? null : _editingId;
     try {
-      if (_isSuppliers) {
+      if (_isCategories) {
+        await widget.api.saveCategory(id, {
+          'nameEn': base,
+          if (ru.isNotEmpty) 'nameRu': ru,
+          if (tm.isNotEmpty) 'nameTm': tm,
+          // A new group goes to the end of the list, where the person who
+          // just named it will look for it.
+          if (id == null) 'sortOrder': _categories.length,
+          'isActive': _isActive,
+        });
+      } else if (_isSuppliers) {
         await widget.api.saveSupplier(id, {
           'name': base,
           if (_phone.text.trim().isNotEmpty) 'phone': _phone.text.trim(),
@@ -170,7 +242,11 @@ class _DirectorySheetState extends State<DirectorySheet> {
     final lang = context.watch<LanguageProvider>().lang;
 
     return DsDrawerSheet(
-      title: _isSuppliers ? l10n.catalogSuppliers : l10n.catalogPlaces,
+      title: switch (widget.kind) {
+        DirectoryKind.suppliers => l10n.catalogSuppliers,
+        DirectoryKind.places => l10n.catalogPlaces,
+        DirectoryKind.categories => l10n.catalogGroups,
+      },
       // «New supplier» only when it is one: editing a row says whose row it
       // is, which is the thing a person needs to see while they type.
       subtitle: _subtitle(l10n, lang),
@@ -192,9 +268,17 @@ class _DirectorySheetState extends State<DirectorySheet> {
     final id = _editingId;
     if (id == null) return null;
     if (id.isEmpty) {
-      return _isSuppliers ? l10n.catalogNewSupplier : l10n.catalogNewPlace;
+      return switch (widget.kind) {
+        DirectoryKind.suppliers => l10n.catalogNewSupplier,
+        DirectoryKind.places => l10n.catalogNewPlace,
+        DirectoryKind.categories => l10n.catalogNewGroup,
+      };
     }
-    if (_isSuppliers) {
+    if (_isCategories) {
+      for (final c in _categories) {
+        if (c.id == id) return c.name(lang);
+      }
+    } else if (_isSuppliers) {
       for (final s in _suppliers) {
         if (s.id == id) return s.name;
       }
@@ -207,6 +291,7 @@ class _DirectorySheetState extends State<DirectorySheet> {
   }
 
   Widget _list(AppLocalizations l10n, String lang) {
+    if (_isCategories) return _categoryList(l10n, lang);
     final rows = _isSuppliers
         ? [
             for (final s in _suppliers)
@@ -309,6 +394,93 @@ class _DirectorySheetState extends State<DirectorySheet> {
     );
   }
 
+  /// The groups, in the cafe's order, each with the two taps that move it.
+  ///
+  /// The order is the point of the list — «Beer» before «Vegetables» because
+  /// that is how the bar reads its shelf — so the arrows sit on the row
+  /// rather than behind a mode the person has to find and leave again.
+  Widget _categoryList(AppLocalizations l10n, String lang) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (_categories.isEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppSpace.s3),
+            child: Text(
+              l10n.catalogGroupsEmpty,
+              style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
+            ),
+          ),
+        for (var i = 0; i < _categories.length; i++)
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppSpace.s2),
+            child: DsRow(
+              onTap: _busy ? null : () => _openForm(category: _categories[i]),
+              padding: const EdgeInsets.all(AppSpace.s3),
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        _categories[i].name(lang),
+                        style: AppStyle.labelSm.copyWith(
+                          color: _categories[i].isActive
+                              ? AppColors.textPrimary
+                              : AppColors.textTertiary,
+                        ),
+                      ),
+                      if (!_categories[i].isActive)
+                        Text(
+                          l10n.catalogGroupOff,
+                          style: AppStyle.paraXs.copyWith(
+                            color: AppColors.textTertiary,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                DsIconButton(
+                  icon: Icons.arrow_upward,
+                  size: 32,
+                  iconSize: 16,
+                  onPressed: _busy || i == 0 ? null : () => _reorder(i, -1),
+                ),
+                const SizedBox(width: AppSpace.s1),
+                DsIconButton(
+                  icon: Icons.arrow_downward,
+                  size: 32,
+                  iconSize: 16,
+                  onPressed: _busy || i == _categories.length - 1
+                      ? null
+                      : () => _reorder(i, 1),
+                ),
+              ],
+            ),
+          ),
+        const SizedBox(height: AppSpace.s3),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: DsButton(
+            label: l10n.catalogNewGroup,
+            icon: Icons.add,
+            size: DsButtonSize.sm,
+            onPressed: _busy ? null : () => _openForm(),
+          ),
+        ),
+        if (_error != null) ...[
+          const SizedBox(height: AppSpace.s3),
+          Text(
+            _error!,
+            style: AppStyle.paraXs.copyWith(color: AppColors.textError),
+          ),
+        ],
+      ],
+    );
+  }
+
   Widget _form(AppLocalizations l10n) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -342,21 +514,21 @@ class _DirectorySheetState extends State<DirectorySheet> {
           DsField(
             label: l10n.turkmenName,
             controller: _nameTm,
-            hintText: 'Aşhana',
+            hintText: _isCategories ? 'Piwo' : 'Aşhana',
             enabled: !_busy,
           ),
           const SizedBox(height: AppSpace.s3),
           DsField(
             label: l10n.russianName,
             controller: _nameRu,
-            hintText: 'Кухня',
+            hintText: _isCategories ? 'Пиво' : 'Кухня',
             enabled: !_busy,
           ),
           const SizedBox(height: AppSpace.s3),
           DsField(
             label: l10n.englishName,
             controller: _name,
-            hintText: 'Kitchen',
+            hintText: _isCategories ? 'Beer' : 'Kitchen',
             enabled: !_busy,
           ),
           if (_isDefault) ...[
@@ -379,16 +551,18 @@ class _DirectorySheetState extends State<DirectorySheet> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
+                    Text(switch (widget.kind) {
+                      DirectoryKind.suppliers => l10n.catalogStillDelivering,
+                      DirectoryKind.places => l10n.catalogPlaceInUse,
+                      DirectoryKind.categories => l10n.catalogGroupInUse,
+                    }, style: AppStyle.labelSm),
                     Text(
-                      _isSuppliers
-                          ? l10n.catalogStillDelivering
-                          : l10n.catalogPlaceInUse,
-                      style: AppStyle.labelSm,
-                    ),
-                    Text(
-                      _isSuppliers
-                          ? l10n.catalogStillDeliveringHint
-                          : l10n.catalogPlaceInUseHint,
+                      switch (widget.kind) {
+                        DirectoryKind.suppliers =>
+                          l10n.catalogStillDeliveringHint,
+                        DirectoryKind.places => l10n.catalogPlaceInUseHint,
+                        DirectoryKind.categories => l10n.catalogGroupInUseHint,
+                      },
                       style: AppStyle.paraXs.copyWith(
                         color: AppColors.textTertiary,
                       ),
