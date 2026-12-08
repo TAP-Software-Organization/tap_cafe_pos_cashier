@@ -1739,5 +1739,36 @@
         "type": "int"
       }
     }
-  }
+  },
+  "expectedCard": "Ожидается по терминалу",
+  "countedCard": "Итог терминала по картам",
+  "countedCardHint": "Сумма из отчёта терминала за смену",
+  "cardDifference": "Разница по карте",
+  "rpShiftCash": "Касса за день / смену",
+  "rpShiftCashRule": "Необъяснённая разница сразу считается реальными деньгами: в прибыль идут пересчитанные деньги, а разница — отдельной строкой «Недостача / излишек по кассе». Админ может объяснить её позже в кабинете.",
+  "rpShiftCashNeedsBox": "Этот отчёт есть на боксе 1.1.20 и новее.",
+  "rpShiftStillOpen": "открыта",
+  "rpShiftLabel": "Смена {start} – {end}",
+  "rpShiftCashier": "кассир {name}",
+  "rpShiftClosedBy": "Закрыл(а) {name}",
+  "rpShiftsCount": "Смен: {count}",
+  "rpShiftsColumn": "Смен",
+  "rpNoShifts": "В эти дни смен не было",
+  "rpSystemTotal": "По системе",
+  "rpCountedCash": "Пересчитано наличных",
+  "rpTillShortSurplus": "Недостача / излишек по кассе",
+  "rpRealMoney": "Реальные деньги",
+  "rpOtherMethods": "Другое",
+  "rpTillMoney": "Деньги кассы не за заказы",
+  "rpExpected": "Ожидалось",
+  "rpDrawerCash": "Наличные в кассе",
+  "rpCardTerminal": "Терминал по картам",
+  "rpCounted": "Пересчитано",
+  "rpNotCounted": "не вводили",
+  "rpExplained": "Объяснено",
+  "reconKindLatePayment": "Оплата внесена позже",
+  "reconKindWrongMethod": "Не тот способ оплаты",
+  "reconKindUnrecordedExpense": "Расход не внесли",
+  "reconKindCountError": "Ошибка пересчёта",
+  "reconKindOther": "Другое"
 }

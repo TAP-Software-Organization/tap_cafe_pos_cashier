@@ -62,6 +62,7 @@ class ShiftBloc extends Bloc<ShiftEvent, ShiftState> {
       await _apiService.closeShift(
         closingCash: event.closingCash,
         notes: event.notes,
+        countedCard: event.countedCard,
       );
       emit(state.copyWith(clearShift: true, isSaving: false, clearError: true));
     } catch (e) {

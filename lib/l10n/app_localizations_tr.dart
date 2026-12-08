@@ -5166,4 +5166,107 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get catalogUsageEmpty => 'Bu ürün henüz hiçbir teknik kartta yok';
+
+  @override
+  String get expectedCard => 'Kart terminalinde beklenen';
+
+  @override
+  String get countedCard => 'Kart terminali toplamı';
+
+  @override
+  String get countedCardHint => 'Terminalin vardiya raporundaki toplam';
+
+  @override
+  String get cardDifference => 'Kart farkı';
+
+  @override
+  String get rpShiftCash => 'Gün / vardiya kasası';
+
+  @override
+  String get rpShiftCashRule =>
+      'Açıklanmayan fark hemen gerçek para sayılır: kâra sayılan para girer, fark ayrı bir «Kasa açığı / fazlası» satırı olur. Yönetici bunu sonra panelde açıklayabilir.';
+
+  @override
+  String get rpShiftCashNeedsBox =>
+      'Bu rapor 1.1.20 veya daha yeni kutuda var.';
+
+  @override
+  String get rpShiftStillOpen => 'açık';
+
+  @override
+  String rpShiftLabel(String start, String end) {
+    return 'Vardiya $start – $end';
+  }
+
+  @override
+  String rpShiftCashier(String name) {
+    return 'kasiyer $name';
+  }
+
+  @override
+  String rpShiftClosedBy(String name) {
+    return 'Kapatan: $name';
+  }
+
+  @override
+  String rpShiftsCount(int count) {
+    return 'Vardiya: $count';
+  }
+
+  @override
+  String get rpShiftsColumn => 'Vardiya';
+
+  @override
+  String get rpNoShifts => 'Bu günlerde vardiya yok';
+
+  @override
+  String get rpSystemTotal => 'Sisteme göre';
+
+  @override
+  String get rpCountedCash => 'Sayılan nakit';
+
+  @override
+  String get rpTillShortSurplus => 'Kasa açığı / fazlası';
+
+  @override
+  String get rpRealMoney => 'Gerçek para';
+
+  @override
+  String get rpOtherMethods => 'Diğer';
+
+  @override
+  String get rpTillMoney => 'Sipariş dışı kasa parası';
+
+  @override
+  String get rpExpected => 'Beklenen';
+
+  @override
+  String get rpDrawerCash => 'Kasadaki nakit';
+
+  @override
+  String get rpCardTerminal => 'Kart terminali';
+
+  @override
+  String get rpCounted => 'Sayılan';
+
+  @override
+  String get rpNotCounted => 'girilmedi';
+
+  @override
+  String get rpExplained => 'Açıklanan';
+
+  @override
+  String get reconKindLatePayment => 'Ödeme sonra girildi';
+
+  @override
+  String get reconKindWrongMethod => 'Yanlış ödeme yöntemi';
+
+  @override
+  String get reconKindUnrecordedExpense => 'Girilmemiş gider';
+
+  @override
+  String get reconKindCountError => 'Sayım hatası';
+
+  @override
+  String get reconKindOther => 'Diğer';
 }

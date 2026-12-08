@@ -5097,4 +5097,106 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get catalogUsageEmpty => 'Bu önüm entek hiç bir tehniki kartada ýok';
+
+  @override
+  String get expectedCard => 'Terminalda garaşylýar';
+
+  @override
+  String get countedCard => 'Terminalyň kart jemi';
+
+  @override
+  String get countedCardHint => 'Terminalyň smena hasabatyndaky jem';
+
+  @override
+  String get cardDifference => 'Kart boýunça tapawut';
+
+  @override
+  String get rpShiftCash => 'Gün / smena boýunça kassa';
+
+  @override
+  String get rpShiftCashRule =>
+      'Düşündirilmedik tapawut derrew hakyky pul hasaplanýar: girdejä sanalan pul girýär, tapawut bolsa aýratyn «Kassa ýetmezçiligi / artykmaçlygy» setiri bolýar. Admin ony soňra kabinetde düşündirip biler.';
+
+  @override
+  String get rpShiftCashNeedsBox => 'Bu hasabat 1.1.20 we täze boksda bar.';
+
+  @override
+  String get rpShiftStillOpen => 'açyk';
+
+  @override
+  String rpShiftLabel(String start, String end) {
+    return 'Smena $start – $end';
+  }
+
+  @override
+  String rpShiftCashier(String name) {
+    return 'kassir $name';
+  }
+
+  @override
+  String rpShiftClosedBy(String name) {
+    return 'Ýapan: $name';
+  }
+
+  @override
+  String rpShiftsCount(int count) {
+    return 'Smena: $count';
+  }
+
+  @override
+  String get rpShiftsColumn => 'Smena';
+
+  @override
+  String get rpNoShifts => 'Bu günlerde smena bolmady';
+
+  @override
+  String get rpSystemTotal => 'Ulgam boýunça';
+
+  @override
+  String get rpCountedCash => 'Sanalan nagt pul';
+
+  @override
+  String get rpTillShortSurplus => 'Kassa ýetmezçiligi / artykmaçlygy';
+
+  @override
+  String get rpRealMoney => 'Hakyky pul';
+
+  @override
+  String get rpOtherMethods => 'Beýlekiler';
+
+  @override
+  String get rpTillMoney => 'Sargyt üçin däl kassa pullary';
+
+  @override
+  String get rpExpected => 'Garaşylýardy';
+
+  @override
+  String get rpDrawerCash => 'Kassadaky nagt pul';
+
+  @override
+  String get rpCardTerminal => 'Kart terminaly';
+
+  @override
+  String get rpCounted => 'Sanaldy';
+
+  @override
+  String get rpNotCounted => 'girizilmedi';
+
+  @override
+  String get rpExplained => 'Düşündirildi';
+
+  @override
+  String get reconKindLatePayment => 'Töleg soňra girizildi';
+
+  @override
+  String get reconKindWrongMethod => 'Nädogry töleg usuly';
+
+  @override
+  String get reconKindUnrecordedExpense => 'Çykdajy girizilmedi';
+
+  @override
+  String get reconKindCountError => 'Sanamakda ýalňyşlyk';
+
+  @override
+  String get reconKindOther => 'Beýlekiler';
 }

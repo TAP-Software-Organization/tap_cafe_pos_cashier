@@ -14,12 +14,14 @@ import 'delivery_report.dart';
 import 'dishes_report.dart';
 import 'journal_report.dart';
 import 'sales_report.dart';
+import 'shift_cash_report.dart';
 import 'staff_report.dart';
 import 'stock_report.dart';
 
 /// The sections of the «Отчёты» tab, in the cabinet's order.
 enum ReportSection {
   sales,
+  cash,
   dishes,
   staff,
   cancellations,
@@ -98,6 +100,7 @@ class _ReportsTabScreenState extends State<ReportsTabScreen> {
   List<ReportSection> get _sections => [
     if (widget.showSales) ...[
       ReportSection.sales,
+      ReportSection.cash,
       ReportSection.dishes,
       ReportSection.staff,
       ReportSection.cancellations,
@@ -110,6 +113,7 @@ class _ReportsTabScreenState extends State<ReportsTabScreen> {
 
   String _label(AppLocalizations l10n, ReportSection s) => switch (s) {
     ReportSection.sales => l10n.rpSales,
+    ReportSection.cash => l10n.rpShiftCash,
     ReportSection.dishes => l10n.rpDishes,
     ReportSection.staff => l10n.staff,
     ReportSection.cancellations => l10n.rpCancellationsTab,
@@ -167,6 +171,11 @@ class _ReportsTabScreenState extends State<ReportsTabScreen> {
 
     final body = switch (section) {
       ReportSection.sales => SalesReport(
+        api: _api,
+        period: _period,
+        reloadKey: reloadKey,
+      ),
+      ReportSection.cash => ShiftCashReport(
         api: _api,
         period: _period,
         reloadKey: reloadKey,
