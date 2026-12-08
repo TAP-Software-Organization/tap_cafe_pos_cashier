@@ -4926,4 +4926,110 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get rpHoursBoxTooOldBody =>
       'The box builds the hours filter itself. The box in this cafe is older than 1.1.16, so the report shows whole days — update the box to pick hours.';
+
+  @override
+  String get rvTab => 'İncelemede';
+
+  @override
+  String get navSubReview => 'İndirimler, iptaller ve ödenmeyenler';
+
+  @override
+  String get rvOpen => 'Kontrol edilecek';
+
+  @override
+  String get rvQuestions => 'Sorular';
+
+  @override
+  String get rvCheckedList => 'Kontrol edildi';
+
+  @override
+  String get rvAll => 'Tümü';
+
+  @override
+  String get rvToday => 'Bugün';
+
+  @override
+  String get rvWeek => '7 gün';
+
+  @override
+  String get rvMonth => '30 gün';
+
+  @override
+  String get rvMarkChecked => 'Kontrol edildi';
+
+  @override
+  String get rvMarkQuestion => 'Soru';
+
+  @override
+  String get rvQuestionTitle => 'Ne belirsiz?';
+
+  @override
+  String get rvNoteHint => 'Personel için not';
+
+  @override
+  String get rvSave => 'Kaydet';
+
+  @override
+  String get rvEmptyOpen => 'Kontrol edilecek bir şey yok';
+
+  @override
+  String get rvEmpty => 'Burada bir şey yok';
+
+  @override
+  String get rvKindDiscount => 'İndirim';
+
+  @override
+  String get rvKindLineCancel => 'Mutfaktan sonra iptal edilen yemek';
+
+  @override
+  String get rvKindOrderCancel => 'Sipariş iptal edildi';
+
+  @override
+  String get rvKindWriteOff => 'Zarar yazıldı';
+
+  @override
+  String get rvKindServiceWaived => 'Hizmet kaldırıldı';
+
+  @override
+  String get rvKindUnpaidClose => 'Ödemesiz kapatıldı';
+
+  @override
+  String get rvKindRefund => 'Para iadesi';
+
+  @override
+  String get rvKindPaymentVoid => 'Ödeme iptal edildi';
+
+  @override
+  String get rvOnTab => 'veresiye';
+
+  @override
+  String get rvNoPayment => 'ödemesiz';
+
+  @override
+  String get rvNothingPaid => 'hiç ödenmedi';
+
+  @override
+  String get rvGuestPays => 'misafir öder';
+
+  @override
+  String get rvUnknown => 'bilinmiyor';
+
+  @override
+  String get rvBoxTooOld =>
+      'Bu listeyi görmek için kutuyu 1.1.15\'e güncelleyin.';
+
+  @override
+  String rvSummary(int open, int total) {
+    return '$open kontrol edilecek · dönemde $total';
+  }
+
+  @override
+  String rvCheckedBy(String who) {
+    return 'Kontrol edildi · $who';
+  }
+
+  @override
+  String rvQuestionBy(String who) {
+    return 'Soru · $who';
+  }
 }

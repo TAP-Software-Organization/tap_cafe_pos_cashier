@@ -4858,4 +4858,110 @@ class AppLocalizationsTk extends AppLocalizations {
   @override
   String get rpHoursBoxTooOldBody =>
       'Sagat boýunça saýlawy boksuň özi hasaplaýar. Bu kafedäki boks 1.1.16-dan köne, şonuň üçin hasabat bütin günleri görkezýär — sagatlary saýlamak üçin boksy täzeläň.';
+
+  @override
+  String get rvTab => 'Barlagda';
+
+  @override
+  String get navSubReview => 'Arzanladyşlar, ýatyrmalar we tölegsiz ýapylanlar';
+
+  @override
+  String get rvOpen => 'Barlamaly';
+
+  @override
+  String get rvQuestions => 'Soraglar';
+
+  @override
+  String get rvCheckedList => 'Barlandy';
+
+  @override
+  String get rvAll => 'Ählisi';
+
+  @override
+  String get rvToday => 'Şu gün';
+
+  @override
+  String get rvWeek => '7 gün';
+
+  @override
+  String get rvMonth => '30 gün';
+
+  @override
+  String get rvMarkChecked => 'Barlandy';
+
+  @override
+  String get rvMarkQuestion => 'Sorag';
+
+  @override
+  String get rvQuestionTitle => 'Näme düşnüksiz?';
+
+  @override
+  String get rvNoteHint => 'Işgärler üçin bellik';
+
+  @override
+  String get rvSave => 'Ýatda sakla';
+
+  @override
+  String get rvEmptyOpen => 'Barlamaly zat ýok — hemme zat arassa';
+
+  @override
+  String get rvEmpty => 'Bu ýerde boş';
+
+  @override
+  String get rvKindDiscount => 'Arzanladyş';
+
+  @override
+  String get rvKindLineCancel => 'Tagam aşhanadan soň ýatyryldy';
+
+  @override
+  String get rvKindOrderCancel => 'Sargyt ýatyryldy';
+
+  @override
+  String get rvKindWriteOff => 'Hasapdan çykaryldy';
+
+  @override
+  String get rvKindServiceWaived => 'Hyzmat aýryldy';
+
+  @override
+  String get rvKindUnpaidClose => 'Tölegsiz ýapyldy';
+
+  @override
+  String get rvKindRefund => 'Pul gaýtaryldy';
+
+  @override
+  String get rvKindPaymentVoid => 'Töleg ýatyryldy';
+
+  @override
+  String get rvOnTab => 'bergä';
+
+  @override
+  String get rvNoPayment => 'pulsuz';
+
+  @override
+  String get rvNothingPaid => 'hiç zat tölenmedi';
+
+  @override
+  String get rvGuestPays => 'myhmanyň hasabyna';
+
+  @override
+  String get rvUnknown => 'näbelli';
+
+  @override
+  String get rvBoxTooOld =>
+      'Bu sanawy görmek üçin boksy 1.1.15-e çenli täzeläň.';
+
+  @override
+  String rvSummary(int open, int total) {
+    return '$open barlamaly · döwürde $total';
+  }
+
+  @override
+  String rvCheckedBy(String who) {
+    return 'Barlandy · $who';
+  }
+
+  @override
+  String rvQuestionBy(String who) {
+    return 'Sorag · $who';
+  }
 }

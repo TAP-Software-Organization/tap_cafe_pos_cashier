@@ -4933,4 +4933,109 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get rpHoursBoxTooOldBody =>
       'The box builds the hours filter itself. The box in this cafe is older than 1.1.16, so the report shows whole days — update the box to pick hours.';
+
+  @override
+  String get rvTab => 'To review';
+
+  @override
+  String get navSubReview => 'Discounts, cancels and unpaid bills to check';
+
+  @override
+  String get rvOpen => 'To check';
+
+  @override
+  String get rvQuestions => 'Questions';
+
+  @override
+  String get rvCheckedList => 'Checked';
+
+  @override
+  String get rvAll => 'All';
+
+  @override
+  String get rvToday => 'Today';
+
+  @override
+  String get rvWeek => '7 days';
+
+  @override
+  String get rvMonth => '30 days';
+
+  @override
+  String get rvMarkChecked => 'Checked';
+
+  @override
+  String get rvMarkQuestion => 'Question';
+
+  @override
+  String get rvQuestionTitle => 'What is unclear?';
+
+  @override
+  String get rvNoteHint => 'Note for the staff';
+
+  @override
+  String get rvSave => 'Save';
+
+  @override
+  String get rvEmptyOpen => 'Nothing to check — all clear';
+
+  @override
+  String get rvEmpty => 'Nothing here';
+
+  @override
+  String get rvKindDiscount => 'Discount';
+
+  @override
+  String get rvKindLineCancel => 'Dish cancelled after the kitchen';
+
+  @override
+  String get rvKindOrderCancel => 'Order cancelled';
+
+  @override
+  String get rvKindWriteOff => 'Written off';
+
+  @override
+  String get rvKindServiceWaived => 'Service taken off';
+
+  @override
+  String get rvKindUnpaidClose => 'Closed without payment';
+
+  @override
+  String get rvKindRefund => 'Money returned';
+
+  @override
+  String get rvKindPaymentVoid => 'Payment voided';
+
+  @override
+  String get rvOnTab => 'on tab';
+
+  @override
+  String get rvNoPayment => 'no payment';
+
+  @override
+  String get rvNothingPaid => 'nothing was paid';
+
+  @override
+  String get rvGuestPays => 'guest pays';
+
+  @override
+  String get rvUnknown => 'unknown';
+
+  @override
+  String get rvBoxTooOld => 'Update the box to 1.1.15 to see this list.';
+
+  @override
+  String rvSummary(int open, int total) {
+    return '$open to check · $total in the period';
+  }
+
+  @override
+  String rvCheckedBy(String who) {
+    return 'Checked · $who';
+  }
+
+  @override
+  String rvQuestionBy(String who) {
+    return 'Question · $who';
+  }
 }

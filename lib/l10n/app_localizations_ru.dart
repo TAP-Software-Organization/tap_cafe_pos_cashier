@@ -4979,4 +4979,110 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get rpHoursBoxTooOldBody =>
       'Отбор по часам считает сам бокс. Бокс в этом кафе старше 1.1.16, поэтому отчёт показывает целые дни — обновите бокс, чтобы выбирать часы.';
+
+  @override
+  String get rvTab => 'На проверке';
+
+  @override
+  String get navSubReview => 'Скидки, отмены и закрытые без оплаты';
+
+  @override
+  String get rvOpen => 'К проверке';
+
+  @override
+  String get rvQuestions => 'Вопросы';
+
+  @override
+  String get rvCheckedList => 'Проверено';
+
+  @override
+  String get rvAll => 'Все';
+
+  @override
+  String get rvToday => 'Сегодня';
+
+  @override
+  String get rvWeek => '7 дней';
+
+  @override
+  String get rvMonth => '30 дней';
+
+  @override
+  String get rvMarkChecked => 'Проверено';
+
+  @override
+  String get rvMarkQuestion => 'Вопрос';
+
+  @override
+  String get rvQuestionTitle => 'Что непонятно?';
+
+  @override
+  String get rvNoteHint => 'Заметка для сотрудников';
+
+  @override
+  String get rvSave => 'Сохранить';
+
+  @override
+  String get rvEmptyOpen => 'Проверять нечего — всё чисто';
+
+  @override
+  String get rvEmpty => 'Здесь пусто';
+
+  @override
+  String get rvKindDiscount => 'Скидка';
+
+  @override
+  String get rvKindLineCancel => 'Блюдо отменено после кухни';
+
+  @override
+  String get rvKindOrderCancel => 'Заказ отменён';
+
+  @override
+  String get rvKindWriteOff => 'Списано';
+
+  @override
+  String get rvKindServiceWaived => 'Услуга снята';
+
+  @override
+  String get rvKindUnpaidClose => 'Закрыт без оплаты';
+
+  @override
+  String get rvKindRefund => 'Возврат денег';
+
+  @override
+  String get rvKindPaymentVoid => 'Оплата аннулирована';
+
+  @override
+  String get rvOnTab => 'в долг';
+
+  @override
+  String get rvNoPayment => 'без денег';
+
+  @override
+  String get rvNothingPaid => 'ничего не оплачено';
+
+  @override
+  String get rvGuestPays => 'за счёт гостя';
+
+  @override
+  String get rvUnknown => 'неизвестно';
+
+  @override
+  String get rvBoxTooOld =>
+      'Обновите бокс до 1.1.15, чтобы увидеть этот список.';
+
+  @override
+  String rvSummary(int open, int total) {
+    return '$open к проверке · $total за период';
+  }
+
+  @override
+  String rvCheckedBy(String who) {
+    return 'Проверено · $who';
+  }
+
+  @override
+  String rvQuestionBy(String who) {
+    return 'Вопрос · $who';
+  }
 }

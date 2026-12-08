@@ -176,6 +176,22 @@ const Map<String, _L> _actions = {
   'tables.split': _L('Tables split', 'Столы разъединены', 'Stollar aýryldy'),
   'shift.opened': _L('Shift opened', 'Смена открыта', 'Smena açyldy'),
   'shift.closed': _L('Shift closed', 'Смена закрыта', 'Smena ýapyldy'),
+  // «На проверке» и команды кабинета (8 дек 2026).
+  'review.checked': _L(
+    'Checked by the admin',
+    'Проверено админом',
+    'Admin barlady',
+  ),
+  'review.question': _L(
+    'Admin has a question',
+    'Вопрос админа',
+    'Adminiň soragy',
+  ),
+  'cabinet.command': _L(
+    'Action from the cabinet',
+    'Действие из кабинета',
+    'Kabinetden hereket',
+  ),
 };
 
 const Map<String, _L> _devices = {

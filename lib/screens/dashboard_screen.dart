@@ -44,6 +44,7 @@ import 'staff_control/staff_control_tab_screen.dart';
 import 'stock/production_tab_screen.dart';
 import 'promotions_control/promotions_control_tab_screen.dart';
 import 'debts_tab_screen.dart';
+import 'review_tab_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -139,6 +140,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
         DashboardTab.promotions,
       // «Долги»: who owes for bills closed «В долг», and taking it back.
       if (user?.canSeeDebts ?? false) DashboardTab.debts,
+      // «На проверке»: что админу посмотреть после — тем, кто видит отчёты.
+      if (user?.canViewReports ?? false) DashboardTab.review,
     ];
   }
 
@@ -200,6 +203,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       case DashboardTab.printers:
       case DashboardTab.promotions:
       case DashboardTab.debts:
+      case DashboardTab.review:
         break;
     }
   }
@@ -587,6 +591,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
         return const PromotionsControlTabScreen();
       case DashboardTab.debts:
         return const DebtsTabScreen();
+      case DashboardTab.review:
+        return const ReviewTabScreen();
     }
   }
 }
