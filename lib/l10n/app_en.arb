@@ -2652,5 +2652,62 @@
         "type": "int"
       }
     }
+  },
+  "rvTab": "To review",
+  "navSubReview": "Discounts, cancels and unpaid bills to check",
+  "rvOpen": "To check",
+  "rvQuestions": "Questions",
+  "rvCheckedList": "Checked",
+  "rvAll": "All",
+  "rvToday": "Today",
+  "rvWeek": "7 days",
+  "rvMonth": "30 days",
+  "rvMarkChecked": "Checked",
+  "rvMarkQuestion": "Question",
+  "rvQuestionTitle": "What is unclear?",
+  "rvNoteHint": "Note for the staff",
+  "rvSave": "Save",
+  "rvEmptyOpen": "Nothing to check — all clear",
+  "rvEmpty": "Nothing here",
+  "rvKindDiscount": "Discount",
+  "rvKindLineCancel": "Dish cancelled after the kitchen",
+  "rvKindOrderCancel": "Order cancelled",
+  "rvKindWriteOff": "Written off",
+  "rvKindServiceWaived": "Service taken off",
+  "rvKindUnpaidClose": "Closed without payment",
+  "rvKindRefund": "Money returned",
+  "rvKindPaymentVoid": "Payment voided",
+  "rvOnTab": "on tab",
+  "rvNoPayment": "no payment",
+  "rvNothingPaid": "nothing was paid",
+  "rvGuestPays": "guest pays",
+  "rvUnknown": "unknown",
+  "rvBoxTooOld": "Update the box to 1.1.15 to see this list.",
+  "rvSummary": "{open} to check · {total} in the period",
+  "@rvSummary": {
+    "placeholders": {
+      "open": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "rvCheckedBy": "Checked · {who}",
+  "@rvCheckedBy": {
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
+  "rvQuestionBy": "Question · {who}",
+  "@rvQuestionBy": {
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
   }
 }

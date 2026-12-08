@@ -8555,6 +8555,204 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Showing {shown} of {total}'**
   String rpShownOf(int shown, int total);
+
+  /// No description provided for @rvTab.
+  ///
+  /// In en, this message translates to:
+  /// **'To review'**
+  String get rvTab;
+
+  /// No description provided for @navSubReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Discounts, cancels and unpaid bills to check'**
+  String get navSubReview;
+
+  /// No description provided for @rvOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'To check'**
+  String get rvOpen;
+
+  /// No description provided for @rvQuestions.
+  ///
+  /// In en, this message translates to:
+  /// **'Questions'**
+  String get rvQuestions;
+
+  /// No description provided for @rvCheckedList.
+  ///
+  /// In en, this message translates to:
+  /// **'Checked'**
+  String get rvCheckedList;
+
+  /// No description provided for @rvAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get rvAll;
+
+  /// No description provided for @rvToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get rvToday;
+
+  /// No description provided for @rvWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'7 days'**
+  String get rvWeek;
+
+  /// No description provided for @rvMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'30 days'**
+  String get rvMonth;
+
+  /// No description provided for @rvMarkChecked.
+  ///
+  /// In en, this message translates to:
+  /// **'Checked'**
+  String get rvMarkChecked;
+
+  /// No description provided for @rvMarkQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Question'**
+  String get rvMarkQuestion;
+
+  /// No description provided for @rvQuestionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What is unclear?'**
+  String get rvQuestionTitle;
+
+  /// No description provided for @rvNoteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Note for the staff'**
+  String get rvNoteHint;
+
+  /// No description provided for @rvSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get rvSave;
+
+  /// No description provided for @rvEmptyOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to check — all clear'**
+  String get rvEmptyOpen;
+
+  /// No description provided for @rvEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing here'**
+  String get rvEmpty;
+
+  /// No description provided for @rvKindDiscount.
+  ///
+  /// In en, this message translates to:
+  /// **'Discount'**
+  String get rvKindDiscount;
+
+  /// No description provided for @rvKindLineCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Dish cancelled after the kitchen'**
+  String get rvKindLineCancel;
+
+  /// No description provided for @rvKindOrderCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Order cancelled'**
+  String get rvKindOrderCancel;
+
+  /// No description provided for @rvKindWriteOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Written off'**
+  String get rvKindWriteOff;
+
+  /// No description provided for @rvKindServiceWaived.
+  ///
+  /// In en, this message translates to:
+  /// **'Service taken off'**
+  String get rvKindServiceWaived;
+
+  /// No description provided for @rvKindUnpaidClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed without payment'**
+  String get rvKindUnpaidClose;
+
+  /// No description provided for @rvKindRefund.
+  ///
+  /// In en, this message translates to:
+  /// **'Money returned'**
+  String get rvKindRefund;
+
+  /// No description provided for @rvKindPaymentVoid.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment voided'**
+  String get rvKindPaymentVoid;
+
+  /// No description provided for @rvOnTab.
+  ///
+  /// In en, this message translates to:
+  /// **'on tab'**
+  String get rvOnTab;
+
+  /// No description provided for @rvNoPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'no payment'**
+  String get rvNoPayment;
+
+  /// No description provided for @rvNothingPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'nothing was paid'**
+  String get rvNothingPaid;
+
+  /// No description provided for @rvGuestPays.
+  ///
+  /// In en, this message translates to:
+  /// **'guest pays'**
+  String get rvGuestPays;
+
+  /// No description provided for @rvUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'unknown'**
+  String get rvUnknown;
+
+  /// No description provided for @rvBoxTooOld.
+  ///
+  /// In en, this message translates to:
+  /// **'Update the box to 1.1.15 to see this list.'**
+  String get rvBoxTooOld;
+
+  /// No description provided for @rvSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{open} to check · {total} in the period'**
+  String rvSummary(int open, int total);
+
+  /// No description provided for @rvCheckedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Checked · {who}'**
+  String rvCheckedBy(String who);
+
+  /// No description provided for @rvQuestionBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Question · {who}'**
+  String rvQuestionBy(String who);
 }
 
 class _AppLocalizationsDelegate

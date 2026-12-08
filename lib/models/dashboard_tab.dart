@@ -9,4 +9,6 @@ enum DashboardTab {
   staff,
   promotions,
   debts,
+  // «На проверке»: скидки, отмены, закрытые без оплаты — для админа.
+  review,
 }
