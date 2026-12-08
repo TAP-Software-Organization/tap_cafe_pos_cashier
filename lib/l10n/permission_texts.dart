@@ -61,6 +61,10 @@ const List<(String, _T)> _groups = [
   ('delivery', _T('Доставка', 'Eltip bermek', 'Delivery', 'Teslimat')),
   ('stock', _T('Склад', 'Ammar', 'Stock', 'Depo')),
   ('reports', _T('Отчёты', 'Hasabatlar', 'Reports', 'Raporlar')),
+  (
+    'accounting',
+    _T('Бухгалтерия', 'Buhgalteriýa', 'Accounting', 'Muhasebe'),
+  ),
   ('customers', _T('Клиенты', 'Müşderiler', 'Customers', 'Müşteriler')),
   ('promotions', _T('Акции', 'Aksiýalar', 'Promotions', 'Kampanyalar')),
   (
@@ -390,6 +394,48 @@ const Map<String, _P> _permissions = {
       'Girdeji, satuw, işgärler, bergiler.',
       'Takings, sales, staff, debts.',
       'Hasılat, satışlar, personel, borçlar.',
+    ),
+  ),
+  'accounting.view': _P(
+    _T(
+      'Видеть бухгалтерию',
+      'Buhgalteriýany görmek',
+      'See accounting',
+      'Muhasebeyi görmek',
+    ),
+    _T(
+      'Расходы, повторяющиеся расходы и прибыль.',
+      'Çykdajylar, gaýtalanýan çykdajylar we girdeji.',
+      'Expenses, recurring expenses and profit.',
+      'Giderler, tekrarlanan giderler ve kâr.',
+    ),
+  ),
+  'accounting.manage': _P(
+    _T(
+      'Вести бухгалтерию',
+      'Buhgalteriýany alyp barmak',
+      'Keep the books',
+      'Muhasebeyi yürütmek',
+    ),
+    _T(
+      'Добавлять, менять и удалять расходы.',
+      'Çykdajylary goşmak, üýtgetmek we pozmak.',
+      'Add, change and delete expenses.',
+      'Gider eklemek, değiştirmek ve silmek.',
+    ),
+  ),
+  'accounting.till_cash': _P(
+    _T(
+      'Наличные в кассе',
+      'Kassadaky nagt pul',
+      'Till cash',
+      'Kasadaki nakit',
+    ),
+    _T(
+      'Расход из кассы, аванс сотруднику, внесение и изъятие.',
+      'Kassadan çykdajy, işgäre awans, goýum we alyş.',
+      'Expense from the till, staff advance, cash in and out.',
+      'Kasadan gider, personele avans, para girişi ve çıkışı.',
     ),
   ),
   'audit.view': _P(
