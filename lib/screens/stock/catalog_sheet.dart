@@ -363,6 +363,34 @@ class _ProductSheetState extends State<ProductSheet> {
                 ),
               ],
             ),
+            const SizedBox(height: AppSpace.s2),
+            // Сколько блюд на этой позиции висит — прямо здесь, потому что
+            // именно отсюда её выводят и меняют ей единицу.
+            DsRow(
+              onTap: () => showDsDrawer<void>(
+                context: context,
+                builder: (_) =>
+                    ProductUsageSheet(api: widget.api, product: product),
+              ),
+              padding: const EdgeInsets.all(AppSpace.s3),
+              children: [
+                Expanded(
+                  child: Text(l10n.catalogUsage, style: AppStyle.labelSm),
+                ),
+                Text(
+                  l10n.catalogUsageCount(product.usedIn.dishes),
+                  style: AppStyle.paraXs.copyWith(
+                    color: AppColors.textTertiary,
+                  ),
+                ),
+                const SizedBox(width: AppSpace.s2),
+                const Icon(
+                  Icons.chevron_right,
+                  size: 18,
+                  color: AppColors.textTertiary,
+                ),
+              ],
+            ),
           ],
 
           if (_error != null) ...[
@@ -755,3 +783,160 @@ class _LineDraft {
 /// Quantities carry six decimals in the database and none of them on screen.
 String _short(double v) =>
     v == v.roundToDouble() ? v.round().toString() : v.toStringAsFixed(2);
+
+/// Где одна позиция склада стоит: блюда, добавки, комбо и заготовки.
+///
+/// Справочник отвечает «сколько», эта панель — «где именно». Нужна она в двух
+/// разговорах, и оба короткие: «эту позицию ещё кладут?» и «что сломается,
+/// если я её выведу». Ответ на оба раньше добывался открыванием техкарт
+/// подряд.
+class ProductUsageSheet extends StatefulWidget {
+  const ProductUsageSheet({
+    super.key,
+    required this.api,
+    required this.product,
+  });
+
+  final StockApiService api;
+  final CatalogProduct product;
+
+  @override
+  State<ProductUsageSheet> createState() => _ProductUsageSheetState();
+}
+
+class _ProductUsageSheetState extends State<ProductUsageSheet> {
+  List<ProductUse> _uses = const [];
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final uses = await widget.api.productUsage(widget.product.id);
+      if (!mounted) return;
+      setState(() {
+        _uses = uses;
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = '$e';
+        _loading = false;
+      });
+    }
+  }
+
+  /// Блюдо и его размер — одно и то же блюдо, поэтому они в одном разделе.
+  List<ProductUse> _of(List<String> kinds) =>
+      _uses.where((u) => kinds.contains(u.ownerKind)).toList();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = l10nOf(context);
+    final lang = context.watch<LanguageProvider>().lang;
+
+    final sections = <(String, List<ProductUse>)>[
+      (l10n.catalogUsageDishes, _of(['DISH', 'DISH_SIZE'])),
+      (l10n.catalogUsageExtras, _of(['EXTRA'])),
+      (l10n.catalogUsageCombos, _of(['COMBO_OPTION'])),
+      (l10n.catalogUsageBatches, _of(['PRODUCT'])),
+    ].where((s) => s.$2.isNotEmpty).toList();
+
+    return DsDrawerSheet(
+      title: l10n.catalogUsage,
+      subtitle: widget.product.name(lang),
+      onClose: () => Navigator.of(context).pop(),
+      child: _loading
+          ? const Padding(
+              padding: EdgeInsets.all(AppSpace.s6),
+              child: Center(child: CircularProgressIndicator()),
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (_error != null)
+                  Text(
+                    _error!,
+                    style: AppStyle.paraXs.copyWith(color: AppColors.textError),
+                  )
+                else if (sections.isEmpty)
+                  Text(
+                    l10n.catalogUsageEmpty,
+                    style: AppStyle.paraXs.copyWith(
+                      color: AppColors.textTertiary,
+                    ),
+                  ),
+                for (final (title, uses) in sections) ...[
+                  Padding(
+                    padding: const EdgeInsets.only(
+                      top: AppSpace.s3,
+                      bottom: AppSpace.s2,
+                    ),
+                    child: Text(
+                      '$title · ${uses.length}',
+                      style: AppStyle.labelXs.copyWith(
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ),
+                  for (final use in uses)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: AppSpace.s2),
+                      child: _useRow(l10n, lang, use),
+                    ),
+                ],
+              ],
+            ),
+    );
+  }
+
+  Widget _useRow(AppLocalizations l10n, String lang, ProductUse use) {
+    // Подпись есть у размера порции и у блюда внутри комбо: без неё две
+    // строки одного блюда выглядели бы повтором.
+    final note = use.note;
+    return DsRow(
+      padding: const EdgeInsets.all(AppSpace.s3),
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                use.name(lang),
+                style: AppStyle.labelSm.copyWith(
+                  color: use.isActive
+                      ? AppColors.textPrimary
+                      : AppColors.textTertiary,
+                ),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+              if (note != null && note.isNotEmpty) ...[
+                const SizedBox(height: 2),
+                Text(
+                  note,
+                  style: AppStyle.paraXs.copyWith(
+                    color: AppColors.textTertiary,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(width: AppSpace.s2),
+        Text(
+          '${_short(use.grossQty)} ${unitLabelOf(l10n, widget.product.baseUnit)}',
+          style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
+        ),
+      ],
+    );
+  }
+}

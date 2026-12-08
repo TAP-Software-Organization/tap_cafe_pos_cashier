@@ -533,7 +533,12 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
                   // тем, что и так видно.
                   Text(
                     '${_qty(p.onHand)} ${unitLabel(l10n, p.baseUnit)}'
-                    '${p.avgCost == 0 ? '' : ' · ${Money.format(p.avgCost)}/${unitLabel(l10n, p.baseUnit)}'}',
+                    '${p.avgCost == 0 ? '' : ' · ${Money.format(p.avgCost)}/${unitLabel(l10n, p.baseUnit)}'}'
+                    // Во скольких блюдах позиция стоит — в той же строке,
+                    // что остаток и цена: её читают, когда решают, нужна ли
+                    // позиция вообще, и «нигде не стоит» здесь так же важно,
+                    // как «в двадцати блюдах».
+                    ' · ${l10n.catalogUsageCount(p.usedIn.dishes)}',
                     style: AppStyle.paraXs.copyWith(
                       color: AppColors.textTertiary,
                     ),

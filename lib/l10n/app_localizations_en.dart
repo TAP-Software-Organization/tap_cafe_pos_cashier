@@ -4854,4 +4854,34 @@ class AppLocalizationsEn extends AppLocalizations {
   String rpShownOf(int shown, int total) {
     return 'Showing $shown of $total';
   }
+
+  @override
+  String get catalogUsage => 'Where it is used';
+
+  @override
+  String catalogUsageCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'in $count dishes',
+      one: 'in $count dish',
+      zero: 'used nowhere',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get catalogUsageDishes => 'Dishes';
+
+  @override
+  String get catalogUsageExtras => 'Extras';
+
+  @override
+  String get catalogUsageCombos => 'Combos';
+
+  @override
+  String get catalogUsageBatches => 'Batches';
+
+  @override
+  String get catalogUsageEmpty => 'No tech card takes this one yet';
 }

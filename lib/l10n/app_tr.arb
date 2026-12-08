@@ -159,5 +159,19 @@
   "costPriceLabel": "Maliyet fiyatı",
   "debtConfirm": "{amount} veresiyeye yaz",
   "debtsTotalOwed": "Toplam borç: {amount}",
-  "debtRemaining": "Kalan: {amount}"
+  "debtRemaining": "Kalan: {amount}",
+  "catalogUsage": "Nerede kullanılıyor",
+  "catalogUsageCount": "{count, plural, =0{hiçbir yerde} one{{count} yemekte} other{{count} yemekte}}",
+  "catalogUsageDishes": "Yemekler",
+  "catalogUsageExtras": "Ekstralar",
+  "catalogUsageCombos": "Kombolar",
+  "catalogUsageBatches": "Yarı mamuller",
+  "catalogUsageEmpty": "Bu ürün henüz hiçbir teknik kartta yok",
+  "@catalogUsageCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

@@ -4847,4 +4847,34 @@ class AppLocalizationsTr extends AppLocalizations {
   String rpShownOf(int shown, int total) {
     return 'Showing $shown of $total';
   }
+
+  @override
+  String get catalogUsage => 'Nerede kullanılıyor';
+
+  @override
+  String catalogUsageCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count yemekte',
+      one: '$count yemekte',
+      zero: 'hiçbir yerde',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get catalogUsageDishes => 'Yemekler';
+
+  @override
+  String get catalogUsageExtras => 'Ekstralar';
+
+  @override
+  String get catalogUsageCombos => 'Kombolar';
+
+  @override
+  String get catalogUsageBatches => 'Yarı mamuller';
+
+  @override
+  String get catalogUsageEmpty => 'Bu ürün henüz hiçbir teknik kartta yok';
 }

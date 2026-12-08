@@ -1678,5 +1678,19 @@
   "rpBillsCount": "{count} hasap",
   "rpDishesCount": "{count} tagam",
   "rpShowMore": "Ýene {count} görkez",
-  "rpShownOf": "{total}-dan {shown} görkezilýär"
+  "rpShownOf": "{total}-dan {shown} görkezilýär",
+  "catalogUsage": "Nirede ulanylýar",
+  "catalogUsageCount": "{count, plural, =0{hiç ýerde} other{{count} tagamda}}",
+  "catalogUsageDishes": "Tagamlar",
+  "catalogUsageExtras": "Goşmaçalar",
+  "catalogUsageCombos": "Kombo",
+  "catalogUsageBatches": "Taýýarlyklar",
+  "catalogUsageEmpty": "Bu önüm entek hiç bir tehniki kartada ýok",
+  "@catalogUsageCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

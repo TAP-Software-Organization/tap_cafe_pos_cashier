@@ -22,6 +22,7 @@ class CatalogProduct {
     this.storagePlaceId,
     this.minQty,
     this.plannedYield,
+    this.usedIn = const ProductUsage(),
   });
 
   final String id;
@@ -57,6 +58,12 @@ class CatalogProduct {
   final double avgCost;
   final double onHand;
 
+  /// В скольких блюдах, добавках, комбо и заготовках эта позиция стоит.
+  ///
+  /// Считает бокс, одним проходом по картам: иначе справочник на 700 позиций
+  /// спрашивал бы это по строке за раз.
+  final ProductUsage usedIn;
+
   String name(String lang) => pickName(lang, nameEn, nameRu, nameTm);
 
   static double _num(dynamic v) => v == null ? 0 : double.tryParse('$v') ?? 0;
@@ -77,6 +84,87 @@ class CatalogProduct {
     isSemiFinished: json['isSemiFinished'] as bool? ?? false,
     avgCost: _num(json['avgCost']),
     onHand: _num(json['onHand']),
+    usedIn: ProductUsage.fromJson(json['usedIn']),
+  );
+}
+
+/// Сколько раз позицию кладут: блюда, добавки, комбо, заготовки.
+///
+/// Зачем отдельно, а не одним числом: вывести позицию, на которой висит
+/// двадцать блюд, и вывести ту, что стоит только в одной заготовке, — разные
+/// решения, и человеку надо видеть, какое перед ним.
+class ProductUsage {
+  const ProductUsage({
+    this.dishes = 0,
+    this.extras = 0,
+    this.combos = 0,
+    this.products = 0,
+  });
+
+  final int dishes;
+  final int extras;
+  final int combos;
+  final int products;
+
+  int get total => dishes + extras + combos + products;
+
+  /// Нигде не стоит — ни в одной карте. Повод спросить, зачем она на складе.
+  bool get isUnused => total == 0;
+
+  static int _int(Object? v) => v is int ? v : int.tryParse('$v') ?? 0;
+
+  factory ProductUsage.fromJson(Object? raw) {
+    if (raw is! Map) return const ProductUsage();
+    return ProductUsage(
+      dishes: _int(raw['dishes']),
+      extras: _int(raw['extras']),
+      combos: _int(raw['combos']),
+      products: _int(raw['products']),
+    );
+  }
+}
+
+/// Один владелец карты, где позиция стоит: блюдо, добавка, комбо, заготовка.
+class ProductUse {
+  const ProductUse({
+    required this.ownerKind,
+    required this.ownerId,
+    required this.nameEn,
+    required this.grossQty,
+    this.nameRu,
+    this.nameTm,
+    this.note,
+    this.isActive = true,
+  });
+
+  /// DISH, DISH_SIZE, EXTRA, COMBO_OPTION или PRODUCT.
+  final String ownerKind;
+  final String ownerId;
+  final String nameEn;
+  final String? nameRu;
+  final String? nameTm;
+
+  /// Уточнение к имени: размер порции у блюда, блюдо внутри комбо.
+  final String? note;
+
+  final bool isActive;
+
+  /// Сколько уходит со склада на одну порцию.
+  final double grossQty;
+
+  String name(String lang) => pickName(lang, nameEn, nameRu, nameTm);
+
+  static double _num(dynamic v) => v == null ? 0 : double.tryParse('$v') ?? 0;
+
+  factory ProductUse.fromJson(Map<String, dynamic> json) => ProductUse(
+    ownerKind: json['ownerKind'] as String? ?? 'DISH',
+    ownerId: json['ownerId'] as String? ?? '',
+    nameEn: json['nameEn'] as String? ?? '',
+    nameRu: json['nameRu'] as String?,
+    nameTm: json['nameTm'] as String?,
+    note: json['note'] as String?,
+    isActive: json['isActive'] as bool? ?? true,
+    grossQty: _num(json['grossQty']),
   );
 }
 

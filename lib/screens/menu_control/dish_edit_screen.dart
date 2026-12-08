@@ -121,6 +121,12 @@ class _DishEditScreenState extends State<DishEditScreen> {
   /// makes the shelf drift from the day it is added.
   List<Map<String, Object?>> _recipe = const [];
   String? _recipeError;
+
+  /// Названия позиций техкарты, как их отдал бокс. Нужны потому, что
+  /// `_ingredients` — это действующая полка, а в карте может стоять
+  /// выведенная позиция: без этой подстраховки её строка осталась бы
+  /// безымянной именно там, где состав и читают.
+  Map<String, CatalogRecipeLine> _recipeLines = const {};
   late final StockApiService _stock = StockApiService();
   late final SettingsApiService _settings =
       widget.settings ?? SettingsApiService();
@@ -197,6 +203,7 @@ class _DishEditScreenState extends State<DishEditScreen> {
               },
             )
             .toList();
+        _recipeLines = {for (final l in recipe.lines) l.productId: l};
       });
     } catch (_) {
       // Left empty, which is what the panel already says when nothing is
@@ -1095,9 +1102,27 @@ class _DishEditScreenState extends State<DishEditScreen> {
   /// owner to hang off. For one being created there is nothing to save
   /// against yet, so the sheet hands the lines back and they ride along with
   /// the dish.
+  /// Из чего блюдо сделано, словами и в порядке строк карты.
+  ///
+  /// Кассир этот состав видит в «Меню», стоит нажать на блюдо, — а тот, кто
+  /// блюдо правит, до сих пор видел одно число и открывал панель, чтобы
+  /// прочитать то же самое.
+  List<String> _compositionNames(String lang) {
+    final shelf = {for (final p in _ingredients) p.id: p};
+    final names = <String>[];
+    for (final line in _recipe) {
+      final id = line['productId'];
+      if (id is! String) continue;
+      final name = shelf[id]?.name(lang) ?? _recipeLines[id]?.name(lang) ?? '';
+      if (name.isNotEmpty) names.add(name);
+    }
+    return names;
+  }
+
   Widget _techCardPanel(AppLocalizations l10n) {
     final empty = _ingredients.isEmpty;
     final count = _recipe.length;
+    final composition = _compositionNames(LanguageProvider.instance.lang);
 
     return DsPanel(
       title: l10n.dishTechCard,
@@ -1109,6 +1134,13 @@ class _DishEditScreenState extends State<DishEditScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (composition.isNotEmpty) ...[
+            Text(
+              composition.join(', '),
+              style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
+            ),
+            const SizedBox(height: AppSpace.s3),
+          ],
           if (_recipeError != null) ...[
             Text(
               _recipeError!,

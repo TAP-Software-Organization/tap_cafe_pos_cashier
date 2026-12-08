@@ -8555,6 +8555,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Showing {shown} of {total}'**
   String rpShownOf(int shown, int total);
+
+  /// No description provided for @catalogUsage.
+  ///
+  /// In en, this message translates to:
+  /// **'Where it is used'**
+  String get catalogUsage;
+
+  /// No description provided for @catalogUsageCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{used nowhere} one{in {count} dish} other{in {count} dishes}}'**
+  String catalogUsageCount(int count);
+
+  /// No description provided for @catalogUsageDishes.
+  ///
+  /// In en, this message translates to:
+  /// **'Dishes'**
+  String get catalogUsageDishes;
+
+  /// No description provided for @catalogUsageExtras.
+  ///
+  /// In en, this message translates to:
+  /// **'Extras'**
+  String get catalogUsageExtras;
+
+  /// No description provided for @catalogUsageCombos.
+  ///
+  /// In en, this message translates to:
+  /// **'Combos'**
+  String get catalogUsageCombos;
+
+  /// No description provided for @catalogUsageBatches.
+  ///
+  /// In en, this message translates to:
+  /// **'Batches'**
+  String get catalogUsageBatches;
+
+  /// No description provided for @catalogUsageEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No tech card takes this one yet'**
+  String get catalogUsageEmpty;
 }
 
 class _AppLocalizationsDelegate
