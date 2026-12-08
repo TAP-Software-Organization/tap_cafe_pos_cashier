@@ -5032,4 +5032,86 @@ class AppLocalizationsTr extends AppLocalizations {
   String rvQuestionBy(String who) {
     return 'Soru · $who';
   }
+
+  @override
+  String get tillCashMenu => 'Kasa';
+
+  @override
+  String get cashExpense => 'Kasadan gider';
+
+  @override
+  String get cashAdvance => 'Personele avans';
+
+  @override
+  String get cashAmount => 'Tutar';
+
+  @override
+  String get cashComment => 'Açıklama';
+
+  @override
+  String get cashCommentHint => 'Para neye gitti — zorunlu';
+
+  @override
+  String get cashCategory => 'Gider kalemi';
+
+  @override
+  String get cashCategoryHint => 'Kalem seçin (isteğe bağlı)';
+
+  @override
+  String get cashStaff => 'Personel';
+
+  @override
+  String get cashStaffHint => 'Avans kime verilecek';
+
+  @override
+  String get cashStaffNone => 'Personel bulunamadı';
+
+  @override
+  String cashTakeOut(String amount) {
+    return 'Kasadan $amount ver';
+  }
+
+  @override
+  String cashSaved(String amount) {
+    return 'Kaydedildi: kasadan $amount';
+  }
+
+  @override
+  String get expectedCash => 'Kasada olması gereken';
+
+  @override
+  String get cashDifference => 'Fark';
+
+  @override
+  String get cashMatches => 'Tutuyor';
+
+  @override
+  String get cashShort => 'Eksik';
+
+  @override
+  String get cashOver => 'Fazla';
+
+  @override
+  String get drawerOpening => 'Vardiya başında';
+
+  @override
+  String get drawerCashPayments => 'Nakit ödemeler';
+
+  @override
+  String get drawerCashRefunds => 'Nakit iadeler';
+
+  @override
+  String get drawerDebtRepaid => 'Nakit ödenen borçlar';
+
+  @override
+  String get drawerCashIn => 'Kasaya giriş';
+
+  @override
+  String get drawerExpenses => 'Kasadan giderler';
+
+  @override
+  String get drawerAdvances => 'Avanslar';
+
+  @override
+  String get drawerCashOut => 'Kasadan çıkış';
 }

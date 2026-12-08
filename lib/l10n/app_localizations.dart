@@ -8897,6 +8897,162 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Question · {who}'**
   String rvQuestionBy(String who);
+
+  /// No description provided for @tillCashMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Till cash'**
+  String get tillCashMenu;
+
+  /// No description provided for @cashExpense.
+  ///
+  /// In en, this message translates to:
+  /// **'Expense from the till'**
+  String get cashExpense;
+
+  /// No description provided for @cashAdvance.
+  ///
+  /// In en, this message translates to:
+  /// **'Advance to staff'**
+  String get cashAdvance;
+
+  /// No description provided for @cashAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount'**
+  String get cashAmount;
+
+  /// No description provided for @cashComment.
+  ///
+  /// In en, this message translates to:
+  /// **'Comment'**
+  String get cashComment;
+
+  /// No description provided for @cashCommentHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What the money went on — required'**
+  String get cashCommentHint;
+
+  /// No description provided for @cashCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Expense category'**
+  String get cashCategory;
+
+  /// No description provided for @cashCategoryHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a category (optional)'**
+  String get cashCategoryHint;
+
+  /// No description provided for @cashStaff.
+  ///
+  /// In en, this message translates to:
+  /// **'Staff member'**
+  String get cashStaff;
+
+  /// No description provided for @cashStaffHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Who gets the advance'**
+  String get cashStaffHint;
+
+  /// No description provided for @cashStaffNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No staff found'**
+  String get cashStaffNone;
+
+  /// No description provided for @cashTakeOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Take {amount} from the till'**
+  String cashTakeOut(String amount);
+
+  /// No description provided for @cashSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded: {amount} from the till'**
+  String cashSaved(String amount);
+
+  /// No description provided for @expectedCash.
+  ///
+  /// In en, this message translates to:
+  /// **'Expected in the till'**
+  String get expectedCash;
+
+  /// No description provided for @cashDifference.
+  ///
+  /// In en, this message translates to:
+  /// **'Difference'**
+  String get cashDifference;
+
+  /// No description provided for @cashMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'Matches'**
+  String get cashMatches;
+
+  /// No description provided for @cashShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Short'**
+  String get cashShort;
+
+  /// No description provided for @cashOver.
+  ///
+  /// In en, this message translates to:
+  /// **'Over'**
+  String get cashOver;
+
+  /// No description provided for @drawerOpening.
+  ///
+  /// In en, this message translates to:
+  /// **'At the start of the shift'**
+  String get drawerOpening;
+
+  /// No description provided for @drawerCashPayments.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash payments'**
+  String get drawerCashPayments;
+
+  /// No description provided for @drawerCashRefunds.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash refunds'**
+  String get drawerCashRefunds;
+
+  /// No description provided for @drawerDebtRepaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Debts repaid in cash'**
+  String get drawerDebtRepaid;
+
+  /// No description provided for @drawerCashIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash put in'**
+  String get drawerCashIn;
+
+  /// No description provided for @drawerExpenses.
+  ///
+  /// In en, this message translates to:
+  /// **'Expenses from the till'**
+  String get drawerExpenses;
+
+  /// No description provided for @drawerAdvances.
+  ///
+  /// In en, this message translates to:
+  /// **'Advances'**
+  String get drawerAdvances;
+
+  /// No description provided for @drawerCashOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash taken out'**
+  String get drawerCashOut;
 }
 
 class _AppLocalizationsDelegate

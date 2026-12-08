@@ -10,6 +10,7 @@ import 'console_sidebar.dart';
 import 'ds/ds.dart';
 import 'shift_status_chip.dart';
 import 'sync_status_chip.dart';
+import 'till_cash_sheet.dart';
 
 /// The console's page header: which section you are in, the shift state, the
 /// interface language and the basket.
@@ -79,6 +80,9 @@ class ConsoleHeader extends StatelessWidget {
           // трогают раз в жизни кассы, и на экране входа он всё равно
           // остаётся — там настройки недоступны.
           const SizedBox(width: AppSpace.s4),
+          // «Касса»: расход и аванс — только с accounting.till_cash и при
+          // открытой смене; иначе её нет вовсе, и место не занято.
+          const TillCashButton(),
           const ShiftStatusChip(),
           const SizedBox(width: AppSpace.s3),
           _LanguageButton(onChanged: onLanguageChanged),

@@ -10,6 +10,9 @@ class Shift {
     this.closedAt,
     this.closingCash,
     this.notes,
+    this.expectedCash,
+    this.drawer,
+    this.cashDifference,
   });
 
   final String id;
@@ -22,6 +25,14 @@ class Shift {
   final DateTime? closedAt;
   final double? closingCash;
   final String? notes;
+
+  /// What should be in the drawer, from a box that counts it (box 1.1.19+);
+  /// null from an older box, and the till then shows only what it did.
+  final double? expectedCash;
+  final ShiftDrawer? drawer;
+
+  /// Counted minus expected, in the answer to closing the shift.
+  final double? cashDifference;
 
   bool get isOpen => status.toUpperCase() == 'OPEN';
 
@@ -41,6 +52,17 @@ class Shift {
           ? _toDouble(json['closingCash'])
           : null,
       notes: json['notes'] as String?,
+      expectedCash: json['expectedCash'] != null
+          ? _toDouble(json['expectedCash'])
+          : null,
+      drawer: json['drawer'] is Map
+          ? ShiftDrawer.fromJson(
+              Map<String, dynamic>.from(json['drawer'] as Map),
+            )
+          : null,
+      cashDifference: json['cashDifference'] != null
+          ? _toDouble(json['cashDifference'])
+          : null,
     );
   }
 
@@ -48,5 +70,46 @@ class Shift {
     if (value is num) return value.toDouble();
     if (value is String) return double.tryParse(value) ?? 0;
     return 0;
+  }
+}
+
+/// Where the expected cash comes from: what the drawer opened with, plus and
+/// minus everything that moved cash in this shift.
+class ShiftDrawer {
+  const ShiftDrawer({
+    required this.openingCash,
+    required this.cashPayments,
+    required this.cashRefunds,
+    required this.debtRepaidCash,
+    required this.cashIn,
+    required this.expenses,
+    required this.salaryAdvances,
+    required this.cashOut,
+    required this.expectedCash,
+  });
+
+  final double openingCash;
+  final double cashPayments;
+  final double cashRefunds;
+  final double debtRepaidCash;
+  final double cashIn;
+  final double expenses;
+  final double salaryAdvances;
+  final double cashOut;
+  final double expectedCash;
+
+  factory ShiftDrawer.fromJson(Map<String, dynamic> json) {
+    double d(String key) => Shift._toDouble(json[key]);
+    return ShiftDrawer(
+      openingCash: d('openingCash'),
+      cashPayments: d('cashPayments'),
+      cashRefunds: d('cashRefunds'),
+      debtRepaidCash: d('debtRepaidCash'),
+      cashIn: d('cashIn'),
+      expenses: d('expenses'),
+      salaryAdvances: d('salaryAdvances'),
+      cashOut: d('cashOut'),
+      expectedCash: d('expectedCash'),
+    );
   }
 }

@@ -27,6 +27,11 @@ class AppPermissions {
   static const tablesManage = 'tables.manage';
   static const settingsManage = 'settings.manage';
 
+  /// «Бухгалтерия»: take cash out of the drawer — an expense, an advance —
+  /// not for an order. Owner, accountant, branch admin and assistant; not a
+  /// cashier (Rasul, 8 Dec 2026).
+  static const accountingTillCash = 'accounting.till_cash';
+
   static const shiftsOpen = 'shifts.open';
   static const shiftsClose = 'shifts.close';
 
@@ -66,6 +71,10 @@ extension AuthUserPermissionChecks on AuthUser {
 
   /// Sees the «Долги» list and takes money towards a debt.
   bool get canSeeDebts => canPutOnTab || canCapturePayments;
+
+  /// Sees «Расход из кассы» and «Аванс сотруднику». The box answers 403 to
+  /// anyone else, so the till does not offer them.
+  bool get canTillCash => hasPermission(AppPermissions.accountingTillCash);
 
   bool get canCapturePayments => hasPermission(AppPermissions.paymentsCapture);
 

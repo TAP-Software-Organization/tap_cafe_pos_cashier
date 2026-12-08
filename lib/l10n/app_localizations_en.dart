@@ -5038,4 +5038,86 @@ class AppLocalizationsEn extends AppLocalizations {
   String rvQuestionBy(String who) {
     return 'Question · $who';
   }
+
+  @override
+  String get tillCashMenu => 'Till cash';
+
+  @override
+  String get cashExpense => 'Expense from the till';
+
+  @override
+  String get cashAdvance => 'Advance to staff';
+
+  @override
+  String get cashAmount => 'Amount';
+
+  @override
+  String get cashComment => 'Comment';
+
+  @override
+  String get cashCommentHint => 'What the money went on — required';
+
+  @override
+  String get cashCategory => 'Expense category';
+
+  @override
+  String get cashCategoryHint => 'Choose a category (optional)';
+
+  @override
+  String get cashStaff => 'Staff member';
+
+  @override
+  String get cashStaffHint => 'Who gets the advance';
+
+  @override
+  String get cashStaffNone => 'No staff found';
+
+  @override
+  String cashTakeOut(String amount) {
+    return 'Take $amount from the till';
+  }
+
+  @override
+  String cashSaved(String amount) {
+    return 'Recorded: $amount from the till';
+  }
+
+  @override
+  String get expectedCash => 'Expected in the till';
+
+  @override
+  String get cashDifference => 'Difference';
+
+  @override
+  String get cashMatches => 'Matches';
+
+  @override
+  String get cashShort => 'Short';
+
+  @override
+  String get cashOver => 'Over';
+
+  @override
+  String get drawerOpening => 'At the start of the shift';
+
+  @override
+  String get drawerCashPayments => 'Cash payments';
+
+  @override
+  String get drawerCashRefunds => 'Cash refunds';
+
+  @override
+  String get drawerDebtRepaid => 'Debts repaid in cash';
+
+  @override
+  String get drawerCashIn => 'Cash put in';
+
+  @override
+  String get drawerExpenses => 'Expenses from the till';
+
+  @override
+  String get drawerAdvances => 'Advances';
+
+  @override
+  String get drawerCashOut => 'Cash taken out';
 }

@@ -5085,4 +5085,86 @@ class AppLocalizationsRu extends AppLocalizations {
   String rvQuestionBy(String who) {
     return 'Вопрос · $who';
   }
+
+  @override
+  String get tillCashMenu => 'Касса';
+
+  @override
+  String get cashExpense => 'Расход из кассы';
+
+  @override
+  String get cashAdvance => 'Аванс сотруднику';
+
+  @override
+  String get cashAmount => 'Сумма';
+
+  @override
+  String get cashComment => 'Комментарий';
+
+  @override
+  String get cashCommentHint => 'На что ушли деньги — обязательно';
+
+  @override
+  String get cashCategory => 'Статья расхода';
+
+  @override
+  String get cashCategoryHint => 'Выберите статью (необязательно)';
+
+  @override
+  String get cashStaff => 'Сотрудник';
+
+  @override
+  String get cashStaffHint => 'Кому выдать аванс';
+
+  @override
+  String get cashStaffNone => 'Сотрудники не найдены';
+
+  @override
+  String cashTakeOut(String amount) {
+    return 'Выдать $amount из кассы';
+  }
+
+  @override
+  String cashSaved(String amount) {
+    return 'Записано: $amount из кассы';
+  }
+
+  @override
+  String get expectedCash => 'Ожидается в кассе';
+
+  @override
+  String get cashDifference => 'Разница';
+
+  @override
+  String get cashMatches => 'Сходится';
+
+  @override
+  String get cashShort => 'Недостача';
+
+  @override
+  String get cashOver => 'Излишек';
+
+  @override
+  String get drawerOpening => 'На начало смены';
+
+  @override
+  String get drawerCashPayments => 'Оплаты наличными';
+
+  @override
+  String get drawerCashRefunds => 'Возвраты наличными';
+
+  @override
+  String get drawerDebtRepaid => 'Погашения долгов наличными';
+
+  @override
+  String get drawerCashIn => 'Внесения';
+
+  @override
+  String get drawerExpenses => 'Расходы из кассы';
+
+  @override
+  String get drawerAdvances => 'Авансы';
+
+  @override
+  String get drawerCashOut => 'Изъятия';
 }

@@ -8,5 +8,6 @@ export 'couriers_api_service.dart';
 export 'orders_api_service.dart';
 export 'printers_api_service.dart';
 export 'shifts_api_service.dart';
+export 'cash_movements_api_service.dart';
 export 'socket_service.dart';
 export 'tables_api_service.dart';

@@ -2740,5 +2740,33 @@
         "type": "String"
       }
     }
-  }
+  },
+  "tillCashMenu": "Till cash",
+  "cashExpense": "Expense from the till",
+  "cashAdvance": "Advance to staff",
+  "cashAmount": "Amount",
+  "cashComment": "Comment",
+  "cashCommentHint": "What the money went on — required",
+  "cashCategory": "Expense category",
+  "cashCategoryHint": "Choose a category (optional)",
+  "cashStaff": "Staff member",
+  "cashStaffHint": "Who gets the advance",
+  "cashStaffNone": "No staff found",
+  "cashTakeOut": "Take {amount} from the till",
+  "@cashTakeOut": {"placeholders": {"amount": {"type": "String"}}},
+  "cashSaved": "Recorded: {amount} from the till",
+  "@cashSaved": {"placeholders": {"amount": {"type": "String"}}},
+  "expectedCash": "Expected in the till",
+  "cashDifference": "Difference",
+  "cashMatches": "Matches",
+  "cashShort": "Short",
+  "cashOver": "Over",
+  "drawerOpening": "At the start of the shift",
+  "drawerCashPayments": "Cash payments",
+  "drawerCashRefunds": "Cash refunds",
+  "drawerDebtRepaid": "Debts repaid in cash",
+  "drawerCashIn": "Cash put in",
+  "drawerExpenses": "Expenses from the till",
+  "drawerAdvances": "Advances",
+  "drawerCashOut": "Cash taken out"
 }

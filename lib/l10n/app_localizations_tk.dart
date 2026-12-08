@@ -4964,4 +4964,86 @@ class AppLocalizationsTk extends AppLocalizations {
   String rvQuestionBy(String who) {
     return 'Sorag · $who';
   }
+
+  @override
+  String get tillCashMenu => 'Kassa';
+
+  @override
+  String get cashExpense => 'Kassadan çykdajy';
+
+  @override
+  String get cashAdvance => 'Işgäre awans';
+
+  @override
+  String get cashAmount => 'Mukdar';
+
+  @override
+  String get cashComment => 'Teswir';
+
+  @override
+  String get cashCommentHint => 'Pul näme üçin gitdi — hökman';
+
+  @override
+  String get cashCategory => 'Çykdajy maddasy';
+
+  @override
+  String get cashCategoryHint => 'Madda saýlaň (islege görä)';
+
+  @override
+  String get cashStaff => 'Işgär';
+
+  @override
+  String get cashStaffHint => 'Awans kime berilýär';
+
+  @override
+  String get cashStaffNone => 'Işgär tapylmady';
+
+  @override
+  String cashTakeOut(String amount) {
+    return 'Kassadan $amount ber';
+  }
+
+  @override
+  String cashSaved(String amount) {
+    return 'Ýazyldy: kassadan $amount';
+  }
+
+  @override
+  String get expectedCash => 'Kassada bolmaly';
+
+  @override
+  String get cashDifference => 'Tapawut';
+
+  @override
+  String get cashMatches => 'Gabat gelýär';
+
+  @override
+  String get cashShort => 'Ýetmezçilik';
+
+  @override
+  String get cashOver => 'Artykmaç';
+
+  @override
+  String get drawerOpening => 'Smenanyň başynda';
+
+  @override
+  String get drawerCashPayments => 'Nagt tölegler';
+
+  @override
+  String get drawerCashRefunds => 'Nagt yzyna gaýtarmalar';
+
+  @override
+  String get drawerDebtRepaid => 'Nagt üzülen bergiler';
+
+  @override
+  String get drawerCashIn => 'Goýulan nagt';
+
+  @override
+  String get drawerExpenses => 'Kassadan çykdajylar';
+
+  @override
+  String get drawerAdvances => 'Awanslar';
+
+  @override
+  String get drawerCashOut => 'Alnan nagt';
 }
