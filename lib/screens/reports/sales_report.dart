@@ -38,6 +38,7 @@ String rpChannelLabel(AppLocalizations l10n, String? type) => switch (type) {
   'DINE_IN' => l10n.rpChannelDineIn,
   'DELIVERY' => l10n.rpChannelDelivery,
   'TAKEAWAY' => l10n.rpChannelTakeaway,
+  'STAFF' => l10n.orderTypeStaff,
   _ => type ?? '—',
 };
 
@@ -59,6 +60,7 @@ Color rpChannelColor(String? type) => switch (type) {
   'DINE_IN' => AppColors.primary500,
   'DELIVERY' => AppColors.info500,
   'TAKEAWAY' => AppColors.feature500,
+  'STAFF' => AppColors.warning600,
   _ => AppColors.grayscale500,
 };
 

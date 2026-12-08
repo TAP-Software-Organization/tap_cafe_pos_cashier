@@ -132,28 +132,53 @@ void _expectOnlyTheFreeTableOffered() {
 }
 
 void main() {
-  testWidgets('an order moves only to a table the floor shows free', (
-    tester,
-  ) async {
-    await _open(
-      tester,
-      (context) => showMoveOrderDrawer(
-        context,
-        order: const PosOrder(
-          id: 'o1',
-          orderNumber: 7,
-          orderType: 'DINE_IN',
-          orderStatus: 'OPEN',
-          total: 12,
-          items: [],
-          tableId: 'head',
-          tableName: 'Стол 1',
+  testWidgets(
+    'an order moves to a free or a busy table, never to one kept for a booking',
+    (tester) async {
+      // 8 дек 2026: за занятый стол заказ встаёт отделённым счётом, так что
+      // занятый — тоже место. Забронированный и придержанный — нет.
+      await _open(
+        tester,
+        (context) => showMoveOrderDrawer(
+          context,
+          order: const PosOrder(
+            id: 'o1',
+            orderNumber: 7,
+            orderType: 'DINE_IN',
+            orderStatus: 'OPEN',
+            total: 12,
+            items: [],
+            tableId: 'head',
+            tableName: 'Стол 1',
+          ),
         ),
-      ),
-    );
+      );
 
-    _expectOnlyTheFreeTableOffered();
-    expect(find.byType(RadioListTile<String>), findsOneWidget);
+      expect(find.text('Стол 1'), findsNothing, reason: 'свой стол');
+      expect(find.text('Стол 2'), findsOneWidget, reason: 'свободный стол');
+      expect(find.text('Стол 3'), findsOneWidget, reason: 'за бронью сели');
+      expect(find.text('Стол 4'), findsNothing, reason: 'бронь ждёт гостей');
+      expect(find.text('Стол 5'), findsNothing, reason: 'стол придержан');
+      expect(find.text('Стол 6'), findsOneWidget, reason: 'занят — отдельным счётом');
+      // И без стола: «С собой», «Доставка», «Персонал».
+      expect(find.text('С собой'), findsOneWidget);
+      expect(find.text('Доставка'), findsOneWidget);
+      expect(find.text('Персонал'), findsOneWidget);
+    },
+  );
+
+  test('a table-less order is offered every table and the other two kinds', () {
+    const order = PosOrder(
+      id: 'o2',
+      orderNumber: 8,
+      orderType: 'STAFF',
+      orderStatus: 'OPEN',
+      total: 5,
+      items: [],
+    );
+    final t = moveTargetsFor(order, _tables());
+    expect(t.tables.map((x) => x.id), ['head', 'free', 'seated', 'billed']);
+    expect(t.kinds, [OrderType.takeaway, OrderType.delivery]);
   });
 
   testWidgets('only a table the floor shows free joins a party', (

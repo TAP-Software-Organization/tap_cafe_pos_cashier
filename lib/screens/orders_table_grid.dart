@@ -411,17 +411,25 @@ class _TableCards extends StatelessWidget {
 }
 
 /// The kinds of order that sit on no table, and the icon each is known by.
+///
+/// «Персонал» — между «С собой» и бронями (8 дек 2026): еда сотрудникам и
+/// знакомым, которую в конце дня смотрят отдельно.
 const Map<String, IconData> _kNoTableTypes = {
   'DELIVERY': Icons.delivery_dining_outlined,
   'TAKEAWAY': Icons.shopping_bag_outlined,
+  'STAFF': Icons.badge_outlined,
 };
 
-String _noTableLabel(BuildContext context, String orderType) {
-  final l10n = l10nOf(context);
-  return orderType == 'DELIVERY'
-      ? l10n.orderTypeDelivery
-      : l10n.orderTypeTakeaway;
-}
+String _noTableLabel(BuildContext context, String orderType) =>
+    tableLessTypeLabel(l10nOf(context), orderType);
+
+/// Как зовут раздел заказов без стола: «Доставка», «С собой», «Персонал».
+String tableLessTypeLabel(AppLocalizations l10n, String orderType) =>
+    switch (orderType) {
+      'DELIVERY' => l10n.orderTypeDelivery,
+      'STAFF' => l10n.orderTypeStaff,
+      _ => l10n.orderTypeTakeaway,
+    };
 
 /// The way into orders that sit on no table. It keeps the shape of a table
 /// card so the eye reads it as one more place an order can live, and the

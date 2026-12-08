@@ -446,7 +446,10 @@ class CartBloc extends Bloc<CartEvent, CartState> {
         deliveryAddress: event.orderType == OrderType.delivery
             ? state.deliveryAddress
             : null,
-        customerName: event.orderType == OrderType.delivery
+        // Имя нужно доставке и «Персоналу» — кому этот заказ.
+        customerName:
+            event.orderType == OrderType.delivery ||
+                event.orderType == OrderType.staff
             ? state.customerName
             : null,
         customerPhone: event.orderType == OrderType.delivery

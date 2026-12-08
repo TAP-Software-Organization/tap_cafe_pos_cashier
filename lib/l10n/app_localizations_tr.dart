@@ -2059,6 +2059,30 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
+  String get orderTypeStaff => 'Staff';
+
+  @override
+  String get staffForWhom => 'For whom (optional)';
+
+  @override
+  String get moveOrderAnywhereHint =>
+      'Any table: at a busy one the order becomes a separate bill. Or take it off the tables.';
+
+  @override
+  String get moveTableBusy => 'busy — a separate bill';
+
+  @override
+  String get moveWithoutTable => 'Without a table';
+
+  @override
+  String orderMovedToKind(String kind) {
+    return 'Order moved: $kind';
+  }
+
+  @override
+  String get moveNeedsAddress => 'A delivery needs an address';
+
+  @override
   String get reservations => 'Bookings';
 
   @override

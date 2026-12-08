@@ -2081,6 +2081,30 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String get orderTypeStaff => 'Персонал';
+
+  @override
+  String get staffForWhom => 'Для кого (необязательно)';
+
+  @override
+  String get moveOrderAnywhereHint =>
+      'Любой стол: за занятым заказ встанет отдельным счётом. Или переведите его без стола.';
+
+  @override
+  String get moveTableBusy => 'занят — отдельным счётом';
+
+  @override
+  String get moveWithoutTable => 'Без стола';
+
+  @override
+  String orderMovedToKind(String kind) {
+    return 'Заказ переведён: $kind';
+  }
+
+  @override
+  String get moveNeedsAddress => 'Для доставки нужен адрес';
+
+  @override
   String get reservations => 'Брони';
 
   @override

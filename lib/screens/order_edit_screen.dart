@@ -109,6 +109,10 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
 
   late OrderType _type = OrderType.fromString(widget.order.orderType);
 
+  /// Тип, какой он на коробке. Не `widget.order`: пересадка из этого экрана
+  /// («Без стола» в панели пересадки) меняет его сразу, мимо «Сохранить».
+  late OrderType _typeWas = _type;
+
   Product? _selectedProduct;
   bool _saving = false;
 
@@ -240,8 +244,7 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
 
   // ─── сохранение ─────────────────────────────────────────────────────────
 
-  bool get _typeChanged =>
-      _type != OrderType.fromString(widget.order.orderType);
+  bool get _typeChanged => _type != _typeWas;
 
   String? get _phoneDiff {
     final now = turkmenPhoneOrPartial(_phone.text);
@@ -262,6 +265,21 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
   }
 
   bool get _priceChanged => _price.text.trim() != _priceWas;
+
+  /// Пересадка уезжает сразу. Перевели без стола — экран теперь про заказ
+  /// этого вида; сели за стол — про заказ в зале.
+  Future<void> _openMove(PosOrder order) async {
+    final kind = await showMoveOrderDrawer(context, order: order);
+    if (!mounted) return;
+    final now = OrderType.fromString(
+      context.read<OrderProvider>().orderById(order.id)?.orderType ??
+          (kind?.apiValue ?? order.orderType),
+    );
+    setState(() {
+      _type = kind ?? now;
+      _typeWas = _type;
+    });
+  }
 
   bool get _changed =>
       _added.isNotEmpty ||
@@ -322,7 +340,7 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
       if (_typeChanged) {
         await _api.changeOrderType(
           orderId: orderId,
-          orderType: _type == OrderType.delivery ? 'DELIVERY' : 'TAKEAWAY',
+          orderType: _type.apiValue,
           deliveryAddress: _address.text.trim(),
         );
       }
@@ -598,6 +616,10 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
                         value: OrderType.delivery,
                         label: orderTypeLabel(l10n, OrderType.delivery),
                       ),
+                      DsSegmentItem(
+                        value: OrderType.staff,
+                        label: orderTypeLabel(l10n, OrderType.staff),
+                      ),
                     ],
                   ),
                   // Что будет с деньгами — до «Сохранить», а не после.
@@ -663,13 +685,13 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
                 // Пересаживает тот, кому позволено распоряжаться заказом:
                 // это была кнопка под тем же правом, и правом она и
                 // осталась, просто живёт теперь здесь.
-                if (order.tableId != null && canCancel) ...[
+                // 8 дек 2026: и заказ без стола — за стол, и со стола — в
+                // «С собой», доставку или «Персонал».
+                if (canCancel) ...[
                   const SizedBox(height: AppSpace.s2),
                   DsRow(
                     minHeight: 52,
-                    onTap: _saving
-                        ? null
-                        : () => showMoveOrderDrawer(context, order: order),
+                    onTap: _saving ? null : () => _openMove(order),
                     children: [
                       const Icon(
                         Icons.table_restaurant_outlined,

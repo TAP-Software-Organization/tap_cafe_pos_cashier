@@ -2044,6 +2044,30 @@ class AppLocalizationsTk extends AppLocalizations {
   }
 
   @override
+  String get orderTypeStaff => 'Işgärler';
+
+  @override
+  String get staffForWhom => 'Kim üçin (hökman däl)';
+
+  @override
+  String get moveOrderAnywhereHint =>
+      'Islendik stol: eýeli stolda sargyt aýry hasap bolar. Ýa-da ony stolsuz geçiriň.';
+
+  @override
+  String get moveTableBusy => 'eýeli — aýry hasap';
+
+  @override
+  String get moveWithoutTable => 'Stolsuz';
+
+  @override
+  String orderMovedToKind(String kind) {
+    return 'Sargyt geçirildi: $kind';
+  }
+
+  @override
+  String get moveNeedsAddress => 'Eltip bermek üçin salgy gerek';
+
+  @override
   String get reservations => 'Bronlar';
 
   @override

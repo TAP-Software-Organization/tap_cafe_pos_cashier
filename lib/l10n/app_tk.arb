@@ -673,6 +673,13 @@
       }
     }
   },
+  "orderTypeStaff": "Işgärler",
+  "staffForWhom": "Kim üçin (hökman däl)",
+  "moveOrderAnywhereHint": "Islendik stol: eýeli stolda sargyt aýry hasap bolar. Ýa-da ony stolsuz geçiriň.",
+  "moveTableBusy": "eýeli — aýry hasap",
+  "moveWithoutTable": "Stolsuz",
+  "orderMovedToKind": "Sargyt geçirildi: {kind}",
+  "moveNeedsAddress": "Eltip bermek üçin salgy gerek",
   "reservations": "Bronlar",
   "reservationsSummary": "şu gün {count}",
   "bookingNew": "Täze bron",

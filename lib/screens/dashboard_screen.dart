@@ -212,9 +212,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
   /// сначала показывает и спрашивает, а свою же, того же вида, не трогает
   /// вовсе — к ней кассир и возвращается.
   Future<void> _startTableLessOrder(String orderType) async {
-    final wanted = orderType == 'DELIVERY'
-        ? OrderType.delivery
-        : OrderType.takeaway;
+    final wanted = switch (orderType) {
+      'DELIVERY' => OrderType.delivery,
+      'STAFF' => OrderType.staff,
+      _ => OrderType.takeaway,
+    };
     await _startOrder(wanted);
   }
 

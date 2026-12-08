@@ -64,6 +64,8 @@ class _MenuCartSidebarState extends State<MenuCartSidebar> {
     _noteFieldFocus.dispose();
     _addressController.dispose();
     _phoneController.dispose();
+    _nameController.dispose();
+    _nameFieldFocus.dispose();
     _priceController.dispose();
     _phoneFieldFocus.dispose();
     _addressFieldFocus.dispose();
@@ -92,6 +94,10 @@ class _MenuCartSidebarState extends State<MenuCartSidebar> {
   /// Цена поездки — тоже с двух сторон: её ставят и в шапке быстрого
   /// заказа, и здесь.
   final TextEditingController _priceController = TextEditingController();
+
+  /// «Персонал»: кому этот заказ — сотруднику или знакомому.
+  final TextEditingController _nameController = TextEditingController();
+  final FocusNode _nameFieldFocus = FocusNode();
   final FocusNode _noteFieldFocus = FocusNode();
   final FocusNode _phoneFieldFocus = FocusNode();
   final FocusNode _addressFieldFocus = FocusNode();
@@ -110,6 +116,10 @@ class _MenuCartSidebarState extends State<MenuCartSidebar> {
     final phone = turkmenPhoneDisplay(cart.customerPhone ?? '');
     if (!_phoneFieldFocus.hasFocus && _phoneController.text != phone) {
       _phoneController.text = phone;
+    }
+    final name = cart.customerName ?? '';
+    if (!_nameFieldFocus.hasFocus && _nameController.text != name) {
+      _nameController.text = name;
     }
     final address = cart.deliveryAddress ?? '';
     if (!_addressFieldFocus.hasFocus && _addressController.text != address) {
@@ -233,6 +243,7 @@ class _MenuCartSidebarState extends State<MenuCartSidebar> {
     return BlocListener<CartBloc, CartState>(
       listenWhen: (a, b) =>
           a.customerPhone != b.customerPhone ||
+          a.customerName != b.customerName ||
           a.deliveryAddress != b.deliveryAddress ||
           a.deliveryPrice != b.deliveryPrice ||
           // Комментарий тоже приходит снаружи — из шапки быстрого заказа.
@@ -313,6 +324,8 @@ class _MenuCartSidebarState extends State<MenuCartSidebar> {
                       priceFocus: _priceFieldFocus,
                       phoneController: _phoneController,
                       phoneFocus: _phoneFieldFocus,
+                      nameController: _nameController,
+                      nameFocus: _nameFieldFocus,
                       onClose: () => setState(() => _detailsOpen = false),
                     ),
                 ],
@@ -934,6 +947,8 @@ class _OrderDetailsSheet extends StatelessWidget {
     required this.priceFocus,
     required this.phoneController,
     required this.phoneFocus,
+    required this.nameController,
+    required this.nameFocus,
     required this.onClose,
   });
 
@@ -948,6 +963,8 @@ class _OrderDetailsSheet extends StatelessWidget {
   final FocusNode priceFocus;
   final TextEditingController phoneController;
   final FocusNode phoneFocus;
+  final TextEditingController nameController;
+  final FocusNode nameFocus;
   final VoidCallback onClose;
 
   @override
@@ -1027,7 +1044,23 @@ class _OrderDetailsSheet extends StatelessWidget {
                       const SizedBox(height: 6),
                       _TablePicker(selectedId: cart.tableId),
                     ],
-                    if (cart.orderType != OrderType.dineIn) ...[
+                    // «Персонал»: вместо телефона — кому заказ. Не
+                    // обязательно, но в конце дня по нему и смотрят.
+                    if (cart.orderType == OrderType.staff) ...[
+                      const SizedBox(height: 12),
+                      _FieldLabel(l10n.orderTypeStaff),
+                      const SizedBox(height: 6),
+                      _SheetField(
+                        controller: nameController,
+                        focusNode: nameFocus,
+                        hint: l10n.staffForWhom,
+                        onChanged: (v) => context.read<CartBloc>().add(
+                          CartUpdateCustomerName(v),
+                        ),
+                      ),
+                    ],
+                    if (cart.orderType != OrderType.dineIn &&
+                        cart.orderType != OrderType.staff) ...[
                       const SizedBox(height: 12),
                       _FieldLabel(l10n.fieldPhone),
                       const SizedBox(height: 6),
@@ -1289,6 +1322,7 @@ String orderTypeLabel(AppLocalizations l10n, OrderType type) => switch (type) {
   OrderType.dineIn => l10n.orderTypeDineIn,
   OrderType.takeaway => l10n.orderTypeTakeaway,
   OrderType.delivery => l10n.orderTypeDelivery,
+  OrderType.staff => l10n.orderTypeStaff,
 };
 
 class _TablePicker extends StatelessWidget {
