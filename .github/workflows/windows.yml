@@ -13,7 +13,7 @@ on:
       api_base_url:
         description: "Адрес бэкенда, зашиваемый в сборку"
         required: false
-        default: "http://192.168.2.104:3000"
+        default: "http://192.168.1.245:3000"
       app_env:
         description: "prod — боевая сборка; dev — та же сборка с бейджем адреса в углу"
         required: false
@@ -58,7 +58,7 @@ jobs:
         run: >
           flutter build windows --release
           --dart-define=APP_ENV=${{ github.event.inputs.app_env || 'prod' }}
-          --dart-define=API_BASE_URL=${{ github.event.inputs.api_base_url || 'http://192.168.2.104:3000' }}
+          --dart-define=API_BASE_URL=${{ github.event.inputs.api_base_url || 'http://192.168.1.245:3000' }}
 
       # Версию берём из pubspec, чтобы номер в «Программах и компонентах»
       # совпадал с тем, что в приложении.
@@ -180,5 +180,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           APP_VERSION: ${{ steps.version.outputs.value }}
-          BAKED_URL: ${{ github.event.inputs.api_base_url || 'http://192.168.2.104:3000' }}
+          BAKED_URL: ${{ github.event.inputs.api_base_url || 'http://192.168.1.245:3000' }}
           BAKED_ENV: ${{ github.event.inputs.app_env || 'prod' }}

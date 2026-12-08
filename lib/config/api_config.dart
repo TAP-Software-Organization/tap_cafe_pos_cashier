@@ -38,7 +38,7 @@ class ApiConfig {
   /// whose router moved is the reason it changed.)
   static const String prodBaseUrl = String.fromEnvironment(
     'PROD_API_BASE_URL',
-    defaultValue: 'http://192.168.2.103:3000',
+    defaultValue: 'http://192.168.1.245:3000',
   );
 
   /// Passed on the command line, in either environment:
