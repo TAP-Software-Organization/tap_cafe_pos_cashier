@@ -4779,4 +4779,18 @@ class AppLocalizationsTk extends AppLocalizations {
   String rpShownOf(int shown, int total) {
     return '$total-dan $shown görkezilýär';
   }
+
+  @override
+  String get staffNewPassword => 'Täze parol';
+
+  @override
+  String get staffNewPasswordHint =>
+      'Kassada we kabinetde administratoryň girişi üçin. Boş galdyrsaňyz parol üýtgemeýär';
+
+  @override
+  String get staffNoPasswordYet =>
+      'Parol entek ýok — administrator hökmünde girer ýaly goýuň';
+
+  @override
+  String get staffPasswordLength => 'Parol: 8-den 72 simwola çenli';
 }

@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../blocs/blocs.dart';
 import '../../l10n/app_l10n.dart';
+import '../../l10n/permission_texts.dart';
 import '../../models/iam_role.dart';
 import '../../utils/colors.dart';
 import '../../utils/phone_input_formatter.dart';
@@ -246,6 +247,16 @@ String localizedRoleName(BuildContext context, String roleName) {
     case 'KITCHEN':
       return l10n.roleKitchen;
     default:
-      return roleName;
+      // The roles added on 8 Dec 2026 (cook, chef, accountant, assistant,
+      // storekeeper) and any the cloud adds later: words if we know them,
+      // otherwise the name made readable rather than SCREAMING_CASE.
+      return knownRoleTitle(context, roleName) ?? readableRoleName(roleName);
   }
+}
+
+/// `NIGHT_GUARD` → `Night guard`.
+String readableRoleName(String roleName) {
+  final words = roleName.replaceAll('_', ' ').trim().toLowerCase();
+  if (words.isEmpty) return roleName;
+  return words[0].toUpperCase() + words.substring(1);
 }

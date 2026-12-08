@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../blocs/blocs.dart';
 import '../../l10n/app_l10n.dart';
+import '../../l10n/permission_texts.dart';
 import '../../models/staff_member.dart';
 import '../../utils/colors.dart';
 import '../../utils/phone_input_formatter.dart';
@@ -41,6 +42,7 @@ class _StaffEditDrawerState extends State<StaffEditDrawer> {
     text: turkmenPhoneDisplay(widget.member.phone),
   );
   final TextEditingController _pin = TextEditingController();
+  final TextEditingController _password = TextEditingController();
   late String _roleId = widget.member.roleId;
 
   @override
@@ -48,6 +50,7 @@ class _StaffEditDrawerState extends State<StaffEditDrawer> {
     _name.dispose();
     _phone.dispose();
     _pin.dispose();
+    _password.dispose();
     super.dispose();
   }
 
@@ -74,6 +77,12 @@ class _StaffEditDrawerState extends State<StaffEditDrawer> {
       return;
     }
 
+    final password = _password.text;
+    if (password.isNotEmpty && (password.length < 8 || password.length > 72)) {
+      _complain(l10n.staffPasswordLength);
+      return;
+    }
+
     final phone = normalizeTurkmenPhone(digits);
 
     // Only what actually moved is sent. A card opened to read and closed again
@@ -86,6 +95,7 @@ class _StaffEditDrawerState extends State<StaffEditDrawer> {
         phone: phone == widget.member.phone ? null : phone,
         roleId: _roleId == widget.member.roleId ? null : _roleId,
         newPin: pin.isEmpty ? null : pin,
+        newPassword: password.isEmpty ? null : password,
       ),
     );
   }
@@ -177,6 +187,7 @@ class _StaffEditDrawerState extends State<StaffEditDrawer> {
                     ],
                     onSelected: (id) => setState(() => _roleId = id),
                   ),
+                  ..._roleHint(context),
                   const SizedBox(height: AppSpace.s4),
                   _field(
                     label: l10n.resetPin,
@@ -195,6 +206,26 @@ class _StaffEditDrawerState extends State<StaffEditDrawer> {
                       color: AppColors.textTertiary,
                     ),
                   ),
+                  // A box older than 1.1.16 neither reports nor takes a
+                  // password, so the field is there only when it does.
+                  if (widget.member.hasPassword != null) ...[
+                    const SizedBox(height: AppSpace.s4),
+                    _field(
+                      label: l10n.staffNewPassword,
+                      controller: _password,
+                      obscure: true,
+                      formatters: [LengthLimitingTextInputFormatter(72)],
+                    ),
+                    const SizedBox(height: AppSpace.s2),
+                    Text(
+                      widget.member.hasPassword!
+                          ? l10n.staffNewPasswordHint
+                          : l10n.staffNoPasswordYet,
+                      style: AppStyle.paraXs.copyWith(
+                        color: AppColors.textTertiary,
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: AppSpace.s5),
                   BlocBuilder<StaffControlBloc, StaffControlState>(
                     buildWhen: (a, b) => a.error != b.error,
@@ -248,6 +279,21 @@ class _StaffEditDrawerState extends State<StaffEditDrawer> {
         ),
       ),
     );
+  }
+
+  /// One line under the picker on what the chosen role is for.
+  List<Widget> _roleHint(BuildContext context) {
+    final roles = context.read<StaffControlBloc>().state.roles;
+    final name = roles.where((r) => r.id == _roleId).map((r) => r.name);
+    final hint = name.isEmpty ? '' : roleHint(context, name.first);
+    if (hint.isEmpty) return const [];
+    return [
+      const SizedBox(height: AppSpace.s2),
+      Text(
+        hint,
+        style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
+      ),
+    ];
   }
 
   Widget _field({

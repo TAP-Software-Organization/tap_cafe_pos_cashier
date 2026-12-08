@@ -8555,6 +8555,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Showing {shown} of {total}'**
   String rpShownOf(int shown, int total);
+
+  /// No description provided for @staffNewPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'New password'**
+  String get staffNewPassword;
+
+  /// No description provided for @staffNewPasswordHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For the admin sign-in on the till and in the cabinet. Leave empty to keep the current one'**
+  String get staffNewPasswordHint;
+
+  /// No description provided for @staffNoPasswordYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No password yet — set one to let them sign in as an admin'**
+  String get staffNoPasswordYet;
+
+  /// No description provided for @staffPasswordLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Password: 8 to 72 characters'**
+  String get staffPasswordLength;
 }
 
 class _AppLocalizationsDelegate

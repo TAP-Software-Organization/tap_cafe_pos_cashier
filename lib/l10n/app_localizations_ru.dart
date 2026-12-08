@@ -4900,4 +4900,18 @@ class AppLocalizationsRu extends AppLocalizations {
   String rpShownOf(int shown, int total) {
     return 'Показано $shown из $total';
   }
+
+  @override
+  String get staffNewPassword => 'Новый пароль';
+
+  @override
+  String get staffNewPasswordHint =>
+      'Для входа администратора на кассе и в кабинете. Пусто — пароль не меняется';
+
+  @override
+  String get staffNoPasswordYet =>
+      'Пароля пока нет — задайте, чтобы он мог входить как администратор';
+
+  @override
+  String get staffPasswordLength => 'Пароль: от 8 до 72 символов';
 }

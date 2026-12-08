@@ -4847,4 +4847,18 @@ class AppLocalizationsTr extends AppLocalizations {
   String rpShownOf(int shown, int total) {
     return 'Showing $shown of $total';
   }
+
+  @override
+  String get staffNewPassword => 'Yeni şifre';
+
+  @override
+  String get staffNewPasswordHint =>
+      'Kasada ve kabinede yönetici girişi için. Boş bırakılırsa şifre değişmez';
+
+  @override
+  String get staffNoPasswordYet =>
+      'Henüz şifre yok — yönetici olarak girebilmesi için belirleyin';
+
+  @override
+  String get staffPasswordLength => 'Şifre: 8 ile 72 karakter arası';
 }

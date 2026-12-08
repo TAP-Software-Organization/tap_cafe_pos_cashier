@@ -159,5 +159,9 @@
   "costPriceLabel": "Maliyet fiyatı",
   "debtConfirm": "{amount} veresiyeye yaz",
   "debtsTotalOwed": "Toplam borç: {amount}",
-  "debtRemaining": "Kalan: {amount}"
+  "debtRemaining": "Kalan: {amount}",
+  "staffNewPassword": "Yeni şifre",
+  "staffNewPasswordHint": "Kasada ve kabinede yönetici girişi için. Boş bırakılırsa şifre değişmez",
+  "staffNoPasswordYet": "Henüz şifre yok — yönetici olarak girebilmesi için belirleyin",
+  "staffPasswordLength": "Şifre: 8 ile 72 karakter arası"
 }

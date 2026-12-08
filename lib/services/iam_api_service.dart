@@ -97,6 +97,7 @@ class IamApiService {
     String? phone,
     String? roleId,
     String? newPin,
+    String? newPassword,
   }) async {
     _ensureAuthenticated();
     final data = <String, dynamic>{};
@@ -105,6 +106,9 @@ class IamApiService {
     if (phone != null) data['phone'] = phone;
     if (roleId != null) data['roleId'] = roleId;
     if (newPin != null) data['newPin'] = newPin;
+    // A box older than 1.1.16 refuses the unknown field (400) rather than
+    // ignoring it, so it is sent only when a password was typed.
+    if (newPassword != null) data['newPassword'] = newPassword;
 
     try {
       final response = await _authService.authenticatedDio.patch(

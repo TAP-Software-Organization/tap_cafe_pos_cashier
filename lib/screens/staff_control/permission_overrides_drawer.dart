@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../blocs/blocs.dart';
 import '../../l10n/app_l10n.dart';
+import '../../l10n/permission_texts.dart';
 import '../../models/iam_permission.dart';
 import '../../models/permission_override.dart';
 import '../../utils/colors.dart';
@@ -80,7 +81,7 @@ class PermissionOverridesDrawer extends StatelessWidget {
                                   top: 8,
                                 ),
                                 child: Text(
-                                  entry.key,
+                                  permissionGroupTitle(context, entry.key),
                                   style: AppStyle.b1Semibold.copyWith(
                                     color: AppColors.textSecondary,
                                   ),
@@ -110,14 +111,38 @@ class PermissionOverridesDrawer extends StatelessWidget {
     );
   }
 
+  /// By area, areas and permissions in a fixed, readable order (8 Dec 2026).
+  /// Platform permissions are never given to a cafe's staff, so not shown.
   Map<String, List<IamPermission>> _groupPermissions(
     List<IamPermission> permissions,
   ) {
     final grouped = <String, List<IamPermission>>{};
     for (final permission in permissions) {
-      grouped.putIfAbsent(permission.groupName, () => []).add(permission);
+      if (permission.name.startsWith('super_admin.')) continue;
+      grouped
+          .putIfAbsent(
+            permissionGroupOf(permission.name, permission.groupName),
+            () => [],
+          )
+          .add(permission);
     }
-    return grouped;
+    final areas = grouped.keys.toList()
+      ..sort((a, b) {
+        final byOrder = permissionGroupOrder(
+          a,
+        ).compareTo(permissionGroupOrder(b));
+        return byOrder != 0 ? byOrder : a.compareTo(b);
+      });
+    return {
+      for (final area in areas)
+        area: grouped[area]!
+          ..sort((a, b) {
+            final byOrder = permissionOrder(
+              a.name,
+            ).compareTo(permissionOrder(b.name));
+            return byOrder != 0 ? byOrder : a.name.compareTo(b.name);
+          }),
+    };
   }
 
   PermissionOverride? _findOverride(
@@ -164,7 +189,19 @@ class _PermissionRow extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(permission.name, style: AppStyle.b2Semibold),
+          Text(
+            permissionTitle(context, permission.name),
+            style: AppStyle.b2Semibold,
+          ),
+          if (permissionHint(context, permission.name).isNotEmpty) ...[
+            const SizedBox(height: 2),
+            Text(
+              permissionHint(context, permission.name),
+              style: AppStyle.b3Regular.copyWith(
+                color: AppColors.textSecondary,
+              ),
+            ),
+          ],
           const SizedBox(height: 4),
           Text(
             roleHasDefault

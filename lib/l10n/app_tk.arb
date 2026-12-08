@@ -1678,5 +1678,9 @@
   "rpBillsCount": "{count} hasap",
   "rpDishesCount": "{count} tagam",
   "rpShowMore": "Ýene {count} görkez",
-  "rpShownOf": "{total}-dan {shown} görkezilýär"
+  "rpShownOf": "{total}-dan {shown} görkezilýär",
+  "staffNewPassword": "Täze parol",
+  "staffNewPasswordHint": "Kassada we kabinetde administratoryň girişi üçin. Boş galdyrsaňyz parol üýtgemeýär",
+  "staffNoPasswordYet": "Parol entek ýok — administrator hökmünde girer ýaly goýuň",
+  "staffPasswordLength": "Parol: 8-den 72 simwola çenli"
 }

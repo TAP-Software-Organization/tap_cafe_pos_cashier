@@ -8,6 +8,7 @@ class StaffMember {
     required this.roleId,
     required this.roleName,
     this.assignedAt,
+    this.hasPassword,
   });
 
   final String id;
@@ -18,6 +19,10 @@ class StaffMember {
   final String roleId;
   final String roleName;
   final DateTime? assignedAt;
+
+  /// Whether a password is set (admin sign-in). Null from a box older than
+  /// 1.1.16, which does not say.
+  final bool? hasPassword;
 
   String get displayName =>
       username.trim().isNotEmpty ? username.trim() : phone;
@@ -34,6 +39,7 @@ class StaffMember {
       assignedAt: json['assignedAt'] != null
           ? DateTime.tryParse(json['assignedAt'] as String)
           : null,
+      hasPassword: json['hasPassword'] as bool?,
     );
   }
 
@@ -46,6 +52,7 @@ class StaffMember {
     String? roleId,
     String? roleName,
     DateTime? assignedAt,
+    bool? hasPassword,
   }) {
     return StaffMember(
       id: id ?? this.id,
@@ -56,6 +63,7 @@ class StaffMember {
       roleId: roleId ?? this.roleId,
       roleName: roleName ?? this.roleName,
       assignedAt: assignedAt ?? this.assignedAt,
+      hasPassword: hasPassword ?? this.hasPassword,
     );
   }
 }

@@ -166,6 +166,7 @@ class StaffControlBloc extends Bloc<StaffControlEvent, StaffControlState> {
         phone: event.phone,
         roleId: event.roleId,
         newPin: event.newPin,
+        newPassword: event.newPassword,
       );
 
       final staff = state.staff

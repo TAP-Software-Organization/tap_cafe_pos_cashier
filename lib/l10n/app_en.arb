@@ -2652,5 +2652,9 @@
         "type": "int"
       }
     }
-  }
+  },
+  "staffNewPassword": "New password",
+  "staffNewPasswordHint": "For the admin sign-in on the till and in the cabinet. Leave empty to keep the current one",
+  "staffNoPasswordYet": "No password yet — set one to let them sign in as an admin",
+  "staffPasswordLength": "Password: 8 to 72 characters"
 }

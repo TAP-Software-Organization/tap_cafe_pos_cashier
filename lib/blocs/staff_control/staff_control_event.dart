@@ -136,6 +136,7 @@ class StaffControlSaveStaff extends StaffControlEvent {
     this.phone,
     this.roleId,
     this.newPin,
+    this.newPassword,
   });
 
   final String userId;
@@ -143,9 +144,17 @@ class StaffControlSaveStaff extends StaffControlEvent {
   final String? phone;
   final String? roleId;
   final String? newPin;
+  final String? newPassword;
 
   @override
-  List<Object?> get props => [userId, username, phone, roleId, newPin];
+  List<Object?> get props => [
+    userId,
+    username,
+    phone,
+    roleId,
+    newPin,
+    newPassword,
+  ];
 }
 
 class StaffControlDeleteStaff extends StaffControlEvent {

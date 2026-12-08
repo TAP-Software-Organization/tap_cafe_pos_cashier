@@ -4854,4 +4854,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String rpShownOf(int shown, int total) {
     return 'Showing $shown of $total';
   }
+
+  @override
+  String get staffNewPassword => 'New password';
+
+  @override
+  String get staffNewPasswordHint =>
+      'For the admin sign-in on the till and in the cabinet. Leave empty to keep the current one';
+
+  @override
+  String get staffNoPasswordYet =>
+      'No password yet — set one to let them sign in as an admin';
+
+  @override
+  String get staffPasswordLength => 'Password: 8 to 72 characters';
 }

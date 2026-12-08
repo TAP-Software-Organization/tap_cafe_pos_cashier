@@ -1636,5 +1636,9 @@
   "rpBillsCount": "{count, plural, one{{count} счёт} few{{count} счёта} many{{count} счетов} other{{count} счёта}}",
   "rpDishesCount": "{count, plural, one{{count} блюдо} few{{count} блюда} many{{count} блюд} other{{count} блюда}}",
   "rpShowMore": "Показать ещё {count}",
-  "rpShownOf": "Показано {shown} из {total}"
+  "rpShownOf": "Показано {shown} из {total}",
+  "staffNewPassword": "Новый пароль",
+  "staffNewPasswordHint": "Для входа администратора на кассе и в кабинете. Пусто — пароль не меняется",
+  "staffNoPasswordYet": "Пароля пока нет — задайте, чтобы он мог входить как администратор",
+  "staffPasswordLength": "Пароль: от 8 до 72 символов"
 }
