@@ -5,8 +5,8 @@ name: Windows installer
 # и отдаёт готовый setup.exe, который можно скачать и поставить на кассу.
 
 on:
-  push:
-    branches: [table_selection/24, main]
+  # Расул, 8 дек 2026: минуты GitHub Actions почти кончились (90%) — сборка
+  # только кнопкой «Run workflow», не при пуше. APK собираются на маке.
   # Кнопка «Run workflow» — собрать под конкретный адрес кассы, не пушая ничего.
   workflow_dispatch:
     inputs:
