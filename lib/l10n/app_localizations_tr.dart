@@ -4861,4 +4861,45 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get staffPasswordLength => 'Şifre: 8 ile 72 karakter arası';
+
+  @override
+  String get rpHours => 'Hours';
+
+  @override
+  String get rpHoursAllDay => 'All day';
+
+  @override
+  String get rpHoursEveryDay => 'every day';
+
+  @override
+  String get rpHoursModeDaily => 'Every day';
+
+  @override
+  String get rpHoursModeSpan => 'Start to end';
+
+  @override
+  String get rpHoursFrom => 'From';
+
+  @override
+  String get rpHoursTo => 'To';
+
+  @override
+  String get rpHoursHint =>
+      '«Every day» — these hours on each day of the period; 22:00–03:00 runs past midnight. «Start to end» — from the first day\'s time to the last day\'s.';
+
+  @override
+  String get rpHoursBackwards => 'The end is before the start on the same day.';
+
+  @override
+  String get rpHoursApply => 'Apply';
+
+  @override
+  String get rpHoursNeedBox => 'Hours: update the box to 1.1.16';
+
+  @override
+  String get rpHoursBoxTooOldTitle => 'Update the box to 1.1.16';
+
+  @override
+  String get rpHoursBoxTooOldBody =>
+      'The box builds the hours filter itself. The box in this cafe is older than 1.1.16, so the report shows whole days — update the box to pick hours.';
 }

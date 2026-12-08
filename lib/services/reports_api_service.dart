@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 
 import '../models/report_json.dart';
 import '../models/summary_report.dart';
@@ -64,6 +65,31 @@ class ReportsApiService {
       }
       throw Exception('Failed to load the report: ${apiErrorMessage(error)}');
     }
+  }
+
+  /// Whether the box knows the hours filter (box 1.1.16 on). Its reports of a
+  /// period send `period.timeFrom` back — null for whole days — and an older
+  /// box leaves the key out. Null until a period report has come back.
+  final ValueNotifier<bool?> hoursSupported = ValueNotifier<bool?>(null);
+
+  /// A report of a period ([fetchReport] with `from`/`to` and maybe hours).
+  /// Notes in [hoursSupported] whether the box knows hours, and refuses with
+  /// [HoursNeedNewerBox] when hours were asked of a box that ignored them —
+  /// its figures are whole days and must not be drawn as the evenings.
+  Future<ReportJson> fetchPeriodReport(
+    String report, {
+    Map<String, String> query = const {},
+  }) async {
+    final data = await fetchReport(report, query: query);
+    final period = data['period'];
+    if (period is Map) {
+      final knows = period.containsKey('timeFrom');
+      hoursSupported.value = knows;
+      if (!knows && query.containsKey('timeFrom')) {
+        throw const HoursNeedNewerBox();
+      }
+    }
+    return data;
   }
 
   /// The cabinet's «Сводка» (`range` = today | 7d | 30d), or null when the box

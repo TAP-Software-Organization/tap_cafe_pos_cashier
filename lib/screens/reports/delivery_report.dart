@@ -27,7 +27,7 @@ class DeliveryReport extends StatelessWidget {
   Widget build(BuildContext context) {
     return ReportLoader(
       reloadKey: reloadKey,
-      load: () => api.fetchReport('delivery', query: period.query),
+      load: () => api.fetchPeriodReport('delivery', query: period.query),
       builder: (context, d) => _DeliveryBody(d),
     );
   }

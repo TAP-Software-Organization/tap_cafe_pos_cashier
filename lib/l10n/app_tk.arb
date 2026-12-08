@@ -1682,5 +1682,18 @@
   "staffNewPassword": "Täze parol",
   "staffNewPasswordHint": "Kassada we kabinetde administratoryň girişi üçin. Boş galdyrsaňyz parol üýtgemeýär",
   "staffNoPasswordYet": "Parol entek ýok — administrator hökmünde girer ýaly goýuň",
-  "staffPasswordLength": "Parol: 8-den 72 simwola çenli"
+  "staffPasswordLength": "Parol: 8-den 72 simwola çenli",
+  "rpHours": "Sagatlar",
+  "rpHoursAllDay": "Bütin gün",
+  "rpHoursEveryDay": "her gün",
+  "rpHoursModeDaily": "Her gün",
+  "rpHoursModeSpan": "Üznüksiz",
+  "rpHoursFrom": "Başlap",
+  "rpHoursTo": "Çenli",
+  "rpHoursHint": "«Her gün» — döwrüň her güni şu sagatlar; 22:00–03:00 ýary gijeden geçýär. «Üznüksiz» — ilkinji günüň wagtyndan soňky günüň wagtyna çenli.",
+  "rpHoursBackwards": "Şol gün gutaryş başlangyçdan ir.",
+  "rpHoursApply": "Ulanmak",
+  "rpHoursNeedBox": "Sagatlar: boksy 1.1.16-a çenli täzeläň",
+  "rpHoursBoxTooOldTitle": "Boksy 1.1.16-a çenli täzeläň",
+  "rpHoursBoxTooOldBody": "Sagat boýunça saýlawy boksuň özi hasaplaýar. Bu kafedäki boks 1.1.16-dan köne, şonuň üçin hasabat bütin günleri görkezýär — sagatlary saýlamak üçin boksy täzeläň."
 }

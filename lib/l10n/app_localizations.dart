@@ -8579,6 +8579,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Password: 8 to 72 characters'**
   String get staffPasswordLength;
+
+  /// No description provided for @rpHours.
+  ///
+  /// In en, this message translates to:
+  /// **'Hours'**
+  String get rpHours;
+
+  /// No description provided for @rpHoursAllDay.
+  ///
+  /// In en, this message translates to:
+  /// **'All day'**
+  String get rpHoursAllDay;
+
+  /// No description provided for @rpHoursEveryDay.
+  ///
+  /// In en, this message translates to:
+  /// **'every day'**
+  String get rpHoursEveryDay;
+
+  /// No description provided for @rpHoursModeDaily.
+  ///
+  /// In en, this message translates to:
+  /// **'Every day'**
+  String get rpHoursModeDaily;
+
+  /// No description provided for @rpHoursModeSpan.
+  ///
+  /// In en, this message translates to:
+  /// **'Start to end'**
+  String get rpHoursModeSpan;
+
+  /// No description provided for @rpHoursFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'From'**
+  String get rpHoursFrom;
+
+  /// No description provided for @rpHoursTo.
+  ///
+  /// In en, this message translates to:
+  /// **'To'**
+  String get rpHoursTo;
+
+  /// No description provided for @rpHoursHint.
+  ///
+  /// In en, this message translates to:
+  /// **'«Every day» — these hours on each day of the period; 22:00–03:00 runs past midnight. «Start to end» — from the first day\'s time to the last day\'s.'**
+  String get rpHoursHint;
+
+  /// No description provided for @rpHoursBackwards.
+  ///
+  /// In en, this message translates to:
+  /// **'The end is before the start on the same day.'**
+  String get rpHoursBackwards;
+
+  /// No description provided for @rpHoursApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply'**
+  String get rpHoursApply;
+
+  /// No description provided for @rpHoursNeedBox.
+  ///
+  /// In en, this message translates to:
+  /// **'Hours: update the box to 1.1.16'**
+  String get rpHoursNeedBox;
+
+  /// No description provided for @rpHoursBoxTooOldTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Update the box to 1.1.16'**
+  String get rpHoursBoxTooOldTitle;
+
+  /// No description provided for @rpHoursBoxTooOldBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The box builds the hours filter itself. The box in this cafe is older than 1.1.16, so the report shows whole days — update the box to pick hours.'**
+  String get rpHoursBoxTooOldBody;
 }
 
 class _AppLocalizationsDelegate

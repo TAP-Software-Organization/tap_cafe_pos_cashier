@@ -27,7 +27,7 @@ class StaffReport extends StatelessWidget {
   Widget build(BuildContext context) {
     return ReportLoader(
       reloadKey: reloadKey,
-      load: () => api.fetchReport('staff', query: period.query),
+      load: () => api.fetchPeriodReport('staff', query: period.query),
       builder: (context, d) => _StaffBody(d),
     );
   }
@@ -35,9 +35,8 @@ class StaffReport extends StatelessWidget {
 
 /// Money the cashier actually took. A box older than 1.1.14 sends no
 /// `received`, so it falls back to payments minus refunds.
-double _received(ReportJson r) => r.has('received')
-    ? r.n('received')
-    : r.n('amount') - r.n('refunds');
+double _received(ReportJson r) =>
+    r.has('received') ? r.n('received') : r.n('amount') - r.n('refunds');
 
 String _who(AppLocalizations l10n, ReportJson r) =>
     r.s('name') ?? r.s('phone') ?? l10n.rpNobodyRecorded;
