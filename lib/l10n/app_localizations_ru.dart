@@ -5167,4 +5167,106 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get drawerCashOut => 'Изъятия';
+
+  @override
+  String get expectedCard => 'Ожидается по терминалу';
+
+  @override
+  String get countedCard => 'Итог терминала по картам';
+
+  @override
+  String get countedCardHint => 'Сумма из отчёта терминала за смену';
+
+  @override
+  String get cardDifference => 'Разница по карте';
+
+  @override
+  String get rpShiftCash => 'Касса за день / смену';
+
+  @override
+  String get rpShiftCashRule =>
+      'Необъяснённая разница сразу считается реальными деньгами: в прибыль идут пересчитанные деньги, а разница — отдельной строкой «Недостача / излишек по кассе». Админ может объяснить её позже в кабинете.';
+
+  @override
+  String get rpShiftCashNeedsBox => 'Этот отчёт есть на боксе 1.1.20 и новее.';
+
+  @override
+  String get rpShiftStillOpen => 'открыта';
+
+  @override
+  String rpShiftLabel(String start, String end) {
+    return 'Смена $start – $end';
+  }
+
+  @override
+  String rpShiftCashier(String name) {
+    return 'кассир $name';
+  }
+
+  @override
+  String rpShiftClosedBy(String name) {
+    return 'Закрыл(а) $name';
+  }
+
+  @override
+  String rpShiftsCount(int count) {
+    return 'Смен: $count';
+  }
+
+  @override
+  String get rpShiftsColumn => 'Смен';
+
+  @override
+  String get rpNoShifts => 'В эти дни смен не было';
+
+  @override
+  String get rpSystemTotal => 'По системе';
+
+  @override
+  String get rpCountedCash => 'Пересчитано наличных';
+
+  @override
+  String get rpTillShortSurplus => 'Недостача / излишек по кассе';
+
+  @override
+  String get rpRealMoney => 'Реальные деньги';
+
+  @override
+  String get rpOtherMethods => 'Другое';
+
+  @override
+  String get rpTillMoney => 'Деньги кассы не за заказы';
+
+  @override
+  String get rpExpected => 'Ожидалось';
+
+  @override
+  String get rpDrawerCash => 'Наличные в кассе';
+
+  @override
+  String get rpCardTerminal => 'Терминал по картам';
+
+  @override
+  String get rpCounted => 'Пересчитано';
+
+  @override
+  String get rpNotCounted => 'не вводили';
+
+  @override
+  String get rpExplained => 'Объяснено';
+
+  @override
+  String get reconKindLatePayment => 'Оплата внесена позже';
+
+  @override
+  String get reconKindWrongMethod => 'Не тот способ оплаты';
+
+  @override
+  String get reconKindUnrecordedExpense => 'Расход не внесли';
+
+  @override
+  String get reconKindCountError => 'Ошибка пересчёта';
+
+  @override
+  String get reconKindOther => 'Другое';
 }

@@ -2768,5 +2768,67 @@
   "drawerCashIn": "Cash put in",
   "drawerExpenses": "Expenses from the till",
   "drawerAdvances": "Advances",
-  "drawerCashOut": "Cash taken out"
+  "drawerCashOut": "Cash taken out",
+  "expectedCard": "Expected on the card terminal",
+  "countedCard": "Card terminal total",
+  "countedCardHint": "The total from the terminal's shift report",
+  "cardDifference": "Card difference",
+  "rpShiftCash": "Cash by shift",
+  "rpShiftCashRule": "A difference nobody explained counts as real money at once: profit takes the counted cash, and the gap is its own line «Till shortage / surplus». An admin can explain it later in the cabinet.",
+  "rpShiftCashNeedsBox": "This report needs box 1.1.20 or newer.",
+  "rpShiftStillOpen": "open",
+  "rpShiftLabel": "Shift {start} – {end}",
+  "@rpShiftLabel": {
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  },
+  "rpShiftCashier": "cashier {name}",
+  "@rpShiftCashier": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "rpShiftClosedBy": "Closed by {name}",
+  "@rpShiftClosedBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "rpShiftsCount": "Shifts: {count}",
+  "@rpShiftsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "rpShiftsColumn": "Shifts",
+  "rpNoShifts": "No shifts in these days",
+  "rpSystemTotal": "By the system",
+  "rpCountedCash": "Cash counted",
+  "rpTillShortSurplus": "Till shortage / surplus",
+  "rpRealMoney": "Real money",
+  "rpOtherMethods": "Other",
+  "rpTillMoney": "Till money not for orders",
+  "rpExpected": "Expected",
+  "rpDrawerCash": "Cash in the drawer",
+  "rpCardTerminal": "Card terminal",
+  "rpCounted": "Counted",
+  "rpNotCounted": "not entered",
+  "rpExplained": "Explained",
+  "reconKindLatePayment": "A payment entered later",
+  "reconKindWrongMethod": "Wrong payment method",
+  "reconKindUnrecordedExpense": "An expense not entered",
+  "reconKindCountError": "Counting mistake",
+  "reconKindOther": "Other"
 }

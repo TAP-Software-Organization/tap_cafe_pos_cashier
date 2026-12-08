@@ -36,10 +36,17 @@ class ShiftsApiService {
     }
   }
 
-  Future<Shift> closeShift({required double closingCash, String? notes}) async {
+  /// [countedCard] — the card terminal's total, sent only when the cashier
+  /// entered it (the box asks for it from 1.1.20; an older box never sees it).
+  Future<Shift> closeShift({
+    required double closingCash,
+    String? notes,
+    double? countedCard,
+  }) async {
     _ensureAuthenticated();
     try {
       final data = <String, dynamic>{'closingCash': closingCash};
+      if (countedCard != null) data['countedCard'] = countedCard;
       final trimmedNotes = notes?.trim();
       if (trimmedNotes != null && trimmedNotes.isNotEmpty) {
         data['notes'] = trimmedNotes;

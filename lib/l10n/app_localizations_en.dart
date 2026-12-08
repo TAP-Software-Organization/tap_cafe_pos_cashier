@@ -5120,4 +5120,106 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get drawerCashOut => 'Cash taken out';
+
+  @override
+  String get expectedCard => 'Expected on the card terminal';
+
+  @override
+  String get countedCard => 'Card terminal total';
+
+  @override
+  String get countedCardHint => 'The total from the terminal\'s shift report';
+
+  @override
+  String get cardDifference => 'Card difference';
+
+  @override
+  String get rpShiftCash => 'Cash by shift';
+
+  @override
+  String get rpShiftCashRule =>
+      'A difference nobody explained counts as real money at once: profit takes the counted cash, and the gap is its own line «Till shortage / surplus». An admin can explain it later in the cabinet.';
+
+  @override
+  String get rpShiftCashNeedsBox => 'This report needs box 1.1.20 or newer.';
+
+  @override
+  String get rpShiftStillOpen => 'open';
+
+  @override
+  String rpShiftLabel(String start, String end) {
+    return 'Shift $start – $end';
+  }
+
+  @override
+  String rpShiftCashier(String name) {
+    return 'cashier $name';
+  }
+
+  @override
+  String rpShiftClosedBy(String name) {
+    return 'Closed by $name';
+  }
+
+  @override
+  String rpShiftsCount(int count) {
+    return 'Shifts: $count';
+  }
+
+  @override
+  String get rpShiftsColumn => 'Shifts';
+
+  @override
+  String get rpNoShifts => 'No shifts in these days';
+
+  @override
+  String get rpSystemTotal => 'By the system';
+
+  @override
+  String get rpCountedCash => 'Cash counted';
+
+  @override
+  String get rpTillShortSurplus => 'Till shortage / surplus';
+
+  @override
+  String get rpRealMoney => 'Real money';
+
+  @override
+  String get rpOtherMethods => 'Other';
+
+  @override
+  String get rpTillMoney => 'Till money not for orders';
+
+  @override
+  String get rpExpected => 'Expected';
+
+  @override
+  String get rpDrawerCash => 'Cash in the drawer';
+
+  @override
+  String get rpCardTerminal => 'Card terminal';
+
+  @override
+  String get rpCounted => 'Counted';
+
+  @override
+  String get rpNotCounted => 'not entered';
+
+  @override
+  String get rpExplained => 'Explained';
+
+  @override
+  String get reconKindLatePayment => 'A payment entered later';
+
+  @override
+  String get reconKindWrongMethod => 'Wrong payment method';
+
+  @override
+  String get reconKindUnrecordedExpense => 'An expense not entered';
+
+  @override
+  String get reconKindCountError => 'Counting mistake';
+
+  @override
+  String get reconKindOther => 'Other';
 }

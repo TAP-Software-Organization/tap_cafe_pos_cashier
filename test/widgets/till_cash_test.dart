@@ -267,6 +267,63 @@ void main() {
       );
       expect(find.text('Ожидается в кассе'), findsNothing);
     });
+
+    testWidgets(
+      'бокс 1.1.20 спрашивает итог терминала и считает разницу по карте',
+      (tester) async {
+        final cash = TextEditingController(text: '520.25');
+        final card = TextEditingController();
+        await tester.pumpWidget(
+          _app(
+            SingleChildScrollView(
+              child: ExpectedCashPanel(
+                cashController: cash,
+                cardController: card,
+                initial: _shift(
+                  extra: {
+                    'expectedCash': '520.25',
+                    'expectedCard': '400.00',
+                    'drawer': {...drawer, 'cardPayments': '400.00'},
+                  },
+                ),
+              ),
+            ),
+          ),
+        );
+        expect(find.text('Ожидается по терминалу'), findsOneWidget);
+        expect(find.byKey(const ValueKey('counted-card')), findsOneWidget);
+        expect(find.byKey(const ValueKey('card-difference')), findsNothing);
+
+        await tester.enterText(
+          find.byKey(const ValueKey('counted-card')),
+          '390',
+        );
+        await tester.pump();
+        expect(find.text('Недостача -10.00 m'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'без оплат картой и от старого бокса терминал не спрашивается',
+      (tester) async {
+        for (final extra in [
+          {'expectedCash': '520.25', 'expectedCard': '0.00', 'drawer': drawer},
+          {'expectedCash': '520.25', 'drawer': drawer},
+        ]) {
+          await tester.pumpWidget(
+            _app(
+              ExpectedCashPanel(
+                key: UniqueKey(),
+                cashController: TextEditingController(),
+                cardController: TextEditingController(),
+                initial: _shift(extra: extra),
+              ),
+            ),
+          );
+          expect(find.byKey(const ValueKey('counted-card')), findsNothing);
+        }
+      },
+    );
   });
 
   group('модели', () {
@@ -284,6 +341,27 @@ void main() {
       );
       expect(s.expectedCash, 100);
       expect(s.cashDifference, -5);
+      expect(s.expectedCard, isNull);
+      expect(s.cardDifference, isNull);
+    });
+
+    test('сверка по карте с бокса 1.1.20', () {
+      final s = _shift(
+        open: false,
+        extra: {
+          'expectedCard': '400.00',
+          'cardDifference': '3.00',
+          'drawer': {'cardPayments': '400.00', 'expectedCard': '400.00'},
+        },
+      );
+      expect(s.expectedCard, 400);
+      expect(s.cardDifference, 3);
+      expect(s.drawer!.cardPayments, 400);
+      expect(s.drawer!.expectedCard, 400);
+      expect(
+        _shift(extra: {'drawer': <String, dynamic>{}}).drawer!.expectedCard,
+        isNull,
+      );
     });
 
     test('тело запроса: только известные боксу ключи', () {

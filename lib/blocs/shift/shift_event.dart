@@ -21,13 +21,16 @@ class ShiftOpen extends ShiftEvent {
 }
 
 class ShiftClose extends ShiftEvent {
-  const ShiftClose({required this.closingCash, this.notes});
+  const ShiftClose({required this.closingCash, this.notes, this.countedCard});
 
   final double closingCash;
   final String? notes;
 
+  /// The card terminal's total; null when the till did not ask for it.
+  final double? countedCard;
+
   @override
-  List<Object?> get props => [closingCash, notes];
+  List<Object?> get props => [closingCash, notes, countedCard];
 }
 
 class ShiftClearError extends ShiftEvent {

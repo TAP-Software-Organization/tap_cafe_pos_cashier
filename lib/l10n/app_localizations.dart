@@ -9053,6 +9053,192 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Cash taken out'**
   String get drawerCashOut;
+
+  /// No description provided for @expectedCard.
+  ///
+  /// In en, this message translates to:
+  /// **'Expected on the card terminal'**
+  String get expectedCard;
+
+  /// No description provided for @countedCard.
+  ///
+  /// In en, this message translates to:
+  /// **'Card terminal total'**
+  String get countedCard;
+
+  /// No description provided for @countedCardHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The total from the terminal\'s shift report'**
+  String get countedCardHint;
+
+  /// No description provided for @cardDifference.
+  ///
+  /// In en, this message translates to:
+  /// **'Card difference'**
+  String get cardDifference;
+
+  /// No description provided for @rpShiftCash.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash by shift'**
+  String get rpShiftCash;
+
+  /// No description provided for @rpShiftCashRule.
+  ///
+  /// In en, this message translates to:
+  /// **'A difference nobody explained counts as real money at once: profit takes the counted cash, and the gap is its own line «Till shortage / surplus». An admin can explain it later in the cabinet.'**
+  String get rpShiftCashRule;
+
+  /// No description provided for @rpShiftCashNeedsBox.
+  ///
+  /// In en, this message translates to:
+  /// **'This report needs box 1.1.20 or newer.'**
+  String get rpShiftCashNeedsBox;
+
+  /// No description provided for @rpShiftStillOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'open'**
+  String get rpShiftStillOpen;
+
+  /// No description provided for @rpShiftLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Shift {start} – {end}'**
+  String rpShiftLabel(String start, String end);
+
+  /// No description provided for @rpShiftCashier.
+  ///
+  /// In en, this message translates to:
+  /// **'cashier {name}'**
+  String rpShiftCashier(String name);
+
+  /// No description provided for @rpShiftClosedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed by {name}'**
+  String rpShiftClosedBy(String name);
+
+  /// No description provided for @rpShiftsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Shifts: {count}'**
+  String rpShiftsCount(int count);
+
+  /// No description provided for @rpShiftsColumn.
+  ///
+  /// In en, this message translates to:
+  /// **'Shifts'**
+  String get rpShiftsColumn;
+
+  /// No description provided for @rpNoShifts.
+  ///
+  /// In en, this message translates to:
+  /// **'No shifts in these days'**
+  String get rpNoShifts;
+
+  /// No description provided for @rpSystemTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'By the system'**
+  String get rpSystemTotal;
+
+  /// No description provided for @rpCountedCash.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash counted'**
+  String get rpCountedCash;
+
+  /// No description provided for @rpTillShortSurplus.
+  ///
+  /// In en, this message translates to:
+  /// **'Till shortage / surplus'**
+  String get rpTillShortSurplus;
+
+  /// No description provided for @rpRealMoney.
+  ///
+  /// In en, this message translates to:
+  /// **'Real money'**
+  String get rpRealMoney;
+
+  /// No description provided for @rpOtherMethods.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get rpOtherMethods;
+
+  /// No description provided for @rpTillMoney.
+  ///
+  /// In en, this message translates to:
+  /// **'Till money not for orders'**
+  String get rpTillMoney;
+
+  /// No description provided for @rpExpected.
+  ///
+  /// In en, this message translates to:
+  /// **'Expected'**
+  String get rpExpected;
+
+  /// No description provided for @rpDrawerCash.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash in the drawer'**
+  String get rpDrawerCash;
+
+  /// No description provided for @rpCardTerminal.
+  ///
+  /// In en, this message translates to:
+  /// **'Card terminal'**
+  String get rpCardTerminal;
+
+  /// No description provided for @rpCounted.
+  ///
+  /// In en, this message translates to:
+  /// **'Counted'**
+  String get rpCounted;
+
+  /// No description provided for @rpNotCounted.
+  ///
+  /// In en, this message translates to:
+  /// **'not entered'**
+  String get rpNotCounted;
+
+  /// No description provided for @rpExplained.
+  ///
+  /// In en, this message translates to:
+  /// **'Explained'**
+  String get rpExplained;
+
+  /// No description provided for @reconKindLatePayment.
+  ///
+  /// In en, this message translates to:
+  /// **'A payment entered later'**
+  String get reconKindLatePayment;
+
+  /// No description provided for @reconKindWrongMethod.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong payment method'**
+  String get reconKindWrongMethod;
+
+  /// No description provided for @reconKindUnrecordedExpense.
+  ///
+  /// In en, this message translates to:
+  /// **'An expense not entered'**
+  String get reconKindUnrecordedExpense;
+
+  /// No description provided for @reconKindCountError.
+  ///
+  /// In en, this message translates to:
+  /// **'Counting mistake'**
+  String get reconKindCountError;
+
+  /// No description provided for @reconKindOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get reconKindOther;
 }
 
 class _AppLocalizationsDelegate

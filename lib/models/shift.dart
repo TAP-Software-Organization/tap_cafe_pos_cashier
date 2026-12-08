@@ -13,6 +13,8 @@ class Shift {
     this.expectedCash,
     this.drawer,
     this.cashDifference,
+    this.expectedCard,
+    this.cardDifference,
   });
 
   final String id;
@@ -33,6 +35,13 @@ class Shift {
 
   /// Counted minus expected, in the answer to closing the shift.
   final double? cashDifference;
+
+  /// What the card terminal should show for this shift (box 1.1.20+); null
+  /// from an older box, and the till then does not ask for the terminal total.
+  final double? expectedCard;
+
+  /// Terminal total minus expected, when the cashier entered the total.
+  final double? cardDifference;
 
   bool get isOpen => status.toUpperCase() == 'OPEN';
 
@@ -63,6 +72,12 @@ class Shift {
       cashDifference: json['cashDifference'] != null
           ? _toDouble(json['cashDifference'])
           : null,
+      expectedCard: json['expectedCard'] != null
+          ? _toDouble(json['expectedCard'])
+          : null,
+      cardDifference: json['cardDifference'] != null
+          ? _toDouble(json['cardDifference'])
+          : null,
     );
   }
 
@@ -86,6 +101,10 @@ class ShiftDrawer {
     required this.salaryAdvances,
     required this.cashOut,
     required this.expectedCash,
+    this.cardPayments = 0,
+    this.cardRefunds = 0,
+    this.debtRepaidCard = 0,
+    this.expectedCard,
   });
 
   final double openingCash;
@@ -97,6 +116,12 @@ class ShiftDrawer {
   final double salaryAdvances;
   final double cashOut;
   final double expectedCash;
+
+  /// Card side (box 1.1.20+): 0 / null from an older box.
+  final double cardPayments;
+  final double cardRefunds;
+  final double debtRepaidCard;
+  final double? expectedCard;
 
   factory ShiftDrawer.fromJson(Map<String, dynamic> json) {
     double d(String key) => Shift._toDouble(json[key]);
@@ -110,6 +135,10 @@ class ShiftDrawer {
       salaryAdvances: d('salaryAdvances'),
       cashOut: d('cashOut'),
       expectedCash: d('expectedCash'),
+      cardPayments: d('cardPayments'),
+      cardRefunds: d('cardRefunds'),
+      debtRepaidCard: d('debtRepaidCard'),
+      expectedCard: json['expectedCard'] != null ? d('expectedCard') : null,
     );
   }
 }

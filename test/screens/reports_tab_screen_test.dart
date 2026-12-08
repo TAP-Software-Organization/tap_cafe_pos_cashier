@@ -792,4 +792,111 @@ void main() {
       expect(p.query, {'from': '2026-12-08', 'to': '2026-12-08'});
     });
   });
+
+  group('«Касса за день / смену»', () {
+    Map<String, dynamic> figures({String unexplained = '-40.00'}) => {
+      'openingCash': '200.00',
+      'payments': {'cash': '800.00', 'card': '400.00', 'other': '0.00'},
+      'refunds': {'cash': '0.00', 'card': '0.00', 'other': '0.00'},
+      'debtsRepaid': {'cash': '0.00', 'card': '0.00'},
+      'system': {
+        'cash': '800.00',
+        'card': '400.00',
+        'other': '0.00',
+        'total': '1200.00',
+      },
+      'till': {
+        'cashIn': '0.00',
+        'expenses': '0.00',
+        'advances': '0.00',
+        'cashOut': '0.00',
+      },
+      'expected': {'cash': '1000.00', 'card': '400.00'},
+      'counted': {'cash': '900.00', 'card': null},
+      'difference': {'cash': '-100.00', 'card': null, 'total': '-100.00'},
+      'explained': {'cash': '-60.00', 'card': '0.00', 'total': '-60.00'},
+      'unexplained': {
+        'cash': unexplained,
+        'card': '0.00',
+        'total': unexplained,
+      },
+      'realMoney': '1160.00',
+    };
+
+    Map<String, dynamic> report() => {
+      'period': {'from': '2026-12-08', 'to': '2026-12-08', 'dayStart': null},
+      'rule': 'Unexplained difference counts as real money.',
+      'shifts': [
+        {
+          'id': 's1',
+          'day': '2026-12-08',
+          'status': 'CLOSED',
+          'openedAt': DateTime(2026, 12, 8, 10, 2).toUtc().toIso8601String(),
+          'closedAt': DateTime(2026, 12, 9, 1, 40).toUtc().toIso8601String(),
+          'openedBy': {'id': 'u', 'name': 'Аман'},
+          'closedBy': {'id': 'u', 'name': 'Аман'},
+          'reconciled': true,
+          ...figures(),
+          'explanations': [
+            {
+              'id': 'e1',
+              'kind': 'UNRECORDED_EXPENSE',
+              'amount': '-60.00',
+              'comment': 'хлеб',
+              'reversalOf': null,
+              'reversed': false,
+              'createdByName': 'Админ',
+            },
+          ],
+        },
+      ],
+      'days': [
+        {'day': '2026-12-08', 'shifts': 1, ...figures()},
+      ],
+      'totals': {'shifts': 1, ...figures()},
+    };
+
+    testWidgets('shows a shift through midnight with its real money', (
+      tester,
+    ) async {
+      final box = await pump(tester, {
+        'sales': sales(),
+        'shift-cash': report(),
+      });
+      await tester.tap(find.text('Касса за день / смену'));
+      await tester.pumpAndSettle();
+
+      expect(box.asked.last.$1, 'shift-cash');
+      expect(box.asked.last.$2, {'from': '2026-12-08', 'to': '2026-12-08'});
+      expect(
+        find.text('Смена 08.12 10:02 – 09.12 01:40, кассир Аман'),
+        findsOneWidget,
+      );
+      expect(find.text('Недостача / излишек по кассе'), findsWidgets);
+      expect(
+        tester
+            .widget<Text>(
+              find.descendant(
+                of: find.byKey(const ValueKey('shift-unexplained')),
+                matching: find.text('−40.00 m'),
+              ),
+            )
+            .data,
+        '−40.00 m',
+      );
+      expect(find.text('1160.00 m'), findsWidgets);
+      expect(find.text('не вводили'), findsOneWidget);
+      expect(find.textContaining('хлеб'), findsOneWidget);
+    });
+
+    testWidgets('an older box: says which box has the report', (tester) async {
+      await pump(tester, {'sales': sales()});
+      await tester.tap(find.text('Касса за день / смену'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Этот отчёт есть на боксе 1.1.20 и новее.'),
+        findsOneWidget,
+      );
+    });
+  });
 }
