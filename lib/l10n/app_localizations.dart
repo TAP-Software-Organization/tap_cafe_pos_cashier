@@ -3672,6 +3672,48 @@ abstract class AppLocalizations {
   /// **'Order moved to {name}'**
   String orderMoved(String name);
 
+  /// No description provided for @orderTypeStaff.
+  ///
+  /// In en, this message translates to:
+  /// **'Staff'**
+  String get orderTypeStaff;
+
+  /// No description provided for @staffForWhom.
+  ///
+  /// In en, this message translates to:
+  /// **'For whom (optional)'**
+  String get staffForWhom;
+
+  /// No description provided for @moveOrderAnywhereHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Any table: at a busy one the order becomes a separate bill. Or take it off the tables.'**
+  String get moveOrderAnywhereHint;
+
+  /// No description provided for @moveTableBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'busy — a separate bill'**
+  String get moveTableBusy;
+
+  /// No description provided for @moveWithoutTable.
+  ///
+  /// In en, this message translates to:
+  /// **'Without a table'**
+  String get moveWithoutTable;
+
+  /// No description provided for @orderMovedToKind.
+  ///
+  /// In en, this message translates to:
+  /// **'Order moved: {kind}'**
+  String orderMovedToKind(String kind);
+
+  /// No description provided for @moveNeedsAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'A delivery needs an address'**
+  String get moveNeedsAddress;
+
   /// No description provided for @reservations.
   ///
   /// In en, this message translates to:

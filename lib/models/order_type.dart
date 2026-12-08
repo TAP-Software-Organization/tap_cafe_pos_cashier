@@ -1,7 +1,11 @@
 enum OrderType {
   dineIn('DineIn'),
   takeaway('Takeaway'),
-  delivery('Delivery');
+  delivery('Delivery'),
+
+  /// «Персонал»: еда сотрудникам и знакомым. Без стола, платится как обычный
+  /// заказ, в отчётах своим каналом (бокс 1.1.15, 8 дек 2026).
+  staff('Staff');
 
   final String value;
   const OrderType(this.value);
@@ -18,8 +22,12 @@ enum OrderType {
         return OrderType.takeaway;
       case 'delivery':
         return OrderType.delivery;
+      case 'staff':
+        return OrderType.staff;
       default:
-        throw ArgumentError('Invalid order type: $type');
+        // Вид, которого эта касса ещё не знает (бокс новее): без стола и без
+        // поездки — то есть «с собой». Падать на чужом заказе нельзя.
+        return OrderType.takeaway;
     }
   }
 
@@ -33,6 +41,8 @@ enum OrderType {
           return OrderType.takeaway;
         case 'Delivery':
           return OrderType.delivery;
+        case 'Staff':
+          return OrderType.staff;
         default:
           // Fallback to case-insensitive matching
           return fromString(json);
@@ -49,7 +59,11 @@ enum OrderType {
     OrderType.dineIn => 'DINE_IN',
     OrderType.takeaway => 'TAKEAWAY',
     OrderType.delivery => 'DELIVERY',
+    OrderType.staff => 'STAFF',
   };
+
+  /// Без стола: «С собой», доставка, «Персонал».
+  bool get isTableLess => this != OrderType.dineIn;
 
   @override
   String toString() => value;

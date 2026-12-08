@@ -191,6 +191,7 @@ const Map<String, _L> _words = {
   'DINE_IN': _L('in the hall', 'в зале', 'zalda'),
   'DELIVERY': _L('delivery', 'доставка', 'eltip bermek'),
   'TAKEAWAY': _L('takeaway', 'с собой', 'alyp gitmek'),
+  'STAFF': _L('staff', 'персонал', 'işgärler'),
   'reason': _L('reason', 'причина', 'sebäbi'),
   'change': _L('change', 'сдача', 'gaýtarym'),
   'given': _L('given', 'дали', 'berildi'),

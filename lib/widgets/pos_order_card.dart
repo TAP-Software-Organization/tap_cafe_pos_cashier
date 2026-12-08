@@ -85,6 +85,8 @@ class PosOrderCard extends StatelessWidget {
         return l10n.orderTypeTakeaway;
       case 'DELIVERY':
         return l10n.orderTypeDelivery;
+      case 'STAFF':
+        return l10n.orderTypeStaff;
       default:
         return order.orderType;
     }

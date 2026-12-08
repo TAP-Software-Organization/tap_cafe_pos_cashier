@@ -1162,6 +1162,20 @@
       }
     }
   },
+  "orderTypeStaff": "Staff",
+  "staffForWhom": "For whom (optional)",
+  "moveOrderAnywhereHint": "Any table: at a busy one the order becomes a separate bill. Or take it off the tables.",
+  "moveTableBusy": "busy — a separate bill",
+  "moveWithoutTable": "Without a table",
+  "orderMovedToKind": "Order moved: {kind}",
+  "@orderMovedToKind": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "moveNeedsAddress": "A delivery needs an address",
   "reservations": "Bookings",
   "reservationsSummary": "{count} today",
   "bookingNew": "New booking",

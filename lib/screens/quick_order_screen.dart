@@ -194,6 +194,10 @@ class _HeaderState extends State<_Header> {
   late final TextEditingController _address;
   late final TextEditingController _price;
   late final TextEditingController _note;
+
+  /// «Персонал»: кому заказ. Стоит на месте телефона.
+  late final TextEditingController _name;
+  final FocusNode _nameFocus = FocusNode();
   final FocusNode _phoneFocus = FocusNode();
   final FocusNode _addressFocus = FocusNode();
   final FocusNode _priceFocus = FocusNode();
@@ -209,6 +213,7 @@ class _HeaderState extends State<_Header> {
     _address = TextEditingController(text: cart.deliveryAddress ?? '');
     _price = TextEditingController(text: deliveryPriceText(cart.deliveryPrice));
     _note = TextEditingController(text: cart.orderNote ?? '');
+    _name = TextEditingController(text: cart.customerName ?? '');
   }
 
   @override
@@ -217,6 +222,8 @@ class _HeaderState extends State<_Header> {
     _address.dispose();
     _price.dispose();
     _note.dispose();
+    _name.dispose();
+    _nameFocus.dispose();
     _phoneFocus.dispose();
     _addressFocus.dispose();
     _priceFocus.dispose();
@@ -245,6 +252,10 @@ class _HeaderState extends State<_Header> {
     if (!_noteFocus.hasFocus && _note.text != note) {
       _note.text = note;
     }
+    final name = cart.customerName ?? '';
+    if (!_nameFocus.hasFocus && _name.text != name) {
+      _name.text = name;
+    }
   }
 
   @override
@@ -254,6 +265,7 @@ class _HeaderState extends State<_Header> {
     return BlocListener<CartBloc, CartState>(
       listenWhen: (a, b) =>
           a.customerPhone != b.customerPhone ||
+          a.customerName != b.customerName ||
           a.deliveryAddress != b.deliveryAddress ||
           a.deliveryPrice != b.deliveryPrice ||
           a.orderNote != b.orderNote,
@@ -320,6 +332,17 @@ class _HeaderState extends State<_Header> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
+                if (type == OrderType.staff)
+                  _HeaderField(
+                    key: const ValueKey('header-staff-name'),
+                    controller: _name,
+                    focusNode: _nameFocus,
+                    hint: l10n.staffForWhom,
+                    onChanged: (v) => context.read<CartBloc>().add(
+                      CartUpdateCustomerName(v),
+                    ),
+                  )
+                else
                 _HeaderField(
                   key: const ValueKey('header-phone'),
                   controller: _phone,

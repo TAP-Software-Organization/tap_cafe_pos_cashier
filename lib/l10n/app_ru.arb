@@ -673,6 +673,13 @@
       }
     }
   },
+  "orderTypeStaff": "Персонал",
+  "staffForWhom": "Для кого (необязательно)",
+  "moveOrderAnywhereHint": "Любой стол: за занятым заказ встанет отдельным счётом. Или переведите его без стола.",
+  "moveTableBusy": "занят — отдельным счётом",
+  "moveWithoutTable": "Без стола",
+  "orderMovedToKind": "Заказ переведён: {kind}",
+  "moveNeedsAddress": "Для доставки нужен адрес",
   "reservations": "Брони",
   "reservationsSummary": "{count} на сегодня",
   "bookingNew": "Новая бронь",

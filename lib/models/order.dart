@@ -52,6 +52,8 @@ extension OrderExtension on Order {
         return 'Takeaway';
       case OrderType.delivery:
         return 'Delivery';
+      case OrderType.staff:
+        return 'Staff';
     }
   }
 }

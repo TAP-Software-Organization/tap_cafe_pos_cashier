@@ -53,7 +53,7 @@ class OrdersControlTabScreen extends StatefulWidget {
     this.onNewTableOrder,
   });
 
-  /// Кассир просит новый заказ без стола: `DELIVERY` или `TAKEAWAY`.
+  /// Кассир просит новый заказ без стола: `DELIVERY`, `TAKEAWAY` или `STAFF`.
   ///
   /// Ведёт наружу, в дашборд: корзина и переключение вкладок живут там, а
   /// этот экран сидит внутри вкладки «Заказы» и до них не дотягивается.
@@ -695,7 +695,7 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  isDelivery ? l10n.orderTypeDelivery : l10n.orderTypeTakeaway,
+                  tableLessTypeLabel(l10n, _showingType ?? 'TAKEAWAY'),
                   style: AppStyle.labelMd.copyWith(
                     color: AppColors.textPrimary,
                   ),
