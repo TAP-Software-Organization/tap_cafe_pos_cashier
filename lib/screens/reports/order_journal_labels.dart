@@ -77,6 +77,11 @@ const Map<String, _L> _actions = {
     'Пересажен за другой стол',
     'Başga stola geçirildi',
   ),
+  'order.merged': _L(
+    'Merged with another order',
+    'Объединён с другим заказом',
+    'Başga sargyt bilen birleşdirildi',
+  ),
   'order.type_changed': _L(
     'Order type changed',
     'Изменён тип заказа',

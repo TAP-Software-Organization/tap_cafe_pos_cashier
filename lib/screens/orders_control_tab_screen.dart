@@ -176,18 +176,25 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
       _hall = hall;
       _showingType = null;
       _showingAll = false;
-      _status = null;
+      // Стол открывается на живых: закрытый счёт рядом с живым кассиры
+      // путали (Расул, 8 дек 2026). Старые — через даты или «Все заказы».
+      _status = kOrdersLive;
+      _dateFrom = null;
+      _dateTo = null;
       _searchController.clear();
     });
-    context.read<OrderProvider>().showTable(table.id);
+    context.read<OrderProvider>().showTable(table.id, status: kOrdersLive);
   }
 
   /// Delivery and takeaway sit on no table, so they are opened by type.
   ///
   /// The delivery pile opens on the ones still going: it used to open on
   /// everything ever delivered or cancelled, mixed in with the live ones.
+  ///
+  /// «С собой» и «Персонал» — тоже (8 дек 2026): доделанные заказы в
+  /// рабочем списке кассиры путали с живыми. Они — под своими фильтрами.
   void _openOrderType(String orderType) {
-    final status = orderType == 'DELIVERY' ? kOrdersLive : null;
+    const status = kOrdersLive;
     setState(() {
       _table = null;
       _hall = null;
@@ -757,7 +764,9 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
                               false,
                               l10n.orderStatusCancelled,
                             ),
-                            (null, false, false, l10n.all),
+                            // «Все» убран (8 дек 2026): рабочий список
+                            // доделанных не показывает, а для них есть
+                            // «Доставлены» и «Отменённые».
                           ]) ...[
                         DsChoiceChip(
                           key: paid
@@ -783,7 +792,34 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
               ),
             )
           else
-            const Spacer(),
+            // «С собой» и «Персонал»: открытые по умолчанию, закрытые и
+            // отменённые — сегодняшние, под своим фильтром.
+            Expanded(
+              child: SideScroll(
+                builder: (context, controller) => SingleChildScrollView(
+                  controller: controller,
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      for (final (status, label) in <(String, String)>[
+                        (kOrdersLive, l10n.ordersFilterLive),
+                        ('CLOSED', l10n.orderStatusClosed),
+                        ('CANCELLED', l10n.orderStatusCancelled),
+                      ]) ...[
+                        DsChoiceChip(
+                          key: ValueKey('type-chip-$status'),
+                          label: label,
+                          compact: true,
+                          selected: _status == status,
+                          onTap: () => _pickStatus(status),
+                        ),
+                        const SizedBox(width: AppSpace.s2),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            ),
           // Поиск по телефону. У доставки и «с собой» стола нет, и найти
           // заказ можно было только глазами по списку: гость звонит и
           // называет свой номер, а не номер заказа.
@@ -1172,13 +1208,18 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
                               if (from != null && to != null) {
                                 Navigator.pop(ctx);
                                 if (mounted) {
+                                  final atTable = _table != null;
                                   setState(() {
                                     _dateFrom = from;
                                     _dateTo = to;
+                                    // У стола даты — вопрос про историю:
+                                    // закрытые за эти дни тоже нужны.
+                                    if (atTable) _status = null;
                                   });
                                   context.read<OrderProvider>().setDateRange(
                                     from,
                                     to,
+                                    changeStatus: atTable,
                                   );
                                 }
                               }
@@ -1201,11 +1242,18 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
   }
 
   void _clearDateRange() {
+    final atTable = _table != null;
     setState(() {
       _dateFrom = null;
       _dateTo = null;
+      if (atTable) _status = kOrdersLive;
     });
-    context.read<OrderProvider>().setDateRange(null, null);
+    context.read<OrderProvider>().setDateRange(
+      null,
+      null,
+      changeStatus: atTable,
+      status: kOrdersLive,
+    );
   }
 
   Widget _buildEmptyState() {
@@ -1222,11 +1270,10 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
             : l10n.noDeliveryOrders,
       );
     }
-    // Otherwise one table's bills, so there is a single thing it can be
-    // empty of.
+    // Otherwise one table's bills or one table-less kind.
     return DsEmptyState(
       icon: Icons.inbox_outlined,
-      title: l10n.noOrdersForTable,
+      title: _status == kOrdersLive ? l10n.noLiveOrders : l10n.noOrdersForTable,
     );
   }
 }

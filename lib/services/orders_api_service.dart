@@ -14,6 +14,14 @@ import 'licence_api_service.dart';
 /// own `live` flag here, and nowhere else.
 const String kOrdersLive = 'LIVE';
 
+/// Бокс старше 1.1.20 не умеет вливать заказ в другой.
+class MergeNotSupported implements Exception {
+  const MergeNotSupported();
+
+  @override
+  String toString() => 'The box does not merge orders yet — update the box';
+}
+
 class OrdersApiService {
   OrdersApiService({AuthService? authService})
     : _authService = authService ?? AuthService.instance;
@@ -450,6 +458,39 @@ class OrdersApiService {
           : error.message;
       throw Exception('Failed to move the order: $message');
     }
+  }
+
+  /// Вливает заказ без стола в другой открытый того же вида (бокс 1.1.20).
+  ///
+  /// Строки переезжают со своими кухонными отметками — ничего не печатается
+  /// заново. У целевого остаются номер, адрес, курьер и цена доставки;
+  /// исходный бокс отменяет пустым. Бокс старше 1.1.20 этого пути не знает
+  /// и отвечает 404 — тогда [MergeNotSupported].
+  Future<void> mergeOrder({
+    required String orderId,
+    required String targetOrderId,
+  }) async {
+    if (_authService.accessToken == null) {
+      throw StateError('Not authenticated');
+    }
+    try {
+      await _authService.authenticatedDio.post(
+        '/orders/$orderId/merge',
+        data: {'targetOrderId': targetOrderId},
+      );
+    } on DioException catch (error) {
+      if (error.response?.statusCode == 404 && _isUnknownRoute(error)) {
+        throw const MergeNotSupported();
+      }
+      throw Exception(_errorMessage(error, 'Failed to merge the orders'));
+    }
+  }
+
+  /// 404 от самого Nest («Cannot POST …»), а не «Order not found».
+  static bool _isUnknownRoute(DioException error) {
+    final data = error.response?.data;
+    final message = data is Map ? '${data['message']}' : '$data';
+    return message.contains('Cannot POST');
   }
 
   /// Переводит заказ между «с собой» и доставкой.

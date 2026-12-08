@@ -2068,6 +2068,28 @@ class AppLocalizationsTk extends AppLocalizations {
   String get moveNeedsAddress => 'Eltip bermek üçin salgy gerek';
 
   @override
+  String get moveIntoOrder => 'Başga sargyda';
+
+  @override
+  String get moveIntoOrderHint =>
+      'Tagamlar saýlanan sargyda geçer, bu sargyt boş ýatyrylar. Salgy, kurýer we eltip bermek saýlanan sargytda galýar.';
+
+  @override
+  String get moveIntoOrderNone => 'Bu görnüşde başga açyk sargyt ýok';
+
+  @override
+  String orderMergedInto(String number) {
+    return 'Sargyt №$number sargydyna goşuldy';
+  }
+
+  @override
+  String get mergeNeedsNewerBox =>
+      'Boks entek sargytlary birleşdirip bilenok — boksy täzeläň';
+
+  @override
+  String get noLiveOrders => 'Açyk sargyt ýok';
+
+  @override
   String get reservations => 'Bronlar';
 
   @override

@@ -2105,6 +2105,28 @@ class AppLocalizationsRu extends AppLocalizations {
   String get moveNeedsAddress => 'Для доставки нужен адрес';
 
   @override
+  String get moveIntoOrder => 'В другой заказ';
+
+  @override
+  String get moveIntoOrderHint =>
+      'Блюда перейдут в выбранный заказ, этот отменится пустым. Адрес, курьер и доставка остаются у выбранного.';
+
+  @override
+  String get moveIntoOrderNone => 'Других открытых заказов этого вида нет';
+
+  @override
+  String orderMergedInto(String number) {
+    return 'Заказ влит в №$number';
+  }
+
+  @override
+  String get mergeNeedsNewerBox =>
+      'Бокс пока не умеет объединять заказы — обновите бокс';
+
+  @override
+  String get noLiveOrders => 'Открытых заказов нет';
+
+  @override
   String get reservations => 'Брони';
 
   @override

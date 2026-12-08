@@ -66,6 +66,30 @@ void main() {
   });
 
   test(
+    'a table opens on live orders only, a date range asks history',
+    () async {
+      // 8 дек 2026: доделанные счета на столе кассиры путали с живыми.
+      final api = _SlowOrdersApi();
+      final provider = OrderProvider(ordersApiService: api);
+
+      await provider.showTable('table-2', status: kOrdersLive);
+      await provider.setDateRange(
+        DateTime(2026, 12, 1),
+        DateTime(2026, 12, 8),
+        changeStatus: true,
+      );
+      await provider.setDateRange(
+        null,
+        null,
+        changeStatus: true,
+        status: kOrdersLive,
+      );
+
+      expect(api.askedForStatus, [kOrdersLive, null, kOrdersLive]);
+    },
+  );
+
+  test(
     'a slow answer for the table just left cannot overwrite the new one',
     () async {
       // The first of the two requests still carried the *previous* table's id,
@@ -193,15 +217,18 @@ void main() {
   /// историю. Разница ровно в одном флаге, и он едет на коробку, которая
   /// считает начало дня по часам филиала.
   group('сегодняшние на экранах, вся история — в «Все заказы»', () {
-    test('стол и список по типу просят только сегодняшние доделанные', () async {
-      final api = _SlowOrdersApi();
-      final provider = OrderProvider(ordersApiService: api);
+    test(
+      'стол и список по типу просят только сегодняшние доделанные',
+      () async {
+        final api = _SlowOrdersApi();
+        final provider = OrderProvider(ordersApiService: api);
 
-      await provider.showTable('table-2');
-      await provider.showOrderType('DELIVERY');
+        await provider.showTable('table-2');
+        await provider.showOrderType('DELIVERY');
 
-      expect(api.askedForToday, [true, true]);
-    });
+        expect(api.askedForToday, [true, true]);
+      },
+    );
 
     test('«Все заказы» просит всё', () async {
       final api = _SlowOrdersApi();
@@ -212,17 +239,23 @@ void main() {
       expect(api.askedForToday.last, isFalse);
     });
 
-    test('страница и поиск внутри «Все заказы» остаются про всю историю', () async {
-      // Иначе кассир, открывший старый счёт и набравший его номер, увидел
-      // бы пустой список.
-      final api = _SlowOrdersApi();
-      final provider = OrderProvider(ordersApiService: api);
+    test(
+      'страница и поиск внутри «Все заказы» остаются про всю историю',
+      () async {
+        // Иначе кассир, открывший старый счёт и набравший его номер, увидел
+        // бы пустой список.
+        final api = _SlowOrdersApi();
+        final provider = OrderProvider(ordersApiService: api);
 
-      await provider.showTable(null, settledToday: false);
-      await provider.setSearch('41');
-      await provider.setDateRange(DateTime(2026, 10, 1), DateTime(2026, 10, 31));
+        await provider.showTable(null, settledToday: false);
+        await provider.setSearch('41');
+        await provider.setDateRange(
+          DateTime(2026, 10, 1),
+          DateTime(2026, 10, 31),
+        );
 
-      expect(api.askedForToday, everyElement(isFalse));
-    });
+        expect(api.askedForToday, everyElement(isFalse));
+      },
+    );
   });
 }

@@ -3714,6 +3714,42 @@ abstract class AppLocalizations {
   /// **'A delivery needs an address'**
   String get moveNeedsAddress;
 
+  /// No description provided for @moveIntoOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Into another order'**
+  String get moveIntoOrder;
+
+  /// No description provided for @moveIntoOrderHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The dishes go into the chosen order and this one is cancelled empty. The address, courier and delivery stay the chosen order\'s.'**
+  String get moveIntoOrderHint;
+
+  /// No description provided for @moveIntoOrderNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No other open orders of this kind'**
+  String get moveIntoOrderNone;
+
+  /// No description provided for @orderMergedInto.
+  ///
+  /// In en, this message translates to:
+  /// **'Order merged into #{number}'**
+  String orderMergedInto(String number);
+
+  /// No description provided for @mergeNeedsNewerBox.
+  ///
+  /// In en, this message translates to:
+  /// **'The box cannot merge orders yet — update the box'**
+  String get mergeNeedsNewerBox;
+
+  /// No description provided for @noLiveOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'No open orders'**
+  String get noLiveOrders;
+
   /// No description provided for @reservations.
   ///
   /// In en, this message translates to:

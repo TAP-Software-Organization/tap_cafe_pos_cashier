@@ -1176,6 +1176,19 @@
     }
   },
   "moveNeedsAddress": "A delivery needs an address",
+  "moveIntoOrder": "Into another order",
+  "moveIntoOrderHint": "The dishes go into the chosen order and this one is cancelled empty. The address, courier and delivery stay the chosen order's.",
+  "moveIntoOrderNone": "No other open orders of this kind",
+  "orderMergedInto": "Order merged into #{number}",
+  "@orderMergedInto": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "mergeNeedsNewerBox": "The box cannot merge orders yet — update the box",
+  "noLiveOrders": "No open orders",
   "reservations": "Bookings",
   "reservationsSummary": "{count} today",
   "bookingNew": "New booking",

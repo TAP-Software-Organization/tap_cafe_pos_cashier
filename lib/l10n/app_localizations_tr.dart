@@ -2083,6 +2083,28 @@ class AppLocalizationsTr extends AppLocalizations {
   String get moveNeedsAddress => 'A delivery needs an address';
 
   @override
+  String get moveIntoOrder => 'Başka siparişe';
+
+  @override
+  String get moveIntoOrderHint =>
+      'Yemekler seçilen siparişe geçer, bu sipariş boş olarak iptal edilir. Adres, kurye ve teslimat seçilen siparişte kalır.';
+
+  @override
+  String get moveIntoOrderNone => 'Bu türde başka açık sipariş yok';
+
+  @override
+  String orderMergedInto(String number) {
+    return 'Sipariş #$number siparişine eklendi';
+  }
+
+  @override
+  String get mergeNeedsNewerBox =>
+      'Kutu henüz siparişleri birleştiremiyor — kutuyu güncelleyin';
+
+  @override
+  String get noLiveOrders => 'Açık sipariş yok';
+
+  @override
   String get reservations => 'Bookings';
 
   @override

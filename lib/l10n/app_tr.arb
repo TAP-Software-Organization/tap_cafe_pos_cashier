@@ -236,5 +236,11 @@
         "type": "int"
       }
     }
-  }
+  },
+  "moveIntoOrder": "Başka siparişe",
+  "moveIntoOrderHint": "Yemekler seçilen siparişe geçer, bu sipariş boş olarak iptal edilir. Adres, kurye ve teslimat seçilen siparişte kalır.",
+  "moveIntoOrderNone": "Bu türde başka açık sipariş yok",
+  "orderMergedInto": "Sipariş #{number} siparişine eklendi",
+  "mergeNeedsNewerBox": "Kutu henüz siparişleri birleştiremiyor — kutuyu güncelleyin",
+  "noLiveOrders": "Açık sipariş yok"
 }

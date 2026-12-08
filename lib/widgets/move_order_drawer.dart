@@ -5,6 +5,8 @@ import '../blocs/blocs.dart';
 import '../l10n/app_l10n.dart';
 import '../models/models.dart';
 import '../providers/order_provider.dart';
+import '../services/orders_api_service.dart';
+import '../utils/money.dart';
 import '../utils/colors.dart';
 import '../utils/style.dart';
 import '../utils/tokens.dart';
@@ -21,14 +23,57 @@ import 'menu_cart_sidebar.dart' show orderTypeLabel;
 ///
 /// Вернёт тип, в который заказ перевели без стола, — экрану, который этот
 /// тип показывает; `null`, если заказ сел за стол или его не трогали.
+///
+/// Заказ без стола можно ещё влить в другой открытый заказ того же вида
+/// (8 дек 2026, бокс 1.1.20): «С собой» в «С собой», доставку в доставку.
 Future<OrderType?> showMoveOrderDrawer(
   BuildContext context, {
   required PosOrder order,
+  MergeTargetsLoader? loadMergeTargets,
 }) {
   return showDsDrawer<OrderType?>(
     context: context,
-    builder: (_) => MoveOrderDrawer(order: order),
+    builder: (_) =>
+        MoveOrderDrawer(order: order, loadMergeTargets: loadMergeTargets),
   );
+}
+
+/// Открытые заказы вида [orderType], в которые можно влить заказ.
+typedef MergeTargetsLoader = Future<List<PosOrder>> Function(String orderType);
+
+/// Виды без стола, которые вливаются друг в друга.
+const _mergeableKinds = {'TAKEAWAY', 'DELIVERY', 'STAFF'};
+
+/// Статусы, в которые бокс вливает: живой и принятый (не «ждёт»).
+const _mergeableStatuses = {
+  'OPEN',
+  'SENT_TO_KITCHEN',
+  'COOKING',
+  'READY',
+  'SERVED',
+};
+
+/// Куда этот заказ можно влить: живые того же вида, кроме него самого.
+@visibleForTesting
+List<PosOrder> mergeTargetsFor(PosOrder order, List<PosOrder> candidates) {
+  final kind = order.orderType.toUpperCase();
+  if (!_mergeableKinds.contains(kind)) return const [];
+  return [
+    for (final o in candidates)
+      if (o.id != order.id &&
+          o.orderType.toUpperCase() == kind &&
+          _mergeableStatuses.contains(o.orderStatus.toUpperCase()))
+        o,
+  ];
+}
+
+Future<List<PosOrder>> _loadFromBox(String orderType) async {
+  final page = await OrdersApiService().fetchOrders(
+    limit: 100,
+    status: kOrdersLive,
+    orderType: orderType,
+  );
+  return page.items;
 }
 
 /// Что выбрали: стол или вид заказа без стола.
@@ -45,6 +90,12 @@ class MoveToTable extends MoveTarget {
 class MoveToKind extends MoveTarget {
   const MoveToKind(this.kind);
   final OrderType kind;
+}
+
+/// Влить в другой открытый заказ того же вида.
+class MoveIntoOrder extends MoveTarget {
+  const MoveIntoOrder(this.order);
+  final PosOrder order;
 }
 
 /// Куда этот заказ можно перевести.
@@ -78,9 +129,16 @@ class MoveToKind extends MoveTarget {
 }
 
 class MoveOrderDrawer extends StatefulWidget {
-  const MoveOrderDrawer({super.key, required this.order});
+  const MoveOrderDrawer({
+    super.key,
+    required this.order,
+    this.loadMergeTargets,
+  });
 
   final PosOrder order;
+
+  /// Откуда брать заказы, в которые можно влить; по умолчанию — с бокса.
+  final MergeTargetsLoader? loadMergeTargets;
 
   @override
   State<MoveOrderDrawer> createState() => _MoveOrderDrawerState();
@@ -93,6 +151,33 @@ class _MoveOrderDrawerState extends State<MoveOrderDrawer> {
   late final TextEditingController _address = TextEditingController(
     text: widget.order.deliveryAddress ?? '',
   );
+
+  /// Заказы, в которые можно влить этот; null — ещё не пришли.
+  List<PosOrder>? _mergeTargets;
+
+  bool get _mergeable =>
+      _mergeableKinds.contains(widget.order.orderType.toUpperCase());
+
+  @override
+  void initState() {
+    super.initState();
+    if (_mergeable) _loadMergeTargets();
+  }
+
+  Future<void> _loadMergeTargets() async {
+    List<PosOrder> found;
+    try {
+      found = await (widget.loadMergeTargets ?? _loadFromBox)(
+        widget.order.orderType.toUpperCase(),
+      );
+    } catch (_) {
+      // Список не пришёл — пересадка за стол и смена вида работают и без
+      // него.
+      found = const [];
+    }
+    if (!mounted) return;
+    setState(() => _mergeTargets = mergeTargetsFor(widget.order, found));
+  }
 
   @override
   void dispose() {
@@ -132,6 +217,10 @@ class _MoveOrderDrawerState extends State<MoveOrderDrawer> {
           );
           kind = k;
           said = l10n.orderMovedToKind(orderTypeLabel(l10n, k));
+        case MoveIntoOrder(order: final into):
+          await orders.mergeOrder(widget.order.id, into.id);
+          // Список того же вида — на экране он и открыт.
+          said = l10n.orderMergedInto('${into.publicNumber}');
       }
       if (!mounted) return;
       // The floor has changed under both tables — the one they left is free
@@ -139,6 +228,12 @@ class _MoveOrderDrawerState extends State<MoveOrderDrawer> {
       tables.add(const TablesControlFetchAll());
       navigator.pop(kind);
       messenger.showSnackBar(SnackBar(content: Text(said)));
+    } on MergeNotSupported {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _error = l10n.mergeNeedsNewerBox;
+      });
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -159,11 +254,13 @@ class _MoveOrderDrawerState extends State<MoveOrderDrawer> {
         final picked = _picked;
 
         Widget option({
+          Key? key,
           required bool selected,
           required String title,
           String? subtitle,
           required MoveTarget target,
         }) => ListTile(
+          key: key,
           selected: selected,
           enabled: !_busy,
           contentPadding: EdgeInsets.zero,
@@ -249,6 +346,59 @@ class _MoveOrderDrawerState extends State<MoveOrderDrawer> {
                     ),
                   ),
                 ),
+              if (_mergeable) ...[
+                const SizedBox(height: AppSpace.s3),
+                Text(
+                  l10n.moveIntoOrder,
+                  style: AppStyle.labelSm.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+                Text(
+                  l10n.moveIntoOrderHint,
+                  style: AppStyle.paraXs.copyWith(
+                    color: AppColors.textTertiary,
+                  ),
+                ),
+                if (_mergeTargets == null)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: AppSpace.s3),
+                    child: Center(
+                      child: SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                    ),
+                  )
+                else if (_mergeTargets!.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: AppSpace.s3),
+                    child: Text(
+                      l10n.moveIntoOrderNone,
+                      style: AppStyle.paraSm.copyWith(
+                        color: AppColors.textTertiary,
+                      ),
+                    ),
+                  )
+                else
+                  for (final into in _mergeTargets!)
+                    option(
+                      key: ValueKey('merge-into-${into.id}'),
+                      selected:
+                          picked is MoveIntoOrder && picked.order.id == into.id,
+                      title: '№${into.publicNumber}',
+                      subtitle: [
+                        if ((into.customerName ?? '').trim().isNotEmpty)
+                          into.customerName!.trim(),
+                        if (into.orderType.toUpperCase() == 'DELIVERY' &&
+                            (into.deliveryAddress ?? '').trim().isNotEmpty)
+                          into.deliveryAddress!.trim(),
+                        Money.format(into.total),
+                      ].join(' · '),
+                      target: MoveIntoOrder(into),
+                    ),
+              ],
               const SizedBox(height: AppSpace.s3),
               if (targets.tables.isEmpty)
                 Padding(

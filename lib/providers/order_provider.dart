@@ -324,10 +324,18 @@ class OrderProvider extends ChangeNotifier {
   /// `setTableFilter(id)` back to back, firing two requests. The first still
   /// carried the *previous* table's id, and whichever answer landed last won —
   /// so the screen could say "Table 2" over Table 1's bills.
-  Future<void> showTable(String? tableId, {bool settledToday = true}) async {
+  ///
+  /// [status] — где открывается список: стол открывают на живых
+  /// ([kOrdersLive]) — доделанные счета кассиры путали с живыми (8 дек
+  /// 2026). Пол и «Все заказы» — без статуса.
+  Future<void> showTable(
+    String? tableId, {
+    bool settledToday = true,
+    String? status,
+  }) async {
     _tableFilter = tableId;
     _orderTypeFilter = null;
-    _statusFilter = null;
+    _statusFilter = status;
     _searchQuery = null;
     _settledToday = settledToday;
     _page = 1;
@@ -353,9 +361,17 @@ class OrderProvider extends ChangeNotifier {
     await _fetchForNewFilter();
   }
 
-  Future<void> setDateRange(DateTime? from, DateTime? to) async {
+  /// [status] меняет и статус тем же запросом, когда [changeStatus]: у
+  /// стола даты — это вопрос про историю, и живые-только там не годятся.
+  Future<void> setDateRange(
+    DateTime? from,
+    DateTime? to, {
+    bool changeStatus = false,
+    String? status,
+  }) async {
     _dateFrom = from;
     _dateTo = to;
+    if (changeStatus) _statusFilter = status;
     _page = 1;
     await _fetchForNewFilter();
   }
@@ -589,6 +605,16 @@ class OrderProvider extends ChangeNotifier {
     await _ordersApiService.setBookingFee(
       orderId: orderId,
       bookingFee: bookingFee,
+    );
+    await fetchOrders();
+  }
+
+  /// Влить заказ без стола в другой открытый того же вида; см.
+  /// [OrdersApiService.mergeOrder].
+  Future<void> mergeOrder(String orderId, String targetOrderId) async {
+    await _ordersApiService.mergeOrder(
+      orderId: orderId,
+      targetOrderId: targetOrderId,
     );
     await fetchOrders();
   }

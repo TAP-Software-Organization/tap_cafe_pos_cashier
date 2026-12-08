@@ -2083,6 +2083,28 @@ class AppLocalizationsEn extends AppLocalizations {
   String get moveNeedsAddress => 'A delivery needs an address';
 
   @override
+  String get moveIntoOrder => 'Into another order';
+
+  @override
+  String get moveIntoOrderHint =>
+      'The dishes go into the chosen order and this one is cancelled empty. The address, courier and delivery stay the chosen order\'s.';
+
+  @override
+  String get moveIntoOrderNone => 'No other open orders of this kind';
+
+  @override
+  String orderMergedInto(String number) {
+    return 'Order merged into #$number';
+  }
+
+  @override
+  String get mergeNeedsNewerBox =>
+      'The box cannot merge orders yet — update the box';
+
+  @override
+  String get noLiveOrders => 'No open orders';
+
+  @override
   String get reservations => 'Bookings';
 
   @override

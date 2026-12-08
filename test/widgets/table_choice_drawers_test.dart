@@ -159,7 +159,11 @@ void main() {
       expect(find.text('Стол 3'), findsOneWidget, reason: 'за бронью сели');
       expect(find.text('Стол 4'), findsNothing, reason: 'бронь ждёт гостей');
       expect(find.text('Стол 5'), findsNothing, reason: 'стол придержан');
-      expect(find.text('Стол 6'), findsOneWidget, reason: 'занят — отдельным счётом');
+      expect(
+        find.text('Стол 6'),
+        findsOneWidget,
+        reason: 'занят — отдельным счётом',
+      );
       // И без стола: «С собой», «Доставка», «Персонал».
       expect(find.text('С собой'), findsOneWidget);
       expect(find.text('Доставка'), findsOneWidget);
@@ -179,6 +183,89 @@ void main() {
     final t = moveTargetsFor(order, _tables());
     expect(t.tables.map((x) => x.id), ['head', 'free', 'seated', 'billed']);
     expect(t.kinds, [OrderType.takeaway, OrderType.delivery]);
+  });
+
+  PosOrder takeaway(
+    String id,
+    int n, {
+    String status = 'OPEN',
+    String type = 'TAKEAWAY',
+  }) => PosOrder(
+    id: id,
+    orderNumber: n,
+    orderType: type,
+    orderStatus: status,
+    total: 10,
+    items: const [],
+  );
+
+  test('a takeaway merges only into another live takeaway', () {
+    // 8 дек 2026: «С собой» в «С собой», доставка в доставку.
+    final me = takeaway('me', 3);
+    final targets = mergeTargetsFor(me, [
+      me,
+      takeaway('live', 4),
+      takeaway('cooking', 5, status: 'COOKING'),
+      takeaway('closed', 6, status: 'CLOSED'),
+      takeaway('cancelled', 7, status: 'CANCELLED'),
+      takeaway('pending', 8, status: 'PENDING'),
+      takeaway('delivery', 9, type: 'DELIVERY'),
+    ]);
+    expect(targets.map((o) => o.id), ['live', 'cooking']);
+  });
+
+  test('a table order is not merged — it moves to a table', () {
+    const atTable = PosOrder(
+      id: 't',
+      orderNumber: 1,
+      orderType: 'DINE_IN',
+      orderStatus: 'OPEN',
+      total: 1,
+      items: [],
+      tableId: 'head',
+    );
+    expect(
+      mergeTargetsFor(atTable, [takeaway('x', 2, type: 'DINE_IN')]),
+      isEmpty,
+    );
+  });
+
+  testWidgets('the drawer of a takeaway lists open takeaways to merge into', (
+    tester,
+  ) async {
+    await _open(
+      tester,
+      (context) => showMoveOrderDrawer(
+        context,
+        order: takeaway('me', 3),
+        loadMergeTargets: (type) async {
+          expect(type, 'TAKEAWAY');
+          return [
+            takeaway('me', 3),
+            takeaway('other', 12),
+            takeaway('done', 13, status: 'CLOSED'),
+          ];
+        },
+      ),
+    );
+
+    expect(find.text('В другой заказ'), findsOneWidget);
+    expect(find.byKey(const ValueKey('merge-into-other')), findsOneWidget);
+    expect(find.byKey(const ValueKey('merge-into-done')), findsNothing);
+    expect(find.byKey(const ValueKey('merge-into-me')), findsNothing);
+  });
+
+  testWidgets('no other open order of that kind says so', (tester) async {
+    await _open(
+      tester,
+      (context) => showMoveOrderDrawer(
+        context,
+        order: takeaway('me', 3, type: 'DELIVERY'),
+        loadMergeTargets: (_) async => const [],
+      ),
+    );
+
+    expect(find.text('Других открытых заказов этого вида нет'), findsOneWidget);
   });
 
   testWidgets('only a table the floor shows free joins a party', (
