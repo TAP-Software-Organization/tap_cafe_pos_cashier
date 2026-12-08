@@ -28,7 +28,7 @@ class DishesReport extends StatelessWidget {
   Widget build(BuildContext context) {
     return ReportLoader(
       reloadKey: reloadKey,
-      load: () => api.fetchReport('dishes', query: period.query),
+      load: () => api.fetchPeriodReport('dishes', query: period.query),
       builder: (context, d) => _DishesBody(d),
     );
   }

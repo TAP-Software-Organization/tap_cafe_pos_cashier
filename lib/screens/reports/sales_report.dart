@@ -28,7 +28,7 @@ class SalesReport extends StatelessWidget {
   Widget build(BuildContext context) {
     return ReportLoader(
       reloadKey: reloadKey,
-      load: () => api.fetchReport('sales', query: period.query),
+      load: () => api.fetchPeriodReport('sales', query: period.query),
       builder: (context, d) => _SalesBody(d),
     );
   }

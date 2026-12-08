@@ -19,6 +19,16 @@ class BoxTooOld implements Exception {
   String toString() => 'Exception: $action: the box is too old';
 }
 
+/// The box answered a report but ignored the hours asked of it: it is older
+/// than 1.1.16 and counted whole days. The report says so rather than show
+/// a whole day's figures under an evening's label.
+class HoursNeedNewerBox extends BoxTooOld {
+  const HoursNeedNewerBox() : super('Failed to load the report');
+
+  @override
+  String toString() => 'Exception: $action: the box does not know hours';
+}
+
 class ApiRefusal implements Exception {
   const ApiRefusal(this.action, this.message);
 

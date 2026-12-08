@@ -4779,4 +4779,45 @@ class AppLocalizationsTk extends AppLocalizations {
   String rpShownOf(int shown, int total) {
     return '$total-dan $shown görkezilýär';
   }
+
+  @override
+  String get rpHours => 'Sagatlar';
+
+  @override
+  String get rpHoursAllDay => 'Bütin gün';
+
+  @override
+  String get rpHoursEveryDay => 'her gün';
+
+  @override
+  String get rpHoursModeDaily => 'Her gün';
+
+  @override
+  String get rpHoursModeSpan => 'Üznüksiz';
+
+  @override
+  String get rpHoursFrom => 'Başlap';
+
+  @override
+  String get rpHoursTo => 'Çenli';
+
+  @override
+  String get rpHoursHint =>
+      '«Her gün» — döwrüň her güni şu sagatlar; 22:00–03:00 ýary gijeden geçýär. «Üznüksiz» — ilkinji günüň wagtyndan soňky günüň wagtyna çenli.';
+
+  @override
+  String get rpHoursBackwards => 'Şol gün gutaryş başlangyçdan ir.';
+
+  @override
+  String get rpHoursApply => 'Ulanmak';
+
+  @override
+  String get rpHoursNeedBox => 'Sagatlar: boksy 1.1.16-a çenli täzeläň';
+
+  @override
+  String get rpHoursBoxTooOldTitle => 'Boksy 1.1.16-a çenli täzeläň';
+
+  @override
+  String get rpHoursBoxTooOldBody =>
+      'Sagat boýunça saýlawy boksuň özi hasaplaýar. Bu kafedäki boks 1.1.16-dan köne, şonuň üçin hasabat bütin günleri görkezýär — sagatlary saýlamak üçin boksy täzeläň.';
 }

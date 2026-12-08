@@ -151,6 +151,7 @@ class ReportProblem extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = l10nOf(context);
     final tooOld = error is BoxTooOld;
+    final noHours = error is HoursNeedNewerBox;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: AppSpace.s8),
       child: Center(
@@ -167,7 +168,11 @@ class ReportProblem extends StatelessWidget {
                 ),
                 const SizedBox(height: AppSpace.s3),
                 Text(
-                  tooOld ? l10n.rpBoxTooOldTitle : l10n.rpLoadFailed,
+                  noHours
+                      ? l10n.rpHoursBoxTooOldTitle
+                      : tooOld
+                      ? l10n.rpBoxTooOldTitle
+                      : l10n.rpLoadFailed,
                   textAlign: TextAlign.center,
                   style: AppStyle.labelMd.copyWith(
                     color: AppColors.textPrimary,
@@ -175,7 +180,11 @@ class ReportProblem extends StatelessWidget {
                 ),
                 const SizedBox(height: AppSpace.s2),
                 Text(
-                  tooOld ? l10n.rpBoxTooOldBody : apiErrorMessage(error),
+                  noHours
+                      ? l10n.rpHoursBoxTooOldBody
+                      : tooOld
+                      ? l10n.rpBoxTooOldBody
+                      : apiErrorMessage(error),
                   textAlign: TextAlign.center,
                   style: AppStyle.paraSm.copyWith(
                     color: AppColors.textSecondary,

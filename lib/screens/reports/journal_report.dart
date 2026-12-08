@@ -61,7 +61,7 @@ class _JournalReportState extends State<JournalReport> {
   };
 
   Future<ReportJson> _load() async {
-    final d = await widget.api.fetchReport('events', query: _query);
+    final d = await widget.api.fetchPeriodReport('events', query: _query);
     final staff = d.l('staff');
     if (staff.isNotEmpty || _userId.isEmpty) {
       if (mounted) setState(() => _staff = staff);

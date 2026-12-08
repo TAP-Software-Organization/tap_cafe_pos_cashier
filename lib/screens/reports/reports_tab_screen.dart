@@ -45,6 +45,7 @@ class ReportsTabScreen extends StatefulWidget {
     this.showSales = true,
     this.showStock = true,
     this.now,
+    this.initialPeriod,
   });
 
   final ReportsApiService? api;
@@ -54,17 +55,42 @@ class ReportsTabScreen extends StatefulWidget {
   /// Today, for tests; the till's clock otherwise.
   final DateTime? now;
 
+  /// The period to open on, for tests; today otherwise.
+  final ReportPeriod? initialPeriod;
+
   @override
   State<ReportsTabScreen> createState() => _ReportsTabScreenState();
 }
 
 class _ReportsTabScreenState extends State<ReportsTabScreen> {
   late final ReportsApiService _api = widget.api ?? ReportsApiService();
-  late ReportPeriod _period = ReportPeriod.preset(
-    ReportPreset.today,
-    now: widget.now,
-  );
+  late ReportPeriod _period =
+      widget.initialPeriod ??
+      ReportPeriod.preset(ReportPreset.today, now: widget.now);
   ReportSection? _section;
+
+  @override
+  void initState() {
+    super.initState();
+    _api.hoursSupported.addListener(_onHoursSupport);
+  }
+
+  @override
+  void dispose() {
+    _api.hoursSupported.removeListener(_onHoursSupport);
+    super.dispose();
+  }
+
+  /// A box older than 1.1.16 ignores hours: drop them and show whole days,
+  /// and the «Часы» button says to update the box.
+  void _onHoursSupport() {
+    if (!mounted) return;
+    setState(() {
+      if (_api.hoursSupported.value == false && _period.hours != null) {
+        _period = _period.withHours(null);
+      }
+    });
+  }
 
   /// Bumped by «Обновить»: part of every report's reload key.
   int _refresh = 0;
@@ -102,7 +128,29 @@ class _ReportsTabScreenState extends State<ReportsTabScreen> {
       initialDateRange: DateTimeRange(start: _period.from, end: _period.to),
     );
     if (picked == null || !mounted) return;
-    setState(() => _period = ReportPeriod.custom(picked.start, picked.end));
+    setState(
+      () => _period = ReportPeriod.custom(
+        picked.start,
+        picked.end,
+        hours: _period.hours,
+      ),
+    );
+  }
+
+  Future<void> _pickHours() async {
+    final choice = await showDialog<_HoursChoice>(
+      context: context,
+      builder: (_) => _HoursDialog(period: _period),
+    );
+    if (choice == null || !mounted) return;
+    setState(() => _period = _period.withHours(choice.hours));
+  }
+
+  /// The period line: the dates, and daily hours as «18:00–23:00 каждый день».
+  String _periodLabel(AppLocalizations l10n) {
+    final h = _period.hours;
+    if (h == null || h.mode == ReportTimeMode.span) return _period.label;
+    return '${_period.label} · ${h.label} ${l10n.rpHoursEveryDay}';
   }
 
   @override
@@ -198,6 +246,7 @@ class _ReportsTabScreenState extends State<ReportsTabScreen> {
                               () => _period = ReportPeriod.preset(
                                 p,
                                 now: widget.now,
+                                hours: _period.hours,
                               ),
                             );
                           }
@@ -226,11 +275,32 @@ class _ReportsTabScreenState extends State<ReportsTabScreen> {
                         ],
                       ),
                     ),
+                  if (usesPeriod)
+                    Padding(
+                      padding: const EdgeInsets.only(left: AppSpace.s2),
+                      child: ValueListenableBuilder<bool?>(
+                        valueListenable: _api.hoursSupported,
+                        builder: (context, supported, _) => DsButton(
+                          key: const ValueKey('report-hours'),
+                          size: DsButtonSize.sm,
+                          variant: _period.hours != null
+                              ? DsButtonVariant.primary
+                              : DsButtonVariant.stroke,
+                          icon: Icons.schedule,
+                          label: supported == false
+                              ? l10n.rpHoursNeedBox
+                              : _period.hours?.label ?? l10n.rpHours,
+                          onPressed: supported == false ? null : _pickHours,
+                        ),
+                      ),
+                    ),
                   Expanded(
                     child: Padding(
                       padding: const EdgeInsets.only(left: AppSpace.s3),
                       child: Text(
-                        usesPeriod ? _period.label : l10n.rpDebtsPeriodNote,
+                        usesPeriod
+                            ? _periodLabel(l10n)
+                            : l10n.rpDebtsPeriodNote,
                         overflow: TextOverflow.ellipsis,
                         style: AppStyle.paraSm.copyWith(
                           color: AppColors.textTertiary,
@@ -253,6 +323,127 @@ class _ReportsTabScreenState extends State<ReportsTabScreen> {
             padding: const EdgeInsets.all(AppSpace.s5),
             child: KeyedSubtree(key: ValueKey(section), child: body),
           ),
+        ),
+      ],
+    );
+  }
+}
+
+/// What the hours dialog decided; [hours] null — whole days.
+class _HoursChoice {
+  const _HoursChoice(this.hours);
+  final ReportHours? hours;
+}
+
+/// «Часы»: every day or start to end, and the two times.
+class _HoursDialog extends StatefulWidget {
+  const _HoursDialog({required this.period});
+
+  final ReportPeriod period;
+
+  @override
+  State<_HoursDialog> createState() => _HoursDialogState();
+}
+
+class _HoursDialogState extends State<_HoursDialog> {
+  late ReportHours _hours =
+      widget.period.hours ?? const ReportHours(18 * 60, 23 * 60);
+
+  Future<void> _time(bool start) async {
+    final min = start ? _hours.fromMin : _hours.toMin;
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(hour: min ~/ 60, minute: min % 60),
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
+        child: child!,
+      ),
+    );
+    if (picked == null || !mounted) return;
+    final m = picked.hour * 60 + picked.minute;
+    setState(
+      () => _hours = start
+          ? _hours.copyWith(fromMin: m)
+          : _hours.copyWith(toMin: m),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = l10nOf(context);
+    final backwards = widget.period.withHours(_hours).hoursBackwards;
+    return AlertDialog(
+      title: Text(l10n.rpHours),
+      content: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 420),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            DsSegment<ReportTimeMode>(
+              value: _hours.mode,
+              onChanged: (m) =>
+                  setState(() => _hours = _hours.copyWith(mode: m)),
+              items: [
+                DsSegmentItem(
+                  value: ReportTimeMode.daily,
+                  label: l10n.rpHoursModeDaily,
+                ),
+                DsSegmentItem(
+                  value: ReportTimeMode.span,
+                  label: l10n.rpHoursModeSpan,
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpace.s4),
+            Row(
+              children: [
+                Expanded(
+                  child: DsButton(
+                    key: const ValueKey('report-hours-from'),
+                    label: '${l10n.rpHoursFrom} ${_hours.from}',
+                    icon: Icons.schedule,
+                    onPressed: () => _time(true),
+                  ),
+                ),
+                const SizedBox(width: AppSpace.s3),
+                Expanded(
+                  child: DsButton(
+                    key: const ValueKey('report-hours-to'),
+                    label: '${l10n.rpHoursTo} ${_hours.toLabel}',
+                    icon: Icons.schedule,
+                    onPressed: () => _time(false),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpace.s3),
+            Text(
+              l10n.rpHoursHint,
+              style: AppStyle.paraSm.copyWith(color: AppColors.textTertiary),
+            ),
+            if (backwards) ...[
+              const SizedBox(height: AppSpace.s2),
+              Text(
+                l10n.rpHoursBackwards,
+                style: AppStyle.paraSm.copyWith(color: AppColors.textError),
+              ),
+            ],
+          ],
+        ),
+      ),
+      actions: [
+        DsButton(
+          label: l10n.rpHoursAllDay,
+          variant: DsButtonVariant.ghost,
+          onPressed: () => Navigator.of(context).pop(const _HoursChoice(null)),
+        ),
+        DsButton.primary(
+          key: const ValueKey('report-hours-apply'),
+          label: l10n.rpHoursApply,
+          onPressed: backwards
+              ? null
+              : () => Navigator.of(context).pop(_HoursChoice(_hours)),
         ),
       ],
     );

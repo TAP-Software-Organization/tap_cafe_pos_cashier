@@ -38,6 +38,7 @@ Future<FakeBox> pump(
   Map<String, Object> answers, {
   bool showSales = true,
   bool showStock = true,
+  ReportPeriod? period,
 }) async {
   tester.view.physicalSize = const Size(1400, 1000);
   tester.view.devicePixelRatio = 1.0;
@@ -63,6 +64,7 @@ Future<FakeBox> pump(
             now: _now,
             showSales: showSales,
             showStock: showStock,
+            initialPeriod: period,
           ),
         ),
       ),
@@ -206,6 +208,91 @@ void main() {
       expect(find.text('0.00 m'), findsWidgets);
       expect(find.text('За этот период продаж нет'), findsOneWidget);
     });
+  });
+
+  group('часы', () {
+    /// A box 1.1.16 on: `period` carries the time keys, null for whole days.
+    Map<String, dynamic> knowsHours() => {
+      ...sales(),
+      'period': {
+        ...sales()['period'] as Map<String, dynamic>,
+        'timeFrom': null,
+        'timeTo': null,
+        'timeMode': null,
+      },
+    };
+
+    testWidgets(
+      '«Часы» → «Применить» asks the box for those hours of the day',
+      (tester) async {
+        final box = await pump(tester, {'sales': knowsHours()});
+
+        await tester.tap(find.byKey(const ValueKey('report-hours')));
+        await tester.pumpAndSettle();
+        expect(find.text('Каждый день'), findsOneWidget);
+        expect(find.text('Подряд'), findsOneWidget);
+        await tester.tap(find.byKey(const ValueKey('report-hours-apply')));
+        await tester.pumpAndSettle();
+
+        expect(box.asked.last.$2, {
+          'from': '2026-12-08',
+          'to': '2026-12-08',
+          'timeFrom': '18:00',
+          'timeTo': '23:00',
+          'timeMode': 'daily',
+        });
+        expect(
+          find.text('08.12.2026 · 18:00–23:00 каждый день'),
+          findsOneWidget,
+        );
+        expect(find.text('18:00–23:00'), findsOneWidget);
+      },
+    );
+
+    testWidgets('the hours stay when the days change', (tester) async {
+      final box = await pump(
+        tester,
+        {'sales': knowsHours()},
+        period: ReportPeriod.preset(
+          ReportPreset.today,
+          now: _now,
+          hours: const ReportHours(22 * 60, 3 * 60),
+        ),
+      );
+
+      await tester.tap(find.text('7 дней'));
+      await tester.pumpAndSettle();
+
+      expect(box.asked.last.$2, {
+        'from': '2026-12-02',
+        'to': '2026-12-08',
+        'timeFrom': '22:00',
+        'timeTo': '03:00',
+        'timeMode': 'daily',
+      });
+    });
+
+    testWidgets(
+      'an older box ignores hours: whole days, and «update the box»',
+      (tester) async {
+        final box = await pump(
+          tester,
+          {'sales': sales()},
+          period: ReportPeriod.preset(
+            ReportPreset.today,
+            now: _now,
+            hours: const ReportHours(18 * 60, 23 * 60),
+          ),
+        );
+
+        expect(box.asked.first.$2['timeFrom'], '18:00');
+        // Asked again without them — its figures are whole days.
+        expect(box.asked.last.$2, {'from': '2026-12-08', 'to': '2026-12-08'});
+        expect(find.text('Часы: обновите бокс до 1.1.16'), findsOneWidget);
+        expect(find.text('08.12.2026'), findsOneWidget);
+        expect(find.text('1240.50 m'), findsWidgets);
+      },
+    );
   });
 
   group('an older box', () {
@@ -643,6 +730,66 @@ void main() {
       expect(p.query, {'from': '2026-12-01', 'to': '2026-12-05'});
       expect(p.days, 5);
       expect(p.label, '01.12 — 05.12.2026');
+    });
+
+    test('daily hours go into the query; stock gets one stretch', () {
+      final p = ReportPeriod.custom(
+        DateTime(2026, 12, 1),
+        DateTime(2026, 12, 7),
+        hours: const ReportHours(22 * 60, 3 * 60),
+      );
+      expect(p.query, {
+        'from': '2026-12-01',
+        'to': '2026-12-07',
+        'timeFrom': '22:00',
+        'timeTo': '03:00',
+        'timeMode': 'daily',
+      });
+      final at = p.instantQuery;
+      expect(DateTime.parse(at['from']!).toLocal(), DateTime(2026, 12, 1, 22));
+      // Past midnight: the last night ends on the 8th at 03:00.
+      expect(
+        DateTime.parse(at['to']!).toLocal(),
+        DateTime(2026, 12, 8, 2, 59, 59, 999),
+      );
+      expect(p.label, '01.12 — 07.12.2026');
+    });
+
+    test(
+      'a stretch carries its times; 00:00 at the end is the end of the day',
+      () {
+        final p = ReportPeriod.custom(
+          DateTime(2026, 12, 1),
+          DateTime(2026, 12, 2),
+          hours: const ReportHours(10 * 60, 0, ReportTimeMode.span),
+        );
+        expect(p.query['timeMode'], 'span');
+        expect(p.label, '01.12 10:00 — 02.12.2026 24:00');
+        expect(
+          DateTime.parse(p.instantQuery['to']!).toLocal(),
+          DateTime(2026, 12, 2, 23, 59, 59, 999),
+        );
+        final oneDay = ReportPeriod.custom(
+          DateTime(2026, 12, 1),
+          DateTime(2026, 12, 1),
+          hours: const ReportHours(22 * 60, 3 * 60, ReportTimeMode.span),
+        );
+        expect(oneDay.hoursBackwards, isTrue);
+        expect(
+          oneDay.withHours(const ReportHours(22 * 60, 3 * 60)).hoursBackwards,
+          isFalse,
+        );
+      },
+    );
+
+    test('midnight to midnight is no hours at all', () {
+      final p = ReportPeriod.preset(
+        ReportPreset.today,
+        now: _now,
+        hours: const ReportHours(0, 0),
+      );
+      expect(p.hours, isNull);
+      expect(p.query, {'from': '2026-12-08', 'to': '2026-12-08'});
     });
   });
 }

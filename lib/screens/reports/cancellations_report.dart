@@ -26,7 +26,7 @@ class CancellationsReport extends StatelessWidget {
   Widget build(BuildContext context) {
     return ReportLoader(
       reloadKey: reloadKey,
-      load: () => api.fetchReport('cancellations', query: period.query),
+      load: () => api.fetchPeriodReport('cancellations', query: period.query),
       builder: (context, d) => _CancellationsBody(d),
     );
   }

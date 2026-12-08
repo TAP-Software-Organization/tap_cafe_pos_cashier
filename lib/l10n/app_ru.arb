@@ -1636,5 +1636,18 @@
   "rpBillsCount": "{count, plural, one{{count} счёт} few{{count} счёта} many{{count} счетов} other{{count} счёта}}",
   "rpDishesCount": "{count, plural, one{{count} блюдо} few{{count} блюда} many{{count} блюд} other{{count} блюда}}",
   "rpShowMore": "Показать ещё {count}",
-  "rpShownOf": "Показано {shown} из {total}"
+  "rpShownOf": "Показано {shown} из {total}",
+  "rpHours": "Часы",
+  "rpHoursAllDay": "Весь день",
+  "rpHoursEveryDay": "каждый день",
+  "rpHoursModeDaily": "Каждый день",
+  "rpHoursModeSpan": "Подряд",
+  "rpHoursFrom": "С",
+  "rpHoursTo": "До",
+  "rpHoursHint": "«Каждый день» — эти часы в каждый день периода; 22:00–03:00 идёт через полночь. «Подряд» — от времени первого дня до времени последнего.",
+  "rpHoursBackwards": "Конец раньше начала в тот же день.",
+  "rpHoursApply": "Применить",
+  "rpHoursNeedBox": "Часы: обновите бокс до 1.1.16",
+  "rpHoursBoxTooOldTitle": "Обновите бокс до 1.1.16",
+  "rpHoursBoxTooOldBody": "Отбор по часам считает сам бокс. Бокс в этом кафе старше 1.1.16, поэтому отчёт показывает целые дни — обновите бокс, чтобы выбирать часы."
 }

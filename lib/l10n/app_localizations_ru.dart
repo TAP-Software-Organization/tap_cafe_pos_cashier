@@ -4900,4 +4900,45 @@ class AppLocalizationsRu extends AppLocalizations {
   String rpShownOf(int shown, int total) {
     return 'Показано $shown из $total';
   }
+
+  @override
+  String get rpHours => 'Часы';
+
+  @override
+  String get rpHoursAllDay => 'Весь день';
+
+  @override
+  String get rpHoursEveryDay => 'каждый день';
+
+  @override
+  String get rpHoursModeDaily => 'Каждый день';
+
+  @override
+  String get rpHoursModeSpan => 'Подряд';
+
+  @override
+  String get rpHoursFrom => 'С';
+
+  @override
+  String get rpHoursTo => 'До';
+
+  @override
+  String get rpHoursHint =>
+      '«Каждый день» — эти часы в каждый день периода; 22:00–03:00 идёт через полночь. «Подряд» — от времени первого дня до времени последнего.';
+
+  @override
+  String get rpHoursBackwards => 'Конец раньше начала в тот же день.';
+
+  @override
+  String get rpHoursApply => 'Применить';
+
+  @override
+  String get rpHoursNeedBox => 'Часы: обновите бокс до 1.1.16';
+
+  @override
+  String get rpHoursBoxTooOldTitle => 'Обновите бокс до 1.1.16';
+
+  @override
+  String get rpHoursBoxTooOldBody =>
+      'Отбор по часам считает сам бокс. Бокс в этом кафе старше 1.1.16, поэтому отчёт показывает целые дни — обновите бокс, чтобы выбирать часы.';
 }
