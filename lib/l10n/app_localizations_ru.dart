@@ -5167,4 +5167,36 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get drawerCashOut => 'Изъятия';
+
+  @override
+  String get catalogUsage => 'Где используется';
+
+  @override
+  String catalogUsageCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'в $count блюдах',
+      few: 'в $count блюдах',
+      one: 'в $count блюде',
+      zero: 'нигде не стоит',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get catalogUsageDishes => 'Блюда';
+
+  @override
+  String get catalogUsageExtras => 'Добавки';
+
+  @override
+  String get catalogUsageCombos => 'Комбо';
+
+  @override
+  String get catalogUsageBatches => 'Заготовки';
+
+  @override
+  String get catalogUsageEmpty =>
+      'Эта позиция пока не стоит ни в одной техкарте';
 }

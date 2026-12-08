@@ -254,6 +254,26 @@ class StockApiService {
     }
   }
 
+  /// Где эта позиция стоит: блюда, добавки, комбо и заготовки поимённо.
+  ///
+  /// Счёт приходит вместе со справочником, а имена — только когда их
+  /// спросили: список на одну позицию никому не нужен, пока её не открыли.
+  Future<List<ProductUse>> productUsage(String id) async {
+    try {
+      final response = await _authService.authenticatedDio.get(
+        '/stock/products/$id/usage',
+      );
+      final data = response.data;
+      final uses = data is Map<String, dynamic> ? data['uses'] : null;
+      if (uses is! List) return const [];
+      return uses
+          .map((e) => ProductUse.fromJson(e as Map<String, dynamic>))
+          .toList();
+    } on DioException catch (error) {
+      throw Exception('Failed to load where it is used: ${_message(error)}');
+    }
+  }
+
   /// Name a new ingredient or batch.
   Future<CatalogProduct> createProduct(Map<String, dynamic> body) async {
     try {

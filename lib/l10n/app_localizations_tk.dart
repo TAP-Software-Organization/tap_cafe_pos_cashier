@@ -5046,4 +5046,33 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get drawerCashOut => 'Alnan nagt';
+
+  @override
+  String get catalogUsage => 'Nirede ulanylýar';
+
+  @override
+  String catalogUsageCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count tagamda',
+      zero: 'hiç ýerde',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get catalogUsageDishes => 'Tagamlar';
+
+  @override
+  String get catalogUsageExtras => 'Goşmaçalar';
+
+  @override
+  String get catalogUsageCombos => 'Kombo';
+
+  @override
+  String get catalogUsageBatches => 'Taýýarlyklar';
+
+  @override
+  String get catalogUsageEmpty => 'Bu önüm entek hiç bir tehniki kartada ýok';
 }

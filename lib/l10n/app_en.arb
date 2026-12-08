@@ -2768,5 +2768,19 @@
   "drawerCashIn": "Cash put in",
   "drawerExpenses": "Expenses from the till",
   "drawerAdvances": "Advances",
-  "drawerCashOut": "Cash taken out"
+  "drawerCashOut": "Cash taken out",
+  "catalogUsage": "Where it is used",
+  "catalogUsageCount": "{count, plural, =0{used nowhere} one{in {count} dish} other{in {count} dishes}}",
+  "catalogUsageDishes": "Dishes",
+  "catalogUsageExtras": "Extras",
+  "catalogUsageCombos": "Combos",
+  "catalogUsageBatches": "Batches",
+  "catalogUsageEmpty": "No tech card takes this one yet",
+  "@catalogUsageCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

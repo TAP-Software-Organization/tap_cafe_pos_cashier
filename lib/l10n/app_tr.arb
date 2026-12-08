@@ -222,5 +222,19 @@
   "drawerCashIn": "Kasaya giriş",
   "drawerExpenses": "Kasadan giderler",
   "drawerAdvances": "Avanslar",
-  "drawerCashOut": "Kasadan çıkış"
+  "drawerCashOut": "Kasadan çıkış",
+  "catalogUsage": "Nerede kullanılıyor",
+  "catalogUsageCount": "{count, plural, =0{hiçbir yerde} one{{count} yemekte} other{{count} yemekte}}",
+  "catalogUsageDishes": "Yemekler",
+  "catalogUsageExtras": "Ekstralar",
+  "catalogUsageCombos": "Kombolar",
+  "catalogUsageBatches": "Yarı mamuller",
+  "catalogUsageEmpty": "Bu ürün henüz hiçbir teknik kartta yok",
+  "@catalogUsageCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

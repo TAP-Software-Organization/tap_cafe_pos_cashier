@@ -1099,6 +1099,9 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Пиво'));
       await tester.pumpAndSettle();
+      // Карточка стала выше — строка «Где используется» встала ниже цены,
+      // и кнопка уезжает за край тестового экрана.
+      await tester.ensureVisible(find.text('Сохранить'));
       await tester.tap(find.text('Сохранить'));
       await tester.pumpAndSettle();
 

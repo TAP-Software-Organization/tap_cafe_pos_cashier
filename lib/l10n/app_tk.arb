@@ -1761,5 +1761,19 @@
   "drawerCashIn": "Goýulan nagt",
   "drawerExpenses": "Kassadan çykdajylar",
   "drawerAdvances": "Awanslar",
-  "drawerCashOut": "Alnan nagt"
+  "drawerCashOut": "Alnan nagt",
+  "catalogUsage": "Nirede ulanylýar",
+  "catalogUsageCount": "{count, plural, =0{hiç ýerde} other{{count} tagamda}}",
+  "catalogUsageDishes": "Tagamlar",
+  "catalogUsageExtras": "Goşmaçalar",
+  "catalogUsageCombos": "Kombo",
+  "catalogUsageBatches": "Taýýarlyklar",
+  "catalogUsageEmpty": "Bu önüm entek hiç bir tehniki kartada ýok",
+  "@catalogUsageCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

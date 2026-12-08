@@ -19,7 +19,19 @@ import '../../../models/models.dart';
 ///
 /// Потерявшиеся дети — те, чей родитель исчез, — уходят в конец корня, а не
 /// пропадают: иначе категория есть в базе, а на кассе её нет.
-List<Category> categoriesInDisplayOrder(List<Category> all) {
+///
+/// [collapsed] — папки, свёрнутые руками: их содержимое на экран не идёт.
+/// Сворачивание считается здесь, а не в самой строке, потому что дети лежат
+/// в списке отдельными строками, соседями своей папки, а не внутри неё.
+/// Пока папка только закрывала собственные блюда, у неё их не было, и
+/// стрелка переворачивалась впустую — список оставался как был.
+///
+/// Сирота не прячется ни под кого: его папки в списке нет, и спрятать его
+/// значит потерять совсем.
+List<Category> categoriesInDisplayOrder(
+  List<Category> all, {
+  Set<int> collapsed = const {},
+}) {
   final childrenOf = <int, List<Category>>{};
   for (final c in all) {
     final parent = c.parentCategoryId;
@@ -30,6 +42,7 @@ List<Category> categoriesInDisplayOrder(List<Category> all) {
   for (final c in all) {
     if (c.parentCategoryId != null) continue;
     shown.add(c);
+    if (collapsed.contains(c.id)) continue;
     shown.addAll(childrenOf[c.id] ?? const []);
   }
   for (final c in all) {
@@ -55,12 +68,17 @@ int categoriesHeldBy(List<Category> all, Category category) =>
 /// места в плоском списке: внутри группы относительный порядок от такой
 /// перестановки меняется ровно так, как показано на экране, а чужие строки
 /// между ними сохраняют свой.
+/// [collapsed] здесь то же, что и в [categoriesInDisplayOrder], и передавать
+/// его обязательно: индексы приходят с экрана, а на экране свёрнутых детей
+/// нет. Посчитать их по полному списку значит взять соседнюю строку и
+/// переставить не то, что тянут.
 ({int from, int to})? categoryReorderTargets(
   List<Category> all,
   int oldIndex,
-  int newIndex,
-) {
-  final shown = categoriesInDisplayOrder(all);
+  int newIndex, {
+  Set<int> collapsed = const {},
+}) {
+  final shown = categoriesInDisplayOrder(all, collapsed: collapsed);
   // Как велит ReorderableListView: место вставки считается по списку, из
   // которого перетаскиваемое ещё не вынули.
   if (oldIndex < newIndex) newIndex -= 1;

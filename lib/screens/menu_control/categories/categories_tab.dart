@@ -46,7 +46,12 @@ class _CategoriesTabState extends State<CategoriesTab> {
   });
 
   void _reorder(List<Category> all, int oldIndex, int newIndex) {
-    final move = categoryReorderTargets(all, oldIndex, newIndex);
+    final move = categoryReorderTargets(
+      all,
+      oldIndex,
+      newIndex,
+      collapsed: _collapsed,
+    );
     if (move == null) return;
     context.read<MenuControlBloc>().add(
       MenuControlReorderCategories(oldIndex: move.from, newIndex: move.to),
@@ -120,6 +125,7 @@ class _CategoriesTabState extends State<CategoriesTab> {
                                 builder: (context) {
                                   final shown = categoriesInDisplayOrder(
                                     state.categories,
+                                    collapsed: _collapsed,
                                   );
                                   return ReorderableListView(
                                     padding: const EdgeInsets.symmetric(
@@ -164,6 +170,7 @@ class _CategoriesTabState extends State<CategoriesTab> {
                                 builder: (context) {
                                   final shown = categoriesInDisplayOrder(
                                     state.categories,
+                                    collapsed: _collapsed,
                                   );
                                   return ListView.builder(
                                     padding: const EdgeInsets.symmetric(

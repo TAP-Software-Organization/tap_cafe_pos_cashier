@@ -1719,5 +1719,19 @@
   "drawerCashIn": "Внесения",
   "drawerExpenses": "Расходы из кассы",
   "drawerAdvances": "Авансы",
-  "drawerCashOut": "Изъятия"
+  "drawerCashOut": "Изъятия",
+  "catalogUsage": "Где используется",
+  "catalogUsageCount": "{count, plural, =0{нигде не стоит} one{в {count} блюде} few{в {count} блюдах} other{в {count} блюдах}}",
+  "catalogUsageDishes": "Блюда",
+  "catalogUsageExtras": "Добавки",
+  "catalogUsageCombos": "Комбо",
+  "catalogUsageBatches": "Заготовки",
+  "catalogUsageEmpty": "Эта позиция пока не стоит ни в одной техкарте",
+  "@catalogUsageCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }
