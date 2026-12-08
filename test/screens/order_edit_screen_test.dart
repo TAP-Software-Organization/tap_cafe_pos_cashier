@@ -21,6 +21,7 @@ import 'package:tap_console/services/auth_service.dart';
 import 'package:tap_console/services/menu_api_service.dart';
 import 'package:tap_console/services/orders_api_service.dart';
 import 'package:tap_console/utils/menu_id_registry.dart';
+import 'package:tap_console/utils/money.dart';
 import 'package:tap_console/widgets/ds/ds.dart';
 
 /// Заказ правят на том же экране, на котором набирали.
@@ -47,6 +48,45 @@ class _OneDishMenu extends MenuApiService {
             categoryIds: ['c1'],
             name: 'Лимонад',
             price: 22,
+          ),
+        ],
+      ),
+    ],
+    combos: [],
+    promotions: [],
+  );
+}
+
+const _pizzaUuid = '66666666-6666-4666-8666-666666666666';
+
+/// Блюдо порциями: «Большая» дороже на 40.
+class _PizzaMenu extends MenuApiService {
+  @override
+  Future<MenuCatalog> getCatalog() async => const MenuCatalog(
+    categories: [
+      MenuCategory(
+        id: 'c1',
+        branchId: 'b1',
+        name: 'Пицца',
+        sortOrder: 1,
+        dishes: [
+          MenuDish(
+            id: _pizzaUuid,
+            branchId: 'b1',
+            categoryIds: ['c1'],
+            name: 'Пицца',
+            nameRu: 'Пицца',
+            price: 80,
+            variants: [
+              DishVariant(id: 'v-s', nameEn: 'Small', nameRu: 'Маленькая'),
+              DishVariant(
+                id: 'v-l',
+                nameEn: 'Large',
+                nameRu: 'Большая',
+                priceDelta: 40,
+                sortOrder: 1,
+              ),
+            ],
           ),
         ],
       ),
@@ -190,6 +230,7 @@ Future<({_SilentOrders orders, List<String> seen, List<Object?> bodies})> _pump(
   PosOrder? order,
   AuthProvider? auth,
   String? refuse,
+  MenuApiService? menuApi,
 }) async {
   tester.view.physicalSize = const Size(1600, 1000);
   tester.view.devicePixelRatio = 1.0;
@@ -198,7 +239,7 @@ Future<({_SilentOrders orders, List<String> seen, List<Object?> bodies})> _pump(
   LanguageProvider.instance.setLanguage('ru');
 
   final menu = MenuBloc(
-    menuApiService: _OneDishMenu(),
+    menuApiService: menuApi ?? _OneDishMenu(),
     idRegistry: MenuIdRegistry.instance,
   );
   addTearDown(menu.close);
@@ -492,6 +533,36 @@ void main() {
     await _save(tester);
 
     expect(box.seen, ['POST /orders/o1/items/batch']);
+  });
+
+  testWidgets('дописанная порция видна с названием и надбавкой', (
+    tester,
+  ) async {
+    final box = await _pump(tester, menuApi: _PizzaMenu());
+
+    // У блюда порциями «+» открывает выбор порции.
+    await tester.tap(find.byIcon(Icons.add).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Большая'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('В корзину'));
+    await tester.pumpAndSettle();
+
+    // Строка — с порцией и ценой 80 + 40, итог дописанного — тоже 120.
+    expect(find.text('Большая'), findsOneWidget);
+    expect(find.text(Money.format(120)), findsOneWidget);
+    expect(find.text(Money.addition(120)), findsOneWidget);
+
+    // «+» у строки прибавляет ту же порцию.
+    await tester.tap(find.byIcon(Icons.add).last);
+    await tester.pumpAndSettle();
+    expect(find.text(Money.format(240)), findsOneWidget);
+
+    await _save(tester);
+    final sent = box.bodies.whereType<Map<String, dynamic>>().last;
+    final items = (sent['items'] as List).cast<Map<String, dynamic>>();
+    expect(items.single['variantId'], 'v-l');
+    expect(items.single['quantity'], 2);
   });
 
   testWidgets('тип заказа меняется тут же, вместе с адресом', (tester) async {

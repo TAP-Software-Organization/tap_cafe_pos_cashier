@@ -141,8 +141,10 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
     return counts;
   }
 
+  /// С надбавкой порции и добавками — как в корзине нового заказа: иначе
+  /// «Большой» показывался по цене обычного до сохранения.
   double get _addedTotal =>
-      _added.fold(0, (sum, line) => sum + line.product.price * line.quantity);
+      _added.fold(0, (sum, line) => sum + line.lineTotal);
 
   /// Та же строка — это то же блюдо с теми же добавками, порцией и набором
   /// комбо: иначе «ещё один такой» завёл бы вторую строку вместо двойки.
@@ -173,9 +175,16 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
     ),
   );
 
-  void _changeAddedBy(Product product, int delta) {
-    final at = _added.lastIndexWhere((line) => line.product.id == product.id);
-    if (at < 0) return;
+  void _changeAddedBy(Product product, int delta) =>
+      _changeAddedAt(
+        _added.lastIndexWhere((line) => line.product.id == product.id),
+        delta,
+      );
+
+  /// Строку меняют по месту: одно блюдо двумя порциями — две строки, и «+»
+  /// у «Большого» не должен прибавлять «Обычный».
+  void _changeAddedAt(int at, int delta) {
+    if (at < 0 || at >= _added.length) return;
     setState(() {
       final next = _added[at].quantity + delta;
       if (next <= 0) {
@@ -184,6 +193,19 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
         _added[at] = _added[at].copyWith(quantity: next);
       }
     });
+  }
+
+  /// Порция и добавки под именем дописанного блюда — то же, что чипы в
+  /// корзине нового заказа. Null — блюдо как в меню.
+  String? _addedDetail(CartItem line, String lang) {
+    final parts = [
+      ?line.variantNameForLang(lang),
+      for (final mod in line.product.getSelectedModificators(
+        line.modificatorIds,
+      ))
+        mod.getNameForLang(lang),
+    ];
+    return parts.isEmpty ? null : parts.join(', ');
   }
 
   void _showProduct(Product product) {
@@ -556,19 +578,16 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
                       padding: const EdgeInsets.only(bottom: AppSpace.s2),
                       child: _LineRow(
                         name: _added[index].product.name,
-                        price:
-                            _added[index].product.price *
-                            _added[index].quantity,
+                        detail: _addedDetail(_added[index], lang),
+                        price: _added[index].lineTotal,
                         quantity: _added[index].quantity,
                         maxQuantity: 99,
                         removing: false,
                         cancel: null,
                         locked: _saving,
                         isNew: true,
-                        onDecrement: () =>
-                            _changeAddedBy(_added[index].product, -1),
-                        onIncrement: () =>
-                            _changeAddedBy(_added[index].product, 1),
+                        onDecrement: () => _changeAddedAt(index, -1),
+                        onIncrement: () => _changeAddedAt(index, 1),
                         onToggleRemoval: _saving
                             ? null
                             : () => setState(() => _added.removeAt(index)),
@@ -1195,10 +1214,14 @@ class _LineRow extends StatelessWidget {
     required this.onDecrement,
     required this.onIncrement,
     required this.onToggleRemoval,
+    this.detail,
     this.isNew = false,
   });
 
   final String name;
+
+  /// Порция и добавки дописанного блюда, строкой под именем.
+  final String? detail;
   final double price;
   final int quantity;
   final int maxQuantity;
@@ -1239,6 +1262,15 @@ class _LineRow extends StatelessWidget {
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
+              if (detail != null)
+                Text(
+                  detail!,
+                  style: AppStyle.b3Medium.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
               Text(
                 Money.format(price),
                 style: AppStyle.b3Medium.copyWith(
