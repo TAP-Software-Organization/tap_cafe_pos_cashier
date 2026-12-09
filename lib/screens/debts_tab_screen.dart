@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 
 import '../l10n/app_l10n.dart';
 import '../l10n/app_localizations.dart';
+import '../l10n/role_names.dart';
 import '../models/app_permissions.dart';
 import '../providers/auth_provider.dart';
 import '../services/debts_api_service.dart';
@@ -16,6 +17,7 @@ import '../utils/style.dart';
 import '../utils/tokens.dart';
 import '../widgets/debt_close_sheet.dart';
 import '../widgets/ds/ds.dart';
+import '../widgets/staff_name.dart';
 
 /// «Долги»: bills closed «В долг», who owes them, and the button that takes
 /// the money when it comes — cash or card, into the shift open now.
@@ -43,6 +45,9 @@ class _DebtsTabScreenState extends State<DebtsTabScreen> {
   String _status = 'open';
   String? _kind;
   List<Debt> _debts = const [];
+
+  /// The unsearched list while a search is on — for matches by role.
+  List<Debt> _every = const [];
   double _totalOwed = 0;
   bool _loading = true;
   String? _error;
@@ -66,14 +71,23 @@ class _DebtsTabScreenState extends State<DebtsTabScreen> {
       _error = null;
     });
     try {
+      final query = _search.text;
       final res = await _api.list(
         status: _status,
         debtorKind: _kind,
-        query: _search.text,
+        query: query,
       );
+      // The box searches names and phones; «официант» finds staff debts by
+      // the role's name in the app's language, which only the till knows —
+      // the whole list is kept and matched on the screen (see [_shown]).
+      var every = const <Debt>[];
+      if (query.trim().isNotEmpty && _kind != 'CUSTOMER' && _kind != 'NONE') {
+        every = (await _api.list(status: _status, debtorKind: _kind)).debts;
+      }
       if (!mounted) return;
       setState(() {
         _debts = res.debts;
+        _every = every;
         _totalOwed = res.totalOwed;
         _loading = false;
       });
@@ -84,6 +98,32 @@ class _DebtsTabScreenState extends State<DebtsTabScreen> {
         _loading = false;
       });
     }
+  }
+
+  /// The box's hits plus staff debts whose role matches the search, and
+  /// what they add to the total.
+  ({List<Debt> debts, double total}) _shown(BuildContext context) {
+    final query = _search.text;
+    if (query.trim().isEmpty || _every.isEmpty) {
+      return (debts: _debts, total: _totalOwed);
+    }
+    final ids = {for (final d in _debts) d.id};
+    final byRole = [
+      for (final d in _every)
+        if (!ids.contains(d.id) &&
+            d.isStaff &&
+            d.debtorRoles.isNotEmpty &&
+            staffMatches(context, query, name: '', roles: d.debtorRoles))
+          d,
+    ];
+    return (
+      debts: [..._debts, ...byRole],
+      total:
+          _totalOwed +
+          byRole
+              .where((d) => d.isOpen)
+              .fold<double>(0, (sum, d) => sum + d.remaining),
+    );
   }
 
   Future<void> _repay(Debt debt) async {
@@ -109,6 +149,7 @@ class _DebtsTabScreenState extends State<DebtsTabScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final shown = _shown(context);
     final l10n = l10nOf(context);
     final canMove =
         widget.canMove ??
@@ -164,7 +205,7 @@ class _DebtsTabScreenState extends State<DebtsTabScreen> {
           ),
           const SizedBox(height: AppSpace.s4),
           Text(
-            l10n.debtsTotalOwed(Money.format(_totalOwed)),
+            l10n.debtsTotalOwed(Money.format(shown.total)),
             style: AppStyle.b1Semibold,
           ),
           const SizedBox(height: AppSpace.s3),
@@ -176,7 +217,7 @@ class _DebtsTabScreenState extends State<DebtsTabScreen> {
           Expanded(
             child: _loading
                 ? const Center(child: CircularProgressIndicator())
-                : _debts.isEmpty
+                : shown.debts.isEmpty
                 ? Center(
                     child: Text(
                       l10n.debtsEmpty,
@@ -188,15 +229,15 @@ class _DebtsTabScreenState extends State<DebtsTabScreen> {
                 : RefreshIndicator(
                     onRefresh: _load,
                     child: ListView.separated(
-                      itemCount: _debts.length,
+                      itemCount: shown.debts.length,
                       separatorBuilder: (_, _) =>
                           const SizedBox(height: AppSpace.s2),
                       itemBuilder: (_, i) => _DebtRow(
-                        debt: _debts[i],
-                        onRepay: () => _repay(_debts[i]),
-                        onMove: canMove ? () => _move(_debts[i]) : null,
-                        onUnlink: canMove && _debts[i].linked
-                            ? () => _unlink(_debts[i])
+                        debt: shown.debts[i],
+                        onRepay: () => _repay(shown.debts[i]),
+                        onMove: canMove ? () => _move(shown.debts[i]) : null,
+                        onUnlink: canMove && shown.debts[i].linked
+                            ? () => _unlink(shown.debts[i])
                             : null,
                       ),
                     ),
@@ -254,12 +295,13 @@ class _DebtRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  !debt.linked
+                StaffNameText(
+                  name: !debt.linked
                       ? l10n.debtUnlinked
                       : debt.debtorPhone == null
                       ? debt.debtorName
                       : '${debt.debtorName} · ${debt.debtorPhone}',
+                  roles: debt.linked ? debt.debtorRoles : const [],
                   style: AppStyle.b1Medium,
                 ),
                 const SizedBox(height: 2),

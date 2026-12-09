@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:dio/dio.dart';
 
+import '../l10n/role_names.dart' show rolesFromJson;
 import '../models/pos_order.dart' show parseApiDecimal;
 import 'auth_service.dart';
 
@@ -54,16 +55,25 @@ class CashCategory {
 
 /// Someone on the staff an advance can go to.
 class CashStaff {
-  const CashStaff({required this.id, required this.name, this.phone});
+  const CashStaff({
+    required this.id,
+    required this.name,
+    this.phone,
+    this.roles = const [],
+  });
 
   final String id;
   final String name;
   final String? phone;
 
+  /// Role codes (box 1.1.28); empty from an older box.
+  final List<String> roles;
+
   factory CashStaff.fromJson(Map<String, dynamic> json) => CashStaff(
     id: '${json['id']}',
     name: (json['name'] as String?) ?? (json['phone'] as String?) ?? '',
     phone: json['phone'] as String?,
+    roles: rolesFromJson(json['roles']),
   );
 }
 

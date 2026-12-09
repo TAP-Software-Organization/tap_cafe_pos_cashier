@@ -1,21 +1,32 @@
 import 'package:dio/dio.dart';
 
+import '../l10n/role_names.dart' show rolesFromJson;
 import '../models/pos_order.dart' show parseApiDecimal;
 import '../utils/api_error_message.dart' show BoxTooOld;
 import 'auth_service.dart';
 
 /// Someone a bill can be put on: a customer of the branch or one of the staff.
 class Debtor {
-  const Debtor({required this.id, required this.name, this.phone});
+  const Debtor({
+    required this.id,
+    required this.name,
+    this.phone,
+    this.roles = const [],
+  });
 
   final String id;
   final String name;
   final String? phone;
 
+  /// Role codes of a staff member (box 1.1.28); empty for a guest or from an
+  /// older box.
+  final List<String> roles;
+
   factory Debtor.fromJson(Map<String, dynamic> json) => Debtor(
     id: json['id'] as String,
     name: (json['name'] as String?) ?? '',
     phone: json['phone'] as String?,
+    roles: rolesFromJson(json['roles']),
   );
 }
 
@@ -99,6 +110,7 @@ class Debt {
     this.linked = true,
     required this.debtorName,
     this.debtorPhone,
+    this.debtorRoles = const [],
     required this.amount,
     required this.repaidAmount,
     required this.remaining,
@@ -121,6 +133,9 @@ class Debt {
   final bool linked;
   final String debtorName;
   final String? debtorPhone;
+
+  /// Roles of a staff debtor (box 1.1.28); empty otherwise.
+  final List<String> debtorRoles;
   final double amount;
   final double repaidAmount;
   final double remaining;
@@ -145,6 +160,7 @@ class Debt {
         : !json.containsKey('debtorId') || json['debtorId'] != null,
     debtorName: (json['debtorName'] as String?) ?? '',
     debtorPhone: json['debtorPhone'] as String?,
+    debtorRoles: rolesFromJson(json['debtorRoles']),
     amount: parseApiDecimal(json['amount']),
     repaidAmount: parseApiDecimal(json['repaidAmount']),
     remaining: parseApiDecimal(json['remaining']),

@@ -8,6 +8,7 @@ import '../../../models/staff_member.dart';
 import '../../../utils/colors.dart';
 import '../../../utils/style.dart';
 import '../../../widgets/buttons.dart';
+import '../../../widgets/staff_name.dart';
 
 class AssignWaitersDrawer extends StatefulWidget {
   const AssignWaitersDrawer({
@@ -154,8 +155,12 @@ class _AssignWaitersDrawerState extends State<AssignWaitersDrawer> {
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
                                     children: [
-                                      Text(
-                                        waiter.displayName,
+                                      StaffNameText(
+                                        name: waiter.displayName,
+                                        roles: [
+                                          if (waiter.roleName.isNotEmpty)
+                                            waiter.roleName,
+                                        ],
                                         style: AppStyle.b1Semibold,
                                       ),
                                       const SizedBox(height: 2),

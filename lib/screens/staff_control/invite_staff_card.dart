@@ -4,13 +4,15 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../blocs/blocs.dart';
 import '../../l10n/app_l10n.dart';
-import '../../l10n/permission_texts.dart';
+import '../../l10n/role_names.dart';
 import '../../models/iam_role.dart';
 import '../../utils/colors.dart';
 import '../../utils/phone_input_formatter.dart';
 import '../../utils/style.dart';
 import '../../widgets/ds/ds.dart';
 import '../../widgets/buttons.dart';
+
+export '../../l10n/role_names.dart' show localizedRoleName, readableRoleName;
 
 class InviteStaffCard extends StatefulWidget {
   const InviteStaffCard({super.key, required this.roles});
@@ -233,30 +235,4 @@ class _InviteStaffCardState extends State<InviteStaffCard> {
       style: AppStyle.b2Medium,
     );
   }
-}
-
-String localizedRoleName(BuildContext context, String roleName) {
-  final l10n = l10nOf(context);
-  switch (roleName.toUpperCase()) {
-    case 'BRANCH_ADMIN':
-      return l10n.roleBranchAdmin;
-    case 'CASHIER':
-      return l10n.roleCashier;
-    case 'WAITER':
-      return l10n.roleWaiter;
-    case 'KITCHEN':
-      return l10n.roleKitchen;
-    default:
-      // The roles added on 8 Dec 2026 (cook, chef, accountant, assistant,
-      // storekeeper) and any the cloud adds later: words if we know them,
-      // otherwise the name made readable rather than SCREAMING_CASE.
-      return knownRoleTitle(context, roleName) ?? readableRoleName(roleName);
-  }
-}
-
-/// `NIGHT_GUARD` → `Night guard`.
-String readableRoleName(String roleName) {
-  final words = roleName.replaceAll('_', ' ').trim().toLowerCase();
-  if (words.isEmpty) return roleName;
-  return words[0].toUpperCase() + words.substring(1);
 }

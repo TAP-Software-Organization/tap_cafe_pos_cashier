@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../l10n/app_l10n.dart';
+import '../../l10n/role_names.dart';
 import '../../models/report_json.dart';
 import '../../models/report_period.dart';
 import '../../providers/language_provider.dart';
@@ -93,6 +94,8 @@ class _JournalReportState extends State<JournalReport> {
                     DsPickerOption(
                       value: s.s('id') ?? '',
                       label: s.s('name') ?? s.s('id') ?? '',
+                      // The role under the name (box 1.1.28; none before).
+                      caption: _roleCaption(context, s),
                     ),
                 ],
                 onSelected: (v) => setState(() => _userId = v),
@@ -222,4 +225,9 @@ class _JournalTable extends StatelessWidget {
       ),
     );
   }
+}
+
+String? _roleCaption(BuildContext context, ReportJson s) {
+  final r = staffRolesLabel(context, rolesFromJson(s['roles']));
+  return r.isEmpty ? null : r;
 }

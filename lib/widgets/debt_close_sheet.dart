@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../l10n/app_l10n.dart';
+import '../l10n/role_names.dart';
 import '../services/debts_api_service.dart';
 import '../utils/api_error_message.dart';
 import '../utils/colors.dart';
@@ -10,6 +11,7 @@ import '../utils/money.dart';
 import '../utils/style.dart';
 import '../utils/tokens.dart';
 import 'ds/ds.dart';
+import 'staff_name.dart';
 
 enum _Kind { customer, staff }
 
@@ -59,6 +61,10 @@ class _DebtCloseSheetState extends State<DebtCloseSheet> {
   _Kind _kind = _Kind.customer;
   List<Debtor> _customers = const [];
   List<Debtor> _staff = const [];
+
+  /// Everyone the box offered with no search — so «офиц» finds the waiters
+  /// by the role's name in the app's language, which the box does not know.
+  List<Debtor> _allStaff = const [];
   Debtor? _chosen;
   bool _creating = false;
   bool _loading = true;
@@ -85,11 +91,13 @@ class _DebtCloseSheetState extends State<DebtCloseSheet> {
   Future<void> _load() async {
     setState(() => _loading = true);
     try {
-      final found = await _api.debtors(query: _search.text);
+      final query = _search.text;
+      final found = await _api.debtors(query: query);
       if (!mounted) return;
       setState(() {
         _customers = found.customers;
         _staff = found.staff;
+        if (query.trim().isEmpty) _allStaff = found.staff;
         _loading = false;
       });
     } catch (error) {
@@ -114,6 +122,26 @@ class _DebtCloseSheetState extends State<DebtCloseSheet> {
       (_creating
           ? _kind == _Kind.customer && _newName.text.trim().isNotEmpty
           : _chosen != null);
+
+  /// The box's hits plus anyone whose role matches the search.
+  List<Debtor> _staffShown(BuildContext context) {
+    final query = _search.text;
+    if (query.trim().isEmpty) return _staff;
+    final ids = {for (final d in _staff) d.id};
+    return [
+      ..._staff,
+      for (final d in _allStaff)
+        if (!ids.contains(d.id) &&
+            staffMatches(
+              context,
+              query,
+              name: d.name,
+              phone: d.phone,
+              roles: d.roles,
+            ))
+          d,
+    ];
+  }
 
   /// The person the debt is on now is not offered as where to move it.
   List<Debtor> _shown(List<Debtor> list) {
@@ -169,7 +197,9 @@ class _DebtCloseSheetState extends State<DebtCloseSheet> {
   @override
   Widget build(BuildContext context) {
     final l10n = l10nOf(context);
-    final list = _shown(_kind == _Kind.customer ? _customers : _staff);
+    final list = _shown(
+      _kind == _Kind.customer ? _customers : _staffShown(context),
+    );
     final moving = widget.transfer;
 
     return DsDrawerSheet(
@@ -315,7 +345,14 @@ class _DebtCloseSheetState extends State<DebtCloseSheet> {
                 color: chosen ? AppColors.textBrand : AppColors.textTertiary,
               ),
               const SizedBox(width: AppSpace.s3),
-              Expanded(child: Text(d.name, style: AppStyle.b1Medium)),
+              Expanded(
+                child: StaffNameText(
+                  name: d.name,
+                  roles: d.roles,
+                  style: AppStyle.b1Medium,
+                  twoLines: true,
+                ),
+              ),
               if (d.phone != null)
                 Text(
                   d.phone!,

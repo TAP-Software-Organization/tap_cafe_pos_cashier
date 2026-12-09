@@ -5,6 +5,7 @@ import '../models/models.dart';
 
 import '../blocs/blocs.dart';
 import '../l10n/app_l10n.dart';
+import '../l10n/role_names.dart';
 import '../providers/auth_provider.dart';
 import '../providers/language_provider.dart';
 import '../services/cash_movements_api_service.dart';
@@ -258,7 +259,9 @@ class _TillCashSheetState extends State<TillCashSheet> {
                         DsPickerOption(
                           value: s.id,
                           label: s.name,
-                          caption: s.phone,
+                          // «Официант · +993…»: the role first, muted, under
+                          // the name (box 1.1.28; an older box — the phone).
+                          caption: _staffCaption(context, s),
                         ),
                     ],
                     onSelected: (id) => setState(() => _staffId = id),
@@ -317,4 +320,12 @@ Future<void> showTillCashSheet(
       content: Text(l10nOfRead(context).cashSaved(Money.format(saved.amount))),
     ),
   );
+}
+
+String? _staffCaption(BuildContext context, CashStaff s) {
+  final parts = [
+    staffRolesLabel(context, s.roles),
+    if (s.phone != null && s.phone != s.name) s.phone!,
+  ].where((p) => p.isNotEmpty).toList();
+  return parts.isEmpty ? null : parts.join(' · ');
 }

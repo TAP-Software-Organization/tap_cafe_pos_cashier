@@ -4,10 +4,12 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 
 import '../../l10n/app_l10n.dart';
+import '../../l10n/role_names.dart';
 import '../../services/auth_service.dart';
 import '../../utils/colors.dart';
 import '../../utils/style.dart';
 import '../../utils/tokens.dart';
+import '../../widgets/staff_name.dart';
 
 /// «Кто сейчас на смене» (card #171): the people the box sees at work right
 /// now — their app is talking to it over the cafe network, or they pressed
@@ -26,10 +28,17 @@ class OnShiftStrip extends StatefulWidget {
 }
 
 class OnShiftPerson {
-  const OnShiftPerson({required this.name, required this.since});
+  const OnShiftPerson({
+    required this.name,
+    required this.since,
+    this.roles = const [],
+  });
 
   final String name;
   final DateTime since;
+
+  /// Role codes (box 1.1.28); empty from an older box.
+  final List<String> roles;
 
   static OnShiftPerson? fromJson(Object? raw) {
     if (raw is! Map) return null;
@@ -39,6 +48,7 @@ class OnShiftPerson {
     return OnShiftPerson(
       name: name == null || name.isEmpty ? '—' : name,
       since: since.toLocal(),
+      roles: rolesFromJson(raw['roles']),
     );
   }
 }
@@ -88,7 +98,12 @@ class _OnShiftStripState extends State<OnShiftStrip> {
         '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(AppSpace.s6, 0, AppSpace.s6, AppSpace.s4),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpace.s6,
+        0,
+        AppSpace.s6,
+        AppSpace.s4,
+      ),
       child: Wrap(
         spacing: AppSpace.s2,
         runSpacing: AppSpace.s2,
@@ -120,7 +135,11 @@ class _OnShiftStripState extends State<OnShiftStrip> {
                     ),
                   ),
                   const SizedBox(width: 6),
-                  Text(p.name, style: AppStyle.labelSm),
+                  StaffNameText(
+                    name: p.name,
+                    roles: p.roles,
+                    style: AppStyle.labelSm,
+                  ),
                   const SizedBox(width: 6),
                   Text(
                     l10n.onShiftSince(hm(p.since)),

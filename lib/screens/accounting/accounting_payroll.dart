@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../l10n/app_l10n.dart';
 import '../../l10n/app_localizations.dart';
+import '../../l10n/role_names.dart';
 import '../../models/report_json.dart';
 import '../../services/accounting_api_service.dart';
 import '../../services/cash_movements_api_service.dart' show newMovementId;
@@ -134,13 +135,16 @@ class PayrollSection extends StatelessWidget {
                 rows: [
                   for (final p in staff)
                     [
+                      // «Официант · 12.5 ч»: the role, then the hours.
                       RpTwoLine(
                         p.s('name') ?? '—',
-                        p.i('minutes') > 0
-                            ? l10n.accHours(
-                                (p.i('minutes') / 60).toStringAsFixed(1),
-                              )
-                            : null,
+                        [
+                          staffRolesLabel(context, rolesFromJson(p['roles'])),
+                          if (p.i('minutes') > 0)
+                            l10n.accHours(
+                              (p.i('minutes') / 60).toStringAsFixed(1),
+                            ),
+                        ].where((x) => x.isNotEmpty).join(' · '),
                         bold: true,
                       ),
                       rateLabel(l10n, p.o('rate')),
@@ -192,7 +196,11 @@ class PayrollSection extends StatelessWidget {
                     for (final (p, e) in entries)
                       [
                         accDayLabel(e.s('date')),
-                        p.s('name') ?? '',
+                        staffLabel(
+                          context,
+                          p.s('name') ?? '',
+                          rolesFromJson(p['roles']),
+                        ),
                         e.has('deletedAt')
                             ? DsPill(
                                 label: l10n.accDeletedBadge,
@@ -310,7 +318,14 @@ class _PayrollEntryFormState extends State<PayrollEntryForm> {
       _ => l10n.accDeduction,
     };
     return DsDrawerSheet(
-      title: l10n.accEntryFor(kind, widget.person.s('name') ?? ''),
+      title: l10n.accEntryFor(
+        kind,
+        staffLabel(
+          context,
+          widget.person.s('name') ?? '',
+          rolesFromJson(widget.person['roles']),
+        ),
+      ),
       subtitle: accMonthLabel(widget.month),
       onClose: () => Navigator.of(context).pop(false),
       footer: DsButton.primary(
