@@ -381,6 +381,7 @@ class DsDrawerSheet extends StatelessWidget {
     this.onClose,
     this.headTrailing,
     this.bodyPadding = const EdgeInsets.all(AppSpace.s5),
+    this.scrollable = true,
   });
 
   final String title;
@@ -394,6 +395,16 @@ class DsDrawerSheet extends StatelessWidget {
   final Widget? headTrailing;
 
   final EdgeInsets bodyPadding;
+
+  /// Кто крутит содержимое — панель или оно само.
+  ///
+  /// По умолчанию панель: почти всякая форма короткая, и обернуть её в один
+  /// скролл проще всего. Но лист на сотни строк так строится целиком, со
+  /// всеми полями ввода разом, и прокрутка превращается в кашу: на складе
+  /// Кристалла 718 позиций, в приходе у каждой два поля — полторы тысячи
+  /// полей ввода на один кадр. Такой панели ставят `scrollable: false` и
+  /// кладут внутрь ленивый список, который строит только видимое.
+  final bool scrollable;
 
   @override
   Widget build(BuildContext context) {
@@ -413,7 +424,66 @@ class DsDrawerSheet extends StatelessWidget {
         // answer the finger, and an assertion in a debug build.
         child: Material(
           type: MaterialType.transparency,
-          child: Column(
+          child: SheetFrame(
+            title: title,
+            subtitle: subtitle,
+            footer: footer,
+            onClose: onClose,
+            headTrailing: headTrailing,
+            bodyPadding: bodyPadding,
+            scrollable: scrollable,
+            child: child,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Каркас панели: шапка с заголовком и крестиком, тело и прижатый низ.
+///
+/// Общий у боковой панели и у полноэкранной: это одна и та же форма, разница
+/// только в том, сколько ей дали места.
+class SheetFrame extends StatelessWidget {
+  const SheetFrame({
+    super.key,
+    required this.title,
+    required this.child,
+    this.subtitle,
+    this.footer,
+    this.onClose,
+    this.headTrailing,
+    this.bodyPadding = const EdgeInsets.all(AppSpace.s5),
+    this.scrollable = true,
+    this.maxContentWidth = double.infinity,
+  });
+
+  final String title;
+  final String? subtitle;
+  final Widget child;
+  final Widget? footer;
+  final VoidCallback? onClose;
+  final Widget? headTrailing;
+  final EdgeInsets bodyPadding;
+  final bool scrollable;
+
+  /// Насколько широкой может стать сама форма. Во весь экран планшета поле
+  /// «Сколько» растянулось бы на полметра, поэтому содержимое держат в
+  /// читаемой колонке посередине, а шапка и низ остаются во всю ширину.
+  final double maxContentWidth;
+
+  Widget _capped(Widget inner) => maxContentWidth == double.infinity
+      ? inner
+      : Center(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: maxContentWidth),
+            child: inner,
+          ),
+        );
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Container(
@@ -462,29 +532,112 @@ class DsDrawerSheet extends StatelessWidget {
                   ],
                 ),
               ),
-              Expanded(
-                child: SingleChildScrollView(
-                  padding: bodyPadding,
-                  child: child,
-                ),
-              ),
-              if (footer != null)
-                Container(
-                  padding: const EdgeInsets.all(AppSpace.s5),
-                  decoration: const BoxDecoration(
-                    color: AppColors.backgroundTertiary,
-                    border: Border(
-                      top: BorderSide(color: AppColors.borderDefault),
-                    ),
-                  ),
-                  child: footer!,
-                ),
-            ],
+        Expanded(
+          child: _capped(
+            scrollable
+                ? SingleChildScrollView(padding: bodyPadding, child: child)
+                : Padding(padding: bodyPadding, child: child),
           ),
+        ),
+        if (footer != null)
+          Container(
+            padding: const EdgeInsets.all(AppSpace.s5),
+            decoration: const BoxDecoration(
+              color: AppColors.backgroundTertiary,
+              border: Border(top: BorderSide(color: AppColors.borderDefault)),
+            ),
+            child: _capped(footer!),
+          ),
+      ],
+    );
+  }
+}
+
+/// Панель во весь экран — для форм, которым боковой полосы мало.
+///
+/// Приход, списание и пересчёт — это листы в сотни строк, у каждой свои поля
+/// ввода. В панели шириной 640 такой лист читается через щёлку, а рядом
+/// простаивает весь экран планшета. Устроена так же, как [DsDrawerSheet]:
+/// та же шапка, тот же прижатый низ, — поэтому форма переезжает в неё, ничего
+/// внутри не переписывая.
+class DsFullScreen extends StatelessWidget {
+  const DsFullScreen({
+    super.key,
+    required this.title,
+    required this.child,
+    this.subtitle,
+    this.footer,
+    this.onClose,
+    this.headTrailing,
+    this.bodyPadding = const EdgeInsets.all(AppSpace.s5),
+    this.scrollable = true,
+    this.maxContentWidth = 1100,
+  });
+
+  final String title;
+  final String? subtitle;
+  final Widget child;
+  final Widget? footer;
+  final VoidCallback? onClose;
+  final Widget? headTrailing;
+  final EdgeInsets bodyPadding;
+  final bool scrollable;
+  final double maxContentWidth;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: AppColors.backgroundTertiary,
+      child: SafeArea(
+        child: SheetFrame(
+          title: title,
+          subtitle: subtitle,
+          footer: footer,
+          onClose: onClose,
+          headTrailing: headTrailing,
+          bodyPadding: bodyPadding,
+          scrollable: scrollable,
+          maxContentWidth: maxContentWidth,
+          child: child,
         ),
       ),
     );
   }
+}
+
+/// Открывает [builder] во весь экран.
+///
+/// Без затемнения и без выезда сбоку: это не панель поверх страницы, а другой
+/// экран. Короткое проявление, чтобы переход читался, но не заставлял ждать —
+/// кассир открывает приход, когда водитель уже стоит у стойки.
+Future<T?> showDsFullScreen<T>({
+  required BuildContext context,
+  required WidgetBuilder builder,
+}) {
+  return showGeneralDialog<T>(
+    context: context,
+    barrierDismissible: false,
+    barrierColor: AppColors.backgroundTertiary,
+    transitionDuration: const Duration(milliseconds: 180),
+    pageBuilder: (context, _, _) => builder(context),
+    transitionBuilder: (context, animation, _, child) {
+      final curved = CurvedAnimation(
+        parent: animation,
+        curve: Curves.easeOutCubic,
+        reverseCurve: Curves.easeInCubic,
+      );
+      return FadeTransition(
+        opacity: curved,
+        child: SlideTransition(
+          position: Tween<Offset>(
+            begin: const Offset(0, 0.02),
+            end: Offset.zero,
+          ).animate(curved),
+          child: child,
+        ),
+      );
+    },
+  );
 }
 
 /// Opens [sheet] as a right-hand drawer over a dimmed page.

@@ -209,12 +209,15 @@ class _ReceivingSheetState extends State<ReceivingSheet> {
             ],
           );
 
-    return DsDrawerSheet(
+    return DsFullScreen(
       title: l10n.receivingTitle,
       subtitle: l10n.receivingSubtitle,
-      width: 640,
       onClose: () => Navigator.of(context).pop(false),
       footer: footer,
+      // Крутит себя сам: шапка уезжает вместе со списком, а строки строятся
+      // только видимые. На складе Кристалла 718 позиций, у каждой два поля
+      // ввода — полторы тысячи полей разом не построишь.
+      scrollable: false,
       child: _loading
           ? const Center(
               child: Padding(
@@ -222,59 +225,77 @@ class _ReceivingSheetState extends State<ReceivingSheet> {
                 child: CircularProgressIndicator(),
               ),
             )
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                DsField(
-                  label: l10n.receivingNumber,
-                  controller: _number,
-                  hintText: l10n.receivingNumberHint,
-                  enabled: !_busy,
-                ),
-                if ((options?.suppliers ?? const []).isNotEmpty) ...[
-                  const SizedBox(height: AppSpace.s4),
-                  Text(l10n.receivingSupplier, style: AppStyle.labelSm),
-                  const SizedBox(height: AppSpace.s2),
-                  Wrap(
-                    spacing: AppSpace.s2,
-                    runSpacing: AppSpace.s2,
+          : CustomScrollView(
+              slivers: [
+                SliverToBoxAdapter(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      for (final s in options!.suppliers)
-                        _supplierId == s.id
-                            ? DsButton.primary(
-                                label: s.name,
-                                onPressed: _busy
-                                    ? null
-                                    : () => setState(() => _supplierId = null),
-                              )
-                            : DsButton(
-                                label: s.name,
-                                onPressed: _busy
-                                    ? null
-                                    : () => setState(() => _supplierId = s.id),
-                              ),
+                      DsField(
+                        label: l10n.receivingNumber,
+                        controller: _number,
+                        hintText: l10n.receivingNumberHint,
+                        enabled: !_busy,
+                      ),
+                      if ((options?.suppliers ?? const []).isNotEmpty) ...[
+                        const SizedBox(height: AppSpace.s4),
+                        Text(l10n.receivingSupplier, style: AppStyle.labelSm),
+                        const SizedBox(height: AppSpace.s2),
+                        Wrap(
+                          spacing: AppSpace.s2,
+                          runSpacing: AppSpace.s2,
+                          children: [
+                            for (final s in options!.suppliers)
+                              _supplierId == s.id
+                                  ? DsButton.primary(
+                                      label: s.name,
+                                      onPressed: _busy
+                                          ? null
+                                          : () => setState(
+                                              () => _supplierId = null,
+                                            ),
+                                    )
+                                  : DsButton(
+                                      label: s.name,
+                                      onPressed: _busy
+                                          ? null
+                                          : () => setState(
+                                              () => _supplierId = s.id,
+                                            ),
+                                    ),
+                          ],
+                        ),
+                      ],
+                      const SizedBox(height: AppSpace.s4),
+                      DsSearchField(
+                        controller: _search,
+                        hintText: l10n.receivingSearch,
+                        width: double.infinity,
+                        onChanged: (_) => setState(() {}),
+                      ),
+                      const SizedBox(height: AppSpace.s3),
                     ],
                   ),
-                ],
-                const SizedBox(height: AppSpace.s4),
-                DsSearchField(
-                  controller: _search,
-                  hintText: l10n.receivingSearch,
-                  width: double.infinity,
-                  onChanged: (_) => setState(() {}),
                 ),
-                const SizedBox(height: AppSpace.s3),
-                for (final p in shown) _row(p, lang, l10n),
                 if (shown.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: AppSpace.s5),
-                    child: Text(
-                      l10n.receivingNoProducts,
-                      style: AppStyle.paraSm.copyWith(
-                        color: AppColors.textTertiary,
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        vertical: AppSpace.s5,
+                      ),
+                      child: Text(
+                        l10n.receivingNoProducts,
+                        style: AppStyle.paraSm.copyWith(
+                          color: AppColors.textTertiary,
+                        ),
                       ),
                     ),
+                  )
+                else
+                  SliverList.builder(
+                    itemCount: shown.length,
+                    itemBuilder: (_, i) => _row(shown[i], lang, l10n),
                   ),
               ],
             ),

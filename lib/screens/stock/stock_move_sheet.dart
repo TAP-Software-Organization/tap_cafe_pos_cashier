@@ -165,6 +165,9 @@ class _StockMoveSheetState extends State<StockMoveSheet> {
           : l10n.stockTransferSubtitle,
       onClose: () => Navigator.of(context).pop(false),
       footer: footer,
+      // На шаге выбора список во весь склад и крутит себя сам — строятся
+      // только видимые строки. Дальше это короткая форма, её крутит панель.
+      scrollable: _product != null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
@@ -177,25 +180,33 @@ class _StockMoveSheetState extends State<StockMoveSheet> {
               onChanged: (_) => setState(() {}),
             ),
             const SizedBox(height: AppSpace.s3),
-            for (final b in shown)
-              Padding(
-                padding: const EdgeInsets.only(bottom: AppSpace.s2),
-                child: DsRow(
-                  onTap: () => setState(() => _product = b),
-                  padding: const EdgeInsets.all(AppSpace.s3),
-                  children: [
-                    Expanded(
-                      child: Text(b.name(lang), style: AppStyle.labelSm),
+            Expanded(
+              child: ListView.builder(
+                padding: EdgeInsets.zero,
+                itemCount: shown.length,
+                itemBuilder: (_, i) {
+                  final b = shown[i];
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: AppSpace.s2),
+                    child: DsRow(
+                      onTap: () => setState(() => _product = b),
+                      padding: const EdgeInsets.all(AppSpace.s3),
+                      children: [
+                        Expanded(
+                          child: Text(b.name(lang), style: AppStyle.labelSm),
+                        ),
+                        Text(
+                          '${_short(b.onHand)} ${unitLabelOf(l10n, b.unit)}',
+                          style: AppStyle.paraXs.copyWith(
+                            color: AppColors.textTertiary,
+                          ),
+                        ),
+                      ],
                     ),
-                    Text(
-                      '${_short(b.onHand)} ${unitLabelOf(l10n, b.unit)}',
-                      style: AppStyle.paraXs.copyWith(
-                        color: AppColors.textTertiary,
-                      ),
-                    ),
-                  ],
-                ),
+                  );
+                },
               ),
+            ),
           ] else ...[
             DsRow(
               // Tapping the chosen product puts the list back: a cashier who

@@ -158,8 +158,10 @@ void main() {
         tester.getRect(find.text('Строк с расхождением')).bottom,
         lessThanOrEqualTo(screen),
       );
-      // The last line is below the fold, so the sheet really is longer.
-      expect(tester.getRect(find.text('Товар 59')).top, greaterThan(screen));
+      // И пересчёт длиннее панели: дальние строки не построены вовсе —
+      // список ленивый.
+      expect(find.text('Товар 0'), findsOneWidget);
+      expect(find.text('Товар 59'), findsNothing);
     },
   );
 

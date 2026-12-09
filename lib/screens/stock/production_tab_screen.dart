@@ -202,7 +202,9 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
   }
 
   Future<void> _receive() async {
-    final taken = await showDsDrawer<bool>(
+    // Во весь экран, а не боковой панелью: приход — это весь склад построчно,
+    // и кассир сверяет его с бумагой в руке.
+    final taken = await showDsFullScreen<bool>(
       context: context,
       builder: (_) => ReceivingSheet(api: _api),
     );

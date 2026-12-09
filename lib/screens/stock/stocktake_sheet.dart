@@ -209,6 +209,8 @@ class _StocktakeSheetState extends State<StocktakeSheet> {
       width: 640,
       onClose: () => Navigator.of(context).pop(false),
       footer: footer,
+      // Пересчёт идёт по всему складу: список ленивый, крутит себя сам.
+      scrollable: false,
       child: _loading
           ? const Center(
               child: Padding(
@@ -243,7 +245,14 @@ class _StocktakeSheetState extends State<StocktakeSheet> {
                   onChanged: (_) => setState(() {}),
                 ),
                 const SizedBox(height: AppSpace.s3),
-                for (final line in lines) _row(line, lang, l10n),
+                if (lines.isNotEmpty)
+                  Expanded(
+                    child: ListView.builder(
+                      padding: EdgeInsets.zero,
+                      itemCount: lines.length,
+                      itemBuilder: (_, i) => _row(lines[i], lang, l10n),
+                    ),
+                  ),
                 if (lines.isEmpty)
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: AppSpace.s5),

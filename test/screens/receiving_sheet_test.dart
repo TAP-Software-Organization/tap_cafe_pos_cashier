@@ -124,9 +124,12 @@ void main() {
 
       expect(button.bottom, lessThanOrEqualTo(screen));
       expect(total.bottom, lessThanOrEqualTo(screen));
-      // And the last product is below the fold, so the list really is longer
-      // than the sheet.
-      expect(tester.getRect(find.text('Товар 59')).top, greaterThan(screen));
+      // И список длиннее панели: дальние строки не просто за краем — они
+      // вовсе не построены. Лист ленивый, иначе на складе в 718 позиций
+      // касса строила бы полторы тысячи полей ввода на каждый кадр
+      // прокрутки.
+      expect(find.text('Товар 0'), findsOneWidget);
+      expect(find.text('Товар 59'), findsNothing);
     },
   );
 
