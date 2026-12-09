@@ -9,6 +9,8 @@ class Guest {
     required this.id,
     required this.fullName,
     this.phone,
+    this.address,
+    this.birthday,
     this.notes,
     this.visitsCount = 0,
     this.totalSpent = 0,
@@ -17,6 +19,11 @@ class Guest {
   final String id;
   final String fullName;
   final String? phone;
+  final String? address;
+
+  /// День рождения как его отдаёт бокс: ГГГГ-ММ-ДД, без времени и часового
+  /// пояса — иначе у гостя, родившегося ночью, дата уезжает на день.
+  final String? birthday;
   final String? notes;
   final int visitsCount;
   final double totalSpent;
@@ -27,6 +34,12 @@ class Guest {
     phone: (json['phone'] as String?)?.trim().isEmpty ?? true
         ? null
         : json['phone'] as String,
+    address: (json['address'] as String?)?.trim().isEmpty ?? true
+        ? null
+        : json['address'] as String,
+    birthday: (json['birthday'] as String?)?.trim().isEmpty ?? true
+        ? null
+        : json['birthday'] as String,
     notes: (json['notes'] as String?)?.trim().isEmpty ?? true
         ? null
         : json['notes'] as String,

@@ -1852,5 +1852,17 @@
       }
     }
   },
-  "guestFullNameLabel": "Ady"
+  "guestFullNameLabel": "Ady",
+  "guestAddressLabel": "Eltip bermek salgysy",
+  "guestAddressHint": "Eltip berlenden soň özi ýazylar",
+  "guestBirthdayLabel": "Doglan güni",
+  "guestBirthdayBad": "Beýle sene ýok",
+  "guestBornOn": "DG {date}",
+  "@guestBornOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  }
 }

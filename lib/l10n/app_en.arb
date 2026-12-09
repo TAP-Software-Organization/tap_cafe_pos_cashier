@@ -2909,5 +2909,17 @@
       }
     }
   },
-  "guestFullNameLabel": "Name"
+  "guestFullNameLabel": "Name",
+  "guestAddressLabel": "Delivery address",
+  "guestAddressHint": "Saved on its own after a delivery",
+  "guestBirthdayLabel": "Birthday",
+  "guestBirthdayBad": "No such date",
+  "guestBornOn": "b. {date}",
+  "@guestBornOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  }
 }

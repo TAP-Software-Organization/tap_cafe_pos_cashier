@@ -5354,4 +5354,21 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get guestFullNameLabel => 'Name';
+
+  @override
+  String get guestAddressLabel => 'Delivery address';
+
+  @override
+  String get guestAddressHint => 'Saved on its own after a delivery';
+
+  @override
+  String get guestBirthdayLabel => 'Birthday';
+
+  @override
+  String get guestBirthdayBad => 'No such date';
+
+  @override
+  String guestBornOn(String date) {
+    return 'b. $date';
+  }
 }

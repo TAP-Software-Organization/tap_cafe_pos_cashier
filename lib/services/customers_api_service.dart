@@ -56,6 +56,8 @@ class CustomersApiService {
   Future<void> create({
     required String fullName,
     String? phone,
+    String? address,
+    String? birthday,
     String? notes,
   }) async {
     await _authService.authenticatedDio.post(
@@ -63,6 +65,8 @@ class CustomersApiService {
       data: {
         'fullName': fullName,
         if (phone != null && phone.trim().isNotEmpty) 'phone': phone.trim(),
+        if (address != null && address.trim().isNotEmpty) 'address': address.trim(),
+        if (birthday != null && birthday.isNotEmpty) 'birthday': birthday,
         if (notes != null && notes.trim().isNotEmpty) 'notes': notes.trim(),
       },
     );
@@ -72,6 +76,8 @@ class CustomersApiService {
     String id, {
     required String fullName,
     String? phone,
+    String? address,
+    String? birthday,
     String? notes,
   }) async {
     await _authService.authenticatedDio.patch(
@@ -79,6 +85,9 @@ class CustomersApiService {
       data: {
         'fullName': fullName,
         'phone': phone?.trim() ?? '',
+        'address': address?.trim() ?? '',
+        // Пустая строка снимает дату: кассир стёр поле — значит, не знаем.
+        'birthday': birthday ?? '',
         'notes': notes?.trim() ?? '',
       },
     );

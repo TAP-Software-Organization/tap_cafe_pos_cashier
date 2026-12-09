@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../l10n/app_l10n.dart';
 import '../../models/guest.dart';
@@ -172,6 +173,8 @@ class _GuestRow extends StatelessWidget {
     final under = [
       if (guest.phone != null) guest.phone!,
       if (guest.visitsCount > 0) l10n.guestVisits(guest.visitsCount),
+      if (guest.birthday != null) l10n.guestBornOn(dayAndMonth(guest.birthday!)),
+      if (guest.address != null) guest.address!,
       if (guest.notes != null) guest.notes!,
     ].join(' · ');
     return Material(
@@ -234,6 +237,12 @@ class _GuestSheetState extends State<_GuestSheet> {
   late final TextEditingController _phone = TextEditingController(
     text: widget.guest?.phone ?? '',
   );
+  late final TextEditingController _address = TextEditingController(
+    text: widget.guest?.address ?? '',
+  );
+  late final TextEditingController _birthday = TextEditingController(
+    text: birthdayToField(widget.guest?.birthday),
+  );
   late final TextEditingController _notes = TextEditingController(
     text: widget.guest?.notes ?? '',
   );
@@ -244,11 +253,17 @@ class _GuestSheetState extends State<_GuestSheet> {
   void dispose() {
     _name.dispose();
     _phone.dispose();
+    _address.dispose();
+    _birthday.dispose();
     _notes.dispose();
     super.dispose();
   }
 
-  bool get _ok => !_busy && _name.text.trim().isNotEmpty;
+  /// Дата либо пустая, либо настоящая: половина даты — не дата.
+  bool get _birthdayOk =>
+      _birthday.text.trim().isEmpty || birthdayToIso(_birthday.text) != null;
+
+  bool get _ok => !_busy && _name.text.trim().isNotEmpty && _birthdayOk;
 
   Future<void> _save() async {
     setState(() {
@@ -261,6 +276,8 @@ class _GuestSheetState extends State<_GuestSheet> {
         await widget.api.create(
           fullName: _name.text.trim(),
           phone: _phone.text,
+          address: _address.text,
+          birthday: birthdayToIso(_birthday.text),
           notes: _notes.text,
         );
       } else {
@@ -268,6 +285,8 @@ class _GuestSheetState extends State<_GuestSheet> {
           guest.id,
           fullName: _name.text.trim(),
           phone: _phone.text,
+          address: _address.text,
+          birthday: birthdayToIso(_birthday.text) ?? '',
           notes: _notes.text,
         );
       }
@@ -313,6 +332,22 @@ class _GuestSheetState extends State<_GuestSheet> {
           ),
           const SizedBox(height: AppSpace.s4),
           DsField(
+            label: l10n.guestAddressLabel,
+            controller: _address,
+            hintText: l10n.guestAddressHint,
+          ),
+          const SizedBox(height: AppSpace.s4),
+          DsField(
+            label: l10n.guestBirthdayLabel,
+            controller: _birthday,
+            hintText: 'ДД.ММ.ГГГГ',
+            keyboardType: TextInputType.number,
+            inputFormatters: [BirthdayInputFormatter()],
+            onChanged: (_) => setState(() {}),
+            errorText: _birthdayOk ? null : l10n.guestBirthdayBad,
+          ),
+          const SizedBox(height: AppSpace.s4),
+          DsField(
             label: l10n.guestNotesLabel,
             controller: _notes,
             hintText: l10n.guestNotesHint,
@@ -330,3 +365,58 @@ class _GuestSheetState extends State<_GuestSheet> {
     );
   }
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// День рождения
+//
+// Бокс хранит дату как ГГГГ-ММ-ДД, а кассир набирает ДД.ММ.ГГГГ на цифровой
+// клавиатуре. Календарь здесь был бы хуже: год рождения листать мышкой долго,
+// а восемь цифр набираются за секунду.
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// Проставляет точки, пока набирают дату, и дальше восьми цифр не пускает.
+class BirthdayInputFormatter extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    final digits = newValue.text.replaceAll(RegExp(r'\D'), '');
+    final kept = digits.length > 8 ? digits.substring(0, 8) : digits;
+    final out = StringBuffer();
+    for (var i = 0; i < kept.length; i++) {
+      if (i == 2 || i == 4) out.write('.');
+      out.write(kept[i]);
+    }
+    final text = out.toString();
+    return TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
+  }
+}
+
+/// ГГГГ-ММ-ДД от бокса → ДД.ММ.ГГГГ в поле.
+String birthdayToField(String? iso) {
+  if (iso == null || iso.length < 10) return '';
+  return '${iso.substring(8, 10)}.${iso.substring(5, 7)}.${iso.substring(0, 4)}';
+}
+
+/// ДД.ММ.ГГГГ из поля → ГГГГ-ММ-ДД для бокса; `null`, если дата не дата.
+String? birthdayToIso(String field) {
+  final digits = field.replaceAll(RegExp(r'\D'), '');
+  if (digits.length != 8) return null;
+  final day = int.parse(digits.substring(0, 2));
+  final month = int.parse(digits.substring(2, 4));
+  final year = int.parse(digits.substring(4, 8));
+  if (month < 1 || month > 12 || day < 1 || year < 1900) return null;
+  final date = DateTime(year, month, day);
+  // DateTime сам чинит 31 февраля на 3 марта — такую дату не берём.
+  if (date.day != day || date.month != month || date.year != year) return null;
+  if (date.isAfter(DateTime.now())) return null;
+  return '$year-${month.toString().padLeft(2, '0')}-${day.toString().padLeft(2, '0')}';
+}
+
+/// «21.03» — в списке год не нужен, нужен повод поздравить.
+String dayAndMonth(String iso) =>
+    iso.length < 10 ? iso : '${iso.substring(8, 10)}.${iso.substring(5, 7)}';

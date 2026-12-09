@@ -5284,4 +5284,21 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get guestFullNameLabel => 'Ady';
+
+  @override
+  String get guestAddressLabel => 'Eltip bermek salgysy';
+
+  @override
+  String get guestAddressHint => 'Eltip berlenden soň özi ýazylar';
+
+  @override
+  String get guestBirthdayLabel => 'Doglan güni';
+
+  @override
+  String get guestBirthdayBad => 'Beýle sene ýok';
+
+  @override
+  String guestBornOn(String date) {
+    return 'DG $date';
+  }
 }

@@ -9431,6 +9431,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Name'**
   String get guestFullNameLabel;
+
+  /// No description provided for @guestAddressLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery address'**
+  String get guestAddressLabel;
+
+  /// No description provided for @guestAddressHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved on its own after a delivery'**
+  String get guestAddressHint;
+
+  /// No description provided for @guestBirthdayLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Birthday'**
+  String get guestBirthdayLabel;
+
+  /// No description provided for @guestBirthdayBad.
+  ///
+  /// In en, this message translates to:
+  /// **'No such date'**
+  String get guestBirthdayBad;
+
+  /// No description provided for @guestBornOn.
+  ///
+  /// In en, this message translates to:
+  /// **'b. {date}'**
+  String guestBornOn(String date);
 }
 
 class _AppLocalizationsDelegate

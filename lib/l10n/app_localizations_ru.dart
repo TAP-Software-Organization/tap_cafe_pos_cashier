@@ -5411,4 +5411,21 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get guestFullNameLabel => 'Имя';
+
+  @override
+  String get guestAddressLabel => 'Адрес доставки';
+
+  @override
+  String get guestAddressHint => 'Запишется сам после доставки';
+
+  @override
+  String get guestBirthdayLabel => 'День рождения';
+
+  @override
+  String get guestBirthdayBad => 'Такой даты не бывает';
+
+  @override
+  String guestBornOn(String date) {
+    return 'ДР $date';
+  }
 }

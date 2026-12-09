@@ -96,10 +96,23 @@ class _FakeGuests implements CustomersApiService {
       const GuestPage(items: [], total: 0);
 
   @override
-  Future<void> create({required String fullName, String? phone, String? notes}) async {}
+  Future<void> create({
+    required String fullName,
+    String? phone,
+    String? address,
+    String? birthday,
+    String? notes,
+  }) async {}
 
   @override
-  Future<void> update(String id, {required String fullName, String? phone, String? notes}) async {}
+  Future<void> update(
+    String id, {
+    required String fullName,
+    String? phone,
+    String? address,
+    String? birthday,
+    String? notes,
+  }) async {}
 
 }
 

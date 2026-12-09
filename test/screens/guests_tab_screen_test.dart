@@ -16,7 +16,8 @@ class FakeGuestBook implements CustomersApiService {
 
   final List<Guest> guests;
   final List<String> asked = [];
-  final List<({String? id, String name, String phone})> saved = [];
+  final List<({String? id, String name, String phone, String address, String birthday})>
+  saved = [];
   String? failWith;
 
   @override
@@ -43,10 +44,18 @@ class FakeGuestBook implements CustomersApiService {
   Future<void> create({
     required String fullName,
     String? phone,
+    String? address,
+    String? birthday,
     String? notes,
   }) async {
     if (failWith != null) throw Exception(failWith);
-    saved.add((id: null, name: fullName, phone: phone ?? ''));
+    saved.add((
+      id: null,
+      name: fullName,
+      phone: phone ?? '',
+      address: address ?? '',
+      birthday: birthday ?? '',
+    ));
   }
 
   @override
@@ -54,9 +63,17 @@ class FakeGuestBook implements CustomersApiService {
     String id, {
     required String fullName,
     String? phone,
+    String? address,
+    String? birthday,
     String? notes,
   }) async {
-    saved.add((id: id, name: fullName, phone: phone ?? ''));
+    saved.add((
+      id: id,
+      name: fullName,
+      phone: phone ?? '',
+      address: address ?? '',
+      birthday: birthday ?? '',
+    ));
   }
 
   @override
@@ -100,6 +117,8 @@ const _merjen = Guest(
   id: 'g1',
   fullName: 'Мерджен',
   phone: '+99365112233',
+  address: 'Огузхан 7, кв 12',
+  birthday: '1994-03-21',
   visitsCount: 4,
   totalSpent: 520,
 );
@@ -173,5 +192,69 @@ void main() {
 
     expect(api.saved.single.id, 'g1');
     expect(api.saved.single.name, 'Мерджен Атаева');
+  });
+
+  testWidgets('в строке видно адрес и день рождения', (tester) async {
+    await pump(tester, FakeGuestBook(const [_merjen]));
+
+    expect(find.textContaining('Огузхан 7, кв 12'), findsOneWidget);
+    expect(find.textContaining('ДР 21.03'), findsOneWidget);
+  });
+
+  testWidgets('день рождения правится и уходит боксу датой', (tester) async {
+    final api = FakeGuestBook(const [_merjen]);
+    await pump(tester, api);
+
+    await tester.tap(find.text('Мерджен'));
+    await tester.pumpAndSettle();
+    // Поле уже заполнено в том виде, в каком его читают люди.
+    expect(find.text('21.03.1994'), findsOneWidget);
+    await tester.enterText(_sheetField(3), '05121990');
+    await tester.pump();
+    await tester.tap(find.text('Сохранить'));
+    await tester.pumpAndSettle();
+
+    expect(api.saved.single.birthday, '1990-12-05');
+  });
+
+  testWidgets('половина даты сохранить не даёт', (tester) async {
+    final api = FakeGuestBook(const [_merjen]);
+    await pump(tester, api);
+
+    await tester.tap(find.text('Мерджен'));
+    await tester.pumpAndSettle();
+    await tester.enterText(_sheetField(3), '3102');
+    await tester.pump();
+    await tester.tap(find.text('Сохранить'));
+    await tester.pumpAndSettle();
+
+    expect(api.saved, isEmpty);
+    expect(find.text('Такой даты не бывает'), findsOneWidget);
+  });
+
+  testWidgets('31 февраля — не дата', (tester) async {
+    final api = FakeGuestBook(const [_merjen]);
+    await pump(tester, api);
+
+    await tester.tap(find.text('Мерджен'));
+    await tester.pumpAndSettle();
+    await tester.enterText(_sheetField(3), '31021990');
+    await tester.pump();
+
+    expect(find.text('Такой даты не бывает'), findsOneWidget);
+  });
+
+  testWidgets('адрес правится руками', (tester) async {
+    final api = FakeGuestBook(const [_merjen]);
+    await pump(tester, api);
+
+    await tester.tap(find.text('Мерджен'));
+    await tester.pumpAndSettle();
+    await tester.enterText(_sheetField(2), 'Азади 12, кв 3');
+    await tester.pump();
+    await tester.tap(find.text('Сохранить'));
+    await tester.pumpAndSettle();
+
+    expect(api.saved.single.address, 'Азади 12, кв 3');
   });
 }
