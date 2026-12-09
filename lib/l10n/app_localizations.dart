@@ -9461,6 +9461,570 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'b. {date}'**
   String guestBornOn(String date);
+
+  /// No description provided for @accTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Accounting'**
+  String get accTab;
+
+  /// No description provided for @navSubAccounting.
+  ///
+  /// In en, this message translates to:
+  /// **'Expenses, profit and payroll'**
+  String get navSubAccounting;
+
+  /// No description provided for @accExpenses.
+  ///
+  /// In en, this message translates to:
+  /// **'Expenses'**
+  String get accExpenses;
+
+  /// No description provided for @accCategories.
+  ///
+  /// In en, this message translates to:
+  /// **'Categories'**
+  String get accCategories;
+
+  /// No description provided for @accRecurring.
+  ///
+  /// In en, this message translates to:
+  /// **'Recurring'**
+  String get accRecurring;
+
+  /// No description provided for @accProfit.
+  ///
+  /// In en, this message translates to:
+  /// **'Profit'**
+  String get accProfit;
+
+  /// No description provided for @accCash.
+  ///
+  /// In en, this message translates to:
+  /// **'Till'**
+  String get accCash;
+
+  /// No description provided for @accPayroll.
+  ///
+  /// In en, this message translates to:
+  /// **'Payroll'**
+  String get accPayroll;
+
+  /// No description provided for @accMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Month'**
+  String get accMonth;
+
+  /// No description provided for @accAddExpense.
+  ///
+  /// In en, this message translates to:
+  /// **'Add expense'**
+  String get accAddExpense;
+
+  /// No description provided for @accEditExpense.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit expense'**
+  String get accEditExpense;
+
+  /// No description provided for @accCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Category'**
+  String get accCategory;
+
+  /// No description provided for @accPickCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a category'**
+  String get accPickCategory;
+
+  /// No description provided for @accAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount'**
+  String get accAmount;
+
+  /// No description provided for @accPaidOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid on (DD.MM.YYYY)'**
+  String get accPaidOn;
+
+  /// No description provided for @accPeriodMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Belongs to month (MM.YYYY)'**
+  String get accPeriodMonth;
+
+  /// No description provided for @accPeriodMonthHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty — the month it was paid in'**
+  String get accPeriodMonthHint;
+
+  /// No description provided for @accComment.
+  ///
+  /// In en, this message translates to:
+  /// **'Comment'**
+  String get accComment;
+
+  /// No description provided for @accTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total'**
+  String get accTotal;
+
+  /// No description provided for @accShowDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted'**
+  String get accShowDeleted;
+
+  /// No description provided for @accDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get accDelete;
+
+  /// No description provided for @accRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore'**
+  String get accRestore;
+
+  /// No description provided for @accConfirmDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this expense? It can be restored later.'**
+  String get accConfirmDelete;
+
+  /// No description provided for @accSalaryRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Salary payout — changed in Payroll'**
+  String get accSalaryRow;
+
+  /// No description provided for @accFromRecurring.
+  ///
+  /// In en, this message translates to:
+  /// **'Recurring'**
+  String get accFromRecurring;
+
+  /// No description provided for @accNoExpenses.
+  ///
+  /// In en, this message translates to:
+  /// **'No expenses this month.'**
+  String get accNoExpenses;
+
+  /// No description provided for @accCategoriesNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The company\'s expense categories are kept by the owner in the cabinet; the till uses them as they come with sync.'**
+  String get accCategoriesNote;
+
+  /// No description provided for @accNoCategories.
+  ///
+  /// In en, this message translates to:
+  /// **'No categories yet: they come from the cabinet with sync.'**
+  String get accNoCategories;
+
+  /// No description provided for @accAccrual.
+  ///
+  /// In en, this message translates to:
+  /// **'Spread over the month\'s days'**
+  String get accAccrual;
+
+  /// No description provided for @accArchived.
+  ///
+  /// In en, this message translates to:
+  /// **'Archived'**
+  String get accArchived;
+
+  /// No description provided for @accAddRecurring.
+  ///
+  /// In en, this message translates to:
+  /// **'Add recurring expense'**
+  String get accAddRecurring;
+
+  /// No description provided for @accDayOfMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Day of month (1–31)'**
+  String get accDayOfMonth;
+
+  /// No description provided for @accStartMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'First month (MM.YYYY)'**
+  String get accStartMonth;
+
+  /// No description provided for @accEndMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Last month (MM.YYYY, optional)'**
+  String get accEndMonth;
+
+  /// No description provided for @accStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get accStop;
+
+  /// No description provided for @accConfirmStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop this recurring expense? The months already made stay.'**
+  String get accConfirmStop;
+
+  /// No description provided for @accStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopped'**
+  String get accStopped;
+
+  /// No description provided for @accEveryMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'day {day} of every month'**
+  String accEveryMonth(int day);
+
+  /// No description provided for @accFromTo.
+  ///
+  /// In en, this message translates to:
+  /// **'from {from} to {to}'**
+  String accFromTo(String from, String to);
+
+  /// No description provided for @accFromOn.
+  ///
+  /// In en, this message translates to:
+  /// **'from {from}, until stopped'**
+  String accFromOn(String from);
+
+  /// No description provided for @accNoTemplates.
+  ///
+  /// In en, this message translates to:
+  /// **'No recurring expenses.'**
+  String get accNoTemplates;
+
+  /// No description provided for @accRecurringNote.
+  ///
+  /// In en, this message translates to:
+  /// **'A recurring expense makes its row each month by itself, up to the current month.'**
+  String get accRecurringNote;
+
+  /// No description provided for @accByDay.
+  ///
+  /// In en, this message translates to:
+  /// **'By day'**
+  String get accByDay;
+
+  /// No description provided for @accByMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'By month'**
+  String get accByMonth;
+
+  /// No description provided for @accMoneyIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Money in'**
+  String get accMoneyIn;
+
+  /// No description provided for @accCogs.
+  ///
+  /// In en, this message translates to:
+  /// **'Cost of goods'**
+  String get accCogs;
+
+  /// No description provided for @accGross.
+  ///
+  /// In en, this message translates to:
+  /// **'Gross profit'**
+  String get accGross;
+
+  /// No description provided for @accWaste.
+  ///
+  /// In en, this message translates to:
+  /// **'Write-offs'**
+  String get accWaste;
+
+  /// No description provided for @accStocktake.
+  ///
+  /// In en, this message translates to:
+  /// **'Stocktake'**
+  String get accStocktake;
+
+  /// No description provided for @accCashDiff.
+  ///
+  /// In en, this message translates to:
+  /// **'Till shortage / surplus'**
+  String get accCashDiff;
+
+  /// No description provided for @accNetProfit.
+  ///
+  /// In en, this message translates to:
+  /// **'Profit'**
+  String get accNetProfit;
+
+  /// No description provided for @accOfWhichTill.
+  ///
+  /// In en, this message translates to:
+  /// **'of which from the till: {amount}'**
+  String accOfWhichTill(String amount);
+
+  /// No description provided for @accOfWhichAdvances.
+  ///
+  /// In en, this message translates to:
+  /// **'of which advances: {amount}'**
+  String accOfWhichAdvances(String amount);
+
+  /// No description provided for @accUnpriced.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} products sold have no purchase price: their cost is missing.'**
+  String accUnpriced(int n);
+
+  /// No description provided for @accExpensesByCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Expenses by category'**
+  String get accExpensesByCategory;
+
+  /// No description provided for @accDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Day'**
+  String get accDay;
+
+  /// No description provided for @accCashNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Money taken from the till or put in it, not for an order. Written at the till in the open shift.'**
+  String get accCashNote;
+
+  /// No description provided for @accTypeExpense.
+  ///
+  /// In en, this message translates to:
+  /// **'Expense from the till'**
+  String get accTypeExpense;
+
+  /// No description provided for @accTypeAdvance.
+  ///
+  /// In en, this message translates to:
+  /// **'Salary advance'**
+  String get accTypeAdvance;
+
+  /// No description provided for @accTypeCashIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash in'**
+  String get accTypeCashIn;
+
+  /// No description provided for @accTypeCashOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash out'**
+  String get accTypeCashOut;
+
+  /// No description provided for @accReversal.
+  ///
+  /// In en, this message translates to:
+  /// **'reversal'**
+  String get accReversal;
+
+  /// No description provided for @accNoMovements.
+  ///
+  /// In en, this message translates to:
+  /// **'No till money this month.'**
+  String get accNoMovements;
+
+  /// No description provided for @accTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Time'**
+  String get accTime;
+
+  /// No description provided for @accType.
+  ///
+  /// In en, this message translates to:
+  /// **'Type'**
+  String get accType;
+
+  /// No description provided for @accEmployee.
+  ///
+  /// In en, this message translates to:
+  /// **'Employee'**
+  String get accEmployee;
+
+  /// No description provided for @accRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate'**
+  String get accRate;
+
+  /// No description provided for @accAccrued.
+  ///
+  /// In en, this message translates to:
+  /// **'Accrued'**
+  String get accAccrued;
+
+  /// No description provided for @accBonuses.
+  ///
+  /// In en, this message translates to:
+  /// **'Bonuses'**
+  String get accBonuses;
+
+  /// No description provided for @accDeductions.
+  ///
+  /// In en, this message translates to:
+  /// **'Deductions'**
+  String get accDeductions;
+
+  /// No description provided for @accAdvances.
+  ///
+  /// In en, this message translates to:
+  /// **'Advances'**
+  String get accAdvances;
+
+  /// No description provided for @accPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid'**
+  String get accPaid;
+
+  /// No description provided for @accLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Left to pay'**
+  String get accLeft;
+
+  /// No description provided for @accPayout.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay out'**
+  String get accPayout;
+
+  /// No description provided for @accBonus.
+  ///
+  /// In en, this message translates to:
+  /// **'Bonus'**
+  String get accBonus;
+
+  /// No description provided for @accDeduction.
+  ///
+  /// In en, this message translates to:
+  /// **'Deduction'**
+  String get accDeduction;
+
+  /// No description provided for @accRatesNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Rates are set in the cabinet; hours come from «Working time». A payout makes a «Payroll» expense of the month.'**
+  String get accRatesNote;
+
+  /// No description provided for @accRateMonthly.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} a month'**
+  String accRateMonthly(String amount);
+
+  /// No description provided for @accRateHourly.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} an hour'**
+  String accRateHourly(String amount);
+
+  /// No description provided for @accRateNone.
+  ///
+  /// In en, this message translates to:
+  /// **'no pay'**
+  String get accRateNone;
+
+  /// No description provided for @accNoRate.
+  ///
+  /// In en, this message translates to:
+  /// **'No rate'**
+  String get accNoRate;
+
+  /// No description provided for @accHours.
+  ///
+  /// In en, this message translates to:
+  /// **'{h} h'**
+  String accHours(String h);
+
+  /// No description provided for @accSayWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Say why'**
+  String get accSayWhy;
+
+  /// No description provided for @accDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Date (DD.MM.YYYY)'**
+  String get accDate;
+
+  /// No description provided for @accEntryFor.
+  ///
+  /// In en, this message translates to:
+  /// **'{kind}: {name}'**
+  String accEntryFor(String kind, String name);
+
+  /// No description provided for @accEntries.
+  ///
+  /// In en, this message translates to:
+  /// **'Entries'**
+  String get accEntries;
+
+  /// No description provided for @accNoStaff.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody on the payroll this month.'**
+  String get accNoStaff;
+
+  /// No description provided for @accBadDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Not a date'**
+  String get accBadDate;
+
+  /// No description provided for @accBadMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Not a month'**
+  String get accBadMonth;
+
+  /// No description provided for @accBadAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the amount'**
+  String get accBadAmount;
+
+  /// No description provided for @accBoxTooOldTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Update the box to 1.1.26'**
+  String get accBoxTooOldTitle;
+
+  /// No description provided for @accBoxTooOldBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Accounting on the till is kept by the box itself, so it works without internet. The box in this cafe is older than 1.1.26 and does not know it yet — update the box and the section appears here.'**
+  String get accBoxTooOldBody;
+
+  /// No description provided for @accNoRights.
+  ///
+  /// In en, this message translates to:
+  /// **'Accounting needs the accounting.view right.'**
+  String get accNoRights;
+
+  /// No description provided for @accDeletedBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted'**
+  String get accDeletedBadge;
 }
 
 class _AppLocalizationsDelegate

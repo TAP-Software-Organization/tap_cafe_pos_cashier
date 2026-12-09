@@ -32,6 +32,11 @@ class AppPermissions {
   /// cashier (Rasul, 8 Dec 2026).
   static const accountingTillCash = 'accounting.till_cash';
 
+  /// «Бухгалтерия» on the till (box 1.1.26): reading it, and keeping the
+  /// branch's expenses, recurring expenses and payouts.
+  static const accountingView = 'accounting.view';
+  static const accountingManage = 'accounting.manage';
+
   static const shiftsOpen = 'shifts.open';
   static const shiftsClose = 'shifts.close';
 
@@ -75,6 +80,15 @@ extension AuthUserPermissionChecks on AuthUser {
   /// Sees «Расход из кассы» and «Аванс сотруднику». The box answers 403 to
   /// anyone else, so the till does not offer them.
   bool get canTillCash => hasPermission(AppPermissions.accountingTillCash);
+
+  /// Opens «Бухгалтерия»: expenses, profit, payroll of this branch.
+  bool get canSeeAccounting =>
+      hasPermission(AppPermissions.accountingView) ||
+      hasPermission(AppPermissions.accountingManage);
+
+  /// Adds and changes the branch's expenses, recurring expenses and payouts.
+  bool get canManageAccounting =>
+      hasPermission(AppPermissions.accountingManage);
 
   bool get canCapturePayments => hasPermission(AppPermissions.paymentsCapture);
 

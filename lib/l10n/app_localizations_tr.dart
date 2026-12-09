@@ -5371,4 +5371,314 @@ class AppLocalizationsTr extends AppLocalizations {
   String guestBornOn(String date) {
     return 'b. $date';
   }
+
+  @override
+  String get accTab => 'Muhasebe';
+
+  @override
+  String get navSubAccounting => 'Giderler, kâr ve maaş';
+
+  @override
+  String get accExpenses => 'Giderler';
+
+  @override
+  String get accCategories => 'Kategoriler';
+
+  @override
+  String get accRecurring => 'Düzenli';
+
+  @override
+  String get accProfit => 'Kâr';
+
+  @override
+  String get accCash => 'Kasa';
+
+  @override
+  String get accPayroll => 'Maaş';
+
+  @override
+  String get accMonth => 'Ay';
+
+  @override
+  String get accAddExpense => 'Gider ekle';
+
+  @override
+  String get accEditExpense => 'Gideri düzenle';
+
+  @override
+  String get accCategory => 'Kategori';
+
+  @override
+  String get accPickCategory => 'Kategori seçin';
+
+  @override
+  String get accAmount => 'Tutar';
+
+  @override
+  String get accPaidOn => 'Ödeme tarihi (GG.AA.YYYY)';
+
+  @override
+  String get accPeriodMonth => 'Ait olduğu ay (AA.YYYY)';
+
+  @override
+  String get accPeriodMonthHint => 'Boş — ödendiği ay';
+
+  @override
+  String get accComment => 'Açıklama';
+
+  @override
+  String get accTotal => 'Toplam';
+
+  @override
+  String get accShowDeleted => 'Silinenler';
+
+  @override
+  String get accDelete => 'Sil';
+
+  @override
+  String get accRestore => 'Geri al';
+
+  @override
+  String get accConfirmDelete =>
+      'Bu gider silinsin mi? Daha sonra geri alınabilir.';
+
+  @override
+  String get accSalaryRow => 'Maaş ödemesi — «Maaş» bölümünde değişir';
+
+  @override
+  String get accFromRecurring => 'Düzenli';
+
+  @override
+  String get accNoExpenses => 'Bu ay gider yok.';
+
+  @override
+  String get accCategoriesNote =>
+      'Şirketin gider kategorilerini sahibi kabinette yönetir; kasa onları senkronla geldiği gibi kullanır.';
+
+  @override
+  String get accNoCategories =>
+      'Henüz kategori yok: kabinetten senkronla gelecekler.';
+
+  @override
+  String get accAccrual => 'Ayın günlerine bölünür';
+
+  @override
+  String get accArchived => 'Arşivde';
+
+  @override
+  String get accAddRecurring => 'Düzenli gider ekle';
+
+  @override
+  String get accDayOfMonth => 'Ayın günü (1–31)';
+
+  @override
+  String get accStartMonth => 'İlk ay (AA.YYYY)';
+
+  @override
+  String get accEndMonth => 'Son ay (AA.YYYY, isteğe bağlı)';
+
+  @override
+  String get accStop => 'Durdur';
+
+  @override
+  String get accConfirmStop =>
+      'Düzenli gider durdurulsun mu? Oluşan aylar kalır.';
+
+  @override
+  String get accStopped => 'Durduruldu';
+
+  @override
+  String accEveryMonth(int day) {
+    return 'her ayın $day. günü';
+  }
+
+  @override
+  String accFromTo(String from, String to) {
+    return '$from - $to';
+  }
+
+  @override
+  String accFromOn(String from) {
+    return '$from itibarıyla, durdurulana kadar';
+  }
+
+  @override
+  String get accNoTemplates => 'Düzenli gider yok.';
+
+  @override
+  String get accRecurringNote =>
+      'Düzenli gider her ayın satırını kendisi oluşturur — bu aya kadar.';
+
+  @override
+  String get accByDay => 'Güne göre';
+
+  @override
+  String get accByMonth => 'Aya göre';
+
+  @override
+  String get accMoneyIn => 'Gelen para';
+
+  @override
+  String get accCogs => 'Maliyet';
+
+  @override
+  String get accGross => 'Brüt kâr';
+
+  @override
+  String get accWaste => 'Fireler';
+
+  @override
+  String get accStocktake => 'Sayım';
+
+  @override
+  String get accCashDiff => 'Kasa açığı / fazlası';
+
+  @override
+  String get accNetProfit => 'Kâr';
+
+  @override
+  String accOfWhichTill(String amount) {
+    return 'kasadan: $amount';
+  }
+
+  @override
+  String accOfWhichAdvances(String amount) {
+    return 'avanslar: $amount';
+  }
+
+  @override
+  String accUnpriced(int n) {
+    return 'Satılan $n ürünün alış fiyatı yok: maliyetleri eksik.';
+  }
+
+  @override
+  String get accExpensesByCategory => 'Kategoriye göre giderler';
+
+  @override
+  String get accDay => 'Gün';
+
+  @override
+  String get accCashNote =>
+      'Sipariş dışında kasadan alınan veya konan para. Açık vardiyada kasada yazılır.';
+
+  @override
+  String get accTypeExpense => 'Kasadan gider';
+
+  @override
+  String get accTypeAdvance => 'Avans';
+
+  @override
+  String get accTypeCashIn => 'Para girişi';
+
+  @override
+  String get accTypeCashOut => 'Para çıkışı';
+
+  @override
+  String get accReversal => 'iptal';
+
+  @override
+  String get accNoMovements => 'Bu ay kasa hareketi yok.';
+
+  @override
+  String get accTime => 'Saat';
+
+  @override
+  String get accType => 'Tür';
+
+  @override
+  String get accEmployee => 'Çalışan';
+
+  @override
+  String get accRate => 'Ücret';
+
+  @override
+  String get accAccrued => 'Tahakkuk';
+
+  @override
+  String get accBonuses => 'Primler';
+
+  @override
+  String get accDeductions => 'Kesintiler';
+
+  @override
+  String get accAdvances => 'Avanslar';
+
+  @override
+  String get accPaid => 'Ödenen';
+
+  @override
+  String get accLeft => 'Kalan';
+
+  @override
+  String get accPayout => 'Öde';
+
+  @override
+  String get accBonus => 'Prim';
+
+  @override
+  String get accDeduction => 'Kesinti';
+
+  @override
+  String get accRatesNote =>
+      'Ücretler kabinette belirlenir; saatler «Çalışma süresi»nden gelir. Ödeme ayın «Maaş» giderini oluşturur.';
+
+  @override
+  String accRateMonthly(String amount) {
+    return 'ayda $amount';
+  }
+
+  @override
+  String accRateHourly(String amount) {
+    return 'saati $amount';
+  }
+
+  @override
+  String get accRateNone => 'ücretsiz';
+
+  @override
+  String get accNoRate => 'Ücret yok';
+
+  @override
+  String accHours(String h) {
+    return '$h sa';
+  }
+
+  @override
+  String get accSayWhy => 'Nedenini yazın';
+
+  @override
+  String get accDate => 'Tarih (GG.AA.YYYY)';
+
+  @override
+  String accEntryFor(String kind, String name) {
+    return '$kind: $name';
+  }
+
+  @override
+  String get accEntries => 'Kayıtlar';
+
+  @override
+  String get accNoStaff => 'Bu ay maaş listesinde kimse yok.';
+
+  @override
+  String get accBadDate => 'Bu bir tarih değil';
+
+  @override
+  String get accBadMonth => 'Bu bir ay değil';
+
+  @override
+  String get accBadAmount => 'Tutarı girin';
+
+  @override
+  String get accBoxTooOldTitle => 'Kutuyu 1.1.26\'ya güncelleyin';
+
+  @override
+  String get accBoxTooOldBody =>
+      'Kasadaki muhasebeyi kutunun kendisi tutar, bu yüzden internetsiz de çalışır. Bu kafedeki kutu 1.1.26\'dan eski ve bunu henüz bilmiyor — kutuyu güncelleyin, bölüm burada görünecek.';
+
+  @override
+  String get accNoRights => 'Muhasebe için accounting.view yetkisi gerekir.';
+
+  @override
+  String get accDeletedBadge => 'Silindi';
 }

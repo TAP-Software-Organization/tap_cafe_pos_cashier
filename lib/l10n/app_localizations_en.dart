@@ -5376,4 +5376,314 @@ class AppLocalizationsEn extends AppLocalizations {
   String guestBornOn(String date) {
     return 'b. $date';
   }
+
+  @override
+  String get accTab => 'Accounting';
+
+  @override
+  String get navSubAccounting => 'Expenses, profit and payroll';
+
+  @override
+  String get accExpenses => 'Expenses';
+
+  @override
+  String get accCategories => 'Categories';
+
+  @override
+  String get accRecurring => 'Recurring';
+
+  @override
+  String get accProfit => 'Profit';
+
+  @override
+  String get accCash => 'Till';
+
+  @override
+  String get accPayroll => 'Payroll';
+
+  @override
+  String get accMonth => 'Month';
+
+  @override
+  String get accAddExpense => 'Add expense';
+
+  @override
+  String get accEditExpense => 'Edit expense';
+
+  @override
+  String get accCategory => 'Category';
+
+  @override
+  String get accPickCategory => 'Pick a category';
+
+  @override
+  String get accAmount => 'Amount';
+
+  @override
+  String get accPaidOn => 'Paid on (DD.MM.YYYY)';
+
+  @override
+  String get accPeriodMonth => 'Belongs to month (MM.YYYY)';
+
+  @override
+  String get accPeriodMonthHint => 'Empty — the month it was paid in';
+
+  @override
+  String get accComment => 'Comment';
+
+  @override
+  String get accTotal => 'Total';
+
+  @override
+  String get accShowDeleted => 'Deleted';
+
+  @override
+  String get accDelete => 'Delete';
+
+  @override
+  String get accRestore => 'Restore';
+
+  @override
+  String get accConfirmDelete =>
+      'Delete this expense? It can be restored later.';
+
+  @override
+  String get accSalaryRow => 'Salary payout — changed in Payroll';
+
+  @override
+  String get accFromRecurring => 'Recurring';
+
+  @override
+  String get accNoExpenses => 'No expenses this month.';
+
+  @override
+  String get accCategoriesNote =>
+      'The company\'s expense categories are kept by the owner in the cabinet; the till uses them as they come with sync.';
+
+  @override
+  String get accNoCategories =>
+      'No categories yet: they come from the cabinet with sync.';
+
+  @override
+  String get accAccrual => 'Spread over the month\'s days';
+
+  @override
+  String get accArchived => 'Archived';
+
+  @override
+  String get accAddRecurring => 'Add recurring expense';
+
+  @override
+  String get accDayOfMonth => 'Day of month (1–31)';
+
+  @override
+  String get accStartMonth => 'First month (MM.YYYY)';
+
+  @override
+  String get accEndMonth => 'Last month (MM.YYYY, optional)';
+
+  @override
+  String get accStop => 'Stop';
+
+  @override
+  String get accConfirmStop =>
+      'Stop this recurring expense? The months already made stay.';
+
+  @override
+  String get accStopped => 'Stopped';
+
+  @override
+  String accEveryMonth(int day) {
+    return 'day $day of every month';
+  }
+
+  @override
+  String accFromTo(String from, String to) {
+    return 'from $from to $to';
+  }
+
+  @override
+  String accFromOn(String from) {
+    return 'from $from, until stopped';
+  }
+
+  @override
+  String get accNoTemplates => 'No recurring expenses.';
+
+  @override
+  String get accRecurringNote =>
+      'A recurring expense makes its row each month by itself, up to the current month.';
+
+  @override
+  String get accByDay => 'By day';
+
+  @override
+  String get accByMonth => 'By month';
+
+  @override
+  String get accMoneyIn => 'Money in';
+
+  @override
+  String get accCogs => 'Cost of goods';
+
+  @override
+  String get accGross => 'Gross profit';
+
+  @override
+  String get accWaste => 'Write-offs';
+
+  @override
+  String get accStocktake => 'Stocktake';
+
+  @override
+  String get accCashDiff => 'Till shortage / surplus';
+
+  @override
+  String get accNetProfit => 'Profit';
+
+  @override
+  String accOfWhichTill(String amount) {
+    return 'of which from the till: $amount';
+  }
+
+  @override
+  String accOfWhichAdvances(String amount) {
+    return 'of which advances: $amount';
+  }
+
+  @override
+  String accUnpriced(int n) {
+    return '$n products sold have no purchase price: their cost is missing.';
+  }
+
+  @override
+  String get accExpensesByCategory => 'Expenses by category';
+
+  @override
+  String get accDay => 'Day';
+
+  @override
+  String get accCashNote =>
+      'Money taken from the till or put in it, not for an order. Written at the till in the open shift.';
+
+  @override
+  String get accTypeExpense => 'Expense from the till';
+
+  @override
+  String get accTypeAdvance => 'Salary advance';
+
+  @override
+  String get accTypeCashIn => 'Cash in';
+
+  @override
+  String get accTypeCashOut => 'Cash out';
+
+  @override
+  String get accReversal => 'reversal';
+
+  @override
+  String get accNoMovements => 'No till money this month.';
+
+  @override
+  String get accTime => 'Time';
+
+  @override
+  String get accType => 'Type';
+
+  @override
+  String get accEmployee => 'Employee';
+
+  @override
+  String get accRate => 'Rate';
+
+  @override
+  String get accAccrued => 'Accrued';
+
+  @override
+  String get accBonuses => 'Bonuses';
+
+  @override
+  String get accDeductions => 'Deductions';
+
+  @override
+  String get accAdvances => 'Advances';
+
+  @override
+  String get accPaid => 'Paid';
+
+  @override
+  String get accLeft => 'Left to pay';
+
+  @override
+  String get accPayout => 'Pay out';
+
+  @override
+  String get accBonus => 'Bonus';
+
+  @override
+  String get accDeduction => 'Deduction';
+
+  @override
+  String get accRatesNote =>
+      'Rates are set in the cabinet; hours come from «Working time». A payout makes a «Payroll» expense of the month.';
+
+  @override
+  String accRateMonthly(String amount) {
+    return '$amount a month';
+  }
+
+  @override
+  String accRateHourly(String amount) {
+    return '$amount an hour';
+  }
+
+  @override
+  String get accRateNone => 'no pay';
+
+  @override
+  String get accNoRate => 'No rate';
+
+  @override
+  String accHours(String h) {
+    return '$h h';
+  }
+
+  @override
+  String get accSayWhy => 'Say why';
+
+  @override
+  String get accDate => 'Date (DD.MM.YYYY)';
+
+  @override
+  String accEntryFor(String kind, String name) {
+    return '$kind: $name';
+  }
+
+  @override
+  String get accEntries => 'Entries';
+
+  @override
+  String get accNoStaff => 'Nobody on the payroll this month.';
+
+  @override
+  String get accBadDate => 'Not a date';
+
+  @override
+  String get accBadMonth => 'Not a month';
+
+  @override
+  String get accBadAmount => 'Enter the amount';
+
+  @override
+  String get accBoxTooOldTitle => 'Update the box to 1.1.26';
+
+  @override
+  String get accBoxTooOldBody =>
+      'Accounting on the till is kept by the box itself, so it works without internet. The box in this cafe is older than 1.1.26 and does not know it yet — update the box and the section appears here.';
+
+  @override
+  String get accNoRights => 'Accounting needs the accounting.view right.';
+
+  @override
+  String get accDeletedBadge => 'Deleted';
 }

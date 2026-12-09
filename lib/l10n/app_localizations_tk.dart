@@ -5301,4 +5301,313 @@ class AppLocalizationsTk extends AppLocalizations {
   String guestBornOn(String date) {
     return 'DG $date';
   }
+
+  @override
+  String get accTab => 'Buhgalteriýa';
+
+  @override
+  String get navSubAccounting => 'Çykdajylar, peýda we aýlyk';
+
+  @override
+  String get accExpenses => 'Çykdajylar';
+
+  @override
+  String get accCategories => 'Maddalar';
+
+  @override
+  String get accRecurring => 'Yzygiderli';
+
+  @override
+  String get accProfit => 'Peýda';
+
+  @override
+  String get accCash => 'Kassa';
+
+  @override
+  String get accPayroll => 'Aýlyk';
+
+  @override
+  String get accMonth => 'Aý';
+
+  @override
+  String get accAddExpense => 'Çykdajy goş';
+
+  @override
+  String get accEditExpense => 'Çykdajyny üýtget';
+
+  @override
+  String get accCategory => 'Madda';
+
+  @override
+  String get accPickCategory => 'Madda saýlaň';
+
+  @override
+  String get accAmount => 'Mukdar';
+
+  @override
+  String get accPaidOn => 'Tölenen senesi (GG.AA.ÝÝÝÝ)';
+
+  @override
+  String get accPeriodMonth => 'Degişli aýy (AA.ÝÝÝÝ)';
+
+  @override
+  String get accPeriodMonthHint => 'Boş — tölenen aýy';
+
+  @override
+  String get accComment => 'Teswir';
+
+  @override
+  String get accTotal => 'Jemi';
+
+  @override
+  String get accShowDeleted => 'Pozulanlar';
+
+  @override
+  String get accDelete => 'Poz';
+
+  @override
+  String get accRestore => 'Dikelt';
+
+  @override
+  String get accConfirmDelete => 'Bu çykdajy pozulsynmy? Soňra dikeldip bolar.';
+
+  @override
+  String get accSalaryRow => 'Aýlyk tölegi — «Aýlyk» bölüminde üýtgedilýär';
+
+  @override
+  String get accFromRecurring => 'Yzygiderli';
+
+  @override
+  String get accNoExpenses => 'Bu aýda çykdajy ýok.';
+
+  @override
+  String get accCategoriesNote =>
+      'Kompaniýanyň çykdajy maddalaryny eýesi kabinetde alyp barýar; kassa olary sinhronizasiýa bilen gelşi ýaly ulanýar.';
+
+  @override
+  String get accNoCategories =>
+      'Heniz madda ýok: olar kabinetden sinhronizasiýa bilen geler.';
+
+  @override
+  String get accAccrual => 'Aýyň günlerine bölünýär';
+
+  @override
+  String get accArchived => 'Arhiwde';
+
+  @override
+  String get accAddRecurring => 'Yzygiderli çykdajy goş';
+
+  @override
+  String get accDayOfMonth => 'Aýyň güni (1–31)';
+
+  @override
+  String get accStartMonth => 'Ilkinji aý (AA.ÝÝÝÝ)';
+
+  @override
+  String get accEndMonth => 'Soňky aý (AA.ÝÝÝÝ, hökmany däl)';
+
+  @override
+  String get accStop => 'Togtat';
+
+  @override
+  String get accConfirmStop =>
+      'Yzygiderli çykdajy togtadylsynmy? Döredilen aýlar galar.';
+
+  @override
+  String get accStopped => 'Togtadyldy';
+
+  @override
+  String accEveryMonth(int day) {
+    return 'her aýyň $day-y';
+  }
+
+  @override
+  String accFromTo(String from, String to) {
+    return '$from-dan $to çenli';
+  }
+
+  @override
+  String accFromOn(String from) {
+    return '$from-dan, togtadylýança';
+  }
+
+  @override
+  String get accNoTemplates => 'Yzygiderli çykdajy ýok.';
+
+  @override
+  String get accRecurringNote =>
+      'Yzygiderli çykdajy her aýyň setirini özi döredýär — häzirki aýa çenli.';
+
+  @override
+  String get accByDay => 'Günler boýunça';
+
+  @override
+  String get accByMonth => 'Aýlar boýunça';
+
+  @override
+  String get accMoneyIn => 'Gelen pul';
+
+  @override
+  String get accCogs => 'Özüne düşýän gymmaty';
+
+  @override
+  String get accGross => 'Umumy peýda';
+
+  @override
+  String get accWaste => 'Hasapdan çykarmalar';
+
+  @override
+  String get accStocktake => 'Inwentarizasiýa';
+
+  @override
+  String get accCashDiff => 'Kassa ýetmezçiligi / artykmaçlygy';
+
+  @override
+  String get accNetProfit => 'Peýda';
+
+  @override
+  String accOfWhichTill(String amount) {
+    return 'şol sanda kassadan: $amount';
+  }
+
+  @override
+  String accOfWhichAdvances(String amount) {
+    return 'şol sanda awanslar: $amount';
+  }
+
+  @override
+  String accUnpriced(int n) {
+    return 'Satylan $n önümiň satyn alyş bahasy ýok: olaryň gymmaty hasaplanmady.';
+  }
+
+  @override
+  String get accExpensesByCategory => 'Maddalar boýunça çykdajylar';
+
+  @override
+  String get accDay => 'Gün';
+
+  @override
+  String get accCashNote =>
+      'Sargyt üçin däl kassadan alnan ýa-da goýlan pul. Açyk smenada kassada ýazylýar.';
+
+  @override
+  String get accTypeExpense => 'Kassadan çykdajy';
+
+  @override
+  String get accTypeAdvance => 'Awans';
+
+  @override
+  String get accTypeCashIn => 'Goýlan pul';
+
+  @override
+  String get accTypeCashOut => 'Alnan pul';
+
+  @override
+  String get accReversal => 'ýatyrma';
+
+  @override
+  String get accNoMovements => 'Bu aýda kassa hereketi ýok.';
+
+  @override
+  String get accTime => 'Wagt';
+
+  @override
+  String get accType => 'Görnüşi';
+
+  @override
+  String get accEmployee => 'Işgär';
+
+  @override
+  String get accRate => 'Möçber';
+
+  @override
+  String get accAccrued => 'Hasaplanan';
+
+  @override
+  String get accBonuses => 'Baýraklar';
+
+  @override
+  String get accDeductions => 'Tutumlar';
+
+  @override
+  String get accAdvances => 'Awanslar';
+
+  @override
+  String get accPaid => 'Tölenen';
+
+  @override
+  String get accLeft => 'Galan';
+
+  @override
+  String get accPayout => 'Töle';
+
+  @override
+  String get accBonus => 'Baýrak';
+
+  @override
+  String get accDeduction => 'Tutum';
+
+  @override
+  String get accRatesNote =>
+      'Möçberler kabinetde bellenýär; sagatlar «Iş wagtyndan» alynýar. Töleg aýyň «Aýlyk» çykdajysyny döredýär.';
+
+  @override
+  String accRateMonthly(String amount) {
+    return 'aýda $amount';
+  }
+
+  @override
+  String accRateHourly(String amount) {
+    return 'sagadyna $amount';
+  }
+
+  @override
+  String get accRateNone => 'tölegsiz';
+
+  @override
+  String get accNoRate => 'Möçber ýok';
+
+  @override
+  String accHours(String h) {
+    return '$h sag';
+  }
+
+  @override
+  String get accSayWhy => 'Sebäbini ýazyň';
+
+  @override
+  String get accDate => 'Sene (GG.AA.ÝÝÝÝ)';
+
+  @override
+  String accEntryFor(String kind, String name) {
+    return '$kind: $name';
+  }
+
+  @override
+  String get accEntries => 'Ýazgylar';
+
+  @override
+  String get accNoStaff => 'Bu aýda aýlykda hiç kim ýok.';
+
+  @override
+  String get accBadDate => 'Bu sene däl';
+
+  @override
+  String get accBadMonth => 'Bu aý däl';
+
+  @override
+  String get accBadAmount => 'Mukdary ýazyň';
+
+  @override
+  String get accBoxTooOldTitle => 'Boksy 1.1.26 çenli täzeläň';
+
+  @override
+  String get accBoxTooOldBody =>
+      'Kassadaky buhgalteriýany boksuň özi alyp barýar, şonuň üçin ol internetsiz hem işleýär. Bu kafedäki boks 1.1.26-dan köne we ony entek bilmeýär — boksy täzeläň, bölüm şu ýerde peýda bolar.';
+
+  @override
+  String get accNoRights => 'Buhgalteriýa üçin accounting.view hukugy gerek.';
+
+  @override
+  String get accDeletedBadge => 'Pozuldy';
 }

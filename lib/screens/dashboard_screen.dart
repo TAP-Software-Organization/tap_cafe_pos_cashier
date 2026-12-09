@@ -37,6 +37,7 @@ import 'quick_order_screen.dart';
 import 'new_order_start.dart';
 import 'orders_control_tab_screen.dart';
 import 'summary_tab_screen.dart';
+import 'accounting/accounting_tab_screen.dart';
 import 'reports/reports_tab_screen.dart';
 import 'menu_control/menu_control_tab_screen.dart';
 import 'system_settings/system_settings_tab_screen.dart';
@@ -146,6 +147,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
       if (user?.canSeeDebts ?? false) DashboardTab.debts,
       // «На проверке»: что админу посмотреть после — тем, кто видит отчёты.
       if (user?.canViewReports ?? false) DashboardTab.review,
+      // «Бухгалтерия»: accounting.view или .manage — кассиру её нет.
+      if (user?.canSeeAccounting ?? false) DashboardTab.accounting,
     ];
   }
 
@@ -209,6 +212,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       case DashboardTab.promotions:
       case DashboardTab.debts:
       case DashboardTab.review:
+      case DashboardTab.accounting:
         break;
     }
   }
@@ -600,6 +604,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
         return const DebtsTabScreen();
       case DashboardTab.review:
         return const ReviewTabScreen();
+      case DashboardTab.accounting:
+        final user = context.read<AuthProvider>().user;
+        return AccountingTabScreen(
+          canManage: user?.canManageAccounting ?? false,
+        );
     }
   }
 }

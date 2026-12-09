@@ -2921,5 +2921,175 @@
         "type": "String"
       }
     }
-  }
+  },
+  "accTab": "Accounting",
+  "navSubAccounting": "Expenses, profit and payroll",
+  "accExpenses": "Expenses",
+  "accCategories": "Categories",
+  "accRecurring": "Recurring",
+  "accProfit": "Profit",
+  "accCash": "Till",
+  "accPayroll": "Payroll",
+  "accMonth": "Month",
+  "accAddExpense": "Add expense",
+  "accEditExpense": "Edit expense",
+  "accCategory": "Category",
+  "accPickCategory": "Pick a category",
+  "accAmount": "Amount",
+  "accPaidOn": "Paid on (DD.MM.YYYY)",
+  "accPeriodMonth": "Belongs to month (MM.YYYY)",
+  "accPeriodMonthHint": "Empty — the month it was paid in",
+  "accComment": "Comment",
+  "accTotal": "Total",
+  "accShowDeleted": "Deleted",
+  "accDelete": "Delete",
+  "accRestore": "Restore",
+  "accConfirmDelete": "Delete this expense? It can be restored later.",
+  "accSalaryRow": "Salary payout — changed in Payroll",
+  "accFromRecurring": "Recurring",
+  "accNoExpenses": "No expenses this month.",
+  "accCategoriesNote": "The company's expense categories are kept by the owner in the cabinet; the till uses them as they come with sync.",
+  "accNoCategories": "No categories yet: they come from the cabinet with sync.",
+  "accAccrual": "Spread over the month's days",
+  "accArchived": "Archived",
+  "accAddRecurring": "Add recurring expense",
+  "accDayOfMonth": "Day of month (1–31)",
+  "accStartMonth": "First month (MM.YYYY)",
+  "accEndMonth": "Last month (MM.YYYY, optional)",
+  "accStop": "Stop",
+  "accConfirmStop": "Stop this recurring expense? The months already made stay.",
+  "accStopped": "Stopped",
+  "accEveryMonth": "day {day} of every month",
+  "@accEveryMonth": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      }
+    }
+  },
+  "accFromTo": "from {from} to {to}",
+  "@accFromTo": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "accFromOn": "from {from}, until stopped",
+  "@accFromOn": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      }
+    }
+  },
+  "accNoTemplates": "No recurring expenses.",
+  "accRecurringNote": "A recurring expense makes its row each month by itself, up to the current month.",
+  "accByDay": "By day",
+  "accByMonth": "By month",
+  "accMoneyIn": "Money in",
+  "accCogs": "Cost of goods",
+  "accGross": "Gross profit",
+  "accWaste": "Write-offs",
+  "accStocktake": "Stocktake",
+  "accCashDiff": "Till shortage / surplus",
+  "accNetProfit": "Profit",
+  "accOfWhichTill": "of which from the till: {amount}",
+  "@accOfWhichTill": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "accOfWhichAdvances": "of which advances: {amount}",
+  "@accOfWhichAdvances": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "accUnpriced": "{n} products sold have no purchase price: their cost is missing.",
+  "@accUnpriced": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "accExpensesByCategory": "Expenses by category",
+  "accDay": "Day",
+  "accCashNote": "Money taken from the till or put in it, not for an order. Written at the till in the open shift.",
+  "accTypeExpense": "Expense from the till",
+  "accTypeAdvance": "Salary advance",
+  "accTypeCashIn": "Cash in",
+  "accTypeCashOut": "Cash out",
+  "accReversal": "reversal",
+  "accNoMovements": "No till money this month.",
+  "accTime": "Time",
+  "accType": "Type",
+  "accEmployee": "Employee",
+  "accRate": "Rate",
+  "accAccrued": "Accrued",
+  "accBonuses": "Bonuses",
+  "accDeductions": "Deductions",
+  "accAdvances": "Advances",
+  "accPaid": "Paid",
+  "accLeft": "Left to pay",
+  "accPayout": "Pay out",
+  "accBonus": "Bonus",
+  "accDeduction": "Deduction",
+  "accRatesNote": "Rates are set in the cabinet; hours come from «Working time». A payout makes a «Payroll» expense of the month.",
+  "accRateMonthly": "{amount} a month",
+  "@accRateMonthly": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "accRateHourly": "{amount} an hour",
+  "@accRateHourly": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "accRateNone": "no pay",
+  "accNoRate": "No rate",
+  "accHours": "{h} h",
+  "@accHours": {
+    "placeholders": {
+      "h": {
+        "type": "String"
+      }
+    }
+  },
+  "accSayWhy": "Say why",
+  "accDate": "Date (DD.MM.YYYY)",
+  "accEntryFor": "{kind}: {name}",
+  "@accEntryFor": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "accEntries": "Entries",
+  "accNoStaff": "Nobody on the payroll this month.",
+  "accBadDate": "Not a date",
+  "accBadMonth": "Not a month",
+  "accBadAmount": "Enter the amount",
+  "accBoxTooOldTitle": "Update the box to 1.1.26",
+  "accBoxTooOldBody": "Accounting on the till is kept by the box itself, so it works without internet. The box in this cafe is older than 1.1.26 and does not know it yet — update the box and the section appears here.",
+  "accNoRights": "Accounting needs the accounting.view right.",
+  "accDeletedBadge": "Deleted"
 }

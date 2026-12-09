@@ -5428,4 +5428,314 @@ class AppLocalizationsRu extends AppLocalizations {
   String guestBornOn(String date) {
     return 'ДР $date';
   }
+
+  @override
+  String get accTab => 'Бухгалтерия';
+
+  @override
+  String get navSubAccounting => 'Расходы, прибыль и зарплата';
+
+  @override
+  String get accExpenses => 'Расходы';
+
+  @override
+  String get accCategories => 'Статьи';
+
+  @override
+  String get accRecurring => 'Регулярные';
+
+  @override
+  String get accProfit => 'Прибыль';
+
+  @override
+  String get accCash => 'Касса';
+
+  @override
+  String get accPayroll => 'Зарплата';
+
+  @override
+  String get accMonth => 'Месяц';
+
+  @override
+  String get accAddExpense => 'Добавить расход';
+
+  @override
+  String get accEditExpense => 'Изменить расход';
+
+  @override
+  String get accCategory => 'Статья';
+
+  @override
+  String get accPickCategory => 'Выберите статью';
+
+  @override
+  String get accAmount => 'Сумма';
+
+  @override
+  String get accPaidOn => 'Дата оплаты (ДД.ММ.ГГГГ)';
+
+  @override
+  String get accPeriodMonth => 'Относится к месяцу (ММ.ГГГГ)';
+
+  @override
+  String get accPeriodMonthHint => 'Пусто — месяц оплаты';
+
+  @override
+  String get accComment => 'Комментарий';
+
+  @override
+  String get accTotal => 'Итого';
+
+  @override
+  String get accShowDeleted => 'Удалённые';
+
+  @override
+  String get accDelete => 'Удалить';
+
+  @override
+  String get accRestore => 'Вернуть';
+
+  @override
+  String get accConfirmDelete =>
+      'Удалить этот расход? Его можно будет вернуть.';
+
+  @override
+  String get accSalaryRow => 'Выплата зарплаты — меняется в «Зарплате»';
+
+  @override
+  String get accFromRecurring => 'Регулярный';
+
+  @override
+  String get accNoExpenses => 'В этом месяце расходов нет.';
+
+  @override
+  String get accCategoriesNote =>
+      'Статьи расходов компании ведёт владелец в кабинете; касса берёт их такими, какими они пришли синком.';
+
+  @override
+  String get accNoCategories =>
+      'Статей пока нет: они придут из кабинета синком.';
+
+  @override
+  String get accAccrual => 'Делится на дни месяца';
+
+  @override
+  String get accArchived => 'В архиве';
+
+  @override
+  String get accAddRecurring => 'Добавить регулярный расход';
+
+  @override
+  String get accDayOfMonth => 'Число месяца (1–31)';
+
+  @override
+  String get accStartMonth => 'Первый месяц (ММ.ГГГГ)';
+
+  @override
+  String get accEndMonth => 'Последний месяц (ММ.ГГГГ, необязательно)';
+
+  @override
+  String get accStop => 'Остановить';
+
+  @override
+  String get accConfirmStop =>
+      'Остановить регулярный расход? Уже созданные месяцы останутся.';
+
+  @override
+  String get accStopped => 'Остановлен';
+
+  @override
+  String accEveryMonth(int day) {
+    return '$day-го числа каждого месяца';
+  }
+
+  @override
+  String accFromTo(String from, String to) {
+    return 'с $from по $to';
+  }
+
+  @override
+  String accFromOn(String from) {
+    return 'с $from, пока не остановят';
+  }
+
+  @override
+  String get accNoTemplates => 'Регулярных расходов нет.';
+
+  @override
+  String get accRecurringNote =>
+      'Регулярный расход сам создаёт строку каждого месяца — по текущий месяц включительно.';
+
+  @override
+  String get accByDay => 'По дням';
+
+  @override
+  String get accByMonth => 'По месяцам';
+
+  @override
+  String get accMoneyIn => 'Деньги пришли';
+
+  @override
+  String get accCogs => 'Себестоимость';
+
+  @override
+  String get accGross => 'Валовая прибыль';
+
+  @override
+  String get accWaste => 'Списания';
+
+  @override
+  String get accStocktake => 'Инвентаризация';
+
+  @override
+  String get accCashDiff => 'Недостача / излишек по кассе';
+
+  @override
+  String get accNetProfit => 'Прибыль';
+
+  @override
+  String accOfWhichTill(String amount) {
+    return 'из них из кассы: $amount';
+  }
+
+  @override
+  String accOfWhichAdvances(String amount) {
+    return 'из них авансы: $amount';
+  }
+
+  @override
+  String accUnpriced(int n) {
+    return 'У $n проданных продуктов нет закупочной цены: их себестоимость не учтена.';
+  }
+
+  @override
+  String get accExpensesByCategory => 'Расходы по статьям';
+
+  @override
+  String get accDay => 'День';
+
+  @override
+  String get accCashNote =>
+      'Деньги из кассы и в кассу не за заказ. Пишутся на кассе в открытую смену.';
+
+  @override
+  String get accTypeExpense => 'Расход из кассы';
+
+  @override
+  String get accTypeAdvance => 'Аванс';
+
+  @override
+  String get accTypeCashIn => 'Внесение';
+
+  @override
+  String get accTypeCashOut => 'Изъятие';
+
+  @override
+  String get accReversal => 'сторно';
+
+  @override
+  String get accNoMovements => 'В этом месяце движений по кассе нет.';
+
+  @override
+  String get accTime => 'Время';
+
+  @override
+  String get accType => 'Вид';
+
+  @override
+  String get accEmployee => 'Сотрудник';
+
+  @override
+  String get accRate => 'Ставка';
+
+  @override
+  String get accAccrued => 'Начислено';
+
+  @override
+  String get accBonuses => 'Премии';
+
+  @override
+  String get accDeductions => 'Удержания';
+
+  @override
+  String get accAdvances => 'Авансы';
+
+  @override
+  String get accPaid => 'Выплачено';
+
+  @override
+  String get accLeft => 'Осталось';
+
+  @override
+  String get accPayout => 'Выплатить';
+
+  @override
+  String get accBonus => 'Премия';
+
+  @override
+  String get accDeduction => 'Удержание';
+
+  @override
+  String get accRatesNote =>
+      'Ставки задаются в кабинете; часы — из «Рабочего времени». Выплата создаёт расход «Зарплата» за месяц.';
+
+  @override
+  String accRateMonthly(String amount) {
+    return '$amount в месяц';
+  }
+
+  @override
+  String accRateHourly(String amount) {
+    return '$amount в час';
+  }
+
+  @override
+  String get accRateNone => 'без оплаты';
+
+  @override
+  String get accNoRate => 'Нет ставки';
+
+  @override
+  String accHours(String h) {
+    return '$h ч';
+  }
+
+  @override
+  String get accSayWhy => 'Укажите причину';
+
+  @override
+  String get accDate => 'Дата (ДД.ММ.ГГГГ)';
+
+  @override
+  String accEntryFor(String kind, String name) {
+    return '$kind: $name';
+  }
+
+  @override
+  String get accEntries => 'Записи';
+
+  @override
+  String get accNoStaff => 'В этом месяце в зарплате никого нет.';
+
+  @override
+  String get accBadDate => 'Это не дата';
+
+  @override
+  String get accBadMonth => 'Это не месяц';
+
+  @override
+  String get accBadAmount => 'Введите сумму';
+
+  @override
+  String get accBoxTooOldTitle => 'Обновите бокс до 1.1.26';
+
+  @override
+  String get accBoxTooOldBody =>
+      'Бухгалтерию на кассе ведёт сам бокс, поэтому она работает и без интернета. Бокс в этом кафе старше 1.1.26 и её ещё не знает — обновите бокс, и раздел появится здесь.';
+
+  @override
+  String get accNoRights => 'Для бухгалтерии нужно право accounting.view.';
+
+  @override
+  String get accDeletedBadge => 'Удалён';
 }

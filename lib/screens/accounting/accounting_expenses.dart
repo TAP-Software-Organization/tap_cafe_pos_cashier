@@ -1,0 +1,651 @@
+import 'package:flutter/material.dart';
+
+import '../../l10n/app_l10n.dart';
+import '../../models/report_json.dart';
+import '../../services/accounting_api_service.dart';
+import '../../services/cash_movements_api_service.dart' show newMovementId;
+import '../../utils/api_error_message.dart';
+import '../../utils/colors.dart';
+import '../../utils/style.dart';
+import '../../utils/tokens.dart';
+import '../../widgets/ds/ds.dart';
+import '../reports/report_kit.dart';
+import 'accounting_kit.dart';
+import 'accounting_tab_screen.dart' show accBadges;
+
+/// «Расходы»: the branch's expenses of one month, the till's way of keeping
+/// them — add, change, delete, take back.
+class ExpensesSection extends StatefulWidget {
+  const ExpensesSection({
+    super.key,
+    required this.api,
+    required this.month,
+    required this.reloadKey,
+    required this.canManage,
+    required this.now,
+    required this.onChanged,
+  });
+
+  final AccountingApiService api;
+
+  /// YYYY-MM.
+  final String month;
+  final Object reloadKey;
+  final bool canManage;
+  final DateTime now;
+  final VoidCallback onChanged;
+
+  @override
+  State<ExpensesSection> createState() => _ExpensesSectionState();
+}
+
+class _ExpensesSectionState extends State<ExpensesSection> {
+  bool _deleted = false;
+
+  Future<void> _edit(ReportJson? expense) async {
+    final cats = await widget.api.categories();
+    if (!mounted) return;
+    final saved = await showDsDrawer<bool>(
+      context: context,
+      builder: (_) => ExpenseForm(
+        api: widget.api,
+        categories: cats.l('items'),
+        expense: expense,
+        month: widget.month,
+        now: widget.now,
+      ),
+    );
+    if (saved == true) widget.onChanged();
+  }
+
+  Future<void> _delete(ReportJson e) async {
+    final l10n = l10nOfRead(context);
+    if (!await accConfirm(context, l10n.accConfirmDelete, l10n.accDelete)) {
+      return;
+    }
+    try {
+      await widget.api.deleteExpense(e.s('id')!);
+      widget.onChanged();
+    } catch (err) {
+      if (mounted) accToast(context, err);
+    }
+  }
+
+  Future<void> _restore(ReportJson e) async {
+    try {
+      await widget.api.restoreExpense(e.s('id')!);
+      widget.onChanged();
+    } catch (err) {
+      if (mounted) accToast(context, err);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = l10nOf(context);
+    return AccLoader(
+      load: () => widget.api.expenses(widget.month, deleted: _deleted),
+      reloadKey: Object.hash(widget.reloadKey, _deleted),
+      builder: (context, data) {
+        final rows = data.l('expenses');
+        return RpBody(
+          children: [
+            Row(
+              children: [
+                RpKpi(
+                  label: l10n.accTotal,
+                  value: rpMoney(data.n('total')),
+                  hint: '× ${data.i('count')}',
+                ),
+                const Spacer(),
+                DsSegment<bool>(
+                  compact: true,
+                  value: _deleted,
+                  onChanged: (v) => setState(() => _deleted = v),
+                  items: [
+                    DsSegmentItem(value: false, label: l10n.accExpenses),
+                    DsSegmentItem(value: true, label: l10n.accShowDeleted),
+                  ],
+                ),
+                if (widget.canManage) ...[
+                  const SizedBox(width: AppSpace.s3),
+                  DsButton.primary(
+                    key: const ValueKey('acc-add-expense'),
+                    label: l10n.accAddExpense,
+                    icon: Icons.add,
+                    onPressed: () => _edit(null),
+                  ),
+                ],
+              ],
+            ),
+            RpPanel(
+              title: l10n.accExpenses,
+              child: RpTable(
+                empty: l10n.accNoExpenses,
+                columns: [
+                  RpCol(l10n.accPaidOn.split(' (').first),
+                  RpCol(l10n.accCategory, flex: 3),
+                  RpCol(l10n.accComment, flex: 4),
+                  RpCol(l10n.accAmount, numeric: true),
+                  if (widget.canManage) const RpCol('', flex: 2),
+                ],
+                rows: [
+                  for (final e in rows)
+                    [
+                      accDayLabel(e.s('paidOn')),
+                      RpTwoLine(
+                        accName(e.o('category')),
+                        e.s('periodMonth') != null &&
+                                e
+                                        .s('paidOn')
+                                        ?.startsWith(e.s('periodMonth')!) !=
+                                    true
+                            ? '→ ${accMonthLabel(e.s('periodMonth'))}'
+                            : null,
+                      ),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (e.s('comment') != null)
+                            Text(
+                              e.s('comment')!,
+                              style: AppStyle.paraSm.copyWith(
+                                color: AppColors.textPrimary,
+                              ),
+                            ),
+                          accBadges(l10n, e),
+                        ],
+                      ),
+                      RpStrong(rpMoney(e.n('amount'))),
+                      if (widget.canManage) _actions(e),
+                    ],
+                ],
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _actions(ReportJson e) {
+    final l10n = l10nOf(context);
+    // A payout's expense moves only with its payout («Зарплата»).
+    if (e.has('salaryEntryId')) {
+      return Tooltip(
+        message: l10n.accSalaryRow,
+        child: const Icon(Icons.lock_outline, size: 18),
+      );
+    }
+    if (e.has('deletedAt')) {
+      return DsButton(
+        size: DsButtonSize.sm,
+        label: l10n.accRestore,
+        icon: Icons.undo,
+        onPressed: () => _restore(e),
+      );
+    }
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        DsIconButton(
+          icon: Icons.edit_outlined,
+          tooltip: l10n.accEditExpense,
+          onPressed: () => _edit(e),
+        ),
+        DsIconButton(
+          icon: Icons.delete_outline,
+          tooltip: l10n.accDelete,
+          onPressed: () => _delete(e),
+        ),
+      ],
+    );
+  }
+}
+
+/// Add or change one expense. A new one carries the till's own id, so a
+/// second press after a dropped answer finds the row it made.
+class ExpenseForm extends StatefulWidget {
+  const ExpenseForm({
+    super.key,
+    required this.api,
+    required this.categories,
+    required this.month,
+    required this.now,
+    this.expense,
+  });
+
+  final AccountingApiService api;
+  final List<ReportJson> categories;
+  final ReportJson? expense;
+  final String month;
+  final DateTime now;
+
+  @override
+  State<ExpenseForm> createState() => _ExpenseFormState();
+}
+
+class _ExpenseFormState extends State<ExpenseForm> {
+  late final String _id = newMovementId();
+  late String? _category = widget.expense?.o('category').s('id');
+  late final _amount = TextEditingController(
+    text: widget.expense == null
+        ? ''
+        : widget.expense!.n('amount').toStringAsFixed(2),
+  );
+  late final _paidOn = TextEditingController(
+    text: accDayLabel(
+      widget.expense?.s('paidOn') ??
+          (accMonth(widget.now) == widget.month
+              ? accDay(widget.now)
+              : '${widget.month}-01'),
+    ),
+  );
+  late final _period = TextEditingController(
+    text: widget.expense == null
+        ? ''
+        : accMonthLabel(widget.expense!.s('periodMonth')),
+  );
+  late final _comment = TextEditingController(
+    text: widget.expense?.s('comment') ?? '',
+  );
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _amount.dispose();
+    _paidOn.dispose();
+    _period.dispose();
+    _comment.dispose();
+    super.dispose();
+  }
+
+  String? get _periodValue =>
+      _period.text.trim().isEmpty ? null : accParseMonth(_period.text);
+
+  bool get _ok =>
+      _category != null &&
+      accParseAmount(_amount.text) != null &&
+      accParseDay(_paidOn.text) != null &&
+      (_period.text.trim().isEmpty || _periodValue != null);
+
+  Future<void> _save() async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final body = expenseBody(
+        id: widget.expense == null ? _id : null,
+        categoryId: _category!,
+        amount: accParseAmount(_amount.text)!,
+        paidOn: accParseDay(_paidOn.text)!,
+        periodMonth: _periodValue,
+        comment: _comment.text,
+      );
+      if (widget.expense == null) {
+        await widget.api.createExpense(body);
+      } else {
+        await widget.api.updateExpense(widget.expense!.s('id')!, body);
+      }
+      if (mounted) Navigator.of(context).pop(true);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _error = apiErrorMessage(e);
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = l10nOf(context);
+    final current = widget.expense?.o('category').s('id');
+    final live = [
+      for (final c in widget.categories)
+        if (c['archived'] != true || c.s('id') == current) c,
+    ];
+    return DsDrawerSheet(
+      title: widget.expense == null ? l10n.accAddExpense : l10n.accEditExpense,
+      onClose: () => Navigator.of(context).pop(false),
+      footer: DsButton.primary(
+        key: const ValueKey('acc-expense-save'),
+        label: l10n.save,
+        expand: true,
+        busy: _busy,
+        onPressed: _ok ? _save : null,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (live.isEmpty)
+            AccNote(l10n.accNoCategories)
+          else
+            DsPickerField<String>(
+              label: l10n.accCategory,
+              hint: l10n.accPickCategory,
+              selected: _category,
+              options: [
+                for (final c in live)
+                  DsPickerOption(value: c.s('id')!, label: accName(c)),
+              ],
+              onSelected: (v) => setState(() => _category = v),
+            ),
+          const SizedBox(height: AppSpace.s4),
+          DsField(
+            key: const ValueKey('acc-expense-amount'),
+            label: l10n.accAmount,
+            controller: _amount,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            onChanged: (_) => setState(() {}),
+          ),
+          const SizedBox(height: AppSpace.s4),
+          DsField(
+            label: l10n.accPaidOn,
+            controller: _paidOn,
+            keyboardType: TextInputType.datetime,
+            onChanged: (_) => setState(() {}),
+            errorText: accParseDay(_paidOn.text) == null
+                ? l10n.accBadDate
+                : null,
+          ),
+          const SizedBox(height: AppSpace.s4),
+          DsField(
+            label: l10n.accPeriodMonth,
+            controller: _period,
+            hintText: l10n.accPeriodMonthHint,
+            keyboardType: TextInputType.datetime,
+            onChanged: (_) => setState(() {}),
+            errorText: _period.text.trim().isNotEmpty && _periodValue == null
+                ? l10n.accBadMonth
+                : null,
+          ),
+          const SizedBox(height: AppSpace.s4),
+          DsField(
+            label: l10n.accComment,
+            controller: _comment,
+            maxLength: 500,
+            maxLines: 3,
+          ),
+          if (_error != null) ...[
+            const SizedBox(height: AppSpace.s3),
+            Text(
+              _error!,
+              style: AppStyle.b2Regular.copyWith(color: AppColors.textError),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// «Регулярные»: what the branch pays every month (rent, internet). Each
+/// month's row is made by itself, on the box and in the cabinet alike.
+class RecurringSection extends StatelessWidget {
+  const RecurringSection({
+    super.key,
+    required this.api,
+    required this.reloadKey,
+    required this.canManage,
+    required this.now,
+    required this.onChanged,
+  });
+
+  final AccountingApiService api;
+  final Object reloadKey;
+  final bool canManage;
+  final DateTime now;
+  final VoidCallback onChanged;
+
+  Future<void> _add(BuildContext context) async {
+    final cats = await api.categories();
+    if (!context.mounted) return;
+    final saved = await showDsDrawer<bool>(
+      context: context,
+      builder: (_) =>
+          TemplateForm(api: api, categories: cats.l('items'), now: now),
+    );
+    if (saved == true) onChanged();
+  }
+
+  Future<void> _stop(BuildContext context, ReportJson t) async {
+    final l10n = l10nOfRead(context);
+    if (!await accConfirm(context, l10n.accConfirmStop, l10n.accStop)) return;
+    try {
+      await api.stopTemplate(t.s('id')!);
+      onChanged();
+    } catch (err) {
+      if (context.mounted) accToast(context, err);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = l10nOf(context);
+    return AccLoader(
+      load: () => api.templates(),
+      reloadKey: reloadKey,
+      builder: (context, data) {
+        final rows = data.l('items');
+        return RpBody(
+          children: [
+            Row(
+              children: [
+                Expanded(child: AccNote(l10n.accRecurringNote)),
+                if (canManage)
+                  DsButton.primary(
+                    key: const ValueKey('acc-add-recurring'),
+                    label: l10n.accAddRecurring,
+                    icon: Icons.add,
+                    onPressed: () => _add(context),
+                  ),
+              ],
+            ),
+            RpPanel(
+              title: l10n.accRecurring,
+              child: RpTable(
+                empty: l10n.accNoTemplates,
+                columns: [
+                  RpCol(l10n.accCategory, flex: 3),
+                  RpCol(l10n.accMonth, flex: 4),
+                  RpCol(l10n.accComment, flex: 3),
+                  RpCol(l10n.accAmount, numeric: true),
+                  if (canManage) const RpCol('', flex: 2),
+                ],
+                rows: [
+                  for (final t in rows)
+                    [
+                      accName(t.o('category')),
+                      RpTwoLine(
+                        l10n.accEveryMonth(t.i('dayOfMonth')),
+                        t.has('endMonth')
+                            ? l10n.accFromTo(
+                                accMonthLabel(t.s('startMonth')),
+                                accMonthLabel(t.s('endMonth')),
+                              )
+                            : l10n.accFromOn(accMonthLabel(t.s('startMonth'))),
+                      ),
+                      t['stopped'] == true
+                          ? DsPill(label: l10n.accStopped, tone: DsTone.warning)
+                          : (t.s('comment') ?? ''),
+                      RpStrong(rpMoney(t.n('amount'))),
+                      if (canManage)
+                        t['stopped'] == true
+                            ? const SizedBox.shrink()
+                            : DsButton(
+                                size: DsButtonSize.sm,
+                                label: l10n.accStop,
+                                icon: Icons.stop_circle_outlined,
+                                onPressed: () => _stop(context, t),
+                              ),
+                    ],
+                ],
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class TemplateForm extends StatefulWidget {
+  const TemplateForm({
+    super.key,
+    required this.api,
+    required this.categories,
+    required this.now,
+  });
+
+  final AccountingApiService api;
+  final List<ReportJson> categories;
+  final DateTime now;
+
+  @override
+  State<TemplateForm> createState() => _TemplateFormState();
+}
+
+class _TemplateFormState extends State<TemplateForm> {
+  late final String _id = newMovementId();
+  String? _category;
+  final _amount = TextEditingController();
+  final _day = TextEditingController(text: '1');
+  late final _start = TextEditingController(
+    text: accMonthLabel(accMonth(widget.now)),
+  );
+  final _end = TextEditingController();
+  final _comment = TextEditingController();
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    for (final c in [_amount, _day, _start, _end, _comment]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  int? get _dayValue {
+    final d = int.tryParse(_day.text.trim());
+    return d != null && d >= 1 && d <= 31 ? d : null;
+  }
+
+  bool get _ok =>
+      _category != null &&
+      accParseAmount(_amount.text) != null &&
+      _dayValue != null &&
+      accParseMonth(_start.text) != null &&
+      (_end.text.trim().isEmpty || accParseMonth(_end.text) != null);
+
+  Future<void> _save() async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await widget.api.createTemplate({
+        'id': _id,
+        'categoryId': _category,
+        'amount': double.parse(
+          accParseAmount(_amount.text)!.toStringAsFixed(2),
+        ),
+        'dayOfMonth': _dayValue,
+        'startMonth': accParseMonth(_start.text),
+        if (_end.text.trim().isNotEmpty) 'endMonth': accParseMonth(_end.text),
+        if (_comment.text.trim().isNotEmpty) 'comment': _comment.text.trim(),
+      });
+      if (mounted) Navigator.of(context).pop(true);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _error = apiErrorMessage(e);
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = l10nOf(context);
+    final live = [
+      for (final c in widget.categories)
+        if (c['archived'] != true) c,
+    ];
+    return DsDrawerSheet(
+      title: l10n.accAddRecurring,
+      onClose: () => Navigator.of(context).pop(false),
+      footer: DsButton.primary(
+        label: l10n.save,
+        expand: true,
+        busy: _busy,
+        onPressed: _ok ? _save : null,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (live.isEmpty)
+            AccNote(l10n.accNoCategories)
+          else
+            DsPickerField<String>(
+              label: l10n.accCategory,
+              hint: l10n.accPickCategory,
+              selected: _category,
+              options: [
+                for (final c in live)
+                  DsPickerOption(value: c.s('id')!, label: accName(c)),
+              ],
+              onSelected: (v) => setState(() => _category = v),
+            ),
+          const SizedBox(height: AppSpace.s4),
+          DsField(
+            label: l10n.accAmount,
+            controller: _amount,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            onChanged: (_) => setState(() {}),
+          ),
+          const SizedBox(height: AppSpace.s4),
+          DsField(
+            label: l10n.accDayOfMonth,
+            controller: _day,
+            keyboardType: TextInputType.number,
+            onChanged: (_) => setState(() {}),
+          ),
+          const SizedBox(height: AppSpace.s4),
+          DsField(
+            label: l10n.accStartMonth,
+            controller: _start,
+            onChanged: (_) => setState(() {}),
+            errorText: accParseMonth(_start.text) == null
+                ? l10n.accBadMonth
+                : null,
+          ),
+          const SizedBox(height: AppSpace.s4),
+          DsField(
+            label: l10n.accEndMonth,
+            controller: _end,
+            onChanged: (_) => setState(() {}),
+          ),
+          const SizedBox(height: AppSpace.s4),
+          DsField(
+            label: l10n.accComment,
+            controller: _comment,
+            maxLength: 500,
+            maxLines: 2,
+          ),
+          if (_error != null) ...[
+            const SizedBox(height: AppSpace.s3),
+            Text(
+              _error!,
+              style: AppStyle.b2Regular.copyWith(color: AppColors.textError),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
