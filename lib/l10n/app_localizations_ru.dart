@@ -5323,4 +5323,33 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get reconKindOther => 'Другое';
+
+  @override
+  String get guestNameLabel => 'Имя гостя (необязательно)';
+
+  @override
+  String get guestNoName => 'Без имени';
+
+  @override
+  String get guestNewHere => 'здесь ещё не заказывал';
+
+  @override
+  String guestOrdersHere(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count заказа здесь',
+      many: '$count заказов здесь',
+      few: '$count заказа здесь',
+      one: '$count заказ здесь',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get summaryTurnoverHint =>
+      'Начислено по закрытым счетам, вместе с доставкой';
+
+  @override
+  String get salesRevenueHint => 'Начислено по счетам, без платы за доставку';
 }

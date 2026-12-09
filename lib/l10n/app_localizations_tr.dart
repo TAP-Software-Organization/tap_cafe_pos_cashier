@@ -5269,4 +5269,31 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get reconKindOther => 'Diğer';
+
+  @override
+  String get guestNameLabel => 'Guest name (optional)';
+
+  @override
+  String get guestNoName => 'No name';
+
+  @override
+  String get guestNewHere => 'has not ordered here yet';
+
+  @override
+  String guestOrdersHere(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count orders here',
+      one: '$count order here',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get summaryTurnoverHint =>
+      'Charged on closed bills, delivery fee included';
+
+  @override
+  String get salesRevenueHint => 'Charged on bills, delivery fee excluded';
 }

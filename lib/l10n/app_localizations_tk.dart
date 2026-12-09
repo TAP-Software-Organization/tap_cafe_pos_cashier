@@ -5199,4 +5199,31 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get reconKindOther => 'Beýlekiler';
+
+  @override
+  String get guestNameLabel => 'Myhmanyň ady (hökman däl)';
+
+  @override
+  String get guestNoName => 'Atsyz';
+
+  @override
+  String get guestNewHere => 'bu ýerde heniz sargyt etmedi';
+
+  @override
+  String guestOrdersHere(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'bu ýerde $count sargyt',
+      one: 'bu ýerde $count sargyt',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get summaryTurnoverHint =>
+      'Ýapylan hasaplar boýunça, eltip bermek bilen';
+
+  @override
+  String get salesRevenueHint => 'Hasaplar boýunça, eltip bermek tölegsiz';
 }

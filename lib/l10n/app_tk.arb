@@ -1812,5 +1812,18 @@
   "reconKindWrongMethod": "Nädogry töleg usuly",
   "reconKindUnrecordedExpense": "Çykdajy girizilmedi",
   "reconKindCountError": "Sanamakda ýalňyşlyk",
-  "reconKindOther": "Beýlekiler"
+  "reconKindOther": "Beýlekiler",
+  "guestNameLabel": "Myhmanyň ady (hökman däl)",
+  "guestNoName": "Atsyz",
+  "guestNewHere": "bu ýerde heniz sargyt etmedi",
+  "guestOrdersHere": "{count, plural, one{bu ýerde {count} sargyt} other{bu ýerde {count} sargyt}}",
+  "@guestOrdersHere": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "summaryTurnoverHint": "Ýapylan hasaplar boýunça, eltip bermek bilen",
+  "salesRevenueHint": "Hasaplar boýunça, eltip bermek tölegsiz"
 }

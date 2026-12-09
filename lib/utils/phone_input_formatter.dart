@@ -5,6 +5,22 @@ import 'package:flutter/services.dart';
 class TurkmenLocalPhoneFormatter extends TextInputFormatter {
   static const int localDigitsLength = 8;
 
+  /// Те же `## ######`, но для номера, который кассе подставили, а не
+  /// набрали: подсказка гостя должна лечь в поле ровно так, как легла бы
+  /// из-под пальца.
+  static String format(String raw) {
+    final digits = raw.replaceAll(RegExp(r'\D'), '');
+    final limited = digits.length > localDigitsLength
+        ? digits.substring(0, localDigitsLength)
+        : digits;
+    final buffer = StringBuffer();
+    for (var index = 0; index < limited.length; index++) {
+      if (index == 2) buffer.write(' ');
+      buffer.write(limited[index]);
+    }
+    return buffer.toString();
+  }
+
   @override
   TextEditingValue formatEditUpdate(
     TextEditingValue oldValue,

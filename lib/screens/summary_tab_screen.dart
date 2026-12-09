@@ -200,6 +200,11 @@ class _SummaryTabScreenState extends State<SummaryTabScreen> {
           _Figure(
             label: l10n.reportTurnover,
             value: Money.format(money.turnover),
+            // Что начислено по счетам, а не что пришло деньгами: рядом стоит
+            // «Получено денег», и без подписи две цифры читаются как одна
+            // ошибка. На Сводке в выручку входит и поездка — владельцу тут
+            // нужен весь оборот, в отчёте «Продажи» она вычтена.
+            hint: l10n.summaryTurnoverHint,
             tone: DsTone.brand,
           ),
           if (received != null && received.has('value'))

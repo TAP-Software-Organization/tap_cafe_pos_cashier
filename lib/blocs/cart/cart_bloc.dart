@@ -446,15 +446,12 @@ class CartBloc extends Bloc<CartEvent, CartState> {
         deliveryAddress: event.orderType == OrderType.delivery
             ? state.deliveryAddress
             : null,
-        // Имя нужно доставке и «Персоналу» — кому этот заказ.
-        customerName:
-            event.orderType == OrderType.delivery ||
-                event.orderType == OrderType.staff
-            ? state.customerName
-            : null,
-        customerPhone: event.orderType == OrderType.delivery
-            ? state.customerPhone
-            : null,
+        // Гость один и тот же, как бы он ни ел: смена способа подачи не
+        // повод забывать, кто он. Раньше набранный телефон стирался при
+        // переключении на «в зале», и тот же человек каждый раз приходил в
+        // отчёты безымянным.
+        customerName: state.customerName,
+        customerPhone: state.customerPhone,
         // Заказ «с собой» за поездку не платит, и цена, набранная для
         // доставки, не должна поджидать её возвращения молча.
         clearDeliveryPrice: event.orderType != OrderType.delivery,

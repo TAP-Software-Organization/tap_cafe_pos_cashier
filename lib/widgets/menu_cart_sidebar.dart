@@ -1,10 +1,13 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:tap_console/l10n/app_l10n.dart';
 import 'package:tap_console/l10n/app_localizations.dart';
 import 'package:tap_console/models/models.dart';
+import 'package:tap_console/models/guest_hit.dart';
 import 'package:tap_console/models/order_type.dart';
 import 'package:tap_console/providers/auth_provider.dart';
+import 'package:tap_console/services/customers_api_service.dart';
 import 'package:tap_console/services/licence_api_service.dart';
 import 'package:tap_console/utils/colors.dart';
 import 'package:tap_console/utils/delivery_price_input.dart';
@@ -936,7 +939,7 @@ class _DetailsRow extends StatelessWidget {
 ///
 /// Only the fields the chosen serving method actually needs are on screen: a
 /// dine-in order has no address, a delivery has no table.
-class _OrderDetailsSheet extends StatelessWidget {
+class _OrderDetailsSheet extends StatefulWidget {
   const _OrderDetailsSheet({
     required this.cart,
     required this.noteController,
@@ -968,7 +971,83 @@ class _OrderDetailsSheet extends StatelessWidget {
   final VoidCallback onClose;
 
   @override
+  State<_OrderDetailsSheet> createState() => _OrderDetailsSheetState();
+}
+
+class _OrderDetailsSheetState extends State<_OrderDetailsSheet> {
+  final _guests = CustomersApiService.instance;
+
+  /// Кого филиал знает под набранным номером. Пусто — подсказок нет: либо
+  /// цифр мало, либо такого гостя здесь ещё не было.
+  List<GuestHit> _hits = const [];
+  Timer? _ask;
+
+  /// Номер, на который уже ответили. Пока кассир набирает дальше, лишних
+  /// запросов на тот же номер не уходит.
+  String _asked = '';
+
+  @override
+  void dispose() {
+    _ask?.cancel();
+    super.dispose();
+  }
+
+  /// Спрашиваем бокс не на каждую цифру, а когда кассир на мгновение замер:
+  /// номер набирают быстро, и восемь запросов подряд — это восемь списков,
+  /// приходящих уже не в том порядке.
+  void _lookUp(String raw) {
+    final digits = raw.replaceAll(RegExp(r'\D'), '');
+    _ask?.cancel();
+    if (digits.length < 3) {
+      if (_hits.isNotEmpty) setState(() => _hits = const []);
+      _asked = '';
+      return;
+    }
+    if (digits == _asked) return;
+    _ask = Timer(const Duration(milliseconds: 220), () async {
+      _asked = digits;
+      final found = await _guests.lookup(digits);
+      if (!mounted) return;
+      setState(() => _hits = found);
+    });
+  }
+
+  /// Гость выбран: подставляем всё, что про него знаем, и подсказки убираем.
+  ///
+  /// В поле телефона кладём местные цифры — маска показывает номер без кода
+  /// страны, — а в корзину уходит номер целиком.
+  void _pick(GuestHit hit) {
+    final bloc = context.read<CartBloc>();
+    final digits = hit.phone.replaceAll(RegExp(r'\D'), '');
+    final local = digits.startsWith('993') ? digits.substring(3) : digits;
+    widget.phoneController.text = TurkmenLocalPhoneFormatter.format(local);
+    bloc.add(CartUpdateCustomerPhone(turkmenPhoneOrPartial(local)));
+    if (hit.name != null) {
+      widget.nameController.text = hit.name!;
+      bloc.add(CartUpdateCustomerName(hit.name!));
+    }
+    if (hit.address != null && widget.cart.orderType == OrderType.delivery) {
+      widget.addressController.text = hit.address!;
+      bloc.add(CartUpdateDeliveryAddress(hit.address!));
+    }
+    _asked = digits;
+    setState(() => _hits = const []);
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final cart = widget.cart;
+    final noteController = widget.noteController;
+    final noteFocus = widget.noteFocus;
+    final addressController = widget.addressController;
+    final addressFocus = widget.addressFocus;
+    final priceController = widget.priceController;
+    final priceFocus = widget.priceFocus;
+    final phoneController = widget.phoneController;
+    final phoneFocus = widget.phoneFocus;
+    final nameController = widget.nameController;
+    final nameFocus = widget.nameFocus;
+    final onClose = widget.onClose;
     final l10n = l10nOf(context);
     final isDelivery = cart.orderType == OrderType.delivery;
     final isDineIn = cart.orderType == OrderType.dineIn;
@@ -1059,8 +1138,22 @@ class _OrderDetailsSheet extends StatelessWidget {
                         ),
                       ),
                     ],
-                    if (cart.orderType != OrderType.dineIn &&
-                        cart.orderType != OrderType.staff) ...[
+                    // Имя и телефон спрашиваем у любого заказа, не только у
+                    // доставки: по телефону гостя узнаёт и зал, а без этого
+                    // в CRM попадает одна доставка — девять гостей зала из
+                    // десяти остаются безымянными.
+                    if (cart.orderType != OrderType.staff) ...[
+                      const SizedBox(height: 12),
+                      _FieldLabel(l10n.guestNameLabel),
+                      const SizedBox(height: 6),
+                      _SheetField(
+                        controller: nameController,
+                        focusNode: nameFocus,
+                        hint: l10n.guestNameLabel,
+                        onChanged: (v) => context.read<CartBloc>().add(
+                          CartUpdateCustomerName(v),
+                        ),
+                      ),
                       const SizedBox(height: 12),
                       _FieldLabel(l10n.fieldPhone),
                       const SizedBox(height: 6),
@@ -1083,10 +1176,19 @@ class _OrderDetailsSheet extends StatelessWidget {
                           FilteringTextInputFormatter.digitsOnly,
                           TurkmenLocalPhoneFormatter(),
                         ],
-                        onChanged: (v) => context.read<CartBloc>().add(
-                          CartUpdateCustomerPhone(turkmenPhoneOrPartial(v)),
-                        ),
+                        onChanged: (v) {
+                          context.read<CartBloc>().add(
+                            CartUpdateCustomerPhone(turkmenPhoneOrPartial(v)),
+                          );
+                          _lookUp(v);
+                        },
                       ),
+                      // Кого филиал знает под этим номером. Строками прямо
+                      // под полем, а не выпадающим списком поверх: на кассе
+                      // такого нигде нет, и под пальцем он закрывает то
+                      // самое поле, которое набирают.
+                      for (final hit in _hits)
+                        _GuestHitRow(hit: hit, onTap: () => _pick(hit)),
                     ],
                     if (isDelivery) ...[
                       const SizedBox(height: 12),
@@ -1210,6 +1312,74 @@ class _OrderTypeSegments extends StatelessWidget {
               ),
             ),
         ],
+      ),
+    );
+  }
+}
+
+/// Один знакомый номер под полем телефона.
+///
+/// Показывает ровно то, ради чего кассир сюда смотрит: кто это, какой у него
+/// номер и куда ему возили в прошлый раз. «Здесь ещё не заказывал» — про
+/// гостя, которого мы знаем только по сайту: подставить его имя и адрес всё
+/// равно стоит, но выдавать его за постоянного нельзя.
+class _GuestHitRow extends StatelessWidget {
+  const _GuestHitRow({required this.hit, required this.onTap});
+
+  final GuestHit hit;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = l10nOf(context);
+    final place = hit.address;
+    return Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: AppPressable(
+        onPressed: onTap,
+        borderRadius: BorderRadius.circular(AppRadius.r10),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(
+            color: AppColors.backgroundDefault,
+            borderRadius: BorderRadius.circular(AppRadius.r10),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      hit.name ?? l10n.guestNoName,
+                      style: AppStyle.labelSm.copyWith(
+                        color: AppColors.textPrimary,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    hit.ordersHere > 0
+                        ? l10n.guestOrdersHere(hit.ordersHere)
+                        : l10n.guestNewHere,
+                    style: AppStyle.paraXs.copyWith(
+                      color: AppColors.textTertiary,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 2),
+              Text(
+                place == null ? hit.phone : '${hit.phone} · $place',
+                style: AppStyle.paraXs.copyWith(color: AppColors.textSecondary),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

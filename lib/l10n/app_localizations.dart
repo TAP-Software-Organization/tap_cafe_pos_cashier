@@ -9317,6 +9317,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Other'**
   String get reconKindOther;
+
+  /// No description provided for @guestNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Guest name (optional)'**
+  String get guestNameLabel;
+
+  /// No description provided for @guestNoName.
+  ///
+  /// In en, this message translates to:
+  /// **'No name'**
+  String get guestNoName;
+
+  /// No description provided for @guestNewHere.
+  ///
+  /// In en, this message translates to:
+  /// **'has not ordered here yet'**
+  String get guestNewHere;
+
+  /// No description provided for @guestOrdersHere.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} order here} other{{count} orders here}}'**
+  String guestOrdersHere(int count);
+
+  /// No description provided for @summaryTurnoverHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Charged on closed bills, delivery fee included'**
+  String get summaryTurnoverHint;
+
+  /// No description provided for @salesRevenueHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Charged on bills, delivery fee excluded'**
+  String get salesRevenueHint;
 }
 
 class _AppLocalizationsDelegate

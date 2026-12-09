@@ -109,7 +109,9 @@ class _SalesBody extends StatelessWidget {
               value: rpMoney(s.n('revenue')),
               cur: s.n('revenue'),
               prev: p.n('revenue'),
-              hint: l10n.rpVsPrevious,
+              // Начислено по счетам, без платы за поездку: её забирает
+              // курьер. «Получено денег» ниже — про те же дни, но про кассу.
+              hint: l10n.salesRevenueHint,
               tone: DsTone.brand,
             ),
             RpKpi(

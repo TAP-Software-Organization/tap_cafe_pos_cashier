@@ -2869,5 +2869,18 @@
   "reconKindWrongMethod": "Wrong payment method",
   "reconKindUnrecordedExpense": "An expense not entered",
   "reconKindCountError": "Counting mistake",
-  "reconKindOther": "Other"
+  "reconKindOther": "Other",
+  "guestNameLabel": "Guest name (optional)",
+  "guestNoName": "No name",
+  "guestNewHere": "has not ordered here yet",
+  "guestOrdersHere": "{count, plural, one{{count} order here} other{{count} orders here}}",
+  "@guestOrdersHere": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "summaryTurnoverHint": "Charged on closed bills, delivery fee included",
+  "salesRevenueHint": "Charged on bills, delivery fee excluded"
 }

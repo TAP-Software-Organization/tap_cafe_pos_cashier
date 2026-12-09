@@ -1770,5 +1770,18 @@
   "reconKindWrongMethod": "Не тот способ оплаты",
   "reconKindUnrecordedExpense": "Расход не внесли",
   "reconKindCountError": "Ошибка пересчёта",
-  "reconKindOther": "Другое"
+  "reconKindOther": "Другое",
+  "guestNameLabel": "Имя гостя (необязательно)",
+  "guestNoName": "Без имени",
+  "guestNewHere": "здесь ещё не заказывал",
+  "guestOrdersHere": "{count, plural, one{{count} заказ здесь} few{{count} заказа здесь} many{{count} заказов здесь} other{{count} заказа здесь}}",
+  "@guestOrdersHere": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "summaryTurnoverHint": "Начислено по закрытым счетам, вместе с доставкой",
+  "salesRevenueHint": "Начислено по счетам, без платы за доставку"
 }
