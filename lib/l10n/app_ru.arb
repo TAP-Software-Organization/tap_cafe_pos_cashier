@@ -1783,5 +1783,32 @@
     }
   },
   "summaryTurnoverHint": "Начислено по закрытым счетам, вместе с доставкой",
-  "salesRevenueHint": "Начислено по счетам, без платы за доставку"
+  "salesRevenueHint": "Начислено по счетам, без платы за доставку",
+  "guestsTab": "Гости",
+  "navSubGuests": "Справочник филиала: кто и как часто приходит",
+  "guestsSearchHint": "Имя или номер",
+  "guestsAdd": "Новый гость",
+  "guestEditTitle": "Гость",
+  "guestSheetSubtitle": "Имя и номер — то, по чему его узнают в следующий раз",
+  "guestNotesLabel": "Заметка",
+  "guestNotesHint": "Что помнить: «без лука», «столик у окна»",
+  "guestsEmpty": "Гостей пока нет. Они появятся сами, закрытыми счетами",
+  "guestsNothingFound": "Никого не нашли",
+  "guestsCount": "{count, plural, one{{count} гость} few{{count} гостя} other{{count} гостей}}",
+  "@guestsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "guestVisits": "{count, plural, one{{count} визит} few{{count} визита} other{{count} визитов}}",
+  "@guestVisits": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "guestFullNameLabel": "Имя"
 }

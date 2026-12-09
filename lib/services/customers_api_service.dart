@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 
+import '../models/guest.dart';
 import '../models/guest_hit.dart';
 import 'auth_service.dart';
 
@@ -34,5 +35,52 @@ class CustomersApiService {
     } on DioException {
       return const [];
     }
+  }
+
+  /// Справочник гостей филиала — раздел «Гости».
+  ///
+  /// В отличие от подсказок, ошибку здесь прячем нельзя: человек пришёл
+  /// именно за списком и должен увидеть, что список не загрузился.
+  Future<GuestPage> list({String query = '', int page = 1, int pageSize = 50}) async {
+    final response = await _authService.authenticatedDio.get(
+      '/customers',
+      queryParameters: {
+        if (query.trim().isNotEmpty) 'q': query.trim(),
+        'page': page,
+        'pageSize': pageSize,
+      },
+    );
+    return GuestPage.fromJson(response.data as Map<String, dynamic>);
+  }
+
+  Future<void> create({
+    required String fullName,
+    String? phone,
+    String? notes,
+  }) async {
+    await _authService.authenticatedDio.post(
+      '/customers',
+      data: {
+        'fullName': fullName,
+        if (phone != null && phone.trim().isNotEmpty) 'phone': phone.trim(),
+        if (notes != null && notes.trim().isNotEmpty) 'notes': notes.trim(),
+      },
+    );
+  }
+
+  Future<void> update(
+    String id, {
+    required String fullName,
+    String? phone,
+    String? notes,
+  }) async {
+    await _authService.authenticatedDio.patch(
+      '/customers/$id',
+      data: {
+        'fullName': fullName,
+        'phone': phone?.trim() ?? '',
+        'notes': notes?.trim() ?? '',
+      },
+    );
   }
 }

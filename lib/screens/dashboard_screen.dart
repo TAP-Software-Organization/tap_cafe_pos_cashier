@@ -41,6 +41,7 @@ import 'reports/reports_tab_screen.dart';
 import 'menu_control/menu_control_tab_screen.dart';
 import 'system_settings/system_settings_tab_screen.dart';
 import 'staff_control/staff_control_tab_screen.dart';
+import 'guests/guests_tab_screen.dart';
 import 'stock/production_tab_screen.dart';
 import 'promotions_control/promotions_control_tab_screen.dart';
 import 'debts_tab_screen.dart';
@@ -124,6 +125,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
       if (user?.canOpenReports ?? false) DashboardTab.reports,
       if (user?.canViewMenu ?? false) DashboardTab.menu,
       if (user?.canViewOrders ?? false) DashboardTab.orders,
+      // Справочник гостей читает тот же, кто видит заказы: он нужен тому,
+      // кто принимает заказ, а не только админу.
+      if (user?.canViewOrders ?? false) DashboardTab.guests,
       // Whoever may look at the shelf at all. What they can do once they are
       // there — move goods, name new ingredients — the screen itself decides
       // (card #134).
@@ -200,6 +204,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         if (user?.canAssignDeliveries ?? false) {
           context.read<CouriersBloc>().add(const CouriersFetchAll());
         }
+      case DashboardTab.guests:
       case DashboardTab.printers:
       case DashboardTab.promotions:
       case DashboardTab.debts:
@@ -583,6 +588,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
         return const MenuControlTabScreen();
       case DashboardTab.printers:
         return const SystemSettingsTabScreen();
+      case DashboardTab.guests:
+        return const GuestsTabScreen();
       case DashboardTab.stock:
         return const ProductionTabScreen();
       case DashboardTab.staff:

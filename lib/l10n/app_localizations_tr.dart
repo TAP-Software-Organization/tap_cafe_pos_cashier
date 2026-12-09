@@ -5296,4 +5296,62 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get salesRevenueHint => 'Charged on bills, delivery fee excluded';
+
+  @override
+  String get guestsTab => 'Guests';
+
+  @override
+  String get navSubGuests => 'The branch\'s own book: who comes, and how often';
+
+  @override
+  String get guestsSearchHint => 'Name or number';
+
+  @override
+  String get guestsAdd => 'New guest';
+
+  @override
+  String get guestEditTitle => 'Guest';
+
+  @override
+  String get guestSheetSubtitle =>
+      'Name and number are what they are known by next time';
+
+  @override
+  String get guestNotesLabel => 'Note';
+
+  @override
+  String get guestNotesHint =>
+      'What to remember: no onion, table by the window';
+
+  @override
+  String get guestsEmpty =>
+      'No guests yet. They arrive on their own, with closed bills';
+
+  @override
+  String get guestsNothingFound => 'Nobody found';
+
+  @override
+  String guestsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count guests',
+      one: '$count guest',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String guestVisits(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count visits',
+      one: '$count visit',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get guestFullNameLabel => 'Name';
 }

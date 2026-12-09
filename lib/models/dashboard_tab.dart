@@ -3,6 +3,8 @@ enum DashboardTab {
   reports,
   menu,
   orders,
+  // «Гости»: справочник филиала, он же питает подсказки в заказе.
+  guests,
   stock,
   settings,
   printers,

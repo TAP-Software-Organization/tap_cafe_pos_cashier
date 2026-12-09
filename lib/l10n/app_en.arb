@@ -2882,5 +2882,32 @@
     }
   },
   "summaryTurnoverHint": "Charged on closed bills, delivery fee included",
-  "salesRevenueHint": "Charged on bills, delivery fee excluded"
+  "salesRevenueHint": "Charged on bills, delivery fee excluded",
+  "guestsTab": "Guests",
+  "navSubGuests": "The branch's own book: who comes, and how often",
+  "guestsSearchHint": "Name or number",
+  "guestsAdd": "New guest",
+  "guestEditTitle": "Guest",
+  "guestSheetSubtitle": "Name and number are what they are known by next time",
+  "guestNotesLabel": "Note",
+  "guestNotesHint": "What to remember: no onion, table by the window",
+  "guestsEmpty": "No guests yet. They arrive on their own, with closed bills",
+  "guestsNothingFound": "Nobody found",
+  "guestsCount": "{count, plural, one{{count} guest} other{{count} guests}}",
+  "@guestsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "guestVisits": "{count, plural, one{{count} visit} other{{count} visits}}",
+  "@guestVisits": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "guestFullNameLabel": "Name"
 }

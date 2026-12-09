@@ -5352,4 +5352,63 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get salesRevenueHint => 'Начислено по счетам, без платы за доставку';
+
+  @override
+  String get guestsTab => 'Гости';
+
+  @override
+  String get navSubGuests => 'Справочник филиала: кто и как часто приходит';
+
+  @override
+  String get guestsSearchHint => 'Имя или номер';
+
+  @override
+  String get guestsAdd => 'Новый гость';
+
+  @override
+  String get guestEditTitle => 'Гость';
+
+  @override
+  String get guestSheetSubtitle =>
+      'Имя и номер — то, по чему его узнают в следующий раз';
+
+  @override
+  String get guestNotesLabel => 'Заметка';
+
+  @override
+  String get guestNotesHint => 'Что помнить: «без лука», «столик у окна»';
+
+  @override
+  String get guestsEmpty =>
+      'Гостей пока нет. Они появятся сами, закрытыми счетами';
+
+  @override
+  String get guestsNothingFound => 'Никого не нашли';
+
+  @override
+  String guestsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count гостей',
+      few: '$count гостя',
+      one: '$count гость',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String guestVisits(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count визитов',
+      few: '$count визита',
+      one: '$count визит',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get guestFullNameLabel => 'Имя';
 }

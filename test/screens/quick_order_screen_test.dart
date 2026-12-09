@@ -9,6 +9,7 @@ import 'package:tap_console/blocs/menu/menu_event.dart';
 import 'package:tap_console/blocs/shift/shift_bloc.dart';
 import 'package:tap_console/blocs/tables_control/tables_control.dart';
 import 'package:tap_console/l10n/app_localizations.dart';
+import 'package:tap_console/models/guest.dart';
 import 'package:tap_console/models/guest_hit.dart';
 import 'package:tap_console/services/customers_api_service.dart';
 import 'package:tap_console/models/menu_catalog.dart';
@@ -88,6 +89,18 @@ class _FakeGuests implements CustomersApiService {
         .where((h) => h.phone.replaceAll(RegExp(r'\D'), '').contains(digits))
         .toList();
   }
+
+  // Эти ручки нужны разделу «Гости», а не подсказкам; здесь их не зовут.
+  @override
+  Future<GuestPage> list({String query = '', int page = 1, int pageSize = 50}) async =>
+      const GuestPage(items: [], total: 0);
+
+  @override
+  Future<void> create({required String fullName, String? phone, String? notes}) async {}
+
+  @override
+  Future<void> update(String id, {required String fullName, String? phone, String? notes}) async {}
+
 }
 
 Future<CartBloc> _pump(

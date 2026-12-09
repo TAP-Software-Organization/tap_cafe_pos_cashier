@@ -1,5 +1,6 @@
 import 'package:tap_console/blocs/blocs.dart';
 import 'package:tap_console/l10n/app_localizations.dart';
+import 'package:tap_console/models/guest.dart';
 import 'package:tap_console/models/guest_hit.dart';
 import 'package:tap_console/models/models.dart';
 import 'package:tap_console/providers/auth_provider.dart';
@@ -52,6 +53,18 @@ class _FakeGuests implements CustomersApiService {
         .where((h) => h.phone.replaceAll(RegExp(r'\D'), '').contains(digits))
         .toList();
   }
+
+  // Эти ручки нужны разделу «Гости», а не подсказкам; здесь их не зовут.
+  @override
+  Future<GuestPage> list({String query = '', int page = 1, int pageSize = 50}) async =>
+      const GuestPage(items: [], total: 0);
+
+  @override
+  Future<void> create({required String fullName, String? phone, String? notes}) async {}
+
+  @override
+  Future<void> update(String id, {required String fullName, String? phone, String? notes}) async {}
+
 }
 
 class _FakeOrdersApi implements OrdersApiService {

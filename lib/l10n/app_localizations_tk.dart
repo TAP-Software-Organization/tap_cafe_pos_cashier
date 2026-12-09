@@ -5226,4 +5226,62 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get salesRevenueHint => 'Hasaplar boýunça, eltip bermek tölegsiz';
+
+  @override
+  String get guestsTab => 'Myhmanlar';
+
+  @override
+  String get navSubGuests => 'Şahamçanyň sanawy: kim näçe gezek gelýär';
+
+  @override
+  String get guestsSearchHint => 'At ýa-da belgi';
+
+  @override
+  String get guestsAdd => 'Täze myhman';
+
+  @override
+  String get guestEditTitle => 'Myhman';
+
+  @override
+  String get guestSheetSubtitle =>
+      'Ady we belgisi — indiki gezek şolar boýunça tanalýar';
+
+  @override
+  String get guestNotesLabel => 'Bellik';
+
+  @override
+  String get guestNotesHint =>
+      'Nämäni ýatda saklamaly: «sogansyz», «penjiräniň ýanyndaky stol»';
+
+  @override
+  String get guestsEmpty =>
+      'Heniz myhman ýok. Olar ýapylan hasaplar bilen özleri peýda bolar';
+
+  @override
+  String get guestsNothingFound => 'Hiç kim tapylmady';
+
+  @override
+  String guestsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count myhman',
+      one: '$count myhman',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String guestVisits(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count gezek',
+      one: '$count gezek',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get guestFullNameLabel => 'Ady';
 }

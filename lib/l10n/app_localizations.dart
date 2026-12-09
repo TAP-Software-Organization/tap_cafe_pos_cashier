@@ -9353,6 +9353,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Charged on bills, delivery fee excluded'**
   String get salesRevenueHint;
+
+  /// No description provided for @guestsTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Guests'**
+  String get guestsTab;
+
+  /// No description provided for @navSubGuests.
+  ///
+  /// In en, this message translates to:
+  /// **'The branch\'s own book: who comes, and how often'**
+  String get navSubGuests;
+
+  /// No description provided for @guestsSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Name or number'**
+  String get guestsSearchHint;
+
+  /// No description provided for @guestsAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'New guest'**
+  String get guestsAdd;
+
+  /// No description provided for @guestEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Guest'**
+  String get guestEditTitle;
+
+  /// No description provided for @guestSheetSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Name and number are what they are known by next time'**
+  String get guestSheetSubtitle;
+
+  /// No description provided for @guestNotesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get guestNotesLabel;
+
+  /// No description provided for @guestNotesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What to remember: no onion, table by the window'**
+  String get guestNotesHint;
+
+  /// No description provided for @guestsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No guests yet. They arrive on their own, with closed bills'**
+  String get guestsEmpty;
+
+  /// No description provided for @guestsNothingFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody found'**
+  String get guestsNothingFound;
+
+  /// No description provided for @guestsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} guest} other{{count} guests}}'**
+  String guestsCount(int count);
+
+  /// No description provided for @guestVisits.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} visit} other{{count} visits}}'**
+  String guestVisits(int count);
+
+  /// No description provided for @guestFullNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get guestFullNameLabel;
 }
 
 class _AppLocalizationsDelegate
