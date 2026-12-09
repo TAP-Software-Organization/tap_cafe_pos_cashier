@@ -5738,4 +5738,55 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get accDeletedBadge => 'Удалён';
+
+  @override
+  String get debtUnlinked => 'Без привязки';
+
+  @override
+  String get debtMove => 'Перенести';
+
+  @override
+  String get debtLink => 'Привязать';
+
+  @override
+  String get debtUnlink => 'Отвязать';
+
+  @override
+  String get debtMoveTitle => 'Перенести долг';
+
+  @override
+  String get debtLinkTitle => 'Привязать долг к человеку';
+
+  @override
+  String get debtUnlinkTitle => 'Отвязать долг';
+
+  @override
+  String debtMoveConfirm(String amount) {
+    return 'Перенести $amount';
+  }
+
+  @override
+  String get debtMoveHint =>
+      'Выбранный человек будет должен остаток. Уже принятые оплаты остаются в истории долга.';
+
+  @override
+  String get debtReason => 'Причина (обязательно)';
+
+  @override
+  String get debtUnlinkHint =>
+      'Долг останется долгом заказа, пока ни на ком. Его можно оплатить или потом привязать к человеку.';
+
+  @override
+  String debtMoveUpdateBox(String version) {
+    return 'Обновите бокс до $version, чтобы переносить и отвязывать долги';
+  }
+
+  @override
+  String get debtHistoryMoved => 'Перенесён';
+
+  @override
+  String get debtHistoryUnlinked => 'Отвязан';
+
+  @override
+  String get debtHistoryLinked => 'Привязан';
 }

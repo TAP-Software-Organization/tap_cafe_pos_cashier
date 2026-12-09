@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 
 import '../models/pos_order.dart' show parseApiDecimal;
+import '../utils/api_error_message.dart' show BoxTooOld;
 import 'auth_service.dart';
 
 /// Someone a bill can be put on: a customer of the branch or one of the staff.
@@ -36,6 +37,57 @@ class DebtPaymentRow {
   );
 }
 
+/// Who a debt was on before or after a change; null in [DebtHistoryRow] means
+/// nobody (the debt was unlinked).
+class DebtorRef {
+  const DebtorRef({required this.kind, required this.id, required this.name});
+
+  final String kind;
+  final String id;
+  final String name;
+
+  static DebtorRef? fromJson(Object? json) {
+    if (json is! Map) return null;
+    final id = json['id'];
+    if (id is! String) return null;
+    return DebtorRef(
+      kind: (json['kind'] as String?) ?? 'CUSTOMER',
+      id: id,
+      name: (json['name'] as String?) ?? '',
+    );
+  }
+}
+
+/// A debt moved to someone else, unlinked from its person, or linked again
+/// (box 1.1.27): who did it, when, from whom to whom, and why.
+class DebtHistoryRow {
+  const DebtHistoryRow({
+    required this.action,
+    this.at,
+    this.actorName,
+    this.from,
+    this.to,
+    this.reason,
+  });
+
+  /// debt.transferred | debt.unlinked | debt.linked
+  final String action;
+  final DateTime? at;
+  final String? actorName;
+  final DebtorRef? from;
+  final DebtorRef? to;
+  final String? reason;
+
+  factory DebtHistoryRow.fromJson(Map<String, dynamic> json) => DebtHistoryRow(
+    action: (json['action'] as String?) ?? '',
+    at: DateTime.tryParse('${json['at']}')?.toLocal(),
+    actorName: json['actorName'] as String?,
+    from: DebtorRef.fromJson(json['from']),
+    to: DebtorRef.fromJson(json['to']),
+    reason: json['reason'] as String?,
+  );
+}
+
 /// A bill closed «В долг».
 class Debt {
   const Debt({
@@ -43,6 +95,8 @@ class Debt {
     required this.orderId,
     this.orderNumber,
     required this.debtorKind,
+    this.debtorId,
+    this.linked = true,
     required this.debtorName,
     this.debtorPhone,
     required this.amount,
@@ -52,14 +106,19 @@ class Debt {
     this.createdAt,
     this.closedAt,
     this.payments = const [],
+    this.history = const [],
   });
 
   final String id;
   final String orderId;
   final int? orderNumber;
 
-  /// CUSTOMER | STAFF
+  /// CUSTOMER | STAFF. An unlinked debt keeps the kind it had.
   final String debtorKind;
+  final String? debtorId;
+
+  /// False — unlinked: the order's debt, owed by nobody yet (box 1.1.27).
+  final bool linked;
   final String debtorName;
   final String? debtorPhone;
   final double amount;
@@ -69,8 +128,9 @@ class Debt {
   final DateTime? createdAt;
   final DateTime? closedAt;
   final List<DebtPaymentRow> payments;
+  final List<DebtHistoryRow> history;
 
-  bool get isStaff => debtorKind == 'STAFF';
+  bool get isStaff => linked && debtorKind == 'STAFF';
   bool get isOpen => closedAt == null;
 
   factory Debt.fromJson(Map<String, dynamic> json) => Debt(
@@ -78,6 +138,11 @@ class Debt {
     orderId: (json['orderId'] as String?) ?? '',
     orderNumber: (json['orderNumber'] as num?)?.toInt(),
     debtorKind: (json['debtorKind'] as String?) ?? 'CUSTOMER',
+    debtorId: json['debtorId'] as String?,
+    // A box before 1.1.27 sends no `linked`; every debt there is on someone.
+    linked: json['linked'] is bool
+        ? json['linked'] as bool
+        : !json.containsKey('debtorId') || json['debtorId'] != null,
     debtorName: (json['debtorName'] as String?) ?? '',
     debtorPhone: json['debtorPhone'] as String?,
     amount: parseApiDecimal(json['amount']),
@@ -92,7 +157,29 @@ class Debt {
         .whereType<Map>()
         .map((p) => DebtPaymentRow.fromJson(Map<String, dynamic>.from(p)))
         .toList(),
+    history: ((json['history'] as List?) ?? const [])
+        .whereType<Map>()
+        .map((h) => DebtHistoryRow.fromJson(Map<String, dynamic>.from(h)))
+        .toList(),
   );
+}
+
+/// The box is older than 1.1.27 and has no «перенести / отвязать» route:
+/// Nest answers `404 Cannot POST …`. The screen says «обновите бокс».
+class DebtMoveNotOnBox extends BoxTooOld {
+  const DebtMoveNotOnBox() : super('Failed to move the debt');
+
+  static const version = '1.1.27';
+
+  static bool matches(DioException error) {
+    if (error.response?.statusCode != 404) return false;
+    final data = error.response?.data;
+    final m = data is Map ? '${data['message']}' : '$data';
+    return m.startsWith('Cannot POST');
+  }
+
+  @override
+  String toString() => 'Exception: $action: the box is older than $version';
 }
 
 /// «В долг» and «Долги» on the box, and the cost of an order for
@@ -142,7 +229,8 @@ class DebtsApiService {
           if (debtorId == null && newCustomerName != null)
             'newCustomer': {
               'fullName': newCustomerName.trim(),
-              if (newCustomerPhone != null && newCustomerPhone.trim().isNotEmpty)
+              if (newCustomerPhone != null &&
+                  newCustomerPhone.trim().isNotEmpty)
                 'phone': newCustomerPhone.trim(),
             },
           if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
@@ -194,6 +282,53 @@ class DebtsApiService {
       );
       return Debt.fromJson(Map<String, dynamic>.from(response.data as Map));
     } on DioException catch (error) {
+      throw Exception(_message(error));
+    }
+  }
+
+  /// Put what is still owed on someone else — or on someone at all, if the
+  /// debt was unlinked. Either [debtorId] or [newCustomerName]. Box 1.1.27.
+  Future<Debt> transfer({
+    required String debtId,
+    required String debtorKind,
+    String? debtorId,
+    String? newCustomerName,
+    String? newCustomerPhone,
+    required String reason,
+  }) async {
+    try {
+      final response = await _authService.authenticatedDio.post(
+        '/debts/$debtId/transfer',
+        data: {
+          'debtorKind': debtorKind,
+          if (debtorId != null) 'debtorId': debtorId,
+          if (debtorId == null && newCustomerName != null)
+            'newCustomer': {
+              'fullName': newCustomerName.trim(),
+              if (newCustomerPhone != null &&
+                  newCustomerPhone.trim().isNotEmpty)
+                'phone': newCustomerPhone.trim(),
+            },
+          'reason': reason.trim(),
+        },
+      );
+      return Debt.fromJson(Map<String, dynamic>.from(response.data as Map));
+    } on DioException catch (error) {
+      if (DebtMoveNotOnBox.matches(error)) throw const DebtMoveNotOnBox();
+      throw Exception(_message(error));
+    }
+  }
+
+  /// Take the debt off its person: it stays the order's debt. Box 1.1.27.
+  Future<Debt> unlink({required String debtId, required String reason}) async {
+    try {
+      final response = await _authService.authenticatedDio.post(
+        '/debts/$debtId/unlink',
+        data: {'reason': reason.trim()},
+      );
+      return Debt.fromJson(Map<String, dynamic>.from(response.data as Map));
+    } on DioException catch (error) {
+      if (DebtMoveNotOnBox.matches(error)) throw const DebtMoveNotOnBox();
       throw Exception(_message(error));
     }
   }

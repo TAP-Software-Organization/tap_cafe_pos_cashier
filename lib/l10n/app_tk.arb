@@ -1958,5 +1958,20 @@
   "accBoxTooOldTitle": "Boksy 1.1.26 çenli täzeläň",
   "accBoxTooOldBody": "Kassadaky buhgalteriýany boksuň özi alyp barýar, şonuň üçin ol internetsiz hem işleýär. Bu kafedäki boks 1.1.26-dan köne we ony entek bilmeýär — boksy täzeläň, bölüm şu ýerde peýda bolar.",
   "accNoRights": "Buhgalteriýa üçin accounting.view hukugy gerek.",
-  "accDeletedBadge": "Pozuldy"
+  "accDeletedBadge": "Pozuldy",
+  "debtUnlinked": "Hiç kime bagly däl",
+  "debtMove": "Geçir",
+  "debtLink": "Bagla",
+  "debtUnlink": "Aýyr",
+  "debtMoveTitle": "Bergini geçir",
+  "debtLinkTitle": "Bergini adama bagla",
+  "debtUnlinkTitle": "Bergini adamdan aýyr",
+  "debtMoveConfirm": "{amount} geçir",
+  "debtMoveHint": "Saýlanan adam galan bergini tölär. Eýýäm kabul edilen tölegler bergiň taryhynda galýar.",
+  "debtReason": "Sebäbi (hökmany)",
+  "debtUnlinkHint": "Bergi sargydyň bergisi bolup galýar, entek hiç kime bagly däl. Ony tölemek ýa-da soň bir adama baglamak bolýar.",
+  "debtMoveUpdateBox": "Bergileri geçirmek we aýyrmak üçin boksy {version} wersiýa täzeläň",
+  "debtHistoryMoved": "Geçirildi",
+  "debtHistoryUnlinked": "Aýryldy",
+  "debtHistoryLinked": "Baglandy"
 }

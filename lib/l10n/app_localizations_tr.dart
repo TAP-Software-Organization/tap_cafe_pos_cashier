@@ -5681,4 +5681,55 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get accDeletedBadge => 'Silindi';
+
+  @override
+  String get debtUnlinked => 'Kimseye bağlı değil';
+
+  @override
+  String get debtMove => 'Aktar';
+
+  @override
+  String get debtLink => 'Bağla';
+
+  @override
+  String get debtUnlink => 'Bağı kaldır';
+
+  @override
+  String get debtMoveTitle => 'Borcu aktar';
+
+  @override
+  String get debtLinkTitle => 'Borcu birine bağla';
+
+  @override
+  String get debtUnlinkTitle => 'Borcun bağını kaldır';
+
+  @override
+  String debtMoveConfirm(String amount) {
+    return '$amount aktar';
+  }
+
+  @override
+  String get debtMoveHint =>
+      'Seçtiğiniz kişi kalan tutarı borçlanır. Alınmış ödemeler borcun geçmişinde kalır.';
+
+  @override
+  String get debtReason => 'Neden (zorunlu)';
+
+  @override
+  String get debtUnlinkHint =>
+      'Borç siparişin borcu olarak kalır, şimdilik kimseye ait değil. Olduğu gibi ödenebilir ya da sonra birine bağlanabilir.';
+
+  @override
+  String debtMoveUpdateBox(String version) {
+    return 'Borçları aktarmak veya bağını kaldırmak için kutuyu $version sürümüne güncelleyin';
+  }
+
+  @override
+  String get debtHistoryMoved => 'Aktarıldı';
+
+  @override
+  String get debtHistoryUnlinked => 'Bağı kaldırıldı';
+
+  @override
+  String get debtHistoryLinked => 'Bağlandı';
 }

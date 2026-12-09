@@ -1916,5 +1916,20 @@
   "accBoxTooOldTitle": "Обновите бокс до 1.1.26",
   "accBoxTooOldBody": "Бухгалтерию на кассе ведёт сам бокс, поэтому она работает и без интернета. Бокс в этом кафе старше 1.1.26 и её ещё не знает — обновите бокс, и раздел появится здесь.",
   "accNoRights": "Для бухгалтерии нужно право accounting.view.",
-  "accDeletedBadge": "Удалён"
+  "accDeletedBadge": "Удалён",
+  "debtUnlinked": "Без привязки",
+  "debtMove": "Перенести",
+  "debtLink": "Привязать",
+  "debtUnlink": "Отвязать",
+  "debtMoveTitle": "Перенести долг",
+  "debtLinkTitle": "Привязать долг к человеку",
+  "debtUnlinkTitle": "Отвязать долг",
+  "debtMoveConfirm": "Перенести {amount}",
+  "debtMoveHint": "Выбранный человек будет должен остаток. Уже принятые оплаты остаются в истории долга.",
+  "debtReason": "Причина (обязательно)",
+  "debtUnlinkHint": "Долг останется долгом заказа, пока ни на ком. Его можно оплатить или потом привязать к человеку.",
+  "debtMoveUpdateBox": "Обновите бокс до {version}, чтобы переносить и отвязывать долги",
+  "debtHistoryMoved": "Перенесён",
+  "debtHistoryUnlinked": "Отвязан",
+  "debtHistoryLinked": "Привязан"
 }

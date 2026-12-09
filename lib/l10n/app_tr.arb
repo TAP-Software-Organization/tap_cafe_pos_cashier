@@ -367,5 +367,20 @@
   "accBoxTooOldTitle": "Kutuyu 1.1.26'ya güncelleyin",
   "accBoxTooOldBody": "Kasadaki muhasebeyi kutunun kendisi tutar, bu yüzden internetsiz de çalışır. Bu kafedeki kutu 1.1.26'dan eski ve bunu henüz bilmiyor — kutuyu güncelleyin, bölüm burada görünecek.",
   "accNoRights": "Muhasebe için accounting.view yetkisi gerekir.",
-  "accDeletedBadge": "Silindi"
+  "accDeletedBadge": "Silindi",
+  "debtUnlinked": "Kimseye bağlı değil",
+  "debtMove": "Aktar",
+  "debtLink": "Bağla",
+  "debtUnlink": "Bağı kaldır",
+  "debtMoveTitle": "Borcu aktar",
+  "debtLinkTitle": "Borcu birine bağla",
+  "debtUnlinkTitle": "Borcun bağını kaldır",
+  "debtMoveConfirm": "{amount} aktar",
+  "debtMoveHint": "Seçtiğiniz kişi kalan tutarı borçlanır. Alınmış ödemeler borcun geçmişinde kalır.",
+  "debtReason": "Neden (zorunlu)",
+  "debtUnlinkHint": "Borç siparişin borcu olarak kalır, şimdilik kimseye ait değil. Olduğu gibi ödenebilir ya da sonra birine bağlanabilir.",
+  "debtMoveUpdateBox": "Borçları aktarmak veya bağını kaldırmak için kutuyu {version} sürümüne güncelleyin",
+  "debtHistoryMoved": "Aktarıldı",
+  "debtHistoryUnlinked": "Bağı kaldırıldı",
+  "debtHistoryLinked": "Bağlandı"
 }

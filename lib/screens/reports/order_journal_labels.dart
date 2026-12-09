@@ -197,6 +197,22 @@ const Map<String, _L> _actions = {
     'Действие из кабинета',
     'Kabinetden hereket',
   ),
+  // Box 1.1.27: details.from → details.to are names («—» for nobody).
+  'debt.transferred': _L(
+    'Debt moved to another person',
+    'Долг перенесён',
+    'Bergi başga adama geçirildi',
+  ),
+  'debt.unlinked': _L(
+    'Debt unlinked from the person',
+    'Долг отвязан от человека',
+    'Bergi adamdan aýryldy',
+  ),
+  'debt.linked': _L(
+    'Debt linked to a person',
+    'Долг привязан к человеку',
+    'Bergi adama baglandy',
+  ),
 };
 
 const Map<String, _L> _devices = {
@@ -250,6 +266,14 @@ const List<(String, _L)> _groups = [
   ('reservation.', _L('Bookings', 'Брони', 'Bronlar')),
   ('tables.', _L('Tables', 'Столы', 'Stollar')),
   ('shift.', _L('Shifts', 'Смены', 'Smenalar')),
+  (
+    'debt.',
+    _L(
+      'Debts: moved and unlinked',
+      'Долги: перенос и отвязка',
+      'Bergiler: geçirmek we aýyrmak',
+    ),
+  ),
 ];
 String journalActionLabel(String action, String lang) =>
     _actions[action]?.of(lang) ?? action;

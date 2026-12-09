@@ -19,12 +19,18 @@ enum _Kind { customer, staff }
 /// The cashier picks who from the branch's own lists — a guest not in the
 /// book yet is written into it here, name and phone, so the next tab finds
 /// them. Returns true once the box has closed the order.
+///
+/// With [transfer] the same picker moves an existing debt instead (box
+/// 1.1.27): what is still owed goes to the person picked here — guest or
+/// staff, either way — or, for an unlinked debt, it is linked again. The
+/// reason is required: it goes into the journal.
 class DebtCloseSheet extends StatefulWidget {
   const DebtCloseSheet({
     super.key,
     required this.orderId,
     required this.orderLabel,
     required this.amount,
+    this.transfer,
     DebtsApiService? api,
   }) : _api = api;
 
@@ -33,6 +39,9 @@ class DebtCloseSheet extends StatefulWidget {
 
   /// What will be owed: the bill less what was already paid.
   final double amount;
+
+  /// The debt to move; null — close [orderId] on a tab.
+  final Debt? transfer;
 
   final DebtsApiService? _api;
 
@@ -97,33 +106,62 @@ class _DebtCloseSheetState extends State<DebtCloseSheet> {
     _debounce = Timer(const Duration(milliseconds: 300), _load);
   }
 
+  bool get _moving => widget.transfer != null;
+
   bool get _ready =>
       !_busy &&
+      (!_moving || _note.text.trim().isNotEmpty) &&
       (_creating
           ? _kind == _Kind.customer && _newName.text.trim().isNotEmpty
           : _chosen != null);
 
+  /// The person the debt is on now is not offered as where to move it.
+  List<Debtor> _shown(List<Debtor> list) {
+    final current = widget.transfer;
+    if (current == null || !current.linked || current.debtorId == null) {
+      return list;
+    }
+    final kind = _kind == _Kind.staff ? 'STAFF' : 'CUSTOMER';
+    if (current.debtorKind != kind) return list;
+    return list.where((d) => d.id != current.debtorId).toList();
+  }
+
   Future<void> _confirm() async {
+    final l10n = l10nOfRead(context);
     setState(() {
       _busy = true;
       _error = null;
     });
     try {
-      await _api.closeAsDebt(
-        orderId: widget.orderId,
-        debtorKind: _kind == _Kind.staff ? 'STAFF' : 'CUSTOMER',
-        debtorId: _creating ? null : _chosen?.id,
-        newCustomerName: _creating ? _newName.text : null,
-        newCustomerPhone: _creating ? _newPhone.text : null,
-        note: _note.text,
-      );
+      final kind = _kind == _Kind.staff ? 'STAFF' : 'CUSTOMER';
+      if (_moving) {
+        await _api.transfer(
+          debtId: widget.transfer!.id,
+          debtorKind: kind,
+          debtorId: _creating ? null : _chosen?.id,
+          newCustomerName: _creating ? _newName.text : null,
+          newCustomerPhone: _creating ? _newPhone.text : null,
+          reason: _note.text,
+        );
+      } else {
+        await _api.closeAsDebt(
+          orderId: widget.orderId,
+          debtorKind: kind,
+          debtorId: _creating ? null : _chosen?.id,
+          newCustomerName: _creating ? _newName.text : null,
+          newCustomerPhone: _creating ? _newPhone.text : null,
+          note: _note.text,
+        );
+      }
       if (!mounted) return;
       Navigator.of(context).pop(true);
     } catch (error) {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _error = apiErrorMessage(error);
+        _error = error is DebtMoveNotOnBox
+            ? l10n.debtMoveUpdateBox(DebtMoveNotOnBox.version)
+            : apiErrorMessage(error);
       });
     }
   }
@@ -131,14 +169,21 @@ class _DebtCloseSheetState extends State<DebtCloseSheet> {
   @override
   Widget build(BuildContext context) {
     final l10n = l10nOf(context);
-    final list = _kind == _Kind.customer ? _customers : _staff;
+    final list = _shown(_kind == _Kind.customer ? _customers : _staff);
+    final moving = widget.transfer;
 
     return DsDrawerSheet(
-      title: l10n.putOnTab,
+      title: moving == null
+          ? l10n.putOnTab
+          : moving.linked
+          ? l10n.debtMoveTitle
+          : l10n.debtLinkTitle,
       subtitle: widget.orderLabel,
       onClose: () => Navigator.of(context).pop(false),
       footer: DsButton.primary(
-        label: l10n.debtConfirm(Money.format(widget.amount)),
+        label: moving == null
+            ? l10n.debtConfirm(Money.format(widget.amount))
+            : l10n.debtMoveConfirm(Money.format(widget.amount)),
         expand: true,
         busy: _busy,
         onPressed: _ready ? _confirm : null,
@@ -221,10 +266,18 @@ class _DebtCloseSheetState extends State<DebtCloseSheet> {
             ],
           ],
           const SizedBox(height: AppSpace.s4),
+          if (moving != null) ...[
+            Text(
+              l10n.debtMoveHint,
+              style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
+            ),
+            const SizedBox(height: AppSpace.s3),
+          ],
           DsField(
-            label: l10n.debtNote,
+            label: moving == null ? l10n.debtNote : l10n.debtReason,
             controller: _note,
             maxLength: 250,
+            onChanged: moving == null ? null : (_) => setState(() {}),
           ),
           if (_error != null) ...[
             const SizedBox(height: AppSpace.s3),
@@ -291,6 +344,28 @@ Future<bool> showDebtCloseSheet(
       orderId: orderId,
       orderLabel: orderLabel,
       amount: amount,
+    ),
+  );
+  return done ?? false;
+}
+
+/// «Перенести» / «Привязать» a debt (box 1.1.27). True when the box moved it.
+Future<bool> showDebtTransferSheet(
+  BuildContext context, {
+  required Debt debt,
+}) async {
+  final l10n = l10nOfRead(context);
+  final label = [
+    if (debt.orderNumber != null) '#${debt.orderNumber}',
+    debt.linked ? debt.debtorName : l10n.debtUnlinked,
+  ].join(' · ');
+  final done = await showDsDrawer<bool>(
+    context: context,
+    builder: (_) => DebtCloseSheet(
+      orderId: debt.orderId,
+      orderLabel: label,
+      amount: debt.remaining,
+      transfer: debt,
     ),
   );
   return done ?? false;
