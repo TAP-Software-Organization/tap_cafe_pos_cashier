@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -6,13 +8,16 @@ import 'package:intl/intl.dart';
 import '../blocs/blocs.dart';
 import '../l10n/app_l10n.dart';
 import '../l10n/app_localizations.dart';
+import '../models/guest_hit.dart';
 import '../models/models.dart';
 import '../providers/auth_provider.dart';
+import '../services/customers_api_service.dart';
 import '../utils/colors.dart';
 import '../utils/delivery_price_input.dart';
 import '../utils/phone_input_formatter.dart';
 import '../utils/style.dart';
 import '../utils/tokens.dart';
+import '../widgets/buttons.dart';
 import '../widgets/menu_cart_sidebar.dart';
 import '../widgets/menu_picker.dart';
 import '../widgets/product_detail_drawer.dart';
@@ -200,6 +205,13 @@ class _HeaderState extends State<_Header> {
   final FocusNode _nameFocus = FocusNode();
   final FocusNode _phoneFocus = FocusNode();
   final FocusNode _addressFocus = FocusNode();
+
+  final _guests = CustomersApiService.instance;
+
+  /// Кого филиал знает под набранным номером.
+  List<GuestHit> _hits = const [];
+  Timer? _ask;
+  String _asked = '';
   final FocusNode _priceFocus = FocusNode();
   final FocusNode _noteFocus = FocusNode();
 
@@ -226,6 +238,7 @@ class _HeaderState extends State<_Header> {
     _nameFocus.dispose();
     _phoneFocus.dispose();
     _addressFocus.dispose();
+    _ask?.cancel();
     _priceFocus.dispose();
     _noteFocus.dispose();
     super.dispose();
@@ -256,6 +269,46 @@ class _HeaderState extends State<_Header> {
     if (!_nameFocus.hasFocus && _name.text != name) {
       _name.text = name;
     }
+  }
+
+  /// Спрашиваем бокс, когда кассир на мгновение замер: номер набирают
+  /// быстро, и восемь ответов подряд приходят уже не в том порядке.
+  void _lookUpGuest(String raw) {
+    final digits = raw.replaceAll(RegExp(r'\D'), '');
+    _ask?.cancel();
+    if (digits.length < 3) {
+      if (_hits.isNotEmpty) setState(() => _hits = const []);
+      _asked = '';
+      return;
+    }
+    if (digits == _asked) return;
+    _ask = Timer(const Duration(milliseconds: 220), () async {
+      _asked = digits;
+      final found = await _guests.lookup(digits);
+      if (!mounted) return;
+      setState(() => _hits = found);
+    });
+  }
+
+  /// Гость выбран: ставим в поля всё, что про него знаем. Адрес — только
+  /// доставке: заказу в зале он не нужен и только путал бы курьера, если
+  /// заказ потом переведут.
+  void _pickGuest(GuestHit hit, bool isDelivery) {
+    final bloc = context.read<CartBloc>();
+    final digits = hit.phone.replaceAll(RegExp(r'\D'), '');
+    final local = digits.startsWith('993') ? digits.substring(3) : digits;
+    _phone.text = TurkmenLocalPhoneFormatter.format(local);
+    bloc.add(CartUpdateCustomerPhone(turkmenPhoneOrPartial(local)));
+    if (hit.name != null) {
+      _name.text = hit.name!;
+      bloc.add(CartUpdateCustomerName(hit.name!));
+    }
+    if (hit.address != null && isDelivery) {
+      _address.text = hit.address!;
+      bloc.add(CartUpdateDeliveryAddress(hit.address!));
+    }
+    _asked = digits;
+    setState(() => _hits = const []);
   }
 
   @override
@@ -296,7 +349,41 @@ class _HeaderState extends State<_Header> {
         color: AppColors.white,
         border: Border(bottom: BorderSide(color: AppColors.borderDefault)),
       ),
-      child: Row(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _fields(context, l10n, type, isDelivery),
+          // Кого филиал знает под набранным номером — полосой под шапкой,
+          // во всю её ширину. Поля здесь по 190 точек, и список под одним
+          // из них читался бы в три слова.
+          if (_hits.isNotEmpty) ...[
+            const SizedBox(height: AppSpace.s2),
+            SizedBox(
+              // Две строки — имя и номер с адресом — плюс поля фишки.
+              height: 56,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: _hits.length,
+                separatorBuilder: (_, _) => const SizedBox(width: AppSpace.s2),
+                itemBuilder: (_, i) => _GuestChip(
+                  hit: _hits[i],
+                  onTap: () => _pickGuest(_hits[i], isDelivery),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _fields(
+    BuildContext context,
+    AppLocalizations l10n,
+    OrderType type,
+    bool isDelivery,
+  ) {
+    return Row(
         // Поля стоят в два этажа, и шапка держится верхом: название заказа
         // и крестик не должны съезжать вниз вслед за ними.
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -354,9 +441,12 @@ class _HeaderState extends State<_Header> {
                     FilteringTextInputFormatter.digitsOnly,
                     TurkmenLocalPhoneFormatter(),
                   ],
-                  onChanged: (v) => context.read<CartBloc>().add(
-                    CartUpdateCustomerPhone(turkmenPhoneOrPartial(v)),
-                  ),
+                  onChanged: (v) {
+                    context.read<CartBloc>().add(
+                      CartUpdateCustomerPhone(turkmenPhoneOrPartial(v)),
+                    );
+                    _lookUpGuest(v);
+                  },
                 ),
                 // Цена поездки — под телефоном, потому что её узнают в том
                 // же разговоре, что и адрес: «это за городом, довезёте?».
@@ -425,6 +515,73 @@ class _HeaderState extends State<_Header> {
             tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
           ),
         ],
+      );
+  }
+}
+
+/// Знакомый номер — фишкой под шапкой.
+///
+/// Имя, а под ним номер и последний адрес: это и есть то, ради чего кассир
+/// сюда смотрит. «Здесь ещё не заказывал» — про гостя, которого мы знаем
+/// только по сайту: подставить его стоит, выдавать за постоянного нельзя.
+class _GuestChip extends StatelessWidget {
+  const _GuestChip({required this.hit, required this.onTap});
+
+  final GuestHit hit;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = l10nOf(context);
+    final place = hit.address;
+    return AppPressable(
+      onPressed: onTap,
+      borderRadius: BorderRadius.circular(AppRadius.r10),
+      child: Container(
+        constraints: const BoxConstraints(maxWidth: 320),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpace.s3,
+          vertical: AppSpace.s2,
+        ),
+        decoration: BoxDecoration(
+          color: AppColors.backgroundDefault,
+          borderRadius: BorderRadius.circular(AppRadius.r10),
+          border: Border.all(color: AppColors.borderDefault),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Flexible(
+                  child: Text(
+                    hit.name ?? l10n.guestNoName,
+                    style: AppStyle.labelSm,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                const SizedBox(width: AppSpace.s2),
+                Text(
+                  hit.ordersHere > 0
+                      ? l10n.guestOrdersHere(hit.ordersHere)
+                      : l10n.guestNewHere,
+                  style: AppStyle.paraXs.copyWith(
+                    color: AppColors.textTertiary,
+                  ),
+                ),
+              ],
+            ),
+            Text(
+              place == null ? hit.phone : '${hit.phone} · $place',
+              style: AppStyle.paraXs.copyWith(color: AppColors.textSecondary),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ],
+        ),
       ),
     );
   }

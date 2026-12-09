@@ -9,6 +9,8 @@ import 'package:tap_console/blocs/menu/menu_event.dart';
 import 'package:tap_console/blocs/shift/shift_bloc.dart';
 import 'package:tap_console/blocs/tables_control/tables_control.dart';
 import 'package:tap_console/l10n/app_localizations.dart';
+import 'package:tap_console/models/guest_hit.dart';
+import 'package:tap_console/services/customers_api_service.dart';
 import 'package:tap_console/models/menu_catalog.dart';
 import 'package:tap_console/models/menu_category.dart';
 import 'package:tap_console/models/menu_dish.dart';
@@ -68,6 +70,24 @@ class _Cashier extends AuthProvider {
     mustChangePin: false,
     permissions: const [AppPermissions.ordersView, AppPermissions.ordersCreate],
   );
+}
+
+/// Бокс, который кого-то знает под этим номером.
+class _FakeGuests implements CustomersApiService {
+  _FakeGuests(this.hits);
+
+  final List<GuestHit> hits;
+  final List<String> asked = [];
+
+  @override
+  Future<List<GuestHit>> lookup(String phone) async {
+    asked.add(phone);
+    final digits = phone.replaceAll(RegExp(r'\D'), '');
+    if (digits.length < 3) return const [];
+    return hits
+        .where((h) => h.phone.replaceAll(RegExp(r'\D'), '').contains(digits))
+        .toList();
+  }
 }
 
 Future<CartBloc> _pump(
@@ -338,5 +358,77 @@ void main() {
 
     expect(find.byType(QuickOrderScreen), findsNothing);
     expect(cart.state.isExpanded, isFalse);
+  });
+
+  testWidgets('набранный номер поднимает знакомого гостя', (tester) async {
+    // Шапка быстрого заказа — то место, где кассир действительно набирает
+    // номер, пока водитель стоит рядом.
+    final guests = _FakeGuests(const [
+      GuestHit(
+        phone: '+99365112233',
+        name: 'Мерджен',
+        address: 'Огузхан 7, кв 12',
+        ordersHere: 4,
+      ),
+    ]);
+    CustomersApiService.instance = guests;
+    addTearDown(() => CustomersApiService.instance = CustomersApiService());
+    final cart = await _pump(tester);
+
+    await tester.enterText(
+      find.widgetWithText(TextField, '## ######'),
+      '65112',
+    );
+    await tester.pumpAndSettle(const Duration(milliseconds: 400));
+    expect(find.text('Мерджен'), findsOneWidget);
+    expect(find.text('4 заказа здесь'), findsOneWidget);
+
+    await tester.tap(find.text('Мерджен'));
+    await tester.pumpAndSettle();
+
+    expect(cart.state.customerName, 'Мерджен');
+    expect(cart.state.customerPhone, '+99365112233');
+    expect(cart.state.deliveryAddress, 'Огузхан 7, кв 12');
+    // Выбрали — подсказки убрались.
+    expect(find.text('4 заказа здесь'), findsNothing);
+  });
+
+  testWidgets('по двум цифрам бокс не беспокоим', (tester) async {
+    final guests = _FakeGuests(const [
+      GuestHit(phone: '+99365112233', name: 'Мерджен'),
+    ]);
+    CustomersApiService.instance = guests;
+    addTearDown(() => CustomersApiService.instance = CustomersApiService());
+    await _pump(tester);
+
+    await tester.enterText(find.widgetWithText(TextField, '## ######'), '65');
+    await tester.pumpAndSettle(const Duration(milliseconds: 400));
+
+    expect(guests.asked, isEmpty);
+    expect(find.text('Мерджен'), findsNothing);
+  });
+
+  testWidgets('заказу с собой адрес не подставляется', (tester) async {
+    CustomersApiService.instance = _FakeGuests(const [
+      GuestHit(
+        phone: '+99365112233',
+        name: 'Мерджен',
+        address: 'Огузхан 7, кв 12',
+        ordersHere: 2,
+      ),
+    ]);
+    addTearDown(() => CustomersApiService.instance = CustomersApiService());
+    final cart = await _pump(tester, orderType: OrderType.takeaway);
+
+    await tester.enterText(
+      find.widgetWithText(TextField, '## ######'),
+      '65112',
+    );
+    await tester.pumpAndSettle(const Duration(milliseconds: 400));
+    await tester.tap(find.text('Мерджен'));
+    await tester.pumpAndSettle();
+
+    expect(cart.state.customerName, 'Мерджен');
+    expect(cart.state.deliveryAddress, isNull);
   });
 }
