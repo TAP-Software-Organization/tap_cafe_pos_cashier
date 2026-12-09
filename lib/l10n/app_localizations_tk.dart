@@ -5301,4 +5301,55 @@ class AppLocalizationsTk extends AppLocalizations {
   String guestBornOn(String date) {
     return 'DG $date';
   }
+
+  @override
+  String get debtUnlinked => 'Hiç kime bagly däl';
+
+  @override
+  String get debtMove => 'Geçir';
+
+  @override
+  String get debtLink => 'Bagla';
+
+  @override
+  String get debtUnlink => 'Aýyr';
+
+  @override
+  String get debtMoveTitle => 'Bergini geçir';
+
+  @override
+  String get debtLinkTitle => 'Bergini adama bagla';
+
+  @override
+  String get debtUnlinkTitle => 'Bergini adamdan aýyr';
+
+  @override
+  String debtMoveConfirm(String amount) {
+    return '$amount geçir';
+  }
+
+  @override
+  String get debtMoveHint =>
+      'Saýlanan adam galan bergini tölär. Eýýäm kabul edilen tölegler bergiň taryhynda galýar.';
+
+  @override
+  String get debtReason => 'Sebäbi (hökmany)';
+
+  @override
+  String get debtUnlinkHint =>
+      'Bergi sargydyň bergisi bolup galýar, entek hiç kime bagly däl. Ony tölemek ýa-da soň bir adama baglamak bolýar.';
+
+  @override
+  String debtMoveUpdateBox(String version) {
+    return 'Bergileri geçirmek we aýyrmak üçin boksy $version wersiýa täzeläň';
+  }
+
+  @override
+  String get debtHistoryMoved => 'Geçirildi';
+
+  @override
+  String get debtHistoryUnlinked => 'Aýryldy';
+
+  @override
+  String get debtHistoryLinked => 'Baglandy';
 }

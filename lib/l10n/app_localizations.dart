@@ -9461,6 +9461,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'b. {date}'**
   String guestBornOn(String date);
+
+  /// No description provided for @debtUnlinked.
+  ///
+  /// In en, this message translates to:
+  /// **'Not linked to anyone'**
+  String get debtUnlinked;
+
+  /// No description provided for @debtMove.
+  ///
+  /// In en, this message translates to:
+  /// **'Move'**
+  String get debtMove;
+
+  /// No description provided for @debtLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Link'**
+  String get debtLink;
+
+  /// No description provided for @debtUnlink.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlink'**
+  String get debtUnlink;
+
+  /// No description provided for @debtMoveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Move the debt'**
+  String get debtMoveTitle;
+
+  /// No description provided for @debtLinkTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Link the debt to a person'**
+  String get debtLinkTitle;
+
+  /// No description provided for @debtUnlinkTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlink the debt'**
+  String get debtUnlinkTitle;
+
+  /// No description provided for @debtMoveConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Move {amount}'**
+  String debtMoveConfirm(String amount);
+
+  /// No description provided for @debtMoveHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The person you pick owes what is left. Payments already taken stay in the debt\'s history.'**
+  String get debtMoveHint;
+
+  /// No description provided for @debtReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason (required)'**
+  String get debtReason;
+
+  /// No description provided for @debtUnlinkHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The debt stays on the order, owed by nobody yet. It can be repaid as it is or linked to someone later.'**
+  String get debtUnlinkHint;
+
+  /// No description provided for @debtMoveUpdateBox.
+  ///
+  /// In en, this message translates to:
+  /// **'Update the box to {version} to move or unlink debts'**
+  String debtMoveUpdateBox(String version);
+
+  /// No description provided for @debtHistoryMoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Moved'**
+  String get debtHistoryMoved;
+
+  /// No description provided for @debtHistoryUnlinked.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlinked'**
+  String get debtHistoryUnlinked;
+
+  /// No description provided for @debtHistoryLinked.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked'**
+  String get debtHistoryLinked;
 }
 
 class _AppLocalizationsDelegate

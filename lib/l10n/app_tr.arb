@@ -273,5 +273,20 @@
   "reconKindWrongMethod": "Yanlış ödeme yöntemi",
   "reconKindUnrecordedExpense": "Girilmemiş gider",
   "reconKindCountError": "Sayım hatası",
-  "reconKindOther": "Diğer"
+  "reconKindOther": "Diğer",
+  "debtUnlinked": "Kimseye bağlı değil",
+  "debtMove": "Aktar",
+  "debtLink": "Bağla",
+  "debtUnlink": "Bağı kaldır",
+  "debtMoveTitle": "Borcu aktar",
+  "debtLinkTitle": "Borcu birine bağla",
+  "debtUnlinkTitle": "Borcun bağını kaldır",
+  "debtMoveConfirm": "{amount} aktar",
+  "debtMoveHint": "Seçtiğiniz kişi kalan tutarı borçlanır. Alınmış ödemeler borcun geçmişinde kalır.",
+  "debtReason": "Neden (zorunlu)",
+  "debtUnlinkHint": "Borç siparişin borcu olarak kalır, şimdilik kimseye ait değil. Olduğu gibi ödenebilir ya da sonra birine bağlanabilir.",
+  "debtMoveUpdateBox": "Borçları aktarmak veya bağını kaldırmak için kutuyu {version} sürümüne güncelleyin",
+  "debtHistoryMoved": "Aktarıldı",
+  "debtHistoryUnlinked": "Bağı kaldırıldı",
+  "debtHistoryLinked": "Bağlandı"
 }

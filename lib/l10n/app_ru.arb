@@ -1822,5 +1822,20 @@
         "type": "String"
       }
     }
-  }
+  },
+  "debtUnlinked": "Без привязки",
+  "debtMove": "Перенести",
+  "debtLink": "Привязать",
+  "debtUnlink": "Отвязать",
+  "debtMoveTitle": "Перенести долг",
+  "debtLinkTitle": "Привязать долг к человеку",
+  "debtUnlinkTitle": "Отвязать долг",
+  "debtMoveConfirm": "Перенести {amount}",
+  "debtMoveHint": "Выбранный человек будет должен остаток. Уже принятые оплаты остаются в истории долга.",
+  "debtReason": "Причина (обязательно)",
+  "debtUnlinkHint": "Долг останется долгом заказа, пока ни на ком. Его можно оплатить или потом привязать к человеку.",
+  "debtMoveUpdateBox": "Обновите бокс до {version}, чтобы переносить и отвязывать долги",
+  "debtHistoryMoved": "Перенесён",
+  "debtHistoryUnlinked": "Отвязан",
+  "debtHistoryLinked": "Привязан"
 }

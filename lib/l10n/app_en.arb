@@ -2921,5 +2921,34 @@
         "type": "String"
       }
     }
-  }
+  },
+  "debtUnlinked": "Not linked to anyone",
+  "debtMove": "Move",
+  "debtLink": "Link",
+  "debtUnlink": "Unlink",
+  "debtMoveTitle": "Move the debt",
+  "debtLinkTitle": "Link the debt to a person",
+  "debtUnlinkTitle": "Unlink the debt",
+  "debtMoveConfirm": "Move {amount}",
+  "@debtMoveConfirm": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "debtMoveHint": "The person you pick owes what is left. Payments already taken stay in the debt's history.",
+  "debtReason": "Reason (required)",
+  "debtUnlinkHint": "The debt stays on the order, owed by nobody yet. It can be repaid as it is or linked to someone later.",
+  "debtMoveUpdateBox": "Update the box to {version} to move or unlink debts",
+  "@debtMoveUpdateBox": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "debtHistoryMoved": "Moved",
+  "debtHistoryUnlinked": "Unlinked",
+  "debtHistoryLinked": "Linked"
 }

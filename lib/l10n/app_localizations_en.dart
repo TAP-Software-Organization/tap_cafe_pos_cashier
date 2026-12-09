@@ -5376,4 +5376,55 @@ class AppLocalizationsEn extends AppLocalizations {
   String guestBornOn(String date) {
     return 'b. $date';
   }
+
+  @override
+  String get debtUnlinked => 'Not linked to anyone';
+
+  @override
+  String get debtMove => 'Move';
+
+  @override
+  String get debtLink => 'Link';
+
+  @override
+  String get debtUnlink => 'Unlink';
+
+  @override
+  String get debtMoveTitle => 'Move the debt';
+
+  @override
+  String get debtLinkTitle => 'Link the debt to a person';
+
+  @override
+  String get debtUnlinkTitle => 'Unlink the debt';
+
+  @override
+  String debtMoveConfirm(String amount) {
+    return 'Move $amount';
+  }
+
+  @override
+  String get debtMoveHint =>
+      'The person you pick owes what is left. Payments already taken stay in the debt\'s history.';
+
+  @override
+  String get debtReason => 'Reason (required)';
+
+  @override
+  String get debtUnlinkHint =>
+      'The debt stays on the order, owed by nobody yet. It can be repaid as it is or linked to someone later.';
+
+  @override
+  String debtMoveUpdateBox(String version) {
+    return 'Update the box to $version to move or unlink debts';
+  }
+
+  @override
+  String get debtHistoryMoved => 'Moved';
+
+  @override
+  String get debtHistoryUnlinked => 'Unlinked';
+
+  @override
+  String get debtHistoryLinked => 'Linked';
 }
