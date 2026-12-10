@@ -137,6 +137,7 @@ class Preorder {
 /// One dish of a preorder, named the way it was sold.
 class PreorderLine {
   const PreorderLine({
+    this.id = '',
     required this.name,
     required this.quantity,
     required this.total,
@@ -145,6 +146,8 @@ class PreorderLine {
     this.note,
   });
 
+  /// Id строки заказа — по нему касса снимает строку с предзаказа.
+  final String id;
   final String name;
   final String? nameRu;
   final String? nameTm;
@@ -159,6 +162,7 @@ class PreorderLine {
   }
 
   factory PreorderLine.fromJson(Map<String, dynamic> json) => PreorderLine(
+    id: (json['id'] as String?) ?? '',
     name: (json['nameSnapshot'] as String?) ?? '',
     nameRu: json['nameRuSnapshot'] as String?,
     nameTm: json['nameTmSnapshot'] as String?,

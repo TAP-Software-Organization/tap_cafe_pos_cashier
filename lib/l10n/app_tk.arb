@@ -1973,5 +1973,10 @@
   "debtMoveUpdateBox": "Bergileri geçirmek we aýyrmak üçin boksy {version} wersiýa täzeläň",
   "debtHistoryMoved": "Geçirildi",
   "debtHistoryUnlinked": "Aýryldy",
-  "debtHistoryLinked": "Baglandy"
+  "debtHistoryLinked": "Baglandy",
+  "bookingAddPreorder": "Öňünden sargyt",
+  "bookingEditPreorder": "Öňünden sargydy üýtget",
+  "bookingPreorderTitle": "Öňünden sargyt · {name}",
+  "bookingPreorderHint": "Myhmanlar oturanda aşhana alar",
+  "bookingPreorderEmpty": "Menýudan nahar saýlaň"
 }

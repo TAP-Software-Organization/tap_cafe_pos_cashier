@@ -3120,5 +3120,17 @@
   },
   "debtHistoryMoved": "Moved",
   "debtHistoryUnlinked": "Unlinked",
-  "debtHistoryLinked": "Linked"
+  "debtHistoryLinked": "Linked",
+  "bookingAddPreorder": "Pre-order",
+  "bookingEditPreorder": "Change pre-order",
+  "bookingPreorderTitle": "Pre-order · {name}",
+  "@bookingPreorderTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "bookingPreorderHint": "The kitchen gets it when the guests are seated",
+  "bookingPreorderEmpty": "Pick dishes from the menu"
 }

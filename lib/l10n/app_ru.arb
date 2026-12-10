@@ -1931,5 +1931,10 @@
   "debtMoveUpdateBox": "Обновите бокс до {version}, чтобы переносить и отвязывать долги",
   "debtHistoryMoved": "Перенесён",
   "debtHistoryUnlinked": "Отвязан",
-  "debtHistoryLinked": "Привязан"
+  "debtHistoryLinked": "Привязан",
+  "bookingAddPreorder": "Предзаказ",
+  "bookingEditPreorder": "Изменить предзаказ",
+  "bookingPreorderTitle": "Предзаказ · {name}",
+  "bookingPreorderHint": "Кухня получит, когда гостей посадят",
+  "bookingPreorderEmpty": "Выберите блюда в меню"
 }

@@ -10115,6 +10115,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Linked'**
   String get debtHistoryLinked;
+
+  /// No description provided for @bookingAddPreorder.
+  ///
+  /// In en, this message translates to:
+  /// **'Pre-order'**
+  String get bookingAddPreorder;
+
+  /// No description provided for @bookingEditPreorder.
+  ///
+  /// In en, this message translates to:
+  /// **'Change pre-order'**
+  String get bookingEditPreorder;
+
+  /// No description provided for @bookingPreorderTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pre-order · {name}'**
+  String bookingPreorderTitle(String name);
+
+  /// No description provided for @bookingPreorderHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The kitchen gets it when the guests are seated'**
+  String get bookingPreorderHint;
+
+  /// No description provided for @bookingPreorderEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick dishes from the menu'**
+  String get bookingPreorderEmpty;
 }
 
 class _AppLocalizationsDelegate

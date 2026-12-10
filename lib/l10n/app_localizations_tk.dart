@@ -5661,4 +5661,21 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get debtHistoryLinked => 'Baglandy';
+
+  @override
+  String get bookingAddPreorder => 'Öňünden sargyt';
+
+  @override
+  String get bookingEditPreorder => 'Öňünden sargydy üýtget';
+
+  @override
+  String bookingPreorderTitle(String name) {
+    return 'Öňünden sargyt · $name';
+  }
+
+  @override
+  String get bookingPreorderHint => 'Myhmanlar oturanda aşhana alar';
+
+  @override
+  String get bookingPreorderEmpty => 'Menýudan nahar saýlaň';
 }

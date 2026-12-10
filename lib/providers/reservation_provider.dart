@@ -135,6 +135,15 @@ class ReservationProvider extends ChangeNotifier {
     await _refresh();
   }
 
+  Future<void> changePreorder(
+    String id, {
+    List<Map<String, dynamic>> add = const [],
+    List<String> remove = const [],
+  }) async {
+    await _api.changePreorder(id, add: add, remove: remove);
+    await _refresh();
+  }
+
   Future<void> confirm(String id) async {
     await _api.confirm(id);
     await _refresh();

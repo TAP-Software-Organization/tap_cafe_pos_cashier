@@ -5732,4 +5732,21 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get debtHistoryLinked => 'Bağlandı';
+
+  @override
+  String get bookingAddPreorder => 'Ön sipariş';
+
+  @override
+  String get bookingEditPreorder => 'Ön siparişi değiştir';
+
+  @override
+  String bookingPreorderTitle(String name) {
+    return 'Ön sipariş · $name';
+  }
+
+  @override
+  String get bookingPreorderHint => 'Misafirler oturunca mutfağa gider';
+
+  @override
+  String get bookingPreorderEmpty => 'Menüden yemek seçin';
 }

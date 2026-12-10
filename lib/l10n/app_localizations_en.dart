@@ -5737,4 +5737,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get debtHistoryLinked => 'Linked';
+
+  @override
+  String get bookingAddPreorder => 'Pre-order';
+
+  @override
+  String get bookingEditPreorder => 'Change pre-order';
+
+  @override
+  String bookingPreorderTitle(String name) {
+    return 'Pre-order · $name';
+  }
+
+  @override
+  String get bookingPreorderHint =>
+      'The kitchen gets it when the guests are seated';
+
+  @override
+  String get bookingPreorderEmpty => 'Pick dishes from the menu';
 }

@@ -382,5 +382,10 @@
   "debtMoveUpdateBox": "Borçları aktarmak veya bağını kaldırmak için kutuyu {version} sürümüne güncelleyin",
   "debtHistoryMoved": "Aktarıldı",
   "debtHistoryUnlinked": "Bağı kaldırıldı",
-  "debtHistoryLinked": "Bağlandı"
+  "debtHistoryLinked": "Bağlandı",
+  "bookingAddPreorder": "Ön sipariş",
+  "bookingEditPreorder": "Ön siparişi değiştir",
+  "bookingPreorderTitle": "Ön sipariş · {name}",
+  "bookingPreorderHint": "Misafirler oturunca mutfağa gider",
+  "bookingPreorderEmpty": "Menüden yemek seçin"
 }

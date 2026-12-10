@@ -8,6 +8,7 @@ import '../l10n/app_l10n.dart';
 import '../models/models.dart';
 import '../providers/language_provider.dart';
 import '../providers/reservation_provider.dart';
+import '../screens/booking_preorder_screen.dart';
 import '../utils/money.dart';
 import '../utils/colors.dart';
 import '../utils/style.dart';
@@ -94,6 +95,11 @@ class _ReservationsDrawerState extends State<ReservationsDrawer> {
                 onSeat: () => _act(() => provider.seat(booking.id)),
                 onNoShow: () => _act(() => provider.noShow(booking.id)),
                 onPickTable: () => _pickTable(context, booking),
+                onPreorder: () => Navigator.of(context).push(
+                  MaterialPageRoute<bool>(
+                    builder: (_) => BookingPreorderScreen(booking: booking),
+                  ),
+                ),
               ),
         ],
       ),
@@ -157,9 +163,11 @@ class _BookingRow extends StatelessWidget {
     required this.onSeat,
     required this.onNoShow,
     required this.onPickTable,
+    required this.onPreorder,
   });
 
   final Reservation booking;
+  final VoidCallback onPreorder;
   final VoidCallback onConfirm;
   final VoidCallback onDecline;
   final VoidCallback onSeat;
@@ -277,6 +285,17 @@ class _BookingRow extends StatelessWidget {
                     label: l10n.bookingSeat,
                     size: DsButtonSize.sm,
                     onPressed: onSeat,
+                  ),
+                // Предзаказ берут, пока еда не ушла на кухню: после посадки
+                // блюда дописывают в заказ стола.
+                if (booking.preorder?.isCooking != true)
+                  DsButton(
+                    label: booking.hasPreorder
+                        ? l10n.bookingEditPreorder
+                        : l10n.bookingAddPreorder,
+                    icon: Icons.restaurant_menu,
+                    size: DsButtonSize.sm,
+                    onPressed: onPreorder,
                   ),
                 DsButton(
                   label: l10n.bookingNoShow,

@@ -5789,4 +5789,21 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get debtHistoryLinked => 'Привязан';
+
+  @override
+  String get bookingAddPreorder => 'Предзаказ';
+
+  @override
+  String get bookingEditPreorder => 'Изменить предзаказ';
+
+  @override
+  String bookingPreorderTitle(String name) {
+    return 'Предзаказ · $name';
+  }
+
+  @override
+  String get bookingPreorderHint => 'Кухня получит, когда гостей посадят';
+
+  @override
+  String get bookingPreorderEmpty => 'Выберите блюда в меню';
 }
