@@ -1978,5 +1978,6 @@
   "bookingEditPreorder": "Öňünden sargydy üýtget",
   "bookingPreorderTitle": "Öňünden sargyt · {name}",
   "bookingPreorderHint": "Myhmanlar oturanda aşhana alar",
-  "bookingPreorderEmpty": "Menýudan nahar saýlaň"
+  "bookingPreorderEmpty": "Menýudan nahar saýlaň",
+  "dishNeedsStockPerson": "Bu kafede ammar alnyp barylýar: täze tagamy tehkartasy bilen aşpez, ammarçy ýa-da eýesi goşýar"
 }

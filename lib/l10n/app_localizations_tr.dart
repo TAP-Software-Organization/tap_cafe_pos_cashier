@@ -5749,4 +5749,8 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get bookingPreorderEmpty => 'Menüden yemek seçin';
+
+  @override
+  String get dishNeedsStockPerson =>
+      'Bu kafede stok tutuluyor: yeni yemeği reçetesiyle şef, depocu veya sahibi ekler';
 }

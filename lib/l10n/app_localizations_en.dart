@@ -5755,4 +5755,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get bookingPreorderEmpty => 'Pick dishes from the menu';
+
+  @override
+  String get dishNeedsStockPerson =>
+      'This cafe keeps stock: a new dish is added with its tech card by the chef, storekeeper or owner';
 }

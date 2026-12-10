@@ -387,5 +387,6 @@
   "bookingEditPreorder": "Ön siparişi değiştir",
   "bookingPreorderTitle": "Ön sipariş · {name}",
   "bookingPreorderHint": "Misafirler oturunca mutfağa gider",
-  "bookingPreorderEmpty": "Menüden yemek seçin"
+  "bookingPreorderEmpty": "Menüden yemek seçin",
+  "dishNeedsStockPerson": "Bu kafede stok tutuluyor: yeni yemeği reçetesiyle şef, depocu veya sahibi ekler"
 }

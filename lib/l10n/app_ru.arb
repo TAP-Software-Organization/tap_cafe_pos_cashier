@@ -1936,5 +1936,6 @@
   "bookingEditPreorder": "Изменить предзаказ",
   "bookingPreorderTitle": "Предзаказ · {name}",
   "bookingPreorderHint": "Кухня получит, когда гостей посадят",
-  "bookingPreorderEmpty": "Выберите блюда в меню"
+  "bookingPreorderEmpty": "Выберите блюда в меню",
+  "dishNeedsStockPerson": "В этом кафе ведётся склад: новое блюдо вместе с техкартой добавляет шеф, кладовщик или владелец"
 }

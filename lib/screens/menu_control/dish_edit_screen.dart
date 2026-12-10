@@ -11,6 +11,7 @@ import '../../config/api_config.dart';
 import '../../l10n/app_l10n.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/models.dart';
+import '../../providers/auth_provider.dart';
 import '../../providers/language_provider.dart';
 import '../../services/menu_control_api_service.dart';
 import '../../utils/colors.dart';
@@ -144,6 +145,11 @@ class _DishEditScreenState extends State<DishEditScreen> {
   /// Филиал, который склад и правда ведёт, остановит сам бокс — и скажет,
   /// почему.
   bool _stockOn = false;
+
+  /// Техкарту пишет тот, у кого склад (Расул, 11 Dec 2026: администратор
+  /// склад не видит). Без прав склада панели техкарты нет.
+  bool get _stockAccess =>
+      context.read<AuthProvider>().user?.canManageStock ?? false;
   bool _stationSynced = false;
   String? _stationError;
 
@@ -454,6 +460,12 @@ class _DishEditScreenState extends State<DishEditScreen> {
     // Сказать об этом под разделом лучше, чем позволить боксу ответить 400
     // в снекбар; требовать карту у филиала без склада — хуже и того, и
     // другого: завести блюдо становится нельзя совсем.
+    if (widget.isCreating && _stockOn && !_stockAccess) {
+      setState(
+        () => _recipeError = l10nOfRead(context).dishNeedsStockPerson,
+      );
+      return;
+    }
     if (widget.isCreating && _stockOn && _recipe.isEmpty) {
       setState(() => _recipeError = l10nOfRead(context).dishNeedsTechCard);
       return;
@@ -841,7 +853,12 @@ class _DishEditScreenState extends State<DishEditScreen> {
       _stationPanel(l10n),
       // Филиалу без склада техкарта не нужна и писать её не из чего:
       // каталога ингредиентов у него нет.
-      if (_stockOn) _techCardPanel(l10n),
+      if (_stockOn && _stockAccess) _techCardPanel(l10n),
+      if (_stockOn && !_stockAccess && _recipeError != null)
+        Text(
+          _recipeError!,
+          style: AppStyle.paraXs.copyWith(color: AppColors.textError),
+        ),
       _categoriesPanel(l10n),
       _portionsPanel(l10n),
     ],

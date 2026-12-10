@@ -5806,4 +5806,8 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get bookingPreorderEmpty => 'Выберите блюда в меню';
+
+  @override
+  String get dishNeedsStockPerson =>
+      'В этом кафе ведётся склад: новое блюдо вместе с техкартой добавляет шеф, кладовщик или владелец';
 }

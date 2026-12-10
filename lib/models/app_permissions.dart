@@ -126,34 +126,27 @@ extension AuthUserPermissionChecks on AuthUser {
 
   /// Sees the shelf: balances, batches, the catalogue, a stocktake sheet.
   ///
-  /// `menu.manage` counts for all three of these, because it is what guarded
-  /// the whole of stock before the split — an install whose roles have not
-  /// been re-seeded must not find its store room locked. The box answers the
-  /// same way, and the pair comes off together.
+  /// Only stock rights open it: `menu.manage` stopped counting (Rasul,
+  /// 11 Dec 2026 — a branch admin edits the menu but does not see the store
+  /// room). The box answers the same way from 1.1.33.
   bool get canViewStock =>
       hasPermission(AppPermissions.stockView) ||
       hasPermission(AppPermissions.stockMove) ||
-      hasPermission(AppPermissions.stockManage) ||
-      hasPermission(AppPermissions.menuManage);
+      hasPermission(AppPermissions.stockManage);
 
   /// Takes a delivery in, writes a crate off, carries a sack to the bar,
   /// records a batch, counts the shelf.
-  bool get canMoveStock =>
-      hasPermission(AppPermissions.stockMove) ||
-      hasPermission(AppPermissions.menuManage);
+  bool get canMoveStock => hasPermission(AppPermissions.stockMove);
 
   /// Names what the cafe holds: ingredients, batches and their tech cards.
-  bool get canManageStock =>
-      hasPermission(AppPermissions.stockManage) ||
-      hasPermission(AppPermissions.menuManage);
+  bool get canManageStock => hasPermission(AppPermissions.stockManage);
 
   /// Sees the stock reports — balances, movements, write-offs, the turnover
-  /// sheet. The box's `/reports/stock/*` take stock.view, stock.manage or
-  /// menu.manage; moving goods alone (stock.move) is not enough there.
+  /// sheet. The box's `/reports/stock/*` take stock.view or stock.manage;
+  /// moving goods alone (stock.move) is not enough there.
   bool get canViewStockReports =>
       hasPermission(AppPermissions.stockView) ||
-      hasPermission(AppPermissions.stockManage) ||
-      hasPermission(AppPermissions.menuManage);
+      hasPermission(AppPermissions.stockManage);
 
   /// The «Отчёты» tab: the cabinet's reports, read from the box.
   bool get canOpenReports => canViewReports || canViewStockReports;

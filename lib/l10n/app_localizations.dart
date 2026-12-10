@@ -10145,6 +10145,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Pick dishes from the menu'**
   String get bookingPreorderEmpty;
+
+  /// No description provided for @dishNeedsStockPerson.
+  ///
+  /// In en, this message translates to:
+  /// **'This cafe keeps stock: a new dish is added with its tech card by the chef, storekeeper or owner'**
+  String get dishNeedsStockPerson;
 }
 
 class _AppLocalizationsDelegate

@@ -5678,4 +5678,8 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get bookingPreorderEmpty => 'Menýudan nahar saýlaň';
+
+  @override
+  String get dishNeedsStockPerson =>
+      'Bu kafede ammar alnyp barylýar: täze tagamy tehkartasy bilen aşpez, ammarçy ýa-da eýesi goşýar';
 }

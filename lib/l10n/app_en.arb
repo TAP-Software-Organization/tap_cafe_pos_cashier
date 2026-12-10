@@ -3132,5 +3132,6 @@
     }
   },
   "bookingPreorderHint": "The kitchen gets it when the guests are seated",
-  "bookingPreorderEmpty": "Pick dishes from the menu"
+  "bookingPreorderEmpty": "Pick dishes from the menu",
+  "dishNeedsStockPerson": "This cafe keeps stock: a new dish is added with its tech card by the chef, storekeeper or owner"
 }
