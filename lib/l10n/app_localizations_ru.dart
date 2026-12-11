@@ -5860,4 +5860,89 @@ class AppLocalizationsRu extends AppLocalizations {
   String stockShownTotal(int count, String sum) {
     return '$count поз. · $sum';
   }
+
+  @override
+  String get cashDesksMenu => 'Кассы и переводы';
+
+  @override
+  String get cashFromDesk => 'Из какой кассы';
+
+  @override
+  String get cashDrawer => 'Ящик смены';
+
+  @override
+  String get cashDrawerCaption => 'Касса открытой смены';
+
+  @override
+  String get cashDeskNoHolder => 'Без ответственного';
+
+  @override
+  String cashDeskHolder(String name) {
+    return 'Ответственный: $name';
+  }
+
+  @override
+  String get cashDesksNone =>
+      'Других касс пока нет — их заводят в кабинете, в «Бухгалтерия → Кассы».';
+
+  @override
+  String get cashTransferSend => 'Передать деньги';
+
+  @override
+  String cashTransferSendAmount(String amount) {
+    return 'Передать $amount';
+  }
+
+  @override
+  String get cashTransfersPending => 'Ждут решения';
+
+  @override
+  String get cashTransfersRecent => 'Последние переводы';
+
+  @override
+  String cashOnTheWay(String amount, int count) {
+    return 'В пути: $amount · $count';
+  }
+
+  @override
+  String get cashSendFrom => 'Отдать отсюда';
+
+  @override
+  String get cashSendTo => 'Отдать сюда';
+
+  @override
+  String get cashTransferAccepted => 'Принят';
+
+  @override
+  String get cashTransferRejected => 'Отказано';
+
+  @override
+  String get cashTransferCancelled => 'Отозван';
+
+  @override
+  String get cashTransferWaiting => 'Ждёт приёма';
+
+  @override
+  String get cashTransferAccept => 'Принять';
+
+  @override
+  String get cashTransferReject => 'Отказать';
+
+  @override
+  String get cashTransferCancel => 'Отозвать';
+
+  @override
+  String get cashTransferFrom => 'Откуда';
+
+  @override
+  String get cashTransferTo => 'Куда';
+
+  @override
+  String cashTransferTooMuch(String amount) {
+    return 'В этой кассе только $amount';
+  }
+
+  @override
+  String get cashTransferHint =>
+      'Деньги уходят сразу, а приходят, когда ответственный другой кассы их примет. Отказ — деньги вернулись, где были.';
 }

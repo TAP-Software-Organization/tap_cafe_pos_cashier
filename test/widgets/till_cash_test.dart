@@ -54,6 +54,9 @@ class _FakeApi extends CashMovementsApiService {
   ];
 
   @override
+  Future<CashDesks> desks() async => CashDesks.none;
+
+  @override
   Future<List<CashStaff>> staff() async => const [
     CashStaff(id: 'u2', name: 'Merdan'),
   ];
@@ -66,6 +69,7 @@ class _FakeApi extends CashMovementsApiService {
     required String comment,
     String? categoryId,
     String? staffId,
+    String? cashDeskId,
   }) async {
     sent.add(
       CashMovementsApiService.buildCreateBody(
@@ -75,6 +79,7 @@ class _FakeApi extends CashMovementsApiService {
         comment: comment,
         categoryId: categoryId,
         staffId: staffId,
+        cashDeskId: cashDeskId,
       ),
     );
     return CashMovement(id: id, type: type, amount: amount, comment: comment);

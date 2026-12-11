@@ -14,6 +14,7 @@ import '../utils/colors.dart';
 import '../utils/money.dart';
 import '../utils/style.dart';
 import '../utils/tokens.dart';
+import 'cash_desks_sheet.dart';
 import 'ds/ds.dart';
 
 /// «Касса» в шапке: расход из кассы и аванс сотруднику («Бухгалтерия»,
@@ -74,9 +75,17 @@ class TillCashButton extends StatelessWidget {
           value: CashMovementType.salaryAdvance,
           child: _MenuRow(Icons.payments_outlined, l10n.cashAdvance),
         ),
+        PopupMenuItem(
+          value: 'DESKS',
+          child: _MenuRow(Icons.swap_horiz_rounded, l10n.cashDesksMenu),
+        ),
       ],
     );
     if (type == null || !anchor.mounted) return;
+    if (type == 'DESKS') {
+      await showCashDesksSheet(anchor);
+      return;
+    }
     await showTillCashSheet(anchor, type: type);
   }
 }
@@ -131,6 +140,10 @@ class _TillCashSheetState extends State<TillCashSheet> {
 
   List<CashCategory> _categories = const [];
   List<CashStaff> _staff = const [];
+  List<CashDesk> _desks = const [];
+
+  /// '' — ящик смены (как всегда); иначе касса, из которой деньги.
+  String _deskId = '';
   String? _categoryId;
   late String? _staffId = widget.staffId;
   bool _loading = true;
@@ -162,6 +175,10 @@ class _TillCashSheetState extends State<TillCashSheet> {
   }
 
   Future<void> _load() async {
+    // Кассы — если бокс их знает; без них лист такой же, как был.
+    _api.desks().then((d) {
+      if (mounted) setState(() => _desks = d.desks);
+    }).catchError((_) {});
     try {
       if (_isAdvance) {
         final staff = await _api.staff();
@@ -197,6 +214,7 @@ class _TillCashSheetState extends State<TillCashSheet> {
         comment: _comment.text,
         categoryId: _isAdvance ? null : _categoryId,
         staffId: _isAdvance ? _staffId : null,
+        cashDeskId: _deskId.isEmpty ? null : _deskId,
       );
       if (!mounted) return;
       Navigator.of(context).pop(saved);
@@ -280,6 +298,24 @@ class _TillCashSheetState extends State<TillCashSheet> {
               ],
               onSelected: (id) => setState(() => _categoryId = id),
             ),
+          if (_desks.isNotEmpty) ...[
+            const SizedBox(height: AppSpace.s3),
+            DsPickerField<String>(
+              label: l10n.cashFromDesk,
+              hint: l10n.cashDrawer,
+              selected: _deskId,
+              options: [
+                DsPickerOption(value: '', label: l10n.cashDrawer),
+                for (final d in _desks)
+                  DsPickerOption(
+                    value: d.id,
+                    label: d.name,
+                    caption: Money.format(d.balance),
+                  ),
+              ],
+              onSelected: (id) => setState(() => _deskId = id),
+            ),
+          ],
           const SizedBox(height: AppSpace.s3),
           DsField(
             label: l10n.cashComment,

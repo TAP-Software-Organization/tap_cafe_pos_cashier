@@ -5809,4 +5809,89 @@ class AppLocalizationsEn extends AppLocalizations {
   String stockShownTotal(int count, String sum) {
     return '$count items · $sum';
   }
+
+  @override
+  String get cashDesksMenu => 'Cash desks and transfers';
+
+  @override
+  String get cashFromDesk => 'From which cash desk';
+
+  @override
+  String get cashDrawer => 'Shift drawer';
+
+  @override
+  String get cashDrawerCaption => 'The till of the open shift';
+
+  @override
+  String get cashDeskNoHolder => 'No holder';
+
+  @override
+  String cashDeskHolder(String name) {
+    return 'Holder: $name';
+  }
+
+  @override
+  String get cashDesksNone =>
+      'No other cash desks yet — they are added in the cabinet, «Accounting → Cash desks».';
+
+  @override
+  String get cashTransferSend => 'Hand over money';
+
+  @override
+  String cashTransferSendAmount(String amount) {
+    return 'Hand over $amount';
+  }
+
+  @override
+  String get cashTransfersPending => 'Waiting for a decision';
+
+  @override
+  String get cashTransfersRecent => 'Recent transfers';
+
+  @override
+  String cashOnTheWay(String amount, int count) {
+    return 'On the way: $amount · $count';
+  }
+
+  @override
+  String get cashSendFrom => 'Send from here';
+
+  @override
+  String get cashSendTo => 'Send here';
+
+  @override
+  String get cashTransferAccepted => 'Accepted';
+
+  @override
+  String get cashTransferRejected => 'Turned away';
+
+  @override
+  String get cashTransferCancelled => 'Called back';
+
+  @override
+  String get cashTransferWaiting => 'Waiting to be accepted';
+
+  @override
+  String get cashTransferAccept => 'Accept';
+
+  @override
+  String get cashTransferReject => 'Turn away';
+
+  @override
+  String get cashTransferCancel => 'Call back';
+
+  @override
+  String get cashTransferFrom => 'From';
+
+  @override
+  String get cashTransferTo => 'To';
+
+  @override
+  String cashTransferTooMuch(String amount) {
+    return 'There is only $amount in this cash desk';
+  }
+
+  @override
+  String get cashTransferHint =>
+      'The money leaves at once and arrives when the other cash desk\'s holder accepts it. Turned away — it is back where it was.';
 }

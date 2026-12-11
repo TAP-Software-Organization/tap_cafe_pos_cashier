@@ -1953,5 +1953,61 @@
   "stockSortQty": "Меньше всего",
   "stockSortValue": "Дороже всего",
   "stockQuickActions": "Списать или перенести",
-  "stockShownTotal": "{count} поз. · {sum}"
+  "stockShownTotal": "{count} поз. · {sum}",
+  "cashDesksMenu": "Кассы и переводы",
+  "cashFromDesk": "Из какой кассы",
+  "cashDrawer": "Ящик смены",
+  "cashDrawerCaption": "Касса открытой смены",
+  "cashDeskNoHolder": "Без ответственного",
+  "cashDeskHolder": "Ответственный: {name}",
+  "@cashDeskHolder": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "cashDesksNone": "Других касс пока нет — их заводят в кабинете, в «Бухгалтерия → Кассы».",
+  "cashTransferSend": "Передать деньги",
+  "cashTransferSendAmount": "Передать {amount}",
+  "@cashTransferSendAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "cashTransfersPending": "Ждут решения",
+  "cashTransfersRecent": "Последние переводы",
+  "cashOnTheWay": "В пути: {amount} · {count}",
+  "@cashOnTheWay": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cashSendFrom": "Отдать отсюда",
+  "cashSendTo": "Отдать сюда",
+  "cashTransferAccepted": "Принят",
+  "cashTransferRejected": "Отказано",
+  "cashTransferCancelled": "Отозван",
+  "cashTransferWaiting": "Ждёт приёма",
+  "cashTransferAccept": "Принять",
+  "cashTransferReject": "Отказать",
+  "cashTransferCancel": "Отозвать",
+  "cashTransferFrom": "Откуда",
+  "cashTransferTo": "Куда",
+  "cashTransferTooMuch": "В этой кассе только {amount}",
+  "@cashTransferTooMuch": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "cashTransferHint": "Деньги уходят сразу, а приходят, когда ответственный другой кассы их примет. Отказ — деньги вернулись, где были."
 }

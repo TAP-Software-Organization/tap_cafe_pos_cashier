@@ -3159,5 +3159,61 @@
         "type": "String"
       }
     }
-  }
+  },
+  "cashDesksMenu": "Cash desks and transfers",
+  "cashFromDesk": "From which cash desk",
+  "cashDrawer": "Shift drawer",
+  "cashDrawerCaption": "The till of the open shift",
+  "cashDeskNoHolder": "No holder",
+  "cashDeskHolder": "Holder: {name}",
+  "@cashDeskHolder": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "cashDesksNone": "No other cash desks yet — they are added in the cabinet, «Accounting → Cash desks».",
+  "cashTransferSend": "Hand over money",
+  "cashTransferSendAmount": "Hand over {amount}",
+  "@cashTransferSendAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "cashTransfersPending": "Waiting for a decision",
+  "cashTransfersRecent": "Recent transfers",
+  "cashOnTheWay": "On the way: {amount} · {count}",
+  "@cashOnTheWay": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cashSendFrom": "Send from here",
+  "cashSendTo": "Send here",
+  "cashTransferAccepted": "Accepted",
+  "cashTransferRejected": "Turned away",
+  "cashTransferCancelled": "Called back",
+  "cashTransferWaiting": "Waiting to be accepted",
+  "cashTransferAccept": "Accept",
+  "cashTransferReject": "Turn away",
+  "cashTransferCancel": "Call back",
+  "cashTransferFrom": "From",
+  "cashTransferTo": "To",
+  "cashTransferTooMuch": "There is only {amount} in this cash desk",
+  "@cashTransferTooMuch": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "cashTransferHint": "The money leaves at once and arrives when the other cash desk's holder accepts it. Turned away — it is back where it was."
 }

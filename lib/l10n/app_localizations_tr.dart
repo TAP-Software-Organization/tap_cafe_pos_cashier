@@ -5803,4 +5803,89 @@ class AppLocalizationsTr extends AppLocalizations {
   String stockShownTotal(int count, String sum) {
     return '$count kalem · $sum';
   }
+
+  @override
+  String get cashDesksMenu => 'Kasalar ve transferler';
+
+  @override
+  String get cashFromDesk => 'Hangi kasadan';
+
+  @override
+  String get cashDrawer => 'Vardiya çekmecesi';
+
+  @override
+  String get cashDrawerCaption => 'Açık vardiyanın kasası';
+
+  @override
+  String get cashDeskNoHolder => 'Sorumlusu yok';
+
+  @override
+  String cashDeskHolder(String name) {
+    return 'Sorumlu: $name';
+  }
+
+  @override
+  String get cashDesksNone =>
+      'Henüz başka kasa yok — panelde «Muhasebe → Kasalar» bölümünden eklenir.';
+
+  @override
+  String get cashTransferSend => 'Para devret';
+
+  @override
+  String cashTransferSendAmount(String amount) {
+    return '$amount devret';
+  }
+
+  @override
+  String get cashTransfersPending => 'Karar bekliyor';
+
+  @override
+  String get cashTransfersRecent => 'Son transferler';
+
+  @override
+  String cashOnTheWay(String amount, int count) {
+    return 'Yolda: $amount · $count';
+  }
+
+  @override
+  String get cashSendFrom => 'Buradan gönder';
+
+  @override
+  String get cashSendTo => 'Buraya gönder';
+
+  @override
+  String get cashTransferAccepted => 'Kabul edildi';
+
+  @override
+  String get cashTransferRejected => 'Reddedildi';
+
+  @override
+  String get cashTransferCancelled => 'Geri çekildi';
+
+  @override
+  String get cashTransferWaiting => 'Kabul bekliyor';
+
+  @override
+  String get cashTransferAccept => 'Kabul et';
+
+  @override
+  String get cashTransferReject => 'Reddet';
+
+  @override
+  String get cashTransferCancel => 'Geri çek';
+
+  @override
+  String get cashTransferFrom => 'Nereden';
+
+  @override
+  String get cashTransferTo => 'Nereye';
+
+  @override
+  String cashTransferTooMuch(String amount) {
+    return 'Bu kasada sadece $amount var';
+  }
+
+  @override
+  String get cashTransferHint =>
+      'Para hemen çıkar, diğer kasanın sorumlusu kabul edince gelir. Reddedilirse — olduğu yere döner.';
 }

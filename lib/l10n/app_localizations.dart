@@ -10247,6 +10247,156 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count} items · {sum}'**
   String stockShownTotal(int count, String sum);
+
+  /// No description provided for @cashDesksMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash desks and transfers'**
+  String get cashDesksMenu;
+
+  /// No description provided for @cashFromDesk.
+  ///
+  /// In en, this message translates to:
+  /// **'From which cash desk'**
+  String get cashFromDesk;
+
+  /// No description provided for @cashDrawer.
+  ///
+  /// In en, this message translates to:
+  /// **'Shift drawer'**
+  String get cashDrawer;
+
+  /// No description provided for @cashDrawerCaption.
+  ///
+  /// In en, this message translates to:
+  /// **'The till of the open shift'**
+  String get cashDrawerCaption;
+
+  /// No description provided for @cashDeskNoHolder.
+  ///
+  /// In en, this message translates to:
+  /// **'No holder'**
+  String get cashDeskNoHolder;
+
+  /// No description provided for @cashDeskHolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Holder: {name}'**
+  String cashDeskHolder(String name);
+
+  /// No description provided for @cashDesksNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No other cash desks yet — they are added in the cabinet, «Accounting → Cash desks».'**
+  String get cashDesksNone;
+
+  /// No description provided for @cashTransferSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Hand over money'**
+  String get cashTransferSend;
+
+  /// No description provided for @cashTransferSendAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Hand over {amount}'**
+  String cashTransferSendAmount(String amount);
+
+  /// No description provided for @cashTransfersPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for a decision'**
+  String get cashTransfersPending;
+
+  /// No description provided for @cashTransfersRecent.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent transfers'**
+  String get cashTransfersRecent;
+
+  /// No description provided for @cashOnTheWay.
+  ///
+  /// In en, this message translates to:
+  /// **'On the way: {amount} · {count}'**
+  String cashOnTheWay(String amount, int count);
+
+  /// No description provided for @cashSendFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Send from here'**
+  String get cashSendFrom;
+
+  /// No description provided for @cashSendTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Send here'**
+  String get cashSendTo;
+
+  /// No description provided for @cashTransferAccepted.
+  ///
+  /// In en, this message translates to:
+  /// **'Accepted'**
+  String get cashTransferAccepted;
+
+  /// No description provided for @cashTransferRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Turned away'**
+  String get cashTransferRejected;
+
+  /// No description provided for @cashTransferCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Called back'**
+  String get cashTransferCancelled;
+
+  /// No description provided for @cashTransferWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting to be accepted'**
+  String get cashTransferWaiting;
+
+  /// No description provided for @cashTransferAccept.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept'**
+  String get cashTransferAccept;
+
+  /// No description provided for @cashTransferReject.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn away'**
+  String get cashTransferReject;
+
+  /// No description provided for @cashTransferCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Call back'**
+  String get cashTransferCancel;
+
+  /// No description provided for @cashTransferFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'From'**
+  String get cashTransferFrom;
+
+  /// No description provided for @cashTransferTo.
+  ///
+  /// In en, this message translates to:
+  /// **'To'**
+  String get cashTransferTo;
+
+  /// No description provided for @cashTransferTooMuch.
+  ///
+  /// In en, this message translates to:
+  /// **'There is only {amount} in this cash desk'**
+  String cashTransferTooMuch(String amount);
+
+  /// No description provided for @cashTransferHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The money leaves at once and arrives when the other cash desk\'s holder accepts it. Turned away — it is back where it was.'**
+  String get cashTransferHint;
 }
 
 class _AppLocalizationsDelegate

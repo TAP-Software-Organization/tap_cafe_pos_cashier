@@ -116,6 +116,128 @@ class CashMovement {
   );
 }
 
+/// Касса филиала кроме ящика смены (бокс 1.1.35): сейф, касса управляющего, банк.
+class CashDesk {
+  const CashDesk({
+    required this.id,
+    required this.name,
+    this.kind = 'CASH',
+    this.holderName,
+    this.mine = false,
+    this.balance = 0,
+    this.pendingIn = 0,
+    this.pendingInCount = 0,
+  });
+
+  final String id;
+  final String name;
+  final String kind;
+  final String? holderName;
+
+  /// Ответственный за эту кассу — тот, кто сейчас за кассой.
+  final bool mine;
+  final double balance;
+  final double pendingIn;
+  final int pendingInCount;
+
+  bool get isBank => kind == 'BANK';
+
+  factory CashDesk.fromJson(Map<String, dynamic> json) => CashDesk(
+    id: '${json['id']}',
+    name: (json['name'] as String?) ?? '',
+    kind: (json['kind'] as String?) ?? 'CASH',
+    holderName: json['holderName'] as String?,
+    mine: json['mine'] == true,
+    balance: parseApiDecimal(json['balance']),
+    pendingIn: parseApiDecimal(json['pendingIn']),
+    pendingInCount: (json['pendingInCount'] as num?)?.toInt() ?? 0,
+  );
+}
+
+/// Ящик смены и кассы.
+class CashDesks {
+  const CashDesks({
+    this.drawerBalance,
+    this.drawerPendingIn = 0,
+    this.drawerPendingInCount = 0,
+    this.desks = const [],
+  });
+
+  static const none = CashDesks();
+
+  /// Ожидаемые наличные открытой смены; null — смена закрыта.
+  final double? drawerBalance;
+  final double drawerPendingIn;
+  final int drawerPendingInCount;
+  final List<CashDesk> desks;
+
+  factory CashDesks.fromJson(Map<String, dynamic> json) {
+    final drawer = Map<String, dynamic>.from((json['drawer'] as Map?) ?? const {});
+    return CashDesks(
+      drawerBalance: drawer['balance'] == null ? null : parseApiDecimal(drawer['balance']),
+      drawerPendingIn: parseApiDecimal(drawer['pendingIn'] ?? 0),
+      drawerPendingInCount: (drawer['pendingInCount'] as num?)?.toInt() ?? 0,
+      desks: ((json['desks'] as List?) ?? const [])
+          .whereType<Map>()
+          .map((m) => CashDesk.fromJson(Map<String, dynamic>.from(m)))
+          .toList(),
+    );
+  }
+}
+
+/// Перевод между кассами. Откуда/куда null — ящик смены.
+class CashTransfer {
+  const CashTransfer({
+    required this.id,
+    required this.amount,
+    required this.status,
+    this.fromDeskId,
+    this.toDeskId,
+    this.fromName,
+    this.toName,
+    this.comment,
+    this.createdByName,
+    this.decidedByName,
+    this.createdAt,
+    this.canDecide = false,
+    this.canCancel = false,
+  });
+
+  final String id;
+  final double amount;
+
+  /// PENDING | ACCEPTED | REJECTED | CANCELLED
+  final String status;
+  final String? fromDeskId;
+  final String? toDeskId;
+  final String? fromName;
+  final String? toName;
+  final String? comment;
+  final String? createdByName;
+  final String? decidedByName;
+  final DateTime? createdAt;
+  final bool canDecide;
+  final bool canCancel;
+
+  bool get pending => status == 'PENDING';
+
+  factory CashTransfer.fromJson(Map<String, dynamic> json) => CashTransfer(
+    id: '${json['id']}',
+    amount: parseApiDecimal(json['amount']),
+    status: (json['status'] as String?) ?? 'PENDING',
+    fromDeskId: json['fromDeskId'] as String?,
+    toDeskId: json['toDeskId'] as String?,
+    fromName: json['fromName'] as String?,
+    toName: json['toName'] as String?,
+    comment: json['comment'] as String?,
+    createdByName: json['createdByName'] as String?,
+    decidedByName: json['decidedByName'] as String?,
+    createdAt: DateTime.tryParse('${json['createdAt']}')?.toLocal(),
+    canDecide: json['canDecide'] == true,
+    canCancel: json['canCancel'] == true,
+  );
+}
+
 /// «Расход из кассы» and «Аванс сотруднику» on the box.
 class CashMovementsApiService {
   CashMovementsApiService({AuthService? authService})
@@ -163,6 +285,7 @@ class CashMovementsApiService {
     required String comment,
     String? categoryId,
     String? staffId,
+    String? cashDeskId,
   }) async {
     try {
       final response = await _authService.authenticatedDio.post(
@@ -174,6 +297,7 @@ class CashMovementsApiService {
           comment: comment,
           categoryId: categoryId,
           staffId: staffId,
+          cashDeskId: cashDeskId,
         ),
       );
       return CashMovement.fromJson(
@@ -193,6 +317,7 @@ class CashMovementsApiService {
     required String comment,
     String? categoryId,
     String? staffId,
+    String? cashDeskId,
   }) => {
     'id': id,
     'type': type,
@@ -201,7 +326,77 @@ class CashMovementsApiService {
     if (categoryId != null && type == CashMovementType.expense)
       'categoryId': categoryId,
     if (staffId != null) 'staffId': staffId,
+    // Из кассы, не из ящика (бокс 1.1.35). Без кассы ключа нет — старый бокс
+    // лишний ключ отверг бы.
+    if (cashDeskId != null && cashDeskId.isNotEmpty) 'cashDeskId': cashDeskId,
   };
+
+  // ----- кассы и переводы (бокс 1.1.35) -----
+
+  /// Кассы филиала; старый бокс (404) — касс нет, только ящик смены.
+  Future<CashDesks> desks() async {
+    try {
+      final response = await _authService.authenticatedDio.get('/cash-desks');
+      return CashDesks.fromJson(Map<String, dynamic>.from(response.data as Map));
+    } on DioException catch (error) {
+      if (error.response?.statusCode == 404) return CashDesks.none;
+      throw Exception(_message(error));
+    }
+  }
+
+  Future<List<CashTransfer>> transfers({String? status, int limit = 100}) async {
+    try {
+      final response = await _authService.authenticatedDio.get(
+        '/cash-desks/transfers',
+        queryParameters: {'limit': limit, if (status != null) 'status': status},
+      );
+      return ((response.data as List?) ?? const [])
+          .whereType<Map>()
+          .map((m) => CashTransfer.fromJson(Map<String, dynamic>.from(m)))
+          .toList();
+    } on DioException catch (error) {
+      if (error.response?.statusCode == 404) return const [];
+      throw Exception(_message(error));
+    }
+  }
+
+  /// Отдать деньги: [fromDeskId] / [toDeskId] null — ящик смены.
+  Future<CashTransfer> transfer({
+    required String id,
+    String? fromDeskId,
+    String? toDeskId,
+    required double amount,
+    String? comment,
+  }) async {
+    try {
+      final response = await _authService.authenticatedDio.post(
+        '/cash-desks/transfers',
+        data: {
+          'id': id,
+          if (fromDeskId != null) 'fromDeskId': fromDeskId,
+          if (toDeskId != null) 'toDeskId': toDeskId,
+          'amount': double.parse(amount.toStringAsFixed(2)),
+          if (comment != null && comment.trim().isNotEmpty) 'comment': comment.trim(),
+        },
+      );
+      return CashTransfer.fromJson(Map<String, dynamic>.from(response.data as Map));
+    } on DioException catch (error) {
+      throw Exception(_message(error));
+    }
+  }
+
+  /// [action]: `accept`, `reject` или `cancel`.
+  Future<CashTransfer> decide(String transferId, String action) async {
+    try {
+      final response = await _authService.authenticatedDio.post(
+        '/cash-desks/transfers/$transferId/$action',
+        data: const <String, dynamic>{},
+      );
+      return CashTransfer.fromJson(Map<String, dynamic>.from(response.data as Map));
+    } on DioException catch (error) {
+      throw Exception(_message(error));
+    }
+  }
 
   static String _message(DioException error) {
     final data = error.response?.data;

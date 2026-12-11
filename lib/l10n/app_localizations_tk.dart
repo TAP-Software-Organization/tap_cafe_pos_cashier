@@ -5732,4 +5732,89 @@ class AppLocalizationsTk extends AppLocalizations {
   String stockShownTotal(int count, String sum) {
     return '$count haryt · $sum';
   }
+
+  @override
+  String get cashDesksMenu => 'Kassalar we geçirmeler';
+
+  @override
+  String get cashFromDesk => 'Haýsy kassadan';
+
+  @override
+  String get cashDrawer => 'Smenanyň kassasy';
+
+  @override
+  String get cashDrawerCaption => 'Açyk smenanyň kassasy';
+
+  @override
+  String get cashDeskNoHolder => 'Jogapkärsiz';
+
+  @override
+  String cashDeskHolder(String name) {
+    return 'Jogapkär: $name';
+  }
+
+  @override
+  String get cashDesksNone =>
+      'Başga kassa entek ýok — olar kabinetde «Buhgalteriýa → Kassalar» bölüminde goşulýar.';
+
+  @override
+  String get cashTransferSend => 'Pul geçirmek';
+
+  @override
+  String cashTransferSendAmount(String amount) {
+    return '$amount geçirmek';
+  }
+
+  @override
+  String get cashTransfersPending => 'Çözgüde garaşýar';
+
+  @override
+  String get cashTransfersRecent => 'Soňky geçirmeler';
+
+  @override
+  String cashOnTheWay(String amount, int count) {
+    return 'Ýolda: $amount · $count';
+  }
+
+  @override
+  String get cashSendFrom => 'Şu ýerden ibermek';
+
+  @override
+  String get cashSendTo => 'Şu ýere ibermek';
+
+  @override
+  String get cashTransferAccepted => 'Kabul edildi';
+
+  @override
+  String get cashTransferRejected => 'Ret edildi';
+
+  @override
+  String get cashTransferCancelled => 'Yzyna alyndy';
+
+  @override
+  String get cashTransferWaiting => 'Kabul edilmegine garaşýar';
+
+  @override
+  String get cashTransferAccept => 'Kabul etmek';
+
+  @override
+  String get cashTransferReject => 'Ret etmek';
+
+  @override
+  String get cashTransferCancel => 'Yzyna almak';
+
+  @override
+  String get cashTransferFrom => 'Nireden';
+
+  @override
+  String get cashTransferTo => 'Nirä';
+
+  @override
+  String cashTransferTooMuch(String amount) {
+    return 'Bu kassada diňe $amount';
+  }
+
+  @override
+  String get cashTransferHint =>
+      'Pul derrew çykýar, beýleki kassanyň jogapkäri kabul edende gelýär. Ret edilse — öňki ýerine gaýdýar.';
 }
