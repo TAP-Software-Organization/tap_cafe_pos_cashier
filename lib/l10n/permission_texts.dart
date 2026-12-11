@@ -646,6 +646,15 @@ const Map<String, _R> _roles = {
       'Depo: mal kabul, fire, stoklar, katalog.',
     ),
   ),
+  'HEAD_STOREKEEPER': _R(
+    _T('Главный кладовщик', 'Baş ammarçy', 'Head storekeeper', 'Baş depocu'),
+    _T(
+      'Все склады сети: остатки по каждому, приход, списание, перемещение.',
+      'Ulgamyň ähli ammarlary: her biriniň galyndysy, girdi, hasapdan çykarmak, geçirmek.',
+      'Every warehouse of the network: balances per warehouse, receiving, write-off, moves.',
+      'Ağın tüm depoları: depo başına stok, mal kabul, fire, transfer.',
+    ),
+  ),
   'COURIER': _R(
     _T('Курьер', 'Kurýer', 'Courier', 'Kurye'),
     _T(
