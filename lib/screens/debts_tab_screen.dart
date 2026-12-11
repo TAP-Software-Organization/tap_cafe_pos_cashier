@@ -17,6 +17,7 @@ import '../utils/style.dart';
 import '../utils/tokens.dart';
 import '../widgets/debt_close_sheet.dart';
 import '../widgets/ds/ds.dart';
+import '../widgets/order_view_sheet.dart';
 import '../widgets/staff_name.dart';
 
 /// «Долги»: bills closed «В долг», who owes them, and the button that takes
@@ -235,6 +236,12 @@ class _DebtsTabScreenState extends State<DebtsTabScreen> {
                       itemBuilder: (_, i) => _DebtRow(
                         debt: shown.debts[i],
                         onRepay: () => _repay(shown.debts[i]),
+                        onOpenOrder: shown.debts[i].orderId.isEmpty
+                            ? null
+                            : () => showOrderViewSheet(
+                                context,
+                                orderId: shown.debts[i].orderId,
+                              ),
                         onMove: canMove ? () => _move(shown.debts[i]) : null,
                         onUnlink: canMove && shown.debts[i].linked
                             ? () => _unlink(shown.debts[i])
@@ -253,12 +260,16 @@ class _DebtRow extends StatelessWidget {
   const _DebtRow({
     required this.debt,
     required this.onRepay,
+    this.onOpenOrder,
     this.onMove,
     this.onUnlink,
   });
 
   final Debt debt;
   final VoidCallback onRepay;
+
+  /// Открыть заказ, из которого вырос долг.
+  final VoidCallback? onOpenOrder;
 
   /// «Перенести» («Привязать» for an unlinked debt); null — no right.
   final VoidCallback? onMove;
@@ -272,109 +283,117 @@ class _DebtRow extends StatelessWidget {
     final when = debt.createdAt == null
         ? ''
         : DateFormat('dd.MM.yyyy HH:mm').format(debt.createdAt!);
-    return Container(
-      padding: const EdgeInsets.all(AppSpace.s4),
-      decoration: BoxDecoration(
-        color: AppColors.backgroundSecondary,
-        borderRadius: BorderRadius.circular(AppRadius.r12),
-      ),
-      child: Row(
-        children: [
-          Icon(
-            !debt.linked
-                ? Icons.link_off
-                : debt.isStaff
-                ? Icons.badge_outlined
-                : Icons.person_outline,
-            color: debt.linked
-                ? AppColors.textSecondary
-                : AppColors.textWarning,
-          ),
-          const SizedBox(width: AppSpace.s3),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                StaffNameText(
-                  name: !debt.linked
-                      ? l10n.debtUnlinked
-                      : debt.debtorPhone == null
-                      ? debt.debtorName
-                      : '${debt.debtorName} · ${debt.debtorPhone}',
-                  roles: debt.linked ? debt.debtorRoles : const [],
-                  style: AppStyle.b1Medium,
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  [
-                    if (debt.orderNumber != null) '#${debt.orderNumber}',
-                    when,
-                    if (debt.note != null && debt.note!.isNotEmpty) debt.note!,
-                  ].join(' · '),
-                  style: AppStyle.paraXs.copyWith(
-                    color: AppColors.textTertiary,
+    return InkWell(
+      onTap: onOpenOrder,
+      borderRadius: BorderRadius.circular(AppRadius.r12),
+      child: Container(
+        padding: const EdgeInsets.all(AppSpace.s4),
+        decoration: BoxDecoration(
+          color: AppColors.backgroundSecondary,
+          borderRadius: BorderRadius.circular(AppRadius.r12),
+        ),
+        child: Row(
+          children: [
+            Icon(
+              !debt.linked
+                  ? Icons.link_off
+                  : debt.isStaff
+                  ? Icons.badge_outlined
+                  : Icons.person_outline,
+              color: debt.linked
+                  ? AppColors.textSecondary
+                  : AppColors.textWarning,
+            ),
+            const SizedBox(width: AppSpace.s3),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  StaffNameText(
+                    name: !debt.linked
+                        ? l10n.debtUnlinked
+                        : debt.debtorPhone == null
+                        ? debt.debtorName
+                        : '${debt.debtorName} · ${debt.debtorPhone}',
+                    roles: debt.linked ? debt.debtorRoles : const [],
+                    style: AppStyle.b1Medium,
                   ),
-                ),
-                if (debt.history.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 2),
-                    child: Text(
-                      debtHistoryLine(debt.history.last, l10n),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppStyle.paraXs.copyWith(
-                        color: AppColors.textSecondary,
+                  const SizedBox(height: 2),
+                  Text(
+                    [
+                      if (debt.orderNumber != null)
+                        '${l10n.debtOrder} #${debt.orderNumber}',
+                      when,
+                      if (debt.note != null && debt.note!.isNotEmpty)
+                        debt.note!,
+                    ].join(' · '),
+                    style: AppStyle.paraXs.copyWith(
+                      color: AppColors.textTertiary,
+                    ),
+                  ),
+                  if (debt.history.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: Text(
+                        debtHistoryLine(debt.history.last, l10n),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppStyle.paraXs.copyWith(
+                          color: AppColors.textSecondary,
+                        ),
                       ),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(width: AppSpace.s3),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(Money.format(debt.amount), style: AppStyle.b1Semibold),
+                if (debt.repaidAmount > 0)
+                  Text(
+                    l10n.debtRemaining(Money.format(debt.remaining)),
+                    style: AppStyle.paraXs.copyWith(
+                      color: AppColors.textSecondary,
                     ),
                   ),
               ],
             ),
-          ),
-          const SizedBox(width: AppSpace.s3),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(Money.format(debt.amount), style: AppStyle.b1Semibold),
-              if (debt.repaidAmount > 0)
-                Text(
-                  l10n.debtRemaining(Money.format(debt.remaining)),
-                  style: AppStyle.paraXs.copyWith(
-                    color: AppColors.textSecondary,
-                  ),
+            const SizedBox(width: AppSpace.s3),
+            if (debt.isOpen) ...[
+              if (onMove != null) ...[
+                DsButton(
+                  label: debt.linked ? l10n.debtMove : l10n.debtLink,
+                  size: DsButtonSize.sm,
+                  icon: debt.linked ? Icons.swap_horiz : Icons.link,
+                  onPressed: onMove,
                 ),
-            ],
-          ),
-          const SizedBox(width: AppSpace.s3),
-          if (debt.isOpen) ...[
-            if (onMove != null) ...[
-              DsButton(
-                label: debt.linked ? l10n.debtMove : l10n.debtLink,
+                const SizedBox(width: AppSpace.s2),
+              ],
+              if (onUnlink != null) ...[
+                DsButton(
+                  label: l10n.debtUnlink,
+                  size: DsButtonSize.sm,
+                  icon: Icons.link_off,
+                  onPressed: onUnlink,
+                ),
+                const SizedBox(width: AppSpace.s2),
+              ],
+              DsButton.primary(
+                label: l10n.debtRepay,
                 size: DsButtonSize.sm,
-                icon: debt.linked ? Icons.swap_horiz : Icons.link,
-                onPressed: onMove,
+                onPressed: onRepay,
               ),
-              const SizedBox(width: AppSpace.s2),
-            ],
-            if (onUnlink != null) ...[
-              DsButton(
-                label: l10n.debtUnlink,
-                size: DsButtonSize.sm,
-                icon: Icons.link_off,
-                onPressed: onUnlink,
+            ] else
+              Text(
+                l10n.debtsClosed,
+                style: AppStyle.b2Regular.copyWith(
+                  color: AppColors.textSuccess,
+                ),
               ),
-              const SizedBox(width: AppSpace.s2),
-            ],
-            DsButton.primary(
-              label: l10n.debtRepay,
-              size: DsButtonSize.sm,
-              onPressed: onRepay,
-            ),
-          ] else
-            Text(
-              l10n.debtsClosed,
-              style: AppStyle.b2Regular.copyWith(color: AppColors.textSuccess),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }

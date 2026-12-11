@@ -1139,7 +1139,7 @@
   "stationOnScreen": "On screen",
   "joinTables": "Join tables",
   "joinedTables": "Joined tables",
-  "joinTablesHint": "Free tables in this hall. The bill stays on {name}.",
+  "joinTablesHint": "Tables in this hall. An open bill at a joined table moves to {name} as a separate bill.",
   "noFreeTablesToJoin": "No free tables left in this hall",
   "splitTables": "Split them apart",
   "joinAction": "Join",
@@ -3133,5 +3133,31 @@
   },
   "bookingPreorderHint": "The kitchen gets it when the guests are seated",
   "bookingPreorderEmpty": "Pick dishes from the menu",
-  "dishNeedsStockPerson": "This cafe keeps stock: a new dish is added with its tech card by the chef, storekeeper or owner"
+  "dishNeedsStockPerson": "This cafe keeps stock: a new dish is added with its tech card by the chef, storekeeper or owner",
+  "orderViewTitle": "Order",
+  "orderViewFailed": "Could not load the order",
+  "orderViewDelivery": "Delivery",
+  "orderViewPayments": "Payments",
+  "debtOrder": "Order",
+  "accAdvance": "Advance",
+  "joinBillMoves": "its bill moves as a separate bill",
+  "stockSearchHint": "Search by name",
+  "stockFilterAll": "All",
+  "stockFilterLow": "Running low",
+  "stockFilterOut": "Out",
+  "stockSortName": "A–Z",
+  "stockSortQty": "Least first",
+  "stockSortValue": "Most money",
+  "stockQuickActions": "Write off or move",
+  "stockShownTotal": "{count} items · {sum}",
+  "@stockShownTotal": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "sum": {
+        "type": "String"
+      }
+    }
+  }
 }

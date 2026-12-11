@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 
 import '../models/paginated_orders.dart';
+import '../models/pos_order.dart';
 import '../utils/api_error_message.dart';
 import 'auth_service.dart';
 import 'licence_api_service.dart';
@@ -652,6 +653,21 @@ class OrdersApiService {
   /// Takes the money and finishes the order in one step: capturing a payment
   /// that covers the total closes the order and frees the table. There is no
   /// separate "paid" state to close afterwards.
+  /// One order by id — whatever its state, closed and debt ones included.
+  /// Used where a row points at an order (a debt) and the cashier wants to
+  /// see what was eaten.
+  Future<PosOrder> fetchOrder(String orderId) async {
+    if (_authService.accessToken == null) {
+      throw StateError('Not authenticated');
+    }
+    try {
+      final res = await _authService.authenticatedDio.get('/orders/$orderId');
+      return PosOrder.fromJson(Map<String, dynamic>.from(res.data as Map));
+    } on DioException catch (error) {
+      throw Exception('Failed to load order: ${_message(error)}');
+    }
+  }
+
   /// What has already been taken against a bill, newest first.
   ///
   /// The order itself only carries a running `amountPaid`; the cashier needs

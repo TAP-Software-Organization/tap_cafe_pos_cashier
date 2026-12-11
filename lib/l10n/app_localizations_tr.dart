@@ -2028,7 +2028,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String joinTablesHint(String name) {
-    return 'Free tables in this hall. The bill stays on $name.';
+    return 'Bu salonun masaları. Birleştirilen masanın açık hesabı $name masasına ayrı hesap olarak geçer.';
   }
 
   @override
@@ -5753,4 +5753,54 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get dishNeedsStockPerson =>
       'Bu kafede stok tutuluyor: yeni yemeği reçetesiyle şef, depocu veya sahibi ekler';
+
+  @override
+  String get orderViewTitle => 'Sipariş';
+
+  @override
+  String get orderViewFailed => 'Sipariş yüklenemedi';
+
+  @override
+  String get orderViewDelivery => 'Teslimat';
+
+  @override
+  String get orderViewPayments => 'Ödemeler';
+
+  @override
+  String get debtOrder => 'Sipariş';
+
+  @override
+  String get accAdvance => 'Avans';
+
+  @override
+  String get joinBillMoves => 'hesabı ayrı geçer';
+
+  @override
+  String get stockSearchHint => 'İsme göre ara';
+
+  @override
+  String get stockFilterAll => 'Tümü';
+
+  @override
+  String get stockFilterLow => 'Azalıyor';
+
+  @override
+  String get stockFilterOut => 'Tükendi';
+
+  @override
+  String get stockSortName => 'A–Z';
+
+  @override
+  String get stockSortQty => 'En az';
+
+  @override
+  String get stockSortValue => 'En değerli';
+
+  @override
+  String get stockQuickActions => 'Düş veya taşı';
+
+  @override
+  String stockShownTotal(int count, String sum) {
+    return '$count kalem · $sum';
+  }
 }

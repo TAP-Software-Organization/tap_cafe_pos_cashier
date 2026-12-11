@@ -65,6 +65,20 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
   /// Narrowed to what is in the minus, after the cashier tapped the warning.
   bool _onlyNegative = false;
 
+  /// Поиск по всем трём половинам склада, на любом языке названия (Расул,
+  /// 11 Dec 2026: «нет поиска в списке ингредиентов»).
+  final TextEditingController _search = TextEditingController();
+
+  /// «Остатки»: что показать и в каком порядке.
+  _BalanceFilter _filter = _BalanceFilter.all;
+  _BalanceSort _sort = _BalanceSort.name;
+
+  bool _hit(String en, String? ru, String? tm) {
+    final needle = _search.text.trim().toLowerCase();
+    if (needle.isEmpty) return true;
+    return [en, ru, tm].any((n) => (n ?? '').toLowerCase().contains(needle));
+  }
+
   /// Группы, которые кассир свернул. На обеих половинах склада одна и та же:
   /// полка одна, и свёрнутое на «Остатках» остаётся свёрнутым в
   /// «Справочнике» — иначе глазу пришлось бы заново учить список. Живёт
@@ -139,7 +153,7 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
     }
   }
 
-  Future<void> _move(StockMove move) async {
+  Future<void> _move(StockMove move, [StockBalance? product]) async {
     final done = await showDsDrawer<bool>(
       context: context,
       builder: (_) => StockMoveSheet(
@@ -147,6 +161,7 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
         move: move,
         balances: _balances,
         places: _places,
+        product: product,
       ),
     );
     if (done == true && mounted) {
@@ -223,13 +238,12 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
   Future<void> _editProduct([CatalogProduct? product]) async {
     final saved = await showDsDrawer<bool>(
       context: context,
-      builder: (_) =>
-          ProductSheet(
-            api: _api,
-            product: product,
-            categories: _categories,
-            places: _places,
-          ),
+      builder: (_) => ProductSheet(
+        api: _api,
+        product: product,
+        categories: _categories,
+        places: _places,
+      ),
     );
     if (saved == true && mounted) await _load();
   }
@@ -256,6 +270,12 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
       builder: (_) => DirectorySheet(api: _api, kind: kind),
     );
     if (saved == true && mounted) await _load();
+  }
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
   }
 
   @override
@@ -324,6 +344,7 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
             ],
           ),
         ),
+        _toolbar(l10n),
         Expanded(
           child: RefreshIndicator(
             onRefresh: _load,
@@ -331,7 +352,10 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
                 ? _catalogList(l10n, canManage)
                 : _view == _StockView.balances
                 ? _balancesList(l10n)
-                : (items == null || items.isEmpty)
+                : (items == null ||
+                      items
+                          .where((i) => _hit(i.nameEn, i.nameRu, i.nameTm))
+                          .isEmpty)
                 // Nothing to make is not an error: the cafe has not written a
                 // recipe for a semi-finished good yet, and the admin is where
                 // that is done.
@@ -342,18 +366,106 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
                   )
                 : ListView.separated(
                     padding: const EdgeInsets.all(AppSpace.s4),
-                    itemCount: items.length,
+                    itemCount: items
+                        .where((i) => _hit(i.nameEn, i.nameRu, i.nameTm))
+                        .length,
                     separatorBuilder: (_, _) =>
                         const SizedBox(height: AppSpace.s3),
-                    itemBuilder: (_, i) => _ProducibleCard(
-                      item: items[i],
-                      onTap: () => _open(items[i]),
-                    ),
+                    itemBuilder: (_, i) {
+                      final found = items
+                          .where((x) => _hit(x.nameEn, x.nameRu, x.nameTm))
+                          .toList();
+                      return _ProducibleCard(
+                        item: found[i],
+                        onTap: () => _open(found[i]),
+                      );
+                    },
                   ),
           ),
         ),
         _actionBar(l10n, canMove: canMove, canManage: canManage),
       ],
+    );
+  }
+
+  /// Поиск для любой половины; для «Остатков» ещё фильтр, порядок и итог —
+  /// сколько позиций и на какую сумму лежит то, что сейчас на экране.
+  Widget _toolbar(AppLocalizations l10n) {
+    final balances = _view == _StockView.balances;
+    final shown = balances
+        ? _balances
+              .where((b) => _hit(b.nameEn, b.nameRu, b.nameTm))
+              .where(
+                (b) => switch (_filter) {
+                  _BalanceFilter.all => true,
+                  _BalanceFilter.low => b.low && b.onHand > 0,
+                  _BalanceFilter.out => b.onHand <= 0,
+                },
+              )
+              .toList()
+        : const <StockBalance>[];
+    final total = shown.fold<double>(0, (sum, b) => sum + b.value);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpace.s4,
+        AppSpace.s3,
+        AppSpace.s4,
+        0,
+      ),
+      child: Wrap(
+        spacing: AppSpace.s3,
+        runSpacing: AppSpace.s2,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          DsSearchField(
+            controller: _search,
+            hintText: l10n.stockSearchHint,
+            onChanged: (_) => setState(() {}),
+          ),
+          if (balances) ...[
+            DsSegment<_BalanceFilter>(
+              value: _filter,
+              onChanged: (v) => setState(() => _filter = v),
+              items: [
+                DsSegmentItem(
+                  value: _BalanceFilter.all,
+                  label: l10n.stockFilterAll,
+                ),
+                DsSegmentItem(
+                  value: _BalanceFilter.low,
+                  label: l10n.stockFilterLow,
+                ),
+                DsSegmentItem(
+                  value: _BalanceFilter.out,
+                  label: l10n.stockFilterOut,
+                ),
+              ],
+            ),
+            DsSegment<_BalanceSort>(
+              value: _sort,
+              onChanged: (v) => setState(() => _sort = v),
+              items: [
+                DsSegmentItem(
+                  value: _BalanceSort.name,
+                  label: l10n.stockSortName,
+                ),
+                DsSegmentItem(
+                  value: _BalanceSort.qty,
+                  label: l10n.stockSortQty,
+                ),
+                DsSegmentItem(
+                  value: _BalanceSort.value,
+                  label: l10n.stockSortValue,
+                ),
+              ],
+            ),
+            Text(
+              l10n.stockShownTotal(shown.length, Money.format(total)),
+              style: AppStyle.paraXs.copyWith(color: AppColors.textSecondary),
+            ),
+          ],
+        ],
+      ),
     );
   }
 
@@ -436,7 +548,10 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
   Widget _catalogList(AppLocalizations l10n, bool canManage) {
     final lang = context.watch<LanguageProvider>().lang;
     final retired = _catalog.where((p) => !p.isActive).length;
-    final shown = _catalog.where((p) => _showRetired || p.isActive).toList();
+    final shown = _catalog
+        .where((p) => _showRetired || p.isActive)
+        .where((p) => _hit(p.nameEn, p.nameRu, p.nameTm))
+        .toList();
 
     if (shown.isEmpty) {
       return DsEmptyState(
@@ -749,17 +864,13 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
                 h.isPlace ? h.title : h.title.toUpperCase(),
                 style: h.isPlace
                     ? AppStyle.labelMd.copyWith(color: AppColors.textPrimary)
-                    : AppStyle.labelXs.copyWith(
-                        color: AppColors.textSecondary,
-                      ),
+                    : AppStyle.labelXs.copyWith(color: AppColors.textSecondary),
               ),
             ),
             Text(
               '${h.count}',
               style: AppStyle.paraXs.copyWith(
-                color: h.isPlace
-                    ? AppColors.textTertiary
-                    : AppColors.textFaint,
+                color: h.isPlace ? AppColors.textTertiary : AppColors.textFaint,
               ),
             ),
           ],
@@ -783,8 +894,27 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
     // — nearly always a batch somebody cooked without recording it. Worth a
     // line at the top, because the cafe otherwise wonders where a dish went.
     final negative = _balances.where((b) => b.onHand < 0).toList();
-    final shown = _onlyNegative ? negative : _balances;
-    final entries = _balanceEntries(l10n, lang, shown);
+    final shown = (_onlyNegative ? negative : _balances)
+        .where((b) => _hit(b.nameEn, b.nameRu, b.nameTm))
+        .where(
+          (b) => switch (_filter) {
+            _BalanceFilter.all => true,
+            _BalanceFilter.low => b.low && b.onHand > 0,
+            _BalanceFilter.out => b.onHand <= 0,
+          },
+        )
+        .toList();
+    // По названию — как всегда, по местам и группам. Другой порядок — одним
+    // списком: группы разорвали бы «что кончается первым».
+    final List<Object> entries = switch (_sort) {
+      _BalanceSort.name => _balanceEntries(l10n, lang, shown),
+      _BalanceSort.qty => List<StockBalance>.of(
+        shown,
+      )..sort((a, b) => a.onHand.compareTo(b.onHand)),
+      _BalanceSort.value => List<StockBalance>.of(
+        shown,
+      )..sort((a, b) => b.value.compareTo(a.value)),
+    };
     return ListView.separated(
       padding: const EdgeInsets.all(AppSpace.s4),
       itemCount: entries.length + (negative.isEmpty ? 0 : 1),
@@ -854,13 +984,44 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
               ),
             ),
             const SizedBox(width: AppSpace.s2),
-            const Icon(Icons.history, size: 18, color: AppColors.textTertiary),
+            // Списать или перенести эту позицию — не ища её второй раз.
+            if (context.read<AuthProvider>().user?.canMoveStock ?? false)
+              PopupMenuButton<StockMove>(
+                tooltip: l10n.stockQuickActions,
+                icon: const Icon(
+                  Icons.more_vert,
+                  size: 18,
+                  color: AppColors.textTertiary,
+                ),
+                onSelected: (move) => _move(move, b),
+                itemBuilder: (_) => [
+                  PopupMenuItem(
+                    value: StockMove.writeOff,
+                    child: Text(l10n.stockWriteOffTitle),
+                  ),
+                  if (_places.length > 1)
+                    PopupMenuItem(
+                      value: StockMove.transfer,
+                      child: Text(l10n.stockTransferTitle),
+                    ),
+                ],
+              )
+            else
+              const Icon(
+                Icons.history,
+                size: 18,
+                color: AppColors.textTertiary,
+              ),
           ],
         );
       },
     );
   }
 }
+
+enum _BalanceFilter { all, low, out }
+
+enum _BalanceSort { name, qty, value }
 
 class _ProducibleCard extends StatelessWidget {
   const _ProducibleCard({required this.item, required this.onTap});
@@ -1062,7 +1223,12 @@ class _ProductionSheetState extends State<_ProductionSheet> {
 
 /// A group's name standing over the rows it holds.
 class _CatalogHeading {
-  const _CatalogHeading(this.key, this.title, this.count, {this.isPlace = false});
+  const _CatalogHeading(
+    this.key,
+    this.title,
+    this.count, {
+    this.isPlace = false,
+  });
 
   /// What the folded set remembers. A place is `place:<id>`, a group is
   /// `<place>/<category>` — the same group under two places folds apart.

@@ -2028,7 +2028,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String joinTablesHint(String name) {
-    return 'Free tables in this hall. The bill stays on $name.';
+    return 'Tables in this hall. An open bill at a joined table moves to $name as a separate bill.';
   }
 
   @override
@@ -5759,4 +5759,54 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get dishNeedsStockPerson =>
       'This cafe keeps stock: a new dish is added with its tech card by the chef, storekeeper or owner';
+
+  @override
+  String get orderViewTitle => 'Order';
+
+  @override
+  String get orderViewFailed => 'Could not load the order';
+
+  @override
+  String get orderViewDelivery => 'Delivery';
+
+  @override
+  String get orderViewPayments => 'Payments';
+
+  @override
+  String get debtOrder => 'Order';
+
+  @override
+  String get accAdvance => 'Advance';
+
+  @override
+  String get joinBillMoves => 'its bill moves as a separate bill';
+
+  @override
+  String get stockSearchHint => 'Search by name';
+
+  @override
+  String get stockFilterAll => 'All';
+
+  @override
+  String get stockFilterLow => 'Running low';
+
+  @override
+  String get stockFilterOut => 'Out';
+
+  @override
+  String get stockSortName => 'A–Z';
+
+  @override
+  String get stockSortQty => 'Least first';
+
+  @override
+  String get stockSortValue => 'Most money';
+
+  @override
+  String get stockQuickActions => 'Write off or move';
+
+  @override
+  String stockShownTotal(int count, String sum) {
+    return '$count items · $sum';
+  }
 }

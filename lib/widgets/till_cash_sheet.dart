@@ -107,7 +107,10 @@ class _MenuRow extends StatelessWidget {
 /// list has reached the box) or an advance (to someone on the staff). The
 /// comment is required either way.
 class TillCashSheet extends StatefulWidget {
-  const TillCashSheet({super.key, required this.type, this.api});
+  const TillCashSheet({super.key, required this.type, this.api, this.staffId});
+
+  /// An advance opened from a person's salary row arrives with them chosen.
+  final String? staffId;
 
   /// [CashMovementType.expense] or [CashMovementType.salaryAdvance].
   final String type;
@@ -129,7 +132,7 @@ class _TillCashSheetState extends State<TillCashSheet> {
   List<CashCategory> _categories = const [];
   List<CashStaff> _staff = const [];
   String? _categoryId;
-  String? _staffId;
+  late String? _staffId = widget.staffId;
   bool _loading = true;
   bool _busy = false;
   String? _error;
@@ -305,21 +308,23 @@ class _TillCashSheetState extends State<TillCashSheet> {
 
 /// Opens the sheet for [type]. Once the box has written the movement, says so
 /// and refreshes the shift, whose expected cash has just changed.
-Future<void> showTillCashSheet(
+Future<CashMovement?> showTillCashSheet(
   BuildContext context, {
   required String type,
+  String? staffId,
 }) async {
   final saved = await showDsDrawer<CashMovement>(
     context: context,
-    builder: (_) => TillCashSheet(type: type),
+    builder: (_) => TillCashSheet(type: type, staffId: staffId),
   );
-  if (saved == null || !context.mounted) return;
+  if (saved == null || !context.mounted) return saved;
   context.read<ShiftBloc>().add(const ShiftFetchCurrent());
   ScaffoldMessenger.of(context).showSnackBar(
     SnackBar(
       content: Text(l10nOfRead(context).cashSaved(Money.format(saved.amount))),
     ),
   );
+  return saved;
 }
 
 String? _staffCaption(BuildContext context, CashStaff s) {

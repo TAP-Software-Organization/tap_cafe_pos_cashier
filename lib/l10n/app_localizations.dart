@@ -3621,7 +3621,7 @@ abstract class AppLocalizations {
   /// No description provided for @joinTablesHint.
   ///
   /// In en, this message translates to:
-  /// **'Free tables in this hall. The bill stays on {name}.'**
+  /// **'Tables in this hall. An open bill at a joined table moves to {name} as a separate bill.'**
   String joinTablesHint(String name);
 
   /// No description provided for @noFreeTablesToJoin.
@@ -10151,6 +10151,102 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This cafe keeps stock: a new dish is added with its tech card by the chef, storekeeper or owner'**
   String get dishNeedsStockPerson;
+
+  /// No description provided for @orderViewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Order'**
+  String get orderViewTitle;
+
+  /// No description provided for @orderViewFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the order'**
+  String get orderViewFailed;
+
+  /// No description provided for @orderViewDelivery.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery'**
+  String get orderViewDelivery;
+
+  /// No description provided for @orderViewPayments.
+  ///
+  /// In en, this message translates to:
+  /// **'Payments'**
+  String get orderViewPayments;
+
+  /// No description provided for @debtOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Order'**
+  String get debtOrder;
+
+  /// No description provided for @accAdvance.
+  ///
+  /// In en, this message translates to:
+  /// **'Advance'**
+  String get accAdvance;
+
+  /// No description provided for @joinBillMoves.
+  ///
+  /// In en, this message translates to:
+  /// **'its bill moves as a separate bill'**
+  String get joinBillMoves;
+
+  /// No description provided for @stockSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by name'**
+  String get stockSearchHint;
+
+  /// No description provided for @stockFilterAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get stockFilterAll;
+
+  /// No description provided for @stockFilterLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Running low'**
+  String get stockFilterLow;
+
+  /// No description provided for @stockFilterOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Out'**
+  String get stockFilterOut;
+
+  /// No description provided for @stockSortName.
+  ///
+  /// In en, this message translates to:
+  /// **'A–Z'**
+  String get stockSortName;
+
+  /// No description provided for @stockSortQty.
+  ///
+  /// In en, this message translates to:
+  /// **'Least first'**
+  String get stockSortQty;
+
+  /// No description provided for @stockSortValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Most money'**
+  String get stockSortValue;
+
+  /// No description provided for @stockQuickActions.
+  ///
+  /// In en, this message translates to:
+  /// **'Write off or move'**
+  String get stockQuickActions;
+
+  /// No description provided for @stockShownTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} items · {sum}'**
+  String stockShownTotal(int count, String sum);
 }
 
 class _AppLocalizationsDelegate

@@ -33,12 +33,16 @@ class StockMoveSheet extends StatefulWidget {
     required this.move,
     required this.balances,
     required this.places,
+    this.product,
   });
 
   final StockApiService api;
   final StockMove move;
   final List<StockBalance> balances;
   final List<StoragePlaceOption> places;
+
+  /// Opened from a balance row: that product is already chosen.
+  final StockBalance? product;
 
   @override
   State<StockMoveSheet> createState() => _StockMoveSheetState();
@@ -49,7 +53,7 @@ class _StockMoveSheetState extends State<StockMoveSheet> {
   final _qty = TextEditingController();
   final _note = TextEditingController();
 
-  StockBalance? _product;
+  late StockBalance? _product = widget.product;
   String _reason = 'SPOILED';
   String? _fromId;
   String? _toId;

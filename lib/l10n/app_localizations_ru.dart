@@ -2050,7 +2050,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String joinTablesHint(String name) {
-    return 'Свободные столы этого зала. Счёт останется на «$name».';
+    return 'Столы этого зала. Открытый счёт присоединённого стола переедет на «$name» отдельным счётом.';
   }
 
   @override
@@ -5810,4 +5810,54 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get dishNeedsStockPerson =>
       'В этом кафе ведётся склад: новое блюдо вместе с техкартой добавляет шеф, кладовщик или владелец';
+
+  @override
+  String get orderViewTitle => 'Заказ';
+
+  @override
+  String get orderViewFailed => 'Не удалось загрузить заказ';
+
+  @override
+  String get orderViewDelivery => 'Доставка';
+
+  @override
+  String get orderViewPayments => 'Оплаты';
+
+  @override
+  String get debtOrder => 'Заказ';
+
+  @override
+  String get accAdvance => 'Аванс';
+
+  @override
+  String get joinBillMoves => 'счёт переедет отдельным';
+
+  @override
+  String get stockSearchHint => 'Поиск по названию';
+
+  @override
+  String get stockFilterAll => 'Все';
+
+  @override
+  String get stockFilterLow => 'Заканчивается';
+
+  @override
+  String get stockFilterOut => 'Нет в наличии';
+
+  @override
+  String get stockSortName => 'По названию';
+
+  @override
+  String get stockSortQty => 'Меньше всего';
+
+  @override
+  String get stockSortValue => 'Дороже всего';
+
+  @override
+  String get stockQuickActions => 'Списать или перенести';
+
+  @override
+  String stockShownTotal(int count, String sum) {
+    return '$count поз. · $sum';
+  }
 }

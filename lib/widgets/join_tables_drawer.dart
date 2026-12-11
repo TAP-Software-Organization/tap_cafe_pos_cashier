@@ -38,15 +38,16 @@ class JoinTablesDrawer extends StatefulWidget {
 class _JoinTablesDrawerState extends State<JoinTablesDrawer> {
   final Set<String> _picked = {};
 
-  /// What can still be pushed into this party: the same hall, free as the
-  /// floor shows it, and not already part of somebody else's.
+  /// What can still be pushed into this party: the same hall and not already
+  /// part of somebody else's. Busy and booked tables too (Rasul, 11 Dec
+  /// 2026): the box 1.1.34 moves a busy table's bill to this one as a bill
+  /// of its own, and a booking stays on its table.
   List<RestaurantTable> _candidates(TablesControlState state) {
     return state.tables
         .where(
           (t) =>
               t.id != widget.table.id &&
               t.hallId == widget.table.hallId &&
-              t.floorStatus == TableFloorStatus.free &&
               !t.isJoinedToAnother &&
               !t.hasJoinedTables,
         )
@@ -166,7 +167,13 @@ class _JoinTablesDrawerState extends State<JoinTablesDrawer> {
                       ),
                     ),
                     subtitle: Text(
-                      l10n.seatsCount(candidate.maxPeople),
+                      [
+                        l10n.seatsCount(candidate.maxPeople),
+                        if (candidate.floorStatus == TableFloorStatus.occupied)
+                          l10n.joinBillMoves,
+                        if (candidate.floorStatus == TableFloorStatus.reserved)
+                          l10n.tableReserved,
+                      ].join(' · '),
                       style: AppStyle.paraXs.copyWith(
                         color: AppColors.textTertiary,
                       ),

@@ -388,5 +388,22 @@
   "bookingPreorderTitle": "Ön sipariş · {name}",
   "bookingPreorderHint": "Misafirler oturunca mutfağa gider",
   "bookingPreorderEmpty": "Menüden yemek seçin",
-  "dishNeedsStockPerson": "Bu kafede stok tutuluyor: yeni yemeği reçetesiyle şef, depocu veya sahibi ekler"
+  "dishNeedsStockPerson": "Bu kafede stok tutuluyor: yeni yemeği reçetesiyle şef, depocu veya sahibi ekler",
+  "orderViewTitle": "Sipariş",
+  "orderViewFailed": "Sipariş yüklenemedi",
+  "orderViewDelivery": "Teslimat",
+  "orderViewPayments": "Ödemeler",
+  "debtOrder": "Sipariş",
+  "accAdvance": "Avans",
+  "joinTablesHint": "Bu salonun masaları. Birleştirilen masanın açık hesabı {name} masasına ayrı hesap olarak geçer.",
+  "joinBillMoves": "hesabı ayrı geçer",
+  "stockSearchHint": "İsme göre ara",
+  "stockFilterAll": "Tümü",
+  "stockFilterLow": "Azalıyor",
+  "stockFilterOut": "Tükendi",
+  "stockSortName": "A–Z",
+  "stockSortQty": "En az",
+  "stockSortValue": "En değerli",
+  "stockQuickActions": "Düş veya taşı",
+  "stockShownTotal": "{count} kalem · {sum}"
 }

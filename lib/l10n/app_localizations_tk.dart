@@ -2013,7 +2013,7 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String joinTablesHint(String name) {
-    return 'Şu zalyň boş stollary. Hasap «$name» stolunda galýar.';
+    return 'Şu zalyň stollary. Goşulan stoluň açyk hasaby «$name» stoluna aýratyn hasap bolup geçer.';
   }
 
   @override
@@ -5682,4 +5682,54 @@ class AppLocalizationsTk extends AppLocalizations {
   @override
   String get dishNeedsStockPerson =>
       'Bu kafede ammar alnyp barylýar: täze tagamy tehkartasy bilen aşpez, ammarçy ýa-da eýesi goşýar';
+
+  @override
+  String get orderViewTitle => 'Sargyt';
+
+  @override
+  String get orderViewFailed => 'Sargyt ýüklenmedi';
+
+  @override
+  String get orderViewDelivery => 'Eltip bermek';
+
+  @override
+  String get orderViewPayments => 'Tölegler';
+
+  @override
+  String get debtOrder => 'Sargyt';
+
+  @override
+  String get accAdvance => 'Awans';
+
+  @override
+  String get joinBillMoves => 'hasaby aýratyn geçer';
+
+  @override
+  String get stockSearchHint => 'Ady boýunça gözleg';
+
+  @override
+  String get stockFilterAll => 'Hemmesi';
+
+  @override
+  String get stockFilterLow => 'Gutarýar';
+
+  @override
+  String get stockFilterOut => 'Ýok';
+
+  @override
+  String get stockSortName => 'Ady boýunça';
+
+  @override
+  String get stockSortQty => 'Iň azy';
+
+  @override
+  String get stockSortValue => 'Iň gymmaty';
+
+  @override
+  String get stockQuickActions => 'Hasapdan aýyr ýa-da geçir';
+
+  @override
+  String stockShownTotal(int count, String sum) {
+    return '$count haryt · $sum';
+  }
 }

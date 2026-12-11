@@ -5,7 +5,13 @@ import '../../l10n/app_localizations.dart';
 import '../../l10n/role_names.dart';
 import '../../models/report_json.dart';
 import '../../services/accounting_api_service.dart';
-import '../../services/cash_movements_api_service.dart' show newMovementId;
+import 'package:provider/provider.dart';
+
+import '../../models/app_permissions.dart';
+import '../../providers/auth_provider.dart';
+import '../../services/cash_movements_api_service.dart'
+    show CashMovementType, newMovementId;
+import '../../widgets/till_cash_sheet.dart';
 import '../../utils/api_error_message.dart';
 import '../../utils/colors.dart';
 import '../../utils/style.dart';
@@ -65,6 +71,15 @@ class PayrollSection extends StatelessWidget {
     if (saved == true) onChanged();
   }
 
+  Future<void> _advance(BuildContext context, ReportJson person) async {
+    final saved = await showTillCashSheet(
+      context,
+      type: CashMovementType.salaryAdvance,
+      staffId: person.s('userId'),
+    );
+    if (saved != null) onChanged();
+  }
+
   Future<void> _deleteEntry(BuildContext context, ReportJson e) async {
     final l10n = l10nOfRead(context);
     if (!await accConfirm(context, l10n.accConfirmDelete, l10n.accDelete)) {
@@ -80,6 +95,9 @@ class PayrollSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Аванс из ящика кассы прямо со строки сотрудника (Расул, 11 Dec 2026).
+    final canAdvance = context.read<AuthProvider>().user?.canTillCash ?? false;
+    final actions = canManage || canAdvance;
     final l10n = l10nOf(context);
     String kindLabel(String? k) => switch (k) {
       'PAYOUT' => l10n.accPaid,
@@ -130,7 +148,7 @@ class PayrollSection extends StatelessWidget {
                   RpCol(l10n.accAdvances, numeric: true),
                   RpCol(l10n.accPaid, numeric: true),
                   RpCol(l10n.accLeft, numeric: true),
-                  if (canManage) const RpCol('', flex: 3),
+                  if (actions) const RpCol('', flex: 3),
                 ],
                 rows: [
                   for (final p in staff)
@@ -154,26 +172,35 @@ class PayrollSection extends StatelessWidget {
                       rpMoney(p.n('advances')),
                       rpMoney(p.n('paid')),
                       RpStrong(rpMoney(p.n('left')), error: p.n('left') < 0),
-                      if (canManage)
+                      if (actions)
                         Wrap(
                           spacing: 4,
                           runSpacing: 4,
                           children: [
-                            DsButton.primary(
-                              size: DsButtonSize.sm,
-                              label: l10n.accPayout,
-                              onPressed: () => _entry(context, p, 'PAYOUT'),
-                            ),
-                            DsButton(
-                              size: DsButtonSize.sm,
-                              label: l10n.accBonus,
-                              onPressed: () => _entry(context, p, 'BONUS'),
-                            ),
-                            DsButton(
-                              size: DsButtonSize.sm,
-                              label: l10n.accDeduction,
-                              onPressed: () => _entry(context, p, 'DEDUCTION'),
-                            ),
+                            if (canAdvance)
+                              DsButton(
+                                size: DsButtonSize.sm,
+                                label: l10n.accAdvance,
+                                onPressed: () => _advance(context, p),
+                              ),
+                            if (canManage) ...[
+                              DsButton.primary(
+                                size: DsButtonSize.sm,
+                                label: l10n.accPayout,
+                                onPressed: () => _entry(context, p, 'PAYOUT'),
+                              ),
+                              DsButton(
+                                size: DsButtonSize.sm,
+                                label: l10n.accBonus,
+                                onPressed: () => _entry(context, p, 'BONUS'),
+                              ),
+                              DsButton(
+                                size: DsButtonSize.sm,
+                                label: l10n.accDeduction,
+                                onPressed: () =>
+                                    _entry(context, p, 'DEDUCTION'),
+                              ),
+                            ],
                           ],
                         ),
                     ],
