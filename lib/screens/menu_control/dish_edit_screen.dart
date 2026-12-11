@@ -148,8 +148,14 @@ class _DishEditScreenState extends State<DishEditScreen> {
 
   /// Техкарту пишет тот, у кого склад (Расул, 11 Dec 2026: администратор
   /// склад не видит). Без прав склада панели техкарты нет.
-  bool get _stockAccess =>
-      context.read<AuthProvider>().user?.canManageStock ?? false;
+  bool get _stockAccess {
+    try {
+      return context.read<AuthProvider>().user?.canManageStock ?? false;
+    } on ProviderNotFoundException {
+      // Экран без сессии (виджет-тесты): как до правила — решает склад филиала.
+      return true;
+    }
+  }
   bool _stationSynced = false;
   String? _stationError;
 

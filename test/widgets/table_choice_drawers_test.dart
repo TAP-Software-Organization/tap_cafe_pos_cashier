@@ -123,14 +123,6 @@ Future<void> _open(
   await tester.pumpAndSettle();
 }
 
-void _expectOnlyTheFreeTableOffered() {
-  expect(find.text('Стол 2'), findsOneWidget, reason: 'свободный стол');
-  expect(find.text('Стол 3'), findsNothing, reason: 'за бронью уже сели');
-  expect(find.text('Стол 4'), findsNothing, reason: 'бронь ждёт гостей');
-  expect(find.text('Стол 5'), findsNothing, reason: 'стол придержан вручную');
-  expect(find.text('Стол 6'), findsNothing, reason: 'на столе свой счёт');
-}
-
 void main() {
   testWidgets(
     'an order moves to a free or a busy table, never to one kept for a booking',
@@ -268,7 +260,7 @@ void main() {
     expect(find.text('Других открытых заказов этого вида нет'), findsOneWidget);
   });
 
-  testWidgets('only a table the floor shows free joins a party', (
+  testWidgets('any table of the hall joins a party — busy and booked too (11 Dec 2026)', (
     tester,
   ) async {
     await _open(
@@ -276,7 +268,11 @@ void main() {
       (context) => showJoinTablesDrawer(context, table: _tables().first),
     );
 
-    _expectOnlyTheFreeTableOffered();
-    expect(find.byType(CheckboxListTile), findsOneWidget);
+    // Расул, 11 дек 2026: «объединение столов, если даже стол занят или
+    // забронирован». Счёт занятого стола переезжает отдельным.
+    for (final name in ['Стол 2', 'Стол 3', 'Стол 4', 'Стол 5', 'Стол 6']) {
+      expect(find.text(name), findsOneWidget, reason: name);
+    }
+    expect(find.byType(CheckboxListTile), findsNWidgets(5));
   });
 }

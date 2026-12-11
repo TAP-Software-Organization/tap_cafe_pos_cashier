@@ -96,7 +96,12 @@ class PayrollSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // Аванс из ящика кассы прямо со строки сотрудника (Расул, 11 Dec 2026).
-    final canAdvance = context.read<AuthProvider>().user?.canTillCash ?? false;
+    bool canAdvance;
+    try {
+      canAdvance = context.read<AuthProvider>().user?.canTillCash ?? false;
+    } on ProviderNotFoundException {
+      canAdvance = false; // без сессии денег из ящика не берём
+    }
     final actions = canManage || canAdvance;
     final l10n = l10nOf(context);
     String kindLabel(String? k) => switch (k) {

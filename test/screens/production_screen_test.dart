@@ -308,7 +308,8 @@ void main() {
     await tester.pumpAndSettle();
 
     // Weighed the pot: 9.4 litres, not the 10 the recipe promises.
-    await tester.enterText(find.byType(TextField), '9400');
+    // Сверху теперь ещё поиск склада — поле партии последнее.
+    await tester.enterText(find.byType(TextField).last, '9400');
     await tester.pumpAndSettle();
     await tester.tap(find.text('2'));
     await tester.pumpAndSettle();
@@ -325,7 +326,8 @@ void main() {
     await _pump(tester, api);
     await tester.tap(find.text('Бульон'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), '9400');
+    // Сверху теперь ещё поиск склада — поле партии последнее.
+    await tester.enterText(find.byType(TextField).last, '9400');
     await tester.tap(find.text('Готово'));
     await tester.pumpAndSettle();
 
