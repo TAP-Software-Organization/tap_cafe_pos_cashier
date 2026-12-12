@@ -628,6 +628,15 @@ const Map<String, _R> _roles = {
       'Mutfak ekranı ve yemek durumu.',
     ),
   ),
+  'MANAGER': _R(
+    _T('Управляющий', 'Dolandyryjy', 'Manager', 'Müdür'),
+    _T(
+      'Ведёт филиал и видит отчёты. Без бухгалтерии и чистой прибыли.',
+      'Şahany alyp barýar we hasabatlary görýär. Buhgalteriýasyz we arassa girdejisiz.',
+      'Runs the branch and sees reports. No accounting, no net profit.',
+      'Şubeyi yönetir ve raporları görür. Muhasebe ve net kâr yok.',
+    ),
+  ),
   'CHEF': _R(
     _T('Шеф-повар', 'Baş aşpez', 'Chef', 'Şef'),
     _T(

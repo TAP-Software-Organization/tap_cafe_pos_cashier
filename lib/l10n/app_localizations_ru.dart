@@ -5945,4 +5945,25 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get cashTransferHint =>
       'Деньги уходят сразу, а приходят, когда ответственный другой кассы их примет. Отказ — деньги вернулись, где были.';
+
+  @override
+  String get drawerDeliveryToCouriers => 'Доставка — курьерам';
+
+  @override
+  String get deliveryFeeGoesTo => 'Кому идёт плата за доставку';
+
+  @override
+  String get deliveryFeeGoesToHint =>
+      'От этого зависят «Получено денег», выручка и сколько курьер сдаёт в кассу.';
+
+  @override
+  String get deliveryFeeToCafe => 'Доставка — ресторану';
+
+  @override
+  String get deliveryFeeToCafeOn =>
+      'Ресторан сам платит курьерам зарплату. Курьер сдаёт в кассу всё, плата за доставку входит в «Получено денег».';
+
+  @override
+  String get deliveryFeeToCafeOff =>
+      'Курьеры оставляют плату за доставку себе. Курьер сдаёт в кассу заказ без доставки.';
 }

@@ -10397,6 +10397,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The money leaves at once and arrives when the other cash desk\'s holder accepts it. Turned away — it is back where it was.'**
   String get cashTransferHint;
+
+  /// No description provided for @drawerDeliveryToCouriers.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery — kept by couriers'**
+  String get drawerDeliveryToCouriers;
+
+  /// No description provided for @deliveryFeeGoesTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Who gets the delivery fee'**
+  String get deliveryFeeGoesTo;
+
+  /// No description provided for @deliveryFeeGoesToHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes «Money received», revenue and what a courier hands in to the till.'**
+  String get deliveryFeeGoesToHint;
+
+  /// No description provided for @deliveryFeeToCafe.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery fee goes to the restaurant'**
+  String get deliveryFeeToCafe;
+
+  /// No description provided for @deliveryFeeToCafeOn.
+  ///
+  /// In en, this message translates to:
+  /// **'The restaurant pays couriers a salary. The courier hands in everything; the delivery fee counts as money received.'**
+  String get deliveryFeeToCafeOn;
+
+  /// No description provided for @deliveryFeeToCafeOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Couriers keep the delivery fee. The courier hands in the order without delivery.'**
+  String get deliveryFeeToCafeOff;
 }
 
 class _AppLocalizationsDelegate

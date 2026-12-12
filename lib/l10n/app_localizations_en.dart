@@ -5894,4 +5894,25 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get cashTransferHint =>
       'The money leaves at once and arrives when the other cash desk\'s holder accepts it. Turned away — it is back where it was.';
+
+  @override
+  String get drawerDeliveryToCouriers => 'Delivery — kept by couriers';
+
+  @override
+  String get deliveryFeeGoesTo => 'Who gets the delivery fee';
+
+  @override
+  String get deliveryFeeGoesToHint =>
+      'Changes «Money received», revenue and what a courier hands in to the till.';
+
+  @override
+  String get deliveryFeeToCafe => 'Delivery fee goes to the restaurant';
+
+  @override
+  String get deliveryFeeToCafeOn =>
+      'The restaurant pays couriers a salary. The courier hands in everything; the delivery fee counts as money received.';
+
+  @override
+  String get deliveryFeeToCafeOff =>
+      'Couriers keep the delivery fee. The courier hands in the order without delivery.';
 }

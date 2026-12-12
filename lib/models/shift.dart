@@ -105,6 +105,8 @@ class ShiftDrawer {
     this.cardRefunds = 0,
     this.debtRepaidCard = 0,
     this.expectedCard,
+    this.deliveryFeesCash = 0,
+    this.deliveryFeesCard = 0,
   });
 
   final double openingCash;
@@ -123,6 +125,12 @@ class ShiftDrawer {
   final double debtRepaidCard;
   final double? expectedCard;
 
+  /// Плата за доставку, которую курьеры оставили себе (бокс 1.1.38+): уже
+  /// вычтена из [cashPayments] / [cardPayments]. 0 у старого бокса и у
+  /// филиала, который забирает доставку себе.
+  final double deliveryFeesCash;
+  final double deliveryFeesCard;
+
   factory ShiftDrawer.fromJson(Map<String, dynamic> json) {
     double d(String key) => Shift._toDouble(json[key]);
     return ShiftDrawer(
@@ -139,6 +147,8 @@ class ShiftDrawer {
       cardRefunds: d('cardRefunds'),
       debtRepaidCard: d('debtRepaidCard'),
       expectedCard: json['expectedCard'] != null ? d('expectedCard') : null,
+      deliveryFeesCash: d('deliveryFeesCash'),
+      deliveryFeesCard: d('deliveryFeesCard'),
     );
   }
 }
