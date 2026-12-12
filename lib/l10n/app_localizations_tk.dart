@@ -5838,4 +5838,10 @@ class AppLocalizationsTk extends AppLocalizations {
   @override
   String get deliveryFeeToCafeOff =>
       'Kuryýerler eltip bermegiň tölegini özlerine alýarlar. Kuryýer sargydy eltip bermeksiz tabşyrýar.';
+
+  @override
+  String get feeToCafeShort => 'Restorana';
+
+  @override
+  String get feeToCourierShort => 'Kuryýere';
 }

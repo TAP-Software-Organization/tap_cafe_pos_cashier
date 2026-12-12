@@ -10433,6 +10433,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couriers keep the delivery fee. The courier hands in the order without delivery.'**
   String get deliveryFeeToCafeOff;
+
+  /// No description provided for @feeToCafeShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Restaurant'**
+  String get feeToCafeShort;
+
+  /// No description provided for @feeToCourierShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Courier'**
+  String get feeToCourierShort;
 }
 
 class _AppLocalizationsDelegate

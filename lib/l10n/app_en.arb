@@ -3221,5 +3221,7 @@
   "deliveryFeeGoesToHint": "Changes «Money received», revenue and what a courier hands in to the till.",
   "deliveryFeeToCafe": "Delivery fee goes to the restaurant",
   "deliveryFeeToCafeOn": "The restaurant pays couriers a salary. The courier hands in everything; the delivery fee counts as money received.",
-  "deliveryFeeToCafeOff": "Couriers keep the delivery fee. The courier hands in the order without delivery."
+  "deliveryFeeToCafeOff": "Couriers keep the delivery fee. The courier hands in the order without delivery.",
+  "feeToCafeShort": "Restaurant",
+  "feeToCourierShort": "Courier"
 }

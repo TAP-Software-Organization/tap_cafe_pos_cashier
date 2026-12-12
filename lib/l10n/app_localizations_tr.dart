@@ -5909,4 +5909,10 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get deliveryFeeToCafeOff =>
       'Kuryeler teslimat ücretini kendilerine alır. Kurye siparişi teslimatsız teslim eder.';
+
+  @override
+  String get feeToCafeShort => 'Restorana';
+
+  @override
+  String get feeToCourierShort => 'Kuryeye';
 }

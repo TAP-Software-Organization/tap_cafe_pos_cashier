@@ -116,6 +116,12 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
   Product? _selectedProduct;
   bool _saving = false;
 
+  /// Кому идёт доставка этого заказа. Null — бокс этого не знает, и
+  /// переключателя нет.
+  late bool? _feeToCafe = widget.order.deliveryFeeToCafe;
+  bool get _feeToCafeChanged =>
+      _feeToCafe != null && _feeToCafe != widget.order.deliveryFeeToCafe;
+
   String get _priceWas => deliveryPriceText(
     widget.order.deliveryFee > 0 ? widget.order.deliveryFee : null,
   );
@@ -311,7 +317,8 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
       _phoneDiff != null ||
       _addressDiff != null ||
       _noteDiff != null ||
-      _priceChanged;
+      _priceChanged ||
+      _feeToCafeChanged;
 
   /// Доставке нужен адрес: без него коробка откажет, а кнопка, которая
   /// отвечает отказом, хуже кнопки, которая ждёт. Так же это было у панели
@@ -374,7 +381,12 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
       // Адрес уехал вместе с типом, если тип менялся: второй раз его шлёт
       // только тот, кто его и правил.
       final sendAddress = isDelivery && address != null && !_typeChanged;
-      if (phone != null || sendAddress || note != null || (_priceChanged && isDelivery)) {
+      final sendFeeTo = _feeToCafeChanged && isDelivery;
+      if (phone != null ||
+          sendAddress ||
+          note != null ||
+          (_priceChanged && isDelivery) ||
+          sendFeeTo) {
         await _api.updateOrderDetails(
           orderId: orderId,
           customerPhone: phone,
@@ -382,6 +394,7 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
           note: note,
           setDeliveryFee: _priceChanged && isDelivery,
           deliveryFee: priceOrNull(_price.text),
+          deliveryFeeToCafe: sendFeeTo ? _feeToCafe : null,
         );
       }
 
@@ -503,6 +516,8 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
               address: _address,
               price: _price,
               note: _note,
+              feeToCafe: _feeToCafe,
+              onFeeToCafe: (v) => setState(() => _feeToCafe = v),
               onChanged: () => setState(() {}),
               onClose: () => Navigator.of(context).pop(),
             ),
@@ -827,6 +842,8 @@ class _EditHeader extends StatelessWidget {
     required this.note,
     required this.onChanged,
     required this.onClose,
+    this.feeToCafe,
+    this.onFeeToCafe,
   });
 
   final String title;
@@ -838,6 +855,10 @@ class _EditHeader extends StatelessWidget {
   final TextEditingController note;
   final VoidCallback onChanged;
   final VoidCallback onClose;
+
+  /// Кому идёт доставка; null — переключателя нет (бокс старше 1.1.39).
+  final bool? feeToCafe;
+  final ValueChanged<bool>? onFeeToCafe;
 
   @override
   Widget build(BuildContext context) {
@@ -916,6 +937,13 @@ class _EditHeader extends StatelessWidget {
                     ],
                     onChanged: (_) => onChanged(),
                   ),
+                  if (feeToCafe != null) ...[
+                    const SizedBox(height: AppSpace.s2),
+                    _FeeToToggle(
+                      toCafe: feeToCafe!,
+                      onChanged: (v) => onFeeToCafe?.call(v),
+                    ),
+                  ],
                 ],
               ],
             ),
@@ -951,6 +979,58 @@ class _EditHeader extends StatelessWidget {
             iconSize: 26,
             tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Кому идёт плата за доставку этого заказа: два варианта, выбранный залит.
+/// По умолчанию — как в настройках ресторана; кассир меняет для одного заказа.
+class _FeeToToggle extends StatelessWidget {
+  const _FeeToToggle({required this.toCafe, required this.onChanged});
+
+  final bool toCafe;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = l10nOf(context);
+    Widget option(String label, bool value) {
+      final on = toCafe == value;
+      return Expanded(
+        child: InkWell(
+          key: ValueKey('fee-to-${value ? 'cafe' : 'courier'}'),
+          borderRadius: BorderRadius.circular(8),
+          onTap: on ? null : () => onChanged(value),
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: on ? AppColors.textPrimary : AppColors.white,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: AppColors.borderDefault),
+            ),
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppStyle.paraXs.copyWith(
+                color: on ? AppColors.white : AppColors.textSecondary,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Tooltip(
+      message: l10n.deliveryFeeGoesTo,
+      child: Row(
+        children: [
+          option(l10n.feeToCafeShort, true),
+          const SizedBox(width: 4),
+          option(l10n.feeToCourierShort, false),
         ],
       ),
     );

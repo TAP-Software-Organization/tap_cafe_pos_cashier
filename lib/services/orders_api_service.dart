@@ -539,6 +539,7 @@ class OrdersApiService {
     String? note,
     bool setDeliveryFee = false,
     double? deliveryFee,
+    bool? deliveryFeeToCafe,
   }) async {
     if (_authService.accessToken == null) {
       throw StateError('Not authenticated');
@@ -552,6 +553,8 @@ class OrdersApiService {
           if (deliveryAddress != null) 'deliveryAddress': deliveryAddress,
           if (note != null) 'note': note,
           if (setDeliveryFee) 'deliveryFee': deliveryFee,
+          if (deliveryFeeToCafe != null)
+            'deliveryFeeToCafe': deliveryFeeToCafe,
         },
       );
     } on DioException catch (error) {

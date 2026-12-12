@@ -2026,5 +2026,7 @@
   "deliveryFeeGoesToHint": "«Alnan pul», girdeji we kuryýeriň kassa tabşyrýan puly şuňa bagly.",
   "deliveryFeeToCafeOn": "Restoran kuryýerlere aýlyk töleýär. Kuryýer hemmesini kassa tabşyrýar, eltip bermegiň tölegi «Alnan pula» girýär.",
   "deliveryFeeToCafe": "Eltip bermek — restorana",
-  "deliveryFeeToCafeOff": "Kuryýerler eltip bermegiň tölegini özlerine alýarlar. Kuryýer sargydy eltip bermeksiz tabşyrýar."
+  "deliveryFeeToCafeOff": "Kuryýerler eltip bermegiň tölegini özlerine alýarlar. Kuryýer sargydy eltip bermeksiz tabşyrýar.",
+  "feeToCafeShort": "Restorana",
+  "feeToCourierShort": "Kuryýere"
 }

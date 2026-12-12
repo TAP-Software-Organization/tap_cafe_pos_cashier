@@ -32,6 +32,7 @@ class PosOrder {
     this.bookingFee = 0,
     this.courierDue,
     this.courierDueLeft,
+    this.deliveryFeeToCafe,
     this.paymentMethod,
     required this.items,
     this.tableId,
@@ -181,6 +182,10 @@ class PosOrder {
 
   /// What is still to take from the courier, given what has been paid.
   final double? courierDueLeft;
+
+  /// Кому идёт плата за доставку этого заказа: true — ресторану (курьер
+  /// сдаёт всё), false — курьеру. Null — не доставка или бокс старше 1.1.39.
+  final bool? deliveryFeeToCafe;
 
   /// How the guest is paying — `CASH` or `CARD` on the wire. Only CARD
   /// matters here: a delivery paid online by card owes nothing at pickup.
@@ -362,6 +367,7 @@ class PosOrder {
       courierDueLeft: json['courierDueLeft'] == null
           ? null
           : parseApiDecimal(json['courierDueLeft']),
+      deliveryFeeToCafe: json['deliveryFeeToCafe'] as bool?,
       paymentMethod: json['paymentMethod'] as String?,
       scheduledFor: DateTime.tryParse(
         json['scheduledFor'] as String? ?? '',

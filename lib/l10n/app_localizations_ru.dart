@@ -5966,4 +5966,10 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get deliveryFeeToCafeOff =>
       'Курьеры оставляют плату за доставку себе. Курьер сдаёт в кассу заказ без доставки.';
+
+  @override
+  String get feeToCafeShort => 'Ресторану';
+
+  @override
+  String get feeToCourierShort => 'Курьеру';
 }

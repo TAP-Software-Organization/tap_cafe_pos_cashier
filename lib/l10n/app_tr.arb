@@ -436,5 +436,7 @@
   "deliveryFeeGoesToHint": "«Alınan para», ciro ve kuryenin kasaya teslim ettiği tutar buna bağlıdır.",
   "deliveryFeeToCafe": "Teslimat ücreti restorana",
   "deliveryFeeToCafeOn": "Restoran kuryelere maaş öder. Kurye her şeyi kasaya teslim eder; teslimat ücreti alınan paraya dahildir.",
-  "deliveryFeeToCafeOff": "Kuryeler teslimat ücretini kendilerine alır. Kurye siparişi teslimatsız teslim eder."
+  "deliveryFeeToCafeOff": "Kuryeler teslimat ücretini kendilerine alır. Kurye siparişi teslimatsız teslim eder.",
+  "feeToCafeShort": "Restorana",
+  "feeToCourierShort": "Kuryeye"
 }

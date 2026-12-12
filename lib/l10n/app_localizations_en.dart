@@ -5915,4 +5915,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get deliveryFeeToCafeOff =>
       'Couriers keep the delivery fee. The courier hands in the order without delivery.';
+
+  @override
+  String get feeToCafeShort => 'Restaurant';
+
+  @override
+  String get feeToCourierShort => 'Courier';
 }
