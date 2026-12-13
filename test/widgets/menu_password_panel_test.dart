@@ -55,6 +55,7 @@ class _FakeSettingsApi implements SettingsApiService {
     double? freeDeliveryFrom,
     int? deliveryEtaMin,
     int? deliveryEtaMax,
+    bool? deliveryFeeToCafe,
     double? deliveryRadiusKm,
     double? courierFee,
     bool? dineInEnabled,

@@ -520,7 +520,6 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
         if (_places.length > 1)
           DsButton(
             size: DsButtonSize.sm,
-          size: DsButtonSize.sm,
             label: l10n.stockTransferTitle,
             icon: Icons.swap_horiz,
             onPressed: () => _move(StockMove.transfer),
