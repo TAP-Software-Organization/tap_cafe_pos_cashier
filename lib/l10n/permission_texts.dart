@@ -170,6 +170,34 @@ const Map<String, _P> _permissions = {
       'Hesabı müşteri veya personel borcu olarak kapatmak.',
     ),
   ),
+  'orders.table_time': _P(
+    _T(
+      'Продавать время стола',
+      'Stoluň wagtyny satmak',
+      'Sell table time',
+      'Masa süresini satmak',
+    ),
+    _T(
+      'Запускать и останавливать игру на столе: время ложится в счёт стола по тарифу.',
+      'Stoldaky oýny başlatmak we saklamak: wagt nyrh boýunça stoluň hasabyna düşýär.',
+      "Start and stop play on a table: the time goes onto the table's bill at the tariff.",
+      'Masadaki oyunu başlatmak ve durdurmak: süre tarifeye göre masanın hesabına eklenir.',
+    ),
+  ),
+  'orders.table_time_fix': _P(
+    _T(
+      'Править время стола',
+      'Stoluň wagtyny düzetmek',
+      'Fix table time',
+      'Masa süresini düzeltmek',
+    ),
+    _T(
+      'Пауза, продолжение и перенос игры на другой стол — то, чем меняют уже начисленное время.',
+      'Arakesme, dowam etdirmek we oýny başga stola geçirmek — eýýäm hasaplanan wagty üýtgedýän zatlar.',
+      'Pause, resume and move play to another table — what changes time already counted.',
+      'Mola, devam ve oyunu başka masaya taşımak — hesaplanmış süreyi değiştiren işlemler.',
+    ),
+  ),
   'payments.capture': _P(
     _T('Принимать оплату', 'Töleg kabul etmek', 'Take payments', 'Ödeme almak'),
     _T(

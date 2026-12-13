@@ -340,7 +340,7 @@ class TableTimeCard extends StatelessWidget {
 ({int seconds, double amount}) liveTime(TableTimeTile tile, DateTime since) {
   final session = tile.session;
   if (session == null) return (seconds: 0, amount: 0);
-  final base = session.minutes * 60;
+  final base = session.elapsedSeconds;
   if (!session.running) {
     return (seconds: base, amount: session.amount);
   }

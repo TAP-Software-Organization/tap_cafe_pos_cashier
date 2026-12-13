@@ -67,6 +67,75 @@ class TableBooking {
   }
 }
 
+/// Игра, которая идёт на столе прямо сейчас — столько, сколько нужно
+/// карточке на плане зала.
+///
+/// Считает бокс: минуты, секунды и сумму за время. Касса между ответами
+/// дотикивает секунды от того момента, когда ответ пришёл, — так часы идут
+/// ровно и не зависят от того, совпадают ли часы планшета с часами бокса.
+///
+/// Null на старом боксе, который счётчик со столом ещё не отдаёт: карточка
+/// тогда ровно такая, какой была.
+class TableTimer {
+  const TableTimer({
+    required this.id,
+    required this.running,
+    required this.seconds,
+    required this.minutes,
+    required this.amount,
+    this.prepaidEndsAt,
+    this.prepaidOver = false,
+  });
+
+  final String id;
+
+  /// Игра идёт. Пауза — это тоже счётчик на столе, но он не тикает.
+  final bool running;
+
+  /// Сколько натикало к моменту ответа бокса.
+  final int seconds;
+  final int minutes;
+
+  /// Сколько стоит это время. Это не весь счёт стола: еда в нём отдельно, а
+  /// строка за время ложится в счёт только на «Стоп».
+  final double amount;
+
+  /// Когда кончается оплаченное вперёд время, если его покупали.
+  final DateTime? prepaidEndsAt;
+
+  /// Оплаченное время уже кончилось. Свет бокс не гасит — это дело кассира.
+  final bool prepaidOver;
+
+  /// Часы на карточке: натикавшее плюс секунды, прошедшие после ответа.
+  /// Пауза стоит на месте.
+  int secondsAt(DateTime since, DateTime now) {
+    if (!running) return seconds;
+    final extra = now.difference(since).inSeconds.clamp(0, 24 * 3600);
+    return seconds + extra;
+  }
+
+  static TableTimer? fromJson(Object? raw) {
+    if (raw is! Map) return null;
+    final json = Map<String, dynamic>.from(raw);
+    final id = json['id'] as String?;
+    if (id == null) return null;
+    final minutes = (json['minutes'] as num?)?.toInt() ?? 0;
+    return TableTimer(
+      id: id,
+      running: json['status'] == 'RUNNING',
+      // Бокс до парной правки секунд не присылал: круглая минута — лучше,
+      // чем нули на карточке.
+      seconds: (json['seconds'] as num?)?.toInt() ?? minutes * 60,
+      minutes: minutes,
+      amount: parseApiDecimal(json['amount']),
+      prepaidEndsAt: DateTime.tryParse(
+        json['prepaidEndsAt'] as String? ?? '',
+      )?.toLocal(),
+      prepaidOver: json['prepaidOver'] == true,
+    );
+  }
+}
+
 class RestaurantTable {
   const RestaurantTable({
     required this.id,
@@ -81,6 +150,7 @@ class RestaurantTable {
     this.joinedTables = const [],
     this.status = TableFloorStatus.free,
     this.booking,
+    this.timer,
     int? seats,
   }) : _seats = seats;
 
@@ -113,6 +183,10 @@ class RestaurantTable {
   /// Null too on a backend old enough not to send it, which reads as "no
   /// booking" and leaves the card exactly as it was before.
   final TableBooking? booking;
+
+  /// Игра на столе, если стол продаётся часами и игра идёт. Null у всякого
+  /// кафе, которое время не продаёт.
+  final TableTimer? timer;
 
   final int? _seats;
 
@@ -173,6 +247,7 @@ class RestaurantTable {
       seats: (json['seats'] as num?)?.toInt(),
       status: TableFloorStatus.parse(json['status']),
       booking: TableBooking.fromJson(json['booking']),
+      timer: TableTimer.fromJson(json['timer']),
     );
   }
 
@@ -194,6 +269,7 @@ class RestaurantTable {
       joinedTables: joinedTables,
       status: status,
       booking: booking,
+      timer: timer,
       seats: _seats,
     );
   }

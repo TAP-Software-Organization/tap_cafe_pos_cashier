@@ -67,6 +67,7 @@ class TableSessionView {
     this.pausedMinutes = 0,
     this.guestsCount,
     this.minutes = 0,
+    this.seconds,
     this.amount = 0,
     this.prepaidMinutes,
     this.prepaidEndsAt,
@@ -90,7 +91,14 @@ class TableSessionView {
 
   /// Минуты, которые бокс насчитал к моменту ответа.
   final int minutes;
+
+  /// Те же минуты целыми секундами. Null у бокса, который их не присылает:
+  /// часы тогда начинают счёт с круглой минуты, как и начинали.
+  final int? seconds;
   final double amount;
+
+  /// Натикавшее к моменту ответа, в секундах.
+  int get elapsedSeconds => seconds ?? minutes * 60;
   final int? prepaidMinutes;
   final DateTime? prepaidEndsAt;
   final bool prepaidWarning;
@@ -116,6 +124,7 @@ class TableSessionView {
         pausedMinutes: (json['pausedMinutes'] as num?)?.toInt() ?? 0,
         guestsCount: (json['guestsCount'] as num?)?.toInt(),
         minutes: (json['minutes'] as num?)?.toInt() ?? 0,
+        seconds: (json['seconds'] as num?)?.toInt(),
         amount: parseApiDecimal(json['amount']),
         prepaidMinutes: (json['prepaidMinutes'] as num?)?.toInt(),
         prepaidEndsAt: DateTime.tryParse('${json['prepaidEndsAt']}')?.toLocal(),
