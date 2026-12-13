@@ -821,6 +821,7 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
           if (row.serviceChargeId.isNotEmpty) row.serviceChargeId,
       },
       note: order.serviceNote,
+      tableId: order.tableId,
     );
     if (!changed) return;
     await provider.fetchOrders();
