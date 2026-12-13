@@ -26,6 +26,7 @@ class ConsoleTabInfo {
     DashboardTab.menu: ConsoleTabInfo(Icons.restaurant_outlined),
     DashboardTab.orders: ConsoleTabInfo(Icons.receipt_long_outlined),
     DashboardTab.guests: ConsoleTabInfo(Icons.person_pin_outlined),
+    DashboardTab.tableTime: ConsoleTabInfo(Icons.timer_outlined),
     DashboardTab.settings: ConsoleTabInfo(Icons.storefront_outlined),
     DashboardTab.printers: ConsoleTabInfo(Icons.settings_outlined),
     DashboardTab.stock: ConsoleTabInfo(Icons.inventory_2_outlined),
@@ -54,6 +55,8 @@ class ConsoleTabInfo {
         return l10n.orders;
       case DashboardTab.guests:
         return l10n.guestsTab;
+      case DashboardTab.tableTime:
+        return l10n.ttTab;
       case DashboardTab.settings:
         // The menu, the halls and the cafe's own money — not the hardware,
         // which is what "settings" had come to mean next door.
@@ -88,6 +91,8 @@ class ConsoleTabInfo {
         return l10n.navSubOrders;
       case DashboardTab.guests:
         return l10n.navSubGuests;
+      case DashboardTab.tableTime:
+        return l10n.navSubTableTime;
       case DashboardTab.settings:
         return l10n.navSubSettings;
       case DashboardTab.printers:

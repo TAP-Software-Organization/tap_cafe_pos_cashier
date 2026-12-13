@@ -2009,5 +2009,179 @@
       }
     }
   },
-  "cashTransferHint": "Деньги уходят сразу, а приходят, когда ответственный другой кассы их примет. Отказ — деньги вернулись, где были."
+  "cashTransferHint": "Деньги уходят сразу, а приходят, когда ответственный другой кассы их примет. Отказ — деньги вернулись, где были.",
+  "ttTab": "Время столов",
+  "navSubTableTime": "Бильярд и часы",
+  "ttTariffs": "Тарифы",
+  "ttTariffsHint": "Цена часа по залам, столам, дням недели и времени суток. Стол, который ни одно правило не накрывает, временем не торгует.",
+  "ttReport": "Отчёт по столам",
+  "ttReportHint": "Часы занятости и выручка на стол. Время и еда — отдельно.",
+  "ttStart": "Старт",
+  "ttStop": "Стоп",
+  "ttStopTitle": "Закрыть время на столе «{table}»?",
+  "ttStopQuestion": "Время остановится, и счёт за игру ляжет в счёт стола. Отменить это нельзя.",
+  "ttPause": "Пауза",
+  "ttPauseHint": "Пауза — для ЧП: погас свет, сломался кий. Каждая пауза попадает в журнал и видна в «На проверке».",
+  "ttResume": "Продолжить",
+  "ttMove": "Перенести на другой стол",
+  "ttMoveTo": "На какой стол",
+  "ttMoveHint": "Время не теряется: игра продолжается на новом столе одной записью в счёте.",
+  "ttNoFreeTable": "Свободных столов с тарифом нет",
+  "ttAddTime": "Добавить оплаченное время",
+  "ttPlaying": "Играет",
+  "ttPaused": "Пауза",
+  "ttFree": "Свободен",
+  "ttNoTariff": "Нет тарифа",
+  "ttNoTariffHere": "У этого стола нет тарифа времени. Заведите цену часа — и у стола появится таймер.",
+  "ttNoRight": "Открывать стол может тот, у кого есть право на время стола.",
+  "ttOnTheClock": "На счётчике",
+  "ttDue": "Насчитано",
+  "ttGuests": "Гостей",
+  "ttPrepaid": "Оплачено вперёд",
+  "ttNoPrepaid": "Без предела",
+  "ttNote": "Заметка",
+  "ttNoteHint": "Кто играет, о чём договорились",
+  "ttSeatAnyway": "Всё равно посадить",
+  "ttEmpty": "Ни один стол не продаётся часами. Заведите тариф — и у стола появится таймер.",
+  "ttTariffAdd": "Новое правило",
+  "ttTariffName": "Название",
+  "ttTariffNameHint": "Вечер, выходные, ночь",
+  "ttTariffHint": "Вечер дороже дня — это два правила, а не два поля. Правило стола важнее правила зала, зала — важнее филиала.",
+  "ttTariffBad": "Проверьте название, цену и время: время — как 18:00.",
+  "ttTariffDelete": "Убрать правило?",
+  "ttTariffDeleteHint": "Идущие сеансы досчитаются по своей цене, а закрытые счета не изменятся.",
+  "ttPrice": "Цена часа",
+  "ttFrom": "С",
+  "ttTo": "До",
+  "ttDays": "Дни недели",
+  "ttMin": "Минимум, мин",
+  "ttRounding": "Шаг округления, мин",
+  "ttSave": "Сохранить",
+  "ttDelete": "Убрать",
+  "ttAllDay": "круглосуточно",
+  "ttEveryDay": "каждый день",
+  "ttMon": "Пн",
+  "ttTue": "Вт",
+  "ttWed": "Ср",
+  "ttThu": "Чт",
+  "ttFri": "Пт",
+  "ttSat": "Сб",
+  "ttSun": "Вс",
+  "ttToday": "Сегодня",
+  "ttReportHours": "Часы",
+  "ttReportTime": "Время",
+  "ttReportFood": "Еда",
+  "ttReportTotal": "Всего",
+  "@ttStopTitle": {
+    "placeholders": {
+      "table": {
+        "type": "String"
+      }
+    }
+  },
+  "ttPerHour": "{price} в час",
+  "@ttPerHour": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "ttBill": "Счёт №{number}",
+  "@ttBill": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "ttPrepaidUntil": "оплачено до {time}",
+  "@ttPrepaidUntil": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "ttPrepaidOver": "Оплаченное время кончилось",
+  "ttPlayingNow": "{count, plural, =0{Сейчас никто не играет} one{Играет {count} стол} few{Играют {count} стола} other{Играют {count} столов}}",
+  "@ttPlayingNow": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ttMinutesShort": "{count} мин",
+  "@ttMinutesShort": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ttHoursShort": "{count, plural, one{{count} ч} other{{count} ч}}",
+  "@ttHoursShort": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ttPrepaidLeft": "оплачено ещё {count} мин",
+  "@ttPrepaidLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ttReportSessionsN": "{count, plural, one{{count} сеанс} few{{count} сеанса} other{{count} сеансов}}",
+  "@ttReportSessionsN": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ttReportOccupancyN": "загрузка {count}%",
+  "@ttReportOccupancyN": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ttPausedFor": "в паузе {count} мин",
+  "@ttPausedFor": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ttLastDays": "{count} дней",
+  "@ttLastDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ttMinLabel": "минимум {count} мин",
+  "@ttMinLabel": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ttRoundingLabel": "шаг {count} мин",
+  "@ttRoundingLabel": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

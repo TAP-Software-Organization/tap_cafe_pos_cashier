@@ -2020,5 +2020,179 @@
   "cashTransferFrom": "Nireden",
   "cashTransferTo": "Nirä",
   "cashTransferTooMuch": "Bu kassada diňe {amount}",
-  "cashTransferHint": "Pul derrew çykýar, beýleki kassanyň jogapkäri kabul edende gelýär. Ret edilse — öňki ýerine gaýdýar."
+  "cashTransferHint": "Pul derrew çykýar, beýleki kassanyň jogapkäri kabul edende gelýär. Ret edilse — öňki ýerine gaýdýar.",
+  "ttTab": "Stol wagty",
+  "navSubTableTime": "Bilýard we sagat",
+  "ttTariffs": "Nyrhlar",
+  "ttTariffsHint": "Sagadyň bahasy: zal, stol, hepdäniň güni we günüň wagty boýunça. Hiç bir düzgün degmeýän stol wagt satmaýar.",
+  "ttReport": "Stollar boýunça hasabat",
+  "ttReportHint": "Her stolda oýnalan sagatlar we düşewünt. Wagt we nahar aýratyn.",
+  "ttStart": "Başla",
+  "ttStop": "Dur",
+  "ttStopTitle": "«{table}» stolunyň wagtyny ýapmaly?",
+  "ttStopQuestion": "Sagat durar we oýnuň bahasy stolyň hasabyna geçer. Yzyna gaýtarmak bolmaýar.",
+  "ttPause": "Dyn",
+  "ttPauseHint": "Dyn — tötänlik üçin: yşyk gitdi, kiý döwüldi. Her dyn žurnala düşýär we «Barlagda» görünýär.",
+  "ttResume": "Dowam et",
+  "ttMove": "Başga stola geçir",
+  "ttMoveTo": "Haýsy stola",
+  "ttMoveHint": "Wagt ýitmeýär: oýun täze stolda dowam edýär, hasapda bir setir bolýar.",
+  "ttNoFreeTable": "Nyrhy bar boş stol ýok",
+  "ttAddTime": "Tölenen wagt goş",
+  "ttPlaying": "Oýnaýar",
+  "ttPaused": "Dyn",
+  "ttFree": "Boş",
+  "ttNoTariff": "Nyrh ýok",
+  "ttNoTariffHere": "Bu stolyň wagt nyrhy ýok. Sagadyň bahasyny ýazsaň, sagat peýda bolar.",
+  "ttNoRight": "Stoly diňe stol wagty hukugy bar adam açyp bilýär.",
+  "ttOnTheClock": "Sagatda",
+  "ttDue": "Hasaplandy",
+  "ttGuests": "Myhman",
+  "ttPrepaid": "Öňünden tölenen",
+  "ttNoPrepaid": "Çäksiz",
+  "ttNote": "Bellik",
+  "ttNoteHint": "Kim oýnaýar, näme hakda ylalaşyldy",
+  "ttSeatAnyway": "Şonda-da oturt",
+  "ttEmpty": "Hiç bir stol wagt satmaýar. Nyrh ýazsaň, stolda sagat peýda bolar.",
+  "ttTariffAdd": "Täze düzgün",
+  "ttTariffName": "Ady",
+  "ttTariffNameHint": "Agşam, dynç günleri, gije",
+  "ttTariffHint": "Agşam gündizden gymmat — bu iki düzgün, iki meýdan däl. Stolyň düzgüni zalyňkydan, zalyňky filialyňkydan güýçli.",
+  "ttTariffBad": "Ady, bahasy we wagty barla: wagt 18:00 ýaly ýazylýar.",
+  "ttTariffDelete": "Düzgüni aýyrmaly?",
+  "ttTariffDeleteHint": "Barýan seanslar öz bahasy bilen hasaplanar, ýapylan hasaplar üýtgemez.",
+  "ttPrice": "Sagadyň bahasy",
+  "ttFrom": "Başy",
+  "ttTo": "Soňy",
+  "ttDays": "Günler",
+  "ttMin": "Iň az, min",
+  "ttRounding": "Tegeleme ädimi, min",
+  "ttSave": "Ýazdyr",
+  "ttDelete": "Aýyr",
+  "ttAllDay": "gije-gündiz",
+  "ttEveryDay": "her gün",
+  "ttMon": "Duş",
+  "ttTue": "Siş",
+  "ttWed": "Çar",
+  "ttThu": "Pen",
+  "ttFri": "Ann",
+  "ttSat": "Şen",
+  "ttSun": "Ýek",
+  "ttToday": "Şu gün",
+  "ttReportHours": "Sagat",
+  "ttReportTime": "Wagt",
+  "ttReportFood": "Nahar",
+  "ttReportTotal": "Jemi",
+  "@ttStopTitle": {
+    "placeholders": {
+      "table": {
+        "type": "String"
+      }
+    }
+  },
+  "ttPerHour": "sagady {price}",
+  "@ttPerHour": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "ttBill": "Hasap №{number}",
+  "@ttBill": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "ttPrepaidUntil": "{time} çenli tölenen",
+  "@ttPrepaidUntil": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "ttPrepaidOver": "Tölenen wagt gutardy",
+  "ttPlayingNow": "{count, plural, =0{Häzir hiç kim oýnamaýar} one{{count} stol oýnaýar} other{{count} stol oýnaýar}}",
+  "@ttPlayingNow": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ttMinutesShort": "{count} min",
+  "@ttMinutesShort": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ttHoursShort": "{count, plural, one{{count} sag} other{{count} sag}}",
+  "@ttHoursShort": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ttPrepaidLeft": "ýene {count} min tölenen",
+  "@ttPrepaidLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ttReportSessionsN": "{count, plural, one{{count} seans} other{{count} seans}}",
+  "@ttReportSessionsN": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ttReportOccupancyN": "{count}% dolulyk",
+  "@ttReportOccupancyN": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ttPausedFor": "{count} min dyndy",
+  "@ttPausedFor": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ttLastDays": "{count} gün",
+  "@ttLastDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ttMinLabel": "iň az {count} min",
+  "@ttMinLabel": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ttRoundingLabel": "ädim {count} min",
+  "@ttRoundingLabel": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

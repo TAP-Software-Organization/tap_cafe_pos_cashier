@@ -5817,4 +5817,289 @@ class AppLocalizationsTk extends AppLocalizations {
   @override
   String get cashTransferHint =>
       'Pul derrew çykýar, beýleki kassanyň jogapkäri kabul edende gelýär. Ret edilse — öňki ýerine gaýdýar.';
+
+  @override
+  String get ttTab => 'Stol wagty';
+
+  @override
+  String get navSubTableTime => 'Bilýard we sagat';
+
+  @override
+  String get ttTariffs => 'Nyrhlar';
+
+  @override
+  String get ttTariffsHint =>
+      'Sagadyň bahasy: zal, stol, hepdäniň güni we günüň wagty boýunça. Hiç bir düzgün degmeýän stol wagt satmaýar.';
+
+  @override
+  String get ttReport => 'Stollar boýunça hasabat';
+
+  @override
+  String get ttReportHint =>
+      'Her stolda oýnalan sagatlar we düşewünt. Wagt we nahar aýratyn.';
+
+  @override
+  String get ttStart => 'Başla';
+
+  @override
+  String get ttStop => 'Dur';
+
+  @override
+  String ttStopTitle(String table) {
+    return '«$table» stolunyň wagtyny ýapmaly?';
+  }
+
+  @override
+  String get ttStopQuestion =>
+      'Sagat durar we oýnuň bahasy stolyň hasabyna geçer. Yzyna gaýtarmak bolmaýar.';
+
+  @override
+  String get ttPause => 'Dyn';
+
+  @override
+  String get ttPauseHint =>
+      'Dyn — tötänlik üçin: yşyk gitdi, kiý döwüldi. Her dyn žurnala düşýär we «Barlagda» görünýär.';
+
+  @override
+  String get ttResume => 'Dowam et';
+
+  @override
+  String get ttMove => 'Başga stola geçir';
+
+  @override
+  String get ttMoveTo => 'Haýsy stola';
+
+  @override
+  String get ttMoveHint =>
+      'Wagt ýitmeýär: oýun täze stolda dowam edýär, hasapda bir setir bolýar.';
+
+  @override
+  String get ttNoFreeTable => 'Nyrhy bar boş stol ýok';
+
+  @override
+  String get ttAddTime => 'Tölenen wagt goş';
+
+  @override
+  String get ttPlaying => 'Oýnaýar';
+
+  @override
+  String get ttPaused => 'Dyn';
+
+  @override
+  String get ttFree => 'Boş';
+
+  @override
+  String get ttNoTariff => 'Nyrh ýok';
+
+  @override
+  String get ttNoTariffHere =>
+      'Bu stolyň wagt nyrhy ýok. Sagadyň bahasyny ýazsaň, sagat peýda bolar.';
+
+  @override
+  String get ttNoRight => 'Stoly diňe stol wagty hukugy bar adam açyp bilýär.';
+
+  @override
+  String get ttOnTheClock => 'Sagatda';
+
+  @override
+  String get ttDue => 'Hasaplandy';
+
+  @override
+  String get ttGuests => 'Myhman';
+
+  @override
+  String get ttPrepaid => 'Öňünden tölenen';
+
+  @override
+  String get ttNoPrepaid => 'Çäksiz';
+
+  @override
+  String get ttNote => 'Bellik';
+
+  @override
+  String get ttNoteHint => 'Kim oýnaýar, näme hakda ylalaşyldy';
+
+  @override
+  String get ttSeatAnyway => 'Şonda-da oturt';
+
+  @override
+  String get ttEmpty =>
+      'Hiç bir stol wagt satmaýar. Nyrh ýazsaň, stolda sagat peýda bolar.';
+
+  @override
+  String get ttTariffAdd => 'Täze düzgün';
+
+  @override
+  String get ttTariffName => 'Ady';
+
+  @override
+  String get ttTariffNameHint => 'Agşam, dynç günleri, gije';
+
+  @override
+  String get ttTariffHint =>
+      'Agşam gündizden gymmat — bu iki düzgün, iki meýdan däl. Stolyň düzgüni zalyňkydan, zalyňky filialyňkydan güýçli.';
+
+  @override
+  String get ttTariffBad =>
+      'Ady, bahasy we wagty barla: wagt 18:00 ýaly ýazylýar.';
+
+  @override
+  String get ttTariffDelete => 'Düzgüni aýyrmaly?';
+
+  @override
+  String get ttTariffDeleteHint =>
+      'Barýan seanslar öz bahasy bilen hasaplanar, ýapylan hasaplar üýtgemez.';
+
+  @override
+  String get ttPrice => 'Sagadyň bahasy';
+
+  @override
+  String get ttFrom => 'Başy';
+
+  @override
+  String get ttTo => 'Soňy';
+
+  @override
+  String get ttDays => 'Günler';
+
+  @override
+  String get ttMin => 'Iň az, min';
+
+  @override
+  String get ttRounding => 'Tegeleme ädimi, min';
+
+  @override
+  String get ttSave => 'Ýazdyr';
+
+  @override
+  String get ttDelete => 'Aýyr';
+
+  @override
+  String get ttAllDay => 'gije-gündiz';
+
+  @override
+  String get ttEveryDay => 'her gün';
+
+  @override
+  String get ttMon => 'Duş';
+
+  @override
+  String get ttTue => 'Siş';
+
+  @override
+  String get ttWed => 'Çar';
+
+  @override
+  String get ttThu => 'Pen';
+
+  @override
+  String get ttFri => 'Ann';
+
+  @override
+  String get ttSat => 'Şen';
+
+  @override
+  String get ttSun => 'Ýek';
+
+  @override
+  String get ttToday => 'Şu gün';
+
+  @override
+  String get ttReportHours => 'Sagat';
+
+  @override
+  String get ttReportTime => 'Wagt';
+
+  @override
+  String get ttReportFood => 'Nahar';
+
+  @override
+  String get ttReportTotal => 'Jemi';
+
+  @override
+  String ttPerHour(String price) {
+    return 'sagady $price';
+  }
+
+  @override
+  String ttBill(int number) {
+    return 'Hasap №$number';
+  }
+
+  @override
+  String ttPrepaidUntil(String time) {
+    return '$time çenli tölenen';
+  }
+
+  @override
+  String get ttPrepaidOver => 'Tölenen wagt gutardy';
+
+  @override
+  String ttPlayingNow(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count stol oýnaýar',
+      one: '$count stol oýnaýar',
+      zero: 'Häzir hiç kim oýnamaýar',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ttMinutesShort(int count) {
+    return '$count min';
+  }
+
+  @override
+  String ttHoursShort(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sag',
+      one: '$count sag',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ttPrepaidLeft(int count) {
+    return 'ýene $count min tölenen';
+  }
+
+  @override
+  String ttReportSessionsN(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count seans',
+      one: '$count seans',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ttReportOccupancyN(int count) {
+    return '$count% dolulyk';
+  }
+
+  @override
+  String ttPausedFor(int count) {
+    return '$count min dyndy';
+  }
+
+  @override
+  String ttLastDays(int count) {
+    return '$count gün';
+  }
+
+  @override
+  String ttMinLabel(int count) {
+    return 'iň az $count min';
+  }
+
+  @override
+  String ttRoundingLabel(int count) {
+    return 'ädim $count min';
+  }
 }

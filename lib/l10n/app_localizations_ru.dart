@@ -5945,4 +5945,292 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get cashTransferHint =>
       'Деньги уходят сразу, а приходят, когда ответственный другой кассы их примет. Отказ — деньги вернулись, где были.';
+
+  @override
+  String get ttTab => 'Время столов';
+
+  @override
+  String get navSubTableTime => 'Бильярд и часы';
+
+  @override
+  String get ttTariffs => 'Тарифы';
+
+  @override
+  String get ttTariffsHint =>
+      'Цена часа по залам, столам, дням недели и времени суток. Стол, который ни одно правило не накрывает, временем не торгует.';
+
+  @override
+  String get ttReport => 'Отчёт по столам';
+
+  @override
+  String get ttReportHint =>
+      'Часы занятости и выручка на стол. Время и еда — отдельно.';
+
+  @override
+  String get ttStart => 'Старт';
+
+  @override
+  String get ttStop => 'Стоп';
+
+  @override
+  String ttStopTitle(String table) {
+    return 'Закрыть время на столе «$table»?';
+  }
+
+  @override
+  String get ttStopQuestion =>
+      'Время остановится, и счёт за игру ляжет в счёт стола. Отменить это нельзя.';
+
+  @override
+  String get ttPause => 'Пауза';
+
+  @override
+  String get ttPauseHint =>
+      'Пауза — для ЧП: погас свет, сломался кий. Каждая пауза попадает в журнал и видна в «На проверке».';
+
+  @override
+  String get ttResume => 'Продолжить';
+
+  @override
+  String get ttMove => 'Перенести на другой стол';
+
+  @override
+  String get ttMoveTo => 'На какой стол';
+
+  @override
+  String get ttMoveHint =>
+      'Время не теряется: игра продолжается на новом столе одной записью в счёте.';
+
+  @override
+  String get ttNoFreeTable => 'Свободных столов с тарифом нет';
+
+  @override
+  String get ttAddTime => 'Добавить оплаченное время';
+
+  @override
+  String get ttPlaying => 'Играет';
+
+  @override
+  String get ttPaused => 'Пауза';
+
+  @override
+  String get ttFree => 'Свободен';
+
+  @override
+  String get ttNoTariff => 'Нет тарифа';
+
+  @override
+  String get ttNoTariffHere =>
+      'У этого стола нет тарифа времени. Заведите цену часа — и у стола появится таймер.';
+
+  @override
+  String get ttNoRight =>
+      'Открывать стол может тот, у кого есть право на время стола.';
+
+  @override
+  String get ttOnTheClock => 'На счётчике';
+
+  @override
+  String get ttDue => 'Насчитано';
+
+  @override
+  String get ttGuests => 'Гостей';
+
+  @override
+  String get ttPrepaid => 'Оплачено вперёд';
+
+  @override
+  String get ttNoPrepaid => 'Без предела';
+
+  @override
+  String get ttNote => 'Заметка';
+
+  @override
+  String get ttNoteHint => 'Кто играет, о чём договорились';
+
+  @override
+  String get ttSeatAnyway => 'Всё равно посадить';
+
+  @override
+  String get ttEmpty =>
+      'Ни один стол не продаётся часами. Заведите тариф — и у стола появится таймер.';
+
+  @override
+  String get ttTariffAdd => 'Новое правило';
+
+  @override
+  String get ttTariffName => 'Название';
+
+  @override
+  String get ttTariffNameHint => 'Вечер, выходные, ночь';
+
+  @override
+  String get ttTariffHint =>
+      'Вечер дороже дня — это два правила, а не два поля. Правило стола важнее правила зала, зала — важнее филиала.';
+
+  @override
+  String get ttTariffBad =>
+      'Проверьте название, цену и время: время — как 18:00.';
+
+  @override
+  String get ttTariffDelete => 'Убрать правило?';
+
+  @override
+  String get ttTariffDeleteHint =>
+      'Идущие сеансы досчитаются по своей цене, а закрытые счета не изменятся.';
+
+  @override
+  String get ttPrice => 'Цена часа';
+
+  @override
+  String get ttFrom => 'С';
+
+  @override
+  String get ttTo => 'До';
+
+  @override
+  String get ttDays => 'Дни недели';
+
+  @override
+  String get ttMin => 'Минимум, мин';
+
+  @override
+  String get ttRounding => 'Шаг округления, мин';
+
+  @override
+  String get ttSave => 'Сохранить';
+
+  @override
+  String get ttDelete => 'Убрать';
+
+  @override
+  String get ttAllDay => 'круглосуточно';
+
+  @override
+  String get ttEveryDay => 'каждый день';
+
+  @override
+  String get ttMon => 'Пн';
+
+  @override
+  String get ttTue => 'Вт';
+
+  @override
+  String get ttWed => 'Ср';
+
+  @override
+  String get ttThu => 'Чт';
+
+  @override
+  String get ttFri => 'Пт';
+
+  @override
+  String get ttSat => 'Сб';
+
+  @override
+  String get ttSun => 'Вс';
+
+  @override
+  String get ttToday => 'Сегодня';
+
+  @override
+  String get ttReportHours => 'Часы';
+
+  @override
+  String get ttReportTime => 'Время';
+
+  @override
+  String get ttReportFood => 'Еда';
+
+  @override
+  String get ttReportTotal => 'Всего';
+
+  @override
+  String ttPerHour(String price) {
+    return '$price в час';
+  }
+
+  @override
+  String ttBill(int number) {
+    return 'Счёт №$number';
+  }
+
+  @override
+  String ttPrepaidUntil(String time) {
+    return 'оплачено до $time';
+  }
+
+  @override
+  String get ttPrepaidOver => 'Оплаченное время кончилось';
+
+  @override
+  String ttPlayingNow(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Играют $count столов',
+      few: 'Играют $count стола',
+      one: 'Играет $count стол',
+      zero: 'Сейчас никто не играет',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ttMinutesShort(int count) {
+    return '$count мин';
+  }
+
+  @override
+  String ttHoursShort(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ч',
+      one: '$count ч',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ttPrepaidLeft(int count) {
+    return 'оплачено ещё $count мин';
+  }
+
+  @override
+  String ttReportSessionsN(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count сеансов',
+      few: '$count сеанса',
+      one: '$count сеанс',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ttReportOccupancyN(int count) {
+    return 'загрузка $count%';
+  }
+
+  @override
+  String ttPausedFor(int count) {
+    return 'в паузе $count мин';
+  }
+
+  @override
+  String ttLastDays(int count) {
+    return '$count дней';
+  }
+
+  @override
+  String ttMinLabel(int count) {
+    return 'минимум $count мин';
+  }
+
+  @override
+  String ttRoundingLabel(int count) {
+    return 'шаг $count мин';
+  }
 }

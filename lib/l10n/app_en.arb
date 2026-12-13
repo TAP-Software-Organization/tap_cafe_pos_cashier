@@ -3215,5 +3215,179 @@
       }
     }
   },
-  "cashTransferHint": "The money leaves at once and arrives when the other cash desk's holder accepts it. Turned away — it is back where it was."
+  "cashTransferHint": "The money leaves at once and arrives when the other cash desk's holder accepts it. Turned away — it is back where it was.",
+  "ttTab": "Table time",
+  "navSubTableTime": "Billiards and the clock",
+  "ttTariffs": "Prices",
+  "ttTariffsHint": "The price of an hour by hall, table, weekday and time of day. A table no rule covers does not sell time.",
+  "ttReport": "Tables report",
+  "ttReportHint": "Hours played and takings per table. Time and food apart.",
+  "ttStart": "Start",
+  "ttStop": "Stop",
+  "ttStopTitle": "Stop the clock on «{table}»?",
+  "ttStopQuestion": "The clock stops and the game goes onto the table's bill. This cannot be undone.",
+  "ttPause": "Pause",
+  "ttPauseHint": "A pause is for trouble: the lights went out, a cue broke. Every pause is journalled and shows up in Review.",
+  "ttResume": "Resume",
+  "ttMove": "Move to another table",
+  "ttMoveTo": "Which table",
+  "ttMoveHint": "No time is lost: the game carries on at the new table as one line on the bill.",
+  "ttNoFreeTable": "No free table with a price",
+  "ttAddTime": "Add paid time",
+  "ttPlaying": "Playing",
+  "ttPaused": "Paused",
+  "ttFree": "Free",
+  "ttNoTariff": "No price",
+  "ttNoTariffHere": "This table has no price for time. Set an hourly price and it gets a clock.",
+  "ttNoRight": "Only staff with the table-time right may open a table.",
+  "ttOnTheClock": "On the clock",
+  "ttDue": "Due",
+  "ttGuests": "Guests",
+  "ttPrepaid": "Paid in advance",
+  "ttNoPrepaid": "No limit",
+  "ttNote": "Note",
+  "ttNoteHint": "Who is playing, what was agreed",
+  "ttSeatAnyway": "Seat them anyway",
+  "ttEmpty": "No table sells time yet. Set a price and a table gets its clock.",
+  "ttTariffAdd": "New rule",
+  "ttTariffName": "Name",
+  "ttTariffNameHint": "Evening, weekend, night",
+  "ttTariffHint": "The evening costs more than the day — that is two rules, not two fields. A table's rule beats a hall's, a hall's beats the branch's.",
+  "ttTariffBad": "Check the name, the price and the times: a time looks like 18:00.",
+  "ttTariffDelete": "Remove the rule?",
+  "ttTariffDeleteHint": "Running sessions finish at their own price, and closed bills do not change.",
+  "ttPrice": "Price an hour",
+  "ttFrom": "From",
+  "ttTo": "To",
+  "ttDays": "Days",
+  "ttMin": "Minimum, min",
+  "ttRounding": "Rounding step, min",
+  "ttSave": "Save",
+  "ttDelete": "Remove",
+  "ttAllDay": "all day",
+  "ttEveryDay": "every day",
+  "ttMon": "Mon",
+  "ttTue": "Tue",
+  "ttWed": "Wed",
+  "ttThu": "Thu",
+  "ttFri": "Fri",
+  "ttSat": "Sat",
+  "ttSun": "Sun",
+  "ttToday": "Today",
+  "ttReportHours": "Hours",
+  "ttReportTime": "Time",
+  "ttReportFood": "Food",
+  "ttReportTotal": "Total",
+  "@ttStopTitle": {
+    "placeholders": {
+      "table": {
+        "type": "String"
+      }
+    }
+  },
+  "ttPerHour": "{price} an hour",
+  "@ttPerHour": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "ttBill": "Bill #{number}",
+  "@ttBill": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "ttPrepaidUntil": "paid until {time}",
+  "@ttPrepaidUntil": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "ttPrepaidOver": "The paid time is up",
+  "ttPlayingNow": "{count, plural, =0{Nobody is playing} one{{count} table playing} other{{count} tables playing}}",
+  "@ttPlayingNow": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ttMinutesShort": "{count} min",
+  "@ttMinutesShort": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ttHoursShort": "{count, plural, one{{count} h} other{{count} h}}",
+  "@ttHoursShort": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ttPrepaidLeft": "{count} min paid left",
+  "@ttPrepaidLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ttReportSessionsN": "{count, plural, one{{count} session} other{{count} sessions}}",
+  "@ttReportSessionsN": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ttReportOccupancyN": "{count}% busy",
+  "@ttReportOccupancyN": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ttPausedFor": "paused {count} min",
+  "@ttPausedFor": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ttLastDays": "{count} days",
+  "@ttLastDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ttMinLabel": "minimum {count} min",
+  "@ttMinLabel": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ttRoundingLabel": "step {count} min",
+  "@ttRoundingLabel": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }
