@@ -24,7 +24,7 @@ import 'table_time/table_time_sheets.dart' show showTableGameDrawer;
 import '../utils/table_time_format.dart' show formatClock;
 
 /// Which tables the grid shows.
-enum TableFilter { all, busy, free, playing }
+enum TableFilter { all, busy, free }
 
 /// The floor, as the first level of the Orders tab.
 ///
@@ -93,12 +93,13 @@ class _OrdersTableGridState extends State<OrdersTableGrid> {
 
   /// Стол открывается тем, чем он для кафе является.
   ///
-  /// Там, где стол продаётся часами, визит — это игра и еда вместе, и первым
-  /// открывается то, чего на обычной карточке счёта нет: часы, цена, старт и
-  /// стоп. Оттуда одна кнопка ведёт к счёту. Стол без тарифа открывается
-  /// счётом сразу, как открывался всегда.
+  /// Игра и счёт — одно: старт открывает счёт стола, стоп кладёт в него
+  /// строку «Время». Поэтому играющий стол открывается своим счётом, где
+  /// часы и кнопки стоят в шапке. Свободный бильярдный стол — другое дело:
+  /// счёта у него ещё нет, а «Старт» за вечер нажимают чаще всего, и гонять
+  /// за ним кассира через пустой счёт было бы шагом назад.
   void _open(RestaurantTable table, RestaurantHall hall) {
-    if (!table.sellsTime && table.timer == null) {
+    if (table.timer != null || !table.sellsTime) {
       widget.onTableSelected(table, hall);
       return;
     }
@@ -117,10 +118,6 @@ class _OrdersTableGridState extends State<OrdersTableGrid> {
         if (!_taken(table)) return false;
       case TableFilter.free:
         if (_taken(table)) return false;
-      // Вечер бильярдной — это вопрос «что сейчас играет»: за ним сюда и
-      // приходят, и раньше ради него держали отдельную вкладку.
-      case TableFilter.playing:
-        if (table.timer == null) return false;
       case TableFilter.all:
         break;
     }
@@ -168,7 +165,6 @@ class _OrdersTableGridState extends State<OrdersTableGrid> {
               onSearchChanged: (_) => setState(() {}),
               summary: l10n.tablesBusySummary(busy, allTables.length),
               onShowAllOrders: widget.onShowAllOrders,
-              showPlaying: allTables.any((t) => t.sellsTime || t.timer != null),
             ),
             Expanded(
               // Pull to refresh. The floor moves without this screen being
@@ -275,12 +271,10 @@ class _Toolbar extends StatelessWidget {
     required this.onSearchChanged,
     required this.summary,
     required this.onShowAllOrders,
-    this.showPlaying = false,
   });
 
   /// Есть ли в филиале хоть один стол, который продаётся часами. Нет —
   /// фильтра «Играют» в кафе не появляется: фильтровать нечего.
-  final bool showPlaying;
 
   final TableFilter filter;
   final ValueChanged<TableFilter> onFilter;
@@ -333,11 +327,6 @@ class _Toolbar extends StatelessWidget {
                         value: TableFilter.free,
                         label: l10n.filterFree,
                       ),
-                      if (showPlaying)
-                        DsSegmentItem(
-                          value: TableFilter.playing,
-                          label: l10n.ttPlayingFilter,
-                        ),
                     ],
                   ),
                 ),

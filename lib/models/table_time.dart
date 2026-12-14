@@ -258,3 +258,72 @@ class TableTimeReport {
     );
   }
 }
+
+/// Закрытый сеанс: что было на этом столе до нынешних гостей.
+///
+/// Вечер бильярдной — это очередь компаний на одном столе: пришли, поиграли,
+/// ушли, следом села другая. Когда гость спорит о сумме, кассиру нужен не
+/// итог за день, а конкретный сеанс: во сколько сели, сколько тикало, по
+/// какому тарифу и в какой счёт это ушло.
+class TablePastSession {
+  const TablePastSession({
+    required this.id,
+    required this.startedAt,
+    this.endedAt,
+    this.minutesBilled = 0,
+    this.pausedMinutes = 0,
+    this.amount = 0,
+    this.orderId,
+    this.spans = const [],
+  });
+
+  final String id;
+  final DateTime startedAt;
+  final DateTime? endedAt;
+  final int minutesBilled;
+  final int pausedMinutes;
+  final double amount;
+  final String? orderId;
+
+  /// Отрезки по тарифам: игра, начатая днём и кончившаяся вечером, стоит
+  /// двумя строками, и спор идёт именно о них.
+  final List<TableTimeSpan> spans;
+
+  factory TablePastSession.fromJson(Map<String, dynamic> json) =>
+      TablePastSession(
+        id: json['id'] as String,
+        startedAt: DateTime.parse(json['startedAt'] as String).toLocal(),
+        endedAt: json['endedAt'] == null
+            ? null
+            : DateTime.parse(json['endedAt'] as String).toLocal(),
+        minutesBilled: (json['minutesBilled'] as num?)?.toInt() ?? 0,
+        pausedMinutes: (json['pausedMinutes'] as num?)?.toInt() ?? 0,
+        amount: parseApiDecimal(json['amount']),
+        orderId: json['orderId'] as String?,
+        spans: ((json['spans'] as List?) ?? const [])
+            .map((s) => TableTimeSpan.fromJson(s as Map<String, dynamic>))
+            .toList(),
+      );
+}
+
+/// Отрезок сеанса под одним правилом цены.
+class TableTimeSpan {
+  const TableTimeSpan({
+    required this.name,
+    required this.minutes,
+    this.pricePerHour = 0,
+    this.amount = 0,
+  });
+
+  final String name;
+  final int minutes;
+  final double pricePerHour;
+  final double amount;
+
+  factory TableTimeSpan.fromJson(Map<String, dynamic> json) => TableTimeSpan(
+    name: (json['name'] as String?) ?? '',
+    minutes: (json['minutes'] as num?)?.toInt() ?? 0,
+    pricePerHour: parseApiDecimal(json['pricePerHour']),
+    amount: parseApiDecimal(json['amount']),
+  );
+}

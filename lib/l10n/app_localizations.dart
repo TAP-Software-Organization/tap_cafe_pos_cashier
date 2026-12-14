@@ -10866,6 +10866,36 @@ abstract class AppLocalizations {
   /// **'Open bill #{number}'**
   String ttOpenBill(int number);
 
+  /// No description provided for @ttHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Table history'**
+  String get ttHistory;
+
+  /// No description provided for @ttNoHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody has played at this table yet'**
+  String get ttNoHistory;
+
+  /// No description provided for @ttSessionRange.
+  ///
+  /// In en, this message translates to:
+  /// **'{from} — {to}'**
+  String ttSessionRange(String from, String to);
+
+  /// No description provided for @ttSessionNow.
+  ///
+  /// In en, this message translates to:
+  /// **'playing now'**
+  String get ttSessionNow;
+
+  /// No description provided for @ttSellsTime.
+  ///
+  /// In en, this message translates to:
+  /// **'This table sells time'**
+  String get ttSellsTime;
+
   /// No description provided for @ttTime.
   ///
   /// In en, this message translates to:
@@ -10877,12 +10907,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The table\'s orders'**
   String get ttOpenOrders;
-
-  /// No description provided for @ttPlayingFilter.
-  ///
-  /// In en, this message translates to:
-  /// **'Playing'**
-  String get ttPlayingFilter;
 
   /// No description provided for @ttTariffsSection.
   ///

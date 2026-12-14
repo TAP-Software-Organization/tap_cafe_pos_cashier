@@ -3329,9 +3329,23 @@
       }
     }
   },
+  "ttHistory": "Table history",
+  "ttNoHistory": "Nobody has played at this table yet",
+  "ttSessionRange": "{from} — {to}",
+  "@ttSessionRange": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "ttSessionNow": "playing now",
+  "ttSellsTime": "This table sells time",
   "ttTime": "Time",
   "ttOpenOrders": "The table's orders",
-  "ttPlayingFilter": "Playing",
   "ttTariffsSection": "Table time",
   "ttTariffsSectionHint": "The price of an hour: billiards, a console, karaoke — whatever is sold by the hour.",
   "ttPrepaidUntil": "paid until {time}",

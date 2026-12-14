@@ -6203,13 +6203,27 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String get ttHistory => 'История стола';
+
+  @override
+  String get ttNoHistory => 'На этом столе ещё не играли';
+
+  @override
+  String ttSessionRange(String from, String to) {
+    return '$from — $to';
+  }
+
+  @override
+  String get ttSessionNow => 'идёт сейчас';
+
+  @override
+  String get ttSellsTime => 'Стол продаётся часами';
+
+  @override
   String get ttTime => 'Время';
 
   @override
   String get ttOpenOrders => 'Заказы стола';
-
-  @override
-  String get ttPlayingFilter => 'Играют';
 
   @override
   String get ttTariffsSection => 'Время столов';

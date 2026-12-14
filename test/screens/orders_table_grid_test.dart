@@ -567,23 +567,14 @@ void main() {
     expect(find.text('7'), findsNothing);
   });
 
-  testWidgets('«Играют» оставляет на плане только столы с игрой', (
-    tester,
-  ) async {
+  testWidgets('отдельного фильтра для игры нет', (tester) async {
+    // «Играют» — это подмножество «Занятых», и в бильярдной почти всегда то
+    // же самое: занятый стол там и есть играющий. Четвёртая кнопка в
+    // переключателе давала бы тот же список другим словом.
     await pump(tester, floor: _billiards());
 
-    await tester.tap(find.text('Играют'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('8'), findsOneWidget);
-    expect(find.text('7'), findsNothing);
-    expect(find.text('3'), findsNothing);
-  });
-
-  testWidgets('в кафе без бильярда фильтра «Играют» нет', (tester) async {
-    await pump(tester);
-
     expect(find.text('Играют'), findsNothing);
+    expect(find.text('Занятые'), findsOneWidget);
   });
 }
 

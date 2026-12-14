@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -27,6 +28,7 @@ class TableTimeSheet extends StatefulWidget {
     required this.tiles,
     required this.api,
     this.onOpenOrders,
+    this.loadedAt,
   });
 
   final TableTimeTile tile;
@@ -43,6 +45,11 @@ class TableTimeSheet extends StatefulWidget {
   /// открыта не с плана, — тогда кнопки нет.
   final VoidCallback? onOpenOrders;
 
+  /// Когда бокс отдал эту доску. Секунды идут от неё, а не от открытия
+  /// панели: между ответом и первым кадром проходит время, и на карточке
+  /// плана зала счётчик к этому моменту уже ушёл вперёд.
+  final DateTime? loadedAt;
+
   @override
   State<TableTimeSheet> createState() => _TableTimeSheetState();
 }
@@ -57,8 +64,25 @@ class _TableTimeSheetState extends State<TableTimeSheet> {
   String? _error;
   bool _changed = false;
 
+  /// Засечка, от которой идут секунды, и часы, которые их двигают.
+  late final DateTime _since = widget.loadedAt ?? DateTime.now();
+  Timer? _tick;
+
+  @override
+  void initState() {
+    super.initState();
+    // Панель открыта — игра идёт дальше. Пока часы стояли, кассир видел
+    // время ответа бокса и сам пересчитывал, сколько прошло.
+    if (widget.tile.session?.running ?? false) {
+      _tick = Timer.periodic(const Duration(seconds: 1), (_) {
+        if (mounted) setState(() {});
+      });
+    }
+  }
+
   @override
   void dispose() {
+    _tick?.cancel();
     _guests.dispose();
     _note.dispose();
     super.dispose();
@@ -94,7 +118,7 @@ class _TableTimeSheetState extends State<TableTimeSheet> {
 
   Future<void> _stop(String id) async {
     final l10n = l10nOf(context);
-    final ok = await _confirm(
+    final ok = await confirmTableAction(
       context,
       title: l10n.ttStopTitle(widget.tile.tableName),
       message: l10n.ttStopQuestion,
@@ -191,14 +215,14 @@ class _TableTimeSheetState extends State<TableTimeSheet> {
     required bool mayStart,
     required bool mayFix,
   }) {
-    final live = liveTime(tile, DateTime.now());
+    final live = liveTime(tile, _since);
     return [
       Row(
         children: [
           Expanded(
             child: _Figure(
               label: session.paused ? l10n.ttPaused : l10n.ttOnTheClock,
-              value: formatClock(session.minutes * 60),
+              value: formatClock(live.seconds),
             ),
           ),
           Expanded(
@@ -355,7 +379,7 @@ class _TableTimeSheetState extends State<TableTimeSheet> {
 ///
 /// Своего DsConfirm в системе нет, а диалог тут нужен ровно дважды: закрыть
 /// сеанс и убрать правило цены.
-Future<bool?> _confirm(
+Future<bool?> confirmTableAction(
   BuildContext context, {
   required String title,
   required String message,
@@ -721,7 +745,7 @@ class _TariffSheetState extends State<_TariffSheet> {
 
   Future<void> _delete() async {
     final l10n = l10nOf(context);
-    final ok = await _confirm(
+    final ok = await confirmTableAction(
       context,
       title: l10n.ttTariffDelete,
       message: l10n.ttTariffDeleteHint,
@@ -872,8 +896,10 @@ Future<bool?> showTableGameDrawer(
   final service = api ?? TableTimeApiService.instance;
   final l10n = l10nOf(context);
   List<TableTimeTile> tiles;
+  final DateTime loadedAt;
   try {
     tiles = await service.board();
+    loadedAt = DateTime.now();
   } catch (error) {
     if (!context.mounted) return null;
     ScaffoldMessenger.of(
@@ -892,6 +918,7 @@ Future<bool?> showTableGameDrawer(
   return showDsDrawer<bool>(
     context: context,
     builder: (_) => TableTimeSheet(
+      loadedAt: loadedAt,
       tile: tile,
       tiles: tiles,
       api: service,
@@ -899,3 +926,13 @@ Future<bool?> showTableGameDrawer(
     ),
   );
 }
+
+/// Выбрать, куда перенести игру. Список столов даёт тот, кто зовёт: он знает,
+/// какие из них свободны прямо сейчас.
+Future<TableTimeTile?> showMoveTargetDrawer(
+  BuildContext context,
+  List<TableTimeTile> free,
+) => showDsDrawer<TableTimeTile>(
+  context: context,
+  builder: (_) => _MoveSheet(tables: free),
+);

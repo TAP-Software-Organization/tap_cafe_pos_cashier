@@ -6074,13 +6074,27 @@ class AppLocalizationsTk extends AppLocalizations {
   }
 
   @override
+  String get ttHistory => 'Stoluň taryhy';
+
+  @override
+  String get ttNoHistory => 'Bu stolda heniz oýnalmady';
+
+  @override
+  String ttSessionRange(String from, String to) {
+    return '$from — $to';
+  }
+
+  @override
+  String get ttSessionNow => 'häzir oýnalýar';
+
+  @override
+  String get ttSellsTime => 'Stol sagatlaýyn satylýar';
+
+  @override
   String get ttTime => 'Wagt';
 
   @override
   String get ttOpenOrders => 'Stoluň sargytlary';
-
-  @override
-  String get ttPlayingFilter => 'Oýnaýar';
 
   @override
   String get ttTariffsSection => 'Stol wagty';

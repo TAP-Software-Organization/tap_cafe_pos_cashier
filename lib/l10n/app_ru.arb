@@ -2123,9 +2123,23 @@
       }
     }
   },
+  "ttHistory": "История стола",
+  "ttNoHistory": "На этом столе ещё не играли",
+  "ttSessionRange": "{from} — {to}",
+  "@ttSessionRange": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "ttSessionNow": "идёт сейчас",
+  "ttSellsTime": "Стол продаётся часами",
   "ttTime": "Время",
   "ttOpenOrders": "Заказы стола",
-  "ttPlayingFilter": "Играют",
   "ttTariffsSection": "Время столов",
   "ttTariffsSectionHint": "Цена часа: бильярд, приставка, караоке — всё, что продаётся часами.",
   "ttPrepaidUntil": "оплачено до {time}",

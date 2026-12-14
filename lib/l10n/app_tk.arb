@@ -2134,9 +2134,23 @@
       }
     }
   },
+  "ttHistory": "Stoluň taryhy",
+  "ttNoHistory": "Bu stolda heniz oýnalmady",
+  "ttSessionRange": "{from} — {to}",
+  "@ttSessionRange": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "ttSessionNow": "häzir oýnalýar",
+  "ttSellsTime": "Stol sagatlaýyn satylýar",
   "ttTime": "Wagt",
   "ttOpenOrders": "Stoluň sargytlary",
-  "ttPlayingFilter": "Oýnaýar",
   "ttTariffsSection": "Stol wagty",
   "ttTariffsSectionHint": "Sagadyň bahasy: bilýard, konsol, karaoke — sagatlap satylýan ähli zat.",
   "ttPrepaidUntil": "{time} çenli tölenen",

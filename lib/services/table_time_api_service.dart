@@ -145,6 +145,22 @@ class TableTimeApiService {
     return TableSessionView.fromJson(response.data as Map<String, dynamic>);
   }
 
+  /// Сеансы стола, новые сверху. Бокс хранит и отрезки по тарифам.
+  Future<List<TablePastSession>> history(
+    String tableId, {
+    int limit = 20,
+  }) async {
+    final response = await _authService.authenticatedDio.get(
+      '/table-time/sessions',
+      queryParameters: {'tableId': tableId, 'limit': limit},
+    );
+    final data = response.data;
+    if (data is! List) return const [];
+    return data
+        .map((item) => TablePastSession.fromJson(item as Map<String, dynamic>))
+        .toList();
+  }
+
   Future<TableTimeReport> report({DateTime? from, DateTime? to}) async {
     final response = await _authService.authenticatedDio.get(
       '/table-time/report',

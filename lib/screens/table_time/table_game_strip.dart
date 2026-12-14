@@ -1,0 +1,337 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../../l10n/app_l10n.dart';
+import '../../l10n/app_localizations.dart';
+import '../../models/table_time.dart';
+import '../../providers/auth_provider.dart';
+import '../../models/app_permissions.dart';
+import '../../services/table_time_api_service.dart';
+import '../../utils/api_error_message.dart';
+import '../../utils/colors.dart';
+import '../../utils/money.dart';
+import '../../utils/style.dart';
+import '../../utils/table_time_format.dart';
+import '../../utils/tokens.dart';
+import '../../widgets/ds/ds.dart';
+import 'table_history_sheet.dart';
+import 'table_time_sheets.dart';
+
+/// Игра — в счёте стола, а не рядом с ним.
+///
+/// Старт открывает счёт стола, стоп кладёт в него строку «Время»: игра и
+/// счёт с первой секунды одно и то же. Пока кнопки жили в своей панели, у
+/// одного визита было два окна, и кассир закрывал игру в одном, а деньги
+/// считал в другом. Полоса стоит в шапке счёта: часы, кнопки и дорога в
+/// историю стола — там же, где кассир закрывает вечер.
+class TableGameStrip extends StatefulWidget {
+  const TableGameStrip({
+    super.key,
+    required this.tableId,
+    this.api,
+    this.onChanged,
+  });
+
+  final String tableId;
+  final TableTimeApiService? api;
+
+  /// Что-то изменилось: счёт и план зала надо перечитать.
+  final VoidCallback? onChanged;
+
+  @override
+  State<TableGameStrip> createState() => _TableGameStripState();
+}
+
+class _TableGameStripState extends State<TableGameStrip> {
+  TableTimeApiService get _api => widget.api ?? TableTimeApiService.instance;
+
+  List<TableTimeTile> _tiles = const [];
+  TableTimeTile? _tile;
+  DateTime _since = DateTime.now();
+  bool _loading = true;
+  bool _busy = false;
+  String? _error;
+  Timer? _tick;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void didUpdateWidget(TableGameStrip old) {
+    super.didUpdateWidget(old);
+    if (old.tableId != widget.tableId) _load();
+  }
+
+  @override
+  void dispose() {
+    _tick?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    setState(() => _loading = true);
+    try {
+      final tiles = await _api.board();
+      if (!mounted) return;
+      setState(() {
+        _tiles = tiles;
+        _tile = tiles.where((t) => t.tableId == widget.tableId).firstOrNull;
+        _since = DateTime.now();
+        _loading = false;
+        _error = null;
+      });
+      _retick();
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _error = apiErrorMessage(error);
+      });
+    }
+  }
+
+  /// Секунды идут, только когда идёт игра: на паузе и на пустом столе часам
+  /// двигать нечего, а перерисовка раз в секунду всю смену — не бесплатно.
+  void _retick() {
+    _tick?.cancel();
+    if (_tile?.session?.running ?? false) {
+      _tick = Timer.periodic(const Duration(seconds: 1), (_) {
+        if (mounted) setState(() {});
+      });
+    }
+  }
+
+  Future<void> _run(Future<void> Function() action) async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await action();
+      widget.onChanged?.call();
+      if (!mounted) return;
+      setState(() => _busy = false);
+      await _load();
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _error = apiErrorMessage(error);
+      });
+    }
+  }
+
+  Future<void> _stop(String id) async {
+    final l10n = l10nOf(context);
+    final ok = await confirmTableAction(
+      context,
+      title: l10n.ttStopTitle(_tile?.tableName ?? ''),
+      message: l10n.ttStopQuestion,
+      confirmLabel: l10n.ttStop,
+    );
+    if (!(ok ?? false)) return;
+    await _run(() => _api.stop(id).then((_) {}));
+  }
+
+  Future<void> _move(String id) async {
+    final free = _tiles
+        .where((t) => t.tableId != widget.tableId && !t.playing && t.sellsTime)
+        .toList();
+    if (free.isEmpty) {
+      setState(() => _error = l10nOf(context).ttNoFreeTable);
+      return;
+    }
+    final target = await showMoveTargetDrawer(context, free);
+    if (target == null) return;
+    await _run(() => _api.move(id, target.tableId).then((_) {}));
+  }
+
+  Future<void> _start() async {
+    final changed = await showTableGameDrawer(
+      context,
+      tableId: widget.tableId,
+      api: widget.api,
+    );
+    if (changed ?? false) {
+      widget.onChanged?.call();
+      await _load();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = l10nOf(context);
+    final tile = _tile;
+    if (_loading && tile == null) return const SizedBox.shrink();
+    // Стол без тарифа часами не продаётся — полосе здесь нечего делать.
+    if (tile == null || (!tile.sellsTime && tile.session == null)) {
+      return const SizedBox.shrink();
+    }
+
+    final user = context.watch<AuthProvider>().user;
+    final mayStart = user?.canSellTableTime ?? false;
+    final mayFix = user?.canFixTableTime ?? false;
+    final session = tile.session;
+    final playing = session != null && !session.closed;
+
+    return Container(
+      margin: const EdgeInsets.fromLTRB(
+        AppSpace.s6,
+        0,
+        AppSpace.s6,
+        AppSpace.s3,
+      ),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpace.s4,
+        vertical: AppSpace.s3,
+      ),
+      decoration: BoxDecoration(
+        color: playing ? AppColors.tableBusyTint : AppColors.cardBackground,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.borderDefault),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: AppSpace.s3,
+            runSpacing: AppSpace.s2,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              if (playing) ...[
+                _clock(l10n, tile, session),
+                ..._playingButtons(l10n, session, mayStart, mayFix),
+              ] else ...[
+                Text(
+                  [
+                    l10n.ttSellsTime,
+                    if (tile.pricePerHour != null)
+                      l10n.ttPerHour(Money.format(tile.pricePerHour!)),
+                    if (tile.tariffName != null) tile.tariffName!,
+                  ].join(' · '),
+                  style: AppStyle.b2Regular.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+                if (mayStart)
+                  DsButton.primary(
+                    label: l10n.ttStart,
+                    icon: Icons.play_circle_outline,
+                    onPressed: _busy ? null : _start,
+                  ),
+              ],
+              DsButton(
+                label: l10n.ttHistory,
+                icon: Icons.history,
+                onPressed: () => showTableHistoryDrawer(
+                  context,
+                  tableId: widget.tableId,
+                  tableName: tile.tableName,
+                  api: widget.api,
+                ),
+              ),
+            ],
+          ),
+          if (_error != null) ...[
+            const SizedBox(height: AppSpace.s2),
+            Text(
+              _error!,
+              style: AppStyle.paraXs.copyWith(color: AppColors.textError),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  /// Часы и деньги: обе цифры идут от ответа бокса, а не от открытия экрана.
+  Widget _clock(
+    AppLocalizations l10n,
+    TableTimeTile tile,
+    TableSessionView session,
+  ) {
+    final live = liveTime(tile, _since);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(
+          session.paused ? Icons.pause_circle_outline : Icons.timer_outlined,
+          size: 18,
+          color: AppColors.textSecondary,
+        ),
+        const SizedBox(width: AppSpace.s2),
+        Text(formatClock(live.seconds), style: AppStyle.h5Semibold),
+        const SizedBox(width: AppSpace.s3),
+        Text(
+          [
+            Money.format(live.amount),
+            if (session.paused) l10n.ttPaused,
+            if (session.prepaidEndsAt != null)
+              session.prepaidOver
+                  ? l10n.ttPrepaidOver
+                  : l10n.ttPrepaidUntil(
+                      TimeOfDay.fromDateTime(
+                        session.prepaidEndsAt!,
+                      ).format(context),
+                    ),
+          ].join(' · '),
+          style: AppStyle.b2Regular.copyWith(
+            color: session.prepaidOver
+                ? AppColors.textError
+                : AppColors.textSecondary,
+          ),
+        ),
+      ],
+    );
+  }
+
+  List<Widget> _playingButtons(
+    AppLocalizations l10n,
+    TableSessionView session,
+    bool mayStart,
+    bool mayFix,
+  ) => [
+    if (mayStart) ...[
+      for (final minutes in const [30, 60])
+        DsButton(
+          label: '+${l10n.ttMinutesShort(minutes)}',
+          onPressed: _busy
+              ? null
+              : () => _run(() => _api.extend(session.id, minutes).then((_) {})),
+        ),
+      DsButton(
+        label: l10n.ttMove,
+        icon: Icons.swap_horiz_outlined,
+        onPressed: _busy ? null : () => _move(session.id),
+      ),
+    ],
+    if (mayFix)
+      session.paused
+          ? DsButton(
+              label: l10n.ttResume,
+              icon: Icons.play_arrow_outlined,
+              onPressed: _busy
+                  ? null
+                  : () => _run(() => _api.resume(session.id).then((_) {})),
+            )
+          : DsButton(
+              label: l10n.ttPause,
+              icon: Icons.pause_outlined,
+              onPressed: _busy
+                  ? null
+                  : () => _run(() => _api.pause(session.id).then((_) {})),
+            ),
+    if (mayStart)
+      DsButton(
+        label: l10n.ttStop,
+        variant: DsButtonVariant.danger,
+        icon: Icons.stop_circle_outlined,
+        onPressed: _busy ? null : () => _stop(session.id),
+      ),
+  ];
+}

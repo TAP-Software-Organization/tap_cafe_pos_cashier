@@ -6153,13 +6153,27 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get ttHistory => 'Table history';
+
+  @override
+  String get ttNoHistory => 'Nobody has played at this table yet';
+
+  @override
+  String ttSessionRange(String from, String to) {
+    return '$from — $to';
+  }
+
+  @override
+  String get ttSessionNow => 'playing now';
+
+  @override
+  String get ttSellsTime => 'This table sells time';
+
+  @override
   String get ttTime => 'Time';
 
   @override
   String get ttOpenOrders => 'The table\'s orders';
-
-  @override
-  String get ttPlayingFilter => 'Playing';
 
   @override
   String get ttTariffsSection => 'Table time';
