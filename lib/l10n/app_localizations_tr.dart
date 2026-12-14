@@ -6171,6 +6171,18 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
+  String get ttScope => 'Applies to';
+
+  @override
+  String get ttScopeBranch => 'Whole branch';
+
+  @override
+  String get ttScopeHall => 'Hall';
+
+  @override
+  String get ttScopeTable => 'Table';
+
+  @override
   String get ttHistory => 'Table history';
 
   @override

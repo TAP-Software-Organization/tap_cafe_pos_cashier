@@ -2161,6 +2161,10 @@
       }
     }
   },
+  "ttScope": "Kime",
+  "ttScopeBranch": "Ähli şahamça",
+  "ttScopeHall": "Zal",
+  "ttScopeTable": "Stol",
   "ttHistory": "Stoluň taryhy",
   "ttNoHistory": "Bu stolda heniz oýnalmady",
   "ttSessionRange": "{from} — {to}",

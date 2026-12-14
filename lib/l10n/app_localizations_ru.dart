@@ -6227,6 +6227,18 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String get ttScope => 'Кому';
+
+  @override
+  String get ttScopeBranch => 'Весь филиал';
+
+  @override
+  String get ttScopeHall => 'Зал';
+
+  @override
+  String get ttScopeTable => 'Стол';
+
+  @override
   String get ttHistory => 'История стола';
 
   @override

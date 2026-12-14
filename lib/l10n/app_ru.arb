@@ -2150,6 +2150,10 @@
       }
     }
   },
+  "ttScope": "Кому",
+  "ttScopeBranch": "Весь филиал",
+  "ttScopeHall": "Зал",
+  "ttScopeTable": "Стол",
   "ttHistory": "История стола",
   "ttNoHistory": "На этом столе ещё не играли",
   "ttSessionRange": "{from} — {to}",

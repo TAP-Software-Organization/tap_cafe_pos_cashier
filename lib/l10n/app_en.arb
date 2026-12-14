@@ -3356,6 +3356,10 @@
       }
     }
   },
+  "ttScope": "Applies to",
+  "ttScopeBranch": "Whole branch",
+  "ttScopeHall": "Hall",
+  "ttScopeTable": "Table",
   "ttHistory": "Table history",
   "ttNoHistory": "Nobody has played at this table yet",
   "ttSessionRange": "{from} — {to}",

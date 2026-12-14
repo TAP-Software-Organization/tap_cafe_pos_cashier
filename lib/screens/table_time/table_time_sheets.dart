@@ -507,6 +507,11 @@ class TableTariffsSheet extends StatefulWidget {
 
 class _TableTariffsSheetState extends State<TableTariffsSheet> {
   List<TableTariff> _tariffs = const [];
+
+  /// Залы и столы филиала — чтобы правило можно было завести не на весь
+  /// филиал, а на VIP или на один стол. Берём из доски: она и так знает
+  /// каждый стол с его залом, а отдельной ручки ради списка не нужно.
+  List<TableTimeTile> _places = const [];
   bool _loading = true;
   String? _error;
   bool _changed = false;
@@ -521,9 +526,11 @@ class _TableTariffsSheetState extends State<TableTariffsSheet> {
     setState(() => _loading = true);
     try {
       final rows = await widget.api.tariffs();
+      final places = await widget.api.board();
       if (!mounted) return;
       setState(() {
         _tariffs = rows;
+        _places = places;
         _loading = false;
         _error = null;
       });
@@ -539,7 +546,8 @@ class _TableTariffsSheetState extends State<TableTariffsSheet> {
   Future<void> _edit(TableTariff? tariff) async {
     final saved = await showDsDrawer<bool>(
       context: context,
-      builder: (_) => _TariffSheet(api: widget.api, tariff: tariff),
+      builder: (_) =>
+          _TariffSheet(api: widget.api, tariff: tariff, places: _places),
     );
     if (saved ?? false) {
       _changed = true;
@@ -669,10 +677,13 @@ class _TableTariffsSheetState extends State<TableTariffsSheet> {
 
 /// Одно правило цены.
 class _TariffSheet extends StatefulWidget {
-  const _TariffSheet({required this.api, this.tariff});
+  const _TariffSheet({required this.api, this.tariff, this.places = const []});
 
   final TableTimeApiService api;
   final TableTariff? tariff;
+
+  /// Столы филиала с их залами — из них собирается выбор «кому».
+  final List<TableTimeTile> places;
 
   @override
   State<_TariffSheet> createState() => _TariffSheetState();
@@ -700,6 +711,8 @@ class _TariffSheetState extends State<_TariffSheet> {
     text: '${widget.tariff?.roundingMinutes ?? 1}',
   );
   late int _days = widget.tariff?.daysMask ?? 127;
+  late String? _hallId = widget.tariff?.hallId;
+  late String? _tableId = widget.tariff?.tableId;
   bool _busy = false;
   String? _error;
 
@@ -748,8 +761,8 @@ class _TariffSheetState extends State<_TariffSheet> {
       await widget.api.saveTariff(
         id: widget.tariff?.id,
         name: _name.text.trim(),
-        hallId: widget.tariff?.hallId,
-        tableId: widget.tariff?.tableId,
+        hallId: _hallId,
+        tableId: _tableId,
         daysMask: _days,
         fromMinute: from,
         toMinute: to,
@@ -789,6 +802,54 @@ class _TariffSheetState extends State<_TariffSheet> {
     }
   }
 
+  /// «Кому»: весь филиал, зал или один стол. Правило стола важнее правила
+  /// зала, зала — важнее филиала, и выбор здесь ровно об этом.
+  List<Widget> _scope(AppLocalizations l10n) {
+    final halls = <String, String>{};
+    for (final place in widget.places) {
+      if (place.hallId != null) halls[place.hallId!] = place.hallName;
+    }
+    if (halls.isEmpty) return const [];
+
+    return [
+      Text(l10n.ttScope, style: AppStyle.labelSm),
+      const SizedBox(height: AppSpace.s2),
+      Wrap(
+        spacing: AppSpace.s2,
+        runSpacing: AppSpace.s2,
+        children: [
+          ChoiceChip(
+            label: Text(l10n.ttScopeBranch),
+            selected: _hallId == null && _tableId == null,
+            onSelected: (_) => setState(() {
+              _hallId = null;
+              _tableId = null;
+            }),
+          ),
+          for (final hall in halls.entries)
+            ChoiceChip(
+              label: Text(hall.value),
+              selected: _hallId == hall.key && _tableId == null,
+              onSelected: (_) => setState(() {
+                _hallId = hall.key;
+                _tableId = null;
+              }),
+            ),
+          for (final place in widget.places)
+            ChoiceChip(
+              label: Text('${l10n.ttScopeTable} ${place.tableName}'),
+              selected: _tableId == place.tableId,
+              onSelected: (_) => setState(() {
+                _tableId = place.tableId;
+                _hallId = place.hallId;
+              }),
+            ),
+        ],
+      ),
+      const SizedBox(height: AppSpace.s4),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = l10nOf(context);
@@ -820,6 +881,10 @@ class _TariffSheetState extends State<_TariffSheet> {
             hintText: l10n.ttTariffNameHint,
           ),
           const SizedBox(height: AppSpace.s4),
+          // Кому это правило. В бильярдной час в VIP и час в общем зале
+          // стоят разного, а правило на весь филиал накрывает оба: без
+          // этого выбора цену по залам из кассы было не завести вовсе.
+          ..._scope(l10n),
           DsField(
             label: l10n.ttPrice,
             controller: _price,

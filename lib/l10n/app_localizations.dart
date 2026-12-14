@@ -10902,6 +10902,30 @@ abstract class AppLocalizations {
   /// **'Game closed · bill #{number} is waiting for payment'**
   String ttGameClosed(int number);
 
+  /// No description provided for @ttScope.
+  ///
+  /// In en, this message translates to:
+  /// **'Applies to'**
+  String get ttScope;
+
+  /// No description provided for @ttScopeBranch.
+  ///
+  /// In en, this message translates to:
+  /// **'Whole branch'**
+  String get ttScopeBranch;
+
+  /// No description provided for @ttScopeHall.
+  ///
+  /// In en, this message translates to:
+  /// **'Hall'**
+  String get ttScopeHall;
+
+  /// No description provided for @ttScopeTable.
+  ///
+  /// In en, this message translates to:
+  /// **'Table'**
+  String get ttScopeTable;
+
   /// No description provided for @ttHistory.
   ///
   /// In en, this message translates to:

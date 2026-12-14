@@ -6098,6 +6098,18 @@ class AppLocalizationsTk extends AppLocalizations {
   }
 
   @override
+  String get ttScope => 'Kime';
+
+  @override
+  String get ttScopeBranch => 'Ähli şahamça';
+
+  @override
+  String get ttScopeHall => 'Zal';
+
+  @override
+  String get ttScopeTable => 'Stol';
+
+  @override
   String get ttHistory => 'Stoluň taryhy';
 
   @override
