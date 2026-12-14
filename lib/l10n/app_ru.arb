@@ -545,6 +545,7 @@
   },
   "billPickerAlreadyPrinted": "счёт уже напечатан",
   "billPickerReprint": "Напечатать повторно",
+  "billPickerTimeOnly": "Блюд на счёте нет — на бумагу пойдёт время игры",
   "billPickerNothingPicked": "Ничего не выбрано",
   "billPickerService": "Сервис {percent}%",
   "@billPickerService": {

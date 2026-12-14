@@ -1711,6 +1711,10 @@ class AppLocalizationsRu extends AppLocalizations {
   String get billPickerReprint => 'Напечатать повторно';
 
   @override
+  String get billPickerTimeOnly =>
+      'Блюд на счёте нет — на бумагу пойдёт время игры';
+
+  @override
   String get billPickerNothingPicked => 'Ничего не выбрано';
 
   @override

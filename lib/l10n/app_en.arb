@@ -897,6 +897,7 @@
   },
   "billPickerAlreadyPrinted": "already on a bill",
   "billPickerReprint": "Print it again",
+  "billPickerTimeOnly": "No dishes on this bill — the paper will carry the game time",
   "billPickerNothingPicked": "Nothing picked",
   "billPickerService": "Service {percent}%",
   "@billPickerService": {

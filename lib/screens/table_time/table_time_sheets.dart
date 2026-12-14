@@ -395,6 +395,11 @@ class _TariffSheetState extends State<_TariffSheet> {
 
   /// «Кому»: весь филиал, зал или один стол. Правило стола важнее правила
   /// зала, зала — важнее филиала, и выбор здесь ровно об этом.
+  ///
+  /// Плоский список чипов — филиал, залы, а следом все столы вперемешку —
+  /// читался как свалка: стол «VIP 2» стоял рядом с залом «Зал», и было
+  /// не видно, чей он. Здесь, как у платной услуги, зал называет себя
+  /// строкой, а его столы лежат под ним.
   List<Widget> _scope(AppLocalizations l10n) {
     final halls = <String, String>{};
     for (final place in widget.places) {
@@ -405,38 +410,48 @@ class _TariffSheetState extends State<_TariffSheet> {
     return [
       Text(l10n.ttScope, style: AppStyle.labelSm),
       const SizedBox(height: AppSpace.s2),
-      Wrap(
-        spacing: AppSpace.s2,
-        runSpacing: AppSpace.s2,
-        children: [
-          ChoiceChip(
-            label: Text(l10n.ttScopeBranch),
-            selected: _hallId == null && _tableId == null,
-            onSelected: (_) => setState(() {
-              _hallId = null;
-              _tableId = null;
-            }),
-          ),
-          for (final hall in halls.entries)
-            ChoiceChip(
-              label: Text(hall.value),
+      DsTagChip(
+        label: l10n.ttScopeBranch,
+        selected: _hallId == null && _tableId == null,
+        onTap: () => setState(() {
+          _hallId = null;
+          _tableId = null;
+        }),
+      ),
+      for (final hall in halls.entries) ...[
+        const SizedBox(height: AppSpace.s3),
+        Row(
+          children: [
+            Expanded(child: Text(hall.value, style: AppStyle.b2Medium)),
+            DsTagChip(
+              label: l10n.serviceChargeWholeHall,
               selected: _hallId == hall.key && _tableId == null,
-              onSelected: (_) => setState(() {
+              onTap: () => setState(() {
                 _hallId = hall.key;
                 _tableId = null;
               }),
             ),
-          for (final place in widget.places)
-            ChoiceChip(
-              label: Text(place.tableName),
-              selected: _tableId == place.tableId,
-              onSelected: (_) => setState(() {
-                _tableId = place.tableId;
-                _hallId = place.hallId;
-              }),
-            ),
-        ],
-      ),
+          ],
+        ),
+        const SizedBox(height: AppSpace.s2),
+        Wrap(
+          spacing: AppSpace.s2,
+          runSpacing: AppSpace.s2,
+          children: [
+            for (final place in widget.places.where(
+              (p) => p.hallId == hall.key,
+            ))
+              DsTagChip(
+                label: place.tableName,
+                selected: _tableId == place.tableId,
+                onTap: () => setState(() {
+                  _tableId = place.tableId;
+                  _hallId = place.hallId;
+                }),
+              ),
+          ],
+        ),
+      ],
       const SizedBox(height: AppSpace.s4),
     ];
   }

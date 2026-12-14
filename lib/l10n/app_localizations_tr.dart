@@ -1697,6 +1697,10 @@ class AppLocalizationsTr extends AppLocalizations {
   String get billPickerReprint => 'Print it again';
 
   @override
+  String get billPickerTimeOnly =>
+      'No dishes on this bill — the paper will carry the game time';
+
+  @override
   String get billPickerNothingPicked => 'Nothing picked';
 
   @override

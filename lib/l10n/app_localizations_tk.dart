@@ -1682,6 +1682,9 @@ class AppLocalizationsTk extends AppLocalizations {
   String get billPickerReprint => 'Gaýtadan çap etmek';
 
   @override
+  String get billPickerTimeOnly => 'Nahar ýok — kagyzda oýun wagty bolar';
+
+  @override
   String get billPickerNothingPicked => 'Hiç zat saýlanmady';
 
   @override

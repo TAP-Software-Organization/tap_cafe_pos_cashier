@@ -545,6 +545,7 @@
   },
   "billPickerAlreadyPrinted": "çek eýýäm çap edildi",
   "billPickerReprint": "Gaýtadan çap etmek",
+  "billPickerTimeOnly": "Nahar ýok — kagyzda oýun wagty bolar",
   "billPickerNothingPicked": "Hiç zat saýlanmady",
   "billPickerService": "Hyzmat {percent}%",
   "@billPickerService": {

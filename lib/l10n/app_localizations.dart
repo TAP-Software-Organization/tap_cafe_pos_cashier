@@ -3072,6 +3072,12 @@ abstract class AppLocalizations {
   /// **'Print it again'**
   String get billPickerReprint;
 
+  /// No description provided for @billPickerTimeOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'No dishes on this bill — the paper will carry the game time'**
+  String get billPickerTimeOnly;
+
   /// No description provided for @billPickerNothingPicked.
   ///
   /// In en, this message translates to:
