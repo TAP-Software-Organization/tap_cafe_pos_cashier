@@ -10878,24 +10878,6 @@ abstract class AppLocalizations {
   /// **'billed for {minutes}'**
   String ttBilledFor(String minutes);
 
-  /// No description provided for @ttBillUnpaid.
-  ///
-  /// In en, this message translates to:
-  /// **'The previous game is not paid for'**
-  String get ttBillUnpaid;
-
-  /// No description provided for @ttJoinOpenBill.
-  ///
-  /// In en, this message translates to:
-  /// **'Same guests — put it on that bill'**
-  String get ttJoinOpenBill;
-
-  /// No description provided for @ttGoToBill.
-  ///
-  /// In en, this message translates to:
-  /// **'Open the bill'**
-  String get ttGoToBill;
-
   /// No description provided for @ttGameClosed.
   ///
   /// In en, this message translates to:
@@ -10919,12 +10901,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Hall'**
   String get ttScopeHall;
-
-  /// No description provided for @ttScopeTable.
-  ///
-  /// In en, this message translates to:
-  /// **'Table'**
-  String get ttScopeTable;
 
   /// No description provided for @ttHistory.
   ///

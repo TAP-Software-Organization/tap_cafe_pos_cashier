@@ -83,7 +83,6 @@ class TableTimeApiService {
     int? prepaidMinutes,
     int? guestsCount,
     bool overrideBookingHold = false,
-    bool joinOpenBill = false,
     String? note,
   }) async {
     final response = await _authService.authenticatedDio.post(
@@ -93,7 +92,6 @@ class TableTimeApiService {
         if (prepaidMinutes != null) 'prepaidMinutes': prepaidMinutes,
         if (guestsCount != null) 'guestsCount': guestsCount,
         if (overrideBookingHold) 'overrideBookingHold': true,
-        if (joinOpenBill) 'joinOpenBill': true,
         if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
       },
     );

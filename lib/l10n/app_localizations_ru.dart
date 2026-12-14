@@ -6213,15 +6213,6 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
-  String get ttBillUnpaid => 'Счёт прошлой игры не оплачен';
-
-  @override
-  String get ttJoinOpenBill => 'Это та же компания — на тот же счёт';
-
-  @override
-  String get ttGoToBill => 'К счёту';
-
-  @override
   String ttGameClosed(int number) {
     return 'Игра закрыта · счёт №$number ждёт оплаты';
   }
@@ -6234,9 +6225,6 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get ttScopeHall => 'Зал';
-
-  @override
-  String get ttScopeTable => 'Стол';
 
   @override
   String get ttHistory => 'История стола';

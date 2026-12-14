@@ -3345,9 +3345,6 @@
       }
     }
   },
-  "ttBillUnpaid": "The previous game is not paid for",
-  "ttJoinOpenBill": "Same guests — put it on that bill",
-  "ttGoToBill": "Open the bill",
   "ttGameClosed": "Game closed · bill #{number} is waiting for payment",
   "@ttGameClosed": {
     "placeholders": {
@@ -3359,7 +3356,6 @@
   "ttScope": "Applies to",
   "ttScopeBranch": "Whole branch",
   "ttScopeHall": "Hall",
-  "ttScopeTable": "Table",
   "ttHistory": "Table history",
   "ttNoHistory": "Nobody has played at this table yet",
   "ttSessionRange": "{from} — {to}",

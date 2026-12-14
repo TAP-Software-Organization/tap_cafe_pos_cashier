@@ -17,7 +17,7 @@ import '../../utils/table_time_format.dart';
 import '../../utils/tokens.dart';
 import '../../widgets/ds/ds.dart';
 import 'table_history_sheet.dart';
-import 'table_time_sheets.dart';
+import 'table_time_sheets.dart' show confirmTableAction, showMoveTargetDrawer;
 
 /// Игра — в счёте стола, а не рядом с ним.
 ///
@@ -158,17 +158,11 @@ class _TableGameStripState extends State<TableGameStrip> {
     await _run(() => _api.move(id, target.tableId).then((_) {}));
   }
 
-  Future<void> _start() async {
-    final changed = await showTableGameDrawer(
-      context,
-      tableId: widget.tableId,
-      api: widget.api,
-    );
-    if (changed ?? false) {
-      widget.onChanged?.call();
-      await _load();
-    }
-  }
+  /// «Старт» без вопросов: кассир у стойки нажимает его чаще всего, и
+  /// панель с гостями и заметкой стояла между ним и часами. Оплаченное
+  /// вперёд время доливается потом теми же «+30» и «+60».
+  Future<void> _start() =>
+      _run(() => _api.start(tableId: widget.tableId).then((_) {}));
 
   @override
   Widget build(BuildContext context) {

@@ -6084,15 +6084,6 @@ class AppLocalizationsTk extends AppLocalizations {
   }
 
   @override
-  String get ttBillUnpaid => 'Öňki oýnuň hasaby tölenmedik';
-
-  @override
-  String get ttJoinOpenBill => 'Şol bir kompaniýa — şol hasaba';
-
-  @override
-  String get ttGoToBill => 'Hasaba geç';
-
-  @override
   String ttGameClosed(int number) {
     return 'Oýun ýapyldy · №$number hasap tölege garaşýar';
   }
@@ -6105,9 +6096,6 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get ttScopeHall => 'Zal';
-
-  @override
-  String get ttScopeTable => 'Stol';
 
   @override
   String get ttHistory => 'Stoluň taryhy';

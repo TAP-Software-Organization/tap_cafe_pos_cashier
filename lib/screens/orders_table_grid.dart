@@ -20,7 +20,6 @@ import '../widgets/ds/ds.dart';
 import '../widgets/join_tables_drawer.dart';
 import '../widgets/reservations_drawer.dart';
 import '../widgets/table_status.dart';
-import 'table_time/table_time_sheets.dart' show showTableGameDrawer;
 import '../utils/table_time_format.dart' show formatClock;
 
 /// Which tables the grid shows.
@@ -93,23 +92,11 @@ class _OrdersTableGridState extends State<OrdersTableGrid> {
 
   /// Стол открывается тем, чем он для кафе является.
   ///
-  /// Игра и счёт — одно: старт открывает счёт стола, стоп кладёт в него
-  /// строку «Время». Поэтому играющий стол открывается своим счётом, где
-  /// часы и кнопки стоят в шапке. Свободный бильярдный стол — другое дело:
-  /// счёта у него ещё нет, а «Старт» за вечер нажимают чаще всего, и гонять
-  /// за ним кассира через пустой счёт было бы шагом назад.
+  /// Стол открывает свой счёт — всегда, и бильярдный тоже. Игра и счёт одно:
+  /// старт открывает счёт стола, стоп кладёт в него строку «Время», — и
+  /// панель между планом зала и счётом была лишней дверью на этом пути.
   void _open(RestaurantTable table, RestaurantHall hall) {
-    if (table.timer != null || !table.sellsTime) {
-      widget.onTableSelected(table, hall);
-      return;
-    }
-    showTableGameDrawer(
-      context,
-      tableId: table.id,
-      onOpenOrders: () => widget.onTableSelected(table, hall),
-    ).then((changed) {
-      if ((changed ?? false) && mounted) _refresh();
-    });
+    widget.onTableSelected(table, hall);
   }
 
   bool _matches(RestaurantTable table) {

@@ -2150,9 +2150,6 @@
       }
     }
   },
-  "ttBillUnpaid": "Öňki oýnuň hasaby tölenmedik",
-  "ttJoinOpenBill": "Şol bir kompaniýa — şol hasaba",
-  "ttGoToBill": "Hasaba geç",
   "ttGameClosed": "Oýun ýapyldy · №{number} hasap tölege garaşýar",
   "@ttGameClosed": {
     "placeholders": {
@@ -2164,7 +2161,6 @@
   "ttScope": "Kime",
   "ttScopeBranch": "Ähli şahamça",
   "ttScopeHall": "Zal",
-  "ttScopeTable": "Stol",
   "ttHistory": "Stoluň taryhy",
   "ttNoHistory": "Bu stolda heniz oýnalmady",
   "ttSessionRange": "{from} — {to}",

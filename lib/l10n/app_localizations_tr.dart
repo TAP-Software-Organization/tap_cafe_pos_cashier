@@ -6157,15 +6157,6 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
-  String get ttBillUnpaid => 'The previous game is not paid for';
-
-  @override
-  String get ttJoinOpenBill => 'Same guests — put it on that bill';
-
-  @override
-  String get ttGoToBill => 'Open the bill';
-
-  @override
   String ttGameClosed(int number) {
     return 'Game closed · bill #$number is waiting for payment';
   }
@@ -6178,9 +6169,6 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get ttScopeHall => 'Hall';
-
-  @override
-  String get ttScopeTable => 'Table';
 
   @override
   String get ttHistory => 'Table history';
