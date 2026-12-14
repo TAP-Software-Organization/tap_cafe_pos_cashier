@@ -55,9 +55,14 @@ class PosOrderCard extends StatelessWidget {
     required this.order,
     this.expanded = true,
     this.onToggleExpanded,
+    this.game,
   });
 
   final PosOrder order;
+
+  /// Игра этого счёта: время, которое кассир называет гостю. Пусто у всего,
+  /// что часами не торгуется, — у доставки, у «с собой», у обычного зала.
+  final Widget? game;
 
   /// Whether the dishes, the money and the buttons are showing. The header
   /// always is: collapsed, a card still says which order it is, whose table,
@@ -177,6 +182,9 @@ class PosOrderCard extends StatelessWidget {
       child: Column(
         children: [
           _buildHeader(context, delivery),
+          // Над чертой: время игры видно и у свёрнутой карточки — кассир
+          // ищет его взглядом раньше, чем блюда.
+          ?game,
           if (expanded) ...[
             const Divider(height: 1, color: AppColors.borderDefault),
             ?_buildCancelReason(context),

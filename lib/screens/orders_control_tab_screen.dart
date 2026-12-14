@@ -20,7 +20,10 @@ import '../utils/tokens.dart';
 import '../widgets/ds/ds.dart';
 import '../widgets/side_scroll.dart';
 import 'orders_table_grid.dart';
+import 'table_time/order_game_band.dart';
 import 'table_time/table_game_strip.dart';
+import '../models/table_time.dart';
+import '../services/table_time_api_service.dart';
 import '../models/models.dart';
 
 /// Номер, набранный так, как его произносят, против номера, как он хранится.
@@ -76,6 +79,11 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
   /// two levels because a cashier is asked for "the bill on table 4", never
   /// for an order number.
   RestaurantTable? _table;
+
+  /// Сеансы игры по счетам этого стола. Пусто у стола, который часами не
+  /// торгуется: лишнего запроса на каждый открытый счёт в обычном кафе быть
+  /// не должно.
+  Map<String, List<TablePastSession>> _games = const {};
 
   /// The list is showing one kind of table-less order rather than a table's
   /// bills. Mutually exclusive with [_table]: an order with a table is never
@@ -185,6 +193,31 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
       _searchController.clear();
     });
     context.read<OrderProvider>().showTable(table.id, status: kOrdersLive);
+    _loadGames(table);
+  }
+
+  /// Игры стола, разложенные по счетам. Один заказ — одна игра, но если счёт
+  /// не закрыли, в нём их несколько, и карточка покажет обе.
+  Future<void> _loadGames(RestaurantTable table) async {
+    if (!table.sellsTime && table.timer == null) {
+      if (_games.isNotEmpty) setState(() => _games = const {});
+      return;
+    }
+    try {
+      final rows = await TableTimeApiService.instance.history(
+        table.id,
+        limit: 50,
+      );
+      if (!mounted || _table?.id != table.id) return;
+      final byOrder = <String, List<TablePastSession>>{};
+      for (final row in rows) {
+        final id = row.orderId;
+        if (id != null) byOrder.putIfAbsent(id, () => []).add(row);
+      }
+      setState(() => _games = byOrder);
+    } catch (_) {
+      // Счёт важнее истории: не показали игру — не повод прятать деньги.
+    }
   }
 
   /// Delivery and takeaway sit on no table, so they are opened by type.
@@ -366,9 +399,12 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
           if (_table!.sellsTime || _table!.timer != null)
             TableGameStrip(
               tableId: _table!.id,
-              onChanged: () => context.read<TablesControlBloc>().add(
-                const TablesControlFetchAll(),
-              ),
+              onChanged: () {
+                context.read<TablesControlBloc>().add(
+                  const TablesControlFetchAll(),
+                );
+                _loadGames(_table!);
+              },
             ),
         ],
         Expanded(
@@ -504,8 +540,12 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
                 final order = orders[index];
                 final focused = order.id == _focusedOrderId;
                 final id = order.id;
+                final sessions = _games[order.id];
                 final card = PosOrderCard(
                   order: order,
+                  game: sessions == null
+                      ? null
+                      : OrderGameBand(sessions: sessions),
                   expanded: id == null || _expanded.contains(id),
                   onToggleExpanded: id == null
                       ? null

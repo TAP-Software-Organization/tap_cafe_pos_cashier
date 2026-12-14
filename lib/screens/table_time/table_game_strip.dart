@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../l10n/app_l10n.dart';
@@ -16,7 +17,6 @@ import '../../utils/style.dart';
 import '../../utils/table_time_format.dart';
 import '../../utils/tokens.dart';
 import '../../widgets/ds/ds.dart';
-import 'table_history_sheet.dart';
 import 'table_time_sheets.dart' show confirmTableAction, showMoveTargetDrawer;
 
 /// Игра — в счёте стола, а не рядом с ним.
@@ -47,6 +47,12 @@ class TableGameStrip extends StatefulWidget {
 class _TableGameStripState extends State<TableGameStrip> {
   TableTimeApiService get _api => widget.api ?? TableTimeApiService.instance;
 
+  final TextEditingController _guests = TextEditingController();
+  final TextEditingController _note = TextEditingController();
+
+  /// Сколько гость оплатил вперёд. Пусто — без предела.
+  int? _prepaid;
+
   List<TableTimeTile> _tiles = const [];
   TableTimeTile? _tile;
   DateTime _since = DateTime.now();
@@ -70,6 +76,8 @@ class _TableGameStripState extends State<TableGameStrip> {
   @override
   void dispose() {
     _tick?.cancel();
+    _guests.dispose();
+    _note.dispose();
     super.dispose();
   }
 
@@ -158,11 +166,26 @@ class _TableGameStripState extends State<TableGameStrip> {
     await _run(() => _api.move(id, target.tableId).then((_) {}));
   }
 
-  /// «Старт» без вопросов: кассир у стойки нажимает его чаще всего, и
-  /// панель с гостями и заметкой стояла между ним и часами. Оплаченное
-  /// вперёд время доливается потом теми же «+30» и «+60».
-  Future<void> _start() =>
-      _run(() => _api.start(tableId: widget.tableId).then((_) {}));
+  /// Гости, оплаченное вперёд и заметка — здесь же, в плашке: это то, что
+  /// кассир заполняет, пока компания расставляет шары, и ради трёх полей
+  /// открывать окно поверх счёта незачем.
+  Future<void> _start({bool override = false}) => _run(
+    () => _api
+        .start(
+          tableId: widget.tableId,
+          prepaidMinutes: _prepaid,
+          guestsCount: int.tryParse(_guests.text.trim()),
+          overrideBookingHold: override,
+          note: _note.text,
+        )
+        .then((_) {
+          if (mounted) {
+            _guests.clear();
+            _note.clear();
+            setState(() => _prepaid = null);
+          }
+        }),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -199,45 +222,18 @@ class _TableGameStripState extends State<TableGameStrip> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Wrap(
-            spacing: AppSpace.s3,
-            runSpacing: AppSpace.s2,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              if (playing) ...[
+          if (playing)
+            Wrap(
+              spacing: AppSpace.s3,
+              runSpacing: AppSpace.s2,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
                 _clock(l10n, tile, session),
                 ..._playingButtons(l10n, session, mayStart, mayFix),
-              ] else ...[
-                Text(
-                  [
-                    l10n.ttSellsTime,
-                    if (tile.pricePerHour != null)
-                      l10n.ttPerHour(Money.format(tile.pricePerHour!)),
-                    if (tile.tariffName != null) tile.tariffName!,
-                  ].join(' · '),
-                  style: AppStyle.b2Regular.copyWith(
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-                if (mayStart)
-                  DsButton.primary(
-                    label: l10n.ttStart,
-                    icon: Icons.play_circle_outline,
-                    onPressed: _busy ? null : _start,
-                  ),
               ],
-              DsButton(
-                label: l10n.ttHistory,
-                icon: Icons.history,
-                onPressed: () => showTableHistoryDrawer(
-                  context,
-                  tableId: widget.tableId,
-                  tableName: tile.tableName,
-                  api: widget.api,
-                ),
-              ),
-            ],
-          ),
+            )
+          else
+            ..._idle(l10n, tile, mayStart),
           if (_error != null) ...[
             const SizedBox(height: AppSpace.s2),
             Text(
@@ -249,6 +245,90 @@ class _TableGameStripState extends State<TableGameStrip> {
       ),
     );
   }
+
+  /// Стол ждёт гостей: цена часа, гости, оплаченное вперёд, заметка — и
+  /// «Старт». Всё то же, что спрашивала панель, только не поверх счёта.
+  List<Widget> _idle(
+    AppLocalizations l10n,
+    TableTimeTile tile,
+    bool mayStart,
+  ) => [
+    Text(
+      [
+        l10n.ttSellsTime,
+        if (tile.pricePerHour != null)
+          l10n.ttPerHour(Money.format(tile.pricePerHour!)),
+        if (tile.tariffName != null) tile.tariffName!,
+      ].join(' · '),
+      style: AppStyle.b2Regular.copyWith(color: AppColors.textSecondary),
+    ),
+    const SizedBox(height: AppSpace.s3),
+    Wrap(
+      spacing: AppSpace.s3,
+      runSpacing: AppSpace.s3,
+      crossAxisAlignment: WrapCrossAlignment.end,
+      children: [
+        if (mayStart) ...[
+          SizedBox(
+            width: 120,
+            child: DsField(
+              label: l10n.ttGuests,
+              controller: _guests,
+              keyboardType: TextInputType.number,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              hintText: '4',
+            ),
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(l10n.ttPrepaid, style: AppStyle.labelSm),
+              const SizedBox(height: AppSpace.s2),
+              Wrap(
+                spacing: AppSpace.s2,
+                runSpacing: AppSpace.s2,
+                children: [
+                  for (final minutes in const [30, 60, 120])
+                    ChoiceChip(
+                      label: Text(l10n.ttMinutesShort(minutes)),
+                      selected: _prepaid == minutes,
+                      onSelected: (_) => setState(
+                        () => _prepaid = _prepaid == minutes ? null : minutes,
+                      ),
+                    ),
+                  ChoiceChip(
+                    label: Text(l10n.ttNoPrepaid),
+                    selected: _prepaid == null,
+                    onSelected: (_) => setState(() => _prepaid = null),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          SizedBox(
+            width: 260,
+            child: DsField(
+              label: l10n.ttNote,
+              controller: _note,
+              hintText: l10n.ttNoteHint,
+            ),
+          ),
+          DsButton.primary(
+            label: l10n.ttStart,
+            icon: Icons.play_circle_outline,
+            onPressed: _busy ? null : () => _start(),
+          ),
+          // Стол держит бронь: кассир видит, чья она, и решает сам.
+          if (_error != null && _error!.contains('брон'))
+            DsButton(
+              label: l10n.ttSeatAnyway,
+              onPressed: _busy ? null : () => _start(override: true),
+            ),
+        ],
+      ],
+    ),
+  ];
 
   /// Часы и деньги: обе цифры идут от ответа бокса, а не от открытия экрана.
   Widget _clock(
@@ -266,7 +346,17 @@ class _TableGameStripState extends State<TableGameStrip> {
           color: AppColors.textSecondary,
         ),
         const SizedBox(width: AppSpace.s2),
-        Text(formatClock(live.seconds), style: AppStyle.h5Semibold),
+        // Ширина под «1:02:03»: без неё каждая секунда двигала кнопки,
+        // потому что «1» в этом шрифте уже остальных цифр.
+        SizedBox(
+          width: 108,
+          child: Text(
+            formatClock(live.seconds),
+            style: AppStyle.h5Semibold.copyWith(
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+        ),
         const SizedBox(width: AppSpace.s3),
         Text(
           [
@@ -282,6 +372,7 @@ class _TableGameStripState extends State<TableGameStrip> {
                     ),
           ].join(' · '),
           style: AppStyle.b2Regular.copyWith(
+            fontFeatures: const [FontFeature.tabularFigures()],
             color: session.prepaidOver
                 ? AppColors.textError
                 : AppColors.textSecondary,

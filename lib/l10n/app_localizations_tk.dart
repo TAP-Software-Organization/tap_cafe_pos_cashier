@@ -6098,12 +6098,6 @@ class AppLocalizationsTk extends AppLocalizations {
   String get ttScopeHall => 'Zal';
 
   @override
-  String get ttHistory => 'Stoluň taryhy';
-
-  @override
-  String get ttNoHistory => 'Bu stolda heniz oýnalmady';
-
-  @override
   String ttSessionRange(String from, String to) {
     return '$from — $to';
   }

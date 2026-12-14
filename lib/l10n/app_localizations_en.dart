@@ -6177,12 +6177,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ttScopeHall => 'Hall';
 
   @override
-  String get ttHistory => 'Table history';
-
-  @override
-  String get ttNoHistory => 'Nobody has played at this table yet';
-
-  @override
   String ttSessionRange(String from, String to) {
     return '$from — $to';
   }

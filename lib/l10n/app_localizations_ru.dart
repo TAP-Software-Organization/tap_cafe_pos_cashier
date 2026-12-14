@@ -6227,12 +6227,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get ttScopeHall => 'Зал';
 
   @override
-  String get ttHistory => 'История стола';
-
-  @override
-  String get ttNoHistory => 'На этом столе ещё не играли';
-
-  @override
   String ttSessionRange(String from, String to) {
     return '$from — $to';
   }

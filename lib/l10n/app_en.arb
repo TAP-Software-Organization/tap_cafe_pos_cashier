@@ -3356,8 +3356,6 @@
   "ttScope": "Applies to",
   "ttScopeBranch": "Whole branch",
   "ttScopeHall": "Hall",
-  "ttHistory": "Table history",
-  "ttNoHistory": "Nobody has played at this table yet",
   "ttSessionRange": "{from} — {to}",
   "@ttSessionRange": {
     "placeholders": {

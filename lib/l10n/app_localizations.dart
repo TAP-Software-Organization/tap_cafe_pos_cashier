@@ -10902,18 +10902,6 @@ abstract class AppLocalizations {
   /// **'Hall'**
   String get ttScopeHall;
 
-  /// No description provided for @ttHistory.
-  ///
-  /// In en, this message translates to:
-  /// **'Table history'**
-  String get ttHistory;
-
-  /// No description provided for @ttNoHistory.
-  ///
-  /// In en, this message translates to:
-  /// **'Nobody has played at this table yet'**
-  String get ttNoHistory;
-
   /// No description provided for @ttSessionRange.
   ///
   /// In en, this message translates to:
