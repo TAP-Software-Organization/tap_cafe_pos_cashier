@@ -420,6 +420,26 @@
   "addOnsOptional": "Goşundylar (hökman däl)",
   "saveChanges": "Üýtgeşmeleri ýatda sakla",
   "chooseOptions": "Düzümi saýla",
+  "combos": "Kombolar",
+  "addCombo": "Täze kombo",
+  "noCombosYet": "Heniz kombo ýok. Birinjisini ýygnaň — bir baha bilen tagamlar.",
+  "comboSelectDishes": "Tagamlary saýlaň",
+  "comboNoDishes": "Tagam ýok",
+  "comboSlots": "Ornlar",
+  "comboAddSlot": "Orun goş",
+  "comboAddDishes": "Tagam goş",
+  "comboSlotN": "{index}-nji orun",
+  "@comboSlotN": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      }
+    }
+  },
+  "comboActive": "Işjeň",
+  "comboCategories": "Kategoriýalar",
+  "comboNeedsSlot": "Iň bolmanda bir oruna tagam goşuň",
+  "menuControlNotConnected": "Bu bölüm heniz boksa birikdirilmedi",
   "comboLabel": "Kombo",
   "offersSection": "Aksiýalar",
   "dishesCount": "{count, plural, other{{count} nahar}}",
@@ -2106,6 +2126,19 @@
       }
     }
   },
+  "ttOpenBill": "№{number} hasaby aç",
+  "@ttOpenBill": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "ttTime": "Wagt",
+  "ttOpenOrders": "Stoluň sargytlary",
+  "ttPlayingFilter": "Oýnaýar",
+  "ttTariffsSection": "Stol wagty",
+  "ttTariffsSectionHint": "Sagadyň bahasy: bilýard, konsol, karaoke — sagatlap satylýan ähli zat.",
   "ttPrepaidUntil": "{time} çenli tölenen",
   "@ttPrepaidUntil": {
     "placeholders": {

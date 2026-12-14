@@ -1374,6 +1374,48 @@ class AppLocalizationsRu extends AppLocalizations {
   String get chooseOptions => 'Выбрать состав';
 
   @override
+  String get combos => 'Комбо';
+
+  @override
+  String get addCombo => 'Новое комбо';
+
+  @override
+  String get noCombosYet =>
+      'Комбо пока нет. Соберите первое — блюда по общей цене.';
+
+  @override
+  String get comboSelectDishes => 'Выберите блюда';
+
+  @override
+  String get comboNoDishes => 'Блюд нет';
+
+  @override
+  String get comboSlots => 'Позиции';
+
+  @override
+  String get comboAddSlot => 'Добавить позицию';
+
+  @override
+  String get comboAddDishes => 'Добавить блюда';
+
+  @override
+  String comboSlotN(int index) {
+    return 'Позиция $index';
+  }
+
+  @override
+  String get comboActive => 'Активно';
+
+  @override
+  String get comboCategories => 'Категории';
+
+  @override
+  String get comboNeedsSlot => 'Добавьте хотя бы одну позицию с блюдом';
+
+  @override
+  String get menuControlNotConnected => 'Этот раздел ещё не подключён к боксу';
+
+  @override
   String get comboLabel => 'Комбо';
 
   @override
@@ -6154,6 +6196,27 @@ class AppLocalizationsRu extends AppLocalizations {
   String ttBill(int number) {
     return 'Счёт №$number';
   }
+
+  @override
+  String ttOpenBill(int number) {
+    return 'Открыть счёт №$number';
+  }
+
+  @override
+  String get ttTime => 'Время';
+
+  @override
+  String get ttOpenOrders => 'Заказы стола';
+
+  @override
+  String get ttPlayingFilter => 'Играют';
+
+  @override
+  String get ttTariffsSection => 'Время столов';
+
+  @override
+  String get ttTariffsSectionHint =>
+      'Цена часа: бильярд, приставка, караоке — всё, что продаётся часами.';
 
   @override
   String ttPrepaidUntil(String time) {

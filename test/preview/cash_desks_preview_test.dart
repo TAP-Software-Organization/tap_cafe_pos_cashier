@@ -27,7 +27,9 @@ Future<void> _loadFonts() async {
     'assets/fonts/inter/InterDisplay-SemiBold.ttf',
     'assets/fonts/inter/InterDisplay-Bold.ttf',
   ]) {
-    loader.addFont(File(path).readAsBytes().then((b) => ByteData.view(b.buffer)));
+    loader.addFont(
+      File(path).readAsBytes().then((b) => ByteData.view(b.buffer)),
+    );
   }
   await loader.load();
   for (
@@ -46,8 +48,21 @@ Future<void> _loadFonts() async {
 }
 
 const _desks = [
-  CashDesk(id: 'safe', name: 'Сейф', holderName: 'Мерет Аннаев', mine: true, balance: 12450, pendingIn: 3200, pendingInCount: 1),
-  CashDesk(id: 'mgr', name: 'Касса управляющего', holderName: 'Гульшат', balance: 1870),
+  CashDesk(
+    id: 'safe',
+    name: 'Сейф',
+    holderName: 'Мерет Аннаев',
+    mine: true,
+    balance: 12450,
+    pendingIn: 3200,
+    pendingInCount: 1,
+  ),
+  CashDesk(
+    id: 'mgr',
+    name: 'Касса управляющего',
+    holderName: 'Гульшат',
+    balance: 1870,
+  ),
   CashDesk(id: 'bank', name: 'Банк (Сенагат)', kind: 'BANK', balance: 48300),
 ];
 
@@ -55,17 +70,57 @@ class _Api extends CashMovementsApiService {
   _Api() : super(authService: null);
 
   @override
-  Future<CashDesks> desks() async => const CashDesks(
-    drawerBalance: 4785.5,
-    desks: _desks,
-  );
+  Future<CashDesks> desks() async =>
+      const CashDesks(drawerBalance: 4785.5, desks: _desks);
 
   @override
-  Future<List<CashTransfer>> transfers({String? status, int limit = 100}) async => [
-    CashTransfer(id: 't1', amount: 3200, status: 'PENDING', toDeskId: 'safe', fromName: null, toName: 'Сейф', createdByName: 'Айна (кассир)', comment: 'Выручка обеда', canDecide: true),
-    CashTransfer(id: 't2', amount: 500, status: 'PENDING', fromDeskId: 'mgr', fromName: 'Касса управляющего', toName: 'Банк (Сенагат)', createdByName: 'Гульшат', canCancel: true),
-    CashTransfer(id: 't3', amount: 6000, status: 'ACCEPTED', fromDeskId: 'safe', toDeskId: 'bank', fromName: 'Сейф', toName: 'Банк (Сенагат)', createdByName: 'Мерет Аннаев', decidedByName: 'Расул', comment: 'Инкассация'),
-    CashTransfer(id: 't4', amount: 1500, status: 'REJECTED', toDeskId: 'mgr', toName: 'Касса управляющего', createdByName: 'Айна (кассир)', decidedByName: 'Гульшат', comment: 'Не та сумма'),
+  Future<List<CashTransfer>> transfers({
+    String? status,
+    int limit = 100,
+  }) async => [
+    CashTransfer(
+      id: 't1',
+      amount: 3200,
+      status: 'PENDING',
+      toDeskId: 'safe',
+      fromName: null,
+      toName: 'Сейф',
+      createdByName: 'Айна (кассир)',
+      comment: 'Выручка обеда',
+      canDecide: true,
+    ),
+    CashTransfer(
+      id: 't2',
+      amount: 500,
+      status: 'PENDING',
+      fromDeskId: 'mgr',
+      fromName: 'Касса управляющего',
+      toName: 'Банк (Сенагат)',
+      createdByName: 'Гульшат',
+      canCancel: true,
+    ),
+    CashTransfer(
+      id: 't3',
+      amount: 6000,
+      status: 'ACCEPTED',
+      fromDeskId: 'safe',
+      toDeskId: 'bank',
+      fromName: 'Сейф',
+      toName: 'Банк (Сенагат)',
+      createdByName: 'Мерет Аннаев',
+      decidedByName: 'Расул',
+      comment: 'Инкассация',
+    ),
+    CashTransfer(
+      id: 't4',
+      amount: 1500,
+      status: 'REJECTED',
+      toDeskId: 'mgr',
+      toName: 'Касса управляющего',
+      createdByName: 'Айна (кассир)',
+      decidedByName: 'Гульшат',
+      comment: 'Не та сумма',
+    ),
   ];
 
   @override
@@ -78,7 +133,9 @@ Widget _app(Widget sheet) {
   LanguageProvider.instance.setLanguage('ru');
   return MultiProvider(
     providers: [
-      ChangeNotifierProvider<LanguageProvider>.value(value: LanguageProvider.instance),
+      ChangeNotifierProvider<LanguageProvider>.value(
+        value: LanguageProvider.instance,
+      ),
       BlocProvider<ShiftBloc>(create: (_) => ShiftBloc()),
     ],
     child: MaterialApp(

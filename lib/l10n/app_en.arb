@@ -683,6 +683,26 @@
   "clearEntry": "Clear",
   "deleteDigit": "Delete digit",
   "chooseOptions": "Choose options",
+  "combos": "Combos",
+  "addCombo": "Add combo",
+  "noCombosYet": "No combos yet. Build the first one — dishes at one price.",
+  "comboSelectDishes": "Select dishes",
+  "comboNoDishes": "No dishes available",
+  "comboSlots": "Slots",
+  "comboAddSlot": "Add slot",
+  "comboAddDishes": "Add dishes",
+  "comboSlotN": "Slot {index}",
+  "@comboSlotN": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      }
+    }
+  },
+  "comboActive": "Active",
+  "comboCategories": "Categories",
+  "comboNeedsSlot": "Add at least one slot with a dish",
+  "menuControlNotConnected": "This section is not wired to the box yet",
   "comboLabel": "Combo",
   "offersSection": "Offers",
   "dishesCount": "{count, plural, one{{count} dish} other{{count} dishes}}",
@@ -3301,6 +3321,19 @@
       }
     }
   },
+  "ttOpenBill": "Open bill #{number}",
+  "@ttOpenBill": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "ttTime": "Time",
+  "ttOpenOrders": "The table's orders",
+  "ttPlayingFilter": "Playing",
+  "ttTariffsSection": "Table time",
+  "ttTariffsSectionHint": "The price of an hour: billiards, a console, karaoke — whatever is sold by the hour.",
   "ttPrepaidUntil": "paid until {time}",
   "@ttPrepaidUntil": {
     "placeholders": {

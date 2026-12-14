@@ -147,8 +147,7 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
 
   /// С надбавкой порции и добавками — как в корзине нового заказа: иначе
   /// «Большой» показывался по цене обычного до сохранения.
-  double get _addedTotal =>
-      _added.fold(0, (sum, line) => sum + line.lineTotal);
+  double get _addedTotal => _added.fold(0, (sum, line) => sum + line.lineTotal);
 
   /// Та же строка — это то же блюдо с теми же добавками, порцией и набором
   /// комбо: иначе «ещё один такой» завёл бы вторую строку вместо двойки.
@@ -179,11 +178,10 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
     ),
   );
 
-  void _changeAddedBy(Product product, int delta) =>
-      _changeAddedAt(
-        _added.lastIndexWhere((line) => line.product.id == product.id),
-        delta,
-      );
+  void _changeAddedBy(Product product, int delta) => _changeAddedAt(
+    _added.lastIndexWhere((line) => line.product.id == product.id),
+    delta,
+  );
 
   /// Строку меняют по месту: одно блюдо двумя порциями — две строки, и «+»
   /// у «Большого» не должен прибавлять «Обычный».
@@ -374,7 +372,10 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
       // Адрес уехал вместе с типом, если тип менялся: второй раз его шлёт
       // только тот, кто его и правил.
       final sendAddress = isDelivery && address != null && !_typeChanged;
-      if (phone != null || sendAddress || note != null || (_priceChanged && isDelivery)) {
+      if (phone != null ||
+          sendAddress ||
+          note != null ||
+          (_priceChanged && isDelivery)) {
         await _api.updateOrderDetails(
           orderId: orderId,
           customerPhone: phone,
@@ -1186,10 +1187,7 @@ class _CancelLineDialogState extends State<_CancelLineDialog> {
                 ),
               ),
               const SizedBox(height: AppSpace.s3),
-              Text(
-                l10n.whoPaysForDish,
-                style: AppStyle.b3Semibold,
-              ),
+              Text(l10n.whoPaysForDish, style: AppStyle.b3Semibold),
             ],
           ),
         ),

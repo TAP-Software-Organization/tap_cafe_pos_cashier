@@ -1371,6 +1371,49 @@ class AppLocalizationsTr extends AppLocalizations {
   String get chooseOptions => 'Choose options';
 
   @override
+  String get combos => 'Combos';
+
+  @override
+  String get addCombo => 'Add combo';
+
+  @override
+  String get noCombosYet =>
+      'No combos yet. Build the first one — dishes at one price.';
+
+  @override
+  String get comboSelectDishes => 'Select dishes';
+
+  @override
+  String get comboNoDishes => 'No dishes available';
+
+  @override
+  String get comboSlots => 'Slots';
+
+  @override
+  String get comboAddSlot => 'Add slot';
+
+  @override
+  String get comboAddDishes => 'Add dishes';
+
+  @override
+  String comboSlotN(int index) {
+    return 'Slot $index';
+  }
+
+  @override
+  String get comboActive => 'Active';
+
+  @override
+  String get comboCategories => 'Categories';
+
+  @override
+  String get comboNeedsSlot => 'Add at least one slot with a dish';
+
+  @override
+  String get menuControlNotConnected =>
+      'This section is not wired to the box yet';
+
+  @override
   String get comboLabel => 'Combo';
 
   @override
@@ -6097,6 +6140,27 @@ class AppLocalizationsTr extends AppLocalizations {
   String ttBill(int number) {
     return 'Bill #$number';
   }
+
+  @override
+  String ttOpenBill(int number) {
+    return 'Open bill #$number';
+  }
+
+  @override
+  String get ttTime => 'Time';
+
+  @override
+  String get ttOpenOrders => 'The table\'s orders';
+
+  @override
+  String get ttPlayingFilter => 'Playing';
+
+  @override
+  String get ttTariffsSection => 'Table time';
+
+  @override
+  String get ttTariffsSectionHint =>
+      'The price of an hour: billiards, a console, karaoke — whatever is sold by the hour.';
 
   @override
   String ttPrepaidUntil(String time) {

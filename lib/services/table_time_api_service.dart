@@ -17,7 +17,9 @@ class TableTimeApiService {
 
   /// Живая доска: столы, их сеансы, цена часа и счёт.
   Future<List<TableTimeTile>> board() async {
-    final response = await _authService.authenticatedDio.get('/table-time/board');
+    final response = await _authService.authenticatedDio.get(
+      '/table-time/board',
+    );
     final data = response.data as Map<String, dynamic>;
     return ((data['items'] as List?) ?? const [])
         .map((item) => TableTimeTile.fromJson(item as Map<String, dynamic>))
@@ -25,7 +27,9 @@ class TableTimeApiService {
   }
 
   Future<List<TableTariff>> tariffs() async {
-    final response = await _authService.authenticatedDio.get('/table-time/tariffs');
+    final response = await _authService.authenticatedDio.get(
+      '/table-time/tariffs',
+    );
     final data = response.data;
     if (data is! List) return const [];
     return data
@@ -59,8 +63,14 @@ class TableTimeApiService {
       if (isActive != null) 'isActive': isActive,
     };
     final response = id == null
-        ? await _authService.authenticatedDio.post('/table-time/tariffs', data: body)
-        : await _authService.authenticatedDio.patch('/table-time/tariffs/$id', data: body);
+        ? await _authService.authenticatedDio.post(
+            '/table-time/tariffs',
+            data: body,
+          )
+        : await _authService.authenticatedDio.patch(
+            '/table-time/tariffs/$id',
+            data: body,
+          );
     return TableTariff.fromJson(response.data as Map<String, dynamic>);
   }
 
@@ -91,7 +101,9 @@ class TableTimeApiService {
   Future<TableSessionView> pause(String id, {String? reason}) async {
     final response = await _authService.authenticatedDio.post(
       '/table-time/sessions/$id/pause',
-      data: {if (reason != null && reason.trim().isNotEmpty) 'reason': reason.trim()},
+      data: {
+        if (reason != null && reason.trim().isNotEmpty) 'reason': reason.trim(),
+      },
     );
     return TableSessionView.fromJson(response.data as Map<String, dynamic>);
   }
@@ -111,7 +123,11 @@ class TableTimeApiService {
     return TableSessionView.fromJson(response.data as Map<String, dynamic>);
   }
 
-  Future<TableSessionView> move(String id, String tableId, {String? reason}) async {
+  Future<TableSessionView> move(
+    String id,
+    String tableId, {
+    String? reason,
+  }) async {
     final response = await _authService.authenticatedDio.post(
       '/table-time/sessions/$id/move',
       data: {

@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:provider/provider.dart';
 
+import '../../../l10n/app_l10n.dart';
 import '../shared/menu_control_section.dart';
 import '../shared/menu_control_section_switcher.dart';
 import 'combo_editor.dart';
@@ -70,7 +71,7 @@ class _MenuControlCombosTabState extends State<MenuControlCombosTab> {
                         vertical: 8,
                       ),
                       boxShadow: const [],
-                      text: 'Add Combo',
+                      text: l10nOf(context).addCombo,
                       style: AppStyle.b2Semibold,
                     ),
                 ],
@@ -100,7 +101,10 @@ class _MenuControlCombosTabState extends State<MenuControlCombosTab> {
                         ),
                         child: Row(
                           children: [
-                            Text('Combos', style: AppStyle.h3Semibold),
+                            Text(
+                              l10nOf(context).combos,
+                              style: AppStyle.h3Semibold,
+                            ),
                             const SizedBox(width: 20),
                             Container(
                               width: 1,
@@ -108,7 +112,10 @@ class _MenuControlCombosTabState extends State<MenuControlCombosTab> {
                               color: AppColors.borderDefault,
                             ),
                             const SizedBox(width: 20),
-                            Text('$itemCount items', style: AppStyle.b1Medium),
+                            Text(
+                              l10nOf(context).items(itemCount),
+                              style: AppStyle.b1Medium,
+                            ),
                           ],
                         ),
                       ),
@@ -121,7 +128,7 @@ class _MenuControlCombosTabState extends State<MenuControlCombosTab> {
                         Padding(
                           padding: const EdgeInsets.all(20),
                           child: Text(
-                            'No combos yet. Add your first combo!',
+                            l10nOf(context).noCombosYet,
                             style: AppStyle.h5Regular.copyWith(
                               color: AppColors.textTertiary,
                             ),

@@ -151,6 +151,9 @@ class RestaurantTable {
     this.status = TableFloorStatus.free,
     this.booking,
     this.timer,
+    this.sellsTime = false,
+    this.pricePerHour,
+    this.tariffName,
     int? seats,
   }) : _seats = seats;
 
@@ -188,6 +191,20 @@ class RestaurantTable {
   /// кафе, которое время не продаёт.
   final TableTimer? timer;
 
+  /// Накрыт ли стол правилом цены — то есть продаётся ли он часами.
+  ///
+  /// Счётчик показывает игру, которая уже идёт; это — что её здесь можно
+  /// начать. Без него на свободном бильярдном столе нечего предложить, и за
+  /// стартом пришлось бы идти в отдельную вкладку.
+  final bool sellsTime;
+
+  /// Цена часа на сейчас: вечернее правило дороже дневного, и в семь часов
+  /// карточка показывает вечернюю цену. Null у стола без тарифа.
+  final double? pricePerHour;
+
+  /// Имя правила, по которому взята цена: «Зал · вечер».
+  final String? tariffName;
+
   final int? _seats;
 
   /// How many people the party seats: this table's own places plus every
@@ -220,6 +237,14 @@ class RestaurantTable {
   TableFloorStatus get floorStatus {
     if (isBusy) return TableFloorStatus.occupied;
     if (booking?.seated ?? false) return TableFloorStatus.occupied;
+    // Идущая игра занимает стол не меньше счёта. Её здесь не было, и
+    // бильярдный стол, на котором катают партию, но пока ничего не заказали,
+    // рисовался зелёным «Свободен» — с бегущим таймером на той же карточке.
+    // Официант мог посадить туда вторую компанию.
+    //
+    // Пауза — тоже занят: счётчик стоит, а кий лежит на сукне. Стол
+    // освобождает «Стоп», и тогда бокс перестаёт присылать таймер.
+    if (timer != null) return TableFloorStatus.occupied;
     // A live booking, or the hand-set flag for a table somebody is holding
     // without a booking behind it — the cashier who flips the switch means
     // the same thing by it.
@@ -248,6 +273,14 @@ class RestaurantTable {
       status: TableFloorStatus.parse(json['status']),
       booking: TableBooking.fromJson(json['booking']),
       timer: TableTimer.fromJson(json['timer']),
+      // Бокс до этой правки цену со столами не присылал: старый отвечает
+      // без этих полей, и стол читается как не продающийся часами — ровно
+      // то, чем он был для плана зала раньше.
+      sellsTime: json['sellsTime'] == true,
+      pricePerHour: json['pricePerHour'] == null
+          ? null
+          : parseApiDecimal(json['pricePerHour']),
+      tariffName: json['tariffName'] as String?,
     );
   }
 
@@ -270,6 +303,9 @@ class RestaurantTable {
       status: status,
       booking: booking,
       timer: timer,
+      sellsTime: sellsTime,
+      pricePerHour: pricePerHour,
+      tariffName: tariffName,
       seats: _seats,
     );
   }

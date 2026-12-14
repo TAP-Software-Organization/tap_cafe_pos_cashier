@@ -98,9 +98,7 @@ class _OrderServicePickerState extends State<OrderServicePicker> {
         // сохранение тихо сняло бы то, чего кассир не видел.
         _rows = rows
             .where((r) => r.isActive || widget.applied.contains(r.id))
-            .where(
-              (r) => !r.atCost || mayCost || widget.applied.contains(r.id),
-            )
+            .where((r) => !r.atCost || mayCost || widget.applied.contains(r.id))
             .toList();
         _loading = false;
       });
@@ -292,11 +290,8 @@ Future<bool> showOrderServicePicker(
 }) async {
   final changed = await showDsDrawer<bool>(
     context: context,
-    builder: (_) => OrderServicePicker(
-      orderId: orderId,
-      applied: applied,
-      note: note,
-    ),
+    builder: (_) =>
+        OrderServicePicker(orderId: orderId, applied: applied, note: note),
   );
   return changed ?? false;
 }

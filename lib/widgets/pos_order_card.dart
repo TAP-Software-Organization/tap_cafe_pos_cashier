@@ -3,7 +3,8 @@ import 'dart:async';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:tap_console/config/api_config.dart';
 import 'package:tap_console/l10n/app_l10n.dart';
-import 'package:tap_console/screens/quick_order_screen.dart' show scheduledLabel;
+import 'package:tap_console/screens/quick_order_screen.dart'
+    show scheduledLabel;
 import 'package:tap_console/models/models.dart';
 import 'package:tap_console/models/pos_order.dart';
 import 'package:tap_console/providers/providers.dart';

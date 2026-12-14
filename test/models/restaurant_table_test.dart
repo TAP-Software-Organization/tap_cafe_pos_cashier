@@ -153,14 +153,25 @@ void main() {
   /// RESERVED a person sets by hand, and nothing else in the payload records
   /// that a table is being held for someone.
   group('floor status', () {
-    RestaurantTable with_({String? status, int openOrders = 0}) =>
-        RestaurantTable.fromJson({
-          'id': 't1',
-          'hallId': 'h1',
-          'name': 'Table 1',
-          'openOrdersCount': openOrders,
-          if (status != null) 'status': status,
-        });
+    RestaurantTable with_({
+      String? status,
+      int openOrders = 0,
+      String? session,
+    }) => RestaurantTable.fromJson({
+      'id': 't1',
+      'hallId': 'h1',
+      'name': 'Table 1',
+      'openOrdersCount': openOrders,
+      if (status != null) 'status': status,
+      if (session != null)
+        'timer': {
+          'id': 's1',
+          'status': session,
+          'minutes': 20,
+          'seconds': 1200,
+          'amount': '23.33',
+        },
+    });
 
     test('reads what the server stores', () {
       expect(with_(status: 'FREE').status, TableFloorStatus.free);
@@ -189,6 +200,23 @@ void main() {
         TableFloorStatus.occupied,
       );
       expect(with_(status: 'OCCUPIED').floorStatus, TableFloorStatus.free);
+    });
+
+    test('идущая игра занимает стол, как и счёт', () {
+      // Бильярдный стол, на котором катают партию, но пока ничего не
+      // заказали: заказов нет, брони нет — и до этой проверки карточка
+      // рисовалась зелёным «Свободен» с бегущим таймером под самым словом.
+      expect(with_(session: 'RUNNING').floorStatus, TableFloorStatus.occupied);
+    });
+
+    test('пауза держит стол так же, как игра', () {
+      // Счётчик стоит, а кий лежит на сукне: вторую компанию туда не сажают.
+      // Бокс перестаёт присылать таймер только на «Стоп».
+      expect(with_(session: 'PAUSED').floorStatus, TableFloorStatus.occupied);
+    });
+
+    test('стол без игры остаётся свободным', () {
+      expect(with_().floorStatus, TableFloorStatus.free);
     });
 
     test('a booking is believed only while nobody is sitting there', () {

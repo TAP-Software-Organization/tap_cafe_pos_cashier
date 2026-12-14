@@ -551,4 +551,71 @@ void main() {
 
     expect(find.textContaining('19:30'), findsOneWidget);
   });
+
+  testWidgets('играющий стол на плане зала занят, а не свободен', (
+    tester,
+  ) async {
+    // Бильярдный стол с идущей игрой заказов не держит: счёт за час
+    // открывается, когда игру остановят. Пока она идёт, стол всё равно занят —
+    // раньше план зала звал на него гостей, и рядом же тикал таймер.
+    await pump(tester, floor: _billiards());
+
+    await tester.tap(find.text('Занятые'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('8'), findsOneWidget);
+    expect(find.text('7'), findsNothing);
+  });
+
+  testWidgets('«Играют» оставляет на плане только столы с игрой', (
+    tester,
+  ) async {
+    await pump(tester, floor: _billiards());
+
+    await tester.tap(find.text('Играют'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('8'), findsOneWidget);
+    expect(find.text('7'), findsNothing);
+    expect(find.text('3'), findsNothing);
+  });
+
+  testWidgets('в кафе без бильярда фильтра «Играют» нет', (tester) async {
+    await pump(tester);
+
+    expect(find.text('Играют'), findsNothing);
+  });
+}
+
+/// Зал бильярдной: стол с тарифом и стол с идущей игрой.
+TablesControlState _billiards() {
+  const hall = RestaurantHall(id: 'h1', branchId: 'b1', name: 'Главный зал');
+  return const TablesControlState(
+    halls: [hall],
+    tables: [
+      RestaurantTable(
+        id: 't1',
+        hallId: 'h1',
+        name: '7',
+        sellsTime: true,
+        pricePerHour: 60,
+        tariffName: 'День',
+      ),
+      RestaurantTable(
+        id: 't2',
+        hallId: 'h1',
+        name: '8',
+        sellsTime: true,
+        pricePerHour: 60,
+        timer: TableTimer(
+          id: 's2',
+          running: true,
+          minutes: 20,
+          seconds: 1200,
+          amount: 20,
+        ),
+      ),
+      RestaurantTable(id: 't3', hallId: 'h1', name: '3'),
+    ],
+  );
 }

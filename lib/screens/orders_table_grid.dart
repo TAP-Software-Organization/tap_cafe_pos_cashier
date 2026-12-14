@@ -20,10 +20,11 @@ import '../widgets/ds/ds.dart';
 import '../widgets/join_tables_drawer.dart';
 import '../widgets/reservations_drawer.dart';
 import '../widgets/table_status.dart';
-import 'table_time/table_time_tab_screen.dart' show formatClock;
+import 'table_time/table_time_sheets.dart' show showTableGameDrawer;
+import '../utils/table_time_format.dart' show formatClock;
 
 /// Which tables the grid shows.
-enum TableFilter { all, busy, free }
+enum TableFilter { all, busy, free, playing }
 
 /// The floor, as the first level of the Orders tab.
 ///
@@ -90,12 +91,36 @@ class _OrdersTableGridState extends State<OrdersTableGrid> {
   static bool _taken(RestaurantTable table) =>
       table.floorStatus == TableFloorStatus.occupied;
 
+  /// Стол открывается тем, чем он для кафе является.
+  ///
+  /// Там, где стол продаётся часами, визит — это игра и еда вместе, и первым
+  /// открывается то, чего на обычной карточке счёта нет: часы, цена, старт и
+  /// стоп. Оттуда одна кнопка ведёт к счёту. Стол без тарифа открывается
+  /// счётом сразу, как открывался всегда.
+  void _open(RestaurantTable table, RestaurantHall hall) {
+    if (!table.sellsTime && table.timer == null) {
+      widget.onTableSelected(table, hall);
+      return;
+    }
+    showTableGameDrawer(
+      context,
+      tableId: table.id,
+      onOpenOrders: () => widget.onTableSelected(table, hall),
+    ).then((changed) {
+      if ((changed ?? false) && mounted) _refresh();
+    });
+  }
+
   bool _matches(RestaurantTable table) {
     switch (_filter) {
       case TableFilter.busy:
         if (!_taken(table)) return false;
       case TableFilter.free:
         if (_taken(table)) return false;
+      // Вечер бильярдной — это вопрос «что сейчас играет»: за ним сюда и
+      // приходят, и раньше ради него держали отдельную вкладку.
+      case TableFilter.playing:
+        if (table.timer == null) return false;
       case TableFilter.all:
         break;
     }
@@ -143,6 +168,7 @@ class _OrdersTableGridState extends State<OrdersTableGrid> {
               onSearchChanged: (_) => setState(() {}),
               summary: l10n.tablesBusySummary(busy, allTables.length),
               onShowAllOrders: widget.onShowAllOrders,
+              showPlaying: allTables.any((t) => t.sellsTime || t.timer != null),
             ),
             Expanded(
               // Pull to refresh. The floor moves without this screen being
@@ -221,8 +247,7 @@ class _OrdersTableGridState extends State<OrdersTableGrid> {
                             _TableCards(
                               now: widget.now,
                               tables: entry.value,
-                              onTap: (table) =>
-                                  widget.onTableSelected(table, entry.key),
+                              onTap: (table) => _open(table, entry.key),
                               // Held rather than tapped: a tap opens the bill,
                               // which is what this screen is for a hundred times
                               // an evening. Pushing tables together happens once.
@@ -250,7 +275,12 @@ class _Toolbar extends StatelessWidget {
     required this.onSearchChanged,
     required this.summary,
     required this.onShowAllOrders,
+    this.showPlaying = false,
   });
+
+  /// Есть ли в филиале хоть один стол, который продаётся часами. Нет —
+  /// фильтра «Играют» в кафе не появляется: фильтровать нечего.
+  final bool showPlaying;
 
   final TableFilter filter;
   final ValueChanged<TableFilter> onFilter;
@@ -303,6 +333,11 @@ class _Toolbar extends StatelessWidget {
                         value: TableFilter.free,
                         label: l10n.filterFree,
                       ),
+                      if (showPlaying)
+                        DsSegmentItem(
+                          value: TableFilter.playing,
+                          label: l10n.ttPlayingFilter,
+                        ),
                     ],
                   ),
                 ),

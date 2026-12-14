@@ -110,29 +110,28 @@ class TableSessionView {
   bool get paused => status == 'PAUSED';
   bool get closed => status == 'CLOSED';
 
-  factory TableSessionView.fromJson(Map<String, dynamic> json) =>
-      TableSessionView(
-        id: json['id'] as String,
-        status: (json['status'] as String?) ?? 'RUNNING',
-        startedAt:
-            DateTime.tryParse('${json['startedAt']}')?.toLocal() ??
-            DateTime.now(),
-        resumedAt:
-            DateTime.tryParse('${json['resumedAt']}')?.toLocal() ??
-            DateTime.now(),
-        pausedAt: DateTime.tryParse('${json['pausedAt']}')?.toLocal(),
-        pausedMinutes: (json['pausedMinutes'] as num?)?.toInt() ?? 0,
-        guestsCount: (json['guestsCount'] as num?)?.toInt(),
-        minutes: (json['minutes'] as num?)?.toInt() ?? 0,
-        seconds: (json['seconds'] as num?)?.toInt(),
-        amount: parseApiDecimal(json['amount']),
-        prepaidMinutes: (json['prepaidMinutes'] as num?)?.toInt(),
-        prepaidEndsAt: DateTime.tryParse('${json['prepaidEndsAt']}')?.toLocal(),
-        prepaidWarning: json['prepaidWarning'] as bool? ?? false,
-        prepaidOver: json['prepaidOver'] as bool? ?? false,
-        note: json['note'] as String?,
-        movedFromSessionId: json['movedFromSessionId'] as String?,
-      );
+  factory TableSessionView.fromJson(
+    Map<String, dynamic> json,
+  ) => TableSessionView(
+    id: json['id'] as String,
+    status: (json['status'] as String?) ?? 'RUNNING',
+    startedAt:
+        DateTime.tryParse('${json['startedAt']}')?.toLocal() ?? DateTime.now(),
+    resumedAt:
+        DateTime.tryParse('${json['resumedAt']}')?.toLocal() ?? DateTime.now(),
+    pausedAt: DateTime.tryParse('${json['pausedAt']}')?.toLocal(),
+    pausedMinutes: (json['pausedMinutes'] as num?)?.toInt() ?? 0,
+    guestsCount: (json['guestsCount'] as num?)?.toInt(),
+    minutes: (json['minutes'] as num?)?.toInt() ?? 0,
+    seconds: (json['seconds'] as num?)?.toInt(),
+    amount: parseApiDecimal(json['amount']),
+    prepaidMinutes: (json['prepaidMinutes'] as num?)?.toInt(),
+    prepaidEndsAt: DateTime.tryParse('${json['prepaidEndsAt']}')?.toLocal(),
+    prepaidWarning: json['prepaidWarning'] as bool? ?? false,
+    prepaidOver: json['prepaidOver'] as bool? ?? false,
+    note: json['note'] as String?,
+    movedFromSessionId: json['movedFromSessionId'] as String?,
+  );
 }
 
 /// Стол на доске времени: играет или свободен, и по какой цене.

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../l10n/app_l10n.dart';
+import '../../l10n/app_localizations.dart';
 import '../../models/app_permissions.dart';
 import '../../models/table_time.dart';
 import '../../providers/auth_provider.dart';
@@ -13,7 +14,7 @@ import '../../utils/money.dart';
 import '../../utils/style.dart';
 import '../../utils/tokens.dart';
 import '../../widgets/ds/ds.dart';
-import 'table_time_tab_screen.dart' show formatClock, liveTime;
+import '../../utils/table_time_format.dart' show formatClock, liveTime;
 
 /// Панель стола: открыть игру или управлять идущей.
 ///
@@ -25,6 +26,7 @@ class TableTimeSheet extends StatefulWidget {
     required this.tile,
     required this.tiles,
     required this.api,
+    this.onOpenOrders,
   });
 
   final TableTimeTile tile;
@@ -32,6 +34,14 @@ class TableTimeSheet extends StatefulWidget {
   /// Остальные столы — для переноса игры.
   final List<TableTimeTile> tiles;
   final TableTimeApiService api;
+
+  /// Уйти к счёту этого стола.
+  ///
+  /// В бильярдной игра и еда — один визит: гость взял стол и заказал чай.
+  /// Панель открывается с плана зала, и отсюда же ведёт к заказам, чтобы
+  /// между временем и счётом не возвращаться на план. Null там, где панель
+  /// открыта не с плана, — тогда кнопки нет.
+  final VoidCallback? onOpenOrders;
 
   @override
   State<TableTimeSheet> createState() => _TableTimeSheetState();
@@ -99,7 +109,9 @@ class _TableTimeSheetState extends State<TableTimeSheet> {
 
   Future<void> _move(String id) async {
     final free = widget.tiles
-        .where((t) => t.tableId != widget.tile.tableId && !t.playing && t.sellsTime)
+        .where(
+          (t) => t.tableId != widget.tile.tableId && !t.playing && t.sellsTime,
+        )
         .toList();
     if (free.isEmpty) {
       setState(() => _error = l10nOf(context).ttNoFreeTable);
@@ -150,6 +162,22 @@ class _TableTimeSheetState extends State<TableTimeSheet> {
             )
           else
             ..._idle(l10n, mayStart: mayStart),
+          if (widget.onOpenOrders != null) ...[
+            const SizedBox(height: AppSpace.s5),
+            Divider(color: AppColors.borderDefault, height: 1),
+            const SizedBox(height: AppSpace.s4),
+            DsButton(
+              label: tile.orderNumber != null
+                  ? l10n.ttOpenBill(tile.orderNumber!)
+                  : l10n.ttOpenOrders,
+              icon: Icons.receipt_long_outlined,
+              expand: true,
+              onPressed: () {
+                Navigator.of(context).pop(_changed);
+                widget.onOpenOrders!();
+              },
+            ),
+          ],
         ],
       ),
     );
@@ -174,10 +202,7 @@ class _TableTimeSheetState extends State<TableTimeSheet> {
             ),
           ),
           Expanded(
-            child: _Figure(
-              label: l10n.ttDue,
-              value: Money.format(live.amount),
-            ),
+            child: _Figure(label: l10n.ttDue, value: Money.format(live.amount)),
           ),
         ],
       ),
@@ -187,7 +212,9 @@ class _TableTimeSheetState extends State<TableTimeSheet> {
           session.prepaidOver
               ? l10n.ttPrepaidOver
               : l10n.ttPrepaidUntil(
-                  TimeOfDay.fromDateTime(session.prepaidEndsAt!).format(context),
+                  TimeOfDay.fromDateTime(
+                    session.prepaidEndsAt!,
+                  ).format(context),
                 ),
           style: AppStyle.b2Regular.copyWith(
             color: session.prepaidOver
@@ -246,14 +273,17 @@ class _TableTimeSheetState extends State<TableTimeSheet> {
                 icon: Icons.play_arrow_outlined,
                 onPressed: _busy
                     ? null
-                    : () => _run(() => widget.api.resume(session.id).then((_) {})),
+                    : () => _run(
+                        () => widget.api.resume(session.id).then((_) {}),
+                      ),
               )
             : DsButton(
                 label: l10n.ttPause,
                 icon: Icons.pause_outlined,
                 onPressed: _busy
                     ? null
-                    : () => _run(() => widget.api.pause(session.id).then((_) {})),
+                    : () =>
+                          _run(() => widget.api.pause(session.id).then((_) {})),
               ),
         const SizedBox(height: AppSpace.s2),
         Text(
@@ -413,9 +443,15 @@ class _MoveSheet extends StatelessWidget {
 
 /// Тарифы: цена часа по залам, столам, дням и времени суток.
 class TableTariffsSheet extends StatefulWidget {
-  const TableTariffsSheet({super.key, required this.api});
+  const TableTariffsSheet({super.key, required this.api, this.inDrawer = true});
 
   final TableTimeApiService api;
+
+  /// Правила цены живут в настройках кафе — страницей, а не панелью: это не
+  /// действие над столом, а то, почём кафе продаёт час. Панелью они
+  /// открывались со своей вкладки, и панель осталась — ею же правила
+  /// заводят из тех мест, где выясняется, что их нет.
+  final bool inDrawer;
 
   @override
   State<TableTariffsSheet> createState() => _TableTariffsSheetState();
@@ -497,82 +533,88 @@ class _TableTariffsSheetState extends State<TableTariffsSheet> {
   @override
   Widget build(BuildContext context) {
     final l10n = l10nOf(context);
+    final body = _body(l10n);
+    if (!widget.inDrawer) return body;
     return DsDrawerSheet(
       title: l10n.ttTariffs,
       subtitle: l10n.ttTariffsHint,
       onClose: () => Navigator.of(context).pop(_changed),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (_error != null)
-            Text(
-              _error!,
-              style: AppStyle.b2Regular.copyWith(color: AppColors.textError),
-            ),
-          if (_loading)
-            const Center(child: CircularProgressIndicator())
-          else ...[
-            for (final tariff in _tariffs)
-              Padding(
-                padding: const EdgeInsets.only(bottom: AppSpace.s2),
-                child: Material(
-                  color: AppColors.backgroundSecondary,
+      child: body,
+    );
+  }
+
+  Widget _body(AppLocalizations l10n) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (_error != null)
+          Text(
+            _error!,
+            style: AppStyle.b2Regular.copyWith(color: AppColors.textError),
+          ),
+        if (_loading)
+          const Center(child: CircularProgressIndicator())
+        else ...[
+          for (final tariff in _tariffs)
+            Padding(
+              padding: const EdgeInsets.only(bottom: AppSpace.s2),
+              child: Material(
+                color: AppColors.backgroundSecondary,
+                borderRadius: BorderRadius.circular(AppRadius.r12),
+                child: InkWell(
+                  onTap: () => _edit(tariff),
                   borderRadius: BorderRadius.circular(AppRadius.r12),
-                  child: InkWell(
-                    onTap: () => _edit(tariff),
-                    borderRadius: BorderRadius.circular(AppRadius.r12),
-                    child: Padding(
-                      padding: const EdgeInsets.all(AppSpace.s4),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(tariff.name, style: AppStyle.b1Medium),
+                  child: Padding(
+                    padding: const EdgeInsets.all(AppSpace.s4),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(tariff.name, style: AppStyle.b1Medium),
+                              Text(
+                                _when(tariff),
+                                style: AppStyle.paraXs.copyWith(
+                                  color: AppColors.textSecondary,
+                                ),
+                              ),
+                              if (tariff.minMinutes > 0 ||
+                                  tariff.roundingMinutes > 1)
                                 Text(
-                                  _when(tariff),
+                                  [
+                                    if (tariff.minMinutes > 0)
+                                      l10n.ttMinLabel(tariff.minMinutes),
+                                    if (tariff.roundingMinutes > 1)
+                                      l10n.ttRoundingLabel(
+                                        tariff.roundingMinutes,
+                                      ),
+                                  ].join(' · '),
                                   style: AppStyle.paraXs.copyWith(
-                                    color: AppColors.textSecondary,
+                                    color: AppColors.textTertiary,
                                   ),
                                 ),
-                                if (tariff.minMinutes > 0 ||
-                                    tariff.roundingMinutes > 1)
-                                  Text(
-                                    [
-                                      if (tariff.minMinutes > 0)
-                                        l10n.ttMinLabel(tariff.minMinutes),
-                                      if (tariff.roundingMinutes > 1)
-                                        l10n.ttRoundingLabel(
-                                          tariff.roundingMinutes,
-                                        ),
-                                    ].join(' · '),
-                                    style: AppStyle.paraXs.copyWith(
-                                      color: AppColors.textTertiary,
-                                    ),
-                                  ),
-                              ],
-                            ),
+                            ],
                           ),
-                          Text(
-                            l10n.ttPerHour(Money.format(tariff.pricePerHour)),
-                            style: AppStyle.labelLg,
-                          ),
-                        ],
-                      ),
+                        ),
+                        Text(
+                          l10n.ttPerHour(Money.format(tariff.pricePerHour)),
+                          style: AppStyle.labelLg,
+                        ),
+                      ],
                     ),
                   ),
                 ),
               ),
-            const SizedBox(height: AppSpace.s3),
-            DsButton.primary(
-              label: l10n.ttTariffAdd,
-              icon: Icons.add,
-              onPressed: () => _edit(null),
             ),
-          ],
+          const SizedBox(height: AppSpace.s3),
+          DsButton.primary(
+            label: l10n.ttTariffAdd,
+            icon: Icons.add,
+            onPressed: () => _edit(null),
+          ),
         ],
-      ),
+      ],
     );
   }
 }
@@ -593,7 +635,9 @@ class _TariffSheetState extends State<_TariffSheet> {
     text: widget.tariff?.name ?? '',
   );
   late final TextEditingController _price = TextEditingController(
-    text: widget.tariff == null ? '' : widget.tariff!.pricePerHour.toStringAsFixed(0),
+    text: widget.tariff == null
+        ? ''
+        : widget.tariff!.pricePerHour.toStringAsFixed(0),
   );
   late final TextEditingController _from = TextEditingController(
     text: _hhmm(widget.tariff?.fromMinute ?? 0),
@@ -641,7 +685,10 @@ class _TariffSheetState extends State<_TariffSheet> {
     final from = _minutesOf(_from.text);
     final to = _minutesOf(_to.text);
     final price = double.tryParse(_price.text.trim().replaceAll(',', '.'));
-    if (_name.text.trim().isEmpty || price == null || from == null || to == null) {
+    if (_name.text.trim().isEmpty ||
+        price == null ||
+        from == null ||
+        to == null) {
       setState(() => _error = l10n.ttTariffBad);
       return;
     }
@@ -719,7 +766,11 @@ class _TariffSheetState extends State<_TariffSheet> {
             ),
             const SizedBox(height: AppSpace.s3),
           ],
-          DsField(label: l10n.ttTariffName, controller: _name, hintText: l10n.ttTariffNameHint),
+          DsField(
+            label: l10n.ttTariffName,
+            controller: _name,
+            hintText: l10n.ttTariffNameHint,
+          ),
           const SizedBox(height: AppSpace.s4),
           DsField(
             label: l10n.ttPrice,
@@ -731,11 +782,19 @@ class _TariffSheetState extends State<_TariffSheet> {
           Row(
             children: [
               Expanded(
-                child: DsField(label: l10n.ttFrom, controller: _from, hintText: '18:00'),
+                child: DsField(
+                  label: l10n.ttFrom,
+                  controller: _from,
+                  hintText: '18:00',
+                ),
               ),
               const SizedBox(width: AppSpace.s3),
               Expanded(
-                child: DsField(label: l10n.ttTo, controller: _to, hintText: '24:00'),
+                child: DsField(
+                  label: l10n.ttTo,
+                  controller: _to,
+                  hintText: '24:00',
+                ),
               ),
             ],
           ),
@@ -783,19 +842,60 @@ class _TariffSheetState extends State<_TariffSheet> {
             ],
           ),
           const SizedBox(height: AppSpace.s5),
-          DsButton.primary(
-            label: l10n.ttSave,
-            onPressed: _busy ? null : _save,
-          ),
+          DsButton.primary(label: l10n.ttSave, onPressed: _busy ? null : _save),
           if (widget.tariff != null) ...[
             const SizedBox(height: AppSpace.s2),
-            DsButton(
-              label: l10n.ttDelete,
-              onPressed: _busy ? null : _delete,
-            ),
+            DsButton(label: l10n.ttDelete, onPressed: _busy ? null : _delete),
           ],
         ],
       ),
     );
   }
+}
+
+/// Открыть панель игры для стола плана зала.
+///
+/// План зала знает про стол то, что нужно карточке: идёт ли игра и почём
+/// час. Панели нужно больше — сколько натикало с паузами, какой счёт, какие
+/// столы свободны для переноса, — и всё это уже умеет считать `board()`. Поэтому
+/// панель открывается по свежему ответу бокса, а не по пересказу карточки:
+/// пересказ разошёлся бы с правдой ровно в тот момент, когда кассир нажимает
+/// «Стоп».
+///
+/// Возвращает true, если что-то изменилось и зал надо перечитать.
+Future<bool?> showTableGameDrawer(
+  BuildContext context, {
+  required String tableId,
+  TableTimeApiService? api,
+  VoidCallback? onOpenOrders,
+}) async {
+  final service = api ?? TableTimeApiService.instance;
+  final l10n = l10nOf(context);
+  List<TableTimeTile> tiles;
+  try {
+    tiles = await service.board();
+  } catch (error) {
+    if (!context.mounted) return null;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(apiErrorMessage(error))));
+    return null;
+  }
+  if (!context.mounted) return null;
+  final tile = tiles.where((t) => t.tableId == tableId).firstOrNull;
+  if (tile == null) {
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(l10n.ttNoTariffHere)));
+    return null;
+  }
+  return showDsDrawer<bool>(
+    context: context,
+    builder: (_) => TableTimeSheet(
+      tile: tile,
+      tiles: tiles,
+      api: service,
+      onOpenOrders: onOpenOrders,
+    ),
+  );
 }

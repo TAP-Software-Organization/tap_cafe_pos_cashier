@@ -7,6 +7,7 @@ import 'delivery_tab.dart';
 import 'menu_password_tab.dart';
 import 'opening_hours_tab.dart';
 import 'ordering_tab.dart';
+import 'table_tariffs_tab.dart';
 import 'printers_tab.dart';
 import 'server_address_tab.dart';
 import 'service_charge_tab.dart';
@@ -43,6 +44,10 @@ class _SystemSettingsTabScreenState extends State<SystemSettingsTabScreen> {
       if (canManageSettings) SystemSettingsSection.delivery,
       if (canManageSettings) SystemSettingsSection.openingHours,
       if (canManageSettings) SystemSettingsSection.ordering,
+      // Цена часа — такая же настройка кафе, как процент за обслуживание:
+      // её заводят до того, как стол впервые продадут часами, и потом не
+      // трогают неделями.
+      if (canManageSettings) SystemSettingsSection.tableTariffs,
       // Both of these were on the printers page for everyone who could open
       // it, with the right deciding only whether they could be changed.
       SystemSettingsSection.menuPassword,
@@ -95,6 +100,11 @@ class _SystemSettingsTabScreenState extends State<SystemSettingsTabScreen> {
         );
       case SystemSettingsSection.ordering:
         return OrderingTab(
+          onSectionSelected: _onSectionSelected,
+          visibleSections: visible,
+        );
+      case SystemSettingsSection.tableTariffs:
+        return TableTariffsTab(
           onSectionSelected: _onSectionSelected,
           visibleSections: visible,
         );

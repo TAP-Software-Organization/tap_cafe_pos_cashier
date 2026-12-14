@@ -16,7 +16,9 @@ class FakeGuestBook implements CustomersApiService {
 
   final List<Guest> guests;
   final List<String> asked = [];
-  final List<({String? id, String name, String phone, String address, String birthday})>
+  final List<
+    ({String? id, String name, String phone, String address, String birthday})
+  >
   saved = [];
   String? failWith;
 

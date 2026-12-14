@@ -20,6 +20,7 @@ import '../utils/tokens.dart';
 import '../widgets/ds/ds.dart';
 import '../widgets/side_scroll.dart';
 import 'orders_table_grid.dart';
+import 'table_time/table_time_sheets.dart' show showTableGameDrawer;
 import '../models/models.dart';
 
 /// Номер, набранный так, как его произносят, против номера, как он хранится.
@@ -1057,6 +1058,28 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
             trailingIcon: hasRange ? Icons.close : null,
             onPressed: hasRange ? _clearDateRange : _pickDateRange,
           ),
+          // Время стола — здесь же, а не на плане зала: кассир, который
+          // открыл счёт играющего стола, доливает время и останавливает игру
+          // из той же точки, где смотрит счёт. Кнопка без часов: шапка
+          // перерисовывается по событиям заказов, и цифра на ней стояла бы
+          // на месте, что хуже, чем её отсутствие.
+          if (table.sellsTime || table.timer != null) ...[
+            const SizedBox(width: AppSpace.s2),
+            DsButton(
+              label: table.timer != null ? l10n.ttOnTheClock : l10n.ttTime,
+              icon: table.timer != null
+                  ? Icons.timer_outlined
+                  : Icons.play_circle_outline,
+              onPressed: () => showTableGameDrawer(context, tableId: table.id)
+                  .then((changed) {
+                    if ((changed ?? false) && mounted) {
+                      context.read<TablesControlBloc>().add(
+                        const TablesControlFetchAll(),
+                      );
+                    }
+                  }),
+            ),
+          ],
           // Тот же плюс, что у доставки и «с собой», и по той же причине:
           // кассир стоит там, где начинается заказ. У занятого стола он не
           // заводит второй счёт — бокс кладёт блюда на открытый, отдельным

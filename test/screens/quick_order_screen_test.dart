@@ -92,8 +92,11 @@ class _FakeGuests implements CustomersApiService {
 
   // Эти ручки нужны разделу «Гости», а не подсказкам; здесь их не зовут.
   @override
-  Future<GuestPage> list({String query = '', int page = 1, int pageSize = 50}) async =>
-      const GuestPage(items: [], total: 0);
+  Future<GuestPage> list({
+    String query = '',
+    int page = 1,
+    int pageSize = 50,
+  }) async => const GuestPage(items: [], total: 0);
 
   @override
   Future<void> create({
@@ -113,7 +116,6 @@ class _FakeGuests implements CustomersApiService {
     String? birthday,
     String? notes,
   }) async {}
-
 }
 
 Future<CartBloc> _pump(

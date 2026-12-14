@@ -17,12 +17,14 @@ import 'sales_report.dart';
 import 'shift_cash_report.dart';
 import 'staff_report.dart';
 import 'stock_report.dart';
+import 'table_time_report.dart';
 
 /// The sections of the «Отчёты» tab, in the cabinet's order.
 enum ReportSection {
   sales,
   cash,
   dishes,
+  tableTime,
   staff,
   cancellations,
   journal,
@@ -46,6 +48,7 @@ class ReportsTabScreen extends StatefulWidget {
     this.api,
     this.showSales = true,
     this.showStock = true,
+    this.showTableTime = false,
     this.now,
     this.initialPeriod,
   });
@@ -53,6 +56,10 @@ class ReportsTabScreen extends StatefulWidget {
   final ReportsApiService? api;
   final bool showSales;
   final bool showStock;
+
+  /// Продаёт ли кафе время столов. Нет — отчёта по ним в списке нет: он
+  /// показывал бы пустую таблицу любому кафе без бильярда.
+  final bool showTableTime;
 
   /// Today, for tests; the till's clock otherwise.
   final DateTime? now;
@@ -102,6 +109,7 @@ class _ReportsTabScreenState extends State<ReportsTabScreen> {
       ReportSection.sales,
       ReportSection.cash,
       ReportSection.dishes,
+      if (widget.showTableTime) ReportSection.tableTime,
       ReportSection.staff,
       ReportSection.cancellations,
       ReportSection.journal,
@@ -112,6 +120,7 @@ class _ReportsTabScreenState extends State<ReportsTabScreen> {
   ];
 
   String _label(AppLocalizations l10n, ReportSection s) => switch (s) {
+    ReportSection.tableTime => l10n.ttTab,
     ReportSection.sales => l10n.rpSales,
     ReportSection.cash => l10n.rpShiftCash,
     ReportSection.dishes => l10n.rpDishes,
@@ -197,6 +206,10 @@ class _ReportsTabScreenState extends State<ReportsTabScreen> {
       ),
       ReportSection.journal => JournalReport(
         api: _api,
+        period: _period,
+        reloadKey: reloadKey,
+      ),
+      ReportSection.tableTime => TableTimeReportView(
         period: _period,
         reloadKey: reloadKey,
       ),

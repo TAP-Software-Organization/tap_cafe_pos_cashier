@@ -176,9 +176,12 @@ class _TillCashSheetState extends State<TillCashSheet> {
 
   Future<void> _load() async {
     // Кассы — если бокс их знает; без них лист такой же, как был.
-    _api.desks().then((d) {
-      if (mounted) setState(() => _desks = d.desks);
-    }).catchError((_) {});
+    _api
+        .desks()
+        .then((d) {
+          if (mounted) setState(() => _desks = d.desks);
+        })
+        .catchError((_) {});
     try {
       if (_isAdvance) {
         final staff = await _api.staff();

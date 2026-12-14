@@ -1365,6 +1365,48 @@ class AppLocalizationsTk extends AppLocalizations {
   String get chooseOptions => 'Düzümi saýla';
 
   @override
+  String get combos => 'Kombolar';
+
+  @override
+  String get addCombo => 'Täze kombo';
+
+  @override
+  String get noCombosYet =>
+      'Heniz kombo ýok. Birinjisini ýygnaň — bir baha bilen tagamlar.';
+
+  @override
+  String get comboSelectDishes => 'Tagamlary saýlaň';
+
+  @override
+  String get comboNoDishes => 'Tagam ýok';
+
+  @override
+  String get comboSlots => 'Ornlar';
+
+  @override
+  String get comboAddSlot => 'Orun goş';
+
+  @override
+  String get comboAddDishes => 'Tagam goş';
+
+  @override
+  String comboSlotN(int index) {
+    return '$index-nji orun';
+  }
+
+  @override
+  String get comboActive => 'Işjeň';
+
+  @override
+  String get comboCategories => 'Kategoriýalar';
+
+  @override
+  String get comboNeedsSlot => 'Iň bolmanda bir oruna tagam goşuň';
+
+  @override
+  String get menuControlNotConnected => 'Bu bölüm heniz boksa birikdirilmedi';
+
+  @override
   String get comboLabel => 'Kombo';
 
   @override
@@ -6025,6 +6067,27 @@ class AppLocalizationsTk extends AppLocalizations {
   String ttBill(int number) {
     return 'Hasap №$number';
   }
+
+  @override
+  String ttOpenBill(int number) {
+    return '№$number hasaby aç';
+  }
+
+  @override
+  String get ttTime => 'Wagt';
+
+  @override
+  String get ttOpenOrders => 'Stoluň sargytlary';
+
+  @override
+  String get ttPlayingFilter => 'Oýnaýar';
+
+  @override
+  String get ttTariffsSection => 'Stol wagty';
+
+  @override
+  String get ttTariffsSectionHint =>
+      'Sagadyň bahasy: bilýard, konsol, karaoke — sagatlap satylýan ähli zat.';
 
   @override
   String ttPrepaidUntil(String time) {

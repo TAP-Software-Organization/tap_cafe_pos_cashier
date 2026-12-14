@@ -12,6 +12,7 @@ enum SystemSettingsSection {
   delivery,
   openingHours,
   ordering,
+  tableTariffs,
   menuPassword,
   serverAddress,
 }

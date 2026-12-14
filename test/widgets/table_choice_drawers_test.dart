@@ -260,19 +260,20 @@ void main() {
     expect(find.text('Других открытых заказов этого вида нет'), findsOneWidget);
   });
 
-  testWidgets('any table of the hall joins a party — busy and booked too (11 Dec 2026)', (
-    tester,
-  ) async {
-    await _open(
-      tester,
-      (context) => showJoinTablesDrawer(context, table: _tables().first),
-    );
+  testWidgets(
+    'any table of the hall joins a party — busy and booked too (11 Dec 2026)',
+    (tester) async {
+      await _open(
+        tester,
+        (context) => showJoinTablesDrawer(context, table: _tables().first),
+      );
 
-    // Расул, 11 дек 2026: «объединение столов, если даже стол занят или
-    // забронирован». Счёт занятого стола переезжает отдельным.
-    for (final name in ['Стол 2', 'Стол 3', 'Стол 4', 'Стол 5', 'Стол 6']) {
-      expect(find.text(name), findsOneWidget, reason: name);
-    }
-    expect(find.byType(CheckboxListTile), findsNWidgets(5));
-  });
+      // Расул, 11 дек 2026: «объединение столов, если даже стол занят или
+      // забронирован». Счёт занятого стола переезжает отдельным.
+      for (final name in ['Стол 2', 'Стол 3', 'Стол 4', 'Стол 5', 'Стол 6']) {
+        expect(find.text(name), findsOneWidget, reason: name);
+      }
+      expect(find.byType(CheckboxListTile), findsNWidgets(5));
+    },
+  );
 }

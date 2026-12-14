@@ -61,10 +61,7 @@ const List<(String, _T)> _groups = [
   ('delivery', _T('Доставка', 'Eltip bermek', 'Delivery', 'Teslimat')),
   ('stock', _T('Склад', 'Ammar', 'Stock', 'Depo')),
   ('reports', _T('Отчёты', 'Hasabatlar', 'Reports', 'Raporlar')),
-  (
-    'accounting',
-    _T('Бухгалтерия', 'Buhgalteriýa', 'Accounting', 'Muhasebe'),
-  ),
+  ('accounting', _T('Бухгалтерия', 'Buhgalteriýa', 'Accounting', 'Muhasebe')),
   ('customers', _T('Клиенты', 'Müşderiler', 'Customers', 'Müşteriler')),
   ('promotions', _T('Акции', 'Aksiýalar', 'Promotions', 'Kampanyalar')),
   (
@@ -453,12 +450,7 @@ const Map<String, _P> _permissions = {
     ),
   ),
   'accounting.till_cash': _P(
-    _T(
-      'Наличные в кассе',
-      'Kassadaky nagt pul',
-      'Till cash',
-      'Kasadaki nakit',
-    ),
+    _T('Наличные в кассе', 'Kassadaky nagt pul', 'Till cash', 'Kasadaki nakit'),
     _T(
       'Расход из кассы, аванс сотруднику, внесение и изъятие.',
       'Kassadan çykdajy, işgäre awans, goýum we alyş.',

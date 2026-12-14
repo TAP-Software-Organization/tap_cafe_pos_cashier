@@ -2532,6 +2532,84 @@ abstract class AppLocalizations {
   /// **'Choose options'**
   String get chooseOptions;
 
+  /// No description provided for @combos.
+  ///
+  /// In en, this message translates to:
+  /// **'Combos'**
+  String get combos;
+
+  /// No description provided for @addCombo.
+  ///
+  /// In en, this message translates to:
+  /// **'Add combo'**
+  String get addCombo;
+
+  /// No description provided for @noCombosYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No combos yet. Build the first one — dishes at one price.'**
+  String get noCombosYet;
+
+  /// No description provided for @comboSelectDishes.
+  ///
+  /// In en, this message translates to:
+  /// **'Select dishes'**
+  String get comboSelectDishes;
+
+  /// No description provided for @comboNoDishes.
+  ///
+  /// In en, this message translates to:
+  /// **'No dishes available'**
+  String get comboNoDishes;
+
+  /// No description provided for @comboSlots.
+  ///
+  /// In en, this message translates to:
+  /// **'Slots'**
+  String get comboSlots;
+
+  /// No description provided for @comboAddSlot.
+  ///
+  /// In en, this message translates to:
+  /// **'Add slot'**
+  String get comboAddSlot;
+
+  /// No description provided for @comboAddDishes.
+  ///
+  /// In en, this message translates to:
+  /// **'Add dishes'**
+  String get comboAddDishes;
+
+  /// No description provided for @comboSlotN.
+  ///
+  /// In en, this message translates to:
+  /// **'Slot {index}'**
+  String comboSlotN(int index);
+
+  /// No description provided for @comboActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get comboActive;
+
+  /// No description provided for @comboCategories.
+  ///
+  /// In en, this message translates to:
+  /// **'Categories'**
+  String get comboCategories;
+
+  /// No description provided for @comboNeedsSlot.
+  ///
+  /// In en, this message translates to:
+  /// **'Add at least one slot with a dish'**
+  String get comboNeedsSlot;
+
+  /// No description provided for @menuControlNotConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'This section is not wired to the box yet'**
+  String get menuControlNotConnected;
+
   /// No description provided for @comboLabel.
   ///
   /// In en, this message translates to:
@@ -10781,6 +10859,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Bill #{number}'**
   String ttBill(int number);
+
+  /// No description provided for @ttOpenBill.
+  ///
+  /// In en, this message translates to:
+  /// **'Open bill #{number}'**
+  String ttOpenBill(int number);
+
+  /// No description provided for @ttTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Time'**
+  String get ttTime;
+
+  /// No description provided for @ttOpenOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'The table\'s orders'**
+  String get ttOpenOrders;
+
+  /// No description provided for @ttPlayingFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Playing'**
+  String get ttPlayingFilter;
+
+  /// No description provided for @ttTariffsSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Table time'**
+  String get ttTariffsSection;
+
+  /// No description provided for @ttTariffsSectionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The price of an hour: billiards, a console, karaoke — whatever is sold by the hour.'**
+  String get ttTariffsSectionHint;
 
   /// No description provided for @ttPrepaidUntil.
   ///

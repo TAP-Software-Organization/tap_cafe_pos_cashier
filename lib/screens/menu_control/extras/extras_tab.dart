@@ -57,7 +57,7 @@ class ExtrasTabState extends State<ExtrasTab> {
   void _onDelete(int id) async {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Menu control API is not connected yet.')),
+      SnackBar(content: Text(l10nOf(context).menuControlNotConnected)),
     );
   }
 
@@ -75,7 +75,7 @@ class ExtrasTabState extends State<ExtrasTab> {
     if (confirmed != true || !mounted) return;
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Menu control API is not connected yet.')),
+      SnackBar(content: Text(l10nOf(context).menuControlNotConnected)),
     );
   }
 
@@ -141,7 +141,7 @@ class ExtrasTabState extends State<ExtrasTab> {
                                 ),
                                 const SizedBox(width: 20),
                                 Text(
-                                  '$itemCount items',
+                                  l10nOf(context).items(itemCount),
                                   style: AppStyle.b1Medium,
                                 ),
                                 const SizedBox(width: 20),
