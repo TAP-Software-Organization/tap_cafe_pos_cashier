@@ -16,3 +16,26 @@ enum SystemSettingsSection {
   menuPassword,
   serverAddress,
 }
+
+/// Какие разделы показывать этому человеку в этом кафе.
+///
+/// Отдельной функцией, потому что ответ зависит от двух разных вещей: прав
+/// человека и того, что платформа включила филиалу. «Время столов» — второе:
+/// признака «здесь бильярд» раньше не было вовсе, им служило наличие правила
+/// цены, то есть настройка, которую кафе заводило себе само.
+List<SystemSettingsSection> visibleSystemSettingsSections({
+  required bool canViewMenu,
+  required bool canManageSettings,
+  required bool sellsTableTime,
+}) => [
+  if (canViewMenu || canManageSettings) SystemSettingsSection.printers,
+  if (canManageSettings) SystemSettingsSection.serviceCharge,
+  if (canManageSettings) SystemSettingsSection.delivery,
+  if (canManageSettings) SystemSettingsSection.openingHours,
+  if (canManageSettings) SystemSettingsSection.ordering,
+  if (canManageSettings && sellsTableTime) SystemSettingsSection.tableTariffs,
+  // Both of these were on the printers page for everyone who could open it,
+  // with the right deciding only whether they could be changed.
+  SystemSettingsSection.menuPassword,
+  SystemSettingsSection.serverAddress,
+];
