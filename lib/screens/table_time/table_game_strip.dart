@@ -389,13 +389,20 @@ class _TableGameStripState extends State<TableGameStrip> {
     bool mayFix,
   ) => [
     if (mayStart) ...[
-      for (final minutes in const [30, 60])
-        DsButton(
-          label: '+${l10n.ttMinutesShort(minutes)}',
-          onPressed: _busy
-              ? null
-              : () => _run(() => _api.extend(session.id, minutes).then((_) {})),
-        ),
+      // Только у игры, оплаченной вперёд: там «+30» двигает границу, за
+      // которой касса предупредит. На безлимитной игре эта кнопка делала
+      // обратное обещанному — ставила предел там, где его не было, и
+      // «оплаченное время» тут же числилось кончившимся (Расул, 15 дек
+      // 2026). Безлимитная игра идёт, пока не нажали стоп.
+      if (session.prepaidEndsAt != null)
+        for (final minutes in const [30, 60])
+          DsButton(
+            label: '+${l10n.ttMinutesShort(minutes)}',
+            onPressed: _busy
+                ? null
+                : () =>
+                      _run(() => _api.extend(session.id, minutes).then((_) {})),
+          ),
       DsButton(
         label: l10n.ttMove,
         icon: Icons.swap_horiz_outlined,
