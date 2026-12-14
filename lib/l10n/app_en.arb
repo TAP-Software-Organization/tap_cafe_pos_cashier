@@ -3329,6 +3329,33 @@
       }
     }
   },
+  "ttPlayed": "played {minutes}",
+  "@ttPlayed": {
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "ttBilledFor": "billed for {minutes}",
+  "@ttBilledFor": {
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "ttBillUnpaid": "The previous game is not paid for",
+  "ttJoinOpenBill": "Same guests — put it on that bill",
+  "ttGoToBill": "Open the bill",
+  "ttGameClosed": "Game closed · bill #{number} is waiting for payment",
+  "@ttGameClosed": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
   "ttHistory": "Table history",
   "ttNoHistory": "Nobody has played at this table yet",
   "ttSessionRange": "{from} — {to}",

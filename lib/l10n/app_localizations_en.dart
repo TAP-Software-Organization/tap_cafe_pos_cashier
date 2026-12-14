@@ -6153,6 +6153,30 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String ttPlayed(String minutes) {
+    return 'played $minutes';
+  }
+
+  @override
+  String ttBilledFor(String minutes) {
+    return 'billed for $minutes';
+  }
+
+  @override
+  String get ttBillUnpaid => 'The previous game is not paid for';
+
+  @override
+  String get ttJoinOpenBill => 'Same guests — put it on that bill';
+
+  @override
+  String get ttGoToBill => 'Open the bill';
+
+  @override
+  String ttGameClosed(int number) {
+    return 'Game closed · bill #$number is waiting for payment';
+  }
+
+  @override
   String get ttHistory => 'Table history';
 
   @override

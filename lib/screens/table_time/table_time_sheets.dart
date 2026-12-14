@@ -106,15 +106,17 @@ class _TableTimeSheetState extends State<TableTimeSheet> {
     }
   }
 
-  Future<void> _start({bool override = false}) => _run(() async {
-    await widget.api.start(
-      tableId: widget.tile.tableId,
-      prepaidMinutes: _prepaid,
-      guestsCount: int.tryParse(_guests.text.trim()),
-      overrideBookingHold: override,
-      note: _note.text,
-    );
-  });
+  Future<void> _start({bool override = false, bool joinBill = false}) =>
+      _run(() async {
+        await widget.api.start(
+          tableId: widget.tile.tableId,
+          prepaidMinutes: _prepaid,
+          guestsCount: int.tryParse(_guests.text.trim()),
+          overrideBookingHold: override,
+          joinOpenBill: joinBill,
+          note: _note.text,
+        );
+      });
 
   Future<void> _stop(String id) async {
     final l10n = l10nOf(context);
@@ -369,6 +371,28 @@ class _TableTimeSheetState extends State<TableTimeSheet> {
         DsButton(
           label: l10n.ttSeatAnyway,
           onPressed: _busy ? null : () => _start(override: true),
+        ),
+      ],
+      // Счёт прошлой игры не закрыт. Обычно это значит, что за столом та же
+      // компания и стоп нажали рано; реже — что кассир забыл взять деньги.
+      // Поэтому две дороги, и обе названы словами: к счёту — или на него.
+      if (_error != null && _error!.contains('не оплачен')) ...[
+        const SizedBox(height: AppSpace.s3),
+        if (widget.onOpenOrders != null)
+          DsButton.primary(
+            label: l10n.ttGoToBill,
+            icon: Icons.receipt_long_outlined,
+            onPressed: _busy
+                ? null
+                : () {
+                    Navigator.of(context).pop(_changed);
+                    widget.onOpenOrders!();
+                  },
+          ),
+        const SizedBox(height: AppSpace.s2),
+        DsButton(
+          label: l10n.ttJoinOpenBill,
+          onPressed: _busy ? null : () => _start(joinBill: true),
         ),
       ],
     ];

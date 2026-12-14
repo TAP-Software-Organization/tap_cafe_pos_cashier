@@ -6203,6 +6203,30 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String ttPlayed(String minutes) {
+    return 'играли $minutes';
+  }
+
+  @override
+  String ttBilledFor(String minutes) {
+    return 'к оплате $minutes';
+  }
+
+  @override
+  String get ttBillUnpaid => 'Счёт прошлой игры не оплачен';
+
+  @override
+  String get ttJoinOpenBill => 'Это та же компания — на тот же счёт';
+
+  @override
+  String get ttGoToBill => 'К счёту';
+
+  @override
+  String ttGameClosed(int number) {
+    return 'Игра закрыта · счёт №$number ждёт оплаты';
+  }
+
+  @override
   String get ttHistory => 'История стола';
 
   @override

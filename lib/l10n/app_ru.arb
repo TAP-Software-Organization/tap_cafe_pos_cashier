@@ -2123,6 +2123,33 @@
       }
     }
   },
+  "ttPlayed": "играли {minutes}",
+  "@ttPlayed": {
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "ttBilledFor": "к оплате {minutes}",
+  "@ttBilledFor": {
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "ttBillUnpaid": "Счёт прошлой игры не оплачен",
+  "ttJoinOpenBill": "Это та же компания — на тот же счёт",
+  "ttGoToBill": "К счёту",
+  "ttGameClosed": "Игра закрыта · счёт №{number} ждёт оплаты",
+  "@ttGameClosed": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
   "ttHistory": "История стола",
   "ttNoHistory": "На этом столе ещё не играли",
   "ttSessionRange": "{from} — {to}",

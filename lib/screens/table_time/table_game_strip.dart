@@ -135,7 +135,14 @@ class _TableGameStripState extends State<TableGameStrip> {
       confirmLabel: l10n.ttStop,
     );
     if (!(ok ?? false)) return;
+    final number = _tile?.orderNumber;
     await _run(() => _api.stop(id).then((_) {}));
+    // Стол освободится, когда по счёту заплатят: пока он открыт, следующую
+    // компанию на этот стол не посадить — счёт у стола только один.
+    if (!mounted || _error != null || number == null) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(l10nOf(context).ttGameClosed(number))),
+    );
   }
 
   Future<void> _move(String id) async {

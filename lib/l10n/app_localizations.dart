@@ -10866,6 +10866,42 @@ abstract class AppLocalizations {
   /// **'Open bill #{number}'**
   String ttOpenBill(int number);
 
+  /// No description provided for @ttPlayed.
+  ///
+  /// In en, this message translates to:
+  /// **'played {minutes}'**
+  String ttPlayed(String minutes);
+
+  /// No description provided for @ttBilledFor.
+  ///
+  /// In en, this message translates to:
+  /// **'billed for {minutes}'**
+  String ttBilledFor(String minutes);
+
+  /// No description provided for @ttBillUnpaid.
+  ///
+  /// In en, this message translates to:
+  /// **'The previous game is not paid for'**
+  String get ttBillUnpaid;
+
+  /// No description provided for @ttJoinOpenBill.
+  ///
+  /// In en, this message translates to:
+  /// **'Same guests — put it on that bill'**
+  String get ttJoinOpenBill;
+
+  /// No description provided for @ttGoToBill.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the bill'**
+  String get ttGoToBill;
+
+  /// No description provided for @ttGameClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Game closed · bill #{number} is waiting for payment'**
+  String ttGameClosed(int number);
+
   /// No description provided for @ttHistory.
   ///
   /// In en, this message translates to:

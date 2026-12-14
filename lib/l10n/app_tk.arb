@@ -2134,6 +2134,33 @@
       }
     }
   },
+  "ttPlayed": "{minutes} oýnaldy",
+  "@ttPlayed": {
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "ttBilledFor": "tölege {minutes}",
+  "@ttBilledFor": {
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "ttBillUnpaid": "Öňki oýnuň hasaby tölenmedik",
+  "ttJoinOpenBill": "Şol bir kompaniýa — şol hasaba",
+  "ttGoToBill": "Hasaba geç",
+  "ttGameClosed": "Oýun ýapyldy · №{number} hasap tölege garaşýar",
+  "@ttGameClosed": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
   "ttHistory": "Stoluň taryhy",
   "ttNoHistory": "Bu stolda heniz oýnalmady",
   "ttSessionRange": "{from} — {to}",

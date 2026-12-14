@@ -135,9 +135,14 @@ class _Session extends StatelessWidget {
             ],
           ),
           const SizedBox(height: AppSpace.s1),
+          // Сначала сколько играли, потом за сколько взяли: гость, отыгравший
+          // пять минут при минималке в полчаса, спрашивает ровно об этом, и
+          // «30 мин» в ответ выглядит обманом.
           Text(
             [
-              humanMinutes(l10n, row.minutesBilled),
+              l10n.ttPlayed(humanMinutes(l10n, row.minutesPlayed)),
+              if (row.minutesBilled != row.minutesPlayed)
+                l10n.ttBilledFor(humanMinutes(l10n, row.minutesBilled)),
               if (row.pausedMinutes > 0) l10n.ttPausedFor(row.pausedMinutes),
             ].join(' · '),
             style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),

@@ -271,6 +271,7 @@ class TablePastSession {
     required this.startedAt,
     this.endedAt,
     this.minutesBilled = 0,
+    this.minutesPlayed = 0,
     this.pausedMinutes = 0,
     this.amount = 0,
     this.orderId,
@@ -281,6 +282,11 @@ class TablePastSession {
   final DateTime startedAt;
   final DateTime? endedAt;
   final int minutesBilled;
+
+  /// Сколько стол реально играл — без пауз и до минималки с округлением.
+  /// Гость, отыгравший пять минут и платящий за полчаса, спрашивает первым
+  /// именно об этом.
+  final int minutesPlayed;
   final int pausedMinutes;
   final double amount;
   final String? orderId;
@@ -297,6 +303,7 @@ class TablePastSession {
             ? null
             : DateTime.parse(json['endedAt'] as String).toLocal(),
         minutesBilled: (json['minutesBilled'] as num?)?.toInt() ?? 0,
+        minutesPlayed: (json['minutesPlayed'] as num?)?.toInt() ?? 0,
         pausedMinutes: (json['pausedMinutes'] as num?)?.toInt() ?? 0,
         amount: parseApiDecimal(json['amount']),
         orderId: json['orderId'] as String?,
