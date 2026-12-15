@@ -1011,7 +1011,7 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
   /// named at the end; the rest go through regardless.
   Future<void> _closeAllCourierPaid(List<PosOrder> paid, double sum) async {
     if (paid.isEmpty) return;
-    final l10n = l10nOf(context);
+    final l10n = l10nOfRead(context);
     final orders = context.read<OrderProvider>();
     final couriers = context.read<CouriersBloc>();
     final batch = List<PosOrder>.of(paid);
@@ -1328,7 +1328,7 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
             return AlertDialog(
               titlePadding: EdgeInsets.only(top: 16),
               contentPadding: EdgeInsets.all(16),
-              title: Center(child: Text(l10nOf(context).sortByDate)),
+              title: Center(child: Text(l10nOfRead(context).sortByDate)),
               content: SizedBox(
                 width: 220,
                 child: Column(
@@ -1342,12 +1342,12 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
                           crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
                             Text(
-                              l10nOf(context).dateFrom,
+                              l10nOfRead(context).dateFrom,
                               style: AppStyle.b2Semibold,
                             ),
                             SizedBox(height: 24),
                             Text(
-                              l10nOf(context).dateTo,
+                              l10nOfRead(context).dateTo,
                               style: AppStyle.b2Semibold,
                             ),
                           ],
@@ -1385,7 +1385,7 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
                                 child: Text(
                                   from != null
                                       ? '${from!.day}/${from!.month}/${from!.year}'
-                                      : l10nOf(context).select,
+                                      : l10nOfRead(context).select,
                                   style: AppStyle.b1Semibold,
                                 ),
                               ),
@@ -1418,7 +1418,7 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
                                 child: Text(
                                   to != null
                                       ? '${to!.day}/${to!.month}/${to!.year}'
-                                      : l10nOf(context).select,
+                                      : l10nOfRead(context).select,
                                   style: AppStyle.b1Semibold,
                                 ),
                               ),
@@ -1433,7 +1433,7 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
                         Expanded(
                           child: AppButton.secondary(
                             onPressed: () => Navigator.pop(ctx),
-                            text: l10nOf(context).cancel,
+                            text: l10nOfRead(context).cancel,
                             style: AppStyle.b1Semibold,
                             color: AppColors.backgroundDefault,
                             boxShadow: [],
@@ -1463,7 +1463,7 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
                               }
                             },
                             boxShadow: [],
-                            text: l10nOf(context).accept,
+                            text: l10nOfRead(context).accept,
                             style: AppStyle.b1Semibold,
                           ),
                         ),

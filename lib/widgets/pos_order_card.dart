@@ -1602,7 +1602,7 @@ class PosOrderCard extends StatelessWidget {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            l10nOf(context).orderCancelled('#${order.publicNumber}'),
+            l10nOfRead(context).orderCancelled('#${order.publicNumber}'),
           ),
           backgroundColor: Colors.orange,
           duration: const Duration(seconds: 2),

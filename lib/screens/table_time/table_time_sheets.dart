@@ -24,7 +24,7 @@ Future<bool?> confirmTableAction(
   required String message,
   required String confirmLabel,
 }) {
-  final l10n = l10nOf(context);
+  final l10n = l10nOfRead(context);
   return showDialog<bool>(
     context: context,
     builder: (dialogContext) => AlertDialog(
@@ -333,7 +333,7 @@ class _TariffSheetState extends State<_TariffSheet> {
   }
 
   Future<void> _save() async {
-    final l10n = l10nOf(context);
+    final l10n = l10nOfRead(context);
     final from = _minutesOf(_from.text);
     final to = _minutesOf(_to.text);
     final price = double.tryParse(_price.text.trim().replaceAll(',', '.'));
@@ -372,7 +372,7 @@ class _TariffSheetState extends State<_TariffSheet> {
   }
 
   Future<void> _delete() async {
-    final l10n = l10nOf(context);
+    final l10n = l10nOfRead(context);
     final ok = await confirmTableAction(
       context,
       title: l10n.ttTariffDelete,

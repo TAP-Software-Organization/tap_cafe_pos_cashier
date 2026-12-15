@@ -57,7 +57,7 @@ class ExtrasTabState extends State<ExtrasTab> {
   void _onDelete(int id) async {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(l10nOf(context).menuControlNotConnected)),
+      SnackBar(content: Text(l10nOfRead(context).menuControlNotConnected)),
     );
   }
 
@@ -75,7 +75,7 @@ class ExtrasTabState extends State<ExtrasTab> {
     if (confirmed != true || !mounted) return;
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(l10nOf(context).menuControlNotConnected)),
+      SnackBar(content: Text(l10nOfRead(context).menuControlNotConnected)),
     );
   }
 

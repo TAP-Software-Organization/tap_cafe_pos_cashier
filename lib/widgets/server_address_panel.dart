@@ -120,7 +120,7 @@ class _ServerAddressSheetState extends State<_ServerAddressSheet> {
   /// whole till off the air, and the person who made it is standing at the
   /// counter with guests waiting — far better to find out now.
   Future<void> _check() async {
-    final l10n = l10nOf(context);
+    final l10n = l10nOfRead(context);
     final uri = Uri.tryParse(normalizeBaseUrl(_field.text));
     if (uri == null || uri.host.isEmpty) {
       setState(() {
