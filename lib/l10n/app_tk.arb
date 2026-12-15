@@ -2407,5 +2407,14 @@
   "ttBilliard": "Bilýard",
   "ttBilliardHint": "Wagt sargyt bilen bile başlar",
   "ttGameStarted": "Bilýard: wagt başlady",
-  "ttGameNotStarted": "Sargyt iberildi, ýöne wagt başlamady. Stolda «Başla» düwmesine basyň."
+  "ttGameNotStarted": "Sargyt iberildi, ýöne wagt başlamady. Stolda «Başla» düwmesine basyň.",
+  "countsHistoryTitle": "Inwentarizasiýalar",
+  "countsHistorySubtitle": "Haçan sanaldy we näme gabat gelmedi",
+  "countsHistoryEmpty": "Entek hiç kim sanamady",
+  "countsHistoryOpen": "Inwentarizasiýalar",
+  "countsHistoryDraft": "Taslama",
+  "countsHistoryLines": "setir",
+  "countsHistoryDiff": "tapawut",
+  "countsHistoryAgreed": "hemmesi gabat geldi",
+  "countsHistoryWho": "sanan"
 }

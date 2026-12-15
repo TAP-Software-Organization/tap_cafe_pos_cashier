@@ -6534,4 +6534,31 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get ttGameNotStarted =>
       'Заказ отправлен, но время не пошло. Запустите его на столе кнопкой «Старт».';
+
+  @override
+  String get countsHistoryTitle => 'Инвентаризации';
+
+  @override
+  String get countsHistorySubtitle => 'Когда считали полку и что разошлось';
+
+  @override
+  String get countsHistoryEmpty => 'Пока никто не считал';
+
+  @override
+  String get countsHistoryOpen => 'Инвентаризации';
+
+  @override
+  String get countsHistoryDraft => 'Черновик';
+
+  @override
+  String get countsHistoryLines => 'строк';
+
+  @override
+  String get countsHistoryDiff => 'разошлось';
+
+  @override
+  String get countsHistoryAgreed => 'всё сошлось';
+
+  @override
+  String get countsHistoryWho => 'считал';
 }

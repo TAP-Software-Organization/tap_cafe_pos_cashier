@@ -6484,4 +6484,32 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get ttGameNotStarted =>
       'The order is sent, but the clock did not start. Start it at the table with “Start”.';
+
+  @override
+  String get countsHistoryTitle => 'Stocktakes';
+
+  @override
+  String get countsHistorySubtitle =>
+      'When the shelf was counted, and what disagreed';
+
+  @override
+  String get countsHistoryEmpty => 'Nobody has counted yet';
+
+  @override
+  String get countsHistoryOpen => 'Stocktakes';
+
+  @override
+  String get countsHistoryDraft => 'Draft';
+
+  @override
+  String get countsHistoryLines => 'lines';
+
+  @override
+  String get countsHistoryDiff => 'disagreed';
+
+  @override
+  String get countsHistoryAgreed => 'all agreed';
+
+  @override
+  String get countsHistoryWho => 'counted by';
 }

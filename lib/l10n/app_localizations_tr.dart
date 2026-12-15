@@ -6477,4 +6477,31 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get ttGameNotStarted =>
       'Sipariş gönderildi ama süre başlamadı. Masada başlatma düğmesine basın.';
+
+  @override
+  String get countsHistoryTitle => 'Sayımlar';
+
+  @override
+  String get countsHistorySubtitle => 'Raf ne zaman sayıldı ve ne tutmadı';
+
+  @override
+  String get countsHistoryEmpty => 'Henüz kimse saymadı';
+
+  @override
+  String get countsHistoryOpen => 'Sayımlar';
+
+  @override
+  String get countsHistoryDraft => 'Taslak';
+
+  @override
+  String get countsHistoryLines => 'satır';
+
+  @override
+  String get countsHistoryDiff => 'tutmadı';
+
+  @override
+  String get countsHistoryAgreed => 'hepsi tuttu';
+
+  @override
+  String get countsHistoryWho => 'sayan';
 }
