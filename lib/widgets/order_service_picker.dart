@@ -303,14 +303,14 @@ List<ServiceChargeRow> serviceRowsForOrder(
   int rank(ServiceChargeRow r) => applied.contains(r.id)
       ? 0
       : (tableId != null && r.tableId == tableId)
-          ? 1
-          : 2;
+      ? 1
+      : 2;
   String look(ServiceChargeRow r) => [
-        r.name.trim().toLowerCase(),
-        r.direction,
-        r.chargeType,
-        r.amount.toStringAsFixed(2),
-      ].join('|');
+    r.name.trim().toLowerCase(),
+    r.direction,
+    r.chargeType,
+    r.amount.toStringAsFixed(2),
+  ].join('|');
 
   final mine = rows;
   final best = <String, ServiceChargeRow>{};

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../utils/search_match.dart';
 import '../../l10n/app_l10n.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/receiving.dart';
@@ -130,17 +131,13 @@ class _StockMoveSheetState extends State<StockMoveSheet> {
   Widget build(BuildContext context) {
     final l10n = l10nOf(context);
     final lang = context.watch<LanguageProvider>().lang;
-    final needle = _search.text.trim().toLowerCase();
+    final needle = _search.text.trim();
     // Весь склад, а не первые строки: у кафе полторы сотни позиций, и
     // обрезанный список прятал всё, что ниже восьмой (Расул, 15 дек 2026).
     // Список крутится сам и строит только видимые строки, как в приёмке.
     final shown = _product == null
         ? widget.balances
-              .where(
-                (b) =>
-                    needle.isEmpty ||
-                    b.name(lang).toLowerCase().contains(needle),
-              )
+              .where((b) => searchHit(needle, [b.nameEn, b.nameRu, b.nameTm]))
               .toList()
         : const <StockBalance>[];
 
