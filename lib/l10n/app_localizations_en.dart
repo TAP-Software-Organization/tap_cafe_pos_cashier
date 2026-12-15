@@ -3431,7 +3431,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get countReasonShrinkage => 'Dried out';
 
   @override
-  String get countOpen => 'Stocktake';
+  String get countOpen => 'Count now';
 
   @override
   String get countDone => 'Count posted';
@@ -6486,7 +6486,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'The order is sent, but the clock did not start. Start it at the table with “Start”.';
 
   @override
-  String get countsHistoryTitle => 'Stocktakes';
+  String get countsHistoryTitle => 'Past counts';
 
   @override
   String get countsHistorySubtitle =>
@@ -6496,7 +6496,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get countsHistoryEmpty => 'Nobody has counted yet';
 
   @override
-  String get countsHistoryOpen => 'Stocktakes';
+  String get countsHistoryOpen => 'Past counts';
 
   @override
   String get countsHistoryDraft => 'Draft';

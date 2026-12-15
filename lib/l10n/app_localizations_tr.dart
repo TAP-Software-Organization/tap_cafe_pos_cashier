@@ -3431,7 +3431,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get countReasonShrinkage => 'Dried out';
 
   @override
-  String get countOpen => 'Stocktake';
+  String get countOpen => 'Say';
 
   @override
   String get countDone => 'Count posted';
@@ -6479,7 +6479,7 @@ class AppLocalizationsTr extends AppLocalizations {
       'Sipariş gönderildi ama süre başlamadı. Masada başlatma düğmesine basın.';
 
   @override
-  String get countsHistoryTitle => 'Sayımlar';
+  String get countsHistoryTitle => 'Geçmiş sayımlar';
 
   @override
   String get countsHistorySubtitle => 'Raf ne zaman sayıldı ve ne tutmadı';
@@ -6488,7 +6488,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get countsHistoryEmpty => 'Henüz kimse saymadı';
 
   @override
-  String get countsHistoryOpen => 'Sayımlar';
+  String get countsHistoryOpen => 'Geçmiş sayımlar';
 
   @override
   String get countsHistoryDraft => 'Taslak';

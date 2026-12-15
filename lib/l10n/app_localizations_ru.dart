@@ -3461,7 +3461,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get countReasonShrinkage => 'Усушка';
 
   @override
-  String get countOpen => 'Инвентаризация';
+  String get countOpen => 'Пересчитать';
 
   @override
   String get countDone => 'Инвентаризация проведена';
@@ -6536,7 +6536,7 @@ class AppLocalizationsRu extends AppLocalizations {
       'Заказ отправлен, но время не пошло. Запустите его на столе кнопкой «Старт».';
 
   @override
-  String get countsHistoryTitle => 'Инвентаризации';
+  String get countsHistoryTitle => 'Прошлые пересчёты';
 
   @override
   String get countsHistorySubtitle => 'Когда считали полку и что разошлось';
@@ -6545,7 +6545,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get countsHistoryEmpty => 'Пока никто не считал';
 
   @override
-  String get countsHistoryOpen => 'Инвентаризации';
+  String get countsHistoryOpen => 'Прошлые пересчёты';
 
   @override
   String get countsHistoryDraft => 'Черновик';

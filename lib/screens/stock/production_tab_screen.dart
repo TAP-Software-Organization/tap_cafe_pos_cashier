@@ -537,7 +537,7 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
         DsButton(
           size: DsButtonSize.sm,
           label: l10n.countsHistoryOpen,
-          icon: Icons.history_toggle_off,
+          icon: Icons.history,
           onPressed: _countsHistory,
         ),
       ],
