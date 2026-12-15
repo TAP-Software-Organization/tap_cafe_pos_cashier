@@ -586,10 +586,10 @@ const Map<String, _R> _roles = {
   'ACCOUNTANT': _R(
     _T('Бухгалтер', 'Buhgalter', 'Accountant', 'Muhasebeci'),
     _T(
-      'Видит заказы, отчёты и склад. Ничего не меняет.',
-      'Sargytlary, hasabatlary we ammary görýär. Hiç zat üýtgetmeýär.',
-      'Sees orders, reports and stock. Changes nothing.',
-      'Siparişleri, raporları ve depoyu görür. Hiçbir şeyi değiştirmez.',
+      'Всё, что может администратор, плюс отчёты, склад и бухгалтерия.',
+      'Administratoryň edip bilýän ähli zady, üstesine hasabatlar, ammar we buhgalteriýa.',
+      'Everything the admin can do, plus reports, stock and the books.',
+      'Yöneticinin yapabildiği her şey, ayrıca raporlar, depo ve muhasebe.',
     ),
   ),
   'CASHIER': _R(
@@ -626,6 +626,15 @@ const Map<String, _R> _roles = {
       'Aşhananyň ekrany we tagamlaryň taýýarlygy.',
       'The kitchen screen and dish status.',
       'Mutfak ekranı ve yemek durumu.',
+    ),
+  ),
+  'MANAGER': _R(
+    _T('Управляющий', 'Dolandyryjy', 'Manager', 'Müdür'),
+    _T(
+      'Все права на филиал: заказы, зал, меню, сотрудники, отчёты, склад, касса. Без бухгалтерии и чистой прибыли.',
+      'Şahada ähli hukuklar: sargytlar, zal, menýu, işgärler, hasabatlar, ammar, kassa. Buhgalteriýasyz we arassa girdejisiz.',
+      'Every branch right: orders, hall, menu, staff, reports, stock, till. No accounting, no net profit.',
+      'Şubede tüm yetkiler: siparişler, salon, menü, personel, raporlar, depo, kasa. Muhasebe ve net kâr yok.',
     ),
   ),
   'CHEF': _R(

@@ -301,50 +301,7 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpace.s4,
-            AppSpace.s4,
-            AppSpace.s4,
-            0,
-          ),
-          // Наверху — только то, что отвечает «на что я смотрю»: половины
-          // склада слева, «новый ингредиент» справым краем. Всё, что что-то
-          // делает, ушло под список: кассир сначала находит позицию глазами,
-          // и ряд кнопок над ней этому только мешал.
-          child: Row(
-            children: [
-              DsSegment<_StockView>(
-                value: _view,
-                onChanged: (v) => setState(() => _view = v),
-                items: [
-                  DsSegmentItem(
-                    value: _StockView.balances,
-                    label: l10n.stockBalances,
-                  ),
-                  DsSegmentItem(
-                    value: _StockView.batches,
-                    label: l10n.stockSemiFinished,
-                  ),
-                  DsSegmentItem(
-                    value: _StockView.catalog,
-                    label: l10n.stockCatalog,
-                  ),
-                ],
-              ),
-              const Spacer(),
-              // Naming an ingredient is the branch admin's key, not the
-              // cashier's (card #134), and it belongs to the catalogue half.
-              if (canManage && _view == _StockView.catalog)
-                DsButton.primary(
-                  label: l10n.catalogNewProduct,
-                  icon: Icons.add,
-                  onPressed: () => _editProduct(),
-                ),
-            ],
-          ),
-        ),
-        _toolbar(l10n),
+        _header(l10n, canManage),
         Expanded(
           child: RefreshIndicator(
             onRefresh: _load,
@@ -388,23 +345,76 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
     );
   }
 
-  /// Поиск для любой половины; для «Остатков» ещё фильтр, порядок и итог —
-  /// сколько позиций и на какую сумму лежит то, что сейчас на экране.
-  Widget _toolbar(AppLocalizations l10n) {
+  /// Что сейчас видно на «Остатках»: тот же поиск и фильтр, что у списка.
+  List<StockBalance> _shownBalances() => _balances
+      .where((b) => _hit(b.nameEn, b.nameRu, b.nameTm))
+      .where(
+        (b) => switch (_filter) {
+          _BalanceFilter.all => true,
+          _BalanceFilter.low => b.low && b.onHand > 0,
+          _BalanceFilter.out => b.onHand <= 0,
+        },
+      )
+      .toList();
+
+  /// Всё, что отвечает «на что я смотрю», — в один ряд: половина склада,
+  /// поиск, фильтр, порядок (Расул, 12 Dec 2026: «касса не компактная» —
+  /// раньше это были три-четыре ряда над списком). Порядок — выпадающим
+  /// списком, итог уехал в нижнюю полосу. На узком экране — два ряда.
+  Widget _header(AppLocalizations l10n, bool canManage) {
     final balances = _view == _StockView.balances;
-    final shown = balances
-        ? _balances
-              .where((b) => _hit(b.nameEn, b.nameRu, b.nameTm))
-              .where(
-                (b) => switch (_filter) {
-                  _BalanceFilter.all => true,
-                  _BalanceFilter.low => b.low && b.onHand > 0,
-                  _BalanceFilter.out => b.onHand <= 0,
-                },
-              )
-              .toList()
-        : const <StockBalance>[];
-    final total = shown.fold<double>(0, (sum, b) => sum + b.value);
+    final view = DsSegment<_StockView>(
+      compact: true,
+      value: _view,
+      onChanged: (v) => setState(() => _view = v),
+      items: [
+        DsSegmentItem(value: _StockView.balances, label: l10n.stockBalances),
+        DsSegmentItem(
+          value: _StockView.batches,
+          label: l10n.stockSemiFinished,
+        ),
+        DsSegmentItem(value: _StockView.catalog, label: l10n.stockCatalog),
+      ],
+    );
+    final search = DsSearchField(
+      controller: _search,
+      hintText: l10n.stockSearchHint,
+      onChanged: (_) => setState(() {}),
+      width: double.infinity,
+    );
+    final Widget? filter = balances
+        ? DsSegment<_BalanceFilter>(
+            compact: true,
+            value: _filter,
+            onChanged: (v) => setState(() => _filter = v),
+            items: [
+              DsSegmentItem(
+                value: _BalanceFilter.all,
+                label: l10n.stockFilterAll,
+              ),
+              DsSegmentItem(
+                value: _BalanceFilter.low,
+                label: l10n.stockFilterLow,
+              ),
+              DsSegmentItem(
+                value: _BalanceFilter.out,
+                label: l10n.stockFilterOut,
+              ),
+            ],
+          )
+        : null;
+    final Widget? sort = balances ? _sortMenu(l10n) : null;
+    // Naming an ingredient is the branch admin's key, not the cashier's
+    // (card #134), and it belongs to the catalogue half.
+    final Widget? add = canManage && _view == _StockView.catalog
+        ? DsButton.primary(
+            label: l10n.catalogNewProduct,
+            icon: Icons.add,
+            size: DsButtonSize.sm,
+            onPressed: () => _editProduct(),
+          )
+        : null;
+    const gap = SizedBox(width: AppSpace.s2);
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         AppSpace.s4,
@@ -412,59 +422,70 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
         AppSpace.s4,
         0,
       ),
-      child: Wrap(
-        spacing: AppSpace.s3,
-        runSpacing: AppSpace.s2,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          DsSearchField(
-            controller: _search,
-            hintText: l10n.stockSearchHint,
-            onChanged: (_) => setState(() {}),
+      child: LayoutBuilder(
+        builder: (context, box) {
+          if (box.maxWidth >= 960) {
+            return Row(
+              children: [
+                view,
+                gap,
+                Expanded(child: search),
+                if (filter != null) ...[gap, filter],
+                if (sort != null) ...[gap, sort],
+                if (add != null) ...[gap, add],
+              ],
+            );
+          }
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Flexible(child: view),
+                  const Spacer(),
+                  if (sort != null) sort,
+                  if (add != null) add,
+                ],
+              ),
+              const SizedBox(height: AppSpace.s2),
+              Row(
+                children: [
+                  Expanded(child: search),
+                  if (filter != null) ...[gap, Flexible(child: filter)],
+                ],
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  /// Порядок «Остатков» — одной кнопкой со списком вместо трёх пилюль.
+  Widget _sortMenu(AppLocalizations l10n) {
+    String label(_BalanceSort s) => switch (s) {
+      _BalanceSort.name => l10n.stockSortName,
+      _BalanceSort.qty => l10n.stockSortQty,
+      _BalanceSort.value => l10n.stockSortValue,
+    };
+    return MenuAnchor(
+      menuChildren: [
+        for (final s in _BalanceSort.values)
+          MenuItemButton(
+            leadingIcon: Icon(
+              s == _sort ? Icons.check : null,
+              size: 18,
+            ),
+            onPressed: () => setState(() => _sort = s),
+            child: Text(label(s)),
           ),
-          if (balances) ...[
-            DsSegment<_BalanceFilter>(
-              value: _filter,
-              onChanged: (v) => setState(() => _filter = v),
-              items: [
-                DsSegmentItem(
-                  value: _BalanceFilter.all,
-                  label: l10n.stockFilterAll,
-                ),
-                DsSegmentItem(
-                  value: _BalanceFilter.low,
-                  label: l10n.stockFilterLow,
-                ),
-                DsSegmentItem(
-                  value: _BalanceFilter.out,
-                  label: l10n.stockFilterOut,
-                ),
-              ],
-            ),
-            DsSegment<_BalanceSort>(
-              value: _sort,
-              onChanged: (v) => setState(() => _sort = v),
-              items: [
-                DsSegmentItem(
-                  value: _BalanceSort.name,
-                  label: l10n.stockSortName,
-                ),
-                DsSegmentItem(
-                  value: _BalanceSort.qty,
-                  label: l10n.stockSortQty,
-                ),
-                DsSegmentItem(
-                  value: _BalanceSort.value,
-                  label: l10n.stockSortValue,
-                ),
-              ],
-            ),
-            Text(
-              l10n.stockShownTotal(shown.length, Money.format(total)),
-              style: AppStyle.paraXs.copyWith(color: AppColors.textSecondary),
-            ),
-          ],
-        ],
+      ],
+      builder: (context, menu, _) => DsButton(
+        label: label(_sort),
+        icon: Icons.sort,
+        trailingIcon: Icons.expand_more,
+        size: DsButtonSize.sm,
+        onPressed: () => menu.isOpen ? menu.close() : menu.open(),
       ),
     );
   }
@@ -483,11 +504,13 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
     final buttons = <Widget>[
       if (canMove) ...[
         DsButton(
+          size: DsButtonSize.sm,
           label: l10n.receivingTitle,
           icon: Icons.local_shipping_outlined,
           onPressed: _receive,
         ),
         DsButton(
+          size: DsButtonSize.sm,
           label: l10n.stockWriteOffTitle,
           icon: Icons.delete_outline,
           onPressed: () => _move(StockMove.writeOff),
@@ -496,11 +519,13 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
         // кнопка, которая всегда отвечает «некуда».
         if (_places.length > 1)
           DsButton(
+            size: DsButtonSize.sm,
             label: l10n.stockTransferTitle,
             icon: Icons.swap_horiz,
             onPressed: () => _move(StockMove.transfer),
           ),
         DsButton(
+          size: DsButtonSize.sm,
           label: l10n.countOpen,
           icon: Icons.fact_check_outlined,
           onPressed: _stocktake,
@@ -510,32 +535,63 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
       // хранения, и к отдельной позиции ни одно из них не относится.
       if (canManage) ...[
         DsButton(
+          size: DsButtonSize.sm,
           label: l10n.catalogGroups,
           icon: Icons.folder_outlined,
           onPressed: () => _editDirectory(DirectoryKind.categories),
         ),
         DsButton(
+          size: DsButtonSize.sm,
           label: l10n.catalogSuppliers,
           icon: Icons.local_shipping_outlined,
           onPressed: () => _editDirectory(DirectoryKind.suppliers),
         ),
         DsButton(
+          size: DsButtonSize.sm,
           label: l10n.catalogPlaces,
           icon: Icons.warehouse_outlined,
           onPressed: () => _editDirectory(DirectoryKind.places),
         ),
       ],
     ];
-    if (buttons.isEmpty) return const SizedBox.shrink();
+    // Итог «Остатков» живёт здесь, справа, — над списком ему места больше нет.
+    final balances = _view == _StockView.balances;
+    if (buttons.isEmpty && !balances) return const SizedBox.shrink();
+    final shown = balances ? _shownBalances() : const <StockBalance>[];
+    final total = shown.fold<double>(0, (sum, b) => sum + b.value);
     return Container(
       decoration: BoxDecoration(
         border: Border(top: BorderSide(color: AppColors.borderDefault)),
       ),
-      padding: const EdgeInsets.all(AppSpace.s4),
-      child: Wrap(
-        spacing: AppSpace.s2,
-        runSpacing: AppSpace.s2,
-        children: buttons,
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpace.s4,
+        vertical: AppSpace.s2,
+      ),
+      // Одна полоса: кнопки, которые не влезли, уезжают вбок, а не во второй
+      // ряд — список над ней остаётся высоким.
+      child: Row(
+        children: [
+          Expanded(
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (final (i, b) in buttons.indexed) ...[
+                    if (i > 0) const SizedBox(width: AppSpace.s2),
+                    b,
+                  ],
+                ],
+              ),
+            ),
+          ),
+          if (balances) ...[
+            const SizedBox(width: AppSpace.s3),
+            Text(
+              l10n.stockShownTotal(shown.length, Money.format(total)),
+              style: AppStyle.paraXs.copyWith(color: AppColors.textSecondary),
+            ),
+          ],
+        ],
       ),
     );
   }

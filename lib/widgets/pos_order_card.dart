@@ -1009,6 +1009,7 @@ class PosOrderCard extends StatelessWidget {
           if (row.serviceChargeId.isNotEmpty) row.serviceChargeId,
       },
       note: order.serviceNote,
+      tableId: order.tableId,
     );
     if (!changed || !context.mounted) return;
     await context.read<OrderProvider>().fetchOrders();

@@ -42,6 +42,9 @@ class _DeliveryTabState extends State<DeliveryTab> {
   final _radius = TextEditingController();
   final _courierFee = TextEditingController();
 
+  /// Null — бокс не знает настройку, и переключатель не показывается.
+  bool? _toCafe;
+
   bool _loading = true;
   bool _saving = false;
   String? _error;
@@ -87,6 +90,7 @@ class _DeliveryTabState extends State<DeliveryTab> {
         _etaMax.text = s.deliveryEtaMax?.toString() ?? '';
         _radius.text = _money(s.deliveryRadiusKm);
         _courierFee.text = _money(s.courierFee);
+        _toCafe = s.deliveryFeeToCafe;
         _loading = false;
       });
     } catch (error) {
@@ -121,6 +125,7 @@ class _DeliveryTabState extends State<DeliveryTab> {
         deliveryEtaMax: int.tryParse(_etaMax.text.trim()),
         deliveryRadiusKm: _number(_radius),
         courierFee: _number(_courierFee),
+        deliveryFeeToCafe: _toCafe,
       );
       if (!mounted) return;
       setState(() => _saving = false);
@@ -223,6 +228,21 @@ class _DeliveryTabState extends State<DeliveryTab> {
                         ),
                       ],
                     ),
+                    if (_toCafe != null)
+                      SettingsCard(
+                        title: l10n.deliveryFeeGoesTo,
+                        hint: l10n.deliveryFeeGoesToHint,
+                        children: [
+                          SettingsSwitch(
+                            label: l10n.deliveryFeeToCafe,
+                            hint: _toCafe!
+                                ? l10n.deliveryFeeToCafeOn
+                                : l10n.deliveryFeeToCafeOff,
+                            value: _toCafe!,
+                            onChanged: (v) => setState(() => _toCafe = v),
+                          ),
+                        ],
+                      ),
                     if (_error != null)
                       Padding(
                         padding: const EdgeInsets.only(bottom: 12),

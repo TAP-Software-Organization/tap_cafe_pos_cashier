@@ -5817,4 +5817,31 @@ class AppLocalizationsTk extends AppLocalizations {
   @override
   String get cashTransferHint =>
       'Pul derrew çykýar, beýleki kassanyň jogapkäri kabul edende gelýär. Ret edilse — öňki ýerine gaýdýar.';
+
+  @override
+  String get drawerDeliveryToCouriers => 'Eltip bermek — kuryýerlere';
+
+  @override
+  String get deliveryFeeGoesTo => 'Eltip bermegiň tölegi kime degişli';
+
+  @override
+  String get deliveryFeeGoesToHint =>
+      '«Alnan pul», girdeji we kuryýeriň kassa tabşyrýan puly şuňa bagly.';
+
+  @override
+  String get deliveryFeeToCafe => 'Eltip bermek — restorana';
+
+  @override
+  String get deliveryFeeToCafeOn =>
+      'Restoran kuryýerlere aýlyk töleýär. Kuryýer hemmesini kassa tabşyrýar, eltip bermegiň tölegi «Alnan pula» girýär.';
+
+  @override
+  String get deliveryFeeToCafeOff =>
+      'Kuryýerler eltip bermegiň tölegini özlerine alýarlar. Kuryýer sargydy eltip bermeksiz tabşyrýar.';
+
+  @override
+  String get feeToCafeShort => 'Restorana';
+
+  @override
+  String get feeToCourierShort => 'Kuryýere';
 }

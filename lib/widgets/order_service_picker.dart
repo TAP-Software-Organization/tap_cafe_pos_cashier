@@ -32,9 +32,14 @@ class OrderServicePicker extends StatefulWidget {
     required this.orderId,
     required this.applied,
     this.note,
+    this.tableId,
   });
 
   final String orderId;
+
+  /// Стол заказа: из копий одной общей услуги (строка на каждый стол)
+  /// показывается та, что про этот стол.
+  final String? tableId;
 
   /// Какие услуги уже стоят на заказе — по id из справочника.
   final Set<String> applied;
@@ -102,6 +107,7 @@ class _OrderServicePickerState extends State<OrderServicePicker> {
               (r) => !r.atCost || mayCost || widget.applied.contains(r.id),
             )
             .toList();
+        _rows = serviceRowsForOrder(_rows, widget.tableId, widget.applied);
         _loading = false;
       });
     } catch (error) {
@@ -283,12 +289,59 @@ class _OrderServicePickerState extends State<OrderServicePicker> {
       : value.toString();
 }
 
+/// Услуги, которые имеет смысл предложить этому заказу (13 Dec 2026, Расул:
+/// «дохуя дублированных услуг»).
+///
+/// Пробить можно любую услугу. Но одна общая услуга, привязанная к нескольким
+/// столам, хранится строкой на каждый стол — и показывалась столько раз,
+/// сколько столов. Одинаковые на вид (название, знак, тип, сумма) теперь
+/// показываются одной строкой: той, что уже стоит на заказе, иначе той, что
+/// про стол этого заказа, иначе первой.
+List<ServiceChargeRow> serviceRowsForOrder(
+  List<ServiceChargeRow> rows,
+  String? tableId,
+  Set<String> applied,
+) {
+  int rank(ServiceChargeRow r) => applied.contains(r.id)
+      ? 0
+      : (tableId != null && r.tableId == tableId)
+          ? 1
+          : 2;
+  String look(ServiceChargeRow r) => [
+        r.name.trim().toLowerCase(),
+        r.direction,
+        r.chargeType,
+        r.amount.toStringAsFixed(2),
+      ].join('|');
+
+  final mine = rows;
+  final best = <String, ServiceChargeRow>{};
+  for (final r in mine) {
+    if (applied.contains(r.id)) continue;
+    final key = look(r);
+    final held = best[key];
+    if (held == null || rank(r) < rank(held)) best[key] = r;
+  }
+  final appliedLooks = {
+    for (final r in mine)
+      if (applied.contains(r.id)) look(r),
+  };
+  // Порядок справочника сохраняется.
+  return [
+    for (final r in mine)
+      if (applied.contains(r.id) ||
+          (!appliedLooks.contains(look(r)) && identical(best[look(r)], r)))
+        r,
+  ];
+}
+
 /// Открыть услуги заказа. Возвращает true, если набор изменили.
 Future<bool> showOrderServicePicker(
   BuildContext context, {
   required String orderId,
   Set<String> applied = const {},
   String? note,
+  String? tableId,
 }) async {
   final changed = await showDsDrawer<bool>(
     context: context,
@@ -296,6 +349,7 @@ Future<bool> showOrderServicePicker(
       orderId: orderId,
       applied: applied,
       note: note,
+      tableId: tableId,
     ),
   );
   return changed ?? false;

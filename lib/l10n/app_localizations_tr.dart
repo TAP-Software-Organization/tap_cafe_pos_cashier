@@ -5888,4 +5888,31 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get cashTransferHint =>
       'Para hemen çıkar, diğer kasanın sorumlusu kabul edince gelir. Reddedilirse — olduğu yere döner.';
+
+  @override
+  String get drawerDeliveryToCouriers => 'Teslimat — kuryelere';
+
+  @override
+  String get deliveryFeeGoesTo => 'Teslimat ücreti kime gider';
+
+  @override
+  String get deliveryFeeGoesToHint =>
+      '«Alınan para», ciro ve kuryenin kasaya teslim ettiği tutar buna bağlıdır.';
+
+  @override
+  String get deliveryFeeToCafe => 'Teslimat ücreti restorana';
+
+  @override
+  String get deliveryFeeToCafeOn =>
+      'Restoran kuryelere maaş öder. Kurye her şeyi kasaya teslim eder; teslimat ücreti alınan paraya dahildir.';
+
+  @override
+  String get deliveryFeeToCafeOff =>
+      'Kuryeler teslimat ücretini kendilerine alır. Kurye siparişi teslimatsız teslim eder.';
+
+  @override
+  String get feeToCafeShort => 'Restorana';
+
+  @override
+  String get feeToCourierShort => 'Kuryeye';
 }

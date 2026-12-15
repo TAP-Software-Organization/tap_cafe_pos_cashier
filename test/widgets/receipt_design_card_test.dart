@@ -157,6 +157,7 @@ class _StubSettings extends SettingsApiService {
     double? freeDeliveryFrom,
     int? deliveryEtaMin,
     int? deliveryEtaMax,
+    bool? deliveryFeeToCafe,
     double? deliveryRadiusKm,
     double? courierFee,
     bool? dineInEnabled,

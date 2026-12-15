@@ -430,5 +430,13 @@
   "cashTransferFrom": "Nereden",
   "cashTransferTo": "Nereye",
   "cashTransferTooMuch": "Bu kasada sadece {amount} var",
-  "cashTransferHint": "Para hemen çıkar, diğer kasanın sorumlusu kabul edince gelir. Reddedilirse — olduğu yere döner."
+  "cashTransferHint": "Para hemen çıkar, diğer kasanın sorumlusu kabul edince gelir. Reddedilirse — olduğu yere döner.",
+  "drawerDeliveryToCouriers": "Teslimat — kuryelere",
+  "deliveryFeeGoesTo": "Teslimat ücreti kime gider",
+  "deliveryFeeGoesToHint": "«Alınan para», ciro ve kuryenin kasaya teslim ettiği tutar buna bağlıdır.",
+  "deliveryFeeToCafe": "Teslimat ücreti restorana",
+  "deliveryFeeToCafeOn": "Restoran kuryelere maaş öder. Kurye her şeyi kasaya teslim eder; teslimat ücreti alınan paraya dahildir.",
+  "deliveryFeeToCafeOff": "Kuryeler teslimat ücretini kendilerine alır. Kurye siparişi teslimatsız teslim eder.",
+  "feeToCafeShort": "Restorana",
+  "feeToCourierShort": "Kuryeye"
 }

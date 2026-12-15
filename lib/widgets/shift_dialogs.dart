@@ -439,7 +439,11 @@ class _ExpectedCashPanelState extends State<ExpectedCashPanel> {
     String minus(double v) => '−${Money.format(v)}';
     return [
       (l10n.drawerOpening, Money.format(d.openingCash)),
-      if (d.cashPayments != 0) (l10n.drawerCashPayments, plus(d.cashPayments)),
+      if (d.cashPayments + d.deliveryFeesCash != 0)
+        (l10n.drawerCashPayments, plus(d.cashPayments + d.deliveryFeesCash)),
+      // Курьеры оставили доставку себе: в ящик она не пришла.
+      if (d.deliveryFeesCash != 0)
+        (l10n.drawerDeliveryToCouriers, minus(d.deliveryFeesCash)),
       if (d.cashRefunds != 0) (l10n.drawerCashRefunds, minus(d.cashRefunds)),
       if (d.debtRepaidCash != 0)
         (l10n.drawerDebtRepaid, plus(d.debtRepaidCash)),

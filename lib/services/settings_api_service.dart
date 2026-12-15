@@ -308,6 +308,7 @@ class BranchSettings {
     this.deliveryEtaMax,
     this.deliveryRadiusKm,
     this.courierFee,
+    this.deliveryFeeToCafe,
     this.dineInEnabled = true,
     this.deliveryEnabled = false,
     this.takeawayEnabled = true,
@@ -380,6 +381,10 @@ class BranchSettings {
   final double? deliveryRadiusKm;
   final double? courierFee;
 
+  /// Кому идёт плата за доставку: true — ресторану (он сам платит курьерам
+  /// зарплату), false — курьерам. Null — бокс старше 1.1.38 этого не знает.
+  final bool? deliveryFeeToCafe;
+
   /// Which orders the branch takes. These guard the guest's side — the
   /// tablets and the website — not the till.
   final bool dineInEnabled;
@@ -445,6 +450,7 @@ class BranchSettings {
     courierFee: json['courierFee'] == null
         ? null
         : parseApiDecimal(json['courierFee']),
+    deliveryFeeToCafe: json['deliveryFeeToCafe'] as bool?,
     dineInEnabled: json['dineInEnabled'] as bool? ?? true,
     deliveryEnabled: json['deliveryEnabled'] as bool? ?? false,
     takeawayEnabled: json['takeawayEnabled'] as bool? ?? true,
@@ -506,6 +512,7 @@ Map<String, dynamic> settingsPatchBody({
   int? deliveryEtaMax,
   double? deliveryRadiusKm,
   double? courierFee,
+  bool? deliveryFeeToCafe,
   bool? dineInEnabled,
   bool? deliveryEnabled,
   bool? takeawayEnabled,
@@ -549,6 +556,7 @@ Map<String, dynamic> settingsPatchBody({
   if (deliveryEtaMax != null) 'deliveryEtaMax': deliveryEtaMax,
   if (deliveryRadiusKm != null) 'deliveryRadiusKm': deliveryRadiusKm,
   if (courierFee != null) 'courierFee': courierFee,
+  if (deliveryFeeToCafe != null) 'deliveryFeeToCafe': deliveryFeeToCafe,
   if (dineInEnabled != null) 'dineInEnabled': dineInEnabled,
   if (deliveryEnabled != null) 'deliveryEnabled': deliveryEnabled,
   if (takeawayEnabled != null) 'takeawayEnabled': takeawayEnabled,
@@ -743,6 +751,7 @@ class SettingsApiService {
     int? deliveryEtaMax,
     double? deliveryRadiusKm,
     double? courierFee,
+    bool? deliveryFeeToCafe,
     bool? dineInEnabled,
     bool? deliveryEnabled,
     bool? takeawayEnabled,
@@ -788,6 +797,7 @@ class SettingsApiService {
           deliveryEtaMax: deliveryEtaMax,
           deliveryRadiusKm: deliveryRadiusKm,
           courierFee: courierFee,
+          deliveryFeeToCafe: deliveryFeeToCafe,
           dineInEnabled: dineInEnabled,
           deliveryEnabled: deliveryEnabled,
           takeawayEnabled: takeawayEnabled,
