@@ -959,10 +959,7 @@ void main() {
 
       // Мест нет — спрашивать «где живёт» нечего.
       testWidgets('без мест поля в карточке нет', (tester) async {
-        await openCatalog(
-          tester,
-          _FakeStock(const [], catalog: [beer()]),
-        );
+        await openCatalog(tester, _FakeStock(const [], catalog: [beer()]));
         await tester.tap(find.text('Пиво 0,5'));
         await tester.pumpAndSettle();
 

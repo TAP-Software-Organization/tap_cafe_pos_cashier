@@ -72,9 +72,9 @@ class _CashDesksSheetState extends State<CashDesksSheet> {
       await _load();
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(apiErrorMessage(error))),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(apiErrorMessage(error))));
     } finally {
       if (mounted) setState(() => _busyId = null);
     }
@@ -313,9 +313,10 @@ class _TransferTile extends StatelessWidget {
       'CANCELLED' => l10n.cashTransferCancelled,
       _ => l10n.cashTransferWaiting,
     };
-    final who = [t.createdByName, t.decidedByName]
-        .whereType<String>()
-        .join(' → ');
+    final who = [
+      t.createdByName,
+      t.decidedByName,
+    ].whereType<String>().join(' → ');
     final actions = [
       if (onAccept != null)
         DsButton.primary(
@@ -362,8 +363,11 @@ class _TransferTile extends StatelessWidget {
           ),
           const SizedBox(height: AppSpace.s1),
           Text(
-            [status, if (who.isNotEmpty) who, if (t.comment != null) t.comment!]
-                .join(' · '),
+            [
+              status,
+              if (who.isNotEmpty) who,
+              if (t.comment != null) t.comment!,
+            ].join(' · '),
             style: AppStyle.b3Regular.copyWith(color: AppColors.textTertiary),
           ),
           if (actions.isNotEmpty) ...[

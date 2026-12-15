@@ -61,10 +61,7 @@ const List<(String, _T)> _groups = [
   ('delivery', _T('Доставка', 'Eltip bermek', 'Delivery', 'Teslimat')),
   ('stock', _T('Склад', 'Ammar', 'Stock', 'Depo')),
   ('reports', _T('Отчёты', 'Hasabatlar', 'Reports', 'Raporlar')),
-  (
-    'accounting',
-    _T('Бухгалтерия', 'Buhgalteriýa', 'Accounting', 'Muhasebe'),
-  ),
+  ('accounting', _T('Бухгалтерия', 'Buhgalteriýa', 'Accounting', 'Muhasebe')),
   ('customers', _T('Клиенты', 'Müşderiler', 'Customers', 'Müşteriler')),
   ('promotions', _T('Акции', 'Aksiýalar', 'Promotions', 'Kampanyalar')),
   (
@@ -168,6 +165,34 @@ const Map<String, _P> _permissions = {
       'Hasaby müşderiniň ýa-da işgäriň adyna bergä ýapmak.',
       'Close a bill as a debt of a customer or a staff member.',
       'Hesabı müşteri veya personel borcu olarak kapatmak.',
+    ),
+  ),
+  'orders.table_time': _P(
+    _T(
+      'Продавать время стола',
+      'Stoluň wagtyny satmak',
+      'Sell table time',
+      'Masa süresini satmak',
+    ),
+    _T(
+      'Запускать и останавливать игру на столе: время ложится в счёт стола по тарифу.',
+      'Stoldaky oýny başlatmak we saklamak: wagt nyrh boýunça stoluň hasabyna düşýär.',
+      "Start and stop play on a table: the time goes onto the table's bill at the tariff.",
+      'Masadaki oyunu başlatmak ve durdurmak: süre tarifeye göre masanın hesabına eklenir.',
+    ),
+  ),
+  'orders.table_time_fix': _P(
+    _T(
+      'Править время стола',
+      'Stoluň wagtyny düzetmek',
+      'Fix table time',
+      'Masa süresini düzeltmek',
+    ),
+    _T(
+      'Пауза, продолжение и перенос игры на другой стол — то, чем меняют уже начисленное время.',
+      'Arakesme, dowam etdirmek we oýny başga stola geçirmek — eýýäm hasaplanan wagty üýtgedýän zatlar.',
+      'Pause, resume and move play to another table — what changes time already counted.',
+      'Mola, devam ve oyunu başka masaya taşımak — hesaplanmış süreyi değiştiren işlemler.',
     ),
   ),
   'payments.capture': _P(
@@ -425,12 +450,7 @@ const Map<String, _P> _permissions = {
     ),
   ),
   'accounting.till_cash': _P(
-    _T(
-      'Наличные в кассе',
-      'Kassadaky nagt pul',
-      'Till cash',
-      'Kasadaki nakit',
-    ),
+    _T('Наличные в кассе', 'Kassadaky nagt pul', 'Till cash', 'Kasadaki nakit'),
     _T(
       'Расход из кассы, аванс сотруднику, внесение и изъятие.',
       'Kassadan çykdajy, işgäre awans, goýum we alyş.',

@@ -29,7 +29,8 @@ class GuestsTabScreen extends StatefulWidget {
 }
 
 class _GuestsTabScreenState extends State<GuestsTabScreen> {
-  late final CustomersApiService _api = widget.api ?? CustomersApiService.instance;
+  late final CustomersApiService _api =
+      widget.api ?? CustomersApiService.instance;
   final TextEditingController _search = TextEditingController();
   Timer? _debounce;
 
@@ -173,7 +174,8 @@ class _GuestRow extends StatelessWidget {
     final under = [
       if (guest.phone != null) guest.phone!,
       if (guest.visitsCount > 0) l10n.guestVisits(guest.visitsCount),
-      if (guest.birthday != null) l10n.guestBornOn(dayAndMonth(guest.birthday!)),
+      if (guest.birthday != null)
+        l10n.guestBornOn(dayAndMonth(guest.birthday!)),
       if (guest.address != null) guest.address!,
       if (guest.notes != null) guest.notes!,
     ].join(' · ');
@@ -210,7 +212,10 @@ class _GuestRow extends StatelessWidget {
               ),
               const SizedBox(width: AppSpace.s3),
               if (guest.totalSpent > 0)
-                Text(Money.format(guest.totalSpent), style: AppStyle.b1Semibold),
+                Text(
+                  Money.format(guest.totalSpent),
+                  style: AppStyle.b1Semibold,
+                ),
             ],
           ),
         ),

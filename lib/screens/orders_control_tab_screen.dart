@@ -20,6 +20,10 @@ import '../utils/tokens.dart';
 import '../widgets/ds/ds.dart';
 import '../widgets/side_scroll.dart';
 import 'orders_table_grid.dart';
+import 'table_time/order_game_band.dart';
+import 'table_time/table_game_strip.dart';
+import '../models/table_time.dart';
+import '../services/table_time_api_service.dart';
 import '../models/models.dart';
 
 /// Номер, набранный так, как его произносят, против номера, как он хранится.
@@ -75,6 +79,11 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
   /// two levels because a cashier is asked for "the bill on table 4", never
   /// for an order number.
   RestaurantTable? _table;
+
+  /// Сеансы игры по счетам этого стола. Пусто у стола, который часами не
+  /// торгуется: лишнего запроса на каждый открытый счёт в обычном кафе быть
+  /// не должно.
+  Map<String, List<TablePastSession>> _games = const {};
 
   /// The list is showing one kind of table-less order rather than a table's
   /// bills. Mutually exclusive with [_table]: an order with a table is never
@@ -184,6 +193,31 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
       _searchController.clear();
     });
     context.read<OrderProvider>().showTable(table.id, status: kOrdersLive);
+    _loadGames(table);
+  }
+
+  /// Игры стола, разложенные по счетам. Один заказ — одна игра, но если счёт
+  /// не закрыли, в нём их несколько, и карточка покажет обе.
+  Future<void> _loadGames(RestaurantTable table) async {
+    if (!table.sellsTime && table.timer == null) {
+      if (_games.isNotEmpty) setState(() => _games = const {});
+      return;
+    }
+    try {
+      final rows = await TableTimeApiService.instance.history(
+        table.id,
+        limit: 50,
+      );
+      if (!mounted || _table?.id != table.id) return;
+      final byOrder = <String, List<TablePastSession>>{};
+      for (final row in rows) {
+        final id = row.orderId;
+        if (id != null) byOrder.putIfAbsent(id, () => []).add(row);
+      }
+      setState(() => _games = byOrder);
+    } catch (_) {
+      // Счёт важнее истории: не показали игру — не повод прятать деньги.
+    }
   }
 
   /// Delivery and takeaway sit on no table, so they are opened by type.
@@ -356,8 +390,23 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
           _buildAllHeader()
         else if (_showingType != null)
           _buildTypeHeader()
-        else
+        else ...[
           _buildTableHeader(),
+          // Игра идёт в этом же счёте: старт открыл его, стоп положит в
+          // него строку «Время». Спрашиваем доску только там, где стол
+          // продаётся часами: в обычном кафе полоса не нужна, и лишнего
+          // запроса на каждый открытый счёт тоже.
+          if (_table!.sellsTime || _table!.timer != null)
+            TableGameStrip(
+              tableId: _table!.id,
+              onChanged: () {
+                context.read<TablesControlBloc>().add(
+                  const TablesControlFetchAll(),
+                );
+                _loadGames(_table!);
+              },
+            ),
+        ],
         Expanded(
           child: Consumer<OrderProvider>(
             builder: (context, provider, _) {
@@ -491,8 +540,12 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
                 final order = orders[index];
                 final focused = order.id == _focusedOrderId;
                 final id = order.id;
+                final sessions = _games[order.id];
                 final card = PosOrderCard(
                   order: order,
+                  game: sessions == null
+                      ? null
+                      : OrderGameBand(sessions: sessions),
                   expanded: id == null || _expanded.contains(id),
                   onToggleExpanded: id == null
                       ? null
@@ -1041,6 +1094,27 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
             ),
           ),
           const SizedBox(width: AppSpace.s4),
+          // Живые счета стола и то, что он заказывал сегодня.
+          //
+          // Открывается стол по-прежнему на живых: закрытый счёт рядом с
+          // живым кассиры путали (Расул, 8 дек 2026). Но «что за этим столом
+          // брали сегодня» спрашивают каждый день, а ответ лежал за кнопкой
+          // дат — то есть нигде. Теперь это один тап, и он никуда не уводит:
+          // тот же список, тот же стол, просто с доделанными счетами.
+          DsChoiceChip(
+            label: l10n.ordersFilterLive,
+            compact: true,
+            selected: _status == kOrdersLive && !hasRange,
+            onTap: _clearDateRange,
+          ),
+          const SizedBox(width: AppSpace.s2),
+          DsChoiceChip(
+            label: l10n.periodToday,
+            compact: true,
+            selected: _isTodayAtTable,
+            onTap: _showTodayAtTable,
+          ),
+          const SizedBox(width: AppSpace.s4),
           // Up here with the table rather than on a strip of their own: one
           // table's bills are few enough that a whole toolbar under the title
           // was a band of empty space above the first order.
@@ -1067,6 +1141,38 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
           ],
         ],
       ),
+    );
+  }
+
+  /// Открыт ли стол на сегодняшнем дне целиком — живые и доделанные.
+  bool get _isTodayAtTable {
+    final from = _dateFrom;
+    final to = _dateTo;
+    if (from == null || to == null || _status != null) return false;
+    final now = DateTime.now();
+    return _sameDay(from, now) && _sameDay(to, now);
+  }
+
+  static bool _sameDay(DateTime a, DateTime b) =>
+      a.year == b.year && a.month == b.month && a.day == b.day;
+
+  /// Все сегодняшние счета этого стола: закрытые и отменённые тоже.
+  ///
+  /// Ровно то же, что выбрать сегодняшний день в датах, — а это и есть
+  /// вопрос про историю, поэтому статус снимается вместе с ним.
+  void _showTodayAtTable() {
+    if (_isTodayAtTable) return;
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    setState(() {
+      _dateFrom = today;
+      _dateTo = today;
+      _status = null;
+    });
+    context.read<OrderProvider>().setDateRange(
+      today,
+      today,
+      changeStatus: true,
     );
   }
 

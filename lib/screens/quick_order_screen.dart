@@ -384,52 +384,49 @@ class _HeaderState extends State<_Header> {
     bool isDelivery,
   ) {
     return Row(
-        // Поля стоят в два этажа, и шапка держится верхом: название заказа
-        // и крестик не должны съезжать вниз вслед за ними.
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 180,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  widget.title,
-                  style: AppStyle.h4Semibold.copyWith(
-                    color: AppColors.textPrimary,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+      // Поля стоят в два этажа, и шапка держится верхом: название заказа
+      // и крестик не должны съезжать вниз вслед за ними.
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          width: 180,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                widget.title,
+                style: AppStyle.h4Semibold.copyWith(
+                  color: AppColors.textPrimary,
                 ),
-                Text(
-                  orderTypeLabel(l10n, type),
-                  style: AppStyle.paraXs.copyWith(
-                    color: AppColors.textTertiary,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-            ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              Text(
+                orderTypeLabel(l10n, type),
+                style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ],
           ),
-          const SizedBox(width: AppSpace.s4),
-          SizedBox(
-            width: 190,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (type == OrderType.staff)
-                  _HeaderField(
-                    key: const ValueKey('header-staff-name'),
-                    controller: _name,
-                    focusNode: _nameFocus,
-                    hint: l10n.staffForWhom,
-                    onChanged: (v) => context.read<CartBloc>().add(
-                      CartUpdateCustomerName(v),
-                    ),
-                  )
-                else
+        ),
+        const SizedBox(width: AppSpace.s4),
+        SizedBox(
+          width: 190,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (type == OrderType.staff)
+                _HeaderField(
+                  key: const ValueKey('header-staff-name'),
+                  controller: _name,
+                  focusNode: _nameFocus,
+                  hint: l10n.staffForWhom,
+                  onChanged: (v) =>
+                      context.read<CartBloc>().add(CartUpdateCustomerName(v)),
+                )
+              else
                 _HeaderField(
                   key: const ValueKey('header-phone'),
                   controller: _phone,
@@ -448,74 +445,74 @@ class _HeaderState extends State<_Header> {
                     _lookUpGuest(v);
                   },
                 ),
-                // Цена поездки — под телефоном, потому что её узнают в том
-                // же разговоре, что и адрес: «это за городом, довезёте?».
-                // Пусто — цену назначает филиал.
-                if (isDelivery) ...[
-                  const SizedBox(height: AppSpace.s2),
-                  _HeaderField(
-                    key: const ValueKey('header-delivery-price'),
-                    controller: _price,
-                    focusNode: _priceFocus,
-                    hint: l10n.deliveryPrice,
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
-                    ),
-                    inputFormatters: [
-                      FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
-                    ],
-                    onChanged: (v) => context.read<CartBloc>().add(
-                      CartUpdateDeliveryPrice(priceOrNull(v)),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-          const SizedBox(width: AppSpace.s3),
-          Expanded(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (isDelivery) ...[
-                  _HeaderField(
-                    key: const ValueKey('header-address'),
-                    controller: _address,
-                    focusNode: _addressFocus,
-                    hint: l10n.deliveryAddressLabel,
-                    onChanged: (v) => context.read<CartBloc>().add(
-                      CartUpdateDeliveryAddress(v),
-                    ),
-                  ),
-                  const SizedBox(height: AppSpace.s2),
-                ],
-                // Заметка нужна любому заказу, не только доставке: «без
-                // лука», «позвонить за десять минут».
-                _HeaderField(
-                  key: const ValueKey('header-note'),
-                  controller: _note,
-                  focusNode: _noteFocus,
-                  hint: l10n.notesPlaceholder,
-                  onChanged: (v) =>
-                      context.read<CartBloc>().add(CartUpdateNote(v)),
-                ),
-                // Приготовить к 18:30 — за столом, с собой или в доставку.
-                // Кухня получит заказ за полчаса до этого.
+              // Цена поездки — под телефоном, потому что её узнают в том
+              // же разговоре, что и адрес: «это за городом, довезёте?».
+              // Пусто — цену назначает филиал.
+              if (isDelivery) ...[
                 const SizedBox(height: AppSpace.s2),
-                const ScheduledForField(key: ValueKey('header-scheduled')),
+                _HeaderField(
+                  key: const ValueKey('header-delivery-price'),
+                  controller: _price,
+                  focusNode: _priceFocus,
+                  hint: l10n.deliveryPrice,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  inputFormatters: [
+                    FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
+                  ],
+                  onChanged: (v) => context.read<CartBloc>().add(
+                    CartUpdateDeliveryPrice(priceOrNull(v)),
+                  ),
+                ),
               ],
-            ),
+            ],
           ),
-          const SizedBox(width: AppSpace.s3),
-          IconButton(
-            onPressed: widget.onClose,
-            icon: const Icon(Icons.close),
-            color: AppColors.textSecondary,
-            iconSize: 26,
-            tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+        ),
+        const SizedBox(width: AppSpace.s3),
+        Expanded(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (isDelivery) ...[
+                _HeaderField(
+                  key: const ValueKey('header-address'),
+                  controller: _address,
+                  focusNode: _addressFocus,
+                  hint: l10n.deliveryAddressLabel,
+                  onChanged: (v) => context.read<CartBloc>().add(
+                    CartUpdateDeliveryAddress(v),
+                  ),
+                ),
+                const SizedBox(height: AppSpace.s2),
+              ],
+              // Заметка нужна любому заказу, не только доставке: «без
+              // лука», «позвонить за десять минут».
+              _HeaderField(
+                key: const ValueKey('header-note'),
+                controller: _note,
+                focusNode: _noteFocus,
+                hint: l10n.notesPlaceholder,
+                onChanged: (v) =>
+                    context.read<CartBloc>().add(CartUpdateNote(v)),
+              ),
+              // Приготовить к 18:30 — за столом, с собой или в доставку.
+              // Кухня получит заказ за полчаса до этого.
+              const SizedBox(height: AppSpace.s2),
+              const ScheduledForField(key: ValueKey('header-scheduled')),
+            ],
           ),
-        ],
-      );
+        ),
+        const SizedBox(width: AppSpace.s3),
+        IconButton(
+          onPressed: widget.onClose,
+          icon: const Icon(Icons.close),
+          color: AppColors.textSecondary,
+          iconSize: 26,
+          tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+        ),
+      ],
+    );
   }
 }
 

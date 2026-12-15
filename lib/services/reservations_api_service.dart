@@ -90,7 +90,9 @@ class ReservationsApiService {
       );
     } on DioException catch (error) {
       if (error.response?.statusCode == 404) {
-        throw Exception('Обновите бокс до 1.1.31, чтобы брать предзаказ на кассе');
+        throw Exception(
+          'Обновите бокс до 1.1.31, чтобы брать предзаказ на кассе',
+        );
       }
       throw Exception(_message('Failed to save the preorder', error));
     }

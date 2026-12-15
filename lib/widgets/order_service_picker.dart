@@ -103,9 +103,7 @@ class _OrderServicePickerState extends State<OrderServicePicker> {
         // сохранение тихо сняло бы то, чего кассир не видел.
         _rows = rows
             .where((r) => r.isActive || widget.applied.contains(r.id))
-            .where(
-              (r) => !r.atCost || mayCost || widget.applied.contains(r.id),
-            )
+            .where((r) => !r.atCost || mayCost || widget.applied.contains(r.id))
             .toList();
         _rows = serviceRowsForOrder(_rows, widget.tableId, widget.applied);
         _loading = false;

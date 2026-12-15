@@ -321,6 +321,7 @@ class BranchSettings {
     this.lastSeatingMinutes = 30,
     this.specialDays = const [],
     this.stockEnabled = false,
+    this.sellsTableTime = false,
     this.kitchenCancelMinutes,
   });
 
@@ -413,6 +414,12 @@ class BranchSettings {
   /// почему, а экран не станет запрещать то, что на деле разрешено.
   final bool stockEnabled;
 
+  /// Продаёт ли филиал время столов: бильярд, PlayStation, переговорная.
+  /// Ставит платформа — кафе себе это не включает. Ложь по умолчанию и у
+  /// бокса, который поля ещё не отдаёт: касса тогда ведёт себя как кафе без
+  /// бильярда, а бокс откажет сам, если кто-то попробует иначе.
+  final bool sellsTableTime;
+
   /// Сколько минут после отправки на кухню касса ещё отменяет заказ сама;
   /// дальше — только администратор филиала. Null у бокса, который этого
   /// правила не знает: тогда настройку не показываем и не шлём.
@@ -467,6 +474,7 @@ class BranchSettings {
         .map((e) => SpecialDay.fromJson(Map<String, dynamic>.from(e as Map)))
         .toList(),
     stockEnabled: json['stockEnabled'] as bool? ?? false,
+    sellsTableTime: json['sellsTableTime'] as bool? ?? false,
     kitchenCancelMinutes: (json['kitchenCancelMinutes'] as num?)?.toInt(),
   );
 }

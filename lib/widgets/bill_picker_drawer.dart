@@ -221,6 +221,12 @@ class _BillPickerDrawerState extends State<BillPickerDrawer> {
     }
   }
 
+  /// На счёте нет ни одного блюда, зато есть время игры. Бильярдная без
+  /// кухни живёт так весь вечер: гость платит за час и уходит.
+  bool get _servicesOnly =>
+      _rounds.isEmpty &&
+      widget.order.serviceCharges.any((s) => _amountOf(s) > 0);
+
   int get _chosenDishes => _chosen.fold(0, (sum, r) => sum + r.billable.length);
 
   void _toggleRound(_Round round) {
@@ -399,34 +405,48 @@ class _BillPickerDrawerState extends State<BillPickerDrawer> {
             icon: Icons.print_outlined,
             expand: true,
             busy: _busy,
-            onPressed: chosen.isEmpty || _busy ? null : () => _print(),
+            onPressed: (chosen.isEmpty && !_servicesOnly) || _busy
+                ? null
+                : () => _print(),
           ),
         ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // The whole-table case is a row of the same list, not a pair of
-          // "select all / none" buttons floating above it.
-          _AllRoundsRow(
-            on: _all,
-            total: Money.amount(
-              _quote(_rounds.where((r) => r.billable.isNotEmpty)),
-            ),
-            label: l10n.billPickerAllInOne,
-            onTap: () => setState(() => _all = !_all),
-          ),
-          const SizedBox(height: 10),
-          for (final round in _rounds) ...[
-            _RoundCard(
-              round: round,
-              picked: !_all && _picked.contains(round.number),
-              dimmed: _all,
-              busy: _busy,
-              onToggle: () => _toggleRound(round),
-              onReprint: () => _print(reprint: round),
+          // Выбирать нечего: на счёте одно время. Ряд «все заказы одним
+          // счётом» над пустотой выглядел поломкой.
+          if (_servicesOnly)
+            Padding(
+              padding: const EdgeInsets.only(bottom: AppSpace.s2),
+              child: Text(
+                l10n.billPickerTimeOnly,
+                style: AppStyle.paraSm.copyWith(color: AppColors.textTertiary),
+              ),
+            )
+          else ...[
+            // The whole-table case is a row of the same list, not a pair of
+            // "select all / none" buttons floating above it.
+            _AllRoundsRow(
+              on: _all,
+              total: Money.amount(
+                _quote(_rounds.where((r) => r.billable.isNotEmpty)),
+              ),
+              label: l10n.billPickerAllInOne,
+              onTap: () => setState(() => _all = !_all),
             ),
             const SizedBox(height: 10),
+            for (final round in _rounds) ...[
+              _RoundCard(
+                round: round,
+                picked: !_all && _picked.contains(round.number),
+                dimmed: _all,
+                busy: _busy,
+                onToggle: () => _toggleRound(round),
+                onReprint: () => _print(reprint: round),
+              ),
+              const SizedBox(height: 10),
+            ],
           ],
         ],
       ),
@@ -439,6 +459,7 @@ class _BillPickerDrawerState extends State<BillPickerDrawer> {
       : l10n.billPickerRoundsCount(chosen.length);
 
   String _printLabel(AppLocalizations l10n, List<_Round> chosen) {
+    if (_servicesOnly) return l10n.billPickerPrintAll;
     if (_all) return l10n.billPickerPrintAll;
     if (chosen.length == 1) {
       return l10n.billPickerPrintRound(chosen.first.number);

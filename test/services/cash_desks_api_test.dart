@@ -33,9 +33,23 @@ void main() {
 
   test('ответ бокса: ящик смены и кассы с балансом и «в пути»', () {
     final d = CashDesks.fromJson({
-      'drawer': {'id': null, 'balance': '120.50', 'pendingIn': '0.00', 'pendingInCount': 0},
+      'drawer': {
+        'id': null,
+        'balance': '120.50',
+        'pendingIn': '0.00',
+        'pendingInCount': 0,
+      },
       'desks': [
-        {'id': 'd1', 'name': 'Сейф', 'kind': 'CASH', 'holderName': 'Мерет', 'mine': true, 'balance': '300.00', 'pendingIn': '50.00', 'pendingInCount': 1},
+        {
+          'id': 'd1',
+          'name': 'Сейф',
+          'kind': 'CASH',
+          'holderName': 'Мерет',
+          'mine': true,
+          'balance': '300.00',
+          'pendingIn': '50.00',
+          'pendingInCount': 1,
+        },
         {'id': 'd2', 'name': 'Банк', 'kind': 'BANK', 'balance': '-5.00'},
       ],
     });
@@ -45,7 +59,13 @@ void main() {
     expect(d.desks.last.isBank, isTrue);
     expect(d.desks.last.balance, -5);
     // Смена закрыта — у ящика нет цифры.
-    expect(CashDesks.fromJson({'drawer': {'balance': null}, 'desks': []}).drawerBalance, isNull);
+    expect(
+      CashDesks.fromJson({
+        'drawer': {'balance': null},
+        'desks': [],
+      }).drawerBalance,
+      isNull,
+    );
   });
 
   test('перевод: кнопки берутся из ответа бокса', () {

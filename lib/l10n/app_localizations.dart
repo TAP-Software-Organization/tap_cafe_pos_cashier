@@ -2532,6 +2532,84 @@ abstract class AppLocalizations {
   /// **'Choose options'**
   String get chooseOptions;
 
+  /// No description provided for @combos.
+  ///
+  /// In en, this message translates to:
+  /// **'Combos'**
+  String get combos;
+
+  /// No description provided for @addCombo.
+  ///
+  /// In en, this message translates to:
+  /// **'Add combo'**
+  String get addCombo;
+
+  /// No description provided for @noCombosYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No combos yet. Build the first one — dishes at one price.'**
+  String get noCombosYet;
+
+  /// No description provided for @comboSelectDishes.
+  ///
+  /// In en, this message translates to:
+  /// **'Select dishes'**
+  String get comboSelectDishes;
+
+  /// No description provided for @comboNoDishes.
+  ///
+  /// In en, this message translates to:
+  /// **'No dishes available'**
+  String get comboNoDishes;
+
+  /// No description provided for @comboSlots.
+  ///
+  /// In en, this message translates to:
+  /// **'Slots'**
+  String get comboSlots;
+
+  /// No description provided for @comboAddSlot.
+  ///
+  /// In en, this message translates to:
+  /// **'Add slot'**
+  String get comboAddSlot;
+
+  /// No description provided for @comboAddDishes.
+  ///
+  /// In en, this message translates to:
+  /// **'Add dishes'**
+  String get comboAddDishes;
+
+  /// No description provided for @comboSlotN.
+  ///
+  /// In en, this message translates to:
+  /// **'Slot {index}'**
+  String comboSlotN(int index);
+
+  /// No description provided for @comboActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get comboActive;
+
+  /// No description provided for @comboCategories.
+  ///
+  /// In en, this message translates to:
+  /// **'Categories'**
+  String get comboCategories;
+
+  /// No description provided for @comboNeedsSlot.
+  ///
+  /// In en, this message translates to:
+  /// **'Add at least one slot with a dish'**
+  String get comboNeedsSlot;
+
+  /// No description provided for @menuControlNotConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'This section is not wired to the box yet'**
+  String get menuControlNotConnected;
+
   /// No description provided for @comboLabel.
   ///
   /// In en, this message translates to:
@@ -2993,6 +3071,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Print it again'**
   String get billPickerReprint;
+
+  /// No description provided for @billPickerTimeOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'No dishes on this bill — the paper will carry the game time'**
+  String get billPickerTimeOnly;
 
   /// No description provided for @billPickerNothingPicked.
   ///
@@ -10445,6 +10529,546 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Courier'**
   String get feeToCourierShort;
+
+  /// No description provided for @ttTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Table time'**
+  String get ttTab;
+
+  /// No description provided for @navSubTableTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Billiards and the clock'**
+  String get navSubTableTime;
+
+  /// No description provided for @ttTariffs.
+  ///
+  /// In en, this message translates to:
+  /// **'Prices'**
+  String get ttTariffs;
+
+  /// No description provided for @ttTariffsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The price of an hour by hall, table, weekday and time of day. A table no rule covers does not sell time.'**
+  String get ttTariffsHint;
+
+  /// No description provided for @ttReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Tables report'**
+  String get ttReport;
+
+  /// No description provided for @ttReportHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Hours played and takings per table. Time and food apart.'**
+  String get ttReportHint;
+
+  /// No description provided for @ttStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get ttStart;
+
+  /// No description provided for @ttStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get ttStop;
+
+  /// No description provided for @ttStopTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop the clock on «{table}»?'**
+  String ttStopTitle(String table);
+
+  /// No description provided for @ttStopQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'The clock stops and the game goes onto the table\'s bill. This cannot be undone.'**
+  String get ttStopQuestion;
+
+  /// No description provided for @ttPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get ttPause;
+
+  /// No description provided for @ttPauseHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A pause is for trouble: the lights went out, a cue broke. Every pause is journalled and shows up in Review.'**
+  String get ttPauseHint;
+
+  /// No description provided for @ttResume.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume'**
+  String get ttResume;
+
+  /// No description provided for @ttMove.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to another table'**
+  String get ttMove;
+
+  /// No description provided for @ttMoveTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Which table'**
+  String get ttMoveTo;
+
+  /// No description provided for @ttMoveHint.
+  ///
+  /// In en, this message translates to:
+  /// **'No time is lost: the game carries on at the new table as one line on the bill.'**
+  String get ttMoveHint;
+
+  /// No description provided for @ttNoFreeTable.
+  ///
+  /// In en, this message translates to:
+  /// **'No free table with a price'**
+  String get ttNoFreeTable;
+
+  /// No description provided for @ttAddTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Add paid time'**
+  String get ttAddTime;
+
+  /// No description provided for @ttPlaying.
+  ///
+  /// In en, this message translates to:
+  /// **'Playing'**
+  String get ttPlaying;
+
+  /// No description provided for @ttPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused'**
+  String get ttPaused;
+
+  /// No description provided for @ttFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Free'**
+  String get ttFree;
+
+  /// No description provided for @ttNoTariff.
+  ///
+  /// In en, this message translates to:
+  /// **'No price'**
+  String get ttNoTariff;
+
+  /// No description provided for @ttNoTariffHere.
+  ///
+  /// In en, this message translates to:
+  /// **'This table has no price for time. Set an hourly price and it gets a clock.'**
+  String get ttNoTariffHere;
+
+  /// No description provided for @ttNoRight.
+  ///
+  /// In en, this message translates to:
+  /// **'Only staff with the table-time right may open a table.'**
+  String get ttNoRight;
+
+  /// No description provided for @ttOnTheClock.
+  ///
+  /// In en, this message translates to:
+  /// **'On the clock'**
+  String get ttOnTheClock;
+
+  /// No description provided for @ttDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Due'**
+  String get ttDue;
+
+  /// No description provided for @ttGuests.
+  ///
+  /// In en, this message translates to:
+  /// **'Guests'**
+  String get ttGuests;
+
+  /// No description provided for @ttPrepaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid in advance'**
+  String get ttPrepaid;
+
+  /// No description provided for @ttNoPrepaid.
+  ///
+  /// In en, this message translates to:
+  /// **'No limit'**
+  String get ttNoPrepaid;
+
+  /// No description provided for @ttNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get ttNote;
+
+  /// No description provided for @ttNoteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Who is playing, what was agreed'**
+  String get ttNoteHint;
+
+  /// No description provided for @ttSeatAnyway.
+  ///
+  /// In en, this message translates to:
+  /// **'Seat them anyway'**
+  String get ttSeatAnyway;
+
+  /// No description provided for @ttEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No table sells time yet. Set a price and a table gets its clock.'**
+  String get ttEmpty;
+
+  /// No description provided for @ttTariffAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'New rule'**
+  String get ttTariffAdd;
+
+  /// No description provided for @ttTariffName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get ttTariffName;
+
+  /// No description provided for @ttTariffNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Evening, weekend, night'**
+  String get ttTariffNameHint;
+
+  /// No description provided for @ttTariffHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The evening costs more than the day — that is two rules, not two fields. A table\'s rule beats a hall\'s, a hall\'s beats the branch\'s.'**
+  String get ttTariffHint;
+
+  /// No description provided for @ttTariffBad.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the name, the price and the times: a time looks like 18:00.'**
+  String get ttTariffBad;
+
+  /// No description provided for @ttTariffDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the rule?'**
+  String get ttTariffDelete;
+
+  /// No description provided for @ttTariffDeleteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Running sessions finish at their own price, and closed bills do not change.'**
+  String get ttTariffDeleteHint;
+
+  /// No description provided for @ttPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Price an hour'**
+  String get ttPrice;
+
+  /// No description provided for @ttFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'From'**
+  String get ttFrom;
+
+  /// No description provided for @ttTo.
+  ///
+  /// In en, this message translates to:
+  /// **'To'**
+  String get ttTo;
+
+  /// No description provided for @ttDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Days'**
+  String get ttDays;
+
+  /// No description provided for @ttMin.
+  ///
+  /// In en, this message translates to:
+  /// **'Minimum, min'**
+  String get ttMin;
+
+  /// No description provided for @ttRounding.
+  ///
+  /// In en, this message translates to:
+  /// **'Rounding step, min'**
+  String get ttRounding;
+
+  /// No description provided for @ttSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get ttSave;
+
+  /// No description provided for @ttDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get ttDelete;
+
+  /// No description provided for @ttAllDay.
+  ///
+  /// In en, this message translates to:
+  /// **'all day'**
+  String get ttAllDay;
+
+  /// No description provided for @ttEveryDay.
+  ///
+  /// In en, this message translates to:
+  /// **'every day'**
+  String get ttEveryDay;
+
+  /// No description provided for @ttMon.
+  ///
+  /// In en, this message translates to:
+  /// **'Mon'**
+  String get ttMon;
+
+  /// No description provided for @ttTue.
+  ///
+  /// In en, this message translates to:
+  /// **'Tue'**
+  String get ttTue;
+
+  /// No description provided for @ttWed.
+  ///
+  /// In en, this message translates to:
+  /// **'Wed'**
+  String get ttWed;
+
+  /// No description provided for @ttThu.
+  ///
+  /// In en, this message translates to:
+  /// **'Thu'**
+  String get ttThu;
+
+  /// No description provided for @ttFri.
+  ///
+  /// In en, this message translates to:
+  /// **'Fri'**
+  String get ttFri;
+
+  /// No description provided for @ttSat.
+  ///
+  /// In en, this message translates to:
+  /// **'Sat'**
+  String get ttSat;
+
+  /// No description provided for @ttSun.
+  ///
+  /// In en, this message translates to:
+  /// **'Sun'**
+  String get ttSun;
+
+  /// No description provided for @ttToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get ttToday;
+
+  /// No description provided for @ttReportHours.
+  ///
+  /// In en, this message translates to:
+  /// **'Hours'**
+  String get ttReportHours;
+
+  /// No description provided for @ttReportTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Time'**
+  String get ttReportTime;
+
+  /// No description provided for @ttReportFood.
+  ///
+  /// In en, this message translates to:
+  /// **'Food'**
+  String get ttReportFood;
+
+  /// No description provided for @ttReportTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total'**
+  String get ttReportTotal;
+
+  /// No description provided for @ttPerHour.
+  ///
+  /// In en, this message translates to:
+  /// **'{price} an hour'**
+  String ttPerHour(String price);
+
+  /// No description provided for @ttBill.
+  ///
+  /// In en, this message translates to:
+  /// **'Bill #{number}'**
+  String ttBill(int number);
+
+  /// No description provided for @ttOpenBill.
+  ///
+  /// In en, this message translates to:
+  /// **'Open bill #{number}'**
+  String ttOpenBill(int number);
+
+  /// No description provided for @ttPlayed.
+  ///
+  /// In en, this message translates to:
+  /// **'played {minutes}'**
+  String ttPlayed(String minutes);
+
+  /// No description provided for @ttBilledFor.
+  ///
+  /// In en, this message translates to:
+  /// **'billed for {minutes}'**
+  String ttBilledFor(String minutes);
+
+  /// No description provided for @ttGameClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Game closed · bill #{number} is waiting for payment'**
+  String ttGameClosed(int number);
+
+  /// No description provided for @ttScope.
+  ///
+  /// In en, this message translates to:
+  /// **'Applies to'**
+  String get ttScope;
+
+  /// No description provided for @ttScopeBranch.
+  ///
+  /// In en, this message translates to:
+  /// **'Whole branch'**
+  String get ttScopeBranch;
+
+  /// No description provided for @ttScopeHall.
+  ///
+  /// In en, this message translates to:
+  /// **'Hall'**
+  String get ttScopeHall;
+
+  /// No description provided for @ttSessionRange.
+  ///
+  /// In en, this message translates to:
+  /// **'{from} — {to}'**
+  String ttSessionRange(String from, String to);
+
+  /// No description provided for @ttSessionNow.
+  ///
+  /// In en, this message translates to:
+  /// **'playing now'**
+  String get ttSessionNow;
+
+  /// No description provided for @ttSellsTime.
+  ///
+  /// In en, this message translates to:
+  /// **'This table sells time'**
+  String get ttSellsTime;
+
+  /// No description provided for @ttTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Time'**
+  String get ttTime;
+
+  /// No description provided for @ttOpenOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'The table\'s orders'**
+  String get ttOpenOrders;
+
+  /// No description provided for @ttTariffsSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Table time'**
+  String get ttTariffsSection;
+
+  /// No description provided for @ttTariffsSectionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The price of an hour: billiards, a console, karaoke — whatever is sold by the hour.'**
+  String get ttTariffsSectionHint;
+
+  /// No description provided for @ttPrepaidUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'paid until {time}'**
+  String ttPrepaidUntil(String time);
+
+  /// No description provided for @ttPrepaidOver.
+  ///
+  /// In en, this message translates to:
+  /// **'The paid time is up'**
+  String get ttPrepaidOver;
+
+  /// No description provided for @ttPlayingNow.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Nobody is playing} one{{count} table playing} other{{count} tables playing}}'**
+  String ttPlayingNow(int count);
+
+  /// No description provided for @ttMinutesShort.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} min'**
+  String ttMinutesShort(int count);
+
+  /// No description provided for @ttHoursShort.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} h} other{{count} h}}'**
+  String ttHoursShort(int count);
+
+  /// No description provided for @ttPrepaidLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} min paid left'**
+  String ttPrepaidLeft(int count);
+
+  /// No description provided for @ttReportSessionsN.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} session} other{{count} sessions}}'**
+  String ttReportSessionsN(int count);
+
+  /// No description provided for @ttReportOccupancyN.
+  ///
+  /// In en, this message translates to:
+  /// **'{count}% busy'**
+  String ttReportOccupancyN(int count);
+
+  /// No description provided for @ttPausedFor.
+  ///
+  /// In en, this message translates to:
+  /// **'paused {count} min'**
+  String ttPausedFor(int count);
+
+  /// No description provided for @ttLastDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} days'**
+  String ttLastDays(int count);
+
+  /// No description provided for @ttMinLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'minimum {count} min'**
+  String ttMinLabel(int count);
+
+  /// No description provided for @ttRoundingLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'step {count} min'**
+  String ttRoundingLabel(int count);
 }
 
 class _AppLocalizationsDelegate

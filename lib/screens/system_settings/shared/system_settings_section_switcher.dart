@@ -42,6 +42,8 @@ class SystemSettingsSectionSwitcher extends StatelessWidget {
         return l10n.openingHoursTab;
       case SystemSettingsSection.ordering:
         return l10n.orderingTab;
+      case SystemSettingsSection.tableTariffs:
+        return l10n.ttTariffsSection;
       case SystemSettingsSection.menuPassword:
         return l10n.menuPassword;
       case SystemSettingsSection.serverAddress:

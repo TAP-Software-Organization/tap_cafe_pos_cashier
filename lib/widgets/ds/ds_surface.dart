@@ -484,54 +484,51 @@ class SheetFrame extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpace.s5,
+            AppSpace.s4,
+            AppSpace.s3,
+            AppSpace.s4,
+          ),
+          decoration: const BoxDecoration(
+            border: Border(bottom: BorderSide(color: AppColors.borderDefault)),
+          ),
+          child: Row(
             children: [
-              Container(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpace.s5,
-                  AppSpace.s4,
-                  AppSpace.s3,
-                  AppSpace.s4,
-                ),
-                decoration: const BoxDecoration(
-                  border: Border(
-                    bottom: BorderSide(color: AppColors.borderDefault),
-                  ),
-                ),
-                child: Row(
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            title,
-                            style: AppStyle.labelMd.copyWith(
-                              color: AppColors.textPrimary,
-                            ),
-                          ),
-                          if (subtitle != null) ...[
-                            const SizedBox(height: 2),
-                            Text(
-                              subtitle!,
-                              style: AppStyle.paraXs.copyWith(
-                                color: AppColors.textTertiary,
-                              ),
-                            ),
-                          ],
-                        ],
+                    Text(
+                      title,
+                      style: AppStyle.labelMd.copyWith(
+                        color: AppColors.textPrimary,
                       ),
                     ),
-                    if (headTrailing != null) headTrailing!,
-                    DsIconButton(
-                      icon: Icons.close,
-                      onPressed:
-                          onClose ?? () => Navigator.of(context).maybePop(),
-                    ),
+                    if (subtitle != null) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        subtitle!,
+                        style: AppStyle.paraXs.copyWith(
+                          color: AppColors.textTertiary,
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),
+              if (headTrailing != null) headTrailing!,
+              DsIconButton(
+                icon: Icons.close,
+                onPressed: onClose ?? () => Navigator.of(context).maybePop(),
+              ),
+            ],
+          ),
+        ),
         Expanded(
           child: _capped(
             scrollable

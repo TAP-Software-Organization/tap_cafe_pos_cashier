@@ -156,6 +156,7 @@ class _DishEditScreenState extends State<DishEditScreen> {
       return true;
     }
   }
+
   bool _stationSynced = false;
   String? _stationError;
 
@@ -467,9 +468,7 @@ class _DishEditScreenState extends State<DishEditScreen> {
     // в снекбар; требовать карту у филиала без склада — хуже и того, и
     // другого: завести блюдо становится нельзя совсем.
     if (widget.isCreating && _stockOn && !_stockAccess) {
-      setState(
-        () => _recipeError = l10nOfRead(context).dishNeedsStockPerson,
-      );
+      setState(() => _recipeError = l10nOfRead(context).dishNeedsStockPerson);
       return;
     }
     if (widget.isCreating && _stockOn && _recipe.isEmpty) {

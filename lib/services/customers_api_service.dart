@@ -41,7 +41,11 @@ class CustomersApiService {
   ///
   /// В отличие от подсказок, ошибку здесь прячем нельзя: человек пришёл
   /// именно за списком и должен увидеть, что список не загрузился.
-  Future<GuestPage> list({String query = '', int page = 1, int pageSize = 50}) async {
+  Future<GuestPage> list({
+    String query = '',
+    int page = 1,
+    int pageSize = 50,
+  }) async {
     final response = await _authService.authenticatedDio.get(
       '/customers',
       queryParameters: {
@@ -65,7 +69,8 @@ class CustomersApiService {
       data: {
         'fullName': fullName,
         if (phone != null && phone.trim().isNotEmpty) 'phone': phone.trim(),
-        if (address != null && address.trim().isNotEmpty) 'address': address.trim(),
+        if (address != null && address.trim().isNotEmpty)
+          'address': address.trim(),
         if (birthday != null && birthday.isNotEmpty) 'birthday': birthday,
         if (notes != null && notes.trim().isNotEmpty) 'notes': notes.trim(),
       },

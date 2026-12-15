@@ -46,6 +46,7 @@ Future<int> pump(
   WidgetTester tester, {
   Size size = const Size(1280, 900),
   TablesControlState? floor,
+  DateTime Function()? now,
 }) async {
   var opened = 0;
 
@@ -81,6 +82,7 @@ Future<int> pump(
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
           body: OrdersTableGrid(
+            now: now,
             onTableSelected: (_, _) {},
             onOrderTypeSelected: (_) {},
             onShowAllOrders: () => opened++,
@@ -427,4 +429,184 @@ void main() {
       reason: 'карточка стола переполнилась при крупном шрифте',
     );
   });
+
+  testWidgets('часы идут на карточке стола, а пауза стоит', (tester) async {
+    // План зала открывают чаще всего, и именно здесь администратор должен
+    // видеть, сколько натикало на бильярдном столе.
+    var clock = DateTime(2026, 12, 13, 21);
+    await pump(
+      tester,
+      now: () => clock,
+      floor: TablesControlState(
+        halls: const [RestaurantHall(id: 'h1', branchId: 'b1', name: 'VIP')],
+        tables: [
+          RestaurantTable(
+            id: 't1',
+            hallId: 'h1',
+            name: '1',
+            openOrdersCount: 1,
+            dueTotal: 85,
+            timer: const TableTimer(
+              id: 's1',
+              running: true,
+              seconds: 6005,
+              minutes: 100,
+              amount: 100,
+            ),
+          ),
+          RestaurantTable(
+            id: 't2',
+            hallId: 'h1',
+            name: '2',
+            openOrdersCount: 1,
+            timer: const TableTimer(
+              id: 's2',
+              running: false,
+              seconds: 1800,
+              minutes: 30,
+              amount: 30,
+            ),
+          ),
+          const RestaurantTable(id: 't3', hallId: 'h1', name: '3'),
+        ],
+      ),
+    );
+
+    // Идущая игра: часы с секундами.
+    expect(find.text('1:40:05'), findsOneWidget);
+    // Пауза: часы на месте, и сказано, что это пауза.
+    expect(find.text('30:00 · Пауза'), findsOneWidget);
+    // Стол без игры карточку не меняет: «Свободен» как раньше.
+    expect(find.text('Свободен'), findsOneWidget);
+
+    // Секунда прошла — часы идущей игры сдвинулись, пауза нет.
+    clock = clock.add(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('1:40:06'), findsOneWidget);
+    expect(find.text('30:00 · Пауза'), findsOneWidget);
+  });
+
+  testWidgets('кончившееся оплаченное время видно прямо на плане', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      now: () => DateTime(2026, 12, 13, 21),
+      floor: TablesControlState(
+        halls: const [RestaurantHall(id: 'h1', branchId: 'b1', name: 'Зал')],
+        tables: [
+          RestaurantTable(
+            id: 't1',
+            hallId: 'h1',
+            name: '1',
+            openOrdersCount: 1,
+            dueTotal: 40,
+            timer: TableTimer(
+              id: 's1',
+              running: true,
+              seconds: 3700,
+              minutes: 61,
+              amount: 61,
+              prepaidEndsAt: DateTime.now().subtract(
+                const Duration(minutes: 1),
+              ),
+              prepaidOver: true,
+            ),
+          ),
+        ],
+      ),
+    );
+
+    // Часы уступают строку предупреждению: на карточке она одна, и свет
+    // гасит кассир, а не бокс.
+    expect(find.text('Оплаченное время кончилось'), findsOneWidget);
+    expect(find.text('1:01:40'), findsNothing);
+  });
+
+  testWidgets('бронь остаётся на карточке, пока на столе не играют', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      floor: TablesControlState(
+        halls: const [RestaurantHall(id: 'h1', branchId: 'b1', name: 'Зал')],
+        tables: [
+          RestaurantTable(
+            id: 't1',
+            hallId: 'h1',
+            name: '1',
+            status: TableFloorStatus.reserved,
+            booking: TableBooking(
+              id: 'r1',
+              reservedFor: DateTime(2026, 12, 13, 19, 30),
+              durationMinutes: 120,
+              guestName: 'Байрам',
+              guestsCount: 4,
+              seated: false,
+            ),
+          ),
+        ],
+      ),
+    );
+
+    expect(find.textContaining('19:30'), findsOneWidget);
+  });
+
+  testWidgets('играющий стол на плане зала занят, а не свободен', (
+    tester,
+  ) async {
+    // Бильярдный стол с идущей игрой заказов не держит: счёт за час
+    // открывается, когда игру остановят. Пока она идёт, стол всё равно занят —
+    // раньше план зала звал на него гостей, и рядом же тикал таймер.
+    await pump(tester, floor: _billiards());
+
+    await tester.tap(find.text('Занятые'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('8'), findsOneWidget);
+    expect(find.text('7'), findsNothing);
+  });
+
+  testWidgets('отдельного фильтра для игры нет', (tester) async {
+    // «Играют» — это подмножество «Занятых», и в бильярдной почти всегда то
+    // же самое: занятый стол там и есть играющий. Четвёртая кнопка в
+    // переключателе давала бы тот же список другим словом.
+    await pump(tester, floor: _billiards());
+
+    expect(find.text('Играют'), findsNothing);
+    expect(find.text('Занятые'), findsOneWidget);
+  });
+}
+
+/// Зал бильярдной: стол с тарифом и стол с идущей игрой.
+TablesControlState _billiards() {
+  const hall = RestaurantHall(id: 'h1', branchId: 'b1', name: 'Главный зал');
+  return const TablesControlState(
+    halls: [hall],
+    tables: [
+      RestaurantTable(
+        id: 't1',
+        hallId: 'h1',
+        name: '7',
+        sellsTime: true,
+        pricePerHour: 60,
+        tariffName: 'День',
+      ),
+      RestaurantTable(
+        id: 't2',
+        hallId: 'h1',
+        name: '8',
+        sellsTime: true,
+        pricePerHour: 60,
+        timer: TableTimer(
+          id: 's2',
+          running: true,
+          minutes: 20,
+          seconds: 1200,
+          amount: 20,
+        ),
+      ),
+      RestaurantTable(id: 't3', hallId: 'h1', name: '3'),
+    ],
+  );
 }
