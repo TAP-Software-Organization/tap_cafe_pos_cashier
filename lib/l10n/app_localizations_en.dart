@@ -6509,4 +6509,26 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get countsHistoryWho => 'counted by';
+
+  @override
+  String get catalogCardCost => 'cost';
+
+  @override
+  String get invoicesHistoryTitle => 'Past deliveries';
+
+  @override
+  String get invoicesHistorySubtitle =>
+      'What came in, how much of it and at what price';
+
+  @override
+  String get invoicesHistoryEmpty => 'Nothing has been taken in yet';
+
+  @override
+  String get invoicesHistoryOpen => 'Past deliveries';
+
+  @override
+  String get invoicesHistoryNoSupplier => 'no supplier';
+
+  @override
+  String get invoicesHistoryWho => 'taken in by';
 }

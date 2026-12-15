@@ -13,9 +13,16 @@ import 'package:tap_console/services/stock_api_service.dart';
 /// Список резался восемью строками, и позицию из второй сотни нельзя было
 /// положить в карту, не угадав её название в поиске.
 class _FakeStock extends StockApiService {
+  _FakeStock({this.lines = const []});
+
+  final List<CatalogRecipeLine> lines;
+
   @override
   Future<CatalogRecipe> recipe(String ownerKind, String ownerId) async =>
-      const CatalogRecipe(lines: [], cost: 0);
+      CatalogRecipe(
+        lines: lines,
+        cost: lines.fold(0, (sum, l) => sum + l.cost),
+      );
 }
 
 CatalogProduct _product(int i) => CatalogProduct(
@@ -29,7 +36,11 @@ CatalogProduct _product(int i) => CatalogProduct(
   onHand: 1000,
 );
 
-Future<void> _pump(WidgetTester tester, int howMany) async {
+Future<void> _pump(
+  WidgetTester tester,
+  int howMany, {
+  List<CatalogRecipeLine> card = const [],
+}) async {
   LanguageProvider.instance.setLanguage('ru');
   tester.view.physicalSize = const Size(1600, 1200);
   tester.view.devicePixelRatio = 1.0;
@@ -49,7 +60,7 @@ Future<void> _pump(WidgetTester tester, int howMany) async {
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
           body: RecipeSheet(
-            api: _FakeStock(),
+            api: _FakeStock(lines: card),
             ownerKind: 'DISH',
             ownerId: 'd-1',
             title: 'Плов',
@@ -101,5 +112,33 @@ void main() {
     await _openPicker(tester);
 
     expect(find.text('Сохранить'), findsOneWidget);
+  });
+
+  testWidgets('себестоимость карты видна в кассе и считается на лету', (
+    tester,
+  ) async {
+    // «Где я могу увидеть себестоимость одного блюда?» (Расул, 16 дек 2026).
+    // Бокс отдавал её и раньше, но касса не показывала.
+    await _pump(
+      tester,
+      3,
+      card: const [
+        CatalogRecipeLine(
+          productId: 'p-1',
+          grossQty: 100,
+          cost: 100,
+          nameEn: 'Item 1',
+        ),
+      ],
+    );
+
+    // Позиция стоит 1 за грамм, в карте сто граммов.
+    expect(find.textContaining('себестоимость: 100.00'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField).first, '250');
+    await tester.pumpAndSettle();
+
+    // Правишь граммовку — цена меняется, ждать сохранения незачем.
+    expect(find.textContaining('себестоимость: 250.00'), findsOneWidget);
   });
 }

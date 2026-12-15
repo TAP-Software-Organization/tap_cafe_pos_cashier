@@ -6426,4 +6426,25 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get countsHistoryWho => 'sanan';
+
+  @override
+  String get catalogCardCost => 'özüne düşýän bahasy';
+
+  @override
+  String get invoicesHistoryTitle => 'Öňki gelimler';
+
+  @override
+  String get invoicesHistorySubtitle => 'Näme geldi, näçe we näçeden';
+
+  @override
+  String get invoicesHistoryEmpty => 'Entek hiç zat kabul edilmedi';
+
+  @override
+  String get invoicesHistoryOpen => 'Öňki gelimler';
+
+  @override
+  String get invoicesHistoryNoSupplier => 'üpjün edijisiz';
+
+  @override
+  String get invoicesHistoryWho => 'kabul eden';
 }
