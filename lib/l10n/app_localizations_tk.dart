@@ -6402,4 +6402,31 @@ class AppLocalizationsTk extends AppLocalizations {
   @override
   String get ttGameNotStarted =>
       'Sargyt iberildi, ýöne wagt başlamady. Stolda «Başla» düwmesine basyň.';
+
+  @override
+  String get countsHistoryTitle => 'Inwentarizasiýalar';
+
+  @override
+  String get countsHistorySubtitle => 'Haçan sanaldy we näme gabat gelmedi';
+
+  @override
+  String get countsHistoryEmpty => 'Entek hiç kim sanamady';
+
+  @override
+  String get countsHistoryOpen => 'Inwentarizasiýalar';
+
+  @override
+  String get countsHistoryDraft => 'Taslama';
+
+  @override
+  String get countsHistoryLines => 'setir';
+
+  @override
+  String get countsHistoryDiff => 'tapawut';
+
+  @override
+  String get countsHistoryAgreed => 'hemmesi gabat geldi';
+
+  @override
+  String get countsHistoryWho => 'sanan';
 }

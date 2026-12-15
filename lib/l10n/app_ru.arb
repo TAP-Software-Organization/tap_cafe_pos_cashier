@@ -2396,5 +2396,14 @@
   "ttBilliard": "Бильярд",
   "ttBilliardHint": "Время пойдёт вместе с заказом",
   "ttGameStarted": "Бильярд: время пошло",
-  "ttGameNotStarted": "Заказ отправлен, но время не пошло. Запустите его на столе кнопкой «Старт»."
+  "ttGameNotStarted": "Заказ отправлен, но время не пошло. Запустите его на столе кнопкой «Старт».",
+  "countsHistoryTitle": "Инвентаризации",
+  "countsHistorySubtitle": "Когда считали полку и что разошлось",
+  "countsHistoryEmpty": "Пока никто не считал",
+  "countsHistoryOpen": "Инвентаризации",
+  "countsHistoryDraft": "Черновик",
+  "countsHistoryLines": "строк",
+  "countsHistoryDiff": "разошлось",
+  "countsHistoryAgreed": "всё сошлось",
+  "countsHistoryWho": "считал"
 }

@@ -12,6 +12,7 @@ import '../../providers/language_provider.dart';
 import '../../services/stock_api_service.dart';
 import 'catalog_sheet.dart';
 import 'directory_sheet.dart';
+import 'counts_history_sheet.dart';
 import 'movement_history_sheet.dart';
 import 'receiving_sheet.dart';
 import 'stock_move_sheet.dart';
@@ -199,6 +200,15 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
     );
   }
 
+  /// Проведённые пересчёты: доказательство того, что полку считали, и чем
+  /// это кончилось. Ничего не пишет, поэтому список за ней не перечитывается.
+  Future<void> _countsHistory() async {
+    await showDsFullScreen<void>(
+      context: context,
+      builder: (_) => CountsHistorySheet(api: _api),
+    );
+  }
+
   /// Walking round with a sheet. Nothing is frozen while it is open: the
   /// kitchen goes on selling, and those sales belong to the next count.
   Future<void> _stocktake() async {
@@ -369,10 +379,7 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
       onChanged: (v) => setState(() => _view = v),
       items: [
         DsSegmentItem(value: _StockView.balances, label: l10n.stockBalances),
-        DsSegmentItem(
-          value: _StockView.batches,
-          label: l10n.stockSemiFinished,
-        ),
+        DsSegmentItem(value: _StockView.batches, label: l10n.stockSemiFinished),
         DsSegmentItem(value: _StockView.catalog, label: l10n.stockCatalog),
       ],
     );
@@ -472,10 +479,7 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
       menuChildren: [
         for (final s in _BalanceSort.values)
           MenuItemButton(
-            leadingIcon: Icon(
-              s == _sort ? Icons.check : null,
-              size: 18,
-            ),
+            leadingIcon: Icon(s == _sort ? Icons.check : null, size: 18),
             onPressed: () => setState(() => _sort = s),
             child: Text(label(s)),
           ),
@@ -529,6 +533,12 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
           label: l10n.countOpen,
           icon: Icons.fact_check_outlined,
           onPressed: _stocktake,
+        ),
+        DsButton(
+          size: DsButtonSize.sm,
+          label: l10n.countsHistoryOpen,
+          icon: Icons.history_toggle_off,
+          onPressed: _countsHistory,
         ),
       ],
       // Справочники: назвать группу — такое же решение, как назвать место

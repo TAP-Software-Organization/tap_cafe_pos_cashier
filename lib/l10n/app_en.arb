@@ -3602,5 +3602,41 @@
   "ttBilliard": "Billiards",
   "ttBilliardHint": "The time starts with the order",
   "ttGameStarted": "Billiards: the clock is running",
-  "ttGameNotStarted": "The order is sent, but the clock did not start. Start it at the table with “Start”."
+  "ttGameNotStarted": "The order is sent, but the clock did not start. Start it at the table with “Start”.",
+  "countsHistoryTitle": "Stocktakes",
+  "@countsHistoryTitle": {
+    "description": "Stocktake history in the stock screen"
+  },
+  "countsHistorySubtitle": "When the shelf was counted, and what disagreed",
+  "@countsHistorySubtitle": {
+    "description": "Stocktake history in the stock screen"
+  },
+  "countsHistoryEmpty": "Nobody has counted yet",
+  "@countsHistoryEmpty": {
+    "description": "Stocktake history in the stock screen"
+  },
+  "countsHistoryOpen": "Stocktakes",
+  "@countsHistoryOpen": {
+    "description": "Stocktake history in the stock screen"
+  },
+  "countsHistoryDraft": "Draft",
+  "@countsHistoryDraft": {
+    "description": "Stocktake history in the stock screen"
+  },
+  "countsHistoryLines": "lines",
+  "@countsHistoryLines": {
+    "description": "Stocktake history in the stock screen"
+  },
+  "countsHistoryDiff": "disagreed",
+  "@countsHistoryDiff": {
+    "description": "Stocktake history in the stock screen"
+  },
+  "countsHistoryAgreed": "all agreed",
+  "@countsHistoryAgreed": {
+    "description": "Stocktake history in the stock screen"
+  },
+  "countsHistoryWho": "counted by",
+  "@countsHistoryWho": {
+    "description": "Stocktake history in the stock screen"
+  }
 }

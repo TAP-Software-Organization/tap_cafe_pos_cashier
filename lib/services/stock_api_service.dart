@@ -190,6 +190,34 @@ class StockApiService {
 
   // ----- stocktaking (card #115) -----
 
+  /// Пересчёты этого филиала, свежие сверху — последние пятьдесят.
+  ///
+  /// Узкий кладовщик видит пересчёты только своих мест: отбор делает бокс.
+  Future<List<StockCountSummary>> counts() async {
+    try {
+      final response = await _authService.authenticatedDio.get('/stock/counts');
+      final data = response.data;
+      if (data is! List) throw Exception('Unexpected counts response format');
+      return data
+          .map((e) => StockCountSummary.fromJson(e as Map<String, dynamic>))
+          .toList();
+    } on DioException catch (error) {
+      throw Exception('Failed to load the counts: ${_message(error)}');
+    }
+  }
+
+  /// Один пересчёт целиком: строки с ожидаемым, посчитанным и причиной.
+  Future<StockCount> count(String id) async {
+    try {
+      final response = await _authService.authenticatedDio.get(
+        '/stock/counts/$id',
+      );
+      return StockCount.fromJson(response.data as Map<String, dynamic>);
+    } on DioException catch (error) {
+      throw Exception('Failed to load the count: ${_message(error)}');
+    }
+  }
+
   /// Open a count sheet: every product, and what the books say right now.
   Future<StockCount> startCount({String? storagePlaceId}) async {
     try {

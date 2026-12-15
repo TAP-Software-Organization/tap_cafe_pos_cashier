@@ -11375,6 +11375,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The order is sent, but the clock did not start. Start it at the table with “Start”.'**
   String get ttGameNotStarted;
+
+  /// Stocktake history in the stock screen
+  ///
+  /// In en, this message translates to:
+  /// **'Stocktakes'**
+  String get countsHistoryTitle;
+
+  /// Stocktake history in the stock screen
+  ///
+  /// In en, this message translates to:
+  /// **'When the shelf was counted, and what disagreed'**
+  String get countsHistorySubtitle;
+
+  /// Stocktake history in the stock screen
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody has counted yet'**
+  String get countsHistoryEmpty;
+
+  /// Stocktake history in the stock screen
+  ///
+  /// In en, this message translates to:
+  /// **'Stocktakes'**
+  String get countsHistoryOpen;
+
+  /// Stocktake history in the stock screen
+  ///
+  /// In en, this message translates to:
+  /// **'Draft'**
+  String get countsHistoryDraft;
+
+  /// Stocktake history in the stock screen
+  ///
+  /// In en, this message translates to:
+  /// **'lines'**
+  String get countsHistoryLines;
+
+  /// Stocktake history in the stock screen
+  ///
+  /// In en, this message translates to:
+  /// **'disagreed'**
+  String get countsHistoryDiff;
+
+  /// Stocktake history in the stock screen
+  ///
+  /// In en, this message translates to:
+  /// **'all agreed'**
+  String get countsHistoryAgreed;
+
+  /// Stocktake history in the stock screen
+  ///
+  /// In en, this message translates to:
+  /// **'counted by'**
+  String get countsHistoryWho;
 }
 
 class _AppLocalizationsDelegate

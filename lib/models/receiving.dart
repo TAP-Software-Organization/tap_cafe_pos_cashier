@@ -236,6 +236,7 @@ class CountLine {
     this.nameTm,
     this.countedQty,
     this.reason,
+    this.diffQty,
   });
 
   final String productId;
@@ -253,11 +254,17 @@ class CountLine {
   final double? countedQty;
   final String? reason;
 
+  /// Расхождение, с которым лист провели. Живёт только у проведённого: у
+  /// черновика его ещё нет, и считать его на кассе нечем — разницу выводит
+  /// бокс в момент проведения.
+  final double? diffQty;
+
   String name(String lang) => pickName(lang, nameEn, nameRu, nameTm);
 
   static double _num(dynamic v) => v == null ? 0 : double.tryParse('$v') ?? 0;
 
   factory CountLine.fromJson(Map<String, dynamic> json) => CountLine(
+    diffQty: json['diffQty'] == null ? null : _num(json['diffQty']),
     productId: json['productId'] as String,
     nameEn: json['nameEn'] as String? ?? '',
     nameRu: json['nameRu'] as String?,
@@ -293,4 +300,72 @@ class StockCount {
         .map((e) => CountLine.fromJson(e as Map<String, dynamic>))
         .toList(),
   );
+}
+
+/// Строка в списке проведённых пересчётов.
+///
+/// Пересчёт — единственное место, где человек правит книгу рукой, поэтому
+/// список нужен не как отчёт, а как доказательство: когда считали, какое
+/// место, сколько строк разошлось и кто считал (Расул, 15 дек 2026).
+class StockCountSummary {
+  const StockCountSummary({
+    required this.id,
+    required this.status,
+    required this.countedAt,
+    required this.typedLines,
+    required this.differences,
+    this.placeNameEn,
+    this.placeNameRu,
+    this.placeNameTm,
+    this.countedBy,
+    this.note,
+  });
+
+  final String id;
+  final String status;
+  final DateTime countedAt;
+
+  /// Сколько строк вписали и сколько из них разошлось с книгой.
+  final int typedLines;
+  final int differences;
+
+  /// Место хранения. Пусто — считали весь филиал.
+  final String? placeNameEn;
+  final String? placeNameRu;
+  final String? placeNameTm;
+
+  /// Кто считал. Пусто — учётка удалена или пересчёт пришёл из кабинета.
+  final String? countedBy;
+  final String? note;
+
+  bool get isPosted => status == 'POSTED';
+
+  /// Название места на языке кассы; пусто, если считали весь филиал.
+  String? place(String lang) => placeNameEn == null
+      ? null
+      : pickName(lang, placeNameEn!, placeNameRu, placeNameTm);
+
+  static String? _who(dynamic user) {
+    if (user is! Map) return null;
+    final name = user['username'] as String?;
+    return (name == null || name.isEmpty) ? user['phone'] as String? : name;
+  }
+
+  factory StockCountSummary.fromJson(Map<String, dynamic> json) {
+    final place = json['storagePlace'];
+    return StockCountSummary(
+      id: json['id'] as String,
+      status: json['status'] as String? ?? 'DRAFT',
+      countedAt:
+          DateTime.tryParse('${json['countedAt']}')?.toLocal() ??
+          DateTime.now(),
+      typedLines: (json['typedLines'] as num?)?.toInt() ?? 0,
+      differences: (json['differences'] as num?)?.toInt() ?? 0,
+      placeNameEn: place is Map ? place['nameEn'] as String? : null,
+      placeNameRu: place is Map ? place['nameRu'] as String? : null,
+      placeNameTm: place is Map ? place['nameTm'] as String? : null,
+      countedBy: _who(json['postedByUser']) ?? _who(json['createdByUser']),
+      note: json['note'] as String?,
+    );
+  }
 }
