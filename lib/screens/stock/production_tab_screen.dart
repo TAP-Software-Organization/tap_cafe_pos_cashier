@@ -202,7 +202,7 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
   /// Walking round with a sheet. Nothing is frozen while it is open: the
   /// kitchen goes on selling, and those sales belong to the next count.
   Future<void> _stocktake() async {
-    final done = await showDsDrawer<bool>(
+    final done = await showDsFullScreen<bool>(
       context: context,
       builder: (_) => StocktakeSheet(api: _api, places: _places),
     );

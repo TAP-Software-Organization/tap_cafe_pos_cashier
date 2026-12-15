@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:tap_console/l10n/app_localizations.dart';
 import 'package:tap_console/models/receiving.dart';
+import 'package:tap_console/models/stock_catalog.dart';
 import 'package:tap_console/providers/language_provider.dart';
 import 'package:tap_console/screens/stock/stocktake_sheet.dart';
 import 'package:tap_console/services/stock_api_service.dart';
@@ -15,9 +16,14 @@ import 'package:tap_console/services/stock_api_service.dart';
 /// just overwrites a number and the cafe learns nothing from having walked
 /// round.
 class _FakeStock extends StockApiService {
-  _FakeStock({this.failWith, this.lines});
+  _FakeStock({this.failWith, this.lines, this.categories, this.products});
 
   final String? failWith;
+
+  /// Группы склада и позиции каталога — пересчёт тянет их, чтобы показать
+  /// фильтр по группам. Пусто: кафе групп не завело.
+  final List<CatalogCategory>? categories;
+  final List<CatalogProduct>? products;
 
   /// Override the two-line sheet with a longer one.
   final List<CountLine>? lines;
@@ -48,6 +54,16 @@ class _FakeStock extends StockApiService {
           ),
         ],
   );
+
+  @override
+  Future<List<CatalogCategory>> catalogCategories({
+    bool includeInactive = false,
+  }) async => categories ?? const [];
+
+  @override
+  Future<List<CatalogProduct>> catalogProducts({
+    bool includeInactive = false,
+  }) async => products ?? const [];
 
   @override
   Future<StockCount> startCount({String? storagePlaceId}) async {
@@ -272,5 +288,77 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.textContaining('needs a reason'), findsOneWidget);
+  });
+
+  group('фильтр по группам', () {
+    CatalogProduct product(String id, String? categoryId) => CatalogProduct(
+      id: id,
+      nameEn: id,
+      baseUnit: 'G',
+      isActive: true,
+      isSemiFinished: false,
+      avgCost: 1,
+      onHand: 0,
+      categoryId: categoryId,
+    );
+
+    _FakeStock withGroups() => _FakeStock(
+      categories: const [
+        CatalogCategory(
+          id: 'c-grain',
+          nameEn: 'Grain',
+          nameRu: 'Крупы',
+          sortOrder: 1,
+          isActive: true,
+        ),
+      ],
+      products: [product('p-rice', 'c-grain'), product('p-oil', null)],
+    );
+
+    testWidgets('группа оставляет свои позиции и прячет чужие', (tester) async {
+      final api = withGroups();
+      await _pump(tester, api);
+
+      await tester.tap(find.text('Крупы'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Рис'), findsOneWidget);
+      expect(find.text('Масло'), findsNothing);
+    });
+
+    testWidgets('«Остальные» показывает позиции без группы', (tester) async {
+      final api = withGroups();
+      await _pump(tester, api);
+
+      await tester.tap(find.text('Остальные'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Масло'), findsOneWidget);
+      expect(find.text('Рис'), findsNothing);
+    });
+
+    testWidgets('«Все» возвращает весь лист', (tester) async {
+      final api = withGroups();
+      await _pump(tester, api);
+
+      await tester.tap(find.text('Крупы'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Все'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Рис'), findsOneWidget);
+      expect(find.text('Масло'), findsOneWidget);
+    });
+
+    testWidgets('групп нет — ни одной кнопки фильтра, список плоский', (
+      tester,
+    ) async {
+      // Кафе, которое склад на группы не делило: лишний ряд кнопок ему незачем.
+      await _pump(tester, _FakeStock());
+
+      expect(find.text('Остальные'), findsNothing);
+      expect(find.text('Рис'), findsOneWidget);
+      expect(find.text('Масло'), findsOneWidget);
+    });
   });
 }
