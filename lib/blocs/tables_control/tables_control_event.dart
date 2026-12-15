@@ -70,29 +70,35 @@ class TablesControlCreateTable extends TablesControlEvent {
   final String name;
   final int maxPeople;
 
+  /// Стол продаётся только часами: бильярд, приставка, караоке.
+  final bool timeOnly;
+
   const TablesControlCreateTable({
     required this.hallId,
     required this.name,
     required this.maxPeople,
+    this.timeOnly = false,
   });
 
   @override
-  List<Object?> get props => [hallId, name, maxPeople];
+  List<Object?> get props => [hallId, name, maxPeople, timeOnly];
 }
 
 class TablesControlUpdateTable extends TablesControlEvent {
   final String tableId;
   final String name;
   final int maxPeople;
+  final bool timeOnly;
 
   const TablesControlUpdateTable({
     required this.tableId,
     required this.name,
     required this.maxPeople,
+    this.timeOnly = false,
   });
 
   @override
-  List<Object?> get props => [tableId, name, maxPeople];
+  List<Object?> get props => [tableId, name, maxPeople, timeOnly];
 }
 
 class TablesControlDeleteTable extends TablesControlEvent {

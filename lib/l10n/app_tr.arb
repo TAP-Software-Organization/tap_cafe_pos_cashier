@@ -527,8 +527,8 @@
   },
   "ttGuestNotPaid": "ödeme bekliyor",
   "ttTimeDue": "Süre için kalan",
-  "ttRoundOver": "Parti bitti — kim öder?",
-  "ttRoundHint": "Son partiden beri geçen süre seçilenlere yazılır. Birden fazlaysa eşit bölünür. Saat devam eder.",
+  "ttRoundOver": "Parti bitti — kim kaybetti?",
+  "ttRoundHint": "Son partiden beri geçen süre ona yazılır. Saat işlemeye devam eder.",
   "ttRoundNewName": "Oyuncu adı",
   "ttRoundAddName": "Ekle",
   "ttRoundSave": "Partiyi kaydet",
@@ -540,7 +540,9 @@
       }
     }
   },
+  "ttRoundTotal": "Süre toplamı",
   "ttRounds": "Partiler",
+  "tableTimeOnly": "Yalnızca süre",
   "ttRoundN": "Parti {number}",
   "@ttRoundN": {
     "placeholders": {

@@ -728,6 +728,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get maxPeople => 'Мест';
 
   @override
+  String get tableTimeOnly => 'Только время';
+
+  @override
   String get staff => 'Сотрудники';
 
   @override
@@ -6459,11 +6462,11 @@ class AppLocalizationsRu extends AppLocalizations {
   String get ttTimeDue => 'Осталось за время';
 
   @override
-  String get ttRoundOver => 'Партия закончена — кто платит?';
+  String get ttRoundOver => 'Партия закончена — кто проиграл?';
 
   @override
   String get ttRoundHint =>
-      'Время с прошлой партии запишется на выбранных. Несколько — поровну. Часы идут дальше.';
+      'Время с прошлой партии запишется на него. Часы идут дальше.';
 
   @override
   String get ttRoundNewName => 'Имя игрока';
@@ -6478,6 +6481,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String ttRoundSaveFor(String names) {
     return 'Записать партию: $names';
   }
+
+  @override
+  String get ttRoundTotal => 'Всего за время';
 
   @override
   String get ttRounds => 'Партии';

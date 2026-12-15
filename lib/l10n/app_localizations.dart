@@ -1326,6 +1326,12 @@ abstract class AppLocalizations {
   /// **'Seats'**
   String get maxPeople;
 
+  /// No description provided for @tableTimeOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Time only'**
+  String get tableTimeOnly;
+
   /// No description provided for @staff.
   ///
   /// In en, this message translates to:
@@ -11241,13 +11247,13 @@ abstract class AppLocalizations {
   /// No description provided for @ttRoundOver.
   ///
   /// In en, this message translates to:
-  /// **'Game over — who pays?'**
+  /// **'Game over — who lost?'**
   String get ttRoundOver;
 
   /// No description provided for @ttRoundHint.
   ///
   /// In en, this message translates to:
-  /// **'The time since the last game goes to whoever you pick. Several share it equally. The clock keeps running.'**
+  /// **'The time since the last game goes to them. The clock keeps running.'**
   String get ttRoundHint;
 
   /// No description provided for @ttRoundNewName.
@@ -11273,6 +11279,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Record the game: {names}'**
   String ttRoundSaveFor(String names);
+
+  /// No description provided for @ttRoundTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Time in all'**
+  String get ttRoundTotal;
 
   /// No description provided for @ttRounds.
   ///

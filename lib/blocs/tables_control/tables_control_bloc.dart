@@ -210,6 +210,7 @@ class TablesControlBloc extends Bloc<TablesControlEvent, TablesControlState> {
         hallId: event.hallId,
         name: name,
         maxPeople: event.maxPeople,
+        timeOnly: event.timeOnly,
       );
 
       final data = await _loadData();
@@ -243,6 +244,7 @@ class TablesControlBloc extends Bloc<TablesControlEvent, TablesControlState> {
         id: event.tableId,
         name: name,
         maxPeople: event.maxPeople,
+        timeOnly: event.timeOnly,
       );
 
       final data = await _loadData();

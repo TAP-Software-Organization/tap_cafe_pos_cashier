@@ -1200,7 +1200,11 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
           // кассир стоит там, где начинается заказ. У занятого стола он не
           // заводит второй счёт — бокс кладёт блюда на открытый, отдельным
           // кругом, как и бывает со вторым подходом к столу.
-          if (canCreate && onNewTableOrder != null) ...[
+          // На бильярдном столе еды не бывает: он продаётся часами, а гости
+          // едят за соседним столиком — своим счётом и своим чеком (Расул,
+          // 16 дек 2026). Бокс такой заказ всё равно откажется принять, и
+          // кнопка, отвечающая отказом, хуже кнопки, которой нет.
+          if (canCreate && onNewTableOrder != null && !table.timeOnly) ...[
             const SizedBox(width: AppSpace.s2),
             _NewOrderButton(onPressed: () => onNewTableOrder(table)),
           ],
@@ -1224,7 +1228,8 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
     if (bills.isEmpty) return const SizedBox.shrink();
     final canCreate =
         context.watch<AuthProvider>().user?.canCreateOrders ?? false;
-    final onNewBill = widget.onNewTableBill;
+    // Второй счёт на бильярде — то же самое: счёт у него один, за игру.
+    final onNewBill = table.timeOnly ? null : widget.onNewTableBill;
 
     return Padding(
       key: const ValueKey('table-bills-strip'),

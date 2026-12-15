@@ -407,6 +407,7 @@
     }
   },
   "maxPeople": "Seats",
+  "tableTimeOnly": "Time only",
   "staff": "Staff",
   "addStaff": "Add staff",
   "noStaffYet": "No staff yet. Add your first team member!",
@@ -3559,8 +3560,8 @@
   },
   "ttGuestNotPaid": "not paid yet",
   "ttTimeDue": "Time still due",
-  "ttRoundOver": "Game over — who pays?",
-  "ttRoundHint": "The time since the last game goes to whoever you pick. Several share it equally. The clock keeps running.",
+  "ttRoundOver": "Game over — who lost?",
+  "ttRoundHint": "The time since the last game goes to them. The clock keeps running.",
   "ttRoundNewName": "Player's name",
   "ttRoundAddName": "Add",
   "ttRoundSave": "Record the game",
@@ -3572,6 +3573,7 @@
       }
     }
   },
+  "ttRoundTotal": "Time in all",
   "ttRounds": "Games",
   "ttRoundN": "Game {number}",
   "@ttRoundN": {

@@ -88,7 +88,45 @@ void main() {
     expect(api.calls, ['settle parts=null payer=Мурат lines=[]']);
   });
 
-  testWidgets('партию платят выбранный и только что набранный', (tester) async {
+  testWidgets('партию платит тот, кто её проиграл — один', (tester) async {
+    final api = FakeTableTime();
+    await _pump(tester, RoundSheet(orderId: 'o12', sessionId: 's1', api: api));
+
+    await tester.tap(find.byKey(const ValueKey('round-name-Мурат')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('round-save')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('round-undo')));
+    await tester.pumpAndSettle();
+    expect(api.calls, ['round Мурат', 'undo']);
+  });
+
+  testWidgets('второй выбор снимает первый: проиграл кто-то один', (
+    tester,
+  ) async {
+    // Отметить обоих можно было раньше, когда спрашивали «кто платит»:
+    // время делилось пополам. Партию проигрывает один (Расул, 16 дек 2026).
+    final api = FakeTableTime();
+    await _pump(tester, RoundSheet(orderId: 'o12', sessionId: 's1', api: api));
+
+    // Второго игрока заводим так же, как кассир за столом: набрал и добавил.
+    await tester.enterText(find.byType(TextField), 'Аман');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Добавить'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('round-name-Мурат')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('round-name-Аман')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('round-save')));
+    await tester.pumpAndSettle();
+    expect(api.calls, ['round Аман']);
+  });
+
+  testWidgets('набранное имя идёт вместо отмеченного, а не вместе с ним', (
+    tester,
+  ) async {
     final api = FakeTableTime();
     await _pump(tester, RoundSheet(orderId: 'o12', sessionId: 's1', api: api));
 
@@ -97,9 +135,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('round-save')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('round-undo')));
-    await tester.pumpAndSettle();
-    expect(api.calls, ['round Мурат+Керим', 'undo']);
+    expect(api.calls, ['round Керим']);
   });
 
   testWidgets('прошлые не заплатили — новой компании свой счёт', (

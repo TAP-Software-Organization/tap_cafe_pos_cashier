@@ -167,6 +167,7 @@ class RestaurantTable {
     this.booking,
     this.timer,
     this.sellsTime = false,
+    this.timeOnly = false,
     this.pricePerHour,
     this.tariffName,
     int? seats,
@@ -212,6 +213,14 @@ class RestaurantTable {
   /// начать. Без него на свободном бильярдном столе нечего предложить, и за
   /// стартом пришлось бы идти в отдельную вкладку.
   final bool sellsTime;
+
+  /// Стол продаётся часами и только часами: бильярд, приставка, караоке.
+  ///
+  /// Еду в его счёт бокс не пускает — она идёт на соседний столик, своим
+  /// счётом и своим чеком (Расул, 16 дек 2026). Отдельный признак, а не
+  /// «есть тариф»: тариф заводят на зал целиком, и караоке-комната, где
+  /// время продают и едят прямо там, остаётся обычным столом.
+  final bool timeOnly;
 
   /// Цена часа на сейчас: вечернее правило дороже дневного, и в семь часов
   /// карточка показывает вечернюю цену. Null у стола без тарифа.
@@ -292,6 +301,9 @@ class RestaurantTable {
       // без этих полей, и стол читается как не продающийся часами — ровно
       // то, чем он был для плана зала раньше.
       sellsTime: json['sellsTime'] == true,
+      // Старый бокс поля не присылает: стол читается обычным — тем, чем он
+      // и был до этой правки.
+      timeOnly: json['timeOnly'] == true,
       pricePerHour: json['pricePerHour'] == null
           ? null
           : parseApiDecimal(json['pricePerHour']),
@@ -302,6 +314,7 @@ class RestaurantTable {
   RestaurantTable copyWith({
     String? name,
     int? maxPeople,
+    bool? timeOnly,
     List<String>? assignedWaiterIds,
   }) {
     return RestaurantTable(
@@ -319,6 +332,7 @@ class RestaurantTable {
       booking: booking,
       timer: timer,
       sellsTime: sellsTime,
+      timeOnly: timeOnly ?? this.timeOnly,
       pricePerHour: pricePerHour,
       tariffName: tariffName,
       seats: _seats,

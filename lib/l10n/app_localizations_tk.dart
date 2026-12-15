@@ -716,6 +716,9 @@ class AppLocalizationsTk extends AppLocalizations {
   String get maxPeople => 'Orun';
 
   @override
+  String get tableTimeOnly => 'Diňe wagt';
+
+  @override
   String get staff => 'Işgärler';
 
   @override
@@ -6327,11 +6330,11 @@ class AppLocalizationsTk extends AppLocalizations {
   String get ttTimeDue => 'Wagt üçin galan';
 
   @override
-  String get ttRoundOver => 'Partiýa gutardy — kim töleýär?';
+  String get ttRoundOver => 'Oýun gutardy — kim utuldy?';
 
   @override
   String get ttRoundHint =>
-      'Öňki partiýadan bäri wagt saýlananlara ýazylar. Birnäçe bolsa — deň bölüner. Sagat dowam edýär.';
+      'Öňki oýundan bäri geçen wagt şoňa ýazylar. Sagat işläp dur.';
 
   @override
   String get ttRoundNewName => 'Oýunçynyň ady';
@@ -6346,6 +6349,9 @@ class AppLocalizationsTk extends AppLocalizations {
   String ttRoundSaveFor(String names) {
     return 'Partiýany ýaz: $names';
   }
+
+  @override
+  String get ttRoundTotal => 'Wagt üçin jemi';
 
   @override
   String get ttRounds => 'Partiýalar';

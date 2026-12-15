@@ -11,6 +11,7 @@ import '../../../utils/style.dart';
 import '../../../widgets/buttons.dart';
 import '../../../widgets/confirm_dialog.dart';
 import '../../../utils/tokens.dart';
+import '../../../widgets/ds/ds_segment.dart';
 
 class TableRowCard extends StatefulWidget {
   const TableRowCard({
@@ -57,6 +58,13 @@ class _TableRowCardState extends State<TableRowCard> {
 
   int get _maxPeople => int.tryParse(_maxPeopleController.text.trim()) ?? 4;
 
+  /// Стол продаётся только часами — бильярд, приставка, караоке.
+  ///
+  /// Признак ставят руками, а не выводят из тарифа: тариф заводится на зал
+  /// целиком, и правило «есть тариф — значит бильярд» оставило бы кафе без
+  /// стола, куда пробить еду (Расул, 16 дек 2026).
+  late bool _timeOnly = widget.table?.timeOnly ?? false;
+
   Future<void> _handleSave() async {
     if (_isSaving) return;
 
@@ -77,6 +85,7 @@ class _TableRowCardState extends State<TableRowCard> {
           hallId: widget.hallId!,
           name: name,
           maxPeople: _maxPeople,
+          timeOnly: _timeOnly,
         ),
       );
     } else {
@@ -85,6 +94,7 @@ class _TableRowCardState extends State<TableRowCard> {
           tableId: widget.table!.id,
           name: name,
           maxPeople: _maxPeople,
+          timeOnly: _timeOnly,
         ),
       );
     }
@@ -178,6 +188,27 @@ class _TableRowCardState extends State<TableRowCard> {
               style: AppStyle.b2Medium,
             ),
           ),
+          const SizedBox(width: 12),
+          // Нажимается вся надпись, а не один рычажок: пальцем по кассе.
+          InkWell(
+            key: const ValueKey('table-time-only'),
+            onTap: () => setState(() => _timeOnly = !_timeOnly),
+            borderRadius: BorderRadius.circular(14),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  DsSwitch(
+                    value: _timeOnly,
+                    onChanged: (on) => setState(() => _timeOnly = on),
+                  ),
+                  const SizedBox(width: 6),
+                  Text(l10nOf(context).tableTimeOnly, style: AppStyle.b2Medium),
+                ],
+              ),
+            ),
+          ),
           const Spacer(),
           AppButton.primary(
             onPressed: _isSaving ? () {} : _handleSave,
@@ -199,6 +230,7 @@ class _TableRowCardState extends State<TableRowCard> {
                   _nameController.text = widget.table?.name ?? '';
                   _maxPeopleController.text =
                       widget.table?.maxPeople.toString() ?? '4';
+                  _timeOnly = widget.table?.timeOnly ?? false;
                 });
               }
             },
@@ -253,7 +285,9 @@ class _TableRowCardState extends State<TableRowCard> {
               SizedBox(
                 width: 96,
                 child: Text(
-                  '${l10nOf(context).maxPeople}: ${currentTable.maxPeople}',
+                  currentTable.timeOnly
+                      ? l10nOf(context).tableTimeOnly
+                      : '${l10nOf(context).maxPeople}: ${currentTable.maxPeople}',
                   style: AppStyle.b2Medium,
                 ),
               ),

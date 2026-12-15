@@ -201,6 +201,7 @@
   "deleteTable": "Stoly poz",
   "deleteTableConfirm": "\"{name}\" stoly pozulsynmy?",
   "maxPeople": "Orun",
+  "tableTimeOnly": "Diňe wagt",
   "staff": "Işgärler",
   "addStaff": "Işgär goş",
   "noStaffYet": "Entek işgär ýok. Ilkinji işgäri goşuň!",
@@ -2364,8 +2365,8 @@
   },
   "ttGuestNotPaid": "tölege garaşýar",
   "ttTimeDue": "Wagt üçin galan",
-  "ttRoundOver": "Partiýa gutardy — kim töleýär?",
-  "ttRoundHint": "Öňki partiýadan bäri wagt saýlananlara ýazylar. Birnäçe bolsa — deň bölüner. Sagat dowam edýär.",
+  "ttRoundOver": "Oýun gutardy — kim utuldy?",
+  "ttRoundHint": "Öňki oýundan bäri geçen wagt şoňa ýazylar. Sagat işläp dur.",
   "ttRoundNewName": "Oýunçynyň ady",
   "ttRoundAddName": "Goş",
   "ttRoundSave": "Partiýany ýaz",
@@ -2377,6 +2378,7 @@
       }
     }
   },
+  "ttRoundTotal": "Wagt üçin jemi",
   "ttRounds": "Partiýalar",
   "ttRoundN": "Partiýa {number}",
   "@ttRoundN": {

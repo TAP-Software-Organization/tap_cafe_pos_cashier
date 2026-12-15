@@ -725,6 +725,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get maxPeople => 'Seats';
 
   @override
+  String get tableTimeOnly => 'Yalnızca süre';
+
+  @override
   String get staff => 'Staff';
 
   @override
@@ -6402,11 +6405,11 @@ class AppLocalizationsTr extends AppLocalizations {
   String get ttTimeDue => 'Süre için kalan';
 
   @override
-  String get ttRoundOver => 'Parti bitti — kim öder?';
+  String get ttRoundOver => 'Parti bitti — kim kaybetti?';
 
   @override
   String get ttRoundHint =>
-      'Son partiden beri geçen süre seçilenlere yazılır. Birden fazlaysa eşit bölünür. Saat devam eder.';
+      'Son partiden beri geçen süre ona yazılır. Saat işlemeye devam eder.';
 
   @override
   String get ttRoundNewName => 'Oyuncu adı';
@@ -6421,6 +6424,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String ttRoundSaveFor(String names) {
     return 'Partiyi kaydet: $names';
   }
+
+  @override
+  String get ttRoundTotal => 'Süre toplamı';
 
   @override
   String get ttRounds => 'Partiler';
