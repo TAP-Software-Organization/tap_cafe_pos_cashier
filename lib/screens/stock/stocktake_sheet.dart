@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../l10n/app_l10n.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/receiving.dart';
+import '../../models/stock_catalog.dart';
 import '../../providers/language_provider.dart';
 import '../../services/stock_api_service.dart';
 import '../../utils/colors.dart';
@@ -38,6 +39,15 @@ class _StocktakeSheetState extends State<StocktakeSheet> {
 
   StockCount? _count;
   String? _placeId;
+
+  /// Группы склада и к какой группе какая позиция относится. Пересчёт идёт по
+  /// строкам пересчёта, а группа живёт у позиции каталога, поэтому связка
+  /// подтягивается рядом — одним запросом на открытие.
+  List<CatalogCategory> _categories = const [];
+  Map<String, String?> _groupOf = const {};
+
+  /// Выбранная группа: null — все, '' — без группы.
+  String? _group;
   String? _error;
   bool _loading = true;
   bool _busy = false;
@@ -73,10 +83,29 @@ class _StocktakeSheetState extends State<StocktakeSheet> {
     });
     try {
       final count = await widget.api.startCount(storagePlaceId: placeId);
+      // Группы — не ради самого пересчёта, поэтому их отказ его не ломает:
+      // без них останется один поиск.
+      List<CatalogCategory> categories = const [];
+      Map<String, String?> groupOf = const {};
+      try {
+        final results = await Future.wait([
+          widget.api.catalogCategories(),
+          widget.api.catalogProducts(),
+        ]);
+        categories = results[0] as List<CatalogCategory>;
+        groupOf = {
+          for (final p in results[1] as List<CatalogProduct>)
+            p.id: p.categoryId,
+        };
+      } catch (_) {
+        // Склад считают и без деления на группы.
+      }
       if (!mounted) return;
       setState(() {
         _count = count;
         _placeId = placeId;
+        _categories = categories;
+        _groupOf = groupOf;
         _loading = false;
       });
     } catch (e) {
@@ -165,7 +194,20 @@ class _StocktakeSheetState extends State<StocktakeSheet> {
         .where(
           (l) => needle.isEmpty || l.name(lang).toLowerCase().contains(needle),
         )
+        .where((l) => _inGroup(l.productId))
         .toList();
+
+    // Только те группы, в которых на этой полке что-то есть: пустая кнопка
+    // «Напитки» на складе кухни — мусор. Выключенная группа и чужой id идут
+    // в «Остальные», как в каталоге.
+    final present = {
+      for (final l in _count?.lines ?? const <CountLine>[])
+        _liveGroup(l.productId),
+    };
+    final groups = _categories
+        .where((c) => c.isActive && present.contains(c.id))
+        .toList();
+    final hasUngrouped = present.contains(null) && groups.isNotEmpty;
 
     // Pinned, not at the end of the sheet. A stocktake lists everything the
     // branch holds, so the count that has to be posted is a whole catalogue
@@ -203,10 +245,12 @@ class _StocktakeSheetState extends State<StocktakeSheet> {
             ],
           );
 
-    return DsDrawerSheet(
+    // Во весь экран, а не боковой полосой: пересчёт — это лист на сотни
+    // строк, у каждой своё поле (Расул, 15 дек 2026). В полосе шириной 640
+    // он читался через щёлку, пока рядом простаивал весь экран планшета.
+    return DsFullScreen(
       title: l10n.countTitle,
       subtitle: l10n.countSubtitle,
-      width: 640,
       onClose: () => Navigator.of(context).pop(false),
       footer: footer,
       // Пересчёт идёт по всему складу: список ленивый, крутит себя сам.
@@ -244,6 +288,18 @@ class _StocktakeSheetState extends State<StocktakeSheet> {
                   width: double.infinity,
                   onChanged: (_) => setState(() {}),
                 ),
+                if (groups.isNotEmpty) ...[
+                  const SizedBox(height: AppSpace.s3),
+                  Wrap(
+                    spacing: AppSpace.s2,
+                    runSpacing: AppSpace.s2,
+                    children: [
+                      _groupChip(l10n.stockFilterAll, null),
+                      for (final c in groups) _groupChip(c.name(lang), c.id),
+                      if (hasUngrouped) _groupChip(l10n.catalogGroupRest, ''),
+                    ],
+                  ),
+                ],
                 const SizedBox(height: AppSpace.s3),
                 if (lines.isNotEmpty)
                   Expanded(
@@ -267,6 +323,25 @@ class _StocktakeSheetState extends State<StocktakeSheet> {
             ),
     );
   }
+
+  /// Группа позиции, если она жива; иначе null — «Остальные».
+  String? _liveGroup(String productId) {
+    final own = _groupOf[productId];
+    if (own == null) return null;
+    final alive = _categories.any((c) => c.isActive && c.id == own);
+    return alive ? own : null;
+  }
+
+  /// Попадает ли позиция в выбранную группу. null — все, '' — остальные.
+  bool _inGroup(String productId) {
+    if (_group == null) return true;
+    final own = _liveGroup(productId);
+    return _group!.isEmpty ? own == null : own == _group;
+  }
+
+  Widget _groupChip(String label, String? id) => _group == id
+      ? DsButton.primary(label: label, onPressed: null)
+      : DsButton(label: label, onPressed: () => setState(() => _group = id));
 
   Widget _placeChip(String label, String? id) => _placeId == id
       ? DsButton.primary(
