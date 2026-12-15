@@ -31,7 +31,11 @@ void main() {
       'createdAt': '2026-12-06T10:00:00.000Z',
       'closedAt': null,
       'payments': [
-        {'type': 'CASH', 'amount': '15.00', 'createdAt': '2026-12-06T12:00:00.000Z'},
+        {
+          'type': 'CASH',
+          'amount': '15.00',
+          'createdAt': '2026-12-06T12:00:00.000Z',
+        },
       ],
     });
     expect(debt.isStaff, isTrue);
@@ -41,7 +45,10 @@ void main() {
   });
 
   test('«По закупочной» and «В долг» follow their own permissions', () {
-    final cashier = _user([AppPermissions.paymentsCapture, AppPermissions.ordersDebt]);
+    final cashier = _user([
+      AppPermissions.paymentsCapture,
+      AppPermissions.ordersDebt,
+    ]);
     expect(cashier.canCostPrice, isFalse);
     expect(cashier.canPutOnTab, isTrue);
     expect(cashier.canSeeDebts, isTrue);
@@ -53,11 +60,20 @@ void main() {
 
   test('a service row knows it is at cost; an old box says nothing', () {
     expect(
-      ServiceChargeRow.fromJson({'id': 's1', 'name': 'x', 'amount': '0.00', 'atCost': true}).atCost,
+      ServiceChargeRow.fromJson({
+        'id': 's1',
+        'name': 'x',
+        'amount': '0.00',
+        'atCost': true,
+      }).atCost,
       isTrue,
     );
     expect(
-      ServiceChargeRow.fromJson({'id': 's1', 'name': 'x', 'amount': '0.00'}).atCost,
+      ServiceChargeRow.fromJson({
+        'id': 's1',
+        'name': 'x',
+        'amount': '0.00',
+      }).atCost,
       isFalse,
     );
   });

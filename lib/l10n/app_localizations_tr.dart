@@ -1371,6 +1371,49 @@ class AppLocalizationsTr extends AppLocalizations {
   String get chooseOptions => 'Choose options';
 
   @override
+  String get combos => 'Combos';
+
+  @override
+  String get addCombo => 'Add combo';
+
+  @override
+  String get noCombosYet =>
+      'No combos yet. Build the first one — dishes at one price.';
+
+  @override
+  String get comboSelectDishes => 'Select dishes';
+
+  @override
+  String get comboNoDishes => 'No dishes available';
+
+  @override
+  String get comboSlots => 'Slots';
+
+  @override
+  String get comboAddSlot => 'Add slot';
+
+  @override
+  String get comboAddDishes => 'Add dishes';
+
+  @override
+  String comboSlotN(int index) {
+    return 'Slot $index';
+  }
+
+  @override
+  String get comboActive => 'Active';
+
+  @override
+  String get comboCategories => 'Categories';
+
+  @override
+  String get comboNeedsSlot => 'Add at least one slot with a dish';
+
+  @override
+  String get menuControlNotConnected =>
+      'This section is not wired to the box yet';
+
+  @override
   String get comboLabel => 'Combo';
 
   @override
@@ -1652,6 +1695,10 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get billPickerReprint => 'Print it again';
+
+  @override
+  String get billPickerTimeOnly =>
+      'No dishes on this bill — the paper will carry the game time';
 
   @override
   String get billPickerNothingPicked => 'Nothing picked';
@@ -5915,4 +5962,519 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get feeToCourierShort => 'Kuryeye';
+
+  @override
+  String get ttTab => 'Table time';
+
+  @override
+  String get navSubTableTime => 'Billiards and the clock';
+
+  @override
+  String get ttTariffs => 'Prices';
+
+  @override
+  String get ttTariffsHint =>
+      'The price of an hour by hall, table, weekday and time of day. A table no rule covers does not sell time.';
+
+  @override
+  String get ttReport => 'Tables report';
+
+  @override
+  String get ttReportHint =>
+      'Hours played and takings per table. Time and food apart.';
+
+  @override
+  String get ttStart => 'Start';
+
+  @override
+  String get ttStop => 'Stop';
+
+  @override
+  String ttStopTitle(String table) {
+    return 'Stop the clock on «$table»?';
+  }
+
+  @override
+  String get ttStopQuestion =>
+      'The clock stops and the game goes onto the table\'s bill. This cannot be undone.';
+
+  @override
+  String get ttPause => 'Pause';
+
+  @override
+  String get ttPauseHint =>
+      'A pause is for trouble: the lights went out, a cue broke. Every pause is journalled and shows up in Review.';
+
+  @override
+  String get ttResume => 'Resume';
+
+  @override
+  String get ttMove => 'Move to another table';
+
+  @override
+  String get ttMoveTo => 'Which table';
+
+  @override
+  String get ttMoveHint =>
+      'No time is lost: the game carries on at the new table as one line on the bill.';
+
+  @override
+  String get ttNoFreeTable => 'No free table with a price';
+
+  @override
+  String get ttAddTime => 'Add paid time';
+
+  @override
+  String get ttPlaying => 'Playing';
+
+  @override
+  String get ttPaused => 'Paused';
+
+  @override
+  String get ttFree => 'Free';
+
+  @override
+  String get ttNoTariff => 'No price';
+
+  @override
+  String get ttNoTariffHere =>
+      'This table has no price for time. Set an hourly price and it gets a clock.';
+
+  @override
+  String get ttNoRight =>
+      'Only staff with the table-time right may open a table.';
+
+  @override
+  String get ttOnTheClock => 'On the clock';
+
+  @override
+  String get ttDue => 'Due';
+
+  @override
+  String get ttGuests => 'Guests';
+
+  @override
+  String get ttPrepaid => 'Paid in advance';
+
+  @override
+  String get ttNoPrepaid => 'No limit';
+
+  @override
+  String get ttNote => 'Note';
+
+  @override
+  String get ttNoteHint => 'Who is playing, what was agreed';
+
+  @override
+  String get ttSeatAnyway => 'Seat them anyway';
+
+  @override
+  String get ttEmpty =>
+      'No table sells time yet. Set a price and a table gets its clock.';
+
+  @override
+  String get ttTariffAdd => 'New rule';
+
+  @override
+  String get ttTariffName => 'Name';
+
+  @override
+  String get ttTariffNameHint => 'Evening, weekend, night';
+
+  @override
+  String get ttTariffHint =>
+      'The evening costs more than the day — that is two rules, not two fields. A table\'s rule beats a hall\'s, a hall\'s beats the branch\'s.';
+
+  @override
+  String get ttTariffBad =>
+      'Check the name, the price and the times: a time looks like 18:00.';
+
+  @override
+  String get ttTariffDelete => 'Remove the rule?';
+
+  @override
+  String get ttTariffDeleteHint =>
+      'Running sessions finish at their own price, and closed bills do not change.';
+
+  @override
+  String get ttPrice => 'Price an hour';
+
+  @override
+  String get ttFrom => 'From';
+
+  @override
+  String get ttTo => 'To';
+
+  @override
+  String get ttDays => 'Days';
+
+  @override
+  String get ttMin => 'Minimum, min';
+
+  @override
+  String get ttRounding => 'Rounding step, min';
+
+  @override
+  String get ttSave => 'Save';
+
+  @override
+  String get ttDelete => 'Remove';
+
+  @override
+  String get ttAllDay => 'all day';
+
+  @override
+  String get ttEveryDay => 'every day';
+
+  @override
+  String get ttMon => 'Mon';
+
+  @override
+  String get ttTue => 'Tue';
+
+  @override
+  String get ttWed => 'Wed';
+
+  @override
+  String get ttThu => 'Thu';
+
+  @override
+  String get ttFri => 'Fri';
+
+  @override
+  String get ttSat => 'Sat';
+
+  @override
+  String get ttSun => 'Sun';
+
+  @override
+  String get ttToday => 'Today';
+
+  @override
+  String get ttReportHours => 'Hours';
+
+  @override
+  String get ttReportTime => 'Time';
+
+  @override
+  String get ttReportFood => 'Food';
+
+  @override
+  String get ttReportTotal => 'Total';
+
+  @override
+  String ttPerHour(String price) {
+    return '$price an hour';
+  }
+
+  @override
+  String ttBill(int number) {
+    return 'Bill #$number';
+  }
+
+  @override
+  String ttOpenBill(int number) {
+    return 'Open bill #$number';
+  }
+
+  @override
+  String ttPlayed(String minutes) {
+    return 'played $minutes';
+  }
+
+  @override
+  String ttBilledFor(String minutes) {
+    return 'billed for $minutes';
+  }
+
+  @override
+  String ttGameClosed(int number) {
+    return 'Game closed · bill #$number is waiting for payment';
+  }
+
+  @override
+  String get ttScope => 'Applies to';
+
+  @override
+  String get ttScopeBranch => 'Whole branch';
+
+  @override
+  String get ttScopeHall => 'Hall';
+
+  @override
+  String ttSessionRange(String from, String to) {
+    return '$from — $to';
+  }
+
+  @override
+  String get ttSessionNow => 'playing now';
+
+  @override
+  String get ttSellsTime => 'This table sells time';
+
+  @override
+  String get ttTime => 'Time';
+
+  @override
+  String get ttOpenOrders => 'The table\'s orders';
+
+  @override
+  String get ttTariffsSection => 'Table time';
+
+  @override
+  String get ttTariffsSectionHint =>
+      'The price of an hour: billiards, a console, karaoke — whatever is sold by the hour.';
+
+  @override
+  String ttPrepaidUntil(String time) {
+    return 'paid until $time';
+  }
+
+  @override
+  String get ttPrepaidOver => 'The paid time is up';
+
+  @override
+  String ttPlayingNow(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count tables playing',
+      one: '$count table playing',
+      zero: 'Nobody is playing',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ttMinutesShort(int count) {
+    return '$count min';
+  }
+
+  @override
+  String ttHoursShort(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count h',
+      one: '$count h',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ttPrepaidLeft(int count) {
+    return '$count min paid left';
+  }
+
+  @override
+  String ttReportSessionsN(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sessions',
+      one: '$count session',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ttReportOccupancyN(int count) {
+    return '$count% busy';
+  }
+
+  @override
+  String ttPausedFor(int count) {
+    return 'paused $count min';
+  }
+
+  @override
+  String ttLastDays(int count) {
+    return '$count days';
+  }
+
+  @override
+  String ttMinLabel(int count) {
+    return 'minimum $count min';
+  }
+
+  @override
+  String ttRoundingLabel(int count) {
+    return 'step $count min';
+  }
+
+  @override
+  String get billChoiceTitle =>
+      'Bu masada zaten hesap var. Yemekler nereye yazılsın?';
+
+  @override
+  String billChoiceAdd(int number) {
+    return '№$number hesaba ekle';
+  }
+
+  @override
+  String get billChoiceNew => 'Yeni hesap';
+
+  @override
+  String get billChoiceNewHint => 'Bu masadaki başka misafirler için';
+
+  @override
+  String get billAsked => 'Hesap istendi';
+
+  @override
+  String get tableBills => 'Masanın hesapları';
+
+  @override
+  String get ttToOtherBill => 'Başka hesaba…';
+
+  @override
+  String get ttSeparateBill => 'Ayrı hesap';
+
+  @override
+  String get ttSeparateBillHint => 'Süre bu masada kendi hesabına yazılır';
+
+  @override
+  String get ttNewCompany => 'Yeni grup — yeni hesap';
+
+  @override
+  String get ttNewCompanyHint => 'Önceki hesap açık kalır, ayrıca ödenir.';
+
+  @override
+  String get ttBoxTooOld =>
+      'Kutuyu 1.1.43 sürümüne güncelleyin — bu sürüm bunu yapamıyor';
+
+  @override
+  String get ttGameStopped => 'Oyun durdu, süre hesapta';
+
+  @override
+  String get ttSettleGuest => 'Misafirin hesabını kes';
+
+  @override
+  String get ttSettleHint =>
+      'Misafir erken ayrılıyor. Saat durmaz, diğerleri oynamaya devam eder.';
+
+  @override
+  String get ttSettleParts => 'Ayrılan dahil kaç kişi oynuyor';
+
+  @override
+  String get ttSettleEqual => 'Eşit';
+
+  @override
+  String get ttSettleByRounds => 'Partilere göre';
+
+  @override
+  String get ttSettleWho => 'Kim ayrılıyor';
+
+  @override
+  String get ttSettleDishes => 'Onun yemekleri';
+
+  @override
+  String ttSettleTime(String total, int parts, String share) {
+    return 'Süre: $total ÷ $parts = $share';
+  }
+
+  @override
+  String ttSettlePayerTime(String name, String share) {
+    return 'Partiler · $name: $share';
+  }
+
+  @override
+  String ttSettleAlready(String total, String settled) {
+    return 'Toplam $total, hesabı kesilen $settled';
+  }
+
+  @override
+  String ttSettleFood(String sum) {
+    return 'Yemekler: $sum';
+  }
+
+  @override
+  String get ttSettleMake => 'Misafirin hesabını çıkar';
+
+  @override
+  String ttGuestSettled(String name, int number, String sum) {
+    return '$name hesabını kesti · hesap №$number · −$sum';
+  }
+
+  @override
+  String get ttGuestNotPaid => 'ödeme bekliyor';
+
+  @override
+  String get ttTimeDue => 'Süre için kalan';
+
+  @override
+  String get ttRoundOver => 'Parti bitti — kim öder?';
+
+  @override
+  String get ttRoundHint =>
+      'Son partiden beri geçen süre seçilenlere yazılır. Birden fazlaysa eşit bölünür. Saat devam eder.';
+
+  @override
+  String get ttRoundNewName => 'Oyuncu adı';
+
+  @override
+  String get ttRoundAddName => 'Ekle';
+
+  @override
+  String get ttRoundSave => 'Partiyi kaydet';
+
+  @override
+  String ttRoundSaveFor(String names) {
+    return 'Partiyi kaydet: $names';
+  }
+
+  @override
+  String get ttRounds => 'Partiler';
+
+  @override
+  String ttRoundN(int number) {
+    return 'Parti $number';
+  }
+
+  @override
+  String get ttRoundUndo => 'Sonuncuyu geri al';
+
+  @override
+  String get ttWhoOwes => 'Kim ne kadar borçlu';
+
+  @override
+  String get ttShared => 'Ortak';
+
+  @override
+  String get ttStillPlaying => 'Oyun devam ediyor';
+
+  @override
+  String get ttStopGame => 'Oyunu durdur';
+
+  @override
+  String get ttWhoPlays => 'Kim oynuyor?';
+
+  @override
+  String get ttWhoPlaysHint => 'Süre seçilen hesaba yazılır.';
+
+  @override
+  String get ttNewGuests => 'Yeni misafirler — yeni hesap';
+
+  @override
+  String get ttMoveBill => 'Süre hangi hesaba yazılsın';
+
+  @override
+  String get ttMoveBillHint => 'Oyun devam eder — yalnızca hesap değişir.';
+
+  @override
+  String ttSameGuests(int number) {
+    return 'Aynı misafirler — hesap №$number';
+  }
+
+  @override
+  String get ttBilliard => 'Bilardo';
+
+  @override
+  String get ttBilliardHint => 'Süre siparişle birlikte başlar';
+
+  @override
+  String get ttGameStarted => 'Bilardo: süre başladı';
+
+  @override
+  String get ttGameNotStarted =>
+      'Sipariş gönderildi ama süre başlamadı. Masada başlatma düğmesine basın.';
 }

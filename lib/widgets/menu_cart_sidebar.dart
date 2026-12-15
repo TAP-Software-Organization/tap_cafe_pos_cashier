@@ -17,6 +17,7 @@ import 'package:tap_console/widgets/buttons.dart';
 import 'package:tap_console/widgets/cart_item_card.dart';
 import 'package:tap_console/widgets/ds/ds.dart';
 import 'package:tap_console/widgets/order_sent_dialog.dart';
+import 'package:tap_console/widgets/table_bill_choice.dart';
 import 'package:tap_console/widgets/table_status.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -25,6 +26,8 @@ import 'package:provider/provider.dart';
 import '../blocs/blocs.dart';
 import '../blocs/cart/cart_state.dart';
 import '../providers/order_provider.dart';
+import '../screens/table_time/table_time_billing.dart' show tableTimeError;
+import '../services/table_time_api_service.dart';
 import '../utils/money.dart';
 import '../utils/tokens.dart';
 import '../blocs/tables_control/tables_control_bloc.dart';
@@ -37,10 +40,13 @@ class MenuCartSidebar extends StatefulWidget {
   /// отнятый у блюд.
   final double expandedWidth;
 
+  final TableTimeApiService? tableTime;
+
   const MenuCartSidebar({
     super.key,
     required this.onTrackOrderPressed,
     this.expandedWidth = 374,
+    this.tableTime,
   });
 
   @override
@@ -59,6 +65,16 @@ class MenuCartSidebar extends StatefulWidget {
 /// `MediaQuery.viewInsets.bottom`.
 class _MenuCartSidebarState extends State<MenuCartSidebar> {
   bool isExpanded = false;
+
+  /// «Бильярд» вместе с заказом. Время само не начинается никогда, поэтому
+  /// у каждой новой корзины переключатель выключен.
+  bool _withGame = false;
+
+  /// Заказ уже уходит: второе нажатие не делает ни второго заказа, ни
+  /// второго старта. `isCreatingOrder` для этого поздно — он встаёт, когда
+  /// корзина разберёт событие, и не знает про старт.
+  bool _sending = false;
+
   TextEditingController textController = TextEditingController();
 
   @override
@@ -141,6 +157,7 @@ class _MenuCartSidebarState extends State<MenuCartSidebar> {
   /// found out at the pass. Now it waits for the result: a receipt on success,
   /// the reason on failure.
   Future<void> createOrder() async {
+    if (_sending) return;
     final user = context.read<AuthProvider>().user;
     if (!(user?.canCreateOrders ?? false)) return;
 
@@ -179,6 +196,12 @@ class _MenuCartSidebarState extends State<MenuCartSidebar> {
     final tableName = bloc.state.tableNumber;
     final canTrackOrders = user?.canViewOrders ?? false;
 
+    // Переключатель читаем сейчас: отправка очистит корзину вместе с ним.
+    final gameTable = _withGame ? _gameTable(bloc.state) : null;
+    final orders = gameTable == null ? null : context.read<OrderProvider>();
+    final floor = context.read<TablesControlBloc>();
+    setState(() => _sending = true);
+
     // Either the send starts, or it is turned down before it starts — a line
     // whose dish left the catalog is refused without ever setting
     // `isCreatingOrder`, and waiting only for that left the button spinning
@@ -192,14 +215,39 @@ class _MenuCartSidebarState extends State<MenuCartSidebar> {
         );
     bloc.add(const CartCreateOrder(source: 'Admin'));
     final result = await resultFuture;
-    if (!mounted) return;
+
+    // Заказ ушёл — сразу время, и ровно на его счёт. Панель могли закрыть,
+    // пока шёл ответ: игру гостям всё равно обещали.
+    ({bool started, String text})? game;
+    if (gameTable != null && result.orderError == null) {
+      game = await _startGame(gameTable.id, result.lastOrderId, l10n);
+      floor.add(const TablesControlFetchAll());
+      orders?.refreshOrders();
+    }
+    if (!mounted) {
+      if (game != null && !game.started) {
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(game.text),
+            duration: const Duration(seconds: 8),
+          ),
+        );
+      }
+      return;
+    }
+    setState(() => _sending = false);
 
     if (result.orderError != null) {
       final refusedByLicence = result.orderError == licenceExpiredCode;
       messenger.showSnackBar(
         SnackBar(
           content: Text(
-            refusedByLicence ? l10n.licenceOrderRefused : result.orderError!,
+            refusedByLicence
+                ? l10n.licenceOrderRefused
+                // Бокс старше 1.1.43 «нового счёта» не знает.
+                : result.orderError!.contains('newBill should not exist')
+                ? l10n.ttBoxTooOld
+                : result.orderError!,
           ),
           // Longer than a typo deserves: this one has a phone call in it.
           duration: Duration(seconds: refusedByLicence ? 8 : 4),
@@ -224,6 +272,7 @@ class _MenuCartSidebarState extends State<MenuCartSidebar> {
         orderNumber: result.lastOrderNumber,
         tableName: tableName,
         orderType: sentOrderType,
+        game: game,
         footnote: canTrackOrders
             ? l10n.checkOrderInOrdersPage
             : l10n.orderSubmitted,
@@ -239,10 +288,62 @@ class _MenuCartSidebarState extends State<MenuCartSidebar> {
     );
   }
 
+  /// Стол корзины, если вместе с заказом можно включить время: стол продаётся
+  /// часами и сейчас на нём не играют.
+  RestaurantTable? _gameTable(CartState cart) {
+    if (cart.orderType != OrderType.dineIn || cart.tableId == null) return null;
+    final user = context.read<AuthProvider>().user;
+    if (!(user?.canSellTableTime ?? false)) return null;
+    final table = context
+        .read<TablesControlBloc>()
+        .state
+        .tables
+        .where((t) => t.id == cart.tableId)
+        .firstOrNull;
+    return table != null && table.sellsTime && table.timer == null
+        ? table
+        : null;
+  }
+
+  Future<({bool started, String text})> _startGame(
+    String tableId,
+    String? orderId,
+    AppLocalizations l10n,
+  ) async {
+    // Без номера заказа бокс выбрал бы счёт сам — и, может быть, не тот.
+    if (orderId == null) {
+      return (started: false, text: l10n.ttGameNotStarted);
+    }
+    try {
+      await (widget.tableTime ?? TableTimeApiService.instance).start(
+        tableId: tableId,
+        orderId: orderId,
+      );
+      return (started: true, text: l10n.ttGameStarted);
+    } catch (error) {
+      return (
+        started: false,
+        text: '${l10n.ttGameNotStarted}\n${tableTimeError(l10n, error)}',
+      );
+    }
+  }
+
   bool _detailsOpen = false;
 
   @override
   Widget build(BuildContext context) {
+    return BlocListener<CartBloc, CartState>(
+      // Другой стол, другой тип, корзину очистили — это уже другой заказ.
+      listenWhen: (a, b) =>
+          a.tableId != b.tableId || a.orderType != b.orderType,
+      listener: (_, _) {
+        if (_withGame) setState(() => _withGame = false);
+      },
+      child: _detailsListener(context),
+    );
+  }
+
+  Widget _detailsListener(BuildContext context) {
     return BlocListener<CartBloc, CartState>(
       listenWhen: (a, b) =>
           a.customerPhone != b.customerPhone ||
@@ -556,6 +657,7 @@ class _MenuCartSidebarState extends State<MenuCartSidebar> {
     final hasItems = cart.items.isNotEmpty;
     final canCreate =
         context.watch<AuthProvider>().user?.canCreateOrders ?? false;
+    final sending = cart.isCreatingOrder || _sending;
 
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
@@ -569,6 +671,22 @@ class _MenuCartSidebarState extends State<MenuCartSidebar> {
         children: [
           if (hasItems) ...[
             _QuoteBreakdown(quote: cart.quote),
+            TableBillChoice(cart: cart),
+            // За столами следим: игру могли начать с другой кассы, пока
+            // набирали заказ.
+            BlocBuilder<TablesControlBloc, TablesControlState>(
+              builder: (context, _) {
+                final table = _gameTable(cart);
+                if (table == null) return const SizedBox.shrink();
+                return _GameSwitch(
+                  pricePerHour: table.pricePerHour,
+                  value: _withGame,
+                  onChanged: sending
+                      ? null
+                      : (on) => setState(() => _withGame = on),
+                );
+              },
+            ),
             _DetailsRow(
               cart: cart,
               onOpen: () => setState(() => _detailsOpen = true),
@@ -603,7 +721,7 @@ class _MenuCartSidebarState extends State<MenuCartSidebar> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: AppPressable(
-                    onPressed: cart.isCreatingOrder ? null : createOrder,
+                    onPressed: sending ? null : createOrder,
                     borderRadius: BorderRadius.circular(AppRadius.r12),
                     child: Container(
                       height: 56,
@@ -616,7 +734,7 @@ class _MenuCartSidebarState extends State<MenuCartSidebar> {
                       ),
                       child: Row(
                         children: [
-                          if (cart.isCreatingOrder) ...[
+                          if (sending) ...[
                             const SizedBox(
                               height: 16,
                               width: 16,
@@ -769,6 +887,76 @@ class _QuoteRow extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// «Бильярд · 50.00 в час»: гости заказали и сразу играют. Нажимается вся
+/// строка — в переключатель пальцем на планшете ещё надо попасть.
+class _GameSwitch extends StatelessWidget {
+  const _GameSwitch({
+    required this.pricePerHour,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final double? pricePerHour;
+  final bool value;
+  final ValueChanged<bool>? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = l10nOf(context);
+    final title = [
+      l10n.ttBilliard,
+      if (pricePerHour != null) l10n.ttPerHour(Money.amount(pricePerHour!)),
+    ].join(' · ');
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: AppPressable(
+        key: const ValueKey('cart-game-switch'),
+        onPressed: onChanged == null ? null : () => onChanged!(!value),
+        borderRadius: BorderRadius.circular(AppRadius.r12),
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 56),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpace.s3),
+          decoration: BoxDecoration(
+            color: value
+                ? AppColors.backgroundBrandSoft
+                : AppColors.backgroundTertiary,
+            borderRadius: BorderRadius.circular(AppRadius.r12),
+            border: Border.all(
+              color: value ? AppColors.accentBrand : AppColors.borderDefault,
+            ),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(title, style: AppStyle.labelSm),
+                    if (value)
+                      Text(
+                        l10n.ttBilliardHint,
+                        style: AppStyle.paraXs.copyWith(
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: AppSpace.s2),
+              DsSwitch(
+                value: value,
+                onChanged: onChanged,
+                semanticLabel: title,
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

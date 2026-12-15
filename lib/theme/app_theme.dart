@@ -115,7 +115,17 @@ class AppTheme {
       chipTheme: ChipThemeData(
         backgroundColor: surfaceVariant,
         selectedColor: brandRed,
-        labelStyle: const TextStyle(color: textPrimary),
+        checkmarkColor: Colors.white,
+        // Подпись выбранного чипа светлеет вместе с галочкой: на красном
+        // фоне чёрные буквы (Расул, 15 дек 2026) читаются хуже галочки,
+        // которая рядом с ними уже белая.
+        labelStyle: TextStyle(
+          color: WidgetStateColor.resolveWith(
+            (states) => states.contains(WidgetState.selected)
+                ? Colors.white
+                : textPrimary,
+          ),
+        ),
         secondaryLabelStyle: const TextStyle(color: Colors.white),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),

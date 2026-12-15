@@ -172,9 +172,13 @@ class CashDesks {
   final List<CashDesk> desks;
 
   factory CashDesks.fromJson(Map<String, dynamic> json) {
-    final drawer = Map<String, dynamic>.from((json['drawer'] as Map?) ?? const {});
+    final drawer = Map<String, dynamic>.from(
+      (json['drawer'] as Map?) ?? const {},
+    );
     return CashDesks(
-      drawerBalance: drawer['balance'] == null ? null : parseApiDecimal(drawer['balance']),
+      drawerBalance: drawer['balance'] == null
+          ? null
+          : parseApiDecimal(drawer['balance']),
       drawerPendingIn: parseApiDecimal(drawer['pendingIn'] ?? 0),
       drawerPendingInCount: (drawer['pendingInCount'] as num?)?.toInt() ?? 0,
       desks: ((json['desks'] as List?) ?? const [])
@@ -337,14 +341,19 @@ class CashMovementsApiService {
   Future<CashDesks> desks() async {
     try {
       final response = await _authService.authenticatedDio.get('/cash-desks');
-      return CashDesks.fromJson(Map<String, dynamic>.from(response.data as Map));
+      return CashDesks.fromJson(
+        Map<String, dynamic>.from(response.data as Map),
+      );
     } on DioException catch (error) {
       if (error.response?.statusCode == 404) return CashDesks.none;
       throw Exception(_message(error));
     }
   }
 
-  Future<List<CashTransfer>> transfers({String? status, int limit = 100}) async {
+  Future<List<CashTransfer>> transfers({
+    String? status,
+    int limit = 100,
+  }) async {
     try {
       final response = await _authService.authenticatedDio.get(
         '/cash-desks/transfers',
@@ -376,10 +385,13 @@ class CashMovementsApiService {
           if (fromDeskId != null) 'fromDeskId': fromDeskId,
           if (toDeskId != null) 'toDeskId': toDeskId,
           'amount': double.parse(amount.toStringAsFixed(2)),
-          if (comment != null && comment.trim().isNotEmpty) 'comment': comment.trim(),
+          if (comment != null && comment.trim().isNotEmpty)
+            'comment': comment.trim(),
         },
       );
-      return CashTransfer.fromJson(Map<String, dynamic>.from(response.data as Map));
+      return CashTransfer.fromJson(
+        Map<String, dynamic>.from(response.data as Map),
+      );
     } on DioException catch (error) {
       throw Exception(_message(error));
     }
@@ -392,7 +404,9 @@ class CashMovementsApiService {
         '/cash-desks/transfers/$transferId/$action',
         data: const <String, dynamic>{},
       );
-      return CashTransfer.fromJson(Map<String, dynamic>.from(response.data as Map));
+      return CashTransfer.fromJson(
+        Map<String, dynamic>.from(response.data as Map),
+      );
     } on DioException catch (error) {
       throw Exception(_message(error));
     }

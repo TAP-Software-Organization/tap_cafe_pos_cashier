@@ -23,6 +23,12 @@ void main() {
   });
 
   test('an empty name shows as a dash', () {
-    expect(OnShiftPerson.fromJson({'name': '  ', 'since': '2026-11-29T04:02:00Z'})!.name, '—');
+    expect(
+      OnShiftPerson.fromJson({
+        'name': '  ',
+        'since': '2026-11-29T04:02:00Z',
+      })!.name,
+      '—',
+    );
   });
 }

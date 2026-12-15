@@ -420,6 +420,26 @@
   "addOnsOptional": "Goşundylar (hökman däl)",
   "saveChanges": "Üýtgeşmeleri ýatda sakla",
   "chooseOptions": "Düzümi saýla",
+  "combos": "Kombolar",
+  "addCombo": "Täze kombo",
+  "noCombosYet": "Heniz kombo ýok. Birinjisini ýygnaň — bir baha bilen tagamlar.",
+  "comboSelectDishes": "Tagamlary saýlaň",
+  "comboNoDishes": "Tagam ýok",
+  "comboSlots": "Ornlar",
+  "comboAddSlot": "Orun goş",
+  "comboAddDishes": "Tagam goş",
+  "comboSlotN": "{index}-nji orun",
+  "@comboSlotN": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      }
+    }
+  },
+  "comboActive": "Işjeň",
+  "comboCategories": "Kategoriýalar",
+  "comboNeedsSlot": "Iň bolmanda bir oruna tagam goşuň",
+  "menuControlNotConnected": "Bu bölüm heniz boksa birikdirilmedi",
   "comboLabel": "Kombo",
   "offersSection": "Aksiýalar",
   "dishesCount": "{count, plural, other{{count} nahar}}",
@@ -525,6 +545,7 @@
   },
   "billPickerAlreadyPrinted": "çek eýýäm çap edildi",
   "billPickerReprint": "Gaýtadan çap etmek",
+  "billPickerTimeOnly": "Nahar ýok — kagyzda oýun wagty bolar",
   "billPickerNothingPicked": "Hiç zat saýlanmady",
   "billPickerService": "Hyzmat {percent}%",
   "@billPickerService": {
@@ -2028,5 +2049,363 @@
   "deliveryFeeToCafe": "Eltip bermek — restorana",
   "deliveryFeeToCafeOff": "Kuryýerler eltip bermegiň tölegini özlerine alýarlar. Kuryýer sargydy eltip bermeksiz tabşyrýar.",
   "feeToCafeShort": "Restorana",
-  "feeToCourierShort": "Kuryýere"
+  "feeToCourierShort": "Kuryýere",
+  "ttTab": "Stol wagty",
+  "navSubTableTime": "Bilýard we sagat",
+  "ttTariffs": "Nyrhlar",
+  "ttTariffsHint": "Sagadyň bahasy: zal, stol, hepdäniň güni we günüň wagty boýunça. Hiç bir düzgün degmeýän stol wagt satmaýar.",
+  "ttReport": "Stollar boýunça hasabat",
+  "ttReportHint": "Her stolda oýnalan sagatlar we düşewünt. Wagt we nahar aýratyn.",
+  "ttStart": "Başla",
+  "ttStop": "Dur",
+  "ttStopTitle": "«{table}» stolunyň wagtyny ýapmaly?",
+  "ttStopQuestion": "Sagat durar we oýnuň bahasy stolyň hasabyna geçer. Yzyna gaýtarmak bolmaýar.",
+  "ttPause": "Dyn",
+  "ttPauseHint": "Dyn — tötänlik üçin: yşyk gitdi, kiý döwüldi. Her dyn žurnala düşýär we «Barlagda» görünýär.",
+  "ttResume": "Dowam et",
+  "ttMove": "Başga stola geçir",
+  "ttMoveTo": "Haýsy stola",
+  "ttMoveHint": "Wagt ýitmeýär: oýun täze stolda dowam edýär, hasapda bir setir bolýar.",
+  "ttNoFreeTable": "Nyrhy bar boş stol ýok",
+  "ttAddTime": "Tölenen wagt goş",
+  "ttPlaying": "Oýnaýar",
+  "ttPaused": "Dyn",
+  "ttFree": "Boş",
+  "ttNoTariff": "Nyrh ýok",
+  "ttNoTariffHere": "Bu stolyň wagt nyrhy ýok. Sagadyň bahasyny ýazsaň, sagat peýda bolar.",
+  "ttNoRight": "Stoly diňe stol wagty hukugy bar adam açyp bilýär.",
+  "ttOnTheClock": "Sagatda",
+  "ttDue": "Hasaplandy",
+  "ttGuests": "Myhman",
+  "ttPrepaid": "Öňünden tölenen",
+  "ttNoPrepaid": "Çäksiz",
+  "ttNote": "Bellik",
+  "ttNoteHint": "Kim oýnaýar, näme hakda ylalaşyldy",
+  "ttSeatAnyway": "Şonda-da oturt",
+  "ttEmpty": "Hiç bir stol wagt satmaýar. Nyrh ýazsaň, stolda sagat peýda bolar.",
+  "ttTariffAdd": "Täze düzgün",
+  "ttTariffName": "Ady",
+  "ttTariffNameHint": "Agşam, dynç günleri, gije",
+  "ttTariffHint": "Agşam gündizden gymmat — bu iki düzgün, iki meýdan däl. Stolyň düzgüni zalyňkydan, zalyňky filialyňkydan güýçli.",
+  "ttTariffBad": "Ady, bahasy we wagty barla: wagt 18:00 ýaly ýazylýar.",
+  "ttTariffDelete": "Düzgüni aýyrmaly?",
+  "ttTariffDeleteHint": "Barýan seanslar öz bahasy bilen hasaplanar, ýapylan hasaplar üýtgemez.",
+  "ttPrice": "Sagadyň bahasy",
+  "ttFrom": "Başy",
+  "ttTo": "Soňy",
+  "ttDays": "Günler",
+  "ttMin": "Iň az, min",
+  "ttRounding": "Tegeleme ädimi, min",
+  "ttSave": "Ýazdyr",
+  "ttDelete": "Aýyr",
+  "ttAllDay": "gije-gündiz",
+  "ttEveryDay": "her gün",
+  "ttMon": "Duş",
+  "ttTue": "Siş",
+  "ttWed": "Çar",
+  "ttThu": "Pen",
+  "ttFri": "Ann",
+  "ttSat": "Şen",
+  "ttSun": "Ýek",
+  "ttToday": "Şu gün",
+  "ttReportHours": "Sagat",
+  "ttReportTime": "Wagt",
+  "ttReportFood": "Nahar",
+  "ttReportTotal": "Jemi",
+  "@ttStopTitle": {
+    "placeholders": {
+      "table": {
+        "type": "String"
+      }
+    }
+  },
+  "ttPerHour": "sagady {price}",
+  "@ttPerHour": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "ttBill": "Hasap №{number}",
+  "@ttBill": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "ttOpenBill": "№{number} hasaby aç",
+  "@ttOpenBill": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "ttPlayed": "{minutes} oýnaldy",
+  "@ttPlayed": {
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "ttBilledFor": "tölege {minutes}",
+  "@ttBilledFor": {
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "ttGameClosed": "Oýun ýapyldy · №{number} hasap tölege garaşýar",
+  "@ttGameClosed": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "ttScope": "Kime",
+  "ttScopeBranch": "Ähli şahamça",
+  "ttScopeHall": "Zal",
+  "ttSessionRange": "{from} — {to}",
+  "@ttSessionRange": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "ttSessionNow": "häzir oýnalýar",
+  "ttSellsTime": "Stol sagatlaýyn satylýar",
+  "ttTime": "Wagt",
+  "ttOpenOrders": "Stoluň sargytlary",
+  "ttTariffsSection": "Stol wagty",
+  "ttTariffsSectionHint": "Sagadyň bahasy: bilýard, konsol, karaoke — sagatlap satylýan ähli zat.",
+  "ttPrepaidUntil": "{time} çenli tölenen",
+  "@ttPrepaidUntil": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "ttPrepaidOver": "Tölenen wagt gutardy",
+  "ttPlayingNow": "{count, plural, =0{Häzir hiç kim oýnamaýar} one{{count} stol oýnaýar} other{{count} stol oýnaýar}}",
+  "@ttPlayingNow": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ttMinutesShort": "{count} min",
+  "@ttMinutesShort": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ttHoursShort": "{count, plural, one{{count} sag} other{{count} sag}}",
+  "@ttHoursShort": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ttPrepaidLeft": "ýene {count} min tölenen",
+  "@ttPrepaidLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ttReportSessionsN": "{count, plural, one{{count} seans} other{{count} seans}}",
+  "@ttReportSessionsN": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ttReportOccupancyN": "{count}% dolulyk",
+  "@ttReportOccupancyN": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ttPausedFor": "{count} min dyndy",
+  "@ttPausedFor": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ttLastDays": "{count} gün",
+  "@ttLastDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ttMinLabel": "iň az {count} min",
+  "@ttMinLabel": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ttRoundingLabel": "ädim {count} min",
+  "@ttRoundingLabel": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "billChoiceTitle": "Bu stolda eýýäm hasap bar. Naharlar haýsysyna ýazylsyn?",
+  "billChoiceAdd": "№{number} hasaba goş",
+  "@billChoiceAdd": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "billChoiceNew": "Täze hasap",
+  "billChoiceNewHint": "Şu stoldaky başga myhmanlar üçin",
+  "billAsked": "Hasap soraldy",
+  "tableBills": "Stoluň hasaplary",
+  "ttToOtherBill": "Başga hasaba…",
+  "ttSeparateBill": "Aýratyn hasap",
+  "ttSeparateBillHint": "Wagt şu stolda öz hasabynda bolar",
+  "ttNewCompany": "Täze topar — täze hasap",
+  "ttNewCompanyHint": "Öňki hasap açyk galar — ol aýratyn tölener.",
+  "ttBoxTooOld": "Boksy 1.1.43-e täzeläň — häzirki muny başaranok",
+  "ttGameStopped": "Oýun durdy, wagt hasapda",
+  "ttSettleGuest": "Myhmany hasapla",
+  "ttSettleHint": "Myhman ir gidýär. Sagat durmaýar, galanlar oýnaýar.",
+  "ttSettleParts": "Näçe adam oýnaýar, gidýän bilen bile",
+  "ttSettleEqual": "Deň paýlaşyp",
+  "ttSettleByRounds": "Partiýa boýunça",
+  "ttSettleWho": "Kim gidýär",
+  "ttSettleDishes": "Onuň naharlary",
+  "ttSettleTime": "Wagt: {total} ÷ {parts} = {share}",
+  "@ttSettleTime": {
+    "placeholders": {
+      "total": {
+        "type": "String"
+      },
+      "parts": {
+        "type": "int"
+      },
+      "share": {
+        "type": "String"
+      }
+    }
+  },
+  "ttSettlePayerTime": "Partiýalar · {name}: {share}",
+  "@ttSettlePayerTime": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "share": {
+        "type": "String"
+      }
+    }
+  },
+  "ttSettleAlready": "Jemi {total}, eýýäm hasaplanan {settled}",
+  "@ttSettleAlready": {
+    "placeholders": {
+      "total": {
+        "type": "String"
+      },
+      "settled": {
+        "type": "String"
+      }
+    }
+  },
+  "ttSettleFood": "Naharlar: {sum}",
+  "@ttSettleFood": {
+    "placeholders": {
+      "sum": {
+        "type": "String"
+      }
+    }
+  },
+  "ttSettleMake": "Myhmanyň hasabyny et",
+  "ttGuestSettled": "{name} hasaplaşdy · hasap №{number} · −{sum}",
+  "@ttGuestSettled": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "number": {
+        "type": "int"
+      },
+      "sum": {
+        "type": "String"
+      }
+    }
+  },
+  "ttGuestNotPaid": "tölege garaşýar",
+  "ttTimeDue": "Wagt üçin galan",
+  "ttRoundOver": "Partiýa gutardy — kim töleýär?",
+  "ttRoundHint": "Öňki partiýadan bäri wagt saýlananlara ýazylar. Birnäçe bolsa — deň bölüner. Sagat dowam edýär.",
+  "ttRoundNewName": "Oýunçynyň ady",
+  "ttRoundAddName": "Goş",
+  "ttRoundSave": "Partiýany ýaz",
+  "ttRoundSaveFor": "Partiýany ýaz: {names}",
+  "@ttRoundSaveFor": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "ttRounds": "Partiýalar",
+  "ttRoundN": "Partiýa {number}",
+  "@ttRoundN": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "ttRoundUndo": "Soňkyny yzyna al",
+  "ttWhoOwes": "Kim näçe bergili",
+  "ttShared": "Umumy",
+  "ttStillPlaying": "Oýun dowam edýär",
+  "ttStopGame": "Oýny duruz",
+  "ttWhoPlays": "Kim oýnaýar?",
+  "ttWhoPlaysHint": "Wagt saýlanan hasaba ýazylar.",
+  "ttNewGuests": "Täze myhmanlar — täze hasap",
+  "ttMoveBill": "Wagt haýsy hasaba ýazylsyn",
+  "ttMoveBillHint": "Oýun dowam edýär — diňe hasap üýtgeýär.",
+  "ttSameGuests": "Şol myhmanlar — hasap №{number}",
+  "@ttSameGuests": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "ttBilliard": "Bilýard",
+  "ttBilliardHint": "Wagt sargyt bilen bile başlar",
+  "ttGameStarted": "Bilýard: wagt başlady",
+  "ttGameNotStarted": "Sargyt iberildi, ýöne wagt başlamady. Stolda «Başla» düwmesine basyň."
 }

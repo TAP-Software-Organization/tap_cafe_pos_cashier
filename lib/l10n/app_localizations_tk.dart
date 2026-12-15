@@ -1365,6 +1365,48 @@ class AppLocalizationsTk extends AppLocalizations {
   String get chooseOptions => 'Düzümi saýla';
 
   @override
+  String get combos => 'Kombolar';
+
+  @override
+  String get addCombo => 'Täze kombo';
+
+  @override
+  String get noCombosYet =>
+      'Heniz kombo ýok. Birinjisini ýygnaň — bir baha bilen tagamlar.';
+
+  @override
+  String get comboSelectDishes => 'Tagamlary saýlaň';
+
+  @override
+  String get comboNoDishes => 'Tagam ýok';
+
+  @override
+  String get comboSlots => 'Ornlar';
+
+  @override
+  String get comboAddSlot => 'Orun goş';
+
+  @override
+  String get comboAddDishes => 'Tagam goş';
+
+  @override
+  String comboSlotN(int index) {
+    return '$index-nji orun';
+  }
+
+  @override
+  String get comboActive => 'Işjeň';
+
+  @override
+  String get comboCategories => 'Kategoriýalar';
+
+  @override
+  String get comboNeedsSlot => 'Iň bolmanda bir oruna tagam goşuň';
+
+  @override
+  String get menuControlNotConnected => 'Bu bölüm heniz boksa birikdirilmedi';
+
+  @override
   String get comboLabel => 'Kombo';
 
   @override
@@ -1638,6 +1680,9 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get billPickerReprint => 'Gaýtadan çap etmek';
+
+  @override
+  String get billPickerTimeOnly => 'Nahar ýok — kagyzda oýun wagty bolar';
 
   @override
   String get billPickerNothingPicked => 'Hiç zat saýlanmady';
@@ -5844,4 +5889,517 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get feeToCourierShort => 'Kuryýere';
+
+  @override
+  String get ttTab => 'Stol wagty';
+
+  @override
+  String get navSubTableTime => 'Bilýard we sagat';
+
+  @override
+  String get ttTariffs => 'Nyrhlar';
+
+  @override
+  String get ttTariffsHint =>
+      'Sagadyň bahasy: zal, stol, hepdäniň güni we günüň wagty boýunça. Hiç bir düzgün degmeýän stol wagt satmaýar.';
+
+  @override
+  String get ttReport => 'Stollar boýunça hasabat';
+
+  @override
+  String get ttReportHint =>
+      'Her stolda oýnalan sagatlar we düşewünt. Wagt we nahar aýratyn.';
+
+  @override
+  String get ttStart => 'Başla';
+
+  @override
+  String get ttStop => 'Dur';
+
+  @override
+  String ttStopTitle(String table) {
+    return '«$table» stolunyň wagtyny ýapmaly?';
+  }
+
+  @override
+  String get ttStopQuestion =>
+      'Sagat durar we oýnuň bahasy stolyň hasabyna geçer. Yzyna gaýtarmak bolmaýar.';
+
+  @override
+  String get ttPause => 'Dyn';
+
+  @override
+  String get ttPauseHint =>
+      'Dyn — tötänlik üçin: yşyk gitdi, kiý döwüldi. Her dyn žurnala düşýär we «Barlagda» görünýär.';
+
+  @override
+  String get ttResume => 'Dowam et';
+
+  @override
+  String get ttMove => 'Başga stola geçir';
+
+  @override
+  String get ttMoveTo => 'Haýsy stola';
+
+  @override
+  String get ttMoveHint =>
+      'Wagt ýitmeýär: oýun täze stolda dowam edýär, hasapda bir setir bolýar.';
+
+  @override
+  String get ttNoFreeTable => 'Nyrhy bar boş stol ýok';
+
+  @override
+  String get ttAddTime => 'Tölenen wagt goş';
+
+  @override
+  String get ttPlaying => 'Oýnaýar';
+
+  @override
+  String get ttPaused => 'Dyn';
+
+  @override
+  String get ttFree => 'Boş';
+
+  @override
+  String get ttNoTariff => 'Nyrh ýok';
+
+  @override
+  String get ttNoTariffHere =>
+      'Bu stolyň wagt nyrhy ýok. Sagadyň bahasyny ýazsaň, sagat peýda bolar.';
+
+  @override
+  String get ttNoRight => 'Stoly diňe stol wagty hukugy bar adam açyp bilýär.';
+
+  @override
+  String get ttOnTheClock => 'Sagatda';
+
+  @override
+  String get ttDue => 'Hasaplandy';
+
+  @override
+  String get ttGuests => 'Myhman';
+
+  @override
+  String get ttPrepaid => 'Öňünden tölenen';
+
+  @override
+  String get ttNoPrepaid => 'Çäksiz';
+
+  @override
+  String get ttNote => 'Bellik';
+
+  @override
+  String get ttNoteHint => 'Kim oýnaýar, näme hakda ylalaşyldy';
+
+  @override
+  String get ttSeatAnyway => 'Şonda-da oturt';
+
+  @override
+  String get ttEmpty =>
+      'Hiç bir stol wagt satmaýar. Nyrh ýazsaň, stolda sagat peýda bolar.';
+
+  @override
+  String get ttTariffAdd => 'Täze düzgün';
+
+  @override
+  String get ttTariffName => 'Ady';
+
+  @override
+  String get ttTariffNameHint => 'Agşam, dynç günleri, gije';
+
+  @override
+  String get ttTariffHint =>
+      'Agşam gündizden gymmat — bu iki düzgün, iki meýdan däl. Stolyň düzgüni zalyňkydan, zalyňky filialyňkydan güýçli.';
+
+  @override
+  String get ttTariffBad =>
+      'Ady, bahasy we wagty barla: wagt 18:00 ýaly ýazylýar.';
+
+  @override
+  String get ttTariffDelete => 'Düzgüni aýyrmaly?';
+
+  @override
+  String get ttTariffDeleteHint =>
+      'Barýan seanslar öz bahasy bilen hasaplanar, ýapylan hasaplar üýtgemez.';
+
+  @override
+  String get ttPrice => 'Sagadyň bahasy';
+
+  @override
+  String get ttFrom => 'Başy';
+
+  @override
+  String get ttTo => 'Soňy';
+
+  @override
+  String get ttDays => 'Günler';
+
+  @override
+  String get ttMin => 'Iň az, min';
+
+  @override
+  String get ttRounding => 'Tegeleme ädimi, min';
+
+  @override
+  String get ttSave => 'Ýazdyr';
+
+  @override
+  String get ttDelete => 'Aýyr';
+
+  @override
+  String get ttAllDay => 'gije-gündiz';
+
+  @override
+  String get ttEveryDay => 'her gün';
+
+  @override
+  String get ttMon => 'Duş';
+
+  @override
+  String get ttTue => 'Siş';
+
+  @override
+  String get ttWed => 'Çar';
+
+  @override
+  String get ttThu => 'Pen';
+
+  @override
+  String get ttFri => 'Ann';
+
+  @override
+  String get ttSat => 'Şen';
+
+  @override
+  String get ttSun => 'Ýek';
+
+  @override
+  String get ttToday => 'Şu gün';
+
+  @override
+  String get ttReportHours => 'Sagat';
+
+  @override
+  String get ttReportTime => 'Wagt';
+
+  @override
+  String get ttReportFood => 'Nahar';
+
+  @override
+  String get ttReportTotal => 'Jemi';
+
+  @override
+  String ttPerHour(String price) {
+    return 'sagady $price';
+  }
+
+  @override
+  String ttBill(int number) {
+    return 'Hasap №$number';
+  }
+
+  @override
+  String ttOpenBill(int number) {
+    return '№$number hasaby aç';
+  }
+
+  @override
+  String ttPlayed(String minutes) {
+    return '$minutes oýnaldy';
+  }
+
+  @override
+  String ttBilledFor(String minutes) {
+    return 'tölege $minutes';
+  }
+
+  @override
+  String ttGameClosed(int number) {
+    return 'Oýun ýapyldy · №$number hasap tölege garaşýar';
+  }
+
+  @override
+  String get ttScope => 'Kime';
+
+  @override
+  String get ttScopeBranch => 'Ähli şahamça';
+
+  @override
+  String get ttScopeHall => 'Zal';
+
+  @override
+  String ttSessionRange(String from, String to) {
+    return '$from — $to';
+  }
+
+  @override
+  String get ttSessionNow => 'häzir oýnalýar';
+
+  @override
+  String get ttSellsTime => 'Stol sagatlaýyn satylýar';
+
+  @override
+  String get ttTime => 'Wagt';
+
+  @override
+  String get ttOpenOrders => 'Stoluň sargytlary';
+
+  @override
+  String get ttTariffsSection => 'Stol wagty';
+
+  @override
+  String get ttTariffsSectionHint =>
+      'Sagadyň bahasy: bilýard, konsol, karaoke — sagatlap satylýan ähli zat.';
+
+  @override
+  String ttPrepaidUntil(String time) {
+    return '$time çenli tölenen';
+  }
+
+  @override
+  String get ttPrepaidOver => 'Tölenen wagt gutardy';
+
+  @override
+  String ttPlayingNow(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count stol oýnaýar',
+      one: '$count stol oýnaýar',
+      zero: 'Häzir hiç kim oýnamaýar',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ttMinutesShort(int count) {
+    return '$count min';
+  }
+
+  @override
+  String ttHoursShort(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sag',
+      one: '$count sag',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ttPrepaidLeft(int count) {
+    return 'ýene $count min tölenen';
+  }
+
+  @override
+  String ttReportSessionsN(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count seans',
+      one: '$count seans',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ttReportOccupancyN(int count) {
+    return '$count% dolulyk';
+  }
+
+  @override
+  String ttPausedFor(int count) {
+    return '$count min dyndy';
+  }
+
+  @override
+  String ttLastDays(int count) {
+    return '$count gün';
+  }
+
+  @override
+  String ttMinLabel(int count) {
+    return 'iň az $count min';
+  }
+
+  @override
+  String ttRoundingLabel(int count) {
+    return 'ädim $count min';
+  }
+
+  @override
+  String get billChoiceTitle =>
+      'Bu stolda eýýäm hasap bar. Naharlar haýsysyna ýazylsyn?';
+
+  @override
+  String billChoiceAdd(int number) {
+    return '№$number hasaba goş';
+  }
+
+  @override
+  String get billChoiceNew => 'Täze hasap';
+
+  @override
+  String get billChoiceNewHint => 'Şu stoldaky başga myhmanlar üçin';
+
+  @override
+  String get billAsked => 'Hasap soraldy';
+
+  @override
+  String get tableBills => 'Stoluň hasaplary';
+
+  @override
+  String get ttToOtherBill => 'Başga hasaba…';
+
+  @override
+  String get ttSeparateBill => 'Aýratyn hasap';
+
+  @override
+  String get ttSeparateBillHint => 'Wagt şu stolda öz hasabynda bolar';
+
+  @override
+  String get ttNewCompany => 'Täze topar — täze hasap';
+
+  @override
+  String get ttNewCompanyHint => 'Öňki hasap açyk galar — ol aýratyn tölener.';
+
+  @override
+  String get ttBoxTooOld => 'Boksy 1.1.43-e täzeläň — häzirki muny başaranok';
+
+  @override
+  String get ttGameStopped => 'Oýun durdy, wagt hasapda';
+
+  @override
+  String get ttSettleGuest => 'Myhmany hasapla';
+
+  @override
+  String get ttSettleHint =>
+      'Myhman ir gidýär. Sagat durmaýar, galanlar oýnaýar.';
+
+  @override
+  String get ttSettleParts => 'Näçe adam oýnaýar, gidýän bilen bile';
+
+  @override
+  String get ttSettleEqual => 'Deň paýlaşyp';
+
+  @override
+  String get ttSettleByRounds => 'Partiýa boýunça';
+
+  @override
+  String get ttSettleWho => 'Kim gidýär';
+
+  @override
+  String get ttSettleDishes => 'Onuň naharlary';
+
+  @override
+  String ttSettleTime(String total, int parts, String share) {
+    return 'Wagt: $total ÷ $parts = $share';
+  }
+
+  @override
+  String ttSettlePayerTime(String name, String share) {
+    return 'Partiýalar · $name: $share';
+  }
+
+  @override
+  String ttSettleAlready(String total, String settled) {
+    return 'Jemi $total, eýýäm hasaplanan $settled';
+  }
+
+  @override
+  String ttSettleFood(String sum) {
+    return 'Naharlar: $sum';
+  }
+
+  @override
+  String get ttSettleMake => 'Myhmanyň hasabyny et';
+
+  @override
+  String ttGuestSettled(String name, int number, String sum) {
+    return '$name hasaplaşdy · hasap №$number · −$sum';
+  }
+
+  @override
+  String get ttGuestNotPaid => 'tölege garaşýar';
+
+  @override
+  String get ttTimeDue => 'Wagt üçin galan';
+
+  @override
+  String get ttRoundOver => 'Partiýa gutardy — kim töleýär?';
+
+  @override
+  String get ttRoundHint =>
+      'Öňki partiýadan bäri wagt saýlananlara ýazylar. Birnäçe bolsa — deň bölüner. Sagat dowam edýär.';
+
+  @override
+  String get ttRoundNewName => 'Oýunçynyň ady';
+
+  @override
+  String get ttRoundAddName => 'Goş';
+
+  @override
+  String get ttRoundSave => 'Partiýany ýaz';
+
+  @override
+  String ttRoundSaveFor(String names) {
+    return 'Partiýany ýaz: $names';
+  }
+
+  @override
+  String get ttRounds => 'Partiýalar';
+
+  @override
+  String ttRoundN(int number) {
+    return 'Partiýa $number';
+  }
+
+  @override
+  String get ttRoundUndo => 'Soňkyny yzyna al';
+
+  @override
+  String get ttWhoOwes => 'Kim näçe bergili';
+
+  @override
+  String get ttShared => 'Umumy';
+
+  @override
+  String get ttStillPlaying => 'Oýun dowam edýär';
+
+  @override
+  String get ttStopGame => 'Oýny duruz';
+
+  @override
+  String get ttWhoPlays => 'Kim oýnaýar?';
+
+  @override
+  String get ttWhoPlaysHint => 'Wagt saýlanan hasaba ýazylar.';
+
+  @override
+  String get ttNewGuests => 'Täze myhmanlar — täze hasap';
+
+  @override
+  String get ttMoveBill => 'Wagt haýsy hasaba ýazylsyn';
+
+  @override
+  String get ttMoveBillHint => 'Oýun dowam edýär — diňe hasap üýtgeýär.';
+
+  @override
+  String ttSameGuests(int number) {
+    return 'Şol myhmanlar — hasap №$number';
+  }
+
+  @override
+  String get ttBilliard => 'Bilýard';
+
+  @override
+  String get ttBilliardHint => 'Wagt sargyt bilen bile başlar';
+
+  @override
+  String get ttGameStarted => 'Bilýard: wagt başlady';
+
+  @override
+  String get ttGameNotStarted =>
+      'Sargyt iberildi, ýöne wagt başlamady. Stolda «Başla» düwmesine basyň.';
 }

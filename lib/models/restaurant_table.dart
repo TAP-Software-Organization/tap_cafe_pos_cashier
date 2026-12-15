@@ -67,6 +67,90 @@ class TableBooking {
   }
 }
 
+/// Игра, которая идёт на столе прямо сейчас — столько, сколько нужно
+/// карточке на плане зала.
+///
+/// Считает бокс: минуты, секунды и сумму за время. Касса между ответами
+/// дотикивает секунды от того момента, когда ответ пришёл, — так часы идут
+/// ровно и не зависят от того, совпадают ли часы планшета с часами бокса.
+///
+/// Null на старом боксе, который счётчик со столом ещё не отдаёт: карточка
+/// тогда ровно такая, какой была.
+class TableTimer {
+  const TableTimer({
+    required this.id,
+    required this.running,
+    required this.seconds,
+    required this.minutes,
+    required this.amount,
+    this.prepaidEndsAt,
+    this.prepaidOver = false,
+    this.orderId,
+    this.orderNumber,
+    this.orderTableId,
+    this.orderTableName,
+  });
+
+  final String id;
+
+  /// На чей счёт идёт игра и за каким столом этот счёт. Гости могут сидеть и
+  /// есть за другим столом. Null у бокса старше 1.1.43.
+  final String? orderId;
+  final int? orderNumber;
+  final String? orderTableId;
+  final String? orderTableName;
+
+  /// Игра идёт. Пауза — это тоже счётчик на столе, но он не тикает.
+  final bool running;
+
+  /// Сколько натикало к моменту ответа бокса.
+  final int seconds;
+  final int minutes;
+
+  /// Сколько стоит это время. Это не весь счёт стола: еда в нём отдельно, а
+  /// строка за время ложится в счёт только на «Стоп».
+  final double amount;
+
+  /// Когда кончается оплаченное вперёд время, если его покупали.
+  final DateTime? prepaidEndsAt;
+
+  /// Оплаченное время уже кончилось. Свет бокс не гасит — это дело кассира.
+  final bool prepaidOver;
+
+  /// Часы на карточке: натикавшее плюс секунды, прошедшие после ответа.
+  /// Пауза стоит на месте.
+  int secondsAt(DateTime since, DateTime now) {
+    if (!running) return seconds;
+    final extra = now.difference(since).inSeconds.clamp(0, 24 * 3600);
+    return seconds + extra;
+  }
+
+  static TableTimer? fromJson(Object? raw) {
+    if (raw is! Map) return null;
+    final json = Map<String, dynamic>.from(raw);
+    final id = json['id'] as String?;
+    if (id == null) return null;
+    final minutes = (json['minutes'] as num?)?.toInt() ?? 0;
+    return TableTimer(
+      id: id,
+      running: json['status'] == 'RUNNING',
+      // Бокс до парной правки секунд не присылал: круглая минута — лучше,
+      // чем нули на карточке.
+      seconds: (json['seconds'] as num?)?.toInt() ?? minutes * 60,
+      minutes: minutes,
+      amount: parseApiDecimal(json['amount']),
+      prepaidEndsAt: DateTime.tryParse(
+        json['prepaidEndsAt'] as String? ?? '',
+      )?.toLocal(),
+      prepaidOver: json['prepaidOver'] == true,
+      orderId: json['orderId'] as String?,
+      orderNumber: (json['orderNumber'] as num?)?.toInt(),
+      orderTableId: json['orderTableId'] as String?,
+      orderTableName: json['orderTableName'] as String?,
+    );
+  }
+}
+
 class RestaurantTable {
   const RestaurantTable({
     required this.id,
@@ -81,6 +165,10 @@ class RestaurantTable {
     this.joinedTables = const [],
     this.status = TableFloorStatus.free,
     this.booking,
+    this.timer,
+    this.sellsTime = false,
+    this.pricePerHour,
+    this.tariffName,
     int? seats,
   }) : _seats = seats;
 
@@ -114,6 +202,24 @@ class RestaurantTable {
   /// booking" and leaves the card exactly as it was before.
   final TableBooking? booking;
 
+  /// Игра на столе, если стол продаётся часами и игра идёт. Null у всякого
+  /// кафе, которое время не продаёт.
+  final TableTimer? timer;
+
+  /// Накрыт ли стол правилом цены — то есть продаётся ли он часами.
+  ///
+  /// Счётчик показывает игру, которая уже идёт; это — что её здесь можно
+  /// начать. Без него на свободном бильярдном столе нечего предложить, и за
+  /// стартом пришлось бы идти в отдельную вкладку.
+  final bool sellsTime;
+
+  /// Цена часа на сейчас: вечернее правило дороже дневного, и в семь часов
+  /// карточка показывает вечернюю цену. Null у стола без тарифа.
+  final double? pricePerHour;
+
+  /// Имя правила, по которому взята цена: «Зал · вечер».
+  final String? tariffName;
+
   final int? _seats;
 
   /// How many people the party seats: this table's own places plus every
@@ -146,6 +252,14 @@ class RestaurantTable {
   TableFloorStatus get floorStatus {
     if (isBusy) return TableFloorStatus.occupied;
     if (booking?.seated ?? false) return TableFloorStatus.occupied;
+    // Идущая игра занимает стол не меньше счёта. Её здесь не было, и
+    // бильярдный стол, на котором катают партию, но пока ничего не заказали,
+    // рисовался зелёным «Свободен» — с бегущим таймером на той же карточке.
+    // Официант мог посадить туда вторую компанию.
+    //
+    // Пауза — тоже занят: счётчик стоит, а кий лежит на сукне. Стол
+    // освобождает «Стоп», и тогда бокс перестаёт присылать таймер.
+    if (timer != null) return TableFloorStatus.occupied;
     // A live booking, or the hand-set flag for a table somebody is holding
     // without a booking behind it — the cashier who flips the switch means
     // the same thing by it.
@@ -173,6 +287,15 @@ class RestaurantTable {
       seats: (json['seats'] as num?)?.toInt(),
       status: TableFloorStatus.parse(json['status']),
       booking: TableBooking.fromJson(json['booking']),
+      timer: TableTimer.fromJson(json['timer']),
+      // Бокс до этой правки цену со столами не присылал: старый отвечает
+      // без этих полей, и стол читается как не продающийся часами — ровно
+      // то, чем он был для плана зала раньше.
+      sellsTime: json['sellsTime'] == true,
+      pricePerHour: json['pricePerHour'] == null
+          ? null
+          : parseApiDecimal(json['pricePerHour']),
+      tariffName: json['tariffName'] as String?,
     );
   }
 
@@ -194,6 +317,10 @@ class RestaurantTable {
       joinedTables: joinedTables,
       status: status,
       booking: booking,
+      timer: timer,
+      sellsTime: sellsTime,
+      pricePerHour: pricePerHour,
+      tariffName: tariffName,
       seats: _seats,
     );
   }

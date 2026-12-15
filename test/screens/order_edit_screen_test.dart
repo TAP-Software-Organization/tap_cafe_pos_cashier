@@ -255,9 +255,7 @@ Future<({_SilentOrders orders, List<String> seen, List<Object?> bodies})> _pump(
         ChangeNotifierProvider<LanguageProvider>.value(
           value: LanguageProvider.instance,
         ),
-        ChangeNotifierProvider<AuthProvider>(
-          create: (_) => auth ?? _Cashier(),
-        ),
+        ChangeNotifierProvider<AuthProvider>(create: (_) => auth ?? _Cashier()),
         ChangeNotifierProvider<OrderProvider>.value(value: orders),
         BlocProvider<MenuBloc>.value(value: menu),
         BlocProvider<CartBloc>(
@@ -621,7 +619,9 @@ void main() {
     // которой нет.
     await _pump(
       tester,
-      order: _order(items: [_line(id: 'i1', name: 'Шашлык', status: 'SENT')]),
+      order: _order(
+        items: [_line(id: 'i1', name: 'Шашлык', status: 'SENT')],
+      ),
       auth: _NoCancelCashier(),
     );
 

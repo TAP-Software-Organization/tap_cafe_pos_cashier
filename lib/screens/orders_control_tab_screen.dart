@@ -10,7 +10,7 @@ import 'package:provider/provider.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../blocs/blocs.dart';
 import '../providers/providers.dart';
-import '../services/orders_api_service.dart' show kOrdersLive;
+import '../services/orders_api_service.dart';
 import '../utils/api_error_message.dart';
 import '../widgets/confirm_dialog.dart';
 import '../widgets/delivery_stage.dart';
@@ -20,6 +20,10 @@ import '../utils/tokens.dart';
 import '../widgets/ds/ds.dart';
 import '../widgets/side_scroll.dart';
 import 'orders_table_grid.dart';
+import 'table_time/order_games_panel.dart';
+import 'table_time/table_game_strip.dart';
+import '../models/table_time.dart';
+import '../services/table_time_api_service.dart';
 import '../models/models.dart';
 
 /// Номер, набранный так, как его произносят, против номера, как он хранится.
@@ -51,6 +55,8 @@ class OrdersControlTabScreen extends StatefulWidget {
     super.key,
     this.onNewOrder,
     this.onNewTableOrder,
+    this.onNewTableBill,
+    this.ordersApi,
   });
 
   /// Кассир просит новый заказ без стола: `DELIVERY`, `TAKEAWAY` или `STAFF`.
@@ -66,6 +72,11 @@ class OrdersControlTabScreen extends StatefulWidget {
   /// стола, который на экране уже открыт.
   final void Function(RestaurantTable table)? onNewTableOrder;
 
+  /// Новый счёт за занятым столом: сели другие гости.
+  final void Function(RestaurantTable table)? onNewTableBill;
+
+  final OrdersApiService? ordersApi;
+
   @override
   State<OrdersControlTabScreen> createState() => _OrdersControlTabScreenState();
 }
@@ -75,6 +86,15 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
   /// two levels because a cashier is asked for "the bill on table 4", never
   /// for an order number.
   RestaurantTable? _table;
+
+  /// Сеансы игры по счетам этого стола. Пусто у стола, который часами не
+  /// торгуется: лишнего запроса на каждый открытый счёт в обычном кафе быть
+  /// не должно.
+  Map<String, List<TablePastSession>> _games = const {};
+
+  /// Растёт, когда игру тронули на этом экране: полоса стола и плашки счетов
+  /// показывают одну и ту же игру и перечитывают её вместе.
+  int _gamesSeq = 0;
 
   /// The list is showing one kind of table-less order rather than a table's
   /// bills. Mutually exclusive with [_table]: an order with a table is never
@@ -184,6 +204,90 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
       _searchController.clear();
     });
     context.read<OrderProvider>().showTable(table.id, status: kOrdersLive);
+    _loadGames(table);
+  }
+
+  /// Игры стола, разложенные по счетам. Один заказ — одна игра, но если счёт
+  /// не закрыли, в нём их несколько, и карточка покажет обе.
+  Future<void> _loadGames(RestaurantTable table) async {
+    if (!table.sellsTime && table.timer == null) {
+      if (_games.isNotEmpty) setState(() => _games = const {});
+      return;
+    }
+    try {
+      final rows = await TableTimeApiService.instance.history(
+        table.id,
+        limit: 50,
+      );
+      if (!mounted || _table?.id != table.id) return;
+      final byOrder = <String, List<TablePastSession>>{};
+      for (final row in rows) {
+        final id = row.orderId;
+        if (id != null) byOrder.putIfAbsent(id, () => []).add(row);
+      }
+      setState(() => _games = byOrder);
+    } catch (_) {
+      // Счёт важнее истории: не показали игру — не повод прятать деньги.
+    }
+  }
+
+  void _onGameChanged() {
+    if (!mounted) return;
+    context.read<TablesControlBloc>().add(const TablesControlFetchAll());
+    context.read<OrderProvider>().refreshOrders();
+    final table = _table;
+    if (table != null) _loadGames(table);
+    setState(() => _gamesSeq++);
+  }
+
+  /// Полоса игры перечитывается и тогда, когда игру начали не с неё — с
+  /// отправкой заказа, — и когда у стола появился второй счёт.
+  String _stripKey() {
+    final id = _table!.id;
+    final timer = context
+        .watch<TablesControlBloc>()
+        .state
+        .tables
+        .where((t) => t.id == id)
+        .firstOrNull
+        ?.timer;
+    return [
+      timer?.id,
+      timer?.orderId,
+      for (final order in context.watch<OrderProvider>().orders)
+        if (order.tableId == id && !order.isSettled) order.id,
+    ].join(' ');
+  }
+
+  /// Игры счёта в его карточке — или ничего.
+  ///
+  /// Продаёт ли кафе время, видно по столам: бокс отдаёт цену часа только
+  /// там, где платформа это включила. В обычном кафе нет ни плашки, ни
+  /// запроса за ней.
+  Widget? _gameFor(PosOrder order) {
+    final id = order.id;
+    if (order.tableId == null) return null;
+    final tables = context.read<TablesControlBloc>().state.tables;
+    if (!tables.any((t) => t.sellsTime || t.timer != null)) return null;
+    final table = _table;
+    return OrderGamesPanel(
+      key: ValueKey('games-$id'),
+      orderId: id,
+      live: !order.isSettled,
+      sessions: _games[id] ?? const [],
+      orders: widget.ordersApi,
+      stripTableId: table != null && (table.sellsTime || table.timer != null)
+          ? table.id
+          : null,
+      refreshKey: (
+        _gamesSeq,
+        order.updatedAt,
+        tables.where((t) => t.id == order.tableId).firstOrNull?.timer?.id,
+      ),
+      priceOf: (tableId) =>
+          tables.where((t) => t.id == tableId).firstOrNull?.pricePerHour,
+      onChanged: _onGameChanged,
+    );
   }
 
   /// Delivery and takeaway sit on no table, so they are opened by type.
@@ -356,8 +460,21 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
           _buildAllHeader()
         else if (_showingType != null)
           _buildTypeHeader()
-        else
+        else ...[
           _buildTableHeader(),
+          // Игра идёт в этом же счёте: старт открыл его, стоп положит в
+          // него строку «Время». Спрашиваем доску только там, где стол
+          // продаётся часами: в обычном кафе полоса не нужна, и лишнего
+          // запроса на каждый открытый счёт тоже.
+          if (_table!.sellsTime || _table!.timer != null)
+            TableGameStrip(
+              tableId: _table!.id,
+              orders: widget.ordersApi,
+              refreshKey: (_gamesSeq, _stripKey()),
+              onChanged: _onGameChanged,
+            ),
+          _buildBillsStrip(),
+        ],
         Expanded(
           child: Consumer<OrderProvider>(
             builder: (context, provider, _) {
@@ -493,6 +610,7 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
                 final id = order.id;
                 final card = PosOrderCard(
                   order: order,
+                  game: _gameFor(order),
                   expanded: id == null || _expanded.contains(id),
                   onToggleExpanded: id == null
                       ? null
@@ -1041,6 +1159,27 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
             ),
           ),
           const SizedBox(width: AppSpace.s4),
+          // Живые счета стола и то, что он заказывал сегодня.
+          //
+          // Открывается стол по-прежнему на живых: закрытый счёт рядом с
+          // живым кассиры путали (Расул, 8 дек 2026). Но «что за этим столом
+          // брали сегодня» спрашивают каждый день, а ответ лежал за кнопкой
+          // дат — то есть нигде. Теперь это один тап, и он никуда не уводит:
+          // тот же список, тот же стол, просто с доделанными счетами.
+          DsChoiceChip(
+            label: l10n.ordersFilterLive,
+            compact: true,
+            selected: _status == kOrdersLive && !hasRange,
+            onTap: _clearDateRange,
+          ),
+          const SizedBox(width: AppSpace.s2),
+          DsChoiceChip(
+            label: l10n.periodToday,
+            compact: true,
+            selected: _isTodayAtTable,
+            onTap: _showTodayAtTable,
+          ),
+          const SizedBox(width: AppSpace.s4),
           // Up here with the table rather than on a strip of their own: one
           // table's bills are few enough that a whole toolbar under the title
           // was a band of empty space above the first order.
@@ -1067,6 +1206,100 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
           ],
         ],
       ),
+    );
+  }
+
+  /// Все открытые счета стола одной строкой: номер, сумма, просили ли счёт.
+  ///
+  /// За одним столом бывает несколько счетов, а карточки ниже — в полэкрана
+  /// каждая: второй счёт уходил под сгиб, и его не замечали. Здесь видны все
+  /// сразу, нажатие открывает нужный, и здесь же заводят новый.
+  Widget _buildBillsStrip() {
+    final l10n = l10nOf(context);
+    final table = _table!;
+    final bills = [
+      for (final order in context.watch<OrderProvider>().orders)
+        if (order.tableId == table.id && !order.isSettled) order,
+    ];
+    if (bills.isEmpty) return const SizedBox.shrink();
+    final canCreate =
+        context.watch<AuthProvider>().user?.canCreateOrders ?? false;
+    final onNewBill = widget.onNewTableBill;
+
+    return Padding(
+      key: const ValueKey('table-bills-strip'),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpace.s6,
+        0,
+        AppSpace.s6,
+        AppSpace.s2,
+      ),
+      child: Wrap(
+        spacing: AppSpace.s2,
+        runSpacing: AppSpace.s2,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          Text(
+            l10n.tableBills,
+            style: AppStyle.b2Medium.copyWith(color: AppColors.textSecondary),
+          ),
+          for (final bill in bills)
+            DsButton(
+              key: ValueKey('table-bill-${bill.id}'),
+              label: [
+                l10n.ttBill(bill.publicNumber),
+                Money.format(bill.amountDue),
+                if (bill.billRequested) l10n.billAsked,
+              ].join(' · '),
+              icon: bill.billRequested
+                  ? Icons.receipt_long
+                  : Icons.receipt_long_outlined,
+              onPressed: () => context.read<OrderProvider>().focusOrder(
+                orderId: bill.id,
+                tableId: table.id,
+              ),
+            ),
+          if (canCreate && onNewBill != null)
+            DsButton.primary(
+              key: const ValueKey('table-new-bill'),
+              label: l10n.billChoiceNew,
+              icon: Icons.add,
+              onPressed: () => onNewBill(table),
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// Открыт ли стол на сегодняшнем дне целиком — живые и доделанные.
+  bool get _isTodayAtTable {
+    final from = _dateFrom;
+    final to = _dateTo;
+    if (from == null || to == null || _status != null) return false;
+    final now = DateTime.now();
+    return _sameDay(from, now) && _sameDay(to, now);
+  }
+
+  static bool _sameDay(DateTime a, DateTime b) =>
+      a.year == b.year && a.month == b.month && a.day == b.day;
+
+  /// Все сегодняшние счета этого стола: закрытые и отменённые тоже.
+  ///
+  /// Ровно то же, что выбрать сегодняшний день в датах, — а это и есть
+  /// вопрос про историю, поэтому статус снимается вместе с ним.
+  void _showTodayAtTable() {
+    if (_isTodayAtTable) return;
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    setState(() {
+      _dateFrom = today;
+      _dateTo = today;
+      _status = null;
+    });
+    context.read<OrderProvider>().setDateRange(
+      today,
+      today,
+      changeStatus: true,
     );
   }
 

@@ -215,7 +215,7 @@ class ComboEditorState extends State<ComboEditor> {
       if (slotsPayload.isEmpty) {
         setState(() => _isSaving = false);
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Add at least one slot with a dish')),
+          SnackBar(content: Text(l10nOfRead(context).comboNeedsSlot)),
         );
         return;
       }
@@ -330,12 +330,12 @@ class ComboEditorState extends State<ComboEditor> {
         return StatefulBuilder(
           builder: (ctx, setDialogState) {
             return AlertDialog(
-              title: const Text('Select dishes'),
+              title: Text(l10nOfRead(ctx).comboSelectDishes),
               content: SizedBox(
                 width: 420,
                 height: 420,
                 child: widget.dishes.isEmpty
-                    ? const Center(child: Text('No dishes available'))
+                    ? Center(child: Text(l10nOfRead(ctx).comboNoDishes))
                     : ListView.builder(
                         itemCount: widget.dishes.length,
                         itemBuilder: (_, index) {
@@ -627,7 +627,7 @@ class ComboEditorState extends State<ComboEditor> {
             ),
             if (!widget.isCreating) ...[
               const SizedBox(width: 16),
-              Text('Active', style: AppStyle.b2Medium),
+              Text(l10nOf(context).comboActive, style: AppStyle.b2Medium),
               Switch(
                 value: _isActive,
                 onChanged: (value) => setState(() => _isActive = value),
@@ -637,7 +637,7 @@ class ComboEditorState extends State<ComboEditor> {
           ],
         ),
         const SizedBox(height: 12),
-        Text('Categories', style: AppStyle.b2Medium),
+        Text(l10nOf(context).comboCategories, style: AppStyle.b2Medium),
         const SizedBox(height: 8),
         Wrap(
           spacing: 8,
@@ -666,14 +666,14 @@ class ComboEditorState extends State<ComboEditor> {
         const SizedBox(height: 16),
         Row(
           children: [
-            Text('Slots', style: AppStyle.b2Medium),
+            Text(l10nOf(context).comboSlots, style: AppStyle.b2Medium),
             const Spacer(),
             TextButton.icon(
               onPressed: () {
                 setState(() => _slots.add(SlotDraft()));
               },
               icon: const Icon(Icons.add, size: 18),
-              label: const Text('Add slot'),
+              label: Text(l10nOf(context).comboAddSlot),
             ),
           ],
         ),
@@ -717,7 +717,10 @@ class ComboEditorState extends State<ComboEditor> {
         children: [
           Row(
             children: [
-              Text('Slot ${index + 1}', style: AppStyle.b2Semibold),
+              Text(
+                l10nOf(context).comboSlotN(index + 1),
+                style: AppStyle.b2Semibold,
+              ),
               const Spacer(),
               if (_slots.length > 1 || !widget.isCreating)
                 IconButton(
@@ -772,7 +775,7 @@ class ComboEditorState extends State<ComboEditor> {
                   },
                 ),
               ActionChip(
-                label: const Text('Add dishes'),
+                label: Text(l10nOf(context).comboAddDishes),
                 onPressed: () => _pickDishesForSlot(index),
               ),
             ],

@@ -13,6 +13,15 @@ class CartState extends Equatable {
   /// The table's UUID, which is what POST /orders wants. The label alone was
   /// never enough to open a dine-in order from the counter.
   final String? tableId;
+
+  /// Отдельный счёт за занятым столом: сели другие гости, а прошлые ещё не
+  /// заплатили.
+  final bool newBill;
+
+  /// Счёт стола, в который дописать, когда их несколько и выбран не
+  /// основной. Null — как всегда: бокс кладёт в основной счёт стола.
+  final String? billOrderId;
+  final int? billOrderNumber;
   final String? customerName;
   final String? customerPhone;
   final String? deliveryAddress;
@@ -51,6 +60,9 @@ class CartState extends Equatable {
     this.orderNote,
     this.tableNumber,
     this.tableId,
+    this.newBill = false,
+    this.billOrderId,
+    this.billOrderNumber,
     this.customerName,
     this.customerPhone,
     this.deliveryAddress,
@@ -86,6 +98,7 @@ class CartState extends Equatable {
     String? tableNumber,
     String? tableId,
     bool clearTable = false,
+    ({bool newBill, String? orderId, int? orderNumber})? bill,
     String? customerName,
     String? customerPhone,
     String? deliveryAddress,
@@ -108,6 +121,9 @@ class CartState extends Equatable {
       orderNote: orderNote ?? this.orderNote,
       tableNumber: clearTable ? null : (tableNumber ?? this.tableNumber),
       tableId: clearTable ? null : (tableId ?? this.tableId),
+      newBill: bill == null ? newBill : bill.newBill,
+      billOrderId: bill == null ? billOrderId : bill.orderId,
+      billOrderNumber: bill == null ? billOrderNumber : bill.orderNumber,
       customerName: customerName ?? this.customerName,
       customerPhone: customerPhone ?? this.customerPhone,
       deliveryAddress: deliveryAddress ?? this.deliveryAddress,
@@ -165,6 +181,8 @@ class CartState extends Equatable {
     orderNote,
     tableNumber,
     tableId,
+    newBill,
+    billOrderId,
     customerName,
     customerPhone,
     deliveryAddress,

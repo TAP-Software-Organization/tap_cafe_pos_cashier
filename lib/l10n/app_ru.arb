@@ -420,6 +420,26 @@
   "addOnsOptional": "Добавки (необязательно)",
   "saveChanges": "Сохранить изменения",
   "chooseOptions": "Выбрать состав",
+  "combos": "Комбо",
+  "addCombo": "Новое комбо",
+  "noCombosYet": "Комбо пока нет. Соберите первое — блюда по общей цене.",
+  "comboSelectDishes": "Выберите блюда",
+  "comboNoDishes": "Блюд нет",
+  "comboSlots": "Позиции",
+  "comboAddSlot": "Добавить позицию",
+  "comboAddDishes": "Добавить блюда",
+  "comboSlotN": "Позиция {index}",
+  "@comboSlotN": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      }
+    }
+  },
+  "comboActive": "Активно",
+  "comboCategories": "Категории",
+  "comboNeedsSlot": "Добавьте хотя бы одну позицию с блюдом",
+  "menuControlNotConnected": "Этот раздел ещё не подключён к боксу",
   "comboLabel": "Комбо",
   "offersSection": "Акции",
   "dishesCount": "{count, plural, one{{count} блюдо} few{{count} блюда} many{{count} блюд} other{{count} блюда}}",
@@ -525,6 +545,7 @@
   },
   "billPickerAlreadyPrinted": "счёт уже напечатан",
   "billPickerReprint": "Напечатать повторно",
+  "billPickerTimeOnly": "Блюд на счёте нет — на бумагу пойдёт время игры",
   "billPickerNothingPicked": "Ничего не выбрано",
   "billPickerService": "Сервис {percent}%",
   "@billPickerService": {
@@ -2017,5 +2038,363 @@
   "deliveryFeeToCafeOn": "Ресторан сам платит курьерам зарплату. Курьер сдаёт в кассу всё, плата за доставку входит в «Получено денег».",
   "deliveryFeeToCafeOff": "Курьеры оставляют плату за доставку себе. Курьер сдаёт в кассу заказ без доставки.",
   "feeToCafeShort": "Ресторану",
-  "feeToCourierShort": "Курьеру"
+  "feeToCourierShort": "Курьеру",
+  "ttTab": "Время столов",
+  "navSubTableTime": "Бильярд и часы",
+  "ttTariffs": "Тарифы",
+  "ttTariffsHint": "Цена часа по залам, столам, дням недели и времени суток. Стол, который ни одно правило не накрывает, временем не торгует.",
+  "ttReport": "Отчёт по столам",
+  "ttReportHint": "Часы занятости и выручка на стол. Время и еда — отдельно.",
+  "ttStart": "Старт",
+  "ttStop": "Стоп",
+  "ttStopTitle": "Закрыть время на столе «{table}»?",
+  "ttStopQuestion": "Время остановится, и счёт за игру ляжет в счёт стола. Отменить это нельзя.",
+  "ttPause": "Пауза",
+  "ttPauseHint": "Пауза — для ЧП: погас свет, сломался кий. Каждая пауза попадает в журнал и видна в «На проверке».",
+  "ttResume": "Продолжить",
+  "ttMove": "Перенести на другой стол",
+  "ttMoveTo": "На какой стол",
+  "ttMoveHint": "Время не теряется: игра продолжается на новом столе одной записью в счёте.",
+  "ttNoFreeTable": "Свободных столов с тарифом нет",
+  "ttAddTime": "Добавить оплаченное время",
+  "ttPlaying": "Играет",
+  "ttPaused": "Пауза",
+  "ttFree": "Свободен",
+  "ttNoTariff": "Нет тарифа",
+  "ttNoTariffHere": "У этого стола нет тарифа времени. Заведите цену часа — и у стола появится таймер.",
+  "ttNoRight": "Открывать стол может тот, у кого есть право на время стола.",
+  "ttOnTheClock": "На счётчике",
+  "ttDue": "Насчитано",
+  "ttGuests": "Гостей",
+  "ttPrepaid": "Оплачено вперёд",
+  "ttNoPrepaid": "Без предела",
+  "ttNote": "Заметка",
+  "ttNoteHint": "Кто играет, о чём договорились",
+  "ttSeatAnyway": "Всё равно посадить",
+  "ttEmpty": "Ни один стол не продаётся часами. Заведите тариф — и у стола появится таймер.",
+  "ttTariffAdd": "Новое правило",
+  "ttTariffName": "Название",
+  "ttTariffNameHint": "Вечер, выходные, ночь",
+  "ttTariffHint": "Вечер дороже дня — это два правила, а не два поля. Правило стола важнее правила зала, зала — важнее филиала.",
+  "ttTariffBad": "Проверьте название, цену и время: время — как 18:00.",
+  "ttTariffDelete": "Убрать правило?",
+  "ttTariffDeleteHint": "Идущие сеансы досчитаются по своей цене, а закрытые счета не изменятся.",
+  "ttPrice": "Цена часа",
+  "ttFrom": "С",
+  "ttTo": "До",
+  "ttDays": "Дни недели",
+  "ttMin": "Минимум, мин",
+  "ttRounding": "Шаг округления, мин",
+  "ttSave": "Сохранить",
+  "ttDelete": "Убрать",
+  "ttAllDay": "круглосуточно",
+  "ttEveryDay": "каждый день",
+  "ttMon": "Пн",
+  "ttTue": "Вт",
+  "ttWed": "Ср",
+  "ttThu": "Чт",
+  "ttFri": "Пт",
+  "ttSat": "Сб",
+  "ttSun": "Вс",
+  "ttToday": "Сегодня",
+  "ttReportHours": "Часы",
+  "ttReportTime": "Время",
+  "ttReportFood": "Еда",
+  "ttReportTotal": "Всего",
+  "@ttStopTitle": {
+    "placeholders": {
+      "table": {
+        "type": "String"
+      }
+    }
+  },
+  "ttPerHour": "{price} в час",
+  "@ttPerHour": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "ttBill": "Счёт №{number}",
+  "@ttBill": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "ttOpenBill": "Открыть счёт №{number}",
+  "@ttOpenBill": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "ttPlayed": "играли {minutes}",
+  "@ttPlayed": {
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "ttBilledFor": "к оплате {minutes}",
+  "@ttBilledFor": {
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "ttGameClosed": "Игра закрыта · счёт №{number} ждёт оплаты",
+  "@ttGameClosed": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "ttScope": "Кому",
+  "ttScopeBranch": "Весь филиал",
+  "ttScopeHall": "Зал",
+  "ttSessionRange": "{from} — {to}",
+  "@ttSessionRange": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "ttSessionNow": "идёт сейчас",
+  "ttSellsTime": "Стол продаётся часами",
+  "ttTime": "Время",
+  "ttOpenOrders": "Заказы стола",
+  "ttTariffsSection": "Время столов",
+  "ttTariffsSectionHint": "Цена часа: бильярд, приставка, караоке — всё, что продаётся часами.",
+  "ttPrepaidUntil": "оплачено до {time}",
+  "@ttPrepaidUntil": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "ttPrepaidOver": "Оплаченное время кончилось",
+  "ttPlayingNow": "{count, plural, =0{Сейчас никто не играет} one{Играет {count} стол} few{Играют {count} стола} other{Играют {count} столов}}",
+  "@ttPlayingNow": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ttMinutesShort": "{count} мин",
+  "@ttMinutesShort": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ttHoursShort": "{count, plural, one{{count} ч} other{{count} ч}}",
+  "@ttHoursShort": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ttPrepaidLeft": "оплачено ещё {count} мин",
+  "@ttPrepaidLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ttReportSessionsN": "{count, plural, one{{count} сеанс} few{{count} сеанса} other{{count} сеансов}}",
+  "@ttReportSessionsN": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ttReportOccupancyN": "загрузка {count}%",
+  "@ttReportOccupancyN": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ttPausedFor": "в паузе {count} мин",
+  "@ttPausedFor": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ttLastDays": "{count} дней",
+  "@ttLastDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ttMinLabel": "минимум {count} мин",
+  "@ttMinLabel": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ttRoundingLabel": "шаг {count} мин",
+  "@ttRoundingLabel": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "billChoiceTitle": "За столом уже есть счёт. Куда записать блюда?",
+  "billChoiceAdd": "Добавить в счёт №{number}",
+  "@billChoiceAdd": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "billChoiceNew": "Новый счёт",
+  "billChoiceNewHint": "Для других гостей за этим столом",
+  "billAsked": "Попросили счёт",
+  "tableBills": "Счета стола",
+  "ttToOtherBill": "На другой счёт…",
+  "ttSeparateBill": "Отдельный счёт",
+  "ttSeparateBillHint": "Время — своим счётом на этом столе",
+  "ttNewCompany": "Новая компания — новый счёт",
+  "ttNewCompanyHint": "Прошлый счёт останется открытым — его оплатят отдельно.",
+  "ttBoxTooOld": "Обновите бокс до 1.1.43 — этот его ещё не умеет",
+  "ttGameStopped": "Игра остановлена, время — в счёте",
+  "ttSettleGuest": "Рассчитать гостя",
+  "ttSettleHint": "Гость уходит раньше. Часы не останавливаются, остальные играют дальше.",
+  "ttSettleParts": "Сколько человек играет, вместе с уходящим",
+  "ttSettleEqual": "Поровну",
+  "ttSettleByRounds": "По партиям",
+  "ttSettleWho": "Кто уходит",
+  "ttSettleDishes": "Его блюда",
+  "ttSettleTime": "Время: {total} ÷ {parts} = {share}",
+  "@ttSettleTime": {
+    "placeholders": {
+      "total": {
+        "type": "String"
+      },
+      "parts": {
+        "type": "int"
+      },
+      "share": {
+        "type": "String"
+      }
+    }
+  },
+  "ttSettlePayerTime": "Партии · {name}: {share}",
+  "@ttSettlePayerTime": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "share": {
+        "type": "String"
+      }
+    }
+  },
+  "ttSettleAlready": "Всего натикало {total}, уже рассчитано {settled}",
+  "@ttSettleAlready": {
+    "placeholders": {
+      "total": {
+        "type": "String"
+      },
+      "settled": {
+        "type": "String"
+      }
+    }
+  },
+  "ttSettleFood": "Блюда: {sum}",
+  "@ttSettleFood": {
+    "placeholders": {
+      "sum": {
+        "type": "String"
+      }
+    }
+  },
+  "ttSettleMake": "Сделать счёт гостя",
+  "ttGuestSettled": "{name} рассчитался · счёт №{number} · −{sum}",
+  "@ttGuestSettled": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "number": {
+        "type": "int"
+      },
+      "sum": {
+        "type": "String"
+      }
+    }
+  },
+  "ttGuestNotPaid": "ждёт оплаты",
+  "ttTimeDue": "Осталось за время",
+  "ttRoundOver": "Партия закончена — кто платит?",
+  "ttRoundHint": "Время с прошлой партии запишется на выбранных. Несколько — поровну. Часы идут дальше.",
+  "ttRoundNewName": "Имя игрока",
+  "ttRoundAddName": "Добавить",
+  "ttRoundSave": "Записать партию",
+  "ttRoundSaveFor": "Записать партию: {names}",
+  "@ttRoundSaveFor": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "ttRounds": "Партии",
+  "ttRoundN": "Партия {number}",
+  "@ttRoundN": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "ttRoundUndo": "Отменить последнюю",
+  "ttWhoOwes": "Кто сколько должен",
+  "ttShared": "Общее",
+  "ttStillPlaying": "Игра ещё идёт",
+  "ttStopGame": "Остановить игру",
+  "ttWhoPlays": "Кто играет?",
+  "ttWhoPlaysHint": "Время пойдёт в выбранный счёт.",
+  "ttNewGuests": "Новые гости — новый счёт",
+  "ttMoveBill": "На какой счёт записать время",
+  "ttMoveBillHint": "Игра не прерывается — меняется только счёт.",
+  "ttSameGuests": "Те же гости — счёт №{number}",
+  "@ttSameGuests": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "ttBilliard": "Бильярд",
+  "ttBilliardHint": "Время пойдёт вместе с заказом",
+  "ttGameStarted": "Бильярд: время пошло",
+  "ttGameNotStarted": "Заказ отправлен, но время не пошло. Запустите его на столе кнопкой «Старт»."
 }

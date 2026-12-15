@@ -14,6 +14,9 @@ class AppPermissions {
 
   /// «В долг»: close a bill as owed by a customer or one of the staff.
   static const ordersDebt = 'orders.debt';
+  // Время стола (13 дек 2026, бильярд): сеанс и его правка.
+  static const ordersTableTime = 'orders.table_time';
+  static const ordersTableTimeFix = 'orders.table_time_fix';
 
   static const paymentsCapture = 'payments.capture';
   static const paymentsRefund = 'payments.refund';
@@ -60,6 +63,13 @@ extension AuthUserPermissionChecks on AuthUser {
   bool get canCreateOrders => hasPermission(AppPermissions.ordersCreate);
 
   bool get canViewOrders => hasPermission(AppPermissions.ordersView);
+
+  /// Открывает и закрывает сеанс стола: за стойкой бильярдной стоит он.
+  bool get canSellTableTime => hasPermission(AppPermissions.ordersTableTime);
+
+  /// Ставит время на паузу и правит его: по деньгам это ручная скидка,
+  /// поэтому право отдельное и кассиру его не дают.
+  bool get canFixTableTime => hasPermission(AppPermissions.ordersTableTimeFix);
 
   /// Whether this person is shown the takings. A cashier runs the floor; the
   /// summary is the owner's screen.

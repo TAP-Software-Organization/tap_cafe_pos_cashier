@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -13,12 +15,12 @@ import '../utils/money.dart';
 import '../utils/style.dart';
 import '../providers/order_provider.dart';
 import '../providers/reservation_provider.dart';
-import '../services/orders_api_service.dart';
 import '../utils/tokens.dart';
 import '../widgets/ds/ds.dart';
 import '../widgets/join_tables_drawer.dart';
 import '../widgets/reservations_drawer.dart';
 import '../widgets/table_status.dart';
+import '../utils/table_time_format.dart' show formatClock;
 
 /// Which tables the grid shows.
 enum TableFilter { all, busy, free }
@@ -34,7 +36,10 @@ class OrdersTableGrid extends StatefulWidget {
     required this.onTableSelected,
     required this.onOrderTypeSelected,
     required this.onShowAllOrders,
+    this.now,
   });
+
+  /// Для тестов: «сейчас», от которого карточка дотикивает часы стола.
 
   /// Delivery and takeaway have no table, so the floor plan is no way to
   /// reach them. Their own cards are.
@@ -44,6 +49,8 @@ class OrdersTableGrid extends StatefulWidget {
   /// list. The floor answers "what is on table 4"; it cannot answer "where
   /// is that order" when nobody remembers which table it was on.
   final VoidCallback onShowAllOrders;
+
+  final DateTime Function()? now;
 
   final void Function(RestaurantTable table, RestaurantHall hall)
   onTableSelected;
@@ -82,6 +89,15 @@ class _OrdersTableGridState extends State<OrdersTableGrid> {
   /// here too, or the "Busy" filter would hide a red card.
   static bool _taken(RestaurantTable table) =>
       table.floorStatus == TableFloorStatus.occupied;
+
+  /// Стол открывается тем, чем он для кафе является.
+  ///
+  /// Стол открывает свой счёт — всегда, и бильярдный тоже. Игра и счёт одно:
+  /// старт открывает счёт стола, стоп кладёт в него строку «Время», — и
+  /// панель между планом зала и счётом была лишней дверью на этом пути.
+  void _open(RestaurantTable table, RestaurantHall hall) {
+    widget.onTableSelected(table, hall);
+  }
 
   bool _matches(RestaurantTable table) {
     switch (_filter) {
@@ -212,9 +228,9 @@ class _OrdersTableGridState extends State<OrdersTableGrid> {
                             ),
                             const SizedBox(height: AppSpace.s3),
                             _TableCards(
+                              now: widget.now,
                               tables: entry.value,
-                              onTap: (table) =>
-                                  widget.onTableSelected(table, entry.key),
+                              onTap: (table) => _open(table, entry.key),
                               // Held rather than tapped: a tap opens the bill,
                               // which is what this screen is for a hundred times
                               // an evening. Pushing tables together happens once.
@@ -243,6 +259,9 @@ class _Toolbar extends StatelessWidget {
     required this.summary,
     required this.onShowAllOrders,
   });
+
+  /// Есть ли в филиале хоть один стол, который продаётся часами. Нет —
+  /// фильтра «Играют» в кафе не появляется: фильтровать нечего.
 
   final TableFilter filter;
   final ValueChanged<TableFilter> onFilter;
@@ -368,11 +387,14 @@ class _HallHeader extends StatelessWidget {
 
 class _TableCards extends StatelessWidget {
   const _TableCards({
+    this.now,
     required this.tables,
     required this.onTap,
     required this.onHold,
   });
 
+  /// Для тестов, насквозь до карточки.
+  final DateTime Function()? now;
   final List<RestaurantTable> tables;
   final ValueChanged<RestaurantTable> onTap;
   final ValueChanged<RestaurantTable> onHold;
@@ -399,6 +421,7 @@ class _TableCards extends StatelessWidget {
                 width: width,
                 child: _TableCard(
                   table: table,
+                  now: now,
                   onTap: () => onTap(table),
                   onHold: () => onHold(table),
                 ),
@@ -551,9 +574,13 @@ class _TableCard extends StatefulWidget {
     required this.table,
     required this.onTap,
     required this.onHold,
+    this.now,
   });
 
   final RestaurantTable table;
+
+  /// Для тестов: «сейчас» часов стола.
+  final DateTime Function()? now;
   final VoidCallback onTap;
   final VoidCallback onHold;
 
@@ -567,6 +594,52 @@ class _TableCard extends StatefulWidget {
 
 class _TableCardState extends State<_TableCard> {
   bool _focused = false;
+
+  /// Момент, от которого карточка дотикивает секунды: когда бокс последний
+  /// раз сказал, сколько натикало. Сбрасывается, только когда это число
+  /// изменилось, — иначе каждое обновление зала отбрасывало бы часы назад.
+  late DateTime _since = _now();
+
+  /// Тикают только карточки, на которых идёт игра. У обычного кафе таймера
+  /// нет ни одного, и ни один таймер не создаётся.
+  Timer? _tick;
+
+  DateTime _now() => (widget.now ?? DateTime.now)();
+
+  @override
+  void initState() {
+    super.initState();
+    _syncTick();
+  }
+
+  @override
+  void didUpdateWidget(_TableCard old) {
+    super.didUpdateWidget(old);
+    final was = old.table.timer;
+    final now = widget.table.timer;
+    if (was?.id != now?.id || was?.seconds != now?.seconds) {
+      _since = _now();
+    }
+    _syncTick();
+  }
+
+  void _syncTick() {
+    final running = widget.table.timer?.running ?? false;
+    if (running && _tick == null) {
+      _tick = Timer.periodic(const Duration(seconds: 1), (_) {
+        if (mounted) setState(() {});
+      });
+    } else if (!running) {
+      _tick?.cancel();
+      _tick = null;
+    }
+  }
+
+  @override
+  void dispose() {
+    _tick?.cancel();
+    super.dispose();
+  }
 
   static String _statusWord(AppLocalizations l10n, TableFloorStatus status) =>
       switch (status) {
@@ -650,7 +723,11 @@ class _TableCardState extends State<_TableCard> {
                         flex: 2,
                         child: Padding(
                           padding: const EdgeInsets.all(AppSpace.s3),
-                          child: _TableDetails(table: table),
+                          child: _TableDetails(
+                            table: table,
+                            since: _since,
+                            now: _now,
+                          ),
                         ),
                       ),
                     ],
@@ -846,9 +923,19 @@ class _WholeName extends StatelessWidget {
 /// The right two thirds of a table card: seats and waiter on top, then the
 /// one thing that matters — the money on a busy table, the word on any other.
 class _TableDetails extends StatelessWidget {
-  const _TableDetails({required this.table});
+  const _TableDetails({
+    required this.table,
+    required this.since,
+    required this.now,
+  });
 
   final RestaurantTable table;
+
+  /// Когда бокс последний раз сказал, сколько натикало на столе.
+  final DateTime since;
+
+  /// «Сейчас» — подменяется в тестах.
+  final DateTime Function() now;
 
   /// Names of the waiters this table is assigned to, from the staff list the
   /// Staff tab loads. Falls back to a count when that list is not in hand.
@@ -910,8 +997,23 @@ class _TableDetails extends StatelessWidget {
     // rest of the card's metadata once the party is seated and the table is
     // simply taken.
     final seated = table.booking?.seated ?? false;
-    final subline = booked || seated ? _bookingLine(l10n, table.booking) : null;
-    final sublineColor = booked
+    // Идущая игра занимает ту же строку и выигрывает её у брони: гость уже
+    // сидит, и администратору важнее, сколько натикало, чем на который час
+    // стол был записан. Строка на карточке одна — высота карточки общая.
+    final timer = table.timer;
+    final String? subline = timer != null
+        ? timer.prepaidOver
+              ? l10n.ttPrepaidOver
+              : '${formatClock(timer.secondsAt(since, now()))}'
+                    '${timer.running ? '' : ' · ${l10n.ttPaused}'}'
+        : booked || seated
+        ? _bookingLine(l10n, table.booking)
+        : null;
+    final sublineColor = timer != null
+        ? timer.prepaidOver
+              ? AppColors.textError
+              : AppColors.textPrimary
+        : booked
         ? AppColors.tableBookedText
         : AppColors.textTertiary;
 

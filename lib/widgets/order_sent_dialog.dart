@@ -30,6 +30,7 @@ class OrderSentDialog extends StatelessWidget {
     required this.orderType,
     required this.footnote,
     required this.onClose,
+    this.game,
     this.onSecondary,
     this.secondaryLabel,
   });
@@ -45,6 +46,10 @@ class OrderSentDialog extends StatelessWidget {
   final String footnote;
 
   final VoidCallback onClose;
+
+  /// Вместе с заказом включали время: пошло оно или нет — и почему. Заказ
+  /// при этом уже на кухне, и кассир не должен подумать, что не ушёл и он.
+  final ({bool started, String text})? game;
 
   /// The optional second button. The console offers "open it in orders" to
   /// whoever can see them, and nothing to whoever cannot.
@@ -147,6 +152,42 @@ class OrderSentDialog extends StatelessWidget {
                 ],
               ),
             ),
+            if (game case final game?)
+              Container(
+                key: const ValueKey('order-sent-game'),
+                margin: const EdgeInsets.fromLTRB(24, 0, 24, 18),
+                padding: const EdgeInsets.all(AppSpace.s3),
+                decoration: BoxDecoration(
+                  color: game.started
+                      ? AppColors.backgroundSuccessSoft
+                      : AppColors.backgroundErrorSoft,
+                  borderRadius: BorderRadius.circular(AppRadius.r12),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      game.started
+                          ? Icons.timer_outlined
+                          : Icons.timer_off_outlined,
+                      size: 20,
+                      color: game.started
+                          ? AppColors.textSuccess
+                          : AppColors.textError,
+                    ),
+                    const SizedBox(width: AppSpace.s2),
+                    Expanded(
+                      child: Text(
+                        game.text,
+                        style: AppStyle.b2Medium.copyWith(
+                          color: game.started
+                              ? AppColors.textSuccess
+                              : AppColors.textError,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             // Capped and scrollable: a table of six ordering twenty dishes
             // must not push the buttons off the screen.
             Flexible(

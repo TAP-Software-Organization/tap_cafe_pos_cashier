@@ -8,6 +8,7 @@ import 'package:tap_console/blocs/menu/menu_bloc.dart';
 import 'package:tap_console/blocs/menu/menu_event.dart';
 import 'package:tap_console/blocs/menu_control/menu_control_bloc.dart';
 import 'package:tap_console/blocs/menu_control/menu_control_event.dart';
+import 'package:tap_console/services/settings_api_service.dart';
 import 'package:tap_console/blocs/shift/shift_bloc.dart';
 import 'package:tap_console/blocs/shift/shift_event.dart';
 import 'package:tap_console/blocs/shift/shift_state.dart';
@@ -65,10 +66,27 @@ class _DashboardScreenState extends State<DashboardScreen> {
   Product? _selectedProduct;
   int _lastHandledStaffEventSeq = 0;
 
+  /// Продаёт ли этот филиал время столов. Решает платформа, бокс отдаёт
+  /// ответ в настройках филиала. Ложь, пока не ответил: в кафе без бильярда
+  /// лишние вкладки не должны мелькать на секунду при входе.
+  bool _sellsTableTime = false;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) => _bootstrapSession());
+    _loadTableTimeFlag();
+  }
+
+  Future<void> _loadTableTimeFlag() async {
+    try {
+      final settings = await SettingsApiService().fetch();
+      if (!mounted) return;
+      setState(() => _sellsTableTime = settings.sellsTableTime);
+    } catch (_) {
+      // Не ответил — живём как кафе без бильярда. Бокс всё равно откажет
+      // тому, кто попробует завести тариф или начать игру.
+    }
   }
 
   @override
@@ -238,7 +256,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
   Future<void> _startTableOrder(RestaurantTable table) =>
       _startOrder(OrderType.dineIn, table: table);
 
-  Future<void> _startOrder(OrderType wanted, {RestaurantTable? table}) async {
+  /// За занятый стол сели другие гости: их блюда — на свой счёт.
+  Future<void> _startTableBill(RestaurantTable table) =>
+      _startOrder(OrderType.dineIn, table: table, newBill: true);
+
+  Future<void> _startOrder(
+    OrderType wanted, {
+    RestaurantTable? table,
+    bool newBill = false,
+  }) async {
     final cart = context.read<CartBloc>();
 
     switch (newOrderStart(cart.state, wanted, tableId: table?.id)) {
@@ -271,6 +297,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     // любой другой — снимает, и выставленный раньше просто исчез бы.
     if (table != null) {
       cart.add(CartUpdateTableNumber(table.name, tableId: table.id));
+      cart.add(CartPickBill(newBill: newBill));
     }
     if (!mounted) return;
     // Отдельным экраном поверх всего, а не переключением вкладки: меню и
@@ -580,6 +607,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
         return ReportsTabScreen(
           showSales: user?.canViewReports ?? false,
           showStock: user?.canViewStockReports ?? false,
+          // Отчёт по времени столов читает тот же, кто продаёт это время,
+          // и только там, где платформа это время включила: в кафе без
+          // бильярда раздела нет вовсе.
+          showTableTime: _sellsTableTime && (user?.canSellTableTime ?? false),
         );
       case DashboardTab.menu:
         return MenuTabScreen(onShowProductDetails: _showProductDetails);
@@ -587,11 +618,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
         return OrdersControlTabScreen(
           onNewOrder: _startTableLessOrder,
           onNewTableOrder: _startTableOrder,
+          onNewTableBill: _startTableBill,
         );
       case DashboardTab.settings:
         return const MenuControlTabScreen();
       case DashboardTab.printers:
-        return const SystemSettingsTabScreen();
+        return SystemSettingsTabScreen(sellsTableTime: _sellsTableTime);
       case DashboardTab.guests:
         return const GuestsTabScreen();
       case DashboardTab.stock:

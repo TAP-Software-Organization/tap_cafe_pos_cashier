@@ -200,6 +200,19 @@ class CartUpdateTableNumber extends CartEvent {
   List<Object?> get props => [tableNumber, tableId];
 }
 
+/// На какой счёт занятого стола пойдут блюда: новый ([newBill]), названный
+/// ([orderId]) или — без того и другого — основной, как было всегда.
+class CartPickBill extends CartEvent {
+  const CartPickBill({this.newBill = false, this.orderId, this.orderNumber});
+
+  final bool newBill;
+  final String? orderId;
+  final int? orderNumber;
+
+  @override
+  List<Object?> get props => [newBill, orderId, orderNumber];
+}
+
 /// Update customer name (for delivery orders)
 class CartUpdateCustomerName extends CartEvent {
   final String? customerName;

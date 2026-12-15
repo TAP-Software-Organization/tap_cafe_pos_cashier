@@ -438,5 +438,137 @@
   "deliveryFeeToCafeOn": "Restoran kuryelere maaş öder. Kurye her şeyi kasaya teslim eder; teslimat ücreti alınan paraya dahildir.",
   "deliveryFeeToCafeOff": "Kuryeler teslimat ücretini kendilerine alır. Kurye siparişi teslimatsız teslim eder.",
   "feeToCafeShort": "Restorana",
-  "feeToCourierShort": "Kuryeye"
+  "feeToCourierShort": "Kuryeye",
+  "billChoiceTitle": "Bu masada zaten hesap var. Yemekler nereye yazılsın?",
+  "billChoiceAdd": "№{number} hesaba ekle",
+  "@billChoiceAdd": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "billChoiceNew": "Yeni hesap",
+  "billChoiceNewHint": "Bu masadaki başka misafirler için",
+  "billAsked": "Hesap istendi",
+  "tableBills": "Masanın hesapları",
+  "ttToOtherBill": "Başka hesaba…",
+  "ttSeparateBill": "Ayrı hesap",
+  "ttSeparateBillHint": "Süre bu masada kendi hesabına yazılır",
+  "ttNewCompany": "Yeni grup — yeni hesap",
+  "ttNewCompanyHint": "Önceki hesap açık kalır, ayrıca ödenir.",
+  "ttBoxTooOld": "Kutuyu 1.1.43 sürümüne güncelleyin — bu sürüm bunu yapamıyor",
+  "ttGameStopped": "Oyun durdu, süre hesapta",
+  "ttSettleGuest": "Misafirin hesabını kes",
+  "ttSettleHint": "Misafir erken ayrılıyor. Saat durmaz, diğerleri oynamaya devam eder.",
+  "ttSettleParts": "Ayrılan dahil kaç kişi oynuyor",
+  "ttSettleEqual": "Eşit",
+  "ttSettleByRounds": "Partilere göre",
+  "ttSettleWho": "Kim ayrılıyor",
+  "ttSettleDishes": "Onun yemekleri",
+  "ttSettleTime": "Süre: {total} ÷ {parts} = {share}",
+  "@ttSettleTime": {
+    "placeholders": {
+      "total": {
+        "type": "String"
+      },
+      "parts": {
+        "type": "int"
+      },
+      "share": {
+        "type": "String"
+      }
+    }
+  },
+  "ttSettlePayerTime": "Partiler · {name}: {share}",
+  "@ttSettlePayerTime": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "share": {
+        "type": "String"
+      }
+    }
+  },
+  "ttSettleAlready": "Toplam {total}, hesabı kesilen {settled}",
+  "@ttSettleAlready": {
+    "placeholders": {
+      "total": {
+        "type": "String"
+      },
+      "settled": {
+        "type": "String"
+      }
+    }
+  },
+  "ttSettleFood": "Yemekler: {sum}",
+  "@ttSettleFood": {
+    "placeholders": {
+      "sum": {
+        "type": "String"
+      }
+    }
+  },
+  "ttSettleMake": "Misafirin hesabını çıkar",
+  "ttGuestSettled": "{name} hesabını kesti · hesap №{number} · −{sum}",
+  "@ttGuestSettled": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "number": {
+        "type": "int"
+      },
+      "sum": {
+        "type": "String"
+      }
+    }
+  },
+  "ttGuestNotPaid": "ödeme bekliyor",
+  "ttTimeDue": "Süre için kalan",
+  "ttRoundOver": "Parti bitti — kim öder?",
+  "ttRoundHint": "Son partiden beri geçen süre seçilenlere yazılır. Birden fazlaysa eşit bölünür. Saat devam eder.",
+  "ttRoundNewName": "Oyuncu adı",
+  "ttRoundAddName": "Ekle",
+  "ttRoundSave": "Partiyi kaydet",
+  "ttRoundSaveFor": "Partiyi kaydet: {names}",
+  "@ttRoundSaveFor": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "ttRounds": "Partiler",
+  "ttRoundN": "Parti {number}",
+  "@ttRoundN": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "ttRoundUndo": "Sonuncuyu geri al",
+  "ttWhoOwes": "Kim ne kadar borçlu",
+  "ttShared": "Ortak",
+  "ttStillPlaying": "Oyun devam ediyor",
+  "ttStopGame": "Oyunu durdur",
+  "ttWhoPlays": "Kim oynuyor?",
+  "ttWhoPlaysHint": "Süre seçilen hesaba yazılır.",
+  "ttNewGuests": "Yeni misafirler — yeni hesap",
+  "ttMoveBill": "Süre hangi hesaba yazılsın",
+  "ttMoveBillHint": "Oyun devam eder — yalnızca hesap değişir.",
+  "ttSameGuests": "Aynı misafirler — hesap №{number}",
+  "@ttSameGuests": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "ttBilliard": "Bilardo",
+  "ttBilliardHint": "Süre siparişle birlikte başlar",
+  "ttGameStarted": "Bilardo: süre başladı",
+  "ttGameNotStarted": "Sipariş gönderildi ama süre başlamadı. Masada başlatma düğmesine basın."
 }

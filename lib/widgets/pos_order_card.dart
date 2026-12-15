@@ -3,7 +3,8 @@ import 'dart:async';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:tap_console/config/api_config.dart';
 import 'package:tap_console/l10n/app_l10n.dart';
-import 'package:tap_console/screens/quick_order_screen.dart' show scheduledLabel;
+import 'package:tap_console/screens/quick_order_screen.dart'
+    show scheduledLabel;
 import 'package:tap_console/models/models.dart';
 import 'package:tap_console/models/pos_order.dart';
 import 'package:tap_console/providers/providers.dart';
@@ -19,6 +20,7 @@ import 'bill_picker_drawer.dart';
 import '../utils/api_error_message.dart';
 import 'confirm_dialog.dart';
 import '../screens/order_edit_screen.dart';
+import '../screens/table_time/table_time_billing.dart';
 import 'delivery_stage.dart';
 import 'order_courier_block.dart';
 import 'order_delivery_panel.dart';
@@ -54,9 +56,15 @@ class PosOrderCard extends StatelessWidget {
     required this.order,
     this.expanded = true,
     this.onToggleExpanded,
+    this.game,
   });
 
   final PosOrder order;
+
+  /// Игра этого счёта: время, которое кассир называет гостю. Видно у
+  /// раскрытой карточки, рядом с блюдами. Пусто у всего, что часами не
+  /// торгуется, — у доставки, у «с собой», у обычного зала.
+  final Widget? game;
 
   /// Whether the dishes, the money and the buttons are showing. The header
   /// always is: collapsed, a card still says which order it is, whose table,
@@ -178,6 +186,9 @@ class PosOrderCard extends StatelessWidget {
           _buildHeader(context, delivery),
           if (expanded) ...[
             const Divider(height: 1, color: AppColors.borderDefault),
+            // Вместе с блюдами: свёрнутая карточка отвечает, чей это счёт и
+            // на сколько он, а разбор времени нужен, когда её раскрыли.
+            ?game,
             ?_buildCancelReason(context),
             _buildContent(context, delivery),
           ],
@@ -1599,6 +1610,14 @@ class PosOrderCard extends StatelessWidget {
       );
     } catch (error) {
       if (!context.mounted) return;
+      if (isStillPlaying('$error')) {
+        await showStillPlaying(
+          context,
+          orderId: order.id,
+          message: apiErrorMessage(error),
+        );
+        return;
+      }
       // Бокс объясняет отказ сам — «заказ на кухне дольше 5 мин, отменить
       // может только администратор». Показываем его слова без обёртки.
       ScaffoldMessenger.of(context).showSnackBar(

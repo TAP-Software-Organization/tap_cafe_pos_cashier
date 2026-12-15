@@ -11,7 +11,10 @@ void main() {
     expect(OrderType.dineIn.isTableLess, isFalse);
   });
 
-  test('a kind from a newer box does not crash the till: it reads as takeaway', () {
-    expect(OrderType.fromString('SOMETHING_NEW'), OrderType.takeaway);
-  });
+  test(
+    'a kind from a newer box does not crash the till: it reads as takeaway',
+    () {
+      expect(OrderType.fromString('SOMETHING_NEW'), OrderType.takeaway);
+    },
+  );
 }

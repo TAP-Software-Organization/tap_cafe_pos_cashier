@@ -56,8 +56,11 @@ class _FakeGuests implements CustomersApiService {
 
   // Эти ручки нужны разделу «Гости», а не подсказкам; здесь их не зовут.
   @override
-  Future<GuestPage> list({String query = '', int page = 1, int pageSize = 50}) async =>
-      const GuestPage(items: [], total: 0);
+  Future<GuestPage> list({
+    String query = '',
+    int page = 1,
+    int pageSize = 50,
+  }) async => const GuestPage(items: [], total: 0);
 
   @override
   Future<void> create({
@@ -77,7 +80,6 @@ class _FakeGuests implements CustomersApiService {
     String? birthday,
     String? notes,
   }) async {}
-
 }
 
 class _FakeOrdersApi implements OrdersApiService {
@@ -86,8 +88,10 @@ class _FakeOrdersApi implements OrdersApiService {
       throw Exception('Connection refused');
 
   @override
-  Future<Map<String, dynamic>> createOrder(Map<String, dynamic> body) async =>
-      {'orderNumber': 12, 'orderStatus': 'OPEN'};
+  Future<Map<String, dynamic>> createOrder(Map<String, dynamic> body) async => {
+    'orderNumber': 12,
+    'orderStatus': 'OPEN',
+  };
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -127,7 +131,10 @@ class _OpenShift extends ShiftBloc {
   );
 }
 
-Future<CartBloc> _pump(WidgetTester tester, {required _FakeGuests guests}) async {
+Future<CartBloc> _pump(
+  WidgetTester tester, {
+  required _FakeGuests guests,
+}) async {
   CustomersApiService.instance = guests;
   addTearDown(() => CustomersApiService.instance = CustomersApiService());
   LanguageProvider.instance.setLanguage('ru');
@@ -204,7 +211,10 @@ void main() {
     await _pump(tester, guests: guests);
     await _openDetails(tester, 'Доставка');
 
-    await tester.enterText(find.widgetWithText(TextField, '## ######'), '65112');
+    await tester.enterText(
+      find.widgetWithText(TextField, '## ######'),
+      '65112',
+    );
     await tester.pumpAndSettle(const Duration(milliseconds: 400));
 
     expect(find.text('Мерджен'), findsOneWidget);
@@ -228,7 +238,10 @@ void main() {
     final cart = await _pump(tester, guests: _FakeGuests([mergen]));
     await _openDetails(tester, 'Доставка');
 
-    await tester.enterText(find.widgetWithText(TextField, '## ######'), '65112');
+    await tester.enterText(
+      find.widgetWithText(TextField, '## ######'),
+      '65112',
+    );
     await tester.pumpAndSettle(const Duration(milliseconds: 400));
     await tester.tap(find.text('Мерджен'));
     await tester.pumpAndSettle();
@@ -244,7 +257,10 @@ void main() {
     final cart = await _pump(tester, guests: _FakeGuests([mergen]));
     await _openDetails(tester, 'В зале');
 
-    await tester.enterText(find.widgetWithText(TextField, '## ######'), '65112');
+    await tester.enterText(
+      find.widgetWithText(TextField, '## ######'),
+      '65112',
+    );
     await tester.pumpAndSettle(const Duration(milliseconds: 400));
     await tester.tap(find.text('Мерджен'));
     await tester.pumpAndSettle();
@@ -259,7 +275,10 @@ void main() {
     final cart = await _pump(tester, guests: _FakeGuests([mergen]));
     await _openDetails(tester, 'Доставка');
 
-    await tester.enterText(find.widgetWithText(TextField, '## ######'), '65112');
+    await tester.enterText(
+      find.widgetWithText(TextField, '## ######'),
+      '65112',
+    );
     await tester.pumpAndSettle(const Duration(milliseconds: 400));
     await tester.tap(find.text('Мерджен'));
     await tester.pumpAndSettle();

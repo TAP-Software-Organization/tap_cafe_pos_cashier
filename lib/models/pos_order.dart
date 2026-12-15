@@ -36,6 +36,7 @@ class PosOrder {
     this.paymentMethod,
     required this.items,
     this.tableId,
+    this.splitFromOrderId,
     this.tableName,
     this.billRequestedAt,
     this.servedAt,
@@ -62,6 +63,10 @@ class PosOrder {
   final String orderType;
   final String orderStatus;
   final String? tableId;
+
+  /// Отдельный счёт того же стола: новые гости или вынесенная часть. Null у
+  /// основного — в него и ложатся блюда, посланные просто «на стол».
+  final String? splitFromOrderId;
 
   /// Name of the table this order sits on, sent alongside `tableId` by the
   /// API. Null for takeaway orders, which have no table.
@@ -322,6 +327,7 @@ class PosOrder {
       orderType: json['orderType'] as String,
       orderStatus: json['orderStatus'] as String,
       tableId: json['tableId'] as String?,
+      splitFromOrderId: json['splitFromOrderId'] as String?,
       tableName: (json['table'] as Map<String, dynamic>?)?['name'] as String?,
       billRequestedAt: json['billRequestedAt'] != null
           ? DateTime.tryParse(json['billRequestedAt'] as String)

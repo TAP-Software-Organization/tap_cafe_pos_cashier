@@ -7,6 +7,7 @@ import 'delivery_tab.dart';
 import 'menu_password_tab.dart';
 import 'opening_hours_tab.dart';
 import 'ordering_tab.dart';
+import 'table_tariffs_tab.dart';
 import 'printers_tab.dart';
 import 'server_address_tab.dart';
 import 'service_charge_tab.dart';
@@ -21,7 +22,12 @@ import 'shared/system_settings_section.dart';
 /// printers do: somebody setting a till up works through this tab once and
 /// does not come back.
 class SystemSettingsTabScreen extends StatefulWidget {
-  const SystemSettingsTabScreen({super.key});
+  const SystemSettingsTabScreen({super.key, this.sellsTableTime = false});
+
+  /// Продаёт ли филиал время столов — решение платформы. Выключено значит,
+  /// что цены часа в этом кафе не существует: вкладку не показываем, а бокс
+  /// откажет 403 всякому, кто попробует завести правило в обход.
+  final bool sellsTableTime;
 
   @override
   State<SystemSettingsTabScreen> createState() =>
@@ -31,24 +37,12 @@ class SystemSettingsTabScreen extends StatefulWidget {
 class _SystemSettingsTabScreenState extends State<SystemSettingsTabScreen> {
   SystemSettingsSection? _section;
 
-  /// Printers are two permissions in one panel and the panel sorts that out
-  /// itself; the four cafe settings are one, and without it there is nothing
-  /// on them to see, let alone change.
-  List<SystemSettingsSection> _visibleSections(AuthUser? user) {
-    final canManageSettings = user?.canManageSettings ?? false;
-    return [
-      if ((user?.canViewMenu ?? false) || canManageSettings)
-        SystemSettingsSection.printers,
-      if (canManageSettings) SystemSettingsSection.serviceCharge,
-      if (canManageSettings) SystemSettingsSection.delivery,
-      if (canManageSettings) SystemSettingsSection.openingHours,
-      if (canManageSettings) SystemSettingsSection.ordering,
-      // Both of these were on the printers page for everyone who could open
-      // it, with the right deciding only whether they could be changed.
-      SystemSettingsSection.menuPassword,
-      SystemSettingsSection.serverAddress,
-    ];
-  }
+  List<SystemSettingsSection> _visibleSections(AuthUser? user) =>
+      visibleSystemSettingsSections(
+        canViewMenu: user?.canViewMenu ?? false,
+        canManageSettings: user?.canManageSettings ?? false,
+        sellsTableTime: widget.sellsTableTime,
+      );
 
   void _onSectionSelected(SystemSettingsSection section) {
     setState(() => _section = section);
@@ -95,6 +89,11 @@ class _SystemSettingsTabScreenState extends State<SystemSettingsTabScreen> {
         );
       case SystemSettingsSection.ordering:
         return OrderingTab(
+          onSectionSelected: _onSectionSelected,
+          visibleSections: visible,
+        );
+      case SystemSettingsSection.tableTariffs:
+        return TableTariffsTab(
           onSectionSelected: _onSectionSelected,
           visibleSections: visible,
         );
