@@ -539,9 +539,6 @@ class RoundSheet extends StatefulWidget {
 }
 
 class _RoundSheetState extends State<RoundSheet> {
-  /// Больше бокс не берёт.
-  static const int _maxPayers = 6;
-
   TableTimeApiService get _api => widget.api ?? TableTimeApiService.instance;
 
   final TextEditingController _name = TextEditingController();
@@ -549,7 +546,15 @@ class _RoundSheetState extends State<RoundSheet> {
 
   /// Введённые здесь имена, которых бокс ещё не видел.
   final List<String> _added = [];
-  final Set<String> _chosen = {};
+
+  /// Кто проиграл партию — один человек.
+  ///
+  /// Раньше отмечали «кто платит», и отметить можно было сразу нескольких:
+  /// время делилось между ними поровну. За столом так не бывает — партию
+  /// проигрывает кто-то один, и платит он (Расул, 16 дек 2026). Двое
+  /// выбранных были не возможностью, а способом незаметно разделить время
+  /// пополам одним лишним касанием.
+  String? _chosen;
   bool _busy = false;
   String? _error;
 
@@ -578,15 +583,14 @@ class _RoundSheetState extends State<RoundSheet> {
   String get _typed => _name.text.replaceAll(',', ' ').trim();
 
   /// Недописанное имя тоже считается: набрал и сразу нажал «Записать».
-  List<String> get _payers =>
-      {..._chosen, if (_typed.isNotEmpty) _typed}.toList();
+  List<String> get _payers => [?(_typed.isNotEmpty ? _typed : _chosen)];
 
   void _addTyped() {
     final name = _typed;
     if (name.isEmpty) return;
     setState(() {
       if (!_names.contains(name)) _added.add(name);
-      _chosen.add(name);
+      _chosen = name;
       _name.clear();
     });
   }
@@ -605,7 +609,7 @@ class _RoundSheetState extends State<RoundSheet> {
       setState(() {
         _games = games;
         _busy = false;
-        _chosen.clear();
+        _chosen = null;
         _name.clear();
       });
       widget.onChanged?.call();
@@ -650,7 +654,7 @@ class _RoundSheetState extends State<RoundSheet> {
             icon: Icons.check,
             expand: true,
             busy: _busy,
-            onPressed: payers.isEmpty || payers.length > _maxPayers || _busy
+            onPressed: payers.isEmpty || _busy
                 ? null
                 : () => _run(() => _api.round(widget.sessionId, payers)),
           ),
@@ -669,11 +673,9 @@ class _RoundSheetState extends State<RoundSheet> {
                     child: DsChoiceChip(
                       key: ValueKey('round-name-$name'),
                       label: name,
-                      selected: _chosen.contains(name),
+                      selected: _chosen == name,
                       onTap: () => setState(
-                        () => _chosen.contains(name)
-                            ? _chosen.remove(name)
-                            : _chosen.add(name),
+                        () => _chosen = _chosen == name ? null : name,
                       ),
                     ),
                   ),
@@ -758,6 +760,18 @@ class WhoOwes extends StatelessWidget {
             amount: payer.due,
             strong: true,
           ),
+        // Сколько всего за время: по именам видно, кто сколько должен, а
+        // общую цифру кассир складывал в уме — её же он называет гостю
+        // первой (Расул, 16 дек 2026).
+        if (payers.length > 1) ...[
+          const SizedBox(height: AppSpace.s1),
+          GameMoneyRow(
+            key: const ValueKey('owes-total'),
+            label: l10n.ttRoundTotal,
+            amount: payers.fold<double>(0, (sum, p) => sum + p.due),
+            strong: true,
+          ),
+        ],
       ],
     );
   }
