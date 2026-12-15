@@ -1094,6 +1094,27 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
             ),
           ),
           const SizedBox(width: AppSpace.s4),
+          // Живые счета стола и то, что он заказывал сегодня.
+          //
+          // Открывается стол по-прежнему на живых: закрытый счёт рядом с
+          // живым кассиры путали (Расул, 8 дек 2026). Но «что за этим столом
+          // брали сегодня» спрашивают каждый день, а ответ лежал за кнопкой
+          // дат — то есть нигде. Теперь это один тап, и он никуда не уводит:
+          // тот же список, тот же стол, просто с доделанными счетами.
+          DsChoiceChip(
+            label: l10n.ordersFilterLive,
+            compact: true,
+            selected: _status == kOrdersLive && !hasRange,
+            onTap: _clearDateRange,
+          ),
+          const SizedBox(width: AppSpace.s2),
+          DsChoiceChip(
+            label: l10n.periodToday,
+            compact: true,
+            selected: _isTodayAtTable,
+            onTap: _showTodayAtTable,
+          ),
+          const SizedBox(width: AppSpace.s4),
           // Up here with the table rather than on a strip of their own: one
           // table's bills are few enough that a whole toolbar under the title
           // was a band of empty space above the first order.
@@ -1120,6 +1141,38 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
           ],
         ],
       ),
+    );
+  }
+
+  /// Открыт ли стол на сегодняшнем дне целиком — живые и доделанные.
+  bool get _isTodayAtTable {
+    final from = _dateFrom;
+    final to = _dateTo;
+    if (from == null || to == null || _status != null) return false;
+    final now = DateTime.now();
+    return _sameDay(from, now) && _sameDay(to, now);
+  }
+
+  static bool _sameDay(DateTime a, DateTime b) =>
+      a.year == b.year && a.month == b.month && a.day == b.day;
+
+  /// Все сегодняшние счета этого стола: закрытые и отменённые тоже.
+  ///
+  /// Ровно то же, что выбрать сегодняшний день в датах, — а это и есть
+  /// вопрос про историю, поэтому статус снимается вместе с ним.
+  void _showTodayAtTable() {
+    if (_isTodayAtTable) return;
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    setState(() {
+      _dateFrom = today;
+      _dateTo = today;
+      _status = null;
+    });
+    context.read<OrderProvider>().setDateRange(
+      today,
+      today,
+      changeStatus: true,
     );
   }
 
