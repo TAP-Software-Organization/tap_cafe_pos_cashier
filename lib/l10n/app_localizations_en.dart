@@ -3431,7 +3431,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get countReasonShrinkage => 'Dried out';
 
   @override
-  String get countOpen => 'Count now';
+  String get countOpen => 'Stocktake';
 
   @override
   String get countDone => 'Count posted';

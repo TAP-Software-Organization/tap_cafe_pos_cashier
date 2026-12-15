@@ -56,6 +56,9 @@ class _FakeStock extends StockApiService {
   );
 
   @override
+  Future<List<StockCountSummary>> counts() async => const [];
+
+  @override
   Future<List<CatalogCategory>> catalogCategories({
     bool includeInactive = false,
   }) async => categories ?? const [];
@@ -360,5 +363,19 @@ void main() {
       expect(find.text('Рис'), findsOneWidget);
       expect(find.text('Масло'), findsOneWidget);
     });
+  });
+
+  testWidgets('прошлые пересчёты открываются из шапки листа', (tester) async {
+    // Спрашивают «когда последний раз считали бар», уже стоя над листом,
+    // поэтому кнопка живёт здесь, а не на странице склада.
+    await _pump(tester, _FakeStock());
+
+    expect(find.text('Прошлые пересчёты'), findsOneWidget);
+
+    await tester.tap(find.text('Прошлые пересчёты'));
+    await tester.pumpAndSettle();
+
+    // Открылась панель истории: у неё свой заголовок и свой пустой ответ.
+    expect(find.text('Пока никто не считал'), findsOneWidget);
   });
 }

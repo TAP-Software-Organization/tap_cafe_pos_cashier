@@ -452,7 +452,7 @@ void main() {
     // The four that write a movement are not.
     expect(find.text('Приход'), findsNothing);
     expect(find.text('Списание'), findsNothing);
-    expect(find.text('Пересчитать'), findsNothing);
+    expect(find.text('Инвентаризация'), findsNothing);
     expect(find.text('Новый ингредиент'), findsNothing);
   });
 
@@ -553,7 +553,7 @@ void main() {
       for (final label in const [
         'Приход',
         'Списание',
-        'Пересчитать',
+        'Инвентаризация',
         'Группы',
         'Поставщики',
         'Места хранения',

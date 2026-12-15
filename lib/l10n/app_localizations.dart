@@ -6039,7 +6039,7 @@ abstract class AppLocalizations {
   /// No description provided for @countOpen.
   ///
   /// In en, this message translates to:
-  /// **'Count now'**
+  /// **'Stocktake'**
   String get countOpen;
 
   /// No description provided for @countDone.
