@@ -378,4 +378,39 @@ void main() {
     // Открылась панель истории: у неё свой заголовок и свой пустой ответ.
     expect(find.text('Пока никто не считал'), findsOneWidget);
   });
+
+  testWidgets('вписанное раньше возвращается в поля', (tester) async {
+    // Считают ночью, полторы сотни позиций руками. Если касса закрылась,
+    // бокс отдаёт незаконченный лист обратно — человек продолжает, а не
+    // переписывает свою же работу (Расул, 16 дек 2026).
+    await _pump(
+      tester,
+      _FakeStock(
+        lines: const [
+          CountLine(
+            productId: 'p-rice',
+            nameEn: 'Rice',
+            nameRu: 'Рис',
+            unit: 'G',
+            expectedQty: 50000,
+            countedQty: 49000,
+            reason: 'SHRINKAGE',
+          ),
+          CountLine(
+            productId: 'p-oil',
+            nameEn: 'Oil',
+            nameRu: 'Масло',
+            unit: 'ML',
+            expectedQty: 3000,
+          ),
+        ],
+      ),
+    );
+
+    expect(find.widgetWithText(TextField, '49000'), findsOneWidget);
+    // Причина тоже вернулась: кнопка выбрана, и повторно её не спросят.
+    expect(find.text('Усушка'), findsWidgets);
+    // Непосчитанное осталось пустым.
+    expect(find.widgetWithText(TextField, '3000'), findsNothing);
+  });
 }

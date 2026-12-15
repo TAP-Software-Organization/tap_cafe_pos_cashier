@@ -2401,7 +2401,6 @@
   "countsHistorySubtitle": "Когда считали полку и что разошлось",
   "countsHistoryEmpty": "Пока никто не считал",
   "countsHistoryOpen": "Прошлые пересчёты",
-  "countsHistoryDraft": "Черновик",
   "countsHistoryLines": "строк",
   "countsHistoryDiff": "разошлось",
   "countsHistoryAgreed": "всё сошлось",

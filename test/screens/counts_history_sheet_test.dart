@@ -98,12 +98,6 @@ void main() {
     expect(find.text('3 строк · всё сошлось'), findsOneWidget);
   });
 
-  testWidgets('черновик помечен', (tester) async {
-    await _pump(tester, _FakeStock(list: [_summary(status: 'DRAFT')]));
-
-    expect(find.text('Черновик'), findsOneWidget);
-  });
-
   testWidgets('строки листа тянутся только по нажатию', (tester) async {
     final api = _FakeStock(
       list: [_summary()],

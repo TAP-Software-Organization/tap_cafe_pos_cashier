@@ -11403,12 +11403,6 @@ abstract class AppLocalizations {
   /// Stocktake history in the stock screen
   ///
   /// In en, this message translates to:
-  /// **'Draft'**
-  String get countsHistoryDraft;
-
-  /// Stocktake history in the stock screen
-  ///
-  /// In en, this message translates to:
   /// **'lines'**
   String get countsHistoryLines;
 

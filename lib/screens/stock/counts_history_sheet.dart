@@ -181,15 +181,6 @@ class _CountsHistorySheetState extends State<CountsHistorySheet> {
                             color: AppColors.textTertiary,
                           ),
                         ),
-                        if (!c.isPosted) ...[
-                          const SizedBox(width: AppSpace.s2),
-                          Text(
-                            l10n.countsHistoryDraft,
-                            style: AppStyle.paraXs.copyWith(
-                              color: AppColors.textWarning,
-                            ),
-                          ),
-                        ],
                       ],
                     ),
                     Text(
@@ -197,7 +188,7 @@ class _CountsHistorySheetState extends State<CountsHistorySheet> {
                         '${c.typedLines} ${l10n.countsHistoryLines}',
                         if (c.differences > 0)
                           '${c.differences} ${l10n.countsHistoryDiff}'
-                        else if (c.isPosted)
+                        else
                           l10n.countsHistoryAgreed,
                         if (c.countedBy != null)
                           '${l10n.countsHistoryWho}: ${c.countedBy}',

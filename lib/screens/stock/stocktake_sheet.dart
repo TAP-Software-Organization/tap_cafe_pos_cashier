@@ -109,6 +109,7 @@ class _StocktakeSheetState extends State<StocktakeSheet> {
         _groupOf = groupOf;
         _loading = false;
       });
+      _restore(count);
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -116,6 +117,22 @@ class _StocktakeSheetState extends State<StocktakeSheet> {
         _loading = false;
       });
     }
+  }
+
+  /// Возвращает в поля то, что уже вписали в этот лист.
+  ///
+  /// Склад считают ночью, после закрытия смены, и считают долго — полторы
+  /// сотни позиций руками. Касса за это время может закрыться или
+  /// перезапуститься; бокс хранит незаконченный лист и отдаёт его обратно,
+  /// поэтому человек возвращается к своим числам, а не начинает заново.
+  void _restore(StockCount count) {
+    for (final line in count.lines) {
+      if (line.countedQty != null) {
+        _field(line.productId).text = _short(line.countedQty!);
+      }
+      if (line.reason != null) _reason[line.productId] = line.reason!;
+    }
+    if (mounted) setState(() {});
   }
 
   TextEditingController _field(String productId) => _counted.putIfAbsent(
