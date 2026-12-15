@@ -73,7 +73,26 @@ const _places = [
   ),
 ];
 
-Future<void> _pump(WidgetTester tester, _FakeStock api, StockMove move) async {
+/// Склад из `n` позиций, чтобы проверить, что список не обрезан.
+List<StockBalance> _shelf(int n) => [
+  for (var i = 1; i <= n; i++)
+    StockBalance(
+      id: 'p-$i',
+      nameEn: 'Item $i',
+      nameRu: 'Позиция $i',
+      unit: 'G',
+      onHand: 1000,
+      value: 10,
+      low: false,
+    ),
+];
+
+Future<void> _pump(
+  WidgetTester tester,
+  _FakeStock api,
+  StockMove move, {
+  List<StockBalance> balances = const [_rice],
+}) async {
   LanguageProvider.instance.setLanguage('ru');
   tester.view.physicalSize = const Size(1600, 1200);
   tester.view.devicePixelRatio = 1.0;
@@ -96,7 +115,7 @@ Future<void> _pump(WidgetTester tester, _FakeStock api, StockMove move) async {
             key: ValueKey('$move'),
             api: api,
             move: move,
-            balances: const [_rice],
+            balances: balances,
             places: _places,
           ),
         ),
@@ -200,6 +219,36 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.textContaining('changes nothing'), findsOneWidget);
+    });
+  });
+
+  group('выбор позиции', () {
+    testWidgets('список показывает весь склад, а не первые восемь', (
+      tester,
+    ) async {
+      // У «Алтын Бильярда» 154 позиции: обрезанный список прятал всё, что
+      // ниже восьмой строки, и перенести такую позицию было нечем.
+      final api = _FakeStock();
+      await _pump(tester, api, StockMove.transfer, balances: _shelf(20));
+
+      await tester.dragUntilVisible(
+        find.text('Позиция 20'),
+        find.byType(ListView),
+        const Offset(0, -200),
+      );
+
+      expect(find.text('Позиция 20'), findsOneWidget);
+    });
+
+    testWidgets('поиск сужает список, а не режет его по счёту', (tester) async {
+      final api = _FakeStock();
+      await _pump(tester, api, StockMove.transfer, balances: _shelf(20));
+
+      await tester.enterText(find.byType(TextField).first, 'Позиция 1');
+      await tester.pumpAndSettle();
+
+      // Позиция 1 и десятки: 1, 10–19.
+      expect(find.text('Позиция 19'), findsOneWidget);
     });
   });
 }

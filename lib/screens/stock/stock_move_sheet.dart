@@ -131,12 +131,18 @@ class _StockMoveSheetState extends State<StockMoveSheet> {
     final l10n = l10nOf(context);
     final lang = context.watch<LanguageProvider>().lang;
     final needle = _search.text.trim().toLowerCase();
-    final shown = widget.balances
-        .where(
-          (b) => needle.isEmpty || b.name(lang).toLowerCase().contains(needle),
-        )
-        .take(_product == null ? 8 : 0)
-        .toList();
+    // Весь склад, а не первые строки: у кафе полторы сотни позиций, и
+    // обрезанный список прятал всё, что ниже восьмой (Расул, 15 дек 2026).
+    // Список крутится сам и строит только видимые строки, как в приёмке.
+    final shown = _product == null
+        ? widget.balances
+              .where(
+                (b) =>
+                    needle.isEmpty ||
+                    b.name(lang).toLowerCase().contains(needle),
+              )
+              .toList()
+        : const <StockBalance>[];
 
     // Pinned, like the other two stock sheets. A write-off grows a reason
     // picker and a note under the quantity, a transfer grows two place
