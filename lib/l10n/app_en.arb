@@ -3470,5 +3470,126 @@
         "type": "int"
       }
     }
-  }
+  },
+  "billChoiceTitle": "This table already has a bill. Where do the dishes go?",
+  "billChoiceAdd": "Add to bill №{number}",
+  "@billChoiceAdd": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "billChoiceNew": "New bill",
+  "billChoiceNewHint": "For other guests at this table",
+  "billAsked": "Bill requested",
+  "tableBills": "Table bills",
+  "ttAddGame": "Add billiards",
+  "ttAddGameHint": "The game goes onto this bill. Pick a free table.",
+  "ttStartOnBill": "Start on a table's bill…",
+  "ttPickBill": "Whose bill",
+  "ttPickBillHint": "The guests sit at another table — the game goes onto their bill.",
+  "ttNoOpenBills": "There are no open bills",
+  "ttToOtherBill": "To another bill…",
+  "ttSeparateBill": "Separate bill",
+  "ttSeparateBillHint": "The game on its own, at the billiard table",
+  "ttNewCompany": "New party — new bill",
+  "ttNewCompanyHint": "The previous bill stays open and is paid separately.",
+  "ttBoxTooOld": "Update the box to 1.1.43 — this one cannot do it yet",
+  "ttGameStopped": "The game is stopped, the time is on the bill",
+  "ttSettleGuest": "Settle one guest",
+  "ttSettleHint": "The guest leaves early. The clock keeps running for the rest.",
+  "ttSettleParts": "How many are playing, including the one leaving",
+  "ttSettleEqual": "Equally",
+  "ttSettleByRounds": "By games lost",
+  "ttSettleWho": "Who is leaving",
+  "ttSettleDishes": "Their dishes",
+  "ttSettleTime": "Time: {total} ÷ {parts} = {share}",
+  "@ttSettleTime": {
+    "placeholders": {
+      "total": {
+        "type": "String"
+      },
+      "parts": {
+        "type": "int"
+      },
+      "share": {
+        "type": "String"
+      }
+    }
+  },
+  "ttSettlePayerTime": "Games · {name}: {share}",
+  "@ttSettlePayerTime": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "share": {
+        "type": "String"
+      }
+    }
+  },
+  "ttSettleAlready": "{total} on the clock, {settled} already settled",
+  "@ttSettleAlready": {
+    "placeholders": {
+      "total": {
+        "type": "String"
+      },
+      "settled": {
+        "type": "String"
+      }
+    }
+  },
+  "ttSettleFood": "Dishes: {sum}",
+  "@ttSettleFood": {
+    "placeholders": {
+      "sum": {
+        "type": "String"
+      }
+    }
+  },
+  "ttSettleMake": "Make the guest's bill",
+  "ttGuestSettled": "{name} settled · bill №{number} · −{sum}",
+  "@ttGuestSettled": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "number": {
+        "type": "int"
+      },
+      "sum": {
+        "type": "String"
+      }
+    }
+  },
+  "ttGuestNotPaid": "not paid yet",
+  "ttTimeDue": "Time still due",
+  "ttRoundOver": "Game over — who pays?",
+  "ttRoundHint": "The time since the last game goes to whoever you pick. Several share it equally. The clock keeps running.",
+  "ttRoundNewName": "Player's name",
+  "ttRoundAddName": "Add",
+  "ttRoundSave": "Record the game",
+  "ttRoundSaveFor": "Record the game: {names}",
+  "@ttRoundSaveFor": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "ttRounds": "Games",
+  "ttRoundN": "Game {number}",
+  "@ttRoundN": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "ttRoundUndo": "Undo the last one",
+  "ttWhoOwes": "Who owes what",
+  "ttShared": "Shared",
+  "ttStillPlaying": "The game is still on",
+  "ttStopGame": "Stop the game"
 }

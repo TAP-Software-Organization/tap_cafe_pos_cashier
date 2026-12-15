@@ -5,6 +5,8 @@ import '../l10n/app_l10n.dart';
 import '../l10n/app_localizations.dart';
 import '../models/pos_order.dart';
 import '../providers/providers.dart';
+import '../screens/table_time/table_time_billing.dart';
+import '../utils/api_error_message.dart';
 import '../utils/colors.dart';
 import '../utils/money.dart';
 import '../utils/style.dart';
@@ -267,6 +269,16 @@ class _BillPickerDrawerState extends State<BillPickerDrawer> {
       navigator.pop();
     } catch (e) {
       if (!mounted) return;
+      if (isStillPlaying(e.toString())) {
+        final host = Navigator.of(context).context;
+        Navigator.of(context).pop();
+        await showStillPlaying(
+          host,
+          orderId: widget.order.id,
+          message: apiErrorMessage(e),
+        );
+        return;
+      }
       setState(() {
         _busy = false;
         _error = e.toString();

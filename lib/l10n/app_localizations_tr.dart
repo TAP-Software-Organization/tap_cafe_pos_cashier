@@ -6301,4 +6301,166 @@ class AppLocalizationsTr extends AppLocalizations {
   String ttRoundingLabel(int count) {
     return 'step $count min';
   }
+
+  @override
+  String get billChoiceTitle =>
+      'Bu masada zaten hesap var. Yemekler nereye yazılsın?';
+
+  @override
+  String billChoiceAdd(int number) {
+    return '№$number hesaba ekle';
+  }
+
+  @override
+  String get billChoiceNew => 'Yeni hesap';
+
+  @override
+  String get billChoiceNewHint => 'Bu masadaki başka misafirler için';
+
+  @override
+  String get billAsked => 'Hesap istendi';
+
+  @override
+  String get tableBills => 'Masanın hesapları';
+
+  @override
+  String get ttAddGame => 'Bilardo ekle';
+
+  @override
+  String get ttAddGameHint => 'Oyun süresi bu hesaba yazılır. Boş masa seçin.';
+
+  @override
+  String get ttStartOnBill => 'Masanın hesabına başlat…';
+
+  @override
+  String get ttPickBill => 'Kimin hesabına';
+
+  @override
+  String get ttPickBillHint =>
+      'Misafirler başka masada — oyun onların hesabına yazılır.';
+
+  @override
+  String get ttNoOpenBills => 'Açık hesap yok';
+
+  @override
+  String get ttToOtherBill => 'Başka hesaba…';
+
+  @override
+  String get ttSeparateBill => 'Ayrı hesap';
+
+  @override
+  String get ttSeparateBillHint => 'Oyun tek başına, bilardo masasında';
+
+  @override
+  String get ttNewCompany => 'Yeni grup — yeni hesap';
+
+  @override
+  String get ttNewCompanyHint => 'Önceki hesap açık kalır, ayrıca ödenir.';
+
+  @override
+  String get ttBoxTooOld =>
+      'Kutuyu 1.1.43 sürümüne güncelleyin — bu sürüm bunu yapamıyor';
+
+  @override
+  String get ttGameStopped => 'Oyun durdu, süre hesapta';
+
+  @override
+  String get ttSettleGuest => 'Misafirin hesabını kes';
+
+  @override
+  String get ttSettleHint =>
+      'Misafir erken ayrılıyor. Saat durmaz, diğerleri oynamaya devam eder.';
+
+  @override
+  String get ttSettleParts => 'Ayrılan dahil kaç kişi oynuyor';
+
+  @override
+  String get ttSettleEqual => 'Eşit';
+
+  @override
+  String get ttSettleByRounds => 'Partilere göre';
+
+  @override
+  String get ttSettleWho => 'Kim ayrılıyor';
+
+  @override
+  String get ttSettleDishes => 'Onun yemekleri';
+
+  @override
+  String ttSettleTime(String total, int parts, String share) {
+    return 'Süre: $total ÷ $parts = $share';
+  }
+
+  @override
+  String ttSettlePayerTime(String name, String share) {
+    return 'Partiler · $name: $share';
+  }
+
+  @override
+  String ttSettleAlready(String total, String settled) {
+    return 'Toplam $total, hesabı kesilen $settled';
+  }
+
+  @override
+  String ttSettleFood(String sum) {
+    return 'Yemekler: $sum';
+  }
+
+  @override
+  String get ttSettleMake => 'Misafirin hesabını çıkar';
+
+  @override
+  String ttGuestSettled(String name, int number, String sum) {
+    return '$name hesabını kesti · hesap №$number · −$sum';
+  }
+
+  @override
+  String get ttGuestNotPaid => 'ödeme bekliyor';
+
+  @override
+  String get ttTimeDue => 'Süre için kalan';
+
+  @override
+  String get ttRoundOver => 'Parti bitti — kim öder?';
+
+  @override
+  String get ttRoundHint =>
+      'Son partiden beri geçen süre seçilenlere yazılır. Birden fazlaysa eşit bölünür. Saat devam eder.';
+
+  @override
+  String get ttRoundNewName => 'Oyuncu adı';
+
+  @override
+  String get ttRoundAddName => 'Ekle';
+
+  @override
+  String get ttRoundSave => 'Partiyi kaydet';
+
+  @override
+  String ttRoundSaveFor(String names) {
+    return 'Partiyi kaydet: $names';
+  }
+
+  @override
+  String get ttRounds => 'Partiler';
+
+  @override
+  String ttRoundN(int number) {
+    return 'Parti $number';
+  }
+
+  @override
+  String get ttRoundUndo => 'Sonuncuyu geri al';
+
+  @override
+  String get ttWhoOwes => 'Kim ne kadar borçlu';
+
+  @override
+  String get ttShared => 'Ortak';
+
+  @override
+  String get ttStillPlaying => 'Oyun devam ediyor';
+
+  @override
+  String get ttStopGame => 'Oyunu durdur';
 }

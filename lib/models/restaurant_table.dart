@@ -85,9 +85,20 @@ class TableTimer {
     required this.amount,
     this.prepaidEndsAt,
     this.prepaidOver = false,
+    this.orderId,
+    this.orderNumber,
+    this.orderTableId,
+    this.orderTableName,
   });
 
   final String id;
+
+  /// На чей счёт идёт игра и за каким столом этот счёт. Гости могут сидеть и
+  /// есть за другим столом. Null у бокса старше 1.1.43.
+  final String? orderId;
+  final int? orderNumber;
+  final String? orderTableId;
+  final String? orderTableName;
 
   /// Игра идёт. Пауза — это тоже счётчик на столе, но он не тикает.
   final bool running;
@@ -132,6 +143,10 @@ class TableTimer {
         json['prepaidEndsAt'] as String? ?? '',
       )?.toLocal(),
       prepaidOver: json['prepaidOver'] == true,
+      orderId: json['orderId'] as String?,
+      orderNumber: (json['orderNumber'] as num?)?.toInt(),
+      orderTableId: json['orderTableId'] as String?,
+      orderTableName: json['orderTableName'] as String?,
     );
   }
 }

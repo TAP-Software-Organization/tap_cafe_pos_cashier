@@ -7,6 +7,8 @@ import '../l10n/app_localizations.dart';
 import '../models/app_permissions.dart';
 import '../models/pos_order.dart';
 import '../providers/providers.dart';
+import '../screens/table_time/table_time_billing.dart';
+import '../utils/api_error_message.dart';
 import '../utils/colors.dart';
 import '../utils/money.dart';
 import '../utils/style.dart';
@@ -143,6 +145,16 @@ class _PaymentDrawerState extends State<PaymentDrawer> {
       );
     } catch (e) {
       if (!mounted) return;
+      if (isStillPlaying(e.toString())) {
+        final host = Navigator.of(context).context;
+        Navigator.of(context).pop();
+        await showStillPlaying(
+          host,
+          orderId: _order.id,
+          message: apiErrorMessage(e),
+        );
+        return;
+      }
       setState(() {
         _busy = false;
         _error = e.toString();
@@ -188,6 +200,16 @@ class _PaymentDrawerState extends State<PaymentDrawer> {
       navigator.pop();
     } catch (e) {
       if (!mounted) return;
+      if (isStillPlaying(e.toString())) {
+        final host = Navigator.of(context).context;
+        Navigator.of(context).pop();
+        await showStillPlaying(
+          host,
+          orderId: _order.id,
+          message: apiErrorMessage(e),
+        );
+        return;
+      }
       setState(() {
         _busy = false;
         _error = e.toString();

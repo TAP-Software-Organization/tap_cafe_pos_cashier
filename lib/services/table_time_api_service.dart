@@ -84,6 +84,8 @@ class TableTimeApiService {
     int? guestsCount,
     bool overrideBookingHold = false,
     String? note,
+    String? orderId,
+    bool newBill = false,
   }) async {
     final response = await _authService.authenticatedDio.post(
       '/table-time/sessions',
@@ -92,6 +94,10 @@ class TableTimeApiService {
         if (prepaidMinutes != null) 'prepaidMinutes': prepaidMinutes,
         if (guestsCount != null) 'guestsCount': guestsCount,
         if (overrideBookingHold) 'overrideBookingHold': true,
+        // Обоих полей бокс старше 1.1.43 не знает: шлём, только когда они
+        // что-то значат.
+        if (orderId != null) 'orderId': orderId,
+        if (newBill) 'newBill': true,
         if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
       },
     );
@@ -143,6 +149,85 @@ class TableTimeApiService {
       '/table-time/sessions/$id/stop',
     );
     return TableSessionView.fromJson(response.data as Map<String, dynamic>);
+  }
+
+  /// Перенести игру на другой счёт. [orderId] null — отделить её на свой.
+  Future<void> moveToBill(String id, String? orderId) async {
+    await _authService.authenticatedDio.post(
+      '/table-time/sessions/$id/bill',
+      data: {'orderId': orderId},
+    );
+  }
+
+  /// Игры счёта, на каких бы столах они ни шли.
+  Future<OrderGames> orderGames(String orderId) async {
+    final response = await _authService.authenticatedDio.get(
+      '/table-time/orders/$orderId',
+    );
+    return OrderGames.fromJson(Map<String, dynamic>.from(response.data as Map));
+  }
+
+  static Map<String, dynamic> _settleBody({
+    int? parts,
+    String? payer,
+    List<({String itemId, int quantity})> lines = const [],
+  }) => {
+    'parts': ?parts,
+    'payer': ?payer,
+    if (lines.isNotEmpty)
+      'lines': [
+        for (final line in lines)
+          {'itemId': line.itemId, 'quantity': line.quantity},
+      ],
+  };
+
+  /// Сколько выйдет гостю за время, если рассчитать его сейчас. Ничего не
+  /// меняет.
+  Future<SettlePreview> settlePreview(
+    String orderId, {
+    int? parts,
+    String? payer,
+  }) async {
+    final response = await _authService.authenticatedDio.post(
+      '/table-time/orders/$orderId/settle/preview',
+      data: _settleBody(parts: parts, payer: payer),
+    );
+    return SettlePreview.fromJson(
+      Map<String, dynamic>.from(response.data as Map),
+    );
+  }
+
+  /// Рассчитать уходящего: его доля и блюда — в новый счёт, часы идут.
+  Future<({String? id, String? tableId})> settle(
+    String orderId, {
+    int? parts,
+    String? payer,
+    List<({String itemId, int quantity})> lines = const [],
+  }) async {
+    final response = await _authService.authenticatedDio.post(
+      '/table-time/orders/$orderId/settle',
+      data: _settleBody(parts: parts, payer: payer, lines: lines),
+    );
+    final guest = (response.data as Map)['guest'];
+    if (guest is! Map) return (id: null, tableId: null);
+    return (id: guest['id']?.toString(), tableId: guest['tableId']?.toString());
+  }
+
+  /// Партия кончилась: время с прошлой отметки — на этих игроков.
+  Future<OrderGames> round(String sessionId, List<String> payers) async {
+    final response = await _authService.authenticatedDio.post(
+      '/table-time/sessions/$sessionId/round',
+      data: {'payers': payers},
+    );
+    return OrderGames.fromJson(Map<String, dynamic>.from(response.data as Map));
+  }
+
+  /// Отменить последнюю отметку партии.
+  Future<OrderGames> undoRound(String sessionId) async {
+    final response = await _authService.authenticatedDio.delete(
+      '/table-time/sessions/$sessionId/round',
+    );
+    return OrderGames.fromJson(Map<String, dynamic>.from(response.data as Map));
   }
 
   /// Сеансы стола, новые сверху. Бокс хранит и отрезки по тарифам.

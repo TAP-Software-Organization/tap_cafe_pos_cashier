@@ -44,6 +44,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     on<CartUpdateScheduledFor>(_onUpdateScheduledFor);
     on<CartUpdateOrderType>(_onUpdateOrderType);
     on<CartUpdateTableNumber>(_onUpdateTableNumber);
+    on<CartPickBill>(_onPickBill);
     on<CartUpdateDeliveryAddress>(_onUpdateDeliveryAddress);
     on<CartUpdateCustomerName>(_onUpdateCustomerName);
     on<CartUpdateCustomerPhone>(_onUpdateCustomerPhone);
@@ -542,8 +543,47 @@ class CartBloc extends Bloc<CartEvent, CartState> {
         // Clearing the table has to clear both halves, and copyWith's
         // null-coalescing would keep the old ones.
         clearTable: event.tableId == null,
+        // Выбор счёта был про прошлый стол.
+        bill: event.tableId == state.tableId
+            ? null
+            : (newBill: false, orderId: null, orderNumber: null),
       ),
     );
+  }
+
+  void _onPickBill(CartPickBill event, Emitter<CartState> emit) {
+    emit(
+      state.copyWith(
+        bill: (
+          newBill: event.newBill,
+          orderId: event.orderId,
+          orderNumber: event.orderNumber,
+        ),
+      ),
+    );
+  }
+
+  /// Дописать в названный счёт, а не в основной счёт стола.
+  ///
+  /// Комментарий кассира дописывается к тому, что на счёте уже есть: так же
+  /// поступает и бокс, когда блюда приходят просто «на стол».
+  Future<void> _addToBill(
+    String orderId,
+    List<Map<String, dynamic>> lines,
+  ) async {
+    await _ordersApiService.addItems(orderId: orderId, items: lines);
+    final note = state.orderNote?.trim() ?? '';
+    if (note.isEmpty) return;
+    try {
+      final was = (await _ordersApiService.fetchOrder(orderId)).note?.trim();
+      if (was != null && was.contains(note)) return;
+      await _ordersApiService.updateOrderDetails(
+        orderId: orderId,
+        note: was == null || was.isEmpty ? note : '$was\n$note',
+      );
+    } catch (_) {
+      // Блюда уже на счёте. Ошибка здесь заставила бы отправить их дважды.
+    }
   }
 
   void _onUpdateDeliveryAddress(
@@ -610,10 +650,26 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     emit(state.copyWith(isCreatingOrder: true, orderError: null));
 
     try {
+      final billId = state.billOrderId;
+      if (type == OrderType.dineIn && !state.newBill && billId != null) {
+        await _addToBill(billId, lines.toList());
+        emit(
+          state.copyWith(
+            isCreatingOrder: false,
+            orderError: null,
+            lastOrderNumber: state.billOrderNumber,
+            lastOrderId: billId,
+          ),
+        );
+        add(const CartClear());
+        return;
+      }
       final created = await _ordersApiService.createOrder({
         'items': lines.toList(),
         'orderType': type.apiValue,
         if (type == OrderType.dineIn) 'tableId': state.tableId,
+        // Только когда кассир это выбрал: старый бокс поля не знает.
+        if (type == OrderType.dineIn && state.newBill) 'newBill': true,
         if (type == OrderType.delivery)
           'deliveryAddress': state.deliveryAddress!.trim(),
         if (type == OrderType.delivery && state.deliveryPrice != null)

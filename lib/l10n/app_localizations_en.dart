@@ -6307,4 +6307,168 @@ class AppLocalizationsEn extends AppLocalizations {
   String ttRoundingLabel(int count) {
     return 'step $count min';
   }
+
+  @override
+  String get billChoiceTitle =>
+      'This table already has a bill. Where do the dishes go?';
+
+  @override
+  String billChoiceAdd(int number) {
+    return 'Add to bill №$number';
+  }
+
+  @override
+  String get billChoiceNew => 'New bill';
+
+  @override
+  String get billChoiceNewHint => 'For other guests at this table';
+
+  @override
+  String get billAsked => 'Bill requested';
+
+  @override
+  String get tableBills => 'Table bills';
+
+  @override
+  String get ttAddGame => 'Add billiards';
+
+  @override
+  String get ttAddGameHint =>
+      'The game goes onto this bill. Pick a free table.';
+
+  @override
+  String get ttStartOnBill => 'Start on a table\'s bill…';
+
+  @override
+  String get ttPickBill => 'Whose bill';
+
+  @override
+  String get ttPickBillHint =>
+      'The guests sit at another table — the game goes onto their bill.';
+
+  @override
+  String get ttNoOpenBills => 'There are no open bills';
+
+  @override
+  String get ttToOtherBill => 'To another bill…';
+
+  @override
+  String get ttSeparateBill => 'Separate bill';
+
+  @override
+  String get ttSeparateBillHint => 'The game on its own, at the billiard table';
+
+  @override
+  String get ttNewCompany => 'New party — new bill';
+
+  @override
+  String get ttNewCompanyHint =>
+      'The previous bill stays open and is paid separately.';
+
+  @override
+  String get ttBoxTooOld =>
+      'Update the box to 1.1.43 — this one cannot do it yet';
+
+  @override
+  String get ttGameStopped => 'The game is stopped, the time is on the bill';
+
+  @override
+  String get ttSettleGuest => 'Settle one guest';
+
+  @override
+  String get ttSettleHint =>
+      'The guest leaves early. The clock keeps running for the rest.';
+
+  @override
+  String get ttSettleParts => 'How many are playing, including the one leaving';
+
+  @override
+  String get ttSettleEqual => 'Equally';
+
+  @override
+  String get ttSettleByRounds => 'By games lost';
+
+  @override
+  String get ttSettleWho => 'Who is leaving';
+
+  @override
+  String get ttSettleDishes => 'Their dishes';
+
+  @override
+  String ttSettleTime(String total, int parts, String share) {
+    return 'Time: $total ÷ $parts = $share';
+  }
+
+  @override
+  String ttSettlePayerTime(String name, String share) {
+    return 'Games · $name: $share';
+  }
+
+  @override
+  String ttSettleAlready(String total, String settled) {
+    return '$total on the clock, $settled already settled';
+  }
+
+  @override
+  String ttSettleFood(String sum) {
+    return 'Dishes: $sum';
+  }
+
+  @override
+  String get ttSettleMake => 'Make the guest\'s bill';
+
+  @override
+  String ttGuestSettled(String name, int number, String sum) {
+    return '$name settled · bill №$number · −$sum';
+  }
+
+  @override
+  String get ttGuestNotPaid => 'not paid yet';
+
+  @override
+  String get ttTimeDue => 'Time still due';
+
+  @override
+  String get ttRoundOver => 'Game over — who pays?';
+
+  @override
+  String get ttRoundHint =>
+      'The time since the last game goes to whoever you pick. Several share it equally. The clock keeps running.';
+
+  @override
+  String get ttRoundNewName => 'Player\'s name';
+
+  @override
+  String get ttRoundAddName => 'Add';
+
+  @override
+  String get ttRoundSave => 'Record the game';
+
+  @override
+  String ttRoundSaveFor(String names) {
+    return 'Record the game: $names';
+  }
+
+  @override
+  String get ttRounds => 'Games';
+
+  @override
+  String ttRoundN(int number) {
+    return 'Game $number';
+  }
+
+  @override
+  String get ttRoundUndo => 'Undo the last one';
+
+  @override
+  String get ttWhoOwes => 'Who owes what';
+
+  @override
+  String get ttShared => 'Shared';
+
+  @override
+  String get ttStillPlaying => 'The game is still on';
+
+  @override
+  String get ttStopGame => 'Stop the game';
 }

@@ -17,6 +17,7 @@ import 'package:tap_console/widgets/buttons.dart';
 import 'package:tap_console/widgets/cart_item_card.dart';
 import 'package:tap_console/widgets/ds/ds.dart';
 import 'package:tap_console/widgets/order_sent_dialog.dart';
+import 'package:tap_console/widgets/table_bill_choice.dart';
 import 'package:tap_console/widgets/table_status.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -199,7 +200,12 @@ class _MenuCartSidebarState extends State<MenuCartSidebar> {
       messenger.showSnackBar(
         SnackBar(
           content: Text(
-            refusedByLicence ? l10n.licenceOrderRefused : result.orderError!,
+            refusedByLicence
+                ? l10n.licenceOrderRefused
+                // Бокс старше 1.1.43 «нового счёта» не знает.
+                : result.orderError!.contains('newBill should not exist')
+                ? l10n.ttBoxTooOld
+                : result.orderError!,
           ),
           // Longer than a typo deserves: this one has a phone call in it.
           duration: Duration(seconds: refusedByLicence ? 8 : 4),
@@ -569,6 +575,7 @@ class _MenuCartSidebarState extends State<MenuCartSidebar> {
         children: [
           if (hasItems) ...[
             _QuoteBreakdown(quote: cart.quote),
+            TableBillChoice(cart: cart),
             _DetailsRow(
               cart: cart,
               onOpen: () => setState(() => _detailsOpen = true),

@@ -6359,4 +6359,166 @@ class AppLocalizationsRu extends AppLocalizations {
   String ttRoundingLabel(int count) {
     return 'шаг $count мин';
   }
+
+  @override
+  String get billChoiceTitle => 'За столом уже есть счёт. Куда записать блюда?';
+
+  @override
+  String billChoiceAdd(int number) {
+    return 'Добавить в счёт №$number';
+  }
+
+  @override
+  String get billChoiceNew => 'Новый счёт';
+
+  @override
+  String get billChoiceNewHint => 'Для других гостей за этим столом';
+
+  @override
+  String get billAsked => 'Попросили счёт';
+
+  @override
+  String get tableBills => 'Счета стола';
+
+  @override
+  String get ttAddGame => 'Добавить бильярд';
+
+  @override
+  String get ttAddGameHint =>
+      'Время игры пойдёт на этот счёт. Выберите свободный стол.';
+
+  @override
+  String get ttStartOnBill => 'Старт на счёт стола…';
+
+  @override
+  String get ttPickBill => 'На чей счёт';
+
+  @override
+  String get ttPickBillHint =>
+      'Гости сидят за другим столом — игра ляжет в их счёт.';
+
+  @override
+  String get ttNoOpenBills => 'Открытых счетов в зале нет';
+
+  @override
+  String get ttToOtherBill => 'На другой счёт…';
+
+  @override
+  String get ttSeparateBill => 'Отдельный счёт';
+
+  @override
+  String get ttSeparateBillHint => 'Игра — сама по себе, на бильярдном столе';
+
+  @override
+  String get ttNewCompany => 'Новая компания — новый счёт';
+
+  @override
+  String get ttNewCompanyHint =>
+      'Прошлый счёт останется открытым — его оплатят отдельно.';
+
+  @override
+  String get ttBoxTooOld => 'Обновите бокс до 1.1.43 — этот его ещё не умеет';
+
+  @override
+  String get ttGameStopped => 'Игра остановлена, время — в счёте';
+
+  @override
+  String get ttSettleGuest => 'Рассчитать гостя';
+
+  @override
+  String get ttSettleHint =>
+      'Гость уходит раньше. Часы не останавливаются, остальные играют дальше.';
+
+  @override
+  String get ttSettleParts => 'Сколько человек играет, вместе с уходящим';
+
+  @override
+  String get ttSettleEqual => 'Поровну';
+
+  @override
+  String get ttSettleByRounds => 'По партиям';
+
+  @override
+  String get ttSettleWho => 'Кто уходит';
+
+  @override
+  String get ttSettleDishes => 'Его блюда';
+
+  @override
+  String ttSettleTime(String total, int parts, String share) {
+    return 'Время: $total ÷ $parts = $share';
+  }
+
+  @override
+  String ttSettlePayerTime(String name, String share) {
+    return 'Партии · $name: $share';
+  }
+
+  @override
+  String ttSettleAlready(String total, String settled) {
+    return 'Всего натикало $total, уже рассчитано $settled';
+  }
+
+  @override
+  String ttSettleFood(String sum) {
+    return 'Блюда: $sum';
+  }
+
+  @override
+  String get ttSettleMake => 'Сделать счёт гостя';
+
+  @override
+  String ttGuestSettled(String name, int number, String sum) {
+    return '$name рассчитался · счёт №$number · −$sum';
+  }
+
+  @override
+  String get ttGuestNotPaid => 'ждёт оплаты';
+
+  @override
+  String get ttTimeDue => 'Осталось за время';
+
+  @override
+  String get ttRoundOver => 'Партия закончена — кто платит?';
+
+  @override
+  String get ttRoundHint =>
+      'Время с прошлой партии запишется на выбранных. Несколько — поровну. Часы идут дальше.';
+
+  @override
+  String get ttRoundNewName => 'Имя игрока';
+
+  @override
+  String get ttRoundAddName => 'Добавить';
+
+  @override
+  String get ttRoundSave => 'Записать партию';
+
+  @override
+  String ttRoundSaveFor(String names) {
+    return 'Записать партию: $names';
+  }
+
+  @override
+  String get ttRounds => 'Партии';
+
+  @override
+  String ttRoundN(int number) {
+    return 'Партия $number';
+  }
+
+  @override
+  String get ttRoundUndo => 'Отменить последнюю';
+
+  @override
+  String get ttWhoOwes => 'Кто сколько должен';
+
+  @override
+  String get ttShared => 'Общее';
+
+  @override
+  String get ttStillPlaying => 'Игра ещё идёт';
+
+  @override
+  String get ttStopGame => 'Остановить игру';
 }

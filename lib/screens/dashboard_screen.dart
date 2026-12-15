@@ -256,7 +256,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
   Future<void> _startTableOrder(RestaurantTable table) =>
       _startOrder(OrderType.dineIn, table: table);
 
-  Future<void> _startOrder(OrderType wanted, {RestaurantTable? table}) async {
+  /// За занятый стол сели другие гости: их блюда — на свой счёт.
+  Future<void> _startTableBill(RestaurantTable table) =>
+      _startOrder(OrderType.dineIn, table: table, newBill: true);
+
+  Future<void> _startOrder(
+    OrderType wanted, {
+    RestaurantTable? table,
+    bool newBill = false,
+  }) async {
     final cart = context.read<CartBloc>();
 
     switch (newOrderStart(cart.state, wanted, tableId: table?.id)) {
@@ -289,6 +297,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     // любой другой — снимает, и выставленный раньше просто исчез бы.
     if (table != null) {
       cart.add(CartUpdateTableNumber(table.name, tableId: table.id));
+      cart.add(CartPickBill(newBill: newBill));
     }
     if (!mounted) return;
     // Отдельным экраном поверх всего, а не переключением вкладки: меню и
@@ -609,6 +618,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         return OrdersControlTabScreen(
           onNewOrder: _startTableLessOrder,
           onNewTableOrder: _startTableOrder,
+          onNewTableBill: _startTableBill,
         );
       case DashboardTab.settings:
         return const MenuControlTabScreen();

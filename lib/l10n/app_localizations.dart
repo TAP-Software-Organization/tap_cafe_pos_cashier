@@ -11069,6 +11069,288 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'step {count} min'**
   String ttRoundingLabel(int count);
+
+  /// No description provided for @billChoiceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This table already has a bill. Where do the dishes go?'**
+  String get billChoiceTitle;
+
+  /// No description provided for @billChoiceAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to bill №{number}'**
+  String billChoiceAdd(int number);
+
+  /// No description provided for @billChoiceNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New bill'**
+  String get billChoiceNew;
+
+  /// No description provided for @billChoiceNewHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For other guests at this table'**
+  String get billChoiceNewHint;
+
+  /// No description provided for @billAsked.
+  ///
+  /// In en, this message translates to:
+  /// **'Bill requested'**
+  String get billAsked;
+
+  /// No description provided for @tableBills.
+  ///
+  /// In en, this message translates to:
+  /// **'Table bills'**
+  String get tableBills;
+
+  /// No description provided for @ttAddGame.
+  ///
+  /// In en, this message translates to:
+  /// **'Add billiards'**
+  String get ttAddGame;
+
+  /// No description provided for @ttAddGameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The game goes onto this bill. Pick a free table.'**
+  String get ttAddGameHint;
+
+  /// No description provided for @ttStartOnBill.
+  ///
+  /// In en, this message translates to:
+  /// **'Start on a table\'s bill…'**
+  String get ttStartOnBill;
+
+  /// No description provided for @ttPickBill.
+  ///
+  /// In en, this message translates to:
+  /// **'Whose bill'**
+  String get ttPickBill;
+
+  /// No description provided for @ttPickBillHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The guests sit at another table — the game goes onto their bill.'**
+  String get ttPickBillHint;
+
+  /// No description provided for @ttNoOpenBills.
+  ///
+  /// In en, this message translates to:
+  /// **'There are no open bills'**
+  String get ttNoOpenBills;
+
+  /// No description provided for @ttToOtherBill.
+  ///
+  /// In en, this message translates to:
+  /// **'To another bill…'**
+  String get ttToOtherBill;
+
+  /// No description provided for @ttSeparateBill.
+  ///
+  /// In en, this message translates to:
+  /// **'Separate bill'**
+  String get ttSeparateBill;
+
+  /// No description provided for @ttSeparateBillHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The game on its own, at the billiard table'**
+  String get ttSeparateBillHint;
+
+  /// No description provided for @ttNewCompany.
+  ///
+  /// In en, this message translates to:
+  /// **'New party — new bill'**
+  String get ttNewCompany;
+
+  /// No description provided for @ttNewCompanyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The previous bill stays open and is paid separately.'**
+  String get ttNewCompanyHint;
+
+  /// No description provided for @ttBoxTooOld.
+  ///
+  /// In en, this message translates to:
+  /// **'Update the box to 1.1.43 — this one cannot do it yet'**
+  String get ttBoxTooOld;
+
+  /// No description provided for @ttGameStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'The game is stopped, the time is on the bill'**
+  String get ttGameStopped;
+
+  /// No description provided for @ttSettleGuest.
+  ///
+  /// In en, this message translates to:
+  /// **'Settle one guest'**
+  String get ttSettleGuest;
+
+  /// No description provided for @ttSettleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The guest leaves early. The clock keeps running for the rest.'**
+  String get ttSettleHint;
+
+  /// No description provided for @ttSettleParts.
+  ///
+  /// In en, this message translates to:
+  /// **'How many are playing, including the one leaving'**
+  String get ttSettleParts;
+
+  /// No description provided for @ttSettleEqual.
+  ///
+  /// In en, this message translates to:
+  /// **'Equally'**
+  String get ttSettleEqual;
+
+  /// No description provided for @ttSettleByRounds.
+  ///
+  /// In en, this message translates to:
+  /// **'By games lost'**
+  String get ttSettleByRounds;
+
+  /// No description provided for @ttSettleWho.
+  ///
+  /// In en, this message translates to:
+  /// **'Who is leaving'**
+  String get ttSettleWho;
+
+  /// No description provided for @ttSettleDishes.
+  ///
+  /// In en, this message translates to:
+  /// **'Their dishes'**
+  String get ttSettleDishes;
+
+  /// No description provided for @ttSettleTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Time: {total} ÷ {parts} = {share}'**
+  String ttSettleTime(String total, int parts, String share);
+
+  /// No description provided for @ttSettlePayerTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Games · {name}: {share}'**
+  String ttSettlePayerTime(String name, String share);
+
+  /// No description provided for @ttSettleAlready.
+  ///
+  /// In en, this message translates to:
+  /// **'{total} on the clock, {settled} already settled'**
+  String ttSettleAlready(String total, String settled);
+
+  /// No description provided for @ttSettleFood.
+  ///
+  /// In en, this message translates to:
+  /// **'Dishes: {sum}'**
+  String ttSettleFood(String sum);
+
+  /// No description provided for @ttSettleMake.
+  ///
+  /// In en, this message translates to:
+  /// **'Make the guest\'s bill'**
+  String get ttSettleMake;
+
+  /// No description provided for @ttGuestSettled.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} settled · bill №{number} · −{sum}'**
+  String ttGuestSettled(String name, int number, String sum);
+
+  /// No description provided for @ttGuestNotPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'not paid yet'**
+  String get ttGuestNotPaid;
+
+  /// No description provided for @ttTimeDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Time still due'**
+  String get ttTimeDue;
+
+  /// No description provided for @ttRoundOver.
+  ///
+  /// In en, this message translates to:
+  /// **'Game over — who pays?'**
+  String get ttRoundOver;
+
+  /// No description provided for @ttRoundHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The time since the last game goes to whoever you pick. Several share it equally. The clock keeps running.'**
+  String get ttRoundHint;
+
+  /// No description provided for @ttRoundNewName.
+  ///
+  /// In en, this message translates to:
+  /// **'Player\'s name'**
+  String get ttRoundNewName;
+
+  /// No description provided for @ttRoundAddName.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get ttRoundAddName;
+
+  /// No description provided for @ttRoundSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Record the game'**
+  String get ttRoundSave;
+
+  /// No description provided for @ttRoundSaveFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Record the game: {names}'**
+  String ttRoundSaveFor(String names);
+
+  /// No description provided for @ttRounds.
+  ///
+  /// In en, this message translates to:
+  /// **'Games'**
+  String get ttRounds;
+
+  /// No description provided for @ttRoundN.
+  ///
+  /// In en, this message translates to:
+  /// **'Game {number}'**
+  String ttRoundN(int number);
+
+  /// No description provided for @ttRoundUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo the last one'**
+  String get ttRoundUndo;
+
+  /// No description provided for @ttWhoOwes.
+  ///
+  /// In en, this message translates to:
+  /// **'Who owes what'**
+  String get ttWhoOwes;
+
+  /// No description provided for @ttShared.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared'**
+  String get ttShared;
+
+  /// No description provided for @ttStillPlaying.
+  ///
+  /// In en, this message translates to:
+  /// **'The game is still on'**
+  String get ttStillPlaying;
+
+  /// No description provided for @ttStopGame.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop the game'**
+  String get ttStopGame;
 }
 
 class _AppLocalizationsDelegate

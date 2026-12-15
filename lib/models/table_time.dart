@@ -147,6 +147,8 @@ class TableTimeTile {
     this.session,
     this.orderId,
     this.orderNumber,
+    this.orderTableId,
+    this.orderTableName,
     this.billTotal,
   });
 
@@ -162,9 +164,17 @@ class TableTimeTile {
   final TableSessionView? session;
   final String? orderId;
   final int? orderNumber;
+
+  /// Стол, за которым этот счёт. Игра может идти на счёт гостей, которые
+  /// сидят в зале. Null у бокса старше 1.1.43.
+  final String? orderTableId;
+  final String? orderTableName;
   final double? billTotal;
 
   bool get playing => session != null && !session!.closed;
+
+  /// Игра идёт на счёт другого стола.
+  bool get billElsewhere => orderTableId != null && orderTableId != tableId;
 
   factory TableTimeTile.fromJson(Map<String, dynamic> json) => TableTimeTile(
     tableId: json['tableId'] as String,
@@ -181,6 +191,8 @@ class TableTimeTile {
         : TableSessionView.fromJson(json['session'] as Map<String, dynamic>),
     orderId: json['orderId'] as String?,
     orderNumber: (json['orderNumber'] as num?)?.toInt(),
+    orderTableId: json['orderTableId'] as String?,
+    orderTableName: json['orderTableName'] as String?,
     billTotal: json['billTotal'] == null
         ? null
         : parseApiDecimal(json['billTotal']),
@@ -332,5 +344,227 @@ class TableTimeSpan {
     minutes: (json['minutes'] as num?)?.toInt() ?? 0,
     pricePerHour: parseApiDecimal(json['pricePerHour']),
     amount: parseApiDecimal(json['amount']),
+  );
+}
+
+/// Игры одного счёта: сколько натикало, кто сколько должен и кто уже ушёл.
+///
+/// Берётся по счёту, а не по столу: гости едят за третьим столом, а шары
+/// катают на первом, и их игра видна там, где за неё платят.
+class OrderGames {
+  const OrderGames({
+    required this.orderId,
+    this.running = false,
+    this.games = const [],
+    this.settled = const [],
+    this.timeTotal = 0,
+    this.settledTotal = 0,
+    this.timeDue = 0,
+  });
+
+  final String orderId;
+  final bool running;
+  final List<OrderGame> games;
+  final List<SettledGuest> settled;
+
+  /// Всё время счёта, уже рассчитанное ушедшими и то, что осталось.
+  final double timeTotal;
+  final double settledTotal;
+  final double timeDue;
+
+  /// Имена, на которые уже записывали партии, без повторов.
+  List<String> get playerNames => {
+    for (final game in games)
+      for (final round in game.rounds) ...round.payers,
+  }.toList();
+
+  /// Кто сколько должен по всем играм счёта. «Общее» — последним.
+  List<GamePayer> get payers {
+    final byName = <String?, GamePayer>{};
+    for (final game in games) {
+      for (final p in game.payers) {
+        final was = byName[p.name];
+        byName[p.name] = was == null ? p : was.plus(p);
+      }
+    }
+    final common = byName.remove(null);
+    return [...byName.values, ?common];
+  }
+
+  factory OrderGames.fromJson(Map<String, dynamic> json) => OrderGames(
+    orderId: '${json['orderId'] ?? ''}',
+    running: json['running'] == true,
+    games: _list(json['games'], OrderGame.fromJson),
+    settled: _list(json['settled'], SettledGuest.fromJson),
+    timeTotal: parseApiDecimal(json['timeTotal']),
+    settledTotal: parseApiDecimal(json['settledTotal']),
+    timeDue: parseApiDecimal(json['timeDue']),
+  );
+}
+
+List<T> _list<T>(Object? raw, T Function(Map<String, dynamic>) parse) => [
+  for (final row in (raw as List?) ?? const [])
+    if (row is Map) parse(Map<String, dynamic>.from(row)),
+];
+
+/// Одна игра счёта на одном столе.
+class OrderGame {
+  const OrderGame({
+    required this.id,
+    required this.tableId,
+    required this.tableName,
+    required this.status,
+    required this.startedAt,
+    this.endedAt,
+    this.minutes = 0,
+    this.seconds = 0,
+    this.amount = 0,
+    this.minutesBilled = 0,
+    this.rounds = const [],
+    this.payers = const [],
+  });
+
+  final String id;
+  final String tableId;
+  final String tableName;
+
+  /// RUNNING | PAUSED | CLOSED.
+  final String status;
+  final DateTime startedAt;
+  final DateTime? endedAt;
+  final int minutes;
+
+  /// Натикавшее к моменту ответа бокса.
+  final int seconds;
+
+  /// У идущей игры — сколько выйдет, если остановить сейчас.
+  final double amount;
+  final int minutesBilled;
+  final List<GameRound> rounds;
+  final List<GamePayer> payers;
+
+  bool get running => status == 'RUNNING';
+  bool get closed => status == 'CLOSED';
+
+  factory OrderGame.fromJson(Map<String, dynamic> json) {
+    final minutes = (json['minutes'] as num?)?.toInt() ?? 0;
+    return OrderGame(
+      id: '${json['id']}',
+      tableId: '${json['tableId'] ?? ''}',
+      tableName: (json['tableName'] as String?) ?? '',
+      status: (json['status'] as String?) ?? 'RUNNING',
+      startedAt:
+          DateTime.tryParse('${json['startedAt']}')?.toLocal() ??
+          DateTime.now(),
+      endedAt: DateTime.tryParse('${json['endedAt']}')?.toLocal(),
+      minutes: minutes,
+      seconds: (json['seconds'] as num?)?.toInt() ?? minutes * 60,
+      amount: parseApiDecimal(json['amount']),
+      minutesBilled: (json['minutesBilled'] as num?)?.toInt() ?? minutes,
+      rounds: _list(json['rounds'], GameRound.fromJson),
+      payers: _list(json['payers'], GamePayer.fromJson),
+    );
+  }
+}
+
+/// Партия: отрезок игры и те, кто за него платит.
+class GameRound {
+  const GameRound({this.payers = const [], this.minutes = 0, this.amount = 0});
+
+  /// Пусто — время, которое никому не записали.
+  final List<String> payers;
+  final int minutes;
+  final double amount;
+
+  factory GameRound.fromJson(Map<String, dynamic> json) {
+    final payers = [
+      for (final name in (json['payers'] as List?) ?? const []) '$name',
+    ];
+    final name = json['name'] as String?;
+    return GameRound(
+      payers: payers.isEmpty && name != null ? [name] : payers,
+      minutes: (json['minutes'] as num?)?.toInt() ?? 0,
+      amount: parseApiDecimal(json['amount']),
+    );
+  }
+}
+
+/// Сколько времени записано на игрока. Имя null — «Общее».
+class GamePayer {
+  const GamePayer({
+    this.name,
+    this.minutes = 0,
+    this.amount = 0,
+    this.settled = 0,
+    this.due = 0,
+  });
+
+  final String? name;
+  final int minutes;
+  final double amount;
+  final double settled;
+  final double due;
+
+  GamePayer plus(GamePayer other) => GamePayer(
+    name: name,
+    minutes: minutes + other.minutes,
+    amount: amount + other.amount,
+    settled: settled + other.settled,
+    due: due + other.due,
+  );
+
+  factory GamePayer.fromJson(Map<String, dynamic> json) => GamePayer(
+    name: json['name'] as String?,
+    minutes: (json['minutes'] as num?)?.toInt() ?? 0,
+    amount: parseApiDecimal(json['amount']),
+    settled: parseApiDecimal(json['settled']),
+    due: parseApiDecimal(json['due']),
+  );
+}
+
+/// Гость, который рассчитался и ушёл, пока остальные играют.
+class SettledGuest {
+  const SettledGuest({
+    required this.orderId,
+    required this.name,
+    this.orderNumber = 0,
+    this.amount = 0,
+    this.paid = false,
+  });
+
+  final String orderId;
+  final int orderNumber;
+  final String name;
+  final double amount;
+  final bool paid;
+
+  factory SettledGuest.fromJson(Map<String, dynamic> json) => SettledGuest(
+    orderId: '${json['orderId'] ?? ''}',
+    orderNumber: (json['orderNumber'] as num?)?.toInt() ?? 0,
+    name: (json['name'] as String?) ?? '',
+    amount: parseApiDecimal(json['amount']),
+    paid: json['paid'] == true,
+  );
+}
+
+/// Сколько выйдет уходящему гостю — ещё до того, как счёт сделан.
+class SettlePreview {
+  const SettlePreview({
+    this.timeTotal = 0,
+    this.settledTotal = 0,
+    this.remaining = 0,
+    this.share = 0,
+  });
+
+  final double timeTotal;
+  final double settledTotal;
+  final double remaining;
+  final double share;
+
+  factory SettlePreview.fromJson(Map<String, dynamic> json) => SettlePreview(
+    timeTotal: parseApiDecimal(json['timeTotal']),
+    settledTotal: parseApiDecimal(json['settledTotal']),
+    remaining: parseApiDecimal(json['remaining']),
+    share: parseApiDecimal(json['share']),
   );
 }

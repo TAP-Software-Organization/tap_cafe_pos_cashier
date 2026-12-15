@@ -2275,5 +2275,126 @@
         "type": "int"
       }
     }
-  }
+  },
+  "billChoiceTitle": "Bu stolda eýýäm hasap bar. Naharlar haýsysyna ýazylsyn?",
+  "billChoiceAdd": "№{number} hasaba goş",
+  "@billChoiceAdd": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "billChoiceNew": "Täze hasap",
+  "billChoiceNewHint": "Şu stoldaky başga myhmanlar üçin",
+  "billAsked": "Hasap soraldy",
+  "tableBills": "Stoluň hasaplary",
+  "ttAddGame": "Bilýard goş",
+  "ttAddGameHint": "Oýnuň wagty şu hasaba ýazylar. Boş stoly saýlaň.",
+  "ttStartOnBill": "Stoluň hasabyna başla…",
+  "ttPickBill": "Kimiň hasabyna",
+  "ttPickBillHint": "Myhmanlar başga stolda otyr — oýun olaryň hasabyna ýazylar.",
+  "ttNoOpenBills": "Açyk hasap ýok",
+  "ttToOtherBill": "Başga hasaba…",
+  "ttSeparateBill": "Aýratyn hasap",
+  "ttSeparateBillHint": "Oýun özbaşdak, bilýard stolunda",
+  "ttNewCompany": "Täze topar — täze hasap",
+  "ttNewCompanyHint": "Öňki hasap açyk galar — ol aýratyn tölener.",
+  "ttBoxTooOld": "Boksy 1.1.43-e täzeläň — häzirki muny başaranok",
+  "ttGameStopped": "Oýun durdy, wagt hasapda",
+  "ttSettleGuest": "Myhmany hasapla",
+  "ttSettleHint": "Myhman ir gidýär. Sagat durmaýar, galanlar oýnaýar.",
+  "ttSettleParts": "Näçe adam oýnaýar, gidýän bilen bile",
+  "ttSettleEqual": "Deň paýlaşyp",
+  "ttSettleByRounds": "Partiýa boýunça",
+  "ttSettleWho": "Kim gidýär",
+  "ttSettleDishes": "Onuň naharlary",
+  "ttSettleTime": "Wagt: {total} ÷ {parts} = {share}",
+  "@ttSettleTime": {
+    "placeholders": {
+      "total": {
+        "type": "String"
+      },
+      "parts": {
+        "type": "int"
+      },
+      "share": {
+        "type": "String"
+      }
+    }
+  },
+  "ttSettlePayerTime": "Partiýalar · {name}: {share}",
+  "@ttSettlePayerTime": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "share": {
+        "type": "String"
+      }
+    }
+  },
+  "ttSettleAlready": "Jemi {total}, eýýäm hasaplanan {settled}",
+  "@ttSettleAlready": {
+    "placeholders": {
+      "total": {
+        "type": "String"
+      },
+      "settled": {
+        "type": "String"
+      }
+    }
+  },
+  "ttSettleFood": "Naharlar: {sum}",
+  "@ttSettleFood": {
+    "placeholders": {
+      "sum": {
+        "type": "String"
+      }
+    }
+  },
+  "ttSettleMake": "Myhmanyň hasabyny et",
+  "ttGuestSettled": "{name} hasaplaşdy · hasap №{number} · −{sum}",
+  "@ttGuestSettled": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "number": {
+        "type": "int"
+      },
+      "sum": {
+        "type": "String"
+      }
+    }
+  },
+  "ttGuestNotPaid": "tölege garaşýar",
+  "ttTimeDue": "Wagt üçin galan",
+  "ttRoundOver": "Partiýa gutardy — kim töleýär?",
+  "ttRoundHint": "Öňki partiýadan bäri wagt saýlananlara ýazylar. Birnäçe bolsa — deň bölüner. Sagat dowam edýär.",
+  "ttRoundNewName": "Oýunçynyň ady",
+  "ttRoundAddName": "Goş",
+  "ttRoundSave": "Partiýany ýaz",
+  "ttRoundSaveFor": "Partiýany ýaz: {names}",
+  "@ttRoundSaveFor": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "ttRounds": "Partiýalar",
+  "ttRoundN": "Partiýa {number}",
+  "@ttRoundN": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "ttRoundUndo": "Soňkyny yzyna al",
+  "ttWhoOwes": "Kim näçe bergili",
+  "ttShared": "Umumy",
+  "ttStillPlaying": "Oýun dowam edýär",
+  "ttStopGame": "Oýny duruz"
 }

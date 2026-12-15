@@ -20,6 +20,7 @@ import 'bill_picker_drawer.dart';
 import '../utils/api_error_message.dart';
 import 'confirm_dialog.dart';
 import '../screens/order_edit_screen.dart';
+import '../screens/table_time/table_time_billing.dart';
 import 'delivery_stage.dart';
 import 'order_courier_block.dart';
 import 'order_delivery_panel.dart';
@@ -1609,6 +1610,14 @@ class PosOrderCard extends StatelessWidget {
       );
     } catch (error) {
       if (!context.mounted) return;
+      if (isStillPlaying('$error')) {
+        await showStillPlaying(
+          context,
+          orderId: order.id,
+          message: apiErrorMessage(error),
+        );
+        return;
+      }
       // Бокс объясняет отказ сам — «заказ на кухне дольше 5 мин, отменить
       // может только администратор». Показываем его слова без обёртки.
       ScaffoldMessenger.of(context).showSnackBar(

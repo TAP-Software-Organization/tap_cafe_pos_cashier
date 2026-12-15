@@ -438,5 +438,126 @@
   "deliveryFeeToCafeOn": "Restoran kuryelere maaş öder. Kurye her şeyi kasaya teslim eder; teslimat ücreti alınan paraya dahildir.",
   "deliveryFeeToCafeOff": "Kuryeler teslimat ücretini kendilerine alır. Kurye siparişi teslimatsız teslim eder.",
   "feeToCafeShort": "Restorana",
-  "feeToCourierShort": "Kuryeye"
+  "feeToCourierShort": "Kuryeye",
+  "billChoiceTitle": "Bu masada zaten hesap var. Yemekler nereye yazılsın?",
+  "billChoiceAdd": "№{number} hesaba ekle",
+  "@billChoiceAdd": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "billChoiceNew": "Yeni hesap",
+  "billChoiceNewHint": "Bu masadaki başka misafirler için",
+  "billAsked": "Hesap istendi",
+  "tableBills": "Masanın hesapları",
+  "ttAddGame": "Bilardo ekle",
+  "ttAddGameHint": "Oyun süresi bu hesaba yazılır. Boş masa seçin.",
+  "ttStartOnBill": "Masanın hesabına başlat…",
+  "ttPickBill": "Kimin hesabına",
+  "ttPickBillHint": "Misafirler başka masada — oyun onların hesabına yazılır.",
+  "ttNoOpenBills": "Açık hesap yok",
+  "ttToOtherBill": "Başka hesaba…",
+  "ttSeparateBill": "Ayrı hesap",
+  "ttSeparateBillHint": "Oyun tek başına, bilardo masasında",
+  "ttNewCompany": "Yeni grup — yeni hesap",
+  "ttNewCompanyHint": "Önceki hesap açık kalır, ayrıca ödenir.",
+  "ttBoxTooOld": "Kutuyu 1.1.43 sürümüne güncelleyin — bu sürüm bunu yapamıyor",
+  "ttGameStopped": "Oyun durdu, süre hesapta",
+  "ttSettleGuest": "Misafirin hesabını kes",
+  "ttSettleHint": "Misafir erken ayrılıyor. Saat durmaz, diğerleri oynamaya devam eder.",
+  "ttSettleParts": "Ayrılan dahil kaç kişi oynuyor",
+  "ttSettleEqual": "Eşit",
+  "ttSettleByRounds": "Partilere göre",
+  "ttSettleWho": "Kim ayrılıyor",
+  "ttSettleDishes": "Onun yemekleri",
+  "ttSettleTime": "Süre: {total} ÷ {parts} = {share}",
+  "@ttSettleTime": {
+    "placeholders": {
+      "total": {
+        "type": "String"
+      },
+      "parts": {
+        "type": "int"
+      },
+      "share": {
+        "type": "String"
+      }
+    }
+  },
+  "ttSettlePayerTime": "Partiler · {name}: {share}",
+  "@ttSettlePayerTime": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "share": {
+        "type": "String"
+      }
+    }
+  },
+  "ttSettleAlready": "Toplam {total}, hesabı kesilen {settled}",
+  "@ttSettleAlready": {
+    "placeholders": {
+      "total": {
+        "type": "String"
+      },
+      "settled": {
+        "type": "String"
+      }
+    }
+  },
+  "ttSettleFood": "Yemekler: {sum}",
+  "@ttSettleFood": {
+    "placeholders": {
+      "sum": {
+        "type": "String"
+      }
+    }
+  },
+  "ttSettleMake": "Misafirin hesabını çıkar",
+  "ttGuestSettled": "{name} hesabını kesti · hesap №{number} · −{sum}",
+  "@ttGuestSettled": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "number": {
+        "type": "int"
+      },
+      "sum": {
+        "type": "String"
+      }
+    }
+  },
+  "ttGuestNotPaid": "ödeme bekliyor",
+  "ttTimeDue": "Süre için kalan",
+  "ttRoundOver": "Parti bitti — kim öder?",
+  "ttRoundHint": "Son partiden beri geçen süre seçilenlere yazılır. Birden fazlaysa eşit bölünür. Saat devam eder.",
+  "ttRoundNewName": "Oyuncu adı",
+  "ttRoundAddName": "Ekle",
+  "ttRoundSave": "Partiyi kaydet",
+  "ttRoundSaveFor": "Partiyi kaydet: {names}",
+  "@ttRoundSaveFor": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "ttRounds": "Partiler",
+  "ttRoundN": "Parti {number}",
+  "@ttRoundN": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "ttRoundUndo": "Sonuncuyu geri al",
+  "ttWhoOwes": "Kim ne kadar borçlu",
+  "ttShared": "Ortak",
+  "ttStillPlaying": "Oyun devam ediyor",
+  "ttStopGame": "Oyunu durdur"
 }

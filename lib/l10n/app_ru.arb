@@ -2264,5 +2264,126 @@
         "type": "int"
       }
     }
-  }
+  },
+  "billChoiceTitle": "За столом уже есть счёт. Куда записать блюда?",
+  "billChoiceAdd": "Добавить в счёт №{number}",
+  "@billChoiceAdd": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "billChoiceNew": "Новый счёт",
+  "billChoiceNewHint": "Для других гостей за этим столом",
+  "billAsked": "Попросили счёт",
+  "tableBills": "Счета стола",
+  "ttAddGame": "Добавить бильярд",
+  "ttAddGameHint": "Время игры пойдёт на этот счёт. Выберите свободный стол.",
+  "ttStartOnBill": "Старт на счёт стола…",
+  "ttPickBill": "На чей счёт",
+  "ttPickBillHint": "Гости сидят за другим столом — игра ляжет в их счёт.",
+  "ttNoOpenBills": "Открытых счетов в зале нет",
+  "ttToOtherBill": "На другой счёт…",
+  "ttSeparateBill": "Отдельный счёт",
+  "ttSeparateBillHint": "Игра — сама по себе, на бильярдном столе",
+  "ttNewCompany": "Новая компания — новый счёт",
+  "ttNewCompanyHint": "Прошлый счёт останется открытым — его оплатят отдельно.",
+  "ttBoxTooOld": "Обновите бокс до 1.1.43 — этот его ещё не умеет",
+  "ttGameStopped": "Игра остановлена, время — в счёте",
+  "ttSettleGuest": "Рассчитать гостя",
+  "ttSettleHint": "Гость уходит раньше. Часы не останавливаются, остальные играют дальше.",
+  "ttSettleParts": "Сколько человек играет, вместе с уходящим",
+  "ttSettleEqual": "Поровну",
+  "ttSettleByRounds": "По партиям",
+  "ttSettleWho": "Кто уходит",
+  "ttSettleDishes": "Его блюда",
+  "ttSettleTime": "Время: {total} ÷ {parts} = {share}",
+  "@ttSettleTime": {
+    "placeholders": {
+      "total": {
+        "type": "String"
+      },
+      "parts": {
+        "type": "int"
+      },
+      "share": {
+        "type": "String"
+      }
+    }
+  },
+  "ttSettlePayerTime": "Партии · {name}: {share}",
+  "@ttSettlePayerTime": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "share": {
+        "type": "String"
+      }
+    }
+  },
+  "ttSettleAlready": "Всего натикало {total}, уже рассчитано {settled}",
+  "@ttSettleAlready": {
+    "placeholders": {
+      "total": {
+        "type": "String"
+      },
+      "settled": {
+        "type": "String"
+      }
+    }
+  },
+  "ttSettleFood": "Блюда: {sum}",
+  "@ttSettleFood": {
+    "placeholders": {
+      "sum": {
+        "type": "String"
+      }
+    }
+  },
+  "ttSettleMake": "Сделать счёт гостя",
+  "ttGuestSettled": "{name} рассчитался · счёт №{number} · −{sum}",
+  "@ttGuestSettled": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "number": {
+        "type": "int"
+      },
+      "sum": {
+        "type": "String"
+      }
+    }
+  },
+  "ttGuestNotPaid": "ждёт оплаты",
+  "ttTimeDue": "Осталось за время",
+  "ttRoundOver": "Партия закончена — кто платит?",
+  "ttRoundHint": "Время с прошлой партии запишется на выбранных. Несколько — поровну. Часы идут дальше.",
+  "ttRoundNewName": "Имя игрока",
+  "ttRoundAddName": "Добавить",
+  "ttRoundSave": "Записать партию",
+  "ttRoundSaveFor": "Записать партию: {names}",
+  "@ttRoundSaveFor": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "ttRounds": "Партии",
+  "ttRoundN": "Партия {number}",
+  "@ttRoundN": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "ttRoundUndo": "Отменить последнюю",
+  "ttWhoOwes": "Кто сколько должен",
+  "ttShared": "Общее",
+  "ttStillPlaying": "Игра ещё идёт",
+  "ttStopGame": "Остановить игру"
 }
