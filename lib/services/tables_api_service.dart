@@ -107,6 +107,7 @@ class TablesApiService {
     required String hallId,
     required String name,
     int? maxPeople,
+    bool? timeOnly,
   }) async {
     if (_authService.accessToken == null) {
       throw StateError('Not authenticated');
@@ -114,6 +115,7 @@ class TablesApiService {
 
     final data = <String, dynamic>{'hallId': hallId, 'name': name};
     if (maxPeople != null) data['maxPeople'] = maxPeople;
+    if (timeOnly != null) data['timeOnly'] = timeOnly;
 
     try {
       final response = await _authService.authenticatedDio.post(
@@ -130,6 +132,7 @@ class TablesApiService {
     required String id,
     String? name,
     int? maxPeople,
+    bool? timeOnly,
   }) async {
     if (_authService.accessToken == null) {
       throw StateError('Not authenticated');
@@ -138,6 +141,7 @@ class TablesApiService {
     final data = <String, dynamic>{};
     if (name != null) data['name'] = name;
     if (maxPeople != null) data['maxPeople'] = maxPeople;
+    if (timeOnly != null) data['timeOnly'] = timeOnly;
 
     try {
       final response = await _authService.authenticatedDio.patch(

@@ -725,6 +725,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get maxPeople => 'Seats';
 
   @override
+  String get tableTimeOnly => 'Time only';
+
+  @override
   String get staff => 'Staff';
 
   @override
@@ -6409,11 +6412,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ttTimeDue => 'Time still due';
 
   @override
-  String get ttRoundOver => 'Game over — who pays?';
+  String get ttRoundOver => 'Game over — who lost?';
 
   @override
   String get ttRoundHint =>
-      'The time since the last game goes to whoever you pick. Several share it equally. The clock keeps running.';
+      'The time since the last game goes to them. The clock keeps running.';
 
   @override
   String get ttRoundNewName => 'Player\'s name';
@@ -6428,6 +6431,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String ttRoundSaveFor(String names) {
     return 'Record the game: $names';
   }
+
+  @override
+  String get ttRoundTotal => 'Time in all';
 
   @override
   String get ttRounds => 'Games';

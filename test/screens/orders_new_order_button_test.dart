@@ -65,12 +65,17 @@ class _Auth extends AuthProvider {
 }
 
 class _SeededTables extends TablesControlBloc {
-  _SeededTables();
+  _SeededTables({this.timeOnly = false});
+
+  /// Бильярдный стол: продаётся часами и только часами.
+  final bool timeOnly;
 
   @override
-  TablesControlState get state => const TablesControlState(
-    halls: [RestaurantHall(id: 'h1', branchId: 'b1', name: 'Зал')],
-    tables: [RestaurantTable(id: 't1', hallId: 'h1', name: '1')],
+  TablesControlState get state => TablesControlState(
+    halls: const [RestaurantHall(id: 'h1', branchId: 'b1', name: 'Зал')],
+    tables: [
+      RestaurantTable(id: 't1', hallId: 'h1', name: '1', timeOnly: timeOnly),
+    ],
   );
 }
 
@@ -80,7 +85,11 @@ class _Asked {
   final List<RestaurantTable> tables = <RestaurantTable>[];
 }
 
-Future<_Asked> pump(WidgetTester tester, {bool mayCreate = true}) async {
+Future<_Asked> pump(
+  WidgetTester tester, {
+  bool mayCreate = true,
+  bool timeOnly = false,
+}) async {
   final asked = _Asked();
 
   tester.view.physicalSize = const Size(1400, 1000);
@@ -102,7 +111,9 @@ Future<_Asked> pump(WidgetTester tester, {bool mayCreate = true}) async {
         ChangeNotifierProvider<AuthProvider>(
           create: (_) => _Auth(mayCreate: mayCreate),
         ),
-        BlocProvider<TablesControlBloc>(create: (_) => _SeededTables()),
+        BlocProvider<TablesControlBloc>(
+          create: (_) => _SeededTables(timeOnly: timeOnly),
+        ),
         BlocProvider<StaffControlBloc>(create: (_) => StaffControlBloc()),
         BlocProvider<CouriersBloc>(create: (_) => CouriersBloc()),
       ],
@@ -185,6 +196,20 @@ void main() {
 
     expect(asked.tables.single.id, 't1');
     expect(asked.types, isEmpty);
+  });
+
+  testWidgets('на бильярде кнопки нет: за ним играют, а не едят', (
+    tester,
+  ) async {
+    // Стол продаётся часами, еда идёт на соседний столик — своим счётом и
+    // своим чеком (Расул, 16 дек 2026). Бокс такой заказ не примет, и
+    // кнопка, отвечающая отказом, хуже кнопки, которой нет.
+    final asked = await pump(tester, timeOnly: true);
+
+    await openTable(tester, '1');
+
+    expect(find.byTooltip('Новый заказ'), findsNothing);
+    expect(asked.tables, isEmpty);
   });
 
   testWidgets('у стола кнопки нет без права создавать заказы', (tester) async {
