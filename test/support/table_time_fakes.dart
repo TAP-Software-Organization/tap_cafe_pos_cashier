@@ -191,6 +191,17 @@ class FakeTableTime extends TableTimeApiService {
   }
 
   @override
+  Future<TableSessionView> stop(String id) async {
+    calls.add('stop $id');
+    return TableSessionView(
+      id: id,
+      status: 'CLOSED',
+      startedAt: DateTime.now(),
+      resumedAt: DateTime.now(),
+    );
+  }
+
+  @override
   Future<OrderGames> moveToBill(String id, String? orderId) async {
     calls.add('move $id order=$orderId');
     return OrderGames.fromJson(games);

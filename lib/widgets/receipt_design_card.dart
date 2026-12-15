@@ -180,7 +180,7 @@ class _ReceiptDesignCardState extends State<ReceiptDesignCard> {
         _saving = false;
         _dirty = false;
       });
-      final l10n = l10nOf(context);
+      final l10n = l10nOfRead(context);
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text(l10n.receiptSaved)));

@@ -119,13 +119,13 @@ class _ReservationsDrawerState extends State<ReservationsDrawer> {
       context: context,
       builder: (context) => SimpleDialog(
         backgroundColor: AppColors.white,
-        title: Text(l10nOf(context).bookingAssignTable),
+        title: Text(l10nOfRead(context).bookingAssignTable),
         children: [
           for (final table in tables)
             SimpleDialogOption(
               onPressed: () => Navigator.pop(context, table.id),
               child: Text(
-                '${table.name} · ${l10nOf(context).seatsCount(table.seats)}',
+                '${table.name} · ${l10nOfRead(context).seatsCount(table.seats)}',
                 style: AppStyle.labelSm.copyWith(color: AppColors.textPrimary),
               ),
             ),

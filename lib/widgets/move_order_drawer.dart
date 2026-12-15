@@ -199,7 +199,7 @@ class _MoveOrderDrawerState extends State<MoveOrderDrawer> {
     });
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
-    final l10n = l10nOf(context);
+    final l10n = l10nOfRead(context);
     final orders = context.read<OrderProvider>();
     final tables = context.read<TablesControlBloc>();
     try {
