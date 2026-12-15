@@ -11,6 +11,7 @@ import '../../utils/colors.dart';
 import '../../utils/style.dart';
 import '../../utils/tokens.dart';
 import '../../widgets/ds/ds.dart';
+import 'counts_history_sheet.dart';
 import 'receiving_sheet.dart' show unitLabelOf;
 
 /// Walking round with a sheet (card #115).
@@ -252,6 +253,15 @@ class _StocktakeSheetState extends State<StocktakeSheet> {
       title: l10n.countTitle,
       subtitle: l10n.countSubtitle,
       onClose: () => Navigator.of(context).pop(false),
+      // Прошлые пересчёты — в шапке самой инвентаризации, а не отдельной
+      // кнопкой на складе (Расул, 15 дек 2026): «когда последний раз считали
+      // бар» спрашивают, уже стоя над листом.
+      headTrailing: DsButton(
+        size: DsButtonSize.sm,
+        label: l10n.countsHistoryOpen,
+        icon: Icons.history,
+        onPressed: _busy ? null : _history,
+      ),
       footer: footer,
       // Пересчёт идёт по всему складу: список ленивый, крутит себя сам.
       scrollable: false,
@@ -321,6 +331,15 @@ class _StocktakeSheetState extends State<StocktakeSheet> {
                   ),
               ],
             ),
+    );
+  }
+
+  /// Проведённые пересчёты. Ничего не пишет, поэтому лист под ней остаётся
+  /// как был — человек смотрел прошлое и вернулся считать дальше.
+  Future<void> _history() async {
+    await showDsFullScreen<void>(
+      context: context,
+      builder: (_) => CountsHistorySheet(api: widget.api),
     );
   }
 

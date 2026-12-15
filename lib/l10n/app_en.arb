@@ -1980,7 +1980,7 @@
   "countReasonNeeded": "Say why {product} differs",
   "countReasonMisposted": "Typed in wrong",
   "countReasonShrinkage": "Dried out",
-  "countOpen": "Count now",
+  "countOpen": "Stocktake",
   "countDone": "Count posted",
   "@countReasonNeeded": {
     "description": "Asks the counter to explain one line's difference",

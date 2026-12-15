@@ -3431,7 +3431,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get countReasonShrinkage => 'Dried out';
 
   @override
-  String get countOpen => 'Say';
+  String get countOpen => 'Sayım';
 
   @override
   String get countDone => 'Count posted';

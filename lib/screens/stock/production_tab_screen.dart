@@ -12,7 +12,6 @@ import '../../providers/language_provider.dart';
 import '../../services/stock_api_service.dart';
 import 'catalog_sheet.dart';
 import 'directory_sheet.dart';
-import 'counts_history_sheet.dart';
 import 'movement_history_sheet.dart';
 import 'receiving_sheet.dart';
 import 'stock_move_sheet.dart';
@@ -197,15 +196,6 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
         unit: b.unit,
         onHand: b.onHand,
       ),
-    );
-  }
-
-  /// Проведённые пересчёты: доказательство того, что полку считали, и чем
-  /// это кончилось. Ничего не пишет, поэтому список за ней не перечитывается.
-  Future<void> _countsHistory() async {
-    await showDsFullScreen<void>(
-      context: context,
-      builder: (_) => CountsHistorySheet(api: _api),
     );
   }
 
@@ -533,12 +523,6 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
           label: l10n.countOpen,
           icon: Icons.fact_check_outlined,
           onPressed: _stocktake,
-        ),
-        DsButton(
-          size: DsButtonSize.sm,
-          label: l10n.countsHistoryOpen,
-          icon: Icons.history,
-          onPressed: _countsHistory,
         ),
       ],
       // Справочники: назвать группу — такое же решение, как назвать место

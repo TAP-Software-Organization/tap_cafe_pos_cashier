@@ -1165,7 +1165,7 @@
   "countReasonNeeded": "Укажите причину расхождения: {product}",
   "countReasonMisposted": "Ошибка проводки",
   "countReasonShrinkage": "Усушка",
-  "countOpen": "Пересчитать",
+  "countOpen": "Инвентаризация",
   "countDone": "Инвентаризация проведена",
   "stockBalances": "Остатки",
   "stockSemiFinished": "Заготовки",

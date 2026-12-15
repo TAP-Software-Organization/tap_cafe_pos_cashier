@@ -3393,7 +3393,7 @@ class AppLocalizationsTk extends AppLocalizations {
   String get countReasonShrinkage => 'Guramak';
 
   @override
-  String get countOpen => 'Sanamak';
+  String get countOpen => 'Inwentarizasiýa';
 
   @override
   String get countDone => 'Inwentarizasiýa geçirildi';

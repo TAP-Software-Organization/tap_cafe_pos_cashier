@@ -3461,7 +3461,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get countReasonShrinkage => 'Усушка';
 
   @override
-  String get countOpen => 'Пересчитать';
+  String get countOpen => 'Инвентаризация';
 
   @override
   String get countDone => 'Инвентаризация проведена';
