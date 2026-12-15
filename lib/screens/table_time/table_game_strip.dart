@@ -6,9 +6,11 @@ import 'package:provider/provider.dart';
 
 import '../../l10n/app_l10n.dart';
 import '../../l10n/app_localizations.dart';
+import '../../models/pos_order.dart';
 import '../../models/table_time.dart';
 import '../../providers/providers.dart';
 import '../../models/app_permissions.dart';
+import '../../services/orders_api_service.dart';
 import '../../services/table_time_api_service.dart';
 import '../../utils/colors.dart';
 import '../../utils/money.dart';
@@ -32,12 +34,14 @@ class TableGameStrip extends StatefulWidget {
     super.key,
     required this.tableId,
     this.api,
+    this.orders,
     this.refreshKey,
     this.onChanged,
   });
 
   final String tableId;
   final TableTimeApiService? api;
+  final OrdersApiService? orders;
 
   /// Сменился — перечитать: игру тронули из карточки счёта.
   final Object? refreshKey;
@@ -67,6 +71,14 @@ class _TableGameStripState extends State<TableGameStrip> {
 
   /// Бокс не начал игру: за прошлую на этом столе ещё не заплатили.
   bool _unpaid = false;
+
+  /// Открытые счета этого стола.
+  List<PosOrder> _bills = const [];
+
+  /// Куда кассир уже решил записать время: отказ из-за брони не повод
+  /// спрашивать второй раз.
+  ({String? orderId, bool newBill, bool override}) _target = _plain;
+  static const _plain = (orderId: null, newBill: false, override: false);
   Timer? _tick;
   int _seconds = 0;
 
@@ -107,6 +119,7 @@ class _TableGameStripState extends State<TableGameStrip> {
         _unpaid = false;
       });
       _retick();
+      if (_tile?.playing ?? false) await _loadBills(tableId);
     } catch (error) {
       if (!mounted) return;
       setState(() {
@@ -115,6 +128,22 @@ class _TableGameStripState extends State<TableGameStrip> {
       });
     }
   }
+
+  /// Есть ли куда перенести время: без второго счёта и кнопки нет.
+  Future<void> _loadBills(String tableId) async {
+    try {
+      final bills = await openTableBills(tableId, orders: widget.orders);
+      if (!mounted || tableId != widget.tableId) return;
+      setState(() => _bills = bills);
+    } catch (_) {
+      // Часы и «Стоп» важнее: не узнали счетов — кнопки просто нет.
+    }
+  }
+
+  List<PosOrder> _otherBills(TableTimeTile tile) => [
+    for (final bill in _bills)
+      if (bill.id != tile.orderId) bill,
+  ];
 
   /// Секунды идут, только когда идёт игра: на паузе и на пустом столе часам
   /// двигать нечего, а перерисовка раз в секунду всю смену — не бесплатно.
@@ -134,6 +163,7 @@ class _TableGameStripState extends State<TableGameStrip> {
   }
 
   Future<void> _run(Future<void> Function() action) async {
+    if (_busy) return;
     setState(() {
       _busy = true;
       _error = null;
@@ -166,8 +196,6 @@ class _TableGameStripState extends State<TableGameStrip> {
     if (!(ok ?? false)) return;
     final number = _tile?.orderNumber;
     await _run(() => _api.stop(id).then((_) {}));
-    // Стол освободится, когда по счёту заплатят: пока он открыт, следующую
-    // компанию на этот стол не посадить — счёт у стола только один.
     if (!mounted || _error != null || number == null) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -191,47 +219,79 @@ class _TableGameStripState extends State<TableGameStrip> {
     await _run(() => _api.move(id, target.tableId).then((_) {}));
   }
 
+  /// Один счёт или ни одного — спрашивать не о чем: бокс сам кладёт время в
+  /// счёт стола или открывает новый. Счетов два, или единственный уже
+  /// «Попросили счёт» — играть могут и другие гости, и кассир говорит кто.
+  Future<void> _start() async {
+    if (_busy) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+      _unpaid = false;
+    });
+    final List<PosOrder> bills;
+    try {
+      bills = await openTableBills(widget.tableId, orders: widget.orders);
+    } catch (error) {
+      // Счетов не знаем — не начинаем: время ушло бы не тому.
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _error = tableTimeError(l10nOfRead(context), error);
+      });
+      return;
+    }
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _bills = bills;
+    });
+    if (bills.length < 2 && !bills.any((b) => b.billRequested)) {
+      return _startOn(_plain);
+    }
+    final picked = await showWhoPlays(context, bills: bills);
+    if (picked == null || !mounted) return;
+    await _startOn((
+      orderId: picked.orderId,
+      newBill: picked.orderId == null,
+      override: false,
+    ));
+  }
+
   /// Гости, оплаченное вперёд и заметка — здесь же, в плашке: это то, что
   /// кассир заполняет, пока компания расставляет шары, и ради трёх полей
   /// открывать окно поверх счёта незачем.
-  ///
-  /// [orderId] — игра на счёт гостей другого стола; [newBill] — прошлая
-  /// компания ещё не заплатила, а эта уже играет: ей свой счёт.
-  Future<void> _start({
-    bool override = false,
-    String? orderId,
-    bool newBill = false,
-  }) => _run(
-    () => _api
-        .start(
-          tableId: widget.tableId,
-          orderId: orderId,
-          newBill: newBill,
-          prepaidMinutes: _prepaid,
-          guestsCount: int.tryParse(_guests.text.trim()),
-          overrideBookingHold: override,
-          note: _note.text,
-        )
-        .then((_) {
-          if (mounted) {
-            _guests.clear();
-            _note.clear();
-            setState(() => _prepaid = null);
-          }
-        }),
-  );
-
-  Future<void> _startOnBill() async {
-    final bill = await showBillTargetDrawer(context);
-    if (bill == null || !mounted) return;
-    await _start(orderId: bill.orderId);
+  Future<void> _startOn(
+    ({String? orderId, bool newBill, bool override}) target,
+  ) {
+    _target = target;
+    return _run(
+      () => _api
+          .start(
+            tableId: widget.tableId,
+            orderId: target.orderId,
+            newBill: target.newBill,
+            prepaidMinutes: _prepaid,
+            guestsCount: int.tryParse(_guests.text.trim()),
+            overrideBookingHold: target.override,
+            note: _note.text,
+          )
+          .then((_) {
+            if (mounted) {
+              _guests.clear();
+              _note.clear();
+              setState(() => _prepaid = null);
+            }
+          }),
+    );
   }
 
   Future<void> _toOtherBill(TableTimeTile tile) async {
-    final bill = await showBillTargetDrawer(
+    final bill = await showMoveBill(
       context,
-      exceptOrderId: tile.orderId,
-      // Своему счёту отделяться не от чего.
+      bills: _otherBills(tile),
+      // Своему счёту отделяться не от чего: отдельный нужен только игре,
+      // которую ещё 1.6.38 записала на чужой стол.
       offerSeparate: tile.billElsewhere,
     );
     if (bill == null || !mounted) return;
@@ -325,12 +385,13 @@ class _TableGameStripState extends State<TableGameStrip> {
                           onDone: _changed,
                         ),
                 ),
-                DsButton(
-                  key: const ValueKey('strip-other-bill'),
-                  label: l10n.ttToOtherBill,
-                  icon: Icons.receipt_long_outlined,
-                  onPressed: _busy ? null : () => _toOtherBill(tile),
-                ),
+                if (tile.billElsewhere || _otherBills(tile).isNotEmpty)
+                  DsButton(
+                    key: const ValueKey('strip-other-bill'),
+                    label: l10n.ttToOtherBill,
+                    icon: Icons.receipt_long_outlined,
+                    onPressed: _busy ? null : () => _toOtherBill(tile),
+                  ),
               ],
             ),
           ],
@@ -345,11 +406,37 @@ class _TableGameStripState extends State<TableGameStrip> {
           // игре заводят свой счёт, а старый ждёт своих гостей.
           if (_unpaid && mayStart) ...[
             const SizedBox(height: AppSpace.s2),
-            DsButton.primary(
-              key: const ValueKey('strip-new-company'),
-              label: l10n.ttNewCompany,
-              icon: Icons.group_add_outlined,
-              onPressed: _busy ? null : () => _start(newBill: true),
+            Wrap(
+              spacing: AppSpace.s2,
+              runSpacing: AppSpace.s2,
+              children: [
+                DsButton.primary(
+                  key: const ValueKey('strip-new-company'),
+                  label: l10n.ttNewCompany,
+                  icon: Icons.group_add_outlined,
+                  onPressed: _busy
+                      ? null
+                      : () => _startOn((
+                          orderId: null,
+                          newBill: true,
+                          override: _target.override,
+                        )),
+                ),
+                // Доиграли, остановили — и захотели ещё: счёт у них тот же.
+                if (_bills.length == 1)
+                  DsButton(
+                    key: const ValueKey('strip-same-guests'),
+                    label: l10n.ttSameGuests(_bills.single.publicNumber),
+                    icon: Icons.replay_outlined,
+                    onPressed: _busy
+                        ? null
+                        : () => _startOn((
+                            orderId: _bills.single.id,
+                            newBill: false,
+                            override: _target.override,
+                          )),
+                  ),
+              ],
             ),
             const SizedBox(height: AppSpace.s1),
             Text(
@@ -362,12 +449,15 @@ class _TableGameStripState extends State<TableGameStrip> {
     );
   }
 
-  /// На чей счёт идёт игра. Счёт другого стола открывается отсюда же.
+  /// В какой счёт стола идёт время. Счёт другого стола открывается отсюда же.
   Widget _bill(AppLocalizations l10n, TableTimeTile tile) {
-    final label = billLabel(l10n, tile.orderNumber!, tile.orderTableName);
     if (!tile.billElsewhere) {
-      return Text(label, style: AppStyle.b2Semibold);
+      return Text(
+        l10n.ttBill(publicOrderNumber(tile.orderNumber!)),
+        style: AppStyle.b2Semibold,
+      );
     }
+    final label = billLabel(l10n, tile.orderNumber!, tile.orderTableName);
     return DsButton(
       key: const ValueKey('strip-open-bill'),
       label: label,
@@ -450,19 +540,19 @@ class _TableGameStripState extends State<TableGameStrip> {
           DsButton.primary(
             label: l10n.ttStart,
             icon: Icons.play_circle_outline,
-            onPressed: _busy ? null : () => _start(),
-          ),
-          DsButton(
-            key: const ValueKey('strip-start-on-bill'),
-            label: l10n.ttStartOnBill,
-            icon: Icons.receipt_long_outlined,
-            onPressed: _busy ? null : _startOnBill,
+            onPressed: _busy ? null : _start,
           ),
           // Стол держит бронь: кассир видит, чья она, и решает сам.
           if (_error != null && _error!.contains('брон'))
             DsButton(
               label: l10n.ttSeatAnyway,
-              onPressed: _busy ? null : () => _start(override: true),
+              onPressed: _busy
+                  ? null
+                  : () => _startOn((
+                      orderId: _target.orderId,
+                      newBill: _target.newBill,
+                      override: true,
+                    )),
             ),
         ],
       ],

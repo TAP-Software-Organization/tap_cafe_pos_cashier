@@ -6,8 +6,10 @@ import 'package:provider/provider.dart';
 import '../../l10n/app_l10n.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/app_permissions.dart';
+import '../../models/pos_order.dart';
 import '../../models/table_time.dart';
 import '../../providers/providers.dart';
+import '../../services/orders_api_service.dart';
 import '../../services/table_time_api_service.dart';
 import '../../utils/colors.dart';
 import '../../utils/money.dart';
@@ -22,9 +24,9 @@ import 'table_time_sheets.dart' show confirmTableAction;
 
 /// Игры счёта — в самом счёте, на каких бы столах их ни играли.
 ///
-/// Спрашивает по счёту, а не по столу: гости едят за третьим столом, а шары
-/// катают на первом, и кассиру у третьего видно, сколько натикало, кто уже
-/// рассчитался и сколько осталось. Бокс, который счёт об играх ещё не
+/// Спрашивает по счёту, а не по столу: за столом бывает два счёта, а время
+/// идёт в один. На нём видно, сколько натикало, кто уже рассчитался и
+/// сколько осталось; на втором — ничего. Бокс, который счёт об играх ещё не
 /// спрашивает, отвечает 404 — тогда стоит прежняя плашка ([sessions]).
 class OrderGamesPanel extends StatefulWidget {
   const OrderGamesPanel({
@@ -36,6 +38,7 @@ class OrderGamesPanel extends StatefulWidget {
     this.refreshKey,
     this.priceOf,
     this.api,
+    this.orders,
     this.onChanged,
   });
 
@@ -58,6 +61,7 @@ class OrderGamesPanel extends StatefulWidget {
   final double? Function(String tableId)? priceOf;
 
   final TableTimeApiService? api;
+  final OrdersApiService? orders;
   final VoidCallback? onChanged;
 
   @override
@@ -156,14 +160,6 @@ class _OrderGamesPanelState extends State<OrderGamesPanel> {
     if (mounted) _load();
   }
 
-  Future<void> _addGame() async {
-    final tile = await showFreeGameTables(context, api: widget.api);
-    if (tile == null || !mounted) return;
-    await _run(
-      () => _api.start(tableId: tile.tableId, orderId: widget.orderId),
-    );
-  }
-
   Future<void> _stop(OrderGame game) async {
     final l10n = l10nOfRead(context);
     final ok = await confirmTableAction(
@@ -176,10 +172,25 @@ class _OrderGamesPanelState extends State<OrderGamesPanel> {
     await _run(() => _api.stop(game.id));
   }
 
+  /// Игра идёт за чужим столом (так её запускали до 1.6.39): её место — в
+  /// счёте своего стола, готовом или отдельном.
   Future<void> _toOtherBill(OrderGame game) async {
-    final bill = await showBillTargetDrawer(
+    if (_busy) return;
+    setState(() => _busy = true);
+    List<PosOrder> bills = const [];
+    try {
+      bills = await openTableBills(game.tableId, orders: widget.orders);
+    } catch (_) {
+      // Счетов не узнали — отдельный счёт всё равно можно сделать.
+    }
+    if (!mounted) return;
+    setState(() => _busy = false);
+    final bill = await showMoveBill(
       context,
-      exceptOrderId: widget.orderId,
+      bills: [
+        for (final b in bills)
+          if (b.id != widget.orderId) b,
+      ],
       offerSeparate: true,
     );
     if (bill == null || !mounted) return;
@@ -210,12 +221,14 @@ class _OrderGamesPanelState extends State<OrderGamesPanel> {
           : const SizedBox.shrink();
     }
 
+    // Время идёт ровно в один счёт стола. Второй счёт — только еда, и
+    // ничего про игру на нём не стоит.
+    if (games.games.isEmpty && games.settled.isEmpty) {
+      return const SizedBox.shrink();
+    }
     final maySell =
         widget.live &&
         (context.watch<AuthProvider>().user?.canSellTableTime ?? false);
-    if (games.games.isEmpty && games.settled.isEmpty && !maySell) {
-      return const SizedBox.shrink();
-    }
 
     // Полоса стола над счетами уже несёт кнопки своей игры.
     final onStrip = games.games.any(
@@ -300,33 +313,19 @@ class _OrderGamesPanelState extends State<OrderGamesPanel> {
             ),
             const SizedBox(height: AppSpace.s2),
           ],
-          if (maySell)
-            Wrap(
-              spacing: AppSpace.s2,
-              runSpacing: AppSpace.s2,
-              children: [
-                if (games.games.isNotEmpty && !onStrip && due > 0.004)
-                  DsButton(
-                    key: const ValueKey('order-settle-guest'),
-                    label: l10n.ttSettleGuest,
-                    icon: Icons.person_remove_outlined,
-                    size: DsButtonSize.sm,
-                    onPressed: _busy
-                        ? null
-                        : () => showSettleGuest(
-                            context,
-                            orderId: widget.orderId,
-                            onDone: _changed,
-                          ),
-                  ),
-                DsButton(
-                  key: const ValueKey('order-add-game'),
-                  label: l10n.ttAddGame,
-                  icon: Icons.add,
-                  size: DsButtonSize.sm,
-                  onPressed: _busy ? null : _addGame,
-                ),
-              ],
+          if (maySell && games.games.isNotEmpty && !onStrip && due > 0.004)
+            DsButton(
+              key: const ValueKey('order-settle-guest'),
+              label: l10n.ttSettleGuest,
+              icon: Icons.person_remove_outlined,
+              size: DsButtonSize.sm,
+              onPressed: _busy
+                  ? null
+                  : () => showSettleGuest(
+                      context,
+                      orderId: widget.orderId,
+                      onDone: _changed,
+                    ),
             ),
         ],
       ),

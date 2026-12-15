@@ -191,6 +191,12 @@ class FakeTableTime extends TableTimeApiService {
   }
 
   @override
+  Future<OrderGames> moveToBill(String id, String? orderId) async {
+    calls.add('move $id order=$orderId');
+    return OrderGames.fromJson(games);
+  }
+
+  @override
   Future<SettlePreview> settlePreview(
     String orderId, {
     int? parts,
@@ -227,7 +233,10 @@ class FakeTableTime extends TableTimeApiService {
 }
 
 class FakeOrdersApi implements OrdersApiService {
-  FakeOrdersApi({this.bills = const []});
+  FakeOrdersApi({this.bills = const [], this.delay});
+
+  /// Бокс отвечает не мгновенно: за это время кассир успевает нажать ещё раз.
+  final Duration? delay;
 
   final List<PosOrder> bills;
   final List<String> calls = [];
@@ -244,13 +253,19 @@ class FakeOrdersApi implements OrdersApiService {
     DateTime? dateFrom,
     DateTime? dateTo,
     bool settledToday = false,
-  }) async => PaginatedOrders(
-    items: bills,
-    total: bills.length,
-    page: 1,
-    limit: limit,
-    totalPages: 1,
-  );
+  }) async {
+    final found = [
+      for (final bill in bills)
+        if (tableId == null || bill.tableId == tableId) bill,
+    ];
+    return PaginatedOrders(
+      items: found,
+      total: found.length,
+      page: 1,
+      limit: limit,
+      totalPages: 1,
+    );
+  }
 
   @override
   Future<PosOrder> fetchOrder(String orderId) async => billOf(orderId, 12);
@@ -264,6 +279,7 @@ class FakeOrdersApi implements OrdersApiService {
   @override
   Future<Map<String, dynamic>> createOrder(Map<String, dynamic> body) async {
     created.add(body);
+    if (delay != null) await Future<void>.delayed(delay!);
     return {'id': 'o9', 'orderNumber': 9};
   }
 
@@ -326,9 +342,29 @@ class SeededFloor extends TablesControlBloc {
   final List<RestaurantTable> _tables;
 
   @override
+  void add(TablesControlEvent event) {}
+
+  @override
   TablesControlState get state => TablesControlState(
     halls: const [RestaurantHall(id: 'h1', branchId: 'b1', name: 'Зал')],
     tables: _tables,
+  );
+}
+
+class OpenShift extends ShiftBloc {
+  @override
+  bool get isClosed => false;
+
+  @override
+  ShiftState get state => ShiftState(
+    currentShift: Shift(
+      id: 's1',
+      branchId: 'b1',
+      openedBy: 'u1',
+      openedAt: DateTime(2026, 12, 15, 9),
+      openingCash: 0,
+      status: 'OPEN',
+    ),
   );
 }
 
@@ -352,6 +388,7 @@ Widget tableTimeApp(
         create: (_) => ReservationProvider(),
       ),
       BlocProvider<TablesControlBloc>(create: (_) => SeededFloor(tables)),
+      BlocProvider<ShiftBloc>(create: (_) => OpenShift()),
       BlocProvider<StaffControlBloc>(create: (_) => StaffControlBloc()),
       BlocProvider<CouriersBloc>(create: (_) => CouriersBloc()),
       if (cart != null) BlocProvider<CartBloc>.value(value: cart),

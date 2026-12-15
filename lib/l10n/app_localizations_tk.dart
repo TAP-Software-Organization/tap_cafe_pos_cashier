@@ -6250,33 +6250,13 @@ class AppLocalizationsTk extends AppLocalizations {
   String get tableBills => 'Stoluň hasaplary';
 
   @override
-  String get ttAddGame => 'Bilýard goş';
-
-  @override
-  String get ttAddGameHint =>
-      'Oýnuň wagty şu hasaba ýazylar. Boş stoly saýlaň.';
-
-  @override
-  String get ttStartOnBill => 'Stoluň hasabyna başla…';
-
-  @override
-  String get ttPickBill => 'Kimiň hasabyna';
-
-  @override
-  String get ttPickBillHint =>
-      'Myhmanlar başga stolda otyr — oýun olaryň hasabyna ýazylar.';
-
-  @override
-  String get ttNoOpenBills => 'Açyk hasap ýok';
-
-  @override
   String get ttToOtherBill => 'Başga hasaba…';
 
   @override
   String get ttSeparateBill => 'Aýratyn hasap';
 
   @override
-  String get ttSeparateBillHint => 'Oýun özbaşdak, bilýard stolunda';
+  String get ttSeparateBillHint => 'Wagt şu stolda öz hasabynda bolar';
 
   @override
   String get ttNewCompany => 'Täze topar — täze hasap';
@@ -6389,4 +6369,37 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get ttStopGame => 'Oýny duruz';
+
+  @override
+  String get ttWhoPlays => 'Kim oýnaýar?';
+
+  @override
+  String get ttWhoPlaysHint => 'Wagt saýlanan hasaba ýazylar.';
+
+  @override
+  String get ttNewGuests => 'Täze myhmanlar — täze hasap';
+
+  @override
+  String get ttMoveBill => 'Wagt haýsy hasaba ýazylsyn';
+
+  @override
+  String get ttMoveBillHint => 'Oýun dowam edýär — diňe hasap üýtgeýär.';
+
+  @override
+  String ttSameGuests(int number) {
+    return 'Şol myhmanlar — hasap №$number';
+  }
+
+  @override
+  String get ttBilliard => 'Bilýard';
+
+  @override
+  String get ttBilliardHint => 'Wagt sargyt bilen bile başlar';
+
+  @override
+  String get ttGameStarted => 'Bilýard: wagt başlady';
+
+  @override
+  String get ttGameNotStarted =>
+      'Sargyt iberildi, ýöne wagt başlamady. Stolda «Başla» düwmesine basyň.';
 }

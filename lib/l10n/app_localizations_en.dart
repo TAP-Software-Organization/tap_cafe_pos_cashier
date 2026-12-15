@@ -6330,33 +6330,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tableBills => 'Table bills';
 
   @override
-  String get ttAddGame => 'Add billiards';
-
-  @override
-  String get ttAddGameHint =>
-      'The game goes onto this bill. Pick a free table.';
-
-  @override
-  String get ttStartOnBill => 'Start on a table\'s bill…';
-
-  @override
-  String get ttPickBill => 'Whose bill';
-
-  @override
-  String get ttPickBillHint =>
-      'The guests sit at another table — the game goes onto their bill.';
-
-  @override
-  String get ttNoOpenBills => 'There are no open bills';
-
-  @override
   String get ttToOtherBill => 'To another bill…';
 
   @override
   String get ttSeparateBill => 'Separate bill';
 
   @override
-  String get ttSeparateBillHint => 'The game on its own, at the billiard table';
+  String get ttSeparateBillHint => 'The time gets its own bill at this table';
 
   @override
   String get ttNewCompany => 'New party — new bill';
@@ -6471,4 +6451,37 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get ttStopGame => 'Stop the game';
+
+  @override
+  String get ttWhoPlays => 'Who is playing?';
+
+  @override
+  String get ttWhoPlaysHint => 'The time goes onto the bill you pick.';
+
+  @override
+  String get ttNewGuests => 'New guests — new bill';
+
+  @override
+  String get ttMoveBill => 'Which bill gets the time';
+
+  @override
+  String get ttMoveBillHint => 'The game goes on — only the bill changes.';
+
+  @override
+  String ttSameGuests(int number) {
+    return 'Same guests — bill №$number';
+  }
+
+  @override
+  String get ttBilliard => 'Billiards';
+
+  @override
+  String get ttBilliardHint => 'The time starts with the order';
+
+  @override
+  String get ttGameStarted => 'Billiards: the clock is running';
+
+  @override
+  String get ttGameNotStarted =>
+      'The order is sent, but the clock did not start. Start it at the table with “Start”.';
 }

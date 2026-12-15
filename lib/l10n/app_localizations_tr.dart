@@ -6324,32 +6324,13 @@ class AppLocalizationsTr extends AppLocalizations {
   String get tableBills => 'Masanın hesapları';
 
   @override
-  String get ttAddGame => 'Bilardo ekle';
-
-  @override
-  String get ttAddGameHint => 'Oyun süresi bu hesaba yazılır. Boş masa seçin.';
-
-  @override
-  String get ttStartOnBill => 'Masanın hesabına başlat…';
-
-  @override
-  String get ttPickBill => 'Kimin hesabına';
-
-  @override
-  String get ttPickBillHint =>
-      'Misafirler başka masada — oyun onların hesabına yazılır.';
-
-  @override
-  String get ttNoOpenBills => 'Açık hesap yok';
-
-  @override
   String get ttToOtherBill => 'Başka hesaba…';
 
   @override
   String get ttSeparateBill => 'Ayrı hesap';
 
   @override
-  String get ttSeparateBillHint => 'Oyun tek başına, bilardo masasında';
+  String get ttSeparateBillHint => 'Süre bu masada kendi hesabına yazılır';
 
   @override
   String get ttNewCompany => 'Yeni grup — yeni hesap';
@@ -6463,4 +6444,37 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get ttStopGame => 'Oyunu durdur';
+
+  @override
+  String get ttWhoPlays => 'Kim oynuyor?';
+
+  @override
+  String get ttWhoPlaysHint => 'Süre seçilen hesaba yazılır.';
+
+  @override
+  String get ttNewGuests => 'Yeni misafirler — yeni hesap';
+
+  @override
+  String get ttMoveBill => 'Süre hangi hesaba yazılsın';
+
+  @override
+  String get ttMoveBillHint => 'Oyun devam eder — yalnızca hesap değişir.';
+
+  @override
+  String ttSameGuests(int number) {
+    return 'Aynı misafirler — hesap №$number';
+  }
+
+  @override
+  String get ttBilliard => 'Bilardo';
+
+  @override
+  String get ttBilliardHint => 'Süre siparişle birlikte başlar';
+
+  @override
+  String get ttGameStarted => 'Bilardo: süre başladı';
+
+  @override
+  String get ttGameNotStarted =>
+      'Sipariş gönderildi ama süre başlamadı. Masada başlatma düğmesine basın.';
 }

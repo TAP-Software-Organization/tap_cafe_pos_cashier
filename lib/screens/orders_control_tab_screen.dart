@@ -10,7 +10,7 @@ import 'package:provider/provider.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../blocs/blocs.dart';
 import '../providers/providers.dart';
-import '../services/orders_api_service.dart' show kOrdersLive;
+import '../services/orders_api_service.dart';
 import '../utils/api_error_message.dart';
 import '../widgets/confirm_dialog.dart';
 import '../widgets/delivery_stage.dart';
@@ -56,6 +56,7 @@ class OrdersControlTabScreen extends StatefulWidget {
     this.onNewOrder,
     this.onNewTableOrder,
     this.onNewTableBill,
+    this.ordersApi,
   });
 
   /// Кассир просит новый заказ без стола: `DELIVERY`, `TAKEAWAY` или `STAFF`.
@@ -73,6 +74,8 @@ class OrdersControlTabScreen extends StatefulWidget {
 
   /// Новый счёт за занятым столом: сели другие гости.
   final void Function(RestaurantTable table)? onNewTableBill;
+
+  final OrdersApiService? ordersApi;
 
   @override
   State<OrdersControlTabScreen> createState() => _OrdersControlTabScreenState();
@@ -237,6 +240,25 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
     setState(() => _gamesSeq++);
   }
 
+  /// Полоса игры перечитывается и тогда, когда игру начали не с неё — с
+  /// отправкой заказа, — и когда у стола появился второй счёт.
+  String _stripKey() {
+    final id = _table!.id;
+    final timer = context
+        .watch<TablesControlBloc>()
+        .state
+        .tables
+        .where((t) => t.id == id)
+        .firstOrNull
+        ?.timer;
+    return [
+      timer?.id,
+      timer?.orderId,
+      for (final order in context.watch<OrderProvider>().orders)
+        if (order.tableId == id && !order.isSettled) order.id,
+    ].join(' ');
+  }
+
   /// Игры счёта в его карточке — или ничего.
   ///
   /// Продаёт ли кафе время, видно по столам: бокс отдаёт цену часа только
@@ -253,10 +275,15 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
       orderId: id,
       live: !order.isSettled,
       sessions: _games[id] ?? const [],
+      orders: widget.ordersApi,
       stripTableId: table != null && (table.sellsTime || table.timer != null)
           ? table.id
           : null,
-      refreshKey: (_gamesSeq, order.updatedAt),
+      refreshKey: (
+        _gamesSeq,
+        order.updatedAt,
+        tables.where((t) => t.id == order.tableId).firstOrNull?.timer?.id,
+      ),
       priceOf: (tableId) =>
           tables.where((t) => t.id == tableId).firstOrNull?.pricePerHour,
       onChanged: _onGameChanged,
@@ -442,7 +469,8 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
           if (_table!.sellsTime || _table!.timer != null)
             TableGameStrip(
               tableId: _table!.id,
-              refreshKey: _gamesSeq,
+              orders: widget.ordersApi,
+              refreshKey: (_gamesSeq, _stripKey()),
               onChanged: _onGameChanged,
             ),
           _buildBillsStrip(),

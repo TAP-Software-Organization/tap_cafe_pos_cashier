@@ -3484,15 +3484,9 @@
   "billChoiceNewHint": "For other guests at this table",
   "billAsked": "Bill requested",
   "tableBills": "Table bills",
-  "ttAddGame": "Add billiards",
-  "ttAddGameHint": "The game goes onto this bill. Pick a free table.",
-  "ttStartOnBill": "Start on a table's bill…",
-  "ttPickBill": "Whose bill",
-  "ttPickBillHint": "The guests sit at another table — the game goes onto their bill.",
-  "ttNoOpenBills": "There are no open bills",
   "ttToOtherBill": "To another bill…",
   "ttSeparateBill": "Separate bill",
-  "ttSeparateBillHint": "The game on its own, at the billiard table",
+  "ttSeparateBillHint": "The time gets its own bill at this table",
   "ttNewCompany": "New party — new bill",
   "ttNewCompanyHint": "The previous bill stays open and is paid separately.",
   "ttBoxTooOld": "Update the box to 1.1.43 — this one cannot do it yet",
@@ -3591,5 +3585,22 @@
   "ttWhoOwes": "Who owes what",
   "ttShared": "Shared",
   "ttStillPlaying": "The game is still on",
-  "ttStopGame": "Stop the game"
+  "ttStopGame": "Stop the game",
+  "ttWhoPlays": "Who is playing?",
+  "ttWhoPlaysHint": "The time goes onto the bill you pick.",
+  "ttNewGuests": "New guests — new bill",
+  "ttMoveBill": "Which bill gets the time",
+  "ttMoveBillHint": "The game goes on — only the bill changes.",
+  "ttSameGuests": "Same guests — bill №{number}",
+  "@ttSameGuests": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "ttBilliard": "Billiards",
+  "ttBilliardHint": "The time starts with the order",
+  "ttGameStarted": "Billiards: the clock is running",
+  "ttGameNotStarted": "The order is sent, but the clock did not start. Start it at the table with “Start”."
 }

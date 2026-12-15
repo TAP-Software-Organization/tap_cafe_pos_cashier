@@ -11106,42 +11106,6 @@ abstract class AppLocalizations {
   /// **'Table bills'**
   String get tableBills;
 
-  /// No description provided for @ttAddGame.
-  ///
-  /// In en, this message translates to:
-  /// **'Add billiards'**
-  String get ttAddGame;
-
-  /// No description provided for @ttAddGameHint.
-  ///
-  /// In en, this message translates to:
-  /// **'The game goes onto this bill. Pick a free table.'**
-  String get ttAddGameHint;
-
-  /// No description provided for @ttStartOnBill.
-  ///
-  /// In en, this message translates to:
-  /// **'Start on a table\'s bill…'**
-  String get ttStartOnBill;
-
-  /// No description provided for @ttPickBill.
-  ///
-  /// In en, this message translates to:
-  /// **'Whose bill'**
-  String get ttPickBill;
-
-  /// No description provided for @ttPickBillHint.
-  ///
-  /// In en, this message translates to:
-  /// **'The guests sit at another table — the game goes onto their bill.'**
-  String get ttPickBillHint;
-
-  /// No description provided for @ttNoOpenBills.
-  ///
-  /// In en, this message translates to:
-  /// **'There are no open bills'**
-  String get ttNoOpenBills;
-
   /// No description provided for @ttToOtherBill.
   ///
   /// In en, this message translates to:
@@ -11157,7 +11121,7 @@ abstract class AppLocalizations {
   /// No description provided for @ttSeparateBillHint.
   ///
   /// In en, this message translates to:
-  /// **'The game on its own, at the billiard table'**
+  /// **'The time gets its own bill at this table'**
   String get ttSeparateBillHint;
 
   /// No description provided for @ttNewCompany.
@@ -11351,6 +11315,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Stop the game'**
   String get ttStopGame;
+
+  /// No description provided for @ttWhoPlays.
+  ///
+  /// In en, this message translates to:
+  /// **'Who is playing?'**
+  String get ttWhoPlays;
+
+  /// No description provided for @ttWhoPlaysHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The time goes onto the bill you pick.'**
+  String get ttWhoPlaysHint;
+
+  /// No description provided for @ttNewGuests.
+  ///
+  /// In en, this message translates to:
+  /// **'New guests — new bill'**
+  String get ttNewGuests;
+
+  /// No description provided for @ttMoveBill.
+  ///
+  /// In en, this message translates to:
+  /// **'Which bill gets the time'**
+  String get ttMoveBill;
+
+  /// No description provided for @ttMoveBillHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The game goes on — only the bill changes.'**
+  String get ttMoveBillHint;
+
+  /// No description provided for @ttSameGuests.
+  ///
+  /// In en, this message translates to:
+  /// **'Same guests — bill №{number}'**
+  String ttSameGuests(int number);
+
+  /// No description provided for @ttBilliard.
+  ///
+  /// In en, this message translates to:
+  /// **'Billiards'**
+  String get ttBilliard;
+
+  /// No description provided for @ttBilliardHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The time starts with the order'**
+  String get ttBilliardHint;
+
+  /// No description provided for @ttGameStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'Billiards: the clock is running'**
+  String get ttGameStarted;
+
+  /// No description provided for @ttGameNotStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'The order is sent, but the clock did not start. Start it at the table with “Start”.'**
+  String get ttGameNotStarted;
 }
 
 class _AppLocalizationsDelegate

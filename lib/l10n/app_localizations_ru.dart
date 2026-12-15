@@ -6381,33 +6381,13 @@ class AppLocalizationsRu extends AppLocalizations {
   String get tableBills => 'Счета стола';
 
   @override
-  String get ttAddGame => 'Добавить бильярд';
-
-  @override
-  String get ttAddGameHint =>
-      'Время игры пойдёт на этот счёт. Выберите свободный стол.';
-
-  @override
-  String get ttStartOnBill => 'Старт на счёт стола…';
-
-  @override
-  String get ttPickBill => 'На чей счёт';
-
-  @override
-  String get ttPickBillHint =>
-      'Гости сидят за другим столом — игра ляжет в их счёт.';
-
-  @override
-  String get ttNoOpenBills => 'Открытых счетов в зале нет';
-
-  @override
   String get ttToOtherBill => 'На другой счёт…';
 
   @override
   String get ttSeparateBill => 'Отдельный счёт';
 
   @override
-  String get ttSeparateBillHint => 'Игра — сама по себе, на бильярдном столе';
+  String get ttSeparateBillHint => 'Время — своим счётом на этом столе';
 
   @override
   String get ttNewCompany => 'Новая компания — новый счёт';
@@ -6521,4 +6501,37 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get ttStopGame => 'Остановить игру';
+
+  @override
+  String get ttWhoPlays => 'Кто играет?';
+
+  @override
+  String get ttWhoPlaysHint => 'Время пойдёт в выбранный счёт.';
+
+  @override
+  String get ttNewGuests => 'Новые гости — новый счёт';
+
+  @override
+  String get ttMoveBill => 'На какой счёт записать время';
+
+  @override
+  String get ttMoveBillHint => 'Игра не прерывается — меняется только счёт.';
+
+  @override
+  String ttSameGuests(int number) {
+    return 'Те же гости — счёт №$number';
+  }
+
+  @override
+  String get ttBilliard => 'Бильярд';
+
+  @override
+  String get ttBilliardHint => 'Время пойдёт вместе с заказом';
+
+  @override
+  String get ttGameStarted => 'Бильярд: время пошло';
+
+  @override
+  String get ttGameNotStarted =>
+      'Заказ отправлен, но время не пошло. Запустите его на столе кнопкой «Старт».';
 }

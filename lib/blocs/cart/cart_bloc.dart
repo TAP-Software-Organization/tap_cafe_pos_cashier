@@ -616,6 +616,9 @@ class CartBloc extends Bloc<CartEvent, CartState> {
   }
 
   void _onCreateOrder(CartCreateOrder event, Emitter<CartState> emit) async {
+    // Прошлый отказ снимаем первым: тот же отказ второй раз подряд — то же
+    // состояние, блок его не шлёт, и касса ждала бы ответа вечно.
+    if (state.orderError != null) emit(state.copyWith());
     if (state.items.isEmpty) {
       emit(state.copyWith(orderError: 'The basket is empty'));
       return;

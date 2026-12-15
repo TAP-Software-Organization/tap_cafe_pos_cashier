@@ -2278,15 +2278,9 @@
   "billChoiceNewHint": "Для других гостей за этим столом",
   "billAsked": "Попросили счёт",
   "tableBills": "Счета стола",
-  "ttAddGame": "Добавить бильярд",
-  "ttAddGameHint": "Время игры пойдёт на этот счёт. Выберите свободный стол.",
-  "ttStartOnBill": "Старт на счёт стола…",
-  "ttPickBill": "На чей счёт",
-  "ttPickBillHint": "Гости сидят за другим столом — игра ляжет в их счёт.",
-  "ttNoOpenBills": "Открытых счетов в зале нет",
   "ttToOtherBill": "На другой счёт…",
   "ttSeparateBill": "Отдельный счёт",
-  "ttSeparateBillHint": "Игра — сама по себе, на бильярдном столе",
+  "ttSeparateBillHint": "Время — своим счётом на этом столе",
   "ttNewCompany": "Новая компания — новый счёт",
   "ttNewCompanyHint": "Прошлый счёт останется открытым — его оплатят отдельно.",
   "ttBoxTooOld": "Обновите бокс до 1.1.43 — этот его ещё не умеет",
@@ -2385,5 +2379,22 @@
   "ttWhoOwes": "Кто сколько должен",
   "ttShared": "Общее",
   "ttStillPlaying": "Игра ещё идёт",
-  "ttStopGame": "Остановить игру"
+  "ttStopGame": "Остановить игру",
+  "ttWhoPlays": "Кто играет?",
+  "ttWhoPlaysHint": "Время пойдёт в выбранный счёт.",
+  "ttNewGuests": "Новые гости — новый счёт",
+  "ttMoveBill": "На какой счёт записать время",
+  "ttMoveBillHint": "Игра не прерывается — меняется только счёт.",
+  "ttSameGuests": "Те же гости — счёт №{number}",
+  "@ttSameGuests": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "ttBilliard": "Бильярд",
+  "ttBilliardHint": "Время пойдёт вместе с заказом",
+  "ttGameStarted": "Бильярд: время пошло",
+  "ttGameNotStarted": "Заказ отправлен, но время не пошло. Запустите его на столе кнопкой «Старт»."
 }

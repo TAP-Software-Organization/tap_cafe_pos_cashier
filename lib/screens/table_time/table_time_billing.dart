@@ -49,197 +49,92 @@ String billLabel(AppLocalizations l10n, int number, String? tableName) => [
   if (tableName != null && tableName.isNotEmpty) tableName,
 ].join(' · ');
 
-/// Выбранный счёт. [orderId] null — отдельный счёт самого бильярдного стола.
+/// Открытые счета одного стола: игра ложится только в них.
+Future<List<PosOrder>> openTableBills(
+  String tableId, {
+  OrdersApiService? orders,
+}) async {
+  final page = await (orders ?? OrdersApiService()).fetchOrders(
+    tableId: tableId,
+    status: kOrdersLive,
+    orderType: 'DINE_IN',
+    limit: 50,
+  );
+  return [
+    for (final order in page.items)
+      if (!order.isSettled) order,
+  ];
+}
+
+/// Выбранный счёт. [orderId] null — новый: для новых гостей или отдельный.
 typedef PickedBill = ({String? orderId});
 
-/// На чей счёт записать игру. Null — передумали.
-Future<PickedBill?> showBillTargetDrawer(
+/// «Кто играет?» — перед стартом, когда за столом не один счёт.
+Future<PickedBill?> showWhoPlays(
   BuildContext context, {
-  String? exceptOrderId,
-  bool offerSeparate = false,
-  OrdersApiService? orders,
+  required List<PosOrder> bills,
 }) => showDsDrawer<PickedBill>(
   context: context,
-  builder: (_) => BillTargetSheet(
-    exceptOrderId: exceptOrderId,
-    offerSeparate: offerSeparate,
-    orders: orders,
-  ),
+  builder: (_) => BillTargetSheet.start(bills: bills),
 );
 
-/// Открытые счета зала: номер, стол, сумма.
-class BillTargetSheet extends StatefulWidget {
-  const BillTargetSheet({
+/// Время включили не тому: другой счёт этого же стола. Null — передумали.
+Future<PickedBill?> showMoveBill(
+  BuildContext context, {
+  required List<PosOrder> bills,
+  bool offerSeparate = false,
+}) => showDsDrawer<PickedBill>(
+  context: context,
+  builder: (_) =>
+      BillTargetSheet.move(bills: bills, offerSeparate: offerSeparate),
+);
+
+/// Счета стола: номер, сумма, просили ли счёт.
+class BillTargetSheet extends StatelessWidget {
+  const BillTargetSheet.start({super.key, required this.bills})
+    : starting = true,
+      offerSeparate = true;
+
+  const BillTargetSheet.move({
     super.key,
-    this.exceptOrderId,
+    required this.bills,
     this.offerSeparate = false,
-    this.orders,
-  });
+  }) : starting = false;
 
-  final String? exceptOrderId;
+  final List<PosOrder> bills;
+
+  /// Спрашивают до старта («Новые гости»), а не переносят идущую игру.
+  final bool starting;
   final bool offerSeparate;
-  final OrdersApiService? orders;
-
-  @override
-  State<BillTargetSheet> createState() => _BillTargetSheetState();
-}
-
-class _BillTargetSheetState extends State<BillTargetSheet> {
-  List<PosOrder>? _orders;
-  String? _error;
-
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
-
-  Future<void> _load() async {
-    try {
-      final page = await (widget.orders ?? OrdersApiService()).fetchOrders(
-        limit: 100,
-        status: kOrdersLive,
-        orderType: 'DINE_IN',
-      );
-      if (!mounted) return;
-      setState(
-        () => _orders = [
-          for (final order in page.items)
-            if (order.id != widget.exceptOrderId && order.tableId != null)
-              order,
-        ],
-      );
-    } catch (error) {
-      if (!mounted) return;
-      setState(() => _error = tableTimeError(l10nOfRead(context), error));
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
     final l10n = l10nOf(context);
-    final orders = _orders;
     return DsDrawerSheet(
-      title: l10n.ttPickBill,
-      subtitle: l10n.ttPickBillHint,
+      title: starting ? l10n.ttWhoPlays : l10n.ttMoveBill,
+      subtitle: starting ? l10n.ttWhoPlaysHint : l10n.ttMoveBillHint,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (widget.offerSeparate) ...[
+          for (final order in bills) ...[
             _PickRow(
-              key: const ValueKey('bill-target-separate'),
-              title: l10n.ttSeparateBill,
-              caption: l10n.ttSeparateBillHint,
+              key: ValueKey('bill-target-${order.id}'),
+              title: l10n.ttBill(order.publicNumber),
+              caption: order.billRequested ? l10n.billAsked : null,
+              value: Money.format(order.amountDue),
+              onTap: () => Navigator.of(context).pop((orderId: order.id)),
+            ),
+            const SizedBox(height: AppSpace.s2),
+          ],
+          if (offerSeparate)
+            _PickRow(
+              key: const ValueKey('bill-target-new'),
+              title: starting ? l10n.ttNewGuests : l10n.ttSeparateBill,
+              caption: starting
+                  ? l10n.billChoiceNewHint
+                  : l10n.ttSeparateBillHint,
               onTap: () => Navigator.of(context).pop((orderId: null)),
             ),
-            const SizedBox(height: AppSpace.s4),
-          ],
-          if (_error != null)
-            _ErrorBox(_error!)
-          else if (orders == null)
-            const Center(child: CircularProgressIndicator())
-          else if (orders.isEmpty)
-            Text(
-              l10n.ttNoOpenBills,
-              style: AppStyle.b2Regular.copyWith(
-                color: AppColors.textSecondary,
-              ),
-            )
-          else
-            for (final order in orders) ...[
-              _PickRow(
-                key: ValueKey('bill-target-${order.id}'),
-                title: billLabel(l10n, order.orderNumber, order.tableName),
-                caption: order.billRequested ? l10n.billAsked : null,
-                value: Money.format(order.amountDue),
-                onTap: () => Navigator.of(context).pop((orderId: order.id)),
-              ),
-              const SizedBox(height: AppSpace.s2),
-            ],
-        ],
-      ),
-    );
-  }
-}
-
-/// Свободный бильярдный стол для гостей, которые уже сидят за едой.
-Future<TableTimeTile?> showFreeGameTables(
-  BuildContext context, {
-  TableTimeApiService? api,
-}) => showDsDrawer<TableTimeTile>(
-  context: context,
-  builder: (_) => FreeGameTablesSheet(api: api),
-);
-
-class FreeGameTablesSheet extends StatefulWidget {
-  const FreeGameTablesSheet({super.key, this.api});
-
-  final TableTimeApiService? api;
-
-  @override
-  State<FreeGameTablesSheet> createState() => _FreeGameTablesSheetState();
-}
-
-class _FreeGameTablesSheetState extends State<FreeGameTablesSheet> {
-  List<TableTimeTile>? _free;
-  String? _error;
-
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
-
-  Future<void> _load() async {
-    try {
-      final tiles = await (widget.api ?? TableTimeApiService.instance).board();
-      if (!mounted) return;
-      setState(
-        () => _free = [
-          for (final tile in tiles)
-            if (tile.sellsTime && !tile.playing) tile,
-        ],
-      );
-    } catch (error) {
-      if (!mounted) return;
-      setState(() => _error = tableTimeError(l10nOfRead(context), error));
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = l10nOf(context);
-    final free = _free;
-    return DsDrawerSheet(
-      title: l10n.ttAddGame,
-      subtitle: l10n.ttAddGameHint,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (_error != null)
-            _ErrorBox(_error!)
-          else if (free == null)
-            const Center(child: CircularProgressIndicator())
-          else if (free.isEmpty)
-            Text(
-              l10n.ttNoFreeTable,
-              style: AppStyle.b2Regular.copyWith(
-                color: AppColors.textSecondary,
-              ),
-            )
-          else
-            for (final tile in free) ...[
-              _PickRow(
-                key: ValueKey('free-game-${tile.tableId}'),
-                title: tile.tableName,
-                caption: tile.hallName,
-                value: tile.pricePerHour == null
-                    ? null
-                    : l10n.ttPerHour(Money.format(tile.pricePerHour!)),
-                onTap: () => Navigator.of(context).pop(tile),
-              ),
-              const SizedBox(height: AppSpace.s2),
-            ],
         ],
       ),
     );

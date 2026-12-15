@@ -2289,15 +2289,9 @@
   "billChoiceNewHint": "Şu stoldaky başga myhmanlar üçin",
   "billAsked": "Hasap soraldy",
   "tableBills": "Stoluň hasaplary",
-  "ttAddGame": "Bilýard goş",
-  "ttAddGameHint": "Oýnuň wagty şu hasaba ýazylar. Boş stoly saýlaň.",
-  "ttStartOnBill": "Stoluň hasabyna başla…",
-  "ttPickBill": "Kimiň hasabyna",
-  "ttPickBillHint": "Myhmanlar başga stolda otyr — oýun olaryň hasabyna ýazylar.",
-  "ttNoOpenBills": "Açyk hasap ýok",
   "ttToOtherBill": "Başga hasaba…",
   "ttSeparateBill": "Aýratyn hasap",
-  "ttSeparateBillHint": "Oýun özbaşdak, bilýard stolunda",
+  "ttSeparateBillHint": "Wagt şu stolda öz hasabynda bolar",
   "ttNewCompany": "Täze topar — täze hasap",
   "ttNewCompanyHint": "Öňki hasap açyk galar — ol aýratyn tölener.",
   "ttBoxTooOld": "Boksy 1.1.43-e täzeläň — häzirki muny başaranok",
@@ -2396,5 +2390,22 @@
   "ttWhoOwes": "Kim näçe bergili",
   "ttShared": "Umumy",
   "ttStillPlaying": "Oýun dowam edýär",
-  "ttStopGame": "Oýny duruz"
+  "ttStopGame": "Oýny duruz",
+  "ttWhoPlays": "Kim oýnaýar?",
+  "ttWhoPlaysHint": "Wagt saýlanan hasaba ýazylar.",
+  "ttNewGuests": "Täze myhmanlar — täze hasap",
+  "ttMoveBill": "Wagt haýsy hasaba ýazylsyn",
+  "ttMoveBillHint": "Oýun dowam edýär — diňe hasap üýtgeýär.",
+  "ttSameGuests": "Şol myhmanlar — hasap №{number}",
+  "@ttSameGuests": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "ttBilliard": "Bilýard",
+  "ttBilliardHint": "Wagt sargyt bilen bile başlar",
+  "ttGameStarted": "Bilýard: wagt başlady",
+  "ttGameNotStarted": "Sargyt iberildi, ýöne wagt başlamady. Stolda «Başla» düwmesine basyň."
 }

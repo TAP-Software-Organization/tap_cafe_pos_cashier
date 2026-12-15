@@ -452,15 +452,9 @@
   "billChoiceNewHint": "Bu masadaki başka misafirler için",
   "billAsked": "Hesap istendi",
   "tableBills": "Masanın hesapları",
-  "ttAddGame": "Bilardo ekle",
-  "ttAddGameHint": "Oyun süresi bu hesaba yazılır. Boş masa seçin.",
-  "ttStartOnBill": "Masanın hesabına başlat…",
-  "ttPickBill": "Kimin hesabına",
-  "ttPickBillHint": "Misafirler başka masada — oyun onların hesabına yazılır.",
-  "ttNoOpenBills": "Açık hesap yok",
   "ttToOtherBill": "Başka hesaba…",
   "ttSeparateBill": "Ayrı hesap",
-  "ttSeparateBillHint": "Oyun tek başına, bilardo masasında",
+  "ttSeparateBillHint": "Süre bu masada kendi hesabına yazılır",
   "ttNewCompany": "Yeni grup — yeni hesap",
   "ttNewCompanyHint": "Önceki hesap açık kalır, ayrıca ödenir.",
   "ttBoxTooOld": "Kutuyu 1.1.43 sürümüne güncelleyin — bu sürüm bunu yapamıyor",
@@ -559,5 +553,22 @@
   "ttWhoOwes": "Kim ne kadar borçlu",
   "ttShared": "Ortak",
   "ttStillPlaying": "Oyun devam ediyor",
-  "ttStopGame": "Oyunu durdur"
+  "ttStopGame": "Oyunu durdur",
+  "ttWhoPlays": "Kim oynuyor?",
+  "ttWhoPlaysHint": "Süre seçilen hesaba yazılır.",
+  "ttNewGuests": "Yeni misafirler — yeni hesap",
+  "ttMoveBill": "Süre hangi hesaba yazılsın",
+  "ttMoveBillHint": "Oyun devam eder — yalnızca hesap değişir.",
+  "ttSameGuests": "Aynı misafirler — hesap №{number}",
+  "@ttSameGuests": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "ttBilliard": "Bilardo",
+  "ttBilliardHint": "Süre siparişle birlikte başlar",
+  "ttGameStarted": "Bilardo: süre başladı",
+  "ttGameNotStarted": "Sipariş gönderildi ama süre başlamadı. Masada başlatma düğmesine basın."
 }
