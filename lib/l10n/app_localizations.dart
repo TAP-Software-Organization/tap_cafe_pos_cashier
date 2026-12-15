@@ -6039,7 +6039,7 @@ abstract class AppLocalizations {
   /// No description provided for @countOpen.
   ///
   /// In en, this message translates to:
-  /// **'Stocktake'**
+  /// **'Count now'**
   String get countOpen;
 
   /// No description provided for @countDone.
@@ -11379,7 +11379,7 @@ abstract class AppLocalizations {
   /// Stocktake history in the stock screen
   ///
   /// In en, this message translates to:
-  /// **'Stocktakes'**
+  /// **'Past counts'**
   String get countsHistoryTitle;
 
   /// Stocktake history in the stock screen
@@ -11397,7 +11397,7 @@ abstract class AppLocalizations {
   /// Stocktake history in the stock screen
   ///
   /// In en, this message translates to:
-  /// **'Stocktakes'**
+  /// **'Past counts'**
   String get countsHistoryOpen;
 
   /// Stocktake history in the stock screen

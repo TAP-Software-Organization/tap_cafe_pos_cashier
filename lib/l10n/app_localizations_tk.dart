@@ -3393,7 +3393,7 @@ class AppLocalizationsTk extends AppLocalizations {
   String get countReasonShrinkage => 'Guramak';
 
   @override
-  String get countOpen => 'Inwentarizasiýa';
+  String get countOpen => 'Sanamak';
 
   @override
   String get countDone => 'Inwentarizasiýa geçirildi';
@@ -6404,7 +6404,7 @@ class AppLocalizationsTk extends AppLocalizations {
       'Sargyt iberildi, ýöne wagt başlamady. Stolda «Başla» düwmesine basyň.';
 
   @override
-  String get countsHistoryTitle => 'Inwentarizasiýalar';
+  String get countsHistoryTitle => 'Öňki sanaglar';
 
   @override
   String get countsHistorySubtitle => 'Haçan sanaldy we näme gabat gelmedi';
@@ -6413,7 +6413,7 @@ class AppLocalizationsTk extends AppLocalizations {
   String get countsHistoryEmpty => 'Entek hiç kim sanamady';
 
   @override
-  String get countsHistoryOpen => 'Inwentarizasiýalar';
+  String get countsHistoryOpen => 'Öňki sanaglar';
 
   @override
   String get countsHistoryDraft => 'Taslama';

@@ -571,13 +571,14 @@
   "ttBilliardHint": "Süre siparişle birlikte başlar",
   "ttGameStarted": "Bilardo: süre başladı",
   "ttGameNotStarted": "Sipariş gönderildi ama süre başlamadı. Masada başlatma düğmesine basın.",
-  "countsHistoryTitle": "Sayımlar",
+  "countsHistoryTitle": "Geçmiş sayımlar",
   "countsHistorySubtitle": "Raf ne zaman sayıldı ve ne tutmadı",
   "countsHistoryEmpty": "Henüz kimse saymadı",
-  "countsHistoryOpen": "Sayımlar",
+  "countsHistoryOpen": "Geçmiş sayımlar",
   "countsHistoryDraft": "Taslak",
   "countsHistoryLines": "satır",
   "countsHistoryDiff": "tutmadı",
   "countsHistoryAgreed": "hepsi tuttu",
-  "countsHistoryWho": "sayan"
+  "countsHistoryWho": "sayan",
+  "countOpen": "Say"
 }

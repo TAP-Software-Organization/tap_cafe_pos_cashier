@@ -1980,7 +1980,7 @@
   "countReasonNeeded": "Say why {product} differs",
   "countReasonMisposted": "Typed in wrong",
   "countReasonShrinkage": "Dried out",
-  "countOpen": "Stocktake",
+  "countOpen": "Count now",
   "countDone": "Count posted",
   "@countReasonNeeded": {
     "description": "Asks the counter to explain one line's difference",
@@ -3603,7 +3603,7 @@
   "ttBilliardHint": "The time starts with the order",
   "ttGameStarted": "Billiards: the clock is running",
   "ttGameNotStarted": "The order is sent, but the clock did not start. Start it at the table with “Start”.",
-  "countsHistoryTitle": "Stocktakes",
+  "countsHistoryTitle": "Past counts",
   "@countsHistoryTitle": {
     "description": "Stocktake history in the stock screen"
   },
@@ -3615,7 +3615,7 @@
   "@countsHistoryEmpty": {
     "description": "Stocktake history in the stock screen"
   },
-  "countsHistoryOpen": "Stocktakes",
+  "countsHistoryOpen": "Past counts",
   "@countsHistoryOpen": {
     "description": "Stocktake history in the stock screen"
   },
