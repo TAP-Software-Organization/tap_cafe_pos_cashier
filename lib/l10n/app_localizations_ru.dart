@@ -6548,9 +6548,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get countsHistoryOpen => 'Прошлые пересчёты';
 
   @override
-  String get countsHistoryDraft => 'Черновик';
-
-  @override
   String get countsHistoryLines => 'строк';
 
   @override

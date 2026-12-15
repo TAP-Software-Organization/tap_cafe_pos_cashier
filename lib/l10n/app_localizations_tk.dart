@@ -6416,9 +6416,6 @@ class AppLocalizationsTk extends AppLocalizations {
   String get countsHistoryOpen => 'Öňki sanaglar';
 
   @override
-  String get countsHistoryDraft => 'Taslama';
-
-  @override
   String get countsHistoryLines => 'setir';
 
   @override

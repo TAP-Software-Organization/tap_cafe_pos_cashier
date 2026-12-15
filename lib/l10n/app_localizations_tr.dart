@@ -6491,9 +6491,6 @@ class AppLocalizationsTr extends AppLocalizations {
   String get countsHistoryOpen => 'Geçmiş sayımlar';
 
   @override
-  String get countsHistoryDraft => 'Taslak';
-
-  @override
   String get countsHistoryLines => 'satır';
 
   @override

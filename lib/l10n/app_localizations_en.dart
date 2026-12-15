@@ -6499,9 +6499,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get countsHistoryOpen => 'Past counts';
 
   @override
-  String get countsHistoryDraft => 'Draft';
-
-  @override
   String get countsHistoryLines => 'lines';
 
   @override
