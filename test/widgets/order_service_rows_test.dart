@@ -5,8 +5,20 @@ import 'package:tap_console/widgets/order_service_picker.dart';
 // Brew Coffee, 13 Dec 2026: «сервис» stood once per table (Stol 1–10) and
 // «кабина» once per cabin, and the picker listed every row — the same name
 // over and over.
-ServiceChargeRow _row(String id, String name, {String? table, double amount = 8, String type = 'PERCENT'}) =>
-    ServiceChargeRow(id: id, name: name, chargeType: type, amount: amount, tableId: table, isAuto: table != null);
+ServiceChargeRow _row(
+  String id,
+  String name, {
+  String? table,
+  double amount = 8,
+  String type = 'PERCENT',
+}) => ServiceChargeRow(
+  id: id,
+  name: name,
+  chargeType: type,
+  amount: amount,
+  tableId: table,
+  isAuto: table != null,
+);
 
 void main() {
   final rows = [

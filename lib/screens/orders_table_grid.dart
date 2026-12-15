@@ -10,6 +10,7 @@ import '../blocs/tables_control/tables_control.dart';
 import '../l10n/app_l10n.dart';
 import '../l10n/app_localizations.dart';
 import '../models/models.dart';
+import '../utils/search_match.dart';
 import '../utils/colors.dart';
 import '../utils/money.dart';
 import '../utils/style.dart';
@@ -108,9 +109,7 @@ class _OrdersTableGridState extends State<OrdersTableGrid> {
       case TableFilter.all:
         break;
     }
-    final query = _search.text.trim().toLowerCase();
-    if (query.isEmpty) return true;
-    return table.name.toLowerCase().contains(query);
+    return searchHit(_search.text.trim(), [table.name]);
   }
 
   @override

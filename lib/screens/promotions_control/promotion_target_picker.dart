@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../utils/search_match.dart';
 import '../../l10n/app_l10n.dart';
 import '../../utils/colors.dart';
 import '../../utils/style.dart';
@@ -57,10 +58,10 @@ class _PromotionTargetPickerState extends State<PromotionTargetPicker> {
   }
 
   List<PickEntity> _visible() {
-    final query = _search.text.trim().toLowerCase();
+    final query = _search.text.trim();
     return widget.entities
         .where((e) => e.kind == _tab)
-        .where((e) => query.isEmpty || e.name.toLowerCase().contains(query))
+        .where((e) => searchHit(query, [e.name]))
         .toList();
   }
 

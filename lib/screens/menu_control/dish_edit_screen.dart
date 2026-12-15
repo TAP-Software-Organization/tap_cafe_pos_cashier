@@ -6,6 +6,7 @@ import 'package:flutter_svg/svg.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
+import '../../utils/search_match.dart';
 import '../../blocs/blocs.dart';
 import '../../config/api_config.dart';
 import '../../l10n/app_l10n.dart';
@@ -684,20 +685,18 @@ class _DishEditScreenState extends State<DishEditScreen> {
     // Строки и блок берём здесь, из контекста экрана: панель живёт в своём
     // маршруте над оверлеем, и подписываться на провайдеры оттуда нельзя.
     final l10n = l10nOfRead(context);
-    final lang = LanguageProvider.instance.lang;
     final bloc = context.read<MenuControlBloc>();
 
     await showDsDrawer<void>(
       context: context,
       builder: (sheetContext) => StatefulBuilder(
         builder: (sheetContext, setSheetState) {
-          final needle = _categorySearch.text.trim().toLowerCase();
+          final needle = _categorySearch.text.trim();
           final categories = bloc.state.categories
               .where((c) => c.id != kNewCategoryId)
               .where(
                 (c) =>
-                    needle.isEmpty ||
-                    c.getNameForLang(lang).toLowerCase().contains(needle),
+                    searchHit(needle, [c.name, c.nameRu, c.nameTm, c.nameEn]),
               )
               .toList();
 

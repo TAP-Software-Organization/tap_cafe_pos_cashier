@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../utils/search_match.dart';
 import '../../l10n/app_l10n.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/receiving.dart';
@@ -166,11 +167,9 @@ class _ReceivingSheetState extends State<ReceivingSheet> {
     final l10n = l10nOf(context);
     final lang = context.watch<LanguageProvider>().lang;
     final options = _options;
-    final needle = _search.text.trim().toLowerCase();
+    final needle = _search.text.trim();
     final shown = (options?.products ?? const <StockProductOption>[])
-        .where(
-          (p) => needle.isEmpty || p.name(lang).toLowerCase().contains(needle),
-        )
+        .where((p) => searchHit(needle, [p.nameEn, p.nameRu, p.nameTm]))
         .toList();
 
     // Pinned to the bottom, not left at the end of the list. Every product

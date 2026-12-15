@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../utils/search_match.dart';
 import '../../l10n/app_l10n.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/receiving.dart';
@@ -207,11 +208,9 @@ class _StocktakeSheetState extends State<StocktakeSheet> {
   Widget build(BuildContext context) {
     final l10n = l10nOf(context);
     final lang = context.watch<LanguageProvider>().lang;
-    final needle = _search.text.trim().toLowerCase();
+    final needle = _search.text.trim();
     final lines = (_count?.lines ?? const <CountLine>[])
-        .where(
-          (l) => needle.isEmpty || l.name(lang).toLowerCase().contains(needle),
-        )
+        .where((l) => searchHit(needle, [l.nameEn, l.nameRu, l.nameTm]))
         .where((l) => _inGroup(l.productId))
         .toList();
 

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../utils/search_match.dart';
 import '../../l10n/app_l10n.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/receiving.dart';
@@ -590,14 +591,12 @@ class _RecipeSheetState extends State<RecipeSheet> {
   Widget build(BuildContext context) {
     final l10n = l10nOf(context);
     final lang = context.watch<LanguageProvider>().lang;
-    final needle = _search.text.trim().toLowerCase();
+    final needle = _search.text.trim();
     final taken = _lines.map((l) => l.productId).toSet();
     final choices = widget.choices
         // A batch may not contain itself; a dish has no such twin.
         .where((p) => p.id != widget.product?.id && !taken.contains(p.id))
-        .where(
-          (p) => needle.isEmpty || p.name(lang).toLowerCase().contains(needle),
-        )
+        .where((p) => searchHit(needle, [p.nameEn, p.nameRu, p.nameTm]))
         .toList();
 
     return DsDrawerSheet(

@@ -553,8 +553,7 @@ class OrdersApiService {
           if (deliveryAddress != null) 'deliveryAddress': deliveryAddress,
           if (note != null) 'note': note,
           if (setDeliveryFee) 'deliveryFee': deliveryFee,
-          if (deliveryFeeToCafe != null)
-            'deliveryFeeToCafe': deliveryFeeToCafe,
+          if (deliveryFeeToCafe != null) 'deliveryFeeToCafe': deliveryFeeToCafe,
         },
       );
     } on DioException catch (error) {

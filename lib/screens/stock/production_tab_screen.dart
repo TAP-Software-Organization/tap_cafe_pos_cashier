@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../utils/search_match.dart';
 import '../../l10n/app_l10n.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/app_permissions.dart';
@@ -74,9 +75,7 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
   _BalanceSort _sort = _BalanceSort.name;
 
   bool _hit(String en, String? ru, String? tm) {
-    final needle = _search.text.trim().toLowerCase();
-    if (needle.isEmpty) return true;
-    return [en, ru, tm].any((n) => (n ?? '').toLowerCase().contains(needle));
+    return searchHit(_search.text.trim(), [en, ru, tm]);
   }
 
   /// Группы, которые кассир свернул. На обеих половинах склада одна и та же:

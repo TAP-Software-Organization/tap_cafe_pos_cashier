@@ -251,4 +251,48 @@ void main() {
       expect(find.text('Позиция 19'), findsOneWidget);
     });
   });
+
+  testWidgets('находит русское название, когда набирают латиницей', (
+    tester,
+  ) async {
+    // Расул набирает транслитом, кладовщик кириллицей, в прайсе половина
+    // позиций по-английски (16 дек 2026).
+    await _pump(
+      tester,
+      _FakeStock(),
+      StockMove.writeOff,
+      balances: const [
+        StockBalance(
+          id: 'p-cola',
+          nameEn: 'Coca-Cola 0.5',
+          nameRu: 'Кока-кола 0,5',
+          unit: 'PCS',
+          onHand: 12,
+          value: 60,
+          low: false,
+        ),
+        StockBalance(
+          id: 'p-tea',
+          nameEn: 'Tea',
+          nameRu: 'Чай',
+          unit: 'G',
+          onHand: 500,
+          value: 20,
+          low: false,
+        ),
+      ],
+    );
+
+    await tester.enterText(find.byType(TextField).first, 'cay');
+    await tester.pumpAndSettle();
+
+    expect(find.text('Чай'), findsOneWidget);
+    expect(find.text('Кока-кола 0,5'), findsNothing);
+
+    await tester.enterText(find.byType(TextField).first, 'kola 05');
+    await tester.pumpAndSettle();
+
+    expect(find.text('Кока-кола 0,5'), findsOneWidget);
+    expect(find.text('Чай'), findsNothing);
+  });
 }
