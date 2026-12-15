@@ -598,7 +598,6 @@ class _RecipeSheetState extends State<RecipeSheet> {
         .where(
           (p) => needle.isEmpty || p.name(lang).toLowerCase().contains(needle),
         )
-        .take(8)
         .toList();
 
     return DsDrawerSheet(
@@ -641,29 +640,46 @@ class _RecipeSheetState extends State<RecipeSheet> {
                     onChanged: (_) => setState(() {}),
                   ),
                   const SizedBox(height: AppSpace.s2),
-                  for (final p in choices)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: AppSpace.s2),
-                      child: DsRow(
-                        onTap: () => setState(() {
-                          _lines.add(_LineDraft(productId: p.id));
-                          _picking = false;
-                          _search.clear();
-                        }),
-                        padding: const EdgeInsets.all(AppSpace.s3),
-                        children: [
-                          Expanded(
-                            child: Text(p.name(lang), style: AppStyle.labelSm),
+                  // Весь склад, но в своём окне (Расул, 15 дек 2026): список
+                  // стоит посреди формы, и полторы сотни строк подряд увели бы
+                  // «Сохранить» за край панели. Мало позиций — окно по ним и
+                  // сожмётся, много — крутится само.
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxHeight: 320),
+                    child: ListView.builder(
+                      padding: EdgeInsets.zero,
+                      shrinkWrap: true,
+                      itemCount: choices.length,
+                      itemBuilder: (_, i) {
+                        final p = choices[i];
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: AppSpace.s2),
+                          child: DsRow(
+                            onTap: () => setState(() {
+                              _lines.add(_LineDraft(productId: p.id));
+                              _picking = false;
+                              _search.clear();
+                            }),
+                            padding: const EdgeInsets.all(AppSpace.s3),
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  p.name(lang),
+                                  style: AppStyle.labelSm,
+                                ),
+                              ),
+                              Text(
+                                '${_short(p.onHand)} ${unitLabelOf(l10n, p.baseUnit)}',
+                                style: AppStyle.paraXs.copyWith(
+                                  color: AppColors.textTertiary,
+                                ),
+                              ),
+                            ],
                           ),
-                          Text(
-                            '${_short(p.onHand)} ${unitLabelOf(l10n, p.baseUnit)}',
-                            style: AppStyle.paraXs.copyWith(
-                              color: AppColors.textTertiary,
-                            ),
-                          ),
-                        ],
-                      ),
+                        );
+                      },
                     ),
+                  ),
                 ] else
                   Align(
                     alignment: Alignment.centerLeft,
