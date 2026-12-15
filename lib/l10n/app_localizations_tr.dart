@@ -6501,4 +6501,25 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get countsHistoryWho => 'sayan';
+
+  @override
+  String get catalogCardCost => 'maliyet';
+
+  @override
+  String get invoicesHistoryTitle => 'Geçmiş girişler';
+
+  @override
+  String get invoicesHistorySubtitle => 'Ne geldi, ne kadar ve kaça';
+
+  @override
+  String get invoicesHistoryEmpty => 'Henüz giriş yapılmadı';
+
+  @override
+  String get invoicesHistoryOpen => 'Geçmiş girişler';
+
+  @override
+  String get invoicesHistoryNoSupplier => 'tedarikçisiz';
+
+  @override
+  String get invoicesHistoryWho => 'alan';
 }

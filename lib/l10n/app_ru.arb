@@ -2404,5 +2404,12 @@
   "countsHistoryLines": "строк",
   "countsHistoryDiff": "разошлось",
   "countsHistoryAgreed": "всё сошлось",
-  "countsHistoryWho": "считал"
+  "countsHistoryWho": "считал",
+  "catalogCardCost": "себестоимость",
+  "invoicesHistoryTitle": "Прошлые приходы",
+  "invoicesHistorySubtitle": "Что привезли, сколько и почём",
+  "invoicesHistoryEmpty": "Приходов ещё не было",
+  "invoicesHistoryOpen": "Прошлые приходы",
+  "invoicesHistoryNoSupplier": "без поставщика",
+  "invoicesHistoryWho": "принял"
 }

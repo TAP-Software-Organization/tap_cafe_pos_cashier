@@ -2415,5 +2415,12 @@
   "countsHistoryLines": "setir",
   "countsHistoryDiff": "tapawut",
   "countsHistoryAgreed": "hemmesi gabat geldi",
-  "countsHistoryWho": "sanan"
+  "countsHistoryWho": "sanan",
+  "catalogCardCost": "özüne düşýän bahasy",
+  "invoicesHistoryTitle": "Öňki gelimler",
+  "invoicesHistorySubtitle": "Näme geldi, näçe we näçeden",
+  "invoicesHistoryEmpty": "Entek hiç zat kabul edilmedi",
+  "invoicesHistoryOpen": "Öňki gelimler",
+  "invoicesHistoryNoSupplier": "üpjün edijisiz",
+  "invoicesHistoryWho": "kabul eden"
 }

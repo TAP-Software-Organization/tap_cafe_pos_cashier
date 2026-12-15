@@ -540,6 +540,28 @@ class _RecipeSheetState extends State<RecipeSheet> {
     }
   }
 
+  /// Во что карта обходится по нынешним ценам склада.
+  ///
+  /// Пустая карта стоит ноль, но «ноль» и «неизвестно» — разные вещи: у
+  /// позиции без прихода с ценой средней цены нет, и такая строка в сумму
+  /// не попадает. Поэтому у блюда из одних неоценённых продуктов цены нет
+  /// вовсе, а не ноль манатов.
+  double? get _cost {
+    double sum = 0;
+    var known = false;
+    for (final line in _lines) {
+      final product = _productOf(line.productId);
+      if (product == null || product.avgCost <= 0) continue;
+      final gross = line.grossValue;
+      if (gross == null || gross <= 0) continue;
+      known = true;
+      sum += product.avgCost * gross;
+    }
+    return known ? sum : null;
+  }
+
+  String _money(double v) => v.toStringAsFixed(2);
+
   CatalogProduct? _productOf(String id) {
     for (final p in widget.choices) {
       if (p.id == id) return p;
@@ -601,7 +623,14 @@ class _RecipeSheetState extends State<RecipeSheet> {
 
     return DsDrawerSheet(
       title: l10n.catalogTechCard,
-      subtitle: widget.title ?? widget.product?.name(lang),
+      // Себестоимость — у заголовка карты, потому что это и есть её итог:
+      // «сколько уходит с полки» складывается в деньги (Расул, 16 дек 2026).
+      // Считается здесь же, по средним ценам позиций, и меняется, пока
+      // правишь строки, — ждать сохранения, чтобы увидеть цену, незачем.
+      subtitle: [
+        widget.title ?? widget.product?.name(lang),
+        if (_cost != null) '${l10n.catalogCardCost}: ${_money(_cost!)}',
+      ].whereType<String>().join(' · '),
       onClose: () => Navigator.of(context).pop(false),
       child: _loading
           ? const Padding(

@@ -579,5 +579,12 @@
   "countsHistoryDiff": "tutmadı",
   "countsHistoryAgreed": "hepsi tuttu",
   "countsHistoryWho": "sayan",
-  "countOpen": "Sayım"
+  "countOpen": "Sayım",
+  "catalogCardCost": "maliyet",
+  "invoicesHistoryTitle": "Geçmiş girişler",
+  "invoicesHistorySubtitle": "Ne geldi, ne kadar ve kaça",
+  "invoicesHistoryEmpty": "Henüz giriş yapılmadı",
+  "invoicesHistoryOpen": "Geçmiş girişler",
+  "invoicesHistoryNoSupplier": "tedarikçisiz",
+  "invoicesHistoryWho": "alan"
 }

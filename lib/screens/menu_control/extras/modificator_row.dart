@@ -10,7 +10,12 @@ import '../../../utils/colors.dart';
 import '../../../utils/style.dart';
 import '../../../widgets/buttons.dart';
 import '../../../widgets/confirm_dialog.dart';
+import '../../../utils/menu_id_registry.dart';
 import '../../../utils/money.dart';
+import '../../../services/stock_api_service.dart';
+import '../../../models/stock_catalog.dart';
+import '../../../widgets/ds/ds.dart';
+import '../../stock/catalog_sheet.dart';
 
 class ModificatorRow extends StatefulWidget {
   final Modificator? modificator;
@@ -209,6 +214,18 @@ class ModificatorRowState extends State<ModificatorRow> {
         SizedBox(width: 16),
         Container(width: 1, height: 24, color: AppColors.borderDefault),
         Spacer(),
+        // Доп — такая же еда, как блюдо: двойной сыр уходит с полки и стоит
+        // денег. Техкарту ему заводили только в кабинете, а зовут за неё
+        // кассу (Расул, 16 дек 2026).
+        AppButton(
+          onPressed: _openTechCard,
+          text: l10nOf(context).catalogTechCard,
+          style: AppStyle.b1Semibold,
+          color: AppColors.backgroundDefault,
+          boxShadow: const [],
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+        ),
+        const SizedBox(width: 12),
         AppButton(
           onPressed: () => setState(() => _isEditing = true),
           text: l10nOf(context).edit,
@@ -228,6 +245,37 @@ class ModificatorRowState extends State<ModificatorRow> {
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
         ),
       ],
+    );
+  }
+
+  /// Техкарта допа: что уходит с полки на одну порцию.
+  ///
+  /// Позиции склада тянутся здесь, а не держатся заранее: карту допа
+  /// открывают редко, а список на полторы сотни строк в каждой строке меню
+  /// висел бы впустую.
+  Future<void> _openTechCard() async {
+    final api = StockApiService();
+    final id = MenuIdRegistry.instance.extraIds.uuidFor(widget.modificator!.id);
+    if (id == null) return;
+    List<CatalogProduct> choices = const [];
+    try {
+      choices = await api.catalogProducts();
+    } catch (_) {
+      // Склада нет или он молчит — карту всё равно показываем: строки в ней
+      // назовутся по имени из самой карты.
+    }
+    if (!mounted) return;
+    await showDsDrawer<Object?>(
+      context: context,
+      builder: (_) => RecipeSheet(
+        api: api,
+        choices: choices,
+        ownerKind: 'EXTRA',
+        ownerId: id,
+        title: widget.modificator!.getNameForLang(
+          LanguageProvider.instance.lang,
+        ),
+      ),
     );
   }
 

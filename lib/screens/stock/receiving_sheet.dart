@@ -12,6 +12,7 @@ import '../../utils/money.dart';
 import '../../utils/style.dart';
 import '../../utils/tokens.dart';
 import '../../widgets/ds/ds.dart';
+import 'invoices_history_sheet.dart';
 
 /// A delivery arriving at the back door, typed in while the driver waits.
 ///
@@ -162,6 +163,15 @@ class _ReceivingSheetState extends State<ReceivingSheet> {
     };
   }
 
+  /// Прошлые накладные. Ничего не пишет, поэтому начатый приход остаётся
+  /// как был — посмотрел прошлую цену и вбиваешь дальше.
+  Future<void> _history() async {
+    await showDsFullScreen<void>(
+      context: context,
+      builder: (_) => InvoicesHistorySheet(api: widget.api),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = l10nOf(context);
@@ -212,6 +222,14 @@ class _ReceivingSheetState extends State<ReceivingSheet> {
       title: l10n.receivingTitle,
       subtitle: l10n.receivingSubtitle,
       onClose: () => Navigator.of(context).pop(false),
+      // Прошлые приходы — в шапке самого прихода, как у инвентаризации:
+      // «почём брали в прошлый раз» спрашивают, уже вбивая накладную.
+      headTrailing: DsButton(
+        size: DsButtonSize.sm,
+        label: l10n.invoicesHistoryOpen,
+        icon: Icons.history,
+        onPressed: _busy ? null : _history,
+      ),
       footer: footer,
       // Крутит себя сам: шапка уезжает вместе со списком, а строки строятся
       // только видимые. На складе Кристалла 718 позиций, у каждой два поля

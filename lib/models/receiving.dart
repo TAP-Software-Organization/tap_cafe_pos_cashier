@@ -369,3 +369,142 @@ class StockCountSummary {
     );
   }
 }
+
+/// Строка в списке прошлых приходов.
+///
+/// Накладная — бумага поставщика, превращённая в остаток и в цену: из неё
+/// считается себестоимость каждого блюда. Поэтому её надо уметь открыть и
+/// перечитать — кто привёз, на какую сумму, кто принял (Расул, 16 дек 2026).
+class SupplyInvoiceSummary {
+  const SupplyInvoiceSummary({
+    required this.id,
+    required this.receivedAt,
+    required this.total,
+    required this.lines,
+    this.number,
+    this.supplier,
+    this.placeNameEn,
+    this.placeNameRu,
+    this.placeNameTm,
+    this.receivedBy,
+    this.note,
+  });
+
+  final String id;
+  final DateTime receivedAt;
+  final double total;
+  final int lines;
+
+  /// Номер бумажной накладной, если его вписали.
+  final String? number;
+  final String? supplier;
+  final String? placeNameEn;
+  final String? placeNameRu;
+  final String? placeNameTm;
+  final String? receivedBy;
+  final String? note;
+
+  String? place(String lang) => placeNameEn == null
+      ? null
+      : pickName(lang, placeNameEn!, placeNameRu, placeNameTm);
+
+  static double _num(dynamic v) => v == null ? 0 : double.tryParse('$v') ?? 0;
+
+  static String? _who(dynamic user) {
+    if (user is! Map) return null;
+    final name = user['username'] as String?;
+    return (name == null || name.isEmpty) ? user['phone'] as String? : name;
+  }
+
+  factory SupplyInvoiceSummary.fromJson(Map<String, dynamic> json) {
+    final place = json['storagePlace'];
+    final supplier = json['supplier'];
+    return SupplyInvoiceSummary(
+      id: json['id'] as String,
+      receivedAt:
+          DateTime.tryParse('${json['receivedAt']}')?.toLocal() ??
+          DateTime.now(),
+      total: _num(json['total']),
+      lines: (json['lines'] as num?)?.toInt() ?? 0,
+      number: json['number'] as String?,
+      supplier: supplier is Map ? supplier['name'] as String? : null,
+      placeNameEn: place is Map ? place['nameEn'] as String? : null,
+      placeNameRu: place is Map ? place['nameRu'] as String? : null,
+      placeNameTm: place is Map ? place['nameTm'] as String? : null,
+      receivedBy: _who(json['createdByUser']),
+      note: json['note'] as String?,
+    );
+  }
+}
+
+/// Строка накладной: чем принимали, сколько и почём.
+class SupplyInvoiceLine {
+  const SupplyInvoiceLine({
+    required this.productId,
+    required this.nameEn,
+    required this.enteredQty,
+    required this.unitPrice,
+    required this.lineTotal,
+    required this.baseQty,
+    required this.baseUnit,
+    this.nameRu,
+    this.nameTm,
+    this.enteredUnit,
+  });
+
+  final String productId;
+  final String nameEn;
+  final String? nameRu;
+  final String? nameTm;
+
+  /// То, что набрали руками: два мешка, а не пятьдесят тысяч граммов.
+  final double enteredQty;
+  final String? enteredUnit;
+  final double unitPrice;
+  final double lineTotal;
+
+  /// И то же самое в единице, которой склад считает.
+  final double baseQty;
+  final String baseUnit;
+
+  String name(String lang) => pickName(lang, nameEn, nameRu, nameTm);
+
+  static double _num(dynamic v) => v == null ? 0 : double.tryParse('$v') ?? 0;
+
+  factory SupplyInvoiceLine.fromJson(Map<String, dynamic> json) {
+    final product = (json['product'] as Map?) ?? const {};
+    return SupplyInvoiceLine(
+      productId: json['productId'] as String,
+      nameEn: product['nameEn'] as String? ?? '',
+      nameRu: product['nameRu'] as String?,
+      nameTm: product['nameTm'] as String?,
+      enteredQty: _num(json['enteredQty']),
+      enteredUnit: json['enteredUnit'] as String?,
+      unitPrice: _num(json['unitPrice']),
+      lineTotal: _num(json['lineTotal']),
+      baseQty: _num(json['baseQty']),
+      baseUnit: product['baseUnit'] as String? ?? 'G',
+    );
+  }
+}
+
+/// Накладная целиком.
+class SupplyInvoiceFull {
+  const SupplyInvoiceFull({required this.summary, required this.lines});
+
+  final SupplyInvoiceSummary summary;
+  final List<SupplyInvoiceLine> lines;
+
+  factory SupplyInvoiceFull.fromJson(Map<String, dynamic> json) =>
+      SupplyInvoiceFull(
+        // В ответе на одну накладную `lines` — это сами строки, а в списке
+        // их число: сводка считает их по длине.
+        summary: SupplyInvoiceSummary.fromJson({
+          ...json,
+          'lines': ((json['lines'] as List?) ?? const []).length,
+        }),
+        lines: ((json['lines'] as List?) ?? const [])
+            .map((e) => SupplyInvoiceLine.fromJson(e as Map<String, dynamic>))
+            .toList(),
+      );
+}

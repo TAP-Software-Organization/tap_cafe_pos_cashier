@@ -6558,4 +6558,25 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get countsHistoryWho => 'считал';
+
+  @override
+  String get catalogCardCost => 'себестоимость';
+
+  @override
+  String get invoicesHistoryTitle => 'Прошлые приходы';
+
+  @override
+  String get invoicesHistorySubtitle => 'Что привезли, сколько и почём';
+
+  @override
+  String get invoicesHistoryEmpty => 'Приходов ещё не было';
+
+  @override
+  String get invoicesHistoryOpen => 'Прошлые приходы';
+
+  @override
+  String get invoicesHistoryNoSupplier => 'без поставщика';
+
+  @override
+  String get invoicesHistoryWho => 'принял';
 }

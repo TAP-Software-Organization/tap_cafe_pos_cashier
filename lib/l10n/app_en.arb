@@ -3634,5 +3634,33 @@
   "countsHistoryWho": "counted by",
   "@countsHistoryWho": {
     "description": "Stocktake history in the stock screen"
+  },
+  "catalogCardCost": "cost",
+  "@catalogCardCost": {
+    "description": "What a tech card costs at current stock prices"
+  },
+  "invoicesHistoryTitle": "Past deliveries",
+  "@invoicesHistoryTitle": {
+    "description": "Past deliveries in the stock screen"
+  },
+  "invoicesHistorySubtitle": "What came in, how much of it and at what price",
+  "@invoicesHistorySubtitle": {
+    "description": "Past deliveries in the stock screen"
+  },
+  "invoicesHistoryEmpty": "Nothing has been taken in yet",
+  "@invoicesHistoryEmpty": {
+    "description": "Past deliveries in the stock screen"
+  },
+  "invoicesHistoryOpen": "Past deliveries",
+  "@invoicesHistoryOpen": {
+    "description": "Past deliveries in the stock screen"
+  },
+  "invoicesHistoryNoSupplier": "no supplier",
+  "@invoicesHistoryNoSupplier": {
+    "description": "Past deliveries in the stock screen"
+  },
+  "invoicesHistoryWho": "taken in by",
+  "@invoicesHistoryWho": {
+    "description": "Past deliveries in the stock screen"
   }
 }

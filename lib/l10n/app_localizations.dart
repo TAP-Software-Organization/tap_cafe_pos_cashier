@@ -11423,6 +11423,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'counted by'**
   String get countsHistoryWho;
+
+  /// What a tech card costs at current stock prices
+  ///
+  /// In en, this message translates to:
+  /// **'cost'**
+  String get catalogCardCost;
+
+  /// Past deliveries in the stock screen
+  ///
+  /// In en, this message translates to:
+  /// **'Past deliveries'**
+  String get invoicesHistoryTitle;
+
+  /// Past deliveries in the stock screen
+  ///
+  /// In en, this message translates to:
+  /// **'What came in, how much of it and at what price'**
+  String get invoicesHistorySubtitle;
+
+  /// Past deliveries in the stock screen
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing has been taken in yet'**
+  String get invoicesHistoryEmpty;
+
+  /// Past deliveries in the stock screen
+  ///
+  /// In en, this message translates to:
+  /// **'Past deliveries'**
+  String get invoicesHistoryOpen;
+
+  /// Past deliveries in the stock screen
+  ///
+  /// In en, this message translates to:
+  /// **'no supplier'**
+  String get invoicesHistoryNoSupplier;
+
+  /// Past deliveries in the stock screen
+  ///
+  /// In en, this message translates to:
+  /// **'taken in by'**
+  String get invoicesHistoryWho;
 }
 
 class _AppLocalizationsDelegate

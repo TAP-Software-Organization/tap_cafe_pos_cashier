@@ -190,6 +190,34 @@ class StockApiService {
 
   // ----- stocktaking (card #115) -----
 
+  /// Приходы этого филиала, свежие сверху — последние пятьдесят.
+  Future<List<SupplyInvoiceSummary>> invoices() async {
+    try {
+      final response = await _authService.authenticatedDio.get(
+        '/stock/invoices',
+      );
+      final data = response.data;
+      if (data is! List) throw Exception('Unexpected invoices response format');
+      return data
+          .map((e) => SupplyInvoiceSummary.fromJson(e as Map<String, dynamic>))
+          .toList();
+    } on DioException catch (error) {
+      throw Exception('Failed to load the deliveries: ${_message(error)}');
+    }
+  }
+
+  /// Одна накладная со строками: что привезли, сколько и почём.
+  Future<SupplyInvoiceFull> invoice(String id) async {
+    try {
+      final response = await _authService.authenticatedDio.get(
+        '/stock/invoices/$id',
+      );
+      return SupplyInvoiceFull.fromJson(response.data as Map<String, dynamic>);
+    } on DioException catch (error) {
+      throw Exception('Failed to load the delivery: ${_message(error)}');
+    }
+  }
+
   /// Пересчёты этого филиала, свежие сверху — последние пятьдесят.
   ///
   /// Узкий кладовщик видит пересчёты только своих мест: отбор делает бокс.
