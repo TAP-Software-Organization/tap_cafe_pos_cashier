@@ -172,13 +172,17 @@ class FakeTableTime extends TableTimeApiService {
   Future<TableSessionView> start({
     required String tableId,
     int? prepaidMinutes,
+    int? startedMinutesAgo,
     int? guestsCount,
     bool overrideBookingHold = false,
     String? note,
     String? orderId,
     bool newBill = false,
   }) async {
-    calls.add('start $tableId order=$orderId newBill=$newBill');
+    calls.add(
+      'start $tableId order=$orderId newBill=$newBill'
+      '${startedMinutesAgo != null ? ' ago=$startedMinutesAgo' : ''}',
+    );
     if (startRefusal != null && !newBill) {
       throw _refuse(409, {'message': startRefusal});
     }

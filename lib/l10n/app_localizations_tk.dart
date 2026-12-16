@@ -5986,6 +5986,16 @@ class AppLocalizationsTk extends AppLocalizations {
   String get ttPrepaid => 'Öňünden tölenen';
 
   @override
+  String get ttElapsed => 'Oýun eýýäm dowam edýär, min';
+
+  @override
+  String get ttElapsedHint => '10';
+
+  @override
+  String get ttElapsedTooMuch =>
+      '12 sagatdan köp bolmaly däl — minutlary barlaň';
+
+  @override
   String get ttNoPrepaid => 'Çäksiz';
 
   @override
