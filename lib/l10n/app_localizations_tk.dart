@@ -6463,4 +6463,16 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get invoicesHistoryWho => 'kabul eden';
+
+  @override
+  String get invoicesHistoryCancelled => 'ýatyryldy';
+
+  @override
+  String get invoicesHistoryCancelledBy => 'Ýatyran';
+
+  @override
+  String get moveReasonPurchaseCancelled => 'Gelim ýatyryldy';
+
+  @override
+  String get moveReasonWasteCancelled => 'Hasapdan öçürme ýatyryldy';
 }

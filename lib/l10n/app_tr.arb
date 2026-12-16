@@ -588,5 +588,9 @@
   "invoicesHistoryEmpty": "Henüz giriş yapılmadı",
   "invoicesHistoryOpen": "Geçmiş girişler",
   "invoicesHistoryNoSupplier": "tedarikçisiz",
-  "invoicesHistoryWho": "alan"
+  "invoicesHistoryWho": "alan",
+  "invoicesHistoryCancelled": "iptal edildi",
+  "invoicesHistoryCancelledBy": "İptal eden",
+  "moveReasonPurchaseCancelled": "Giriş iptali",
+  "moveReasonWasteCancelled": "Zayi iptali"
 }

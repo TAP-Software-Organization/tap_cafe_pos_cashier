@@ -342,7 +342,7 @@ class _MovementHistorySheetState extends State<MovementHistorySheet> {
                 children: [
                   Flexible(
                     child: Text(
-                      reasonWord(l10n, m.reason),
+                      movementWord(l10n, m.reason, m.qtyDelta),
                       style: AppStyle.labelSm,
                     ),
                   ),
@@ -431,6 +431,15 @@ String reasonWord(AppLocalizations l10n, String reason) => switch (reason) {
   'TRANSFER_OUT' => l10n.moveReasonTransferOut,
   _ => l10n.moveReasonCountAdj,
 };
+
+/// То же слово для самого движения. Отмена прихода или списания — та же
+/// причина с обратным знаком: приход не уносит товар, а списание не приносит.
+String movementWord(AppLocalizations l10n, String reason, num qtyDelta) =>
+    switch (reason) {
+      'PURCHASE' when qtyDelta < 0 => l10n.moveReasonPurchaseCancelled,
+      'WASTE' when qtyDelta > 0 => l10n.moveReasonWasteCancelled,
+      _ => reasonWord(l10n, reason),
+    };
 
 /// Why it was thrown away.
 String wasteWord(AppLocalizations l10n, String reason) => switch (reason) {

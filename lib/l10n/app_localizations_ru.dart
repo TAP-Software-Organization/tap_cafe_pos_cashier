@@ -6595,4 +6595,16 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get invoicesHistoryWho => 'принял';
+
+  @override
+  String get invoicesHistoryCancelled => 'отменён';
+
+  @override
+  String get invoicesHistoryCancelledBy => 'Отменил(а)';
+
+  @override
+  String get moveReasonPurchaseCancelled => 'Отмена прихода';
+
+  @override
+  String get moveReasonWasteCancelled => 'Отмена списания';
 }

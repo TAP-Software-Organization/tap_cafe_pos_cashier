@@ -388,6 +388,7 @@ class SupplyInvoiceSummary {
     this.placeNameTm,
     this.receivedBy,
     this.note,
+    this.cancelled,
   });
 
   final String id;
@@ -403,6 +404,10 @@ class SupplyInvoiceSummary {
   final String? placeNameTm;
   final String? receivedBy;
   final String? note;
+
+  /// Приход отменили в кабинете (16 дек 2026): товара и цены от него больше
+  /// нет, а бумага осталась. Бокс до 1.1.45 об этом не говорит — тогда null.
+  final InvoiceCancellation? cancelled;
 
   String? place(String lang) => placeNameEn == null
       ? null
@@ -432,6 +437,27 @@ class SupplyInvoiceSummary {
       placeNameRu: place is Map ? place['nameRu'] as String? : null,
       placeNameTm: place is Map ? place['nameTm'] as String? : null,
       receivedBy: _who(json['createdByUser']),
+      note: json['note'] as String?,
+      cancelled: InvoiceCancellation.fromJson(json['cancelled']),
+    );
+  }
+}
+
+/// Кто, когда и почему отменил приход.
+class InvoiceCancellation {
+  const InvoiceCancellation({required this.at, this.by, this.note});
+
+  final DateTime at;
+  final String? by;
+  final String? note;
+
+  static InvoiceCancellation? fromJson(dynamic json) {
+    if (json is! Map) return null;
+    final at = DateTime.tryParse('${json['at']}');
+    if (at == null) return null;
+    return InvoiceCancellation(
+      at: at.toLocal(),
+      by: json['by'] as String?,
       note: json['note'] as String?,
     );
   }

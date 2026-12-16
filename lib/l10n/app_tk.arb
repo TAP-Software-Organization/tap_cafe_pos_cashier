@@ -2427,5 +2427,9 @@
   "invoicesHistoryEmpty": "Entek hiç zat kabul edilmedi",
   "invoicesHistoryOpen": "Öňki gelimler",
   "invoicesHistoryNoSupplier": "üpjün edijisiz",
-  "invoicesHistoryWho": "kabul eden"
+  "invoicesHistoryWho": "kabul eden",
+  "invoicesHistoryCancelled": "ýatyryldy",
+  "invoicesHistoryCancelledBy": "Ýatyran",
+  "moveReasonPurchaseCancelled": "Gelim ýatyryldy",
+  "moveReasonWasteCancelled": "Hasapdan öçürme ýatyryldy"
 }

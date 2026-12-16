@@ -11495,6 +11495,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'taken in by'**
   String get invoicesHistoryWho;
+
+  /// A delivery or a write-off taken back in the cabinet
+  ///
+  /// In en, this message translates to:
+  /// **'cancelled'**
+  String get invoicesHistoryCancelled;
+
+  /// A delivery or a write-off taken back in the cabinet
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get invoicesHistoryCancelledBy;
+
+  /// A delivery or a write-off taken back in the cabinet
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery cancelled'**
+  String get moveReasonPurchaseCancelled;
+
+  /// A delivery or a write-off taken back in the cabinet
+  ///
+  /// In en, this message translates to:
+  /// **'Write-off cancelled'**
+  String get moveReasonWasteCancelled;
 }
 
 class _AppLocalizationsDelegate

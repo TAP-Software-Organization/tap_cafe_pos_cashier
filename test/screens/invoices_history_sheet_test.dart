@@ -6,6 +6,7 @@ import 'package:tap_console/l10n/app_localizations.dart';
 import 'package:tap_console/models/receiving.dart';
 import 'package:tap_console/providers/language_provider.dart';
 import 'package:tap_console/screens/stock/invoices_history_sheet.dart';
+import 'package:tap_console/screens/stock/movement_history_sheet.dart';
 import 'package:tap_console/services/stock_api_service.dart';
 
 /// Прошлые приходы (Расул, 16 дек 2026): «давай сделаем так, чтобы можно
@@ -144,5 +145,57 @@ void main() {
     await _pump(tester, _FakeStock(failWith: 'нет связи с боксом'));
 
     expect(find.text('нет связи с боксом'), findsOneWidget);
+  });
+
+  testWidgets('отменённый в кабинете приход помечен: кто, когда и почему', (
+    tester,
+  ) async {
+    final gone = SupplyInvoiceSummary.fromJson({
+      'id': 'inv-2',
+      'receivedAt': '2026-12-15T14:05:00.000Z',
+      'total': '570',
+      'lines': 2,
+      'cancelled': {
+        'at': '2026-12-16T10:00:00.000Z',
+        'by': 'owner',
+        'note': 'внесли дважды',
+      },
+    });
+    await _pump(tester, _FakeStock(list: [gone]));
+
+    expect(find.text('отменён'), findsOneWidget);
+    expect(find.textContaining('owner'), findsOneWidget);
+    expect(find.textContaining('внесли дважды'), findsOneWidget);
+    final total = tester.widget<Text>(find.text('570.00'));
+    expect(total.style?.decoration, TextDecoration.lineThrough);
+  });
+
+  testWidgets('бокс постарше ничего не говорит об отмене — приход обычный', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      _FakeStock(
+        list: [
+          SupplyInvoiceSummary.fromJson({
+            'id': 'inv-3',
+            'receivedAt': '2026-12-15T14:05:00.000Z',
+            'total': '570',
+            'lines': 2,
+          }),
+        ],
+      ),
+    );
+    expect(find.text('отменён'), findsNothing);
+    expect(find.text('570.00'), findsOneWidget);
+  });
+
+  test('движение отмены называется отменой, а не приходом с минусом', () async {
+    final l10n = await AppLocalizations.delegate.load(const Locale('ru'));
+    expect(movementWord(l10n, 'PURCHASE', 5), 'Приход');
+    expect(movementWord(l10n, 'PURCHASE', -5), 'Отмена прихода');
+    expect(movementWord(l10n, 'WASTE', -5), 'Списание');
+    expect(movementWord(l10n, 'WASTE', 5), 'Отмена списания');
+    expect(movementWord(l10n, 'COUNT_ADJ', -5), 'Инвентаризация');
   });
 }

@@ -10,7 +10,7 @@ import '../../utils/colors.dart';
 import '../../utils/style.dart';
 import '../../utils/tokens.dart';
 import '../../widgets/ds/ds.dart';
-import '../stock/movement_history_sheet.dart' show reasonWord, wasteWord;
+import '../stock/movement_history_sheet.dart' show movementWord, wasteWord;
 import 'report_kit.dart';
 
 /// Which of the four stock reports is showing.
@@ -463,7 +463,7 @@ class _Movements extends StatelessWidget {
               ),
               r.has('storagePlace') ? r.o('storagePlace').name(lang) : '—',
               RpTwoLine(
-                reasonWord(l10n, r.s('reason') ?? ''),
+                movementWord(l10n, r.s('reason') ?? '', r.n('qtyDelta')),
                 r.s('wasteReason') == null
                     ? null
                     : wasteWord(l10n, r.s('wasteReason')!),

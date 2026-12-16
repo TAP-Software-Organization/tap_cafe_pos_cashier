@@ -150,6 +150,7 @@ class _InvoicesHistorySheetState extends State<InvoicesHistorySheet> {
 
   Widget _card(SupplyInvoiceSummary v, String lang, AppLocalizations l10n) {
     final open = _openId == v.id;
+    final gone = v.cancelled;
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpace.s2),
       child: Column(
@@ -184,6 +185,13 @@ class _InvoicesHistorySheetState extends State<InvoicesHistorySheet> {
                             ),
                           ),
                         ],
+                        if (gone != null) ...[
+                          const SizedBox(width: AppSpace.s2),
+                          DsBadge(
+                            label: l10n.invoicesHistoryCancelled,
+                            tone: DsTone.error,
+                          ),
+                        ],
                       ],
                     ),
                     Text(
@@ -197,10 +205,31 @@ class _InvoicesHistorySheetState extends State<InvoicesHistorySheet> {
                         color: AppColors.textTertiary,
                       ),
                     ),
+                    if (gone != null)
+                      Text(
+                        [
+                          if (gone.by != null)
+                            '${l10n.invoicesHistoryCancelledBy}: ${gone.by}',
+                          _when(gone.at),
+                          if (gone.note != null) gone.note!,
+                        ].join(' · '),
+                        style: AppStyle.paraXs.copyWith(
+                          color: AppColors.textError,
+                        ),
+                      ),
                   ],
                 ),
               ),
-              Text(_money(v.total), style: AppStyle.labelSm),
+              Text(
+                _money(v.total),
+                // Денег этих в складе больше нет: зачёркнуто, но видно.
+                style: gone == null
+                    ? AppStyle.labelSm
+                    : AppStyle.labelSm.copyWith(
+                        color: AppColors.textTertiary,
+                        decoration: TextDecoration.lineThrough,
+                      ),
+              ),
               const SizedBox(width: AppSpace.s2),
               Icon(
                 open ? Icons.expand_less : Icons.expand_more,

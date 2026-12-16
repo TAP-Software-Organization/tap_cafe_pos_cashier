@@ -6537,4 +6537,16 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get invoicesHistoryWho => 'alan';
+
+  @override
+  String get invoicesHistoryCancelled => 'iptal edildi';
+
+  @override
+  String get invoicesHistoryCancelledBy => 'İptal eden';
+
+  @override
+  String get moveReasonPurchaseCancelled => 'Giriş iptali';
+
+  @override
+  String get moveReasonWasteCancelled => 'Zayi iptali';
 }

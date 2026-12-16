@@ -6546,4 +6546,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get invoicesHistoryWho => 'taken in by';
+
+  @override
+  String get invoicesHistoryCancelled => 'cancelled';
+
+  @override
+  String get invoicesHistoryCancelledBy => 'Cancelled';
+
+  @override
+  String get moveReasonPurchaseCancelled => 'Delivery cancelled';
+
+  @override
+  String get moveReasonWasteCancelled => 'Write-off cancelled';
 }

@@ -3667,5 +3667,21 @@
   "invoicesHistoryWho": "taken in by",
   "@invoicesHistoryWho": {
     "description": "Past deliveries in the stock screen"
+  },
+  "invoicesHistoryCancelled": "cancelled",
+  "@invoicesHistoryCancelled": {
+    "description": "A delivery or a write-off taken back in the cabinet"
+  },
+  "invoicesHistoryCancelledBy": "Cancelled",
+  "@invoicesHistoryCancelledBy": {
+    "description": "A delivery or a write-off taken back in the cabinet"
+  },
+  "moveReasonPurchaseCancelled": "Delivery cancelled",
+  "@moveReasonPurchaseCancelled": {
+    "description": "A delivery or a write-off taken back in the cabinet"
+  },
+  "moveReasonWasteCancelled": "Write-off cancelled",
+  "@moveReasonWasteCancelled": {
+    "description": "A delivery or a write-off taken back in the cabinet"
   }
 }

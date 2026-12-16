@@ -2416,5 +2416,9 @@
   "invoicesHistoryEmpty": "Приходов ещё не было",
   "invoicesHistoryOpen": "Прошлые приходы",
   "invoicesHistoryNoSupplier": "без поставщика",
-  "invoicesHistoryWho": "принял"
+  "invoicesHistoryWho": "принял",
+  "invoicesHistoryCancelled": "отменён",
+  "invoicesHistoryCancelledBy": "Отменил(а)",
+  "moveReasonPurchaseCancelled": "Отмена прихода",
+  "moveReasonWasteCancelled": "Отмена списания"
 }
