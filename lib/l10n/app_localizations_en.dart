@@ -4059,6 +4059,24 @@ class AppLocalizationsEn extends AppLocalizations {
       'A banquet by contract, an apology to the guest…';
 
   @override
+  String get serviceChargeStaffShare => 'Staff share';
+
+  @override
+  String get serviceChargeStaffShareHint =>
+      'How much of this charge goes to the waiters. Empty means the charge is not their money.';
+
+  @override
+  String get serviceChargeStaffShareInvalid =>
+      'The staff share is 0 to 100 percent';
+
+  @override
+  String get serviceChargeOnBooking => 'Charged for a booking';
+
+  @override
+  String get serviceChargeOnBookingHint =>
+      'Lands on the order of a guest who booked the table — once per booking, not on every order.';
+
+  @override
   String get serviceChargeAuto => 'Applied automatically';
 
   @override

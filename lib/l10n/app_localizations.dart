@@ -7140,6 +7140,36 @@ abstract class AppLocalizations {
   /// **'A banquet by contract, an apology to the guest…'**
   String get orderServiceWaiveNoteHint;
 
+  /// No description provided for @serviceChargeStaffShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Staff share'**
+  String get serviceChargeStaffShare;
+
+  /// No description provided for @serviceChargeStaffShareHint.
+  ///
+  /// In en, this message translates to:
+  /// **'How much of this charge goes to the waiters. Empty means the charge is not their money.'**
+  String get serviceChargeStaffShareHint;
+
+  /// No description provided for @serviceChargeStaffShareInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'The staff share is 0 to 100 percent'**
+  String get serviceChargeStaffShareInvalid;
+
+  /// No description provided for @serviceChargeOnBooking.
+  ///
+  /// In en, this message translates to:
+  /// **'Charged for a booking'**
+  String get serviceChargeOnBooking;
+
+  /// No description provided for @serviceChargeOnBookingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Lands on the order of a guest who booked the table — once per booking, not on every order.'**
+  String get serviceChargeOnBookingHint;
+
   /// No description provided for @serviceChargeAuto.
   ///
   /// In en, this message translates to:

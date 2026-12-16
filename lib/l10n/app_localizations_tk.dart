@@ -4018,6 +4018,24 @@ class AppLocalizationsTk extends AppLocalizations {
       'Şertnama boýunça banket, myhmandan ötünç soradyk…';
 
   @override
+  String get serviceChargeStaffShare => 'Işgärleriň paýy';
+
+  @override
+  String get serviceChargeStaffShareHint =>
+      'Bu hyzmatyň näçe göterimi ofisiantlara gidýär. Boş bolsa, hyzmat olaryň gazanjyna degişli däl.';
+
+  @override
+  String get serviceChargeStaffShareInvalid =>
+      'Işgärleriň paýy 0-dan 100 göterime çenli';
+
+  @override
+  String get serviceChargeOnBooking => 'Bronlanan stol üçin alynýar';
+
+  @override
+  String get serviceChargeOnBookingHint =>
+      'Stol bronlan myhmanyň sargydyna goşulýar — her sargyda däl, bir bron üçin bir gezek.';
+
+  @override
   String get serviceChargeAuto => 'Özi goşulýar';
 
   @override

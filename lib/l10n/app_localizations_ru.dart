@@ -4094,6 +4094,24 @@ class AppLocalizationsRu extends AppLocalizations {
       'Банкет по договору, извинились перед гостем…';
 
   @override
+  String get serviceChargeStaffShare => 'Доля персонала';
+
+  @override
+  String get serviceChargeStaffShareHint =>
+      'Сколько процентов этой услуги идёт официантам. Пусто — услуга к их заработку отношения не имеет.';
+
+  @override
+  String get serviceChargeStaffShareInvalid =>
+      'Доля персонала — от 0 до 100 процентов';
+
+  @override
+  String get serviceChargeOnBooking => 'Берётся за бронь';
+
+  @override
+  String get serviceChargeOnBookingHint =>
+      'Встанет на заказ гостя, который бронировал стол, — один раз на бронь, а не на каждый заказ.';
+
+  @override
   String get serviceChargeAuto => 'Ставится сама';
 
   @override

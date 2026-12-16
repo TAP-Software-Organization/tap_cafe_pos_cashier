@@ -4057,6 +4057,24 @@ class AppLocalizationsTr extends AppLocalizations {
       'A banquet by contract, an apology to the guest…';
 
   @override
+  String get serviceChargeStaffShare => 'Personel payı';
+
+  @override
+  String get serviceChargeStaffShareHint =>
+      'Bu hizmetin yüzde kaçı garsonlara gidiyor. Boş bırakılırsa hizmet onların kazancına girmez.';
+
+  @override
+  String get serviceChargeStaffShareInvalid =>
+      'Personel payı 0 ile 100 arasında olmalı';
+
+  @override
+  String get serviceChargeOnBooking => 'Rezervasyon için alınır';
+
+  @override
+  String get serviceChargeOnBookingHint =>
+      'Masayı ayırtan misafirin adisyonuna eklenir — her siparişe değil, rezervasyon başına bir kez.';
+
+  @override
   String get serviceChargeAuto => 'Kendiliğinden eklenir';
 
   @override
