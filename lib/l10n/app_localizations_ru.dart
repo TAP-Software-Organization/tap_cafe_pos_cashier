@@ -6116,6 +6116,16 @@ class AppLocalizationsRu extends AppLocalizations {
   String get ttPrepaid => 'Оплачено вперёд';
 
   @override
+  String get ttElapsed => 'Игра уже идёт, мин';
+
+  @override
+  String get ttElapsedHint => '10';
+
+  @override
+  String get ttElapsedTooMuch =>
+      'Не больше 12 часов — проверьте, сколько минут';
+
+  @override
   String get ttNoPrepaid => 'Без предела';
 
   @override

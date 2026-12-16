@@ -10704,6 +10704,24 @@ abstract class AppLocalizations {
   /// **'Paid in advance'**
   String get ttPrepaid;
 
+  /// No description provided for @ttElapsed.
+  ///
+  /// In en, this message translates to:
+  /// **'Already running, min'**
+  String get ttElapsed;
+
+  /// No description provided for @ttElapsedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'10'**
+  String get ttElapsedHint;
+
+  /// No description provided for @ttElapsedTooMuch.
+  ///
+  /// In en, this message translates to:
+  /// **'No more than 12 hours — check the minutes'**
+  String get ttElapsedTooMuch;
+
   /// No description provided for @ttNoPrepaid.
   ///
   /// In en, this message translates to:

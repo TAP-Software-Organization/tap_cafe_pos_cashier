@@ -58,6 +58,9 @@ class _TableGameStripState extends State<TableGameStrip> {
 
   final TextEditingController _guests = TextEditingController();
   final TextEditingController _note = TextEditingController();
+  /// Сколько игра идёт до того, как нажали «Старт»: кассир дошёл до кассы
+  /// не сразу, а платит компания за всё время.
+  final TextEditingController _elapsed = TextEditingController();
 
   /// Сколько гость оплатил вперёд. Пусто — без предела.
   int? _prepaid;
@@ -101,6 +104,7 @@ class _TableGameStripState extends State<TableGameStrip> {
     _tick?.cancel();
     _guests.dispose();
     _note.dispose();
+    _elapsed.dispose();
     super.dispose();
   }
 
@@ -258,12 +262,29 @@ class _TableGameStripState extends State<TableGameStrip> {
     ));
   }
 
+  /// Двенадцать часов — потолок бокса: лишний ноль подарил бы столу сутки
+  /// игры, и кассир увидел бы это уже на оплате.
+  static const int _elapsedLimit = 12 * 60;
+
+  /// Пустое поле и ноль значат одно: игра начинается с этой минуты.
+  int? get _elapsedMinutes {
+    final typed = int.tryParse(_elapsed.text.trim());
+    return typed != null && typed > 0 ? typed : null;
+  }
+
   /// Гости, оплаченное вперёд и заметка — здесь же, в плашке: это то, что
   /// кассир заполняет, пока компания расставляет шары, и ради трёх полей
   /// открывать окно поверх счёта незачем.
   Future<void> _startOn(
     ({String? orderId, bool newBill, bool override}) target,
-  ) {
+  ) async {
+    // Тот же потолок, что у бокса. Проверяем здесь, чтобы кассир прочитал
+    // «не больше 12 часов», а не ответ валидации на английском.
+    final typed = int.tryParse(_elapsed.text.trim());
+    if (typed != null && typed > _elapsedLimit) {
+      setState(() => _error = l10nOfRead(context).ttElapsedTooMuch);
+      return;
+    }
     _target = target;
     return _run(
       () => _api
@@ -272,6 +293,7 @@ class _TableGameStripState extends State<TableGameStrip> {
             orderId: target.orderId,
             newBill: target.newBill,
             prepaidMinutes: _prepaid,
+            startedMinutesAgo: _elapsedMinutes,
             guestsCount: int.tryParse(_guests.text.trim()),
             overrideBookingHold: target.override,
             note: _note.text,
@@ -280,6 +302,7 @@ class _TableGameStripState extends State<TableGameStrip> {
             if (mounted) {
               _guests.clear();
               _note.clear();
+              _elapsed.clear();
               setState(() => _prepaid = null);
             }
           }),
@@ -528,6 +551,16 @@ class _TableGameStripState extends State<TableGameStrip> {
                 ],
               ),
             ],
+          ),
+          SizedBox(
+            width: 150,
+            child: DsField(
+              label: l10n.ttElapsed,
+              controller: _elapsed,
+              keyboardType: TextInputType.number,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              hintText: l10n.ttElapsedHint,
+            ),
           ),
           SizedBox(
             width: 260,

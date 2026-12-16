@@ -81,6 +81,7 @@ class TableTimeApiService {
   Future<TableSessionView> start({
     required String tableId,
     int? prepaidMinutes,
+    int? startedMinutesAgo,
     int? guestsCount,
     bool overrideBookingHold = false,
     String? note,
@@ -92,6 +93,10 @@ class TableTimeApiService {
       data: {
         'tableId': tableId,
         if (prepaidMinutes != null) 'prepaidMinutes': prepaidMinutes,
+        // Игру запустили позже, чем она началась. Бокс старше 1.1.45 поля не
+        // знает и молча начнёт отсчёт с этой минуты — потому и шлём только
+        // когда кассир что-то ввёл.
+        if (startedMinutesAgo != null) 'startedMinutesAgo': startedMinutesAgo,
         if (guestsCount != null) 'guestsCount': guestsCount,
         if (overrideBookingHold) 'overrideBookingHold': true,
         // Обоих полей бокс старше 1.1.43 не знает: шлём, только когда они

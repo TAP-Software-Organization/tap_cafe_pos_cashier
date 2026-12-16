@@ -6060,6 +6060,15 @@ class AppLocalizationsTr extends AppLocalizations {
   String get ttPrepaid => 'Paid in advance';
 
   @override
+  String get ttElapsed => 'Already running, min';
+
+  @override
+  String get ttElapsedHint => '10';
+
+  @override
+  String get ttElapsedTooMuch => 'No more than 12 hours — check the minutes';
+
+  @override
   String get ttNoPrepaid => 'No limit';
 
   @override
