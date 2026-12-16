@@ -3,6 +3,7 @@ export 'app_permissions.dart';
 export 'auth_user.dart';
 export 'cart_combo_slot_selection.dart';
 export 'dashboard_tab.dart';
+export 'dish_food_cost.dart';
 export 'category.dart';
 export 'localized_strings.dart';
 export 'menu_catalog.dart';

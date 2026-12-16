@@ -3372,6 +3372,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get receivingPrice => 'Price each';
 
   @override
+  String get receivingLineTotal => 'Tutar';
+
+  @override
   String get receivingTotal => 'Invoice total';
 
   @override
@@ -3759,6 +3762,18 @@ class AppLocalizationsTr extends AppLocalizations {
   String get catalogRetire => 'Retire';
 
   @override
+  String get catalogDeleteForever => 'Tamamen sil';
+
+  @override
+  String catalogDeleteForeverConfirm(String name) {
+    return '«$name» listeden silinsin mi? Yalnızca hiçbir yerde kullanılmıyorsa mümkündür — geri alınamaz.';
+  }
+
+  @override
+  String get catalogDeleteForeverHint =>
+      'Silme, kalem hiçbir yerde geçmiyorsa mümkündür: ne reçetede, ne girişte, ne sayımda.';
+
+  @override
   String catalogRetireConfirm(String name) {
     return 'Retire «$name»? It keeps its history and stops being offered on new lines.';
   }
@@ -3957,6 +3972,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get dishNoTechCard => 'no tech card';
 
   @override
+  String get foodCost => 'Maliyet payı';
+
+  @override
   String get paperWidth => 'Kağıt genişliği';
 
   @override
@@ -4055,6 +4073,24 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get orderServiceWaiveNoteHint =>
       'A banquet by contract, an apology to the guest…';
+
+  @override
+  String get serviceChargeStaffShare => 'Personel payı';
+
+  @override
+  String get serviceChargeStaffShareHint =>
+      'Bu hizmetin yüzde kaçı garsonlara gidiyor. Boş bırakılırsa hizmet onların kazancına girmez.';
+
+  @override
+  String get serviceChargeStaffShareInvalid =>
+      'Personel payı 0 ile 100 arasında olmalı';
+
+  @override
+  String get serviceChargeOnBooking => 'Rezervasyon için alınır';
+
+  @override
+  String get serviceChargeOnBookingHint =>
+      'Masayı ayırtan misafirin adisyonuna eklenir — her siparişe değil, rezervasyon başına bir kez.';
 
   @override
   String get serviceChargeAuto => 'Kendiliğinden eklenir';

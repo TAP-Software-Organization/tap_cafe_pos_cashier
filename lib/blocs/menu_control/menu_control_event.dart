@@ -13,6 +13,12 @@ class MenuControlFetchCategories extends MenuControlEvent {
   const MenuControlFetchCategories();
 }
 
+/// Спросить фудкост блюд (Расул, 17 дек 2026). Шлёт только экран, где у
+/// смотрящего есть права на склад.
+class MenuControlFetchFoodCosts extends MenuControlEvent {
+  const MenuControlFetchFoodCosts();
+}
+
 /// Fetch all extras (modificators) for management
 class MenuControlFetchExtras extends MenuControlEvent {
   const MenuControlFetchExtras();

@@ -3401,6 +3401,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get receivingPrice => 'Цена за единицу';
 
   @override
+  String get receivingLineTotal => 'Сумма';
+
+  @override
   String get receivingTotal => 'Итого по накладной';
 
   @override
@@ -3795,6 +3798,18 @@ class AppLocalizationsRu extends AppLocalizations {
   String get catalogRetire => 'В архив';
 
   @override
+  String get catalogDeleteForever => 'Удалить совсем';
+
+  @override
+  String catalogDeleteForeverConfirm(String name) {
+    return 'Удалить «$name» из справочника? Это можно, только если позиция нигде не используется — вернуть её будет нельзя.';
+  }
+
+  @override
+  String get catalogDeleteForeverHint =>
+      'Удаление доступно, пока позиция нигде не числится: ни в техкартах, ни в приходах, ни в инвентаризациях.';
+
+  @override
   String catalogRetireConfirm(String name) {
     return 'Убрать «$name» в архив? История останется, в новых строках предлагаться не будет.';
   }
@@ -3993,6 +4008,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get dishNoTechCard => 'без техкарты';
 
   @override
+  String get foodCost => 'Фудкост';
+
+  @override
   String get paperWidth => 'Ширина бумаги';
 
   @override
@@ -4092,6 +4110,24 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get orderServiceWaiveNoteHint =>
       'Банкет по договору, извинились перед гостем…';
+
+  @override
+  String get serviceChargeStaffShare => 'Доля персонала';
+
+  @override
+  String get serviceChargeStaffShareHint =>
+      'Сколько процентов этой услуги идёт официантам. Пусто — услуга к их заработку отношения не имеет.';
+
+  @override
+  String get serviceChargeStaffShareInvalid =>
+      'Доля персонала — от 0 до 100 процентов';
+
+  @override
+  String get serviceChargeOnBooking => 'Берётся за бронь';
+
+  @override
+  String get serviceChargeOnBookingHint =>
+      'Встанет на заказ гостя, который бронировал стол, — один раз на бронь, а не на каждый заказ.';
 
   @override
   String get serviceChargeAuto => 'Ставится сама';

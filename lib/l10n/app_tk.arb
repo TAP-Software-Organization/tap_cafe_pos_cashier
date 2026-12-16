@@ -1146,6 +1146,7 @@
   "receivingSearch": "Haryt tap",
   "receivingQty": "Näçe",
   "receivingPrice": "Birligiň bahasy",
+  "receivingLineTotal": "Jemi",
   "receivingTotal": "Nakladnoý jemi",
   "receivingPost": "Kabul et",
   "receivingNothingTyped": "Gelen zadyň sanyny ýazyň",
@@ -1274,6 +1275,10 @@
   "catalogPlannedYieldHint": "Diňe aşhananyň özi taýýarlaýan zady üçin",
   "catalogNameRequired": "Azyndan bir dilde at beriň",
   "catalogRetire": "Arhiwe",
+  "catalogDeleteForever": "Düýbünden pozmak",
+  "catalogDeleteForeverConfirm": "«{name}» sanawdan pozulsynmy? Diňe hiç ýerde ulanylmaýan bolsa bolýar — yzyna getirip bolmaz.",
+  "catalogDeleteForeverHint": "Pozmak diňe hiç ýerde durmaýan bolsa: tehkartada-da, gelimde-de, inwentarizasiýada-da.",
+  "@catalogDeleteForeverConfirm": {"placeholders": {"name": {"type": "String"}}},
   "catalogRetireConfirm": "«{name}» arhiwe geçirmeli? Taryhy galar, täze setirlerde teklip edilmez.",
   "catalogTechCard": "Tehkarta",
   "catalogAddLine": "Ingredient goş",
@@ -1401,6 +1406,7 @@
   "dishTechCardLines": "{count} ingredient",
   "dishTechCardNoShelf": "Ammarda entek ingredient ýok — ilki «Ammar» bölüminde dörediň",
   "dishNoTechCard": "tehkarta ýok",
+  "foodCost": "Çig mal paýy",
   "@dishTechCardLines": {
     "placeholders": {
       "count": {
@@ -1436,6 +1442,11 @@
   "orderServicesHint": "Bellik — hyzmat hasapda. Hyzmat hem şu ýerde: belligi aýyrsaňyz, hasapdan çykar.",
   "orderServiceWaiveNote": "Hyzmat näme üçin aýryldy",
   "orderServiceWaiveNoteHint": "Şertnama boýunça banket, myhmandan ötünç soradyk…",
+  "serviceChargeStaffShare": "Işgärleriň paýy",
+  "serviceChargeStaffShareHint": "Bu hyzmatyň näçe göterimi ofisiantlara gidýär. Boş bolsa, hyzmat olaryň gazanjyna degişli däl.",
+  "serviceChargeStaffShareInvalid": "Işgärleriň paýy 0-dan 100 göterime çenli",
+  "serviceChargeOnBooking": "Bronlanan stol üçin alynýar",
+  "serviceChargeOnBookingHint": "Stol bronlan myhmanyň sargydyna goşulýar — her sargyda däl, bir bron üçin bir gezek.",
   "serviceChargeAuto": "Özi goşulýar",
   "serviceChargeAutoHint": "Stoldaky her sargyda kassirsiz goşulýar. Zal saýlansa — diňe şol zalyň sargytlaryna.",
   "serviceChargeAutoEverywhere": "Ähli stollara özi goşulýar",

@@ -43,6 +43,13 @@ class _MenuControlTabScreenState extends State<MenuControlTabScreen> {
       if (user?.canManageMenu ?? false) {
         context.read<MenuControlBloc>().add(const MenuControlFetchExtras());
       }
+      // Фудкост рядом с блюдом (Расул, 17 дек 2026). Спрашиваем только с
+      // правами на склад: себестоимость — складская цифра, и администратору
+      // меню Расул закрыл её 11 декабря. Без прав бокс ответил бы 403, и
+      // спрашивать не о чем.
+      if (user?.canViewStock ?? false) {
+        context.read<MenuControlBloc>().add(const MenuControlFetchFoodCosts());
+      }
       if (user?.canManageTables ?? false) {
         context.read<TablesControlBloc>().add(const TablesControlFetchAll());
       }

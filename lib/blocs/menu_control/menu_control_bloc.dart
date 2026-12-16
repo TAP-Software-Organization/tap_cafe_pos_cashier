@@ -8,17 +8,23 @@ import 'menu_control_state.dart';
 class MenuControlBloc extends Bloc<MenuControlEvent, MenuControlState> {
   final MenuControlApiService _apiService;
   final PrintersApiService _printersApiService;
+
+  /// Склад — ради фудкоста рядом с блюдом (17 дек 2026).
+  final StockApiService _stockApiService;
   final MenuIdRegistry _ids;
 
   MenuControlBloc({
     MenuControlApiService? apiService,
     PrintersApiService? printersApiService,
+    StockApiService? stockApiService,
     MenuIdRegistry? idRegistry,
   }) : _apiService = apiService ?? MenuControlApiService(),
        _printersApiService = printersApiService ?? PrintersApiService(),
+       _stockApiService = stockApiService ?? StockApiService(),
        _ids = idRegistry ?? MenuIdRegistry.instance,
        super(const MenuControlState()) {
     on<MenuControlFetchCategories>(_onFetchCategories);
+    on<MenuControlFetchFoodCosts>(_onFetchFoodCosts);
     on<MenuControlFetchExtras>(_onFetchExtras);
     on<MenuControlFetchCombos>(_onFetchCombos);
     on<MenuControlCreateExtra>(_onCreateExtra);
@@ -126,6 +132,29 @@ class MenuControlBloc extends Bloc<MenuControlEvent, MenuControlState> {
       );
     } catch (e) {
       emit(state.copyWith(isLoading: false, error: e.toString()));
+    }
+  }
+
+  /// Фудкост блюд (Расул, 17 дек 2026).
+  ///
+  /// Молча: цифра эта — приписка к списку, и если старый бокс такого адреса
+  /// не знает или склад недоступен, список блюд должен открыться как ни в чём
+  /// не бывало. Ошибку в state не кладём, иначе экран покажет красное
+  /// сообщение там, где ничего не сломалось.
+  Future<void> _onFetchFoodCosts(
+    MenuControlFetchFoodCosts event,
+    Emitter<MenuControlState> emit,
+  ) async {
+    try {
+      final rows = await _stockApiService.dishCosts();
+      if (rows.isEmpty) return;
+      emit(
+        state.copyWith(
+          foodCosts: {for (final row in rows) row.id: row},
+        ),
+      );
+    } catch (_) {
+      // Молчим: см. выше.
     }
   }
 

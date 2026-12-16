@@ -3334,6 +3334,9 @@ class AppLocalizationsTk extends AppLocalizations {
   String get receivingPrice => 'Birligiň bahasy';
 
   @override
+  String get receivingLineTotal => 'Jemi';
+
+  @override
   String get receivingTotal => 'Nakladnoý jemi';
 
   @override
@@ -3720,6 +3723,18 @@ class AppLocalizationsTk extends AppLocalizations {
   String get catalogRetire => 'Arhiwe';
 
   @override
+  String get catalogDeleteForever => 'Düýbünden pozmak';
+
+  @override
+  String catalogDeleteForeverConfirm(String name) {
+    return '«$name» sanawdan pozulsynmy? Diňe hiç ýerde ulanylmaýan bolsa bolýar — yzyna getirip bolmaz.';
+  }
+
+  @override
+  String get catalogDeleteForeverHint =>
+      'Pozmak diňe hiç ýerde durmaýan bolsa: tehkartada-da, gelimde-de, inwentarizasiýada-da.';
+
+  @override
   String catalogRetireConfirm(String name) {
     return '«$name» arhiwe geçirmeli? Taryhy galar, täze setirlerde teklip edilmez.';
   }
@@ -3918,6 +3933,9 @@ class AppLocalizationsTk extends AppLocalizations {
   String get dishNoTechCard => 'tehkarta ýok';
 
   @override
+  String get foodCost => 'Çig mal paýy';
+
+  @override
   String get paperWidth => 'Kagyzyň ini';
 
   @override
@@ -4016,6 +4034,24 @@ class AppLocalizationsTk extends AppLocalizations {
   @override
   String get orderServiceWaiveNoteHint =>
       'Şertnama boýunça banket, myhmandan ötünç soradyk…';
+
+  @override
+  String get serviceChargeStaffShare => 'Işgärleriň paýy';
+
+  @override
+  String get serviceChargeStaffShareHint =>
+      'Bu hyzmatyň näçe göterimi ofisiantlara gidýär. Boş bolsa, hyzmat olaryň gazanjyna degişli däl.';
+
+  @override
+  String get serviceChargeStaffShareInvalid =>
+      'Işgärleriň paýy 0-dan 100 göterime çenli';
+
+  @override
+  String get serviceChargeOnBooking => 'Bronlanan stol üçin alynýar';
+
+  @override
+  String get serviceChargeOnBookingHint =>
+      'Stol bronlan myhmanyň sargydyna goşulýar — her sargyda däl, bir bron üçin bir gezek.';
 
   @override
   String get serviceChargeAuto => 'Özi goşulýar';

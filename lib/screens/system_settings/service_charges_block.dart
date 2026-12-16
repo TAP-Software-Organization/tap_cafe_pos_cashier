@@ -63,6 +63,8 @@ class _ServiceChargesBlockState extends State<ServiceChargesBlock> {
   /// Услуга встаёт на заказ сама, без кассира. Так в справочник переехало
   /// обслуживание: раньше это был процент на филиале, отдельным понятием.
   bool _auto = false;
+  bool _onBooking = false;
+  final TextEditingController _staffShare = TextEditingController();
 
   @override
   void initState() {
@@ -74,6 +76,7 @@ class _ServiceChargesBlockState extends State<ServiceChargesBlock> {
   void dispose() {
     _name.dispose();
     _amount.dispose();
+    _staffShare.dispose();
     super.dispose();
   }
 
@@ -143,6 +146,10 @@ class _ServiceChargesBlockState extends State<ServiceChargesBlock> {
       _direction = row?.direction ?? 'CHARGE';
       _where = group?.where ?? const ServiceWhere(everywhere: true);
       _auto = row?.isAuto ?? false;
+      _onBooking = row?.onBooking ?? false;
+      _staffShare.text = row == null || row.staffSharePercent == 0
+          ? ''
+          : _formatPercent(row.staffSharePercent);
     });
   }
 
@@ -150,6 +157,11 @@ class _ServiceChargesBlockState extends State<ServiceChargesBlock> {
     _editing = null;
     _error = null;
   });
+
+  /// Доля печатается без лишнего нуля: «50», а не «50.0».
+  static String _formatPercent(double value) => value == value.roundToDouble()
+      ? value.toStringAsFixed(0)
+      : value.toString();
 
   static String _formatAmount(ServiceChargeRow row) =>
       row.amount == row.amount.roundToDouble()
@@ -166,6 +178,14 @@ class _ServiceChargesBlockState extends State<ServiceChargesBlock> {
     final amount = double.tryParse(_amount.text.trim().replaceAll(',', '.'));
     if (amount == null || amount < 0 || (_type == 'PERCENT' && amount > 100)) {
       setState(() => _error = l10n.serviceChargeAmountInvalid);
+      return;
+    }
+
+    // Доля персонала: пусто — ноль, то есть услуга не про деньги зала.
+    final shareText = _staffShare.text.trim().replaceAll(',', '.');
+    final share = shareText.isEmpty ? 0.0 : double.tryParse(shareText);
+    if (share == null || share < 0 || share > 100) {
+      setState(() => _error = l10n.serviceChargeStaffShareInvalid);
       return;
     }
 
@@ -186,6 +206,8 @@ class _ServiceChargesBlockState extends State<ServiceChargesBlock> {
             direction: _direction,
             chargeType: _type,
             isAuto: _auto,
+            staffSharePercent: share,
+            onBooking: _onBooking,
             amount: amount,
             hallId: place?.hallId,
             tableId: place?.tableId,
@@ -204,6 +226,8 @@ class _ServiceChargesBlockState extends State<ServiceChargesBlock> {
           direction: _direction,
           chargeType: _type,
           isAuto: _auto,
+          staffSharePercent: share,
+          onBooking: _onBooking,
           amount: amount,
           hallId: place.hallId,
           tableId: place.tableId,
@@ -470,6 +494,48 @@ class _ServiceChargesBlockState extends State<ServiceChargesBlock> {
             title: Text(l10n.serviceChargeAuto, style: AppStyle.b2Medium),
             subtitle: Text(
               l10n.serviceChargeAutoHint,
+              style: AppStyle.b3Regular.copyWith(color: AppColors.textTertiary),
+            ),
+          ),
+          const SizedBox(height: AppSpace.s3),
+          // Доля персонала (Расул, 17 дек 2026): сколько из этой услуги идёт
+          // официантам. По ней официант видит свой заработок, и по ней же
+          // считается, сколько залу отдавать. Пусто — услуга к деньгам зала
+          // отношения не имеет: время столов, кабинка, бронь.
+          SizedBox(
+            width: 180,
+            child: TextField(
+              controller: _staffShare,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              inputFormatters: [
+                FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
+              ],
+              style: AppStyle.b2Medium,
+              decoration: InputDecoration(
+                labelText: l10n.serviceChargeStaffShare,
+                helperText: l10n.serviceChargeStaffShareHint,
+                helperMaxLines: 3,
+                suffixText: '%',
+                filled: true,
+                fillColor: AppColors.white,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: AppSpace.s3),
+          // Плата за придержанный стол: встаёт на заказ у брони, один раз на
+          // бронь, а не на каждый заказ за столом.
+          SwitchListTile.adaptive(
+            value: _onBooking,
+            onChanged: (value) => setState(() => _onBooking = value),
+            contentPadding: EdgeInsets.zero,
+            title: Text(l10n.serviceChargeOnBooking, style: AppStyle.b2Medium),
+            subtitle: Text(
+              l10n.serviceChargeOnBookingHint,
               style: AppStyle.b3Regular.copyWith(color: AppColors.textTertiary),
             ),
           ),

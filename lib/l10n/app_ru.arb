@@ -1146,6 +1146,7 @@
   "receivingSearch": "Найти продукт",
   "receivingQty": "Сколько",
   "receivingPrice": "Цена за единицу",
+  "receivingLineTotal": "Сумма",
   "receivingTotal": "Итого по накладной",
   "receivingPost": "Принять",
   "receivingNothingTyped": "Проставьте количество против того, что привезли",
@@ -1274,6 +1275,10 @@
   "catalogPlannedYieldHint": "Только для того, что кухня готовит сама",
   "catalogNameRequired": "Назовите хотя бы на одном языке",
   "catalogRetire": "В архив",
+  "catalogDeleteForever": "Удалить совсем",
+  "catalogDeleteForeverConfirm": "Удалить «{name}» из справочника? Это можно, только если позиция нигде не используется — вернуть её будет нельзя.",
+  "catalogDeleteForeverHint": "Удаление доступно, пока позиция нигде не числится: ни в техкартах, ни в приходах, ни в инвентаризациях.",
+  "@catalogDeleteForeverConfirm": {"placeholders": {"name": {"type": "String"}}},
   "catalogRetireConfirm": "Убрать «{name}» в архив? История останется, в новых строках предлагаться не будет.",
   "catalogTechCard": "Техкарта",
   "catalogAddLine": "Добавить ингредиент",
@@ -1359,6 +1364,7 @@
   "dishTechCardLines": "{count} ингредиентов",
   "dishTechCardNoShelf": "На складе пока нет ингредиентов — заведите их в разделе «Склад»",
   "dishNoTechCard": "без техкарты",
+  "foodCost": "Фудкост",
   "@dishTechCardLines": {
     "placeholders": {
       "count": {
@@ -1394,6 +1400,11 @@
   "orderServicesHint": "Птичка — услуга в счёте. Обслуживание тоже здесь: снимете птичку — уйдёт из счёта.",
   "orderServiceWaiveNote": "Почему услугу убрали",
   "orderServiceWaiveNoteHint": "Банкет по договору, извинились перед гостем…",
+  "serviceChargeStaffShare": "Доля персонала",
+  "serviceChargeStaffShareHint": "Сколько процентов этой услуги идёт официантам. Пусто — услуга к их заработку отношения не имеет.",
+  "serviceChargeStaffShareInvalid": "Доля персонала — от 0 до 100 процентов",
+  "serviceChargeOnBooking": "Берётся за бронь",
+  "serviceChargeOnBookingHint": "Встанет на заказ гостя, который бронировал стол, — один раз на бронь, а не на каждый заказ.",
   "serviceChargeAuto": "Ставится сама",
   "serviceChargeAutoHint": "Попадёт в каждый заказ за столом без участия кассира. С залом — только в заказы этого зала.",
   "serviceChargeAutoEverywhere": "Ставится сама на все столы",

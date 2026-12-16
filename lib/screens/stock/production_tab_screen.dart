@@ -264,11 +264,19 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
   /// Who delivers, and where it is kept. Both are part of keeping the
   /// catalogue, and both change what the receiving sheet can offer.
   Future<void> _editDirectory(DirectoryKind kind) async {
-    final saved = await showDsDrawer<bool>(
+    await showDsDrawer<bool>(
       context: context,
       builder: (_) => DirectorySheet(api: _api, kind: kind),
     );
-    if (saved == true && mounted) await _load();
+    // Перечитываем всегда, а не по ответу шторки (Расул, 17 дек 2026: «создать
+    // новую группу, потом зайти на редактирование ингредиента и нажать
+    // „Поменять группу“ — эта группа не появляется»).
+    //
+    // Шторка говорила «я изменила» только через свой крестик. Закрытая тапом
+    // по затемнению или кнопкой «назад», она уходила молча — и экран
+    // показывал список групп и поставщиков, каким он был при входе на
+    // вкладку, пока кафе не перезаходило в приложение.
+    if (mounted) await _load();
   }
 
   @override

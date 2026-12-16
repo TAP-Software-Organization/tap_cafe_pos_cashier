@@ -1,4 +1,11 @@
 {
+  "catalogDeleteForever": "Tamamen sil",
+  "catalogDeleteForeverConfirm": "«{name}» listeden silinsin mi? Yalnızca hiçbir yerde kullanılmıyorsa mümkündür — geri alınamaz.",
+  "catalogDeleteForeverHint": "Silme, kalem hiçbir yerde geçmiyorsa mümkündür: ne reçetede, ne girişte, ne sayımda.",
+  "@catalogDeleteForeverConfirm": {"placeholders": {"name": {"type": "String"}}},
+
+  "receivingLineTotal": "Tutar",
+  "foodCost": "Maliyet payı",
   "@@locale": "tr",
   "licenceBannerWarning": "Lisans süresi bitmek üzere. Kalan gün: {days}. Zakazet ile iletişime geçin.",
   "@licenceBannerWarning": {
@@ -65,6 +72,11 @@
   "orderServicesHint": "Tick what goes on the bill. Service stands here too — take the tick off and it comes off the bill.",
   "orderServiceWaiveNote": "Why a service was taken off",
   "orderServiceWaiveNoteHint": "A banquet by contract, an apology to the guest…",
+  "serviceChargeStaffShare": "Personel payı",
+  "serviceChargeStaffShareHint": "Bu hizmetin yüzde kaçı garsonlara gidiyor. Boş bırakılırsa hizmet onların kazancına girmez.",
+  "serviceChargeStaffShareInvalid": "Personel payı 0 ile 100 arasında olmalı",
+  "serviceChargeOnBooking": "Rezervasyon için alınır",
+  "serviceChargeOnBookingHint": "Masayı ayırtan misafirin adisyonuna eklenir — her siparişe değil, rezervasyon başına bir kez.",
   "serviceChargeAuto": "Kendiliğinden eklenir",
   "serviceChargeAutoHint": "Masadaki her siparişe kasiyersiz eklenir. Salon seçilirse yalnızca o salonun siparişlerine.",
   "serviceChargeAutoEverywhere": "Tüm masalara kendiliğinden",

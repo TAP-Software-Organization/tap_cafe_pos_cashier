@@ -3372,6 +3372,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get receivingPrice => 'Price each';
 
   @override
+  String get receivingLineTotal => 'Line total';
+
+  @override
   String get receivingTotal => 'Invoice total';
 
   @override
@@ -3759,6 +3762,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get catalogRetire => 'Retire';
 
   @override
+  String get catalogDeleteForever => 'Delete for good';
+
+  @override
+  String catalogDeleteForeverConfirm(String name) {
+    return 'Delete «$name» from the catalogue? Only possible while nothing anywhere names it — and it cannot be brought back.';
+  }
+
+  @override
+  String get catalogDeleteForeverHint =>
+      'Deleting works while nothing names it: no recipe, no delivery, no stocktake.';
+
+  @override
   String catalogRetireConfirm(String name) {
     return 'Retire «$name»? It keeps its history and stops being offered on new lines.';
   }
@@ -3957,6 +3972,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dishNoTechCard => 'no tech card';
 
   @override
+  String get foodCost => 'Food cost';
+
+  @override
   String get paperWidth => 'Paper width';
 
   @override
@@ -4057,6 +4075,24 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get orderServiceWaiveNoteHint =>
       'A banquet by contract, an apology to the guest…';
+
+  @override
+  String get serviceChargeStaffShare => 'Staff share';
+
+  @override
+  String get serviceChargeStaffShareHint =>
+      'How much of this charge goes to the waiters. Empty means the charge is not their money.';
+
+  @override
+  String get serviceChargeStaffShareInvalid =>
+      'The staff share is 0 to 100 percent';
+
+  @override
+  String get serviceChargeOnBooking => 'Charged for a booking';
+
+  @override
+  String get serviceChargeOnBookingHint =>
+      'Lands on the order of a guest who booked the table — once per booking, not on every order.';
 
   @override
   String get serviceChargeAuto => 'Applied automatically';

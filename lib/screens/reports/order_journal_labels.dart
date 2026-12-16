@@ -54,6 +54,11 @@ const Map<String, _L> _actions = {
     'Блюда гостя отклонены',
     'Myhmanyň tagamlary ret edildi',
   ),
+  'order.pending_moved': _L(
+    'Guest\'s dishes moved to another bill',
+    'Блюда гостя перенесены в другой счёт',
+    'Myhmanyň tagamlary başga hasaba geçirildi',
+  ),
   'order.bill_printed': _L(
     'Bill printed',
     'Счёт распечатан',

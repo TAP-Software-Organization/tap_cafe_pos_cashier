@@ -603,6 +603,8 @@ class ServiceChargeRow {
     this.tableId,
     this.isAuto = false,
     this.atCost = false,
+    this.staffSharePercent = 0,
+    this.onBooking = false,
     this.isActive = true,
     this.sortOrder = 0,
   });
@@ -634,6 +636,16 @@ class ServiceChargeRow {
   /// with orders.cost_price may tick it.
   final bool atCost;
 
+  /// Сколько процентов услуги идёт персоналу (17 дек 2026). По этой доле
+  /// официант видит свой заработок: из пятнадцати процентов за обслуживание
+  /// залу отдают, скажем, половину. Ноль — услуга не про деньги зала: время
+  /// столов, VIP-кабинка, плата за бронь.
+  final double staffSharePercent;
+
+  /// Берётся за придержанный стол: встаёт на заказ у брони, один раз на
+  /// бронь. Так плата за бронь переехала из числа на филиале в справочник.
+  final bool onBooking;
+
   final bool isActive;
   final int sortOrder;
 
@@ -658,6 +670,8 @@ class ServiceChargeRow {
         tableId: json['tableId'] as String?,
         isAuto: (json['isAuto'] as bool?) ?? false,
         atCost: (json['atCost'] as bool?) ?? false,
+        staffSharePercent: parseApiDecimal(json['staffSharePercent']),
+        onBooking: (json['onBooking'] as bool?) ?? false,
         isActive: (json['isActive'] as bool?) ?? true,
         sortOrder: (json['sortOrder'] as num?)?.toInt() ?? 0,
       );
@@ -896,6 +910,8 @@ class SettingsApiService {
     String? hallId,
     String? tableId,
     bool isAuto = false,
+    double staffSharePercent = 0,
+    bool onBooking = false,
   }) async {
     try {
       await _authService.authenticatedDio.post(
@@ -906,6 +922,8 @@ class SettingsApiService {
           'chargeType': chargeType,
           'amount': amount,
           'isAuto': isAuto,
+          'staffSharePercent': staffSharePercent,
+          'onBooking': onBooking,
           if (hallId != null) 'hallId': hallId,
           if (tableId != null) 'tableId': tableId,
         },
@@ -929,6 +947,8 @@ class SettingsApiService {
     String? tableId,
     bool clearTable = false,
     bool? isAuto,
+    double? staffSharePercent,
+    bool? onBooking,
     bool? isActive,
   }) async {
     try {
@@ -948,6 +968,8 @@ class SettingsApiService {
           else if (tableId != null)
             'tableId': tableId,
           if (isAuto != null) 'isAuto': isAuto,
+          if (staffSharePercent != null) 'staffSharePercent': staffSharePercent,
+          if (onBooking != null) 'onBooking': onBooking,
           if (isActive != null) 'isActive': isActive,
         },
       );

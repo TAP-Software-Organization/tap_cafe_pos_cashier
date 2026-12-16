@@ -11,6 +11,7 @@ import '../../../models/models.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/language_provider.dart';
 import '../../../utils/colors.dart';
+import '../../../utils/menu_id_registry.dart';
 import '../../../utils/money.dart';
 import '../../../utils/style.dart';
 import '../../../widgets/buttons.dart';
@@ -44,6 +45,18 @@ class DishRow extends StatelessWidget {
     final canSetActive =
         context.watch<AuthProvider>().user?.canSetActive ?? false;
     final lang = LanguageProvider.instance.lang;
+    // Фудкост рядом с блюдом (Расул, 17 дек 2026): сколько порция съедает от
+    // своей цены. Цифру считает бокс и видит только тот, кому открыт склад —
+    // без прав карта пуста, и строка молчит.
+    final uuid = product == null
+        ? null
+        : MenuIdRegistry.instance.productUuidFor(product!.id);
+    final cost = uuid == null
+        ? null
+        : context.select<MenuControlBloc, DishFoodCost?>(
+            (bloc) => bloc.state.foodCosts[uuid],
+          );
+    final showCost = cost != null && cost.percent != null;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
@@ -129,6 +142,22 @@ class DishRow extends StatelessWidget {
                     ),
                   ],
                 ),
+                if (showCost) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    '${l10nOf(context).foodCost} '
+                    '${cost.percent!.toStringAsFixed(1)}%'
+                    '${cost.cost == null ? '' : ' · ${cost.cost!.toStringAsFixed(2)} ${Money.currency}'}',
+                    style: AppStyle.b3Medium.copyWith(
+                      // Дороже обычного — тем же порогом, что в кабинете и в
+                      // таблице «Склад → Фудкост»: одно блюдо не может быть
+                      // дорогим на одной странице и нормальным на другой.
+                      color: cost.isHot
+                          ? AppColors.textWarning
+                          : AppColors.textTertiary,
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 8,

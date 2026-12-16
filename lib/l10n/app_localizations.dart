@@ -5922,6 +5922,12 @@ abstract class AppLocalizations {
   /// **'Price each'**
   String get receivingPrice;
 
+  /// No description provided for @receivingLineTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Line total'**
+  String get receivingLineTotal;
+
   /// No description provided for @receivingTotal.
   ///
   /// In en, this message translates to:
@@ -6624,6 +6630,24 @@ abstract class AppLocalizations {
   /// **'Retire'**
   String get catalogRetire;
 
+  /// No description provided for @catalogDeleteForever.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete for good'**
+  String get catalogDeleteForever;
+
+  /// No description provided for @catalogDeleteForeverConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete «{name}» from the catalogue? Only possible while nothing anywhere names it — and it cannot be brought back.'**
+  String catalogDeleteForeverConfirm(String name);
+
+  /// No description provided for @catalogDeleteForeverHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleting works while nothing names it: no recipe, no delivery, no stocktake.'**
+  String get catalogDeleteForeverHint;
+
   /// No description provided for @catalogRetireConfirm.
   ///
   /// In en, this message translates to:
@@ -6972,6 +6996,12 @@ abstract class AppLocalizations {
   /// **'no tech card'**
   String get dishNoTechCard;
 
+  /// No description provided for @foodCost.
+  ///
+  /// In en, this message translates to:
+  /// **'Food cost'**
+  String get foodCost;
+
   /// No description provided for @paperWidth.
   ///
   /// In en, this message translates to:
@@ -7139,6 +7169,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'A banquet by contract, an apology to the guest…'**
   String get orderServiceWaiveNoteHint;
+
+  /// No description provided for @serviceChargeStaffShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Staff share'**
+  String get serviceChargeStaffShare;
+
+  /// No description provided for @serviceChargeStaffShareHint.
+  ///
+  /// In en, this message translates to:
+  /// **'How much of this charge goes to the waiters. Empty means the charge is not their money.'**
+  String get serviceChargeStaffShareHint;
+
+  /// No description provided for @serviceChargeStaffShareInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'The staff share is 0 to 100 percent'**
+  String get serviceChargeStaffShareInvalid;
+
+  /// No description provided for @serviceChargeOnBooking.
+  ///
+  /// In en, this message translates to:
+  /// **'Charged for a booking'**
+  String get serviceChargeOnBooking;
+
+  /// No description provided for @serviceChargeOnBookingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Lands on the order of a guest who booked the table — once per booking, not on every order.'**
+  String get serviceChargeOnBookingHint;
 
   /// No description provided for @serviceChargeAuto.
   ///
