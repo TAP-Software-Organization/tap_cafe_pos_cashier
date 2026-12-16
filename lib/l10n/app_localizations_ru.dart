@@ -3401,6 +3401,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get receivingPrice => 'Цена за единицу';
 
   @override
+  String get receivingLineTotal => 'Сумма';
+
+  @override
   String get receivingTotal => 'Итого по накладной';
 
   @override
@@ -3795,6 +3798,18 @@ class AppLocalizationsRu extends AppLocalizations {
   String get catalogRetire => 'В архив';
 
   @override
+  String get catalogDeleteForever => 'Удалить совсем';
+
+  @override
+  String catalogDeleteForeverConfirm(String name) {
+    return 'Удалить «$name» из справочника? Это можно, только если позиция нигде не используется — вернуть её будет нельзя.';
+  }
+
+  @override
+  String get catalogDeleteForeverHint =>
+      'Удаление доступно, пока позиция нигде не числится: ни в техкартах, ни в приходах, ни в инвентаризациях.';
+
+  @override
   String catalogRetireConfirm(String name) {
     return 'Убрать «$name» в архив? История останется, в новых строках предлагаться не будет.';
   }
@@ -3991,6 +4006,9 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get dishNoTechCard => 'без техкарты';
+
+  @override
+  String get foodCost => 'Фудкост';
 
   @override
   String get paperWidth => 'Ширина бумаги';

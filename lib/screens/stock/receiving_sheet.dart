@@ -329,6 +329,10 @@ class _ReceivingSheetState extends State<ReceivingSheet> {
         ? null
         : p.lastPricePerBase! * factor;
     final priceBox = _controller(_price, p.id);
+    // Сколько пришло × по какой цене. В той единице, в которой набрано: два
+    // мешка по десять — двадцать, а не сумма за грамм.
+    final lineTotal =
+        _number_(_controller(_qty, p.id).text) * _number_(priceBox.text);
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpace.s2),
       child: Row(
@@ -433,6 +437,42 @@ class _ReceivingSheetState extends State<ReceivingSheet> {
                 decimal: true,
               ),
               enabled: !_busy,
+            ),
+          ),
+          // Сколько стоит эта строка (Расул, 17 дек 2026: «написал, пришло 2
+          // килограмма по 10 манат — рядом должна появиться общая сумма 20
+          // манат»). Считать в уме, глядя на две колонки, приходилось на
+          // каждой позиции накладной, а сверять её с бумагой — по итогу,
+          // когда ошибка уже внутри.
+          //
+          // Не поле: это ответ, а не вопрос. Пусто, пока не заполнено и то,
+          // и другое — нулём накладная не сходится ни с чем.
+          const SizedBox(width: AppSpace.s2),
+          Expanded(
+            flex: 2,
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    l10n.receivingLineTotal,
+                    style: AppStyle.paraXs.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    lineTotal > 0 ? Money.format(lineTotal) : '—',
+                    style: AppStyle.labelSm.copyWith(
+                      color: lineTotal > 0
+                          ? AppColors.textPrimary
+                          : AppColors.textTertiary,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ],

@@ -1146,6 +1146,7 @@
   "receivingSearch": "Haryt tap",
   "receivingQty": "Näçe",
   "receivingPrice": "Birligiň bahasy",
+  "receivingLineTotal": "Jemi",
   "receivingTotal": "Nakladnoý jemi",
   "receivingPost": "Kabul et",
   "receivingNothingTyped": "Gelen zadyň sanyny ýazyň",
@@ -1274,6 +1275,10 @@
   "catalogPlannedYieldHint": "Diňe aşhananyň özi taýýarlaýan zady üçin",
   "catalogNameRequired": "Azyndan bir dilde at beriň",
   "catalogRetire": "Arhiwe",
+  "catalogDeleteForever": "Düýbünden pozmak",
+  "catalogDeleteForeverConfirm": "«{name}» sanawdan pozulsynmy? Diňe hiç ýerde ulanylmaýan bolsa bolýar — yzyna getirip bolmaz.",
+  "catalogDeleteForeverHint": "Pozmak diňe hiç ýerde durmaýan bolsa: tehkartada-da, gelimde-de, inwentarizasiýada-da.",
+  "@catalogDeleteForeverConfirm": {"placeholders": {"name": {"type": "String"}}},
   "catalogRetireConfirm": "«{name}» arhiwe geçirmeli? Taryhy galar, täze setirlerde teklip edilmez.",
   "catalogTechCard": "Tehkarta",
   "catalogAddLine": "Ingredient goş",
@@ -1401,6 +1406,7 @@
   "dishTechCardLines": "{count} ingredient",
   "dishTechCardNoShelf": "Ammarda entek ingredient ýok — ilki «Ammar» bölüminde dörediň",
   "dishNoTechCard": "tehkarta ýok",
+  "foodCost": "Çig mal paýy",
   "@dishTechCardLines": {
     "placeholders": {
       "count": {

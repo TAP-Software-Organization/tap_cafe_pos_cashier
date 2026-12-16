@@ -5922,6 +5922,12 @@ abstract class AppLocalizations {
   /// **'Price each'**
   String get receivingPrice;
 
+  /// No description provided for @receivingLineTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Line total'**
+  String get receivingLineTotal;
+
   /// No description provided for @receivingTotal.
   ///
   /// In en, this message translates to:
@@ -6624,6 +6630,24 @@ abstract class AppLocalizations {
   /// **'Retire'**
   String get catalogRetire;
 
+  /// No description provided for @catalogDeleteForever.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete for good'**
+  String get catalogDeleteForever;
+
+  /// No description provided for @catalogDeleteForeverConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete «{name}» from the catalogue? Only possible while nothing anywhere names it — and it cannot be brought back.'**
+  String catalogDeleteForeverConfirm(String name);
+
+  /// No description provided for @catalogDeleteForeverHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleting works while nothing names it: no recipe, no delivery, no stocktake.'**
+  String get catalogDeleteForeverHint;
+
   /// No description provided for @catalogRetireConfirm.
   ///
   /// In en, this message translates to:
@@ -6971,6 +6995,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'no tech card'**
   String get dishNoTechCard;
+
+  /// No description provided for @foodCost.
+  ///
+  /// In en, this message translates to:
+  /// **'Food cost'**
+  String get foodCost;
 
   /// No description provided for @paperWidth.
   ///

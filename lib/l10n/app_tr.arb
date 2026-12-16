@@ -1,4 +1,11 @@
 {
+  "catalogDeleteForever": "Tamamen sil",
+  "catalogDeleteForeverConfirm": "«{name}» listeden silinsin mi? Yalnızca hiçbir yerde kullanılmıyorsa mümkündür — geri alınamaz.",
+  "catalogDeleteForeverHint": "Silme, kalem hiçbir yerde geçmiyorsa mümkündür: ne reçetede, ne girişte, ne sayımda.",
+  "@catalogDeleteForeverConfirm": {"placeholders": {"name": {"type": "String"}}},
+
+  "receivingLineTotal": "Tutar",
+  "foodCost": "Maliyet payı",
   "@@locale": "tr",
   "licenceBannerWarning": "Lisans süresi bitmek üzere. Kalan gün: {days}. Zakazet ile iletişime geçin.",
   "@licenceBannerWarning": {

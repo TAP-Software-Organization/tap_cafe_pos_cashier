@@ -1961,6 +1961,7 @@
   "receivingSearch": "Find a product",
   "receivingQty": "How many",
   "receivingPrice": "Price each",
+  "receivingLineTotal": "Line total",
   "receivingTotal": "Invoice total",
   "receivingPost": "Take it in",
   "receivingNothingTyped": "Put a quantity against what came",
@@ -2128,6 +2129,10 @@
   "catalogPlannedYieldHint": "Only for something the kitchen makes",
   "catalogNameRequired": "Give it a name in at least one language",
   "catalogRetire": "Retire",
+  "catalogDeleteForever": "Delete for good",
+  "catalogDeleteForeverConfirm": "Delete «{name}» from the catalogue? Only possible while nothing anywhere names it — and it cannot be brought back.",
+  "catalogDeleteForeverHint": "Deleting works while nothing names it: no recipe, no delivery, no stocktake.",
+  "@catalogDeleteForeverConfirm": {"placeholders": {"name": {"type": "String"}}},
   "catalogRetireConfirm": "Retire «{name}»? It keeps its history and stops being offered on new lines.",
   "catalogTechCard": "Tech card",
   "catalogAddLine": "Add an ingredient",
@@ -2220,6 +2225,7 @@
   "dishTechCardLines": "{count} ingredients",
   "dishTechCardNoShelf": "No ingredients on the shelf yet — add them under Stock first",
   "dishNoTechCard": "no tech card",
+  "foodCost": "Food cost",
   "@dishTechCardLines": {
     "placeholders": {
       "count": {

@@ -3372,6 +3372,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get receivingPrice => 'Price each';
 
   @override
+  String get receivingLineTotal => 'Line total';
+
+  @override
   String get receivingTotal => 'Invoice total';
 
   @override
@@ -3759,6 +3762,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get catalogRetire => 'Retire';
 
   @override
+  String get catalogDeleteForever => 'Delete for good';
+
+  @override
+  String catalogDeleteForeverConfirm(String name) {
+    return 'Delete «$name» from the catalogue? Only possible while nothing anywhere names it — and it cannot be brought back.';
+  }
+
+  @override
+  String get catalogDeleteForeverHint =>
+      'Deleting works while nothing names it: no recipe, no delivery, no stocktake.';
+
+  @override
   String catalogRetireConfirm(String name) {
     return 'Retire «$name»? It keeps its history and stops being offered on new lines.';
   }
@@ -3955,6 +3970,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dishNoTechCard => 'no tech card';
+
+  @override
+  String get foodCost => 'Food cost';
 
   @override
   String get paperWidth => 'Paper width';

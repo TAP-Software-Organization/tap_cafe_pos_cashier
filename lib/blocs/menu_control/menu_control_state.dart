@@ -26,6 +26,10 @@ class MenuControlState extends Equatable {
   /// Category being edited. kNewCategoryId (-1) = new category.
   final int? editingCategoryId;
 
+  /// Фудкост по id блюда (Расул, 17 дек 2026). Пусто у того, кому склад
+  /// закрыт: себестоимость — складская цифра, и запрос за ней не уходит.
+  final Map<String, DishFoodCost> foodCosts;
+
   const MenuControlState({
     this.categories = const [],
     this.extras = const [],
@@ -41,6 +45,7 @@ class MenuControlState extends Equatable {
     this.error,
     this.successMessage,
     this.editingCategoryId,
+    this.foodCosts = const {},
   });
 
   MenuControlState copyWith({
@@ -58,6 +63,7 @@ class MenuControlState extends Equatable {
     String? error,
     String? successMessage,
     int? editingCategoryId,
+    Map<String, DishFoodCost>? foodCosts,
     bool clearEditingCategoryId = false,
     bool clearError = false,
   }) {
@@ -78,6 +84,7 @@ class MenuControlState extends Equatable {
       editingCategoryId: clearEditingCategoryId
           ? null
           : (editingCategoryId ?? this.editingCategoryId),
+      foodCosts: foodCosts ?? this.foodCosts,
     );
   }
 
@@ -97,5 +104,6 @@ class MenuControlState extends Equatable {
     error,
     successMessage,
     editingCategoryId,
+    foodCosts,
   ];
 }

@@ -211,6 +211,42 @@ class _ProductSheetState extends State<ProductSheet> {
     );
   }
 
+  /// Убрать позицию совсем (Расул, 17 дек 2026: «чтобы этого ингредиента
+  /// вообще не было видно»).
+  ///
+  /// Рядом с архивом, а не вместо него: архив — для позиции, которой кафе
+  /// пользовалось, и её историю трогать нельзя. Удаление — для заведённой по
+  /// ошибке: такая нигде не числится, и бокс пускает только такие. Если
+  /// позиция где-то стоит, он отказывает и говорит где — это и показываем.
+  Future<void> _deleteForever() async {
+    final l10n = l10nOfRead(context);
+    showConfirmDialog(
+      context: context,
+      title: l10n.catalogDeleteForever,
+      message: l10n.catalogDeleteForeverConfirm(
+        widget.product!.name(LanguageProvider.instance.lang),
+      ),
+      cancelLabel: l10n.cancel,
+      confirmLabel: l10n.catalogDeleteForever,
+      confirmIsDestructive: true,
+      onConfirm: () async {
+        if (!mounted) return;
+        setState(() => _busy = true);
+        try {
+          await widget.api.deleteProductForever(widget.product!.id);
+          if (!mounted) return;
+          Navigator.of(context).pop(true);
+        } catch (e) {
+          if (!mounted) return;
+          setState(() {
+            _busy = false;
+            _error = '$e';
+          });
+        }
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = l10nOf(context);
@@ -416,6 +452,20 @@ class _ProductSheetState extends State<ProductSheet> {
               variant: DsButtonVariant.danger,
               expand: true,
               onPressed: _busy ? null : _retire,
+            ),
+          ],
+          if (product != null) ...[
+            const SizedBox(height: AppSpace.s2),
+            DsButton(
+              label: l10n.catalogDeleteForever,
+              variant: DsButtonVariant.danger,
+              expand: true,
+              onPressed: _busy ? null : _deleteForever,
+            ),
+            const SizedBox(height: AppSpace.s1),
+            Text(
+              l10n.catalogDeleteForeverHint,
+              style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
             ),
           ],
         ],

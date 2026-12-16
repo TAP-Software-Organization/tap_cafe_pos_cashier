@@ -208,6 +208,33 @@ void main() {
     expect(find.textContaining('240'), findsWidgets);
   });
 
+  /// Расул, 17 дек 2026: «написал, пришло 2 килограмма по 10 манат — рядом
+  /// должна появиться общая сумма 20 манат». Считать в уме на каждой строке
+  /// накладной приходилось до этого.
+  testWidgets('показывает сумму каждой строки, а не только итог', (
+    tester,
+  ) async {
+    await _pump(tester, _FakeStock(_options()));
+
+    await tester.enterText(_qtyOf('Рис').first, '2');
+    await tester.enterText(_qtyOf('Рис').last, '10');
+    await tester.pumpAndSettle();
+
+    // Два по десять — двадцать, и это видно у самой строки.
+    expect(find.text('Сумма'), findsWidgets);
+    expect(find.textContaining('20'), findsWidgets);
+  });
+
+  /// Пусто, пока не заполнено и то, и другое: нулём накладная не сходится.
+  testWidgets('без цены сумма строки молчит', (tester) async {
+    await _pump(tester, _FakeStock(_options()));
+
+    await tester.enterText(_qtyOf('Рис').first, '2');
+    await tester.pumpAndSettle();
+
+    expect(find.text('—'), findsWidgets);
+  });
+
   testWidgets('refuses an empty invoice and says what to do', (tester) async {
     final api = _FakeStock(_options());
     await _pump(tester, api);

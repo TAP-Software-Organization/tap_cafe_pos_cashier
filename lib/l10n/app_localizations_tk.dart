@@ -3334,6 +3334,9 @@ class AppLocalizationsTk extends AppLocalizations {
   String get receivingPrice => 'Birligiň bahasy';
 
   @override
+  String get receivingLineTotal => 'Jemi';
+
+  @override
   String get receivingTotal => 'Nakladnoý jemi';
 
   @override
@@ -3720,6 +3723,18 @@ class AppLocalizationsTk extends AppLocalizations {
   String get catalogRetire => 'Arhiwe';
 
   @override
+  String get catalogDeleteForever => 'Düýbünden pozmak';
+
+  @override
+  String catalogDeleteForeverConfirm(String name) {
+    return '«$name» sanawdan pozulsynmy? Diňe hiç ýerde ulanylmaýan bolsa bolýar — yzyna getirip bolmaz.';
+  }
+
+  @override
+  String get catalogDeleteForeverHint =>
+      'Pozmak diňe hiç ýerde durmaýan bolsa: tehkartada-da, gelimde-de, inwentarizasiýada-da.';
+
+  @override
   String catalogRetireConfirm(String name) {
     return '«$name» arhiwe geçirmeli? Taryhy galar, täze setirlerde teklip edilmez.';
   }
@@ -3916,6 +3931,9 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get dishNoTechCard => 'tehkarta ýok';
+
+  @override
+  String get foodCost => 'Çig mal paýy';
 
   @override
   String get paperWidth => 'Kagyzyň ini';

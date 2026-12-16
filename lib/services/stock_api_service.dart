@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 
+import '../models/dish_food_cost.dart';
 import '../models/producible.dart';
 import '../models/receiving.dart';
 import '../models/stock_catalog.dart';
@@ -310,6 +311,27 @@ class StockApiService {
     }
   }
 
+  /// Фудкост каждого блюда — для списка блюд в «Управлении меню» (Расул,
+  /// 17 дек 2026). Считает бокс, здесь только разбор ответа.
+  ///
+  /// Старый бокс этого адреса не знает, и тогда список просто молчит о
+  /// себестоимости: показывать её — не то, ради чего стоит ронять экран.
+  Future<List<DishFoodCost>> dishCosts() async {
+    try {
+      final response = await _authService.authenticatedDio.get(
+        '/stock/dish-costs',
+      );
+      final data = response.data;
+      if (data is! List) return const [];
+      return data
+          .whereType<Map>()
+          .map((e) => DishFoodCost.fromJson(Map<String, dynamic>.from(e)))
+          .toList();
+    } on DioException {
+      return const [];
+    }
+  }
+
   /// Где эта позиция стоит: блюда, добавки, комбо и заготовки поимённо.
   ///
   /// Счёт приходит вместе со справочником, а имена — только когда их
@@ -353,6 +375,19 @@ class StockApiService {
         data: body,
       );
       return CatalogProduct.fromJson(response.data as Map<String, dynamic>);
+    } on DioException catch (error) {
+      throw Exception(_message(error));
+    }
+  }
+
+  /// Убрать позицию совсем (Расул, 17 дек 2026: «чтобы этого ингредиента
+  /// вообще не было видно»).
+  ///
+  /// Бокс пускает только то, что нигде не числится, и отказом говорит, где
+  /// позиция стоит, — это сообщение и показываем.
+  Future<void> deleteProductForever(String id) async {
+    try {
+      await _authService.authenticatedDio.delete('/stock/products/$id/forever');
     } on DioException catch (error) {
       throw Exception(_message(error));
     }
