@@ -6,10 +6,10 @@ import '../../models/table_time.dart';
 import '../../services/table_time_api_service.dart';
 import '../../utils/api_error_message.dart';
 import '../../utils/colors.dart';
-import '../../utils/money.dart';
 import '../../utils/style.dart';
 import '../../utils/table_time_format.dart';
-import '../../utils/tokens.dart';
+import '../../widgets/ds/ds.dart';
+import 'report_kit.dart';
 
 /// «Время столов» в отчётах: часы занятости и выручка на стол.
 ///
@@ -100,116 +100,92 @@ class _TableTimeReportViewState extends State<TableTimeReportView> {
     }
     if (report == null) return const SizedBox.shrink();
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    final share = report.revenue == 0
+        ? null
+        : (report.timeRevenue / report.revenue * 100).toStringAsFixed(0);
+
+    // Отчёт выглядит как остальные: те же карточки с тоном, та же панель и
+    // та же таблица. Раньше экран был писан отдельно и оттого серый —
+    // сводка без выделений, а столы простым списком (Расул, 17 дек 2026).
+    return RpBody(
       children: [
-        Row(
+        RpKpiGrid(
           children: [
-            Expanded(
-              child: _Total(
-                label: l10n.ttReportTime,
-                value: Money.format(report.timeRevenue),
-              ),
+            RpKpi(
+              label: l10n.ttReportTotal,
+              value: rpMoney(report.revenue),
+              tone: DsTone.brand,
             ),
-            Expanded(
-              child: _Total(
-                label: l10n.ttReportFood,
-                value: Money.format(report.foodRevenue),
-              ),
+            RpKpi(
+              label: l10n.ttReportTime,
+              value: rpMoney(report.timeRevenue),
+              hint: share == null ? null : l10n.ttReportShareOfTime(share),
             ),
-            Expanded(
-              child: _Total(
-                label: l10n.ttReportTotal,
-                value: Money.format(report.revenue),
-              ),
+            RpKpi(
+              label: l10n.ttReportFood,
+              value: rpMoney(report.foodRevenue),
             ),
-            Expanded(
-              child: _Total(
-                label: l10n.ttReportHours,
-                value: humanMinutes(l10n, report.minutes),
+            RpKpi(
+              label: l10n.ttReportHours,
+              value: humanMinutes(l10n, report.minutes),
+              hint: l10n.ttReportSessionsN(
+                rows.fold<int>(0, (sum, r) => sum + r.sessions),
               ),
             ),
           ],
         ),
-        const SizedBox(height: AppSpace.s4),
-        for (final row in rows)
-          Padding(
-            padding: const EdgeInsets.only(bottom: AppSpace.s2),
-            child: Material(
-              color: AppColors.backgroundSecondary,
-              borderRadius: BorderRadius.circular(AppRadius.r12),
-              child: Padding(
-                padding: const EdgeInsets.all(AppSpace.s4),
-                child: Row(
-                  children: [
-                    Expanded(
-                      flex: 3,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            '${row.hallName} · ${row.tableName}',
-                            style: AppStyle.b1Medium,
-                          ),
-                          Text(
-                            [
-                              l10n.ttReportSessionsN(row.sessions),
-                              humanMinutes(l10n, row.minutes),
-                              l10n.ttReportOccupancyN(row.occupancy),
-                            ].join(' · '),
-                            style: AppStyle.paraXs.copyWith(
-                              color: AppColors.textSecondary,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Expanded(
-                      flex: 2,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Text(
-                            Money.format(row.revenue),
-                            style: AppStyle.labelLg,
-                          ),
-                          Text(
-                            '${l10n.ttReportTime}: ${Money.format(row.timeRevenue)}'
-                            ' · '
-                            '${l10n.ttReportFood}: ${Money.format(row.foodRevenue)}',
-                            style: AppStyle.paraXs.copyWith(
-                              color: AppColors.textTertiary,
-                            ),
-                            textAlign: TextAlign.right,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
+        RpPanel(
+          title: l10n.ttReportByTable,
+          child: RpBarList(
+            empty: l10n.ttReportEmpty,
+            rows: [
+              for (final row in rows)
+                RpBar(
+                  label: '${row.hallName} · ${row.tableName}',
+                  value: row.revenue,
+                  sub: humanMinutes(l10n, row.minutes),
+                  color: AppColors.primary500,
                 ),
-              ),
-            ),
+            ],
           ),
+        ),
+        RpPanel(
+          title: l10n.ttReportTables,
+          child: RpTable(
+            empty: l10n.ttReportEmpty,
+            columns: [
+              RpCol(l10n.ttReportTable, flex: 4),
+              RpCol(l10n.ttReportSessions, numeric: true),
+              RpCol(l10n.ttReportHours, numeric: true),
+              RpCol(l10n.ttReportOccupancy, numeric: true),
+              RpCol(l10n.ttReportTime, numeric: true),
+              RpCol(l10n.ttReportFood, numeric: true),
+              RpCol(l10n.ttReportTotal, numeric: true),
+            ],
+            rows: [
+              for (final row in rows)
+                [
+                  RpTwoLine(row.tableName, row.hallName, bold: true),
+                  '${row.sessions}',
+                  humanMinutes(l10n, row.minutes),
+                  '${row.occupancy}%',
+                  rpMoney(row.timeRevenue),
+                  rpMoney(row.foodRevenue),
+                  RpStrong(rpMoney(row.revenue)),
+                ],
+            ],
+            totals: [
+              l10n.rpTotal,
+              '${rows.fold<int>(0, (sum, r) => sum + r.sessions)}',
+              humanMinutes(l10n, report.minutes),
+              null,
+              rpMoney(report.timeRevenue),
+              rpMoney(report.foodRevenue),
+              rpMoney(report.revenue),
+            ],
+          ),
+        ),
       ],
     );
   }
-}
-
-class _Total extends StatelessWidget {
-  const _Total({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text(
-        label,
-        style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
-      ),
-      Text(value, style: AppStyle.h4Semibold),
-    ],
-  );
 }

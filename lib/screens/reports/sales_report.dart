@@ -100,6 +100,14 @@ class _SalesBody extends StatelessWidget {
               ),
           ];
 
+    // Старый бокс блока «откуда выручка» не присылает: панели тогда пустые,
+    // а не сломанные.
+    final sources = d.o('sources');
+    final charges = sources.l('charges');
+    final discounts = sources.l('discounts');
+    final timeTotal = sources.o('tableTime').n('amount');
+    final chargeTotal = rpSum(charges, 'amount');
+
     return RpBody(
       children: [
         RpKpiGrid(
@@ -175,6 +183,71 @@ class _SalesBody extends StatelessWidget {
             ),
           ],
         ),
+        // «Откуда выручка» (Расул, 17 дек 2026): те же деньги, разложенные
+        // по источникам — какая станция сколько продала, сколько принесло
+        // время столов и сколько пришло процентами. Бильярд считается
+        // временем, а не наценкой: у Алтына это половина выручки.
+        RpPanel(
+          title: l10n.rpSources,
+          subtitle: l10n.rpSourcesHint,
+          child: RpBarList(
+            rows: [
+              for (final r in sources.l('stations'))
+                RpBar(
+                  label: r.s('name') ?? l10n.rpSourceNoStation,
+                  value: r.n('revenue'),
+                  sub: '${r.i('lines')}',
+                  color: AppColors.primary500,
+                ),
+              if (timeTotal > 0)
+                RpBar(
+                  label: l10n.rpSourceTableTime,
+                  value: timeTotal,
+                  sub: '${sources.o('tableTime').i('sessions')}',
+                  color: AppColors.feature500,
+                ),
+              if (chargeTotal > 0)
+                RpBar(
+                  label: l10n.rpSourceCharges,
+                  value: chargeTotal,
+                  color: AppColors.info500,
+                ),
+            ],
+          ),
+        ),
+        // С каких именно процентов и скидок: сервис, VIP, персональная
+        // скидка — каждая своей строкой.
+        if (charges.isNotEmpty || discounts.isNotEmpty)
+          RpTwo(
+            left: RpPanel(
+              title: l10n.rpChargesByService,
+              child: RpBarList(
+                rows: [
+                  for (final r in charges)
+                    RpBar(
+                      label: r.s('name') ?? '—',
+                      value: r.n('amount'),
+                      sub: '${r.i('orders')}',
+                      color: AppColors.info500,
+                    ),
+                ],
+              ),
+            ),
+            right: RpPanel(
+              title: l10n.rpDiscountsByService,
+              child: RpBarList(
+                rows: [
+                  for (final r in discounts)
+                    RpBar(
+                      label: r.s('name') ?? '—',
+                      value: r.n('amount'),
+                      sub: '${r.i('orders')}',
+                      color: AppColors.warning600,
+                    ),
+                ],
+              ),
+            ),
+          ),
         RpPanel(
           title: l10n.rpRevenueByDay,
           child: RpColumns(

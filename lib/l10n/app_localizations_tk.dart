@@ -4456,6 +4456,28 @@ class AppLocalizationsTk extends AppLocalizations {
   String get rpRevenueByDay => 'Günler boýunça girdeji';
 
   @override
+  String get rpSources => 'Girdeji nireden';
+
+  @override
+  String get rpSourceTableTime => 'Stol wagty';
+
+  @override
+  String get rpSourceCharges => 'Göterimler';
+
+  @override
+  String get rpSourceNoStation => 'Stansiýasyz';
+
+  @override
+  String get rpChargesByService => 'Haýsy göterimlerden';
+
+  @override
+  String get rpDiscountsByService => 'Haýsy arzanladyşlardan';
+
+  @override
+  String get rpSourcesHint =>
+      'Şol bir girdeji, gelen ýerleri boýunça: her stansiýa, stol wagty we üstündäki göterimler.';
+
+  @override
   String get rpByChannel => 'Kanallar boýunça';
 
   @override
@@ -4789,6 +4811,14 @@ class AppLocalizationsTk extends AppLocalizations {
   String get rpStockWaste => 'Hasapdan çykarmalar';
 
   @override
+  String rpStockAsOf(String when) {
+    return '$when ýagdaýyna';
+  }
+
+  @override
+  String get rpStockNoBooksYet => 'onda ammar heniz ýöredilmeýärdi';
+
+  @override
   String get rpStockAtStart => 'Başdaky galyndy';
 
   @override
@@ -4898,6 +4928,11 @@ class AppLocalizationsTk extends AppLocalizations {
   @override
   String rpDishesCount(int count) {
     return '$count tagam';
+  }
+
+  @override
+  String rpShowAll(int count) {
+    return 'Ählisi $count';
   }
 
   @override
@@ -6124,6 +6159,29 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get ttToday => 'Şu gün';
+
+  @override
+  String get ttReportByTable => 'Stollar boýunça girdeji';
+
+  @override
+  String get ttReportTables => 'Stol-stol';
+
+  @override
+  String get ttReportTable => 'Stol';
+
+  @override
+  String get ttReportSessions => 'Seanslar';
+
+  @override
+  String get ttReportOccupancy => 'Ýüklenme';
+
+  @override
+  String get ttReportEmpty => 'Bu döwürde stollarda oýnalmady';
+
+  @override
+  String ttReportShareOfTime(String percent) {
+    return 'girdejiniň $percent%-i';
+  }
 
   @override
   String get ttReportHours => 'Sagat';

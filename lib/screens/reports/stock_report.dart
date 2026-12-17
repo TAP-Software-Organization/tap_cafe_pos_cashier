@@ -156,6 +156,15 @@ class _Turnover extends StatelessWidget {
     final showOther = items.any((r) => other(r) != 0);
     final showAdjust = used('adjust');
 
+    // Границы периода пришли с самим отчётом: ими и подписаны карточки.
+    final start = d.at('from');
+    final end = d.at('to');
+    // Ноль на начало бывает двух родов: склад был пуст — и склада ещё не
+    // было вовсе. Второй случай виден по тому, что до начала периода по
+    // позициям нет ни одного движения.
+    final noBooksYet =
+        rpSum(items, 'openingValue') == 0 && !items.any((r) => r.n('opening') != 0);
+
     String q(ReportJson r, double v) => _qty(l10n, r.o('product'), v);
     Widget tinted(String text, double v, Color color) => Text(
       text,
@@ -167,11 +176,18 @@ class _Turnover extends StatelessWidget {
 
     return RpBody(
       children: [
+        // Карточки подписаны датами, и первой идёт та, за которой кафе
+        // следит: сколько на складе сейчас. Расул (17 дек 2026) смотрел
+        // «Склад на начало» и не понимал, почему у «30 дней» там ноль, —
+        // ноль там оттого, что месяц назад склада ещё не вели, и теперь
+        // карточка так и говорит, вместо голого нуля.
         RpKpiGrid(
           children: [
             RpKpi(
-              label: l10n.rpStockAtStart,
-              value: rpMoney(rpSum(items, 'openingValue')),
+              label: l10n.rpStockAtEnd,
+              value: rpMoney(rpSum(items, 'closingValue')),
+              hint: end == null ? null : l10n.rpStockAsOf(rpWhen(end)),
+              tone: DsTone.brand,
             ),
             RpKpi(
               label: l10n.rpCameIn,
@@ -180,12 +196,17 @@ class _Turnover extends StatelessWidget {
             RpKpi(
               label: l10n.rpWentOut,
               value: rpMoney(rpSum(items, 'outgoingValue')),
-            ),
-            RpKpi(
-              label: l10n.rpStockAtEnd,
-              value: rpMoney(rpSum(items, 'closingValue')),
               hint:
                   '${l10n.rpWrittenOff}: ${rpMoney(rpSum(items, 'wasteValue'))}',
+            ),
+            RpKpi(
+              label: l10n.rpStockAtStart,
+              value: rpMoney(rpSum(items, 'openingValue')),
+              hint: noBooksYet
+                  ? l10n.rpStockNoBooksYet
+                  : start == null
+                  ? null
+                  : l10n.rpStockAsOf(rpWhen(start)),
             ),
           ],
         ),

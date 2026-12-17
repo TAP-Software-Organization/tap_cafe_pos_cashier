@@ -170,19 +170,41 @@ class _BillPickerDrawerState extends State<BillPickerDrawer> {
   /// on a bill for the whole order and not on one round of it.
   double get _booking => _isWholeOrder && _chargeBooking ? _bookingFee : 0;
 
+  /// Что игра стоит этому счёту: часы минус доли тех, кто рассчитался
+  /// отдельно. Ниже нуля не опускается — то же, что считает коробка.
+  double get _timeNet {
+    var sum = 0.0;
+    for (final service in widget.order.serviceCharges) {
+      if (!service.isTableTime) continue;
+      sum += service.isDiscount ? -service.amount : service.amount;
+    }
+    return sum < 0 ? 0 : sum;
+  }
+
   /// Услуги филиала на этой бумаге, со знаком: наценки плюсом, скидки
   /// минусом.
   ///
   /// Правило то же, что на коробке, и повторено здесь намеренно: этот экран
   /// показывает кассиру, что он сейчас напечатает, и разойтись с сервером он
-  /// не имеет права. Процентная услуга следует за едой этого счёта, услуга
-  /// суммой — только на бумаге, закрывающей заказ целиком: половины
-  /// VIP-комнаты не бывает.
+  /// не имеет права. Процентная услуга следует за едой этого счёта и за
+  /// временем стола, услуга суммой — только на бумаге, закрывающей заказ
+  /// целиком: половины VIP-комнаты не бывает.
+  ///
+  /// Время попадает в базу процента только на бумаге за весь заказ — на
+  /// ней же оно и оплачивается. Печатая один круг еды, кассир игру не делит.
   double _servicesOn(double taxable, {required bool whole}) {
+    final base = whole ? taxable + _timeNet : taxable;
     var sum = 0.0;
     for (final service in widget.order.serviceCharges) {
+      if (service.isTableTime) {
+        // Строка игры — не процент и не услуга филиала: она просто стоит
+        // столько, сколько наиграли, и только на целом счёте.
+        if (!whole) continue;
+        sum += service.isDiscount ? -service.amount : service.amount;
+        continue;
+      }
       final amount = service.isPercent
-          ? taxable * service.amount / 100
+          ? base * service.amount / 100
           : (whole ? service.amount : 0);
       if (amount <= 0) continue;
       sum += service.isDiscount ? -amount : amount;
@@ -193,9 +215,13 @@ class _BillPickerDrawerState extends State<BillPickerDrawer> {
   double get _services => _servicesOn(_food - _discount, whole: _isWholeOrder);
 
   /// Во что обойдётся одна услуга на том, что сейчас выбрано.
-  double _amountOf(PosOrderServiceCharge service) => service.isPercent
-      ? (_food - _discount) * service.amount / 100
-      : (_isWholeOrder ? service.amount : 0);
+  double _amountOf(PosOrderServiceCharge service) {
+    if (service.isTableTime) return _isWholeOrder ? service.amount : 0;
+    final base = _food - _discount + (_isWholeOrder ? _timeNet : 0);
+    return service.isPercent
+        ? base * service.amount / 100
+        : (_isWholeOrder ? service.amount : 0);
+  }
 
   double get _estimate {
     final delivery = _isWholeOrder ? widget.order.deliveryFee : 0;

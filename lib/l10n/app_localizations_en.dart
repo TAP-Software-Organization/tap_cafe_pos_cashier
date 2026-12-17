@@ -4502,6 +4502,28 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rpRevenueByDay => 'Revenue by day';
 
   @override
+  String get rpSources => 'Where the money came from';
+
+  @override
+  String get rpSourceTableTime => 'Table time';
+
+  @override
+  String get rpSourceCharges => 'Service percentages';
+
+  @override
+  String get rpSourceNoStation => 'No station';
+
+  @override
+  String get rpChargesByService => 'Which percentages';
+
+  @override
+  String get rpDiscountsByService => 'Which discounts';
+
+  @override
+  String get rpSourcesHint =>
+      'The same takings, split by where they came from: each station, the time tables were played for, and the percentages on top.';
+
+  @override
   String get rpByChannel => 'By channel';
 
   @override
@@ -4836,6 +4858,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rpStockWaste => 'Write-offs';
 
   @override
+  String rpStockAsOf(String when) {
+    return 'as of $when';
+  }
+
+  @override
+  String get rpStockNoBooksYet => 'the books had not started yet';
+
+  @override
   String get rpStockAtStart => 'Stock at start';
 
   @override
@@ -4975,6 +5005,11 @@ class AppLocalizationsEn extends AppLocalizations {
       one: '$count dish',
     );
     return '$_temp0';
+  }
+
+  @override
+  String rpShowAll(int count) {
+    return 'All $count';
   }
 
   @override
@@ -6203,6 +6238,29 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get ttToday => 'Today';
+
+  @override
+  String get ttReportByTable => 'Revenue by table';
+
+  @override
+  String get ttReportTables => 'Table by table';
+
+  @override
+  String get ttReportTable => 'Table';
+
+  @override
+  String get ttReportSessions => 'Sessions';
+
+  @override
+  String get ttReportOccupancy => 'Occupancy';
+
+  @override
+  String get ttReportEmpty => 'No table was played in this period';
+
+  @override
+  String ttReportShareOfTime(String percent) {
+    return '$percent% of the takings';
+  }
 
   @override
   String get ttReportHours => 'Hours';

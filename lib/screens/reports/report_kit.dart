@@ -690,13 +690,25 @@ class _RpTableState extends State<RpTable> {
             AppStyle.labelSm.copyWith(color: AppColors.textPrimary),
             header: true,
           ),
+        // Рядом с «ещё сто» — «все»: Расул (17 дек 2026) смотрит блюда
+        // целиком, вместе с теми, у кого доля в десятые доли процента.
         if (widget.rows.length > _shown)
           Padding(
             padding: const EdgeInsets.only(top: AppSpace.s3),
             child: Center(
-              child: DsButton(
-                label: l10n.rpShowMore(widget.rows.length - _shown),
-                onPressed: () => setState(() => _shown += widget.limit),
+              child: Wrap(
+                spacing: AppSpace.s2,
+                children: [
+                  DsButton(
+                    label: l10n.rpShowMore(widget.rows.length - _shown),
+                    onPressed: () => setState(() => _shown += widget.limit),
+                  ),
+                  DsButton(
+                    label: l10n.rpShowAll(widget.rows.length),
+                    variant: DsButtonVariant.ghost,
+                    onPressed: () => setState(() => _shown = widget.rows.length),
+                  ),
+                ],
               ),
             ),
           ),

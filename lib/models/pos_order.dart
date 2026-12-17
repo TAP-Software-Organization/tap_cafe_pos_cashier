@@ -813,9 +813,15 @@ class PosOrderServiceCharge {
     required this.chargeType,
     required this.amount,
     required this.total,
+    this.tableSessionId,
   });
 
   final String id;
+
+  /// Строка за время стола: она пришла из сеанса игры, а не из справочника.
+  /// Касса различает их, потому что процент услуги считается от еды и от
+  /// времени вместе (Расул, 17 дек 2026).
+  final String? tableSessionId;
 
   /// Какая услуга справочника за этой строкой. Нужен, чтобы касса знала,
   /// где уже стоит птичка.
@@ -828,7 +834,8 @@ class PosOrderServiceCharge {
   /// `CHARGE` прибавляет к счёту, `DISCOUNT` отнимает.
   final String direction;
 
-  /// `FIXED` — [amount] в манатах, `PERCENT` — проценты от еды после акций.
+  /// `FIXED` — [amount] в манатах, `PERCENT` — проценты от еды после акций
+  /// плюс время стола.
   final String chargeType;
 
   /// Ставка, какой услугу применили.
@@ -840,6 +847,9 @@ class PosOrderServiceCharge {
 
   bool get isDiscount => direction == 'DISCOUNT';
   bool get isPercent => chargeType == 'PERCENT';
+
+  /// Строка за игру, а не услуга филиала.
+  bool get isTableTime => tableSessionId != null;
 
   String nameForLang(String lang) => resolveSnapshotName(
     lang,
@@ -860,6 +870,7 @@ class PosOrderServiceCharge {
         chargeType: (json['chargeType'] as String?) ?? 'FIXED',
         amount: parseApiDecimal(json['amount']),
         total: parseApiDecimal(json['total']),
+        tableSessionId: _nonEmpty(json['tableSessionId']),
       );
 }
 

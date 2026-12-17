@@ -1581,6 +1581,13 @@
   "rpCancelledOrders": "Ýatyrylan sargytlar",
   "rpOnTheHouse": "Kafäniň hasabyna",
   "rpRevenueByDay": "Günler boýunça girdeji",
+  "rpSources": "Girdeji nireden",
+  "rpSourceTableTime": "Stol wagty",
+  "rpSourceCharges": "Göterimler",
+  "rpSourceNoStation": "Stansiýasyz",
+  "rpChargesByService": "Haýsy göterimlerden",
+  "rpDiscountsByService": "Haýsy arzanladyşlardan",
+  "rpSourcesHint": "Şol bir girdeji, gelen ýerleri boýunça: her stansiýa, stol wagty we üstündäki göterimler.",
   "rpByChannel": "Kanallar boýunça",
   "rpPaymentsTaken": "Kabul edilen tölegler",
   "rpPaymentsPlanned": "Töleg usuly (myhman saýlan)",
@@ -1690,6 +1697,15 @@
   "rpStockBalances": "Galyndylar",
   "rpStockMovements": "Hereketler",
   "rpStockWaste": "Hasapdan çykarmalar",
+  "rpStockAsOf": "{when} ýagdaýyna",
+  "@rpStockAsOf": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "rpStockNoBooksYet": "onda ammar heniz ýöredilmeýärdi",
   "rpStockAtStart": "Başdaky galyndy",
   "rpCameIn": "Giriş",
   "rpWentOut": "Çykyş",
@@ -1723,6 +1739,14 @@
   "rpLinesCount": "{count} pozisiýa",
   "rpBillsCount": "{count} hasap",
   "rpDishesCount": "{count} tagam",
+  "rpShowAll": "Ählisi {count}",
+  "@rpShowAll": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "rpShowMore": "Ýene {count} görkez",
   "rpShownOf": "{total}-dan {shown} görkezilýär",
   "staffNewPassword": "Täze parol",
@@ -2123,6 +2147,20 @@
   "ttSat": "Şen",
   "ttSun": "Ýek",
   "ttToday": "Şu gün",
+  "ttReportByTable": "Stollar boýunça girdeji",
+  "ttReportTables": "Stol-stol",
+  "ttReportTable": "Stol",
+  "ttReportSessions": "Seanslar",
+  "ttReportOccupancy": "Ýüklenme",
+  "ttReportEmpty": "Bu döwürde stollarda oýnalmady",
+  "ttReportShareOfTime": "girdejiniň {percent}%-i",
+  "@ttReportShareOfTime": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
   "ttReportHours": "Sagat",
   "ttReportTime": "Wagt",
   "ttReportFood": "Nahar",

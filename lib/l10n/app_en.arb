@@ -2517,6 +2517,13 @@
   "rpCancelledOrders": "Cancelled orders",
   "rpOnTheHouse": "On the house",
   "rpRevenueByDay": "Revenue by day",
+  "rpSources": "Where the money came from",
+  "rpSourceTableTime": "Table time",
+  "rpSourceCharges": "Service percentages",
+  "rpSourceNoStation": "No station",
+  "rpChargesByService": "Which percentages",
+  "rpDiscountsByService": "Which discounts",
+  "rpSourcesHint": "The same takings, split by where they came from: each station, the time tables were played for, and the percentages on top.",
   "rpByChannel": "By channel",
   "rpPaymentsTaken": "Payments taken",
   "rpPaymentsPlanned": "Payment method (as ordered)",
@@ -2626,6 +2633,15 @@
   "rpStockBalances": "Balances",
   "rpStockMovements": "Movements",
   "rpStockWaste": "Write-offs",
+  "rpStockAsOf": "as of {when}",
+  "@rpStockAsOf": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "rpStockNoBooksYet": "the books had not started yet",
   "rpStockAtStart": "Stock at start",
   "rpCameIn": "Came in",
   "rpWentOut": "Went out",
@@ -2688,6 +2704,14 @@
   },
   "rpDishesCount": "{count, plural, one{{count} dish} other{{count} dishes}}",
   "@rpDishesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "rpShowAll": "All {count}",
+  "@rpShowAll": {
     "placeholders": {
       "count": {
         "type": "int"
@@ -3318,6 +3342,20 @@
   "ttSat": "Sat",
   "ttSun": "Sun",
   "ttToday": "Today",
+  "ttReportByTable": "Revenue by table",
+  "ttReportTables": "Table by table",
+  "ttReportTable": "Table",
+  "ttReportSessions": "Sessions",
+  "ttReportOccupancy": "Occupancy",
+  "ttReportEmpty": "No table was played in this period",
+  "ttReportShareOfTime": "{percent}% of the takings",
+  "@ttReportShareOfTime": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
   "ttReportHours": "Hours",
   "ttReportTime": "Time",
   "ttReportFood": "Food",

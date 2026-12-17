@@ -1539,6 +1539,13 @@
   "rpCancelledOrders": "Отменённые заказы",
   "rpOnTheHouse": "За счёт заведения",
   "rpRevenueByDay": "Выручка по дням",
+  "rpSources": "Откуда выручка",
+  "rpSourceTableTime": "Время столов",
+  "rpSourceCharges": "Проценты",
+  "rpSourceNoStation": "Без станции",
+  "rpChargesByService": "С каких процентов",
+  "rpDiscountsByService": "С каких скидок",
+  "rpSourcesHint": "Та же выручка, разложенная по источникам: каждая станция, время столов и проценты сверху.",
   "rpByChannel": "По каналам",
   "rpPaymentsTaken": "Принятые оплаты",
   "rpPaymentsPlanned": "Способ оплаты (как выбрал гость)",
@@ -1648,6 +1655,15 @@
   "rpStockBalances": "Остатки",
   "rpStockMovements": "Движения",
   "rpStockWaste": "Списания",
+  "rpStockAsOf": "на {when}",
+  "@rpStockAsOf": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "rpStockNoBooksYet": "склад тогда ещё не вели",
   "rpStockAtStart": "Остаток на начало",
   "rpCameIn": "Приход",
   "rpWentOut": "Расход",
@@ -1681,6 +1697,14 @@
   "rpLinesCount": "{count, plural, one{{count} позиция} few{{count} позиции} many{{count} позиций} other{{count} позиции}}",
   "rpBillsCount": "{count, plural, one{{count} счёт} few{{count} счёта} many{{count} счетов} other{{count} счёта}}",
   "rpDishesCount": "{count, plural, one{{count} блюдо} few{{count} блюда} many{{count} блюд} other{{count} блюда}}",
+  "rpShowAll": "Все {count}",
+  "@rpShowAll": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "rpShowMore": "Показать ещё {count}",
   "rpShownOf": "Показано {shown} из {total}",
   "staffNewPassword": "Новый пароль",
@@ -2112,6 +2136,20 @@
   "ttSat": "Сб",
   "ttSun": "Вс",
   "ttToday": "Сегодня",
+  "ttReportByTable": "Выручка по столам",
+  "ttReportTables": "Стол за столом",
+  "ttReportTable": "Стол",
+  "ttReportSessions": "Сеансы",
+  "ttReportOccupancy": "Загрузка",
+  "ttReportEmpty": "За этот период столы не играли",
+  "ttReportShareOfTime": "{percent}% выручки",
+  "@ttReportShareOfTime": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
   "ttReportHours": "Часы",
   "ttReportTime": "Время",
   "ttReportFood": "Еда",

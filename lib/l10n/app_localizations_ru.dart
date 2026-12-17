@@ -4537,6 +4537,28 @@ class AppLocalizationsRu extends AppLocalizations {
   String get rpRevenueByDay => 'Выручка по дням';
 
   @override
+  String get rpSources => 'Откуда выручка';
+
+  @override
+  String get rpSourceTableTime => 'Время столов';
+
+  @override
+  String get rpSourceCharges => 'Проценты';
+
+  @override
+  String get rpSourceNoStation => 'Без станции';
+
+  @override
+  String get rpChargesByService => 'С каких процентов';
+
+  @override
+  String get rpDiscountsByService => 'С каких скидок';
+
+  @override
+  String get rpSourcesHint =>
+      'Та же выручка, разложенная по источникам: каждая станция, время столов и проценты сверху.';
+
+  @override
   String get rpByChannel => 'По каналам';
 
   @override
@@ -4871,6 +4893,14 @@ class AppLocalizationsRu extends AppLocalizations {
   String get rpStockWaste => 'Списания';
 
   @override
+  String rpStockAsOf(String when) {
+    return 'на $when';
+  }
+
+  @override
+  String get rpStockNoBooksYet => 'склад тогда ещё не вели';
+
+  @override
   String get rpStockAtStart => 'Остаток на начало';
 
   @override
@@ -5020,6 +5050,11 @@ class AppLocalizationsRu extends AppLocalizations {
       one: '$count блюдо',
     );
     return '$_temp0';
+  }
+
+  @override
+  String rpShowAll(int count) {
+    return 'Все $count';
   }
 
   @override
@@ -6254,6 +6289,29 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get ttToday => 'Сегодня';
+
+  @override
+  String get ttReportByTable => 'Выручка по столам';
+
+  @override
+  String get ttReportTables => 'Стол за столом';
+
+  @override
+  String get ttReportTable => 'Стол';
+
+  @override
+  String get ttReportSessions => 'Сеансы';
+
+  @override
+  String get ttReportOccupancy => 'Загрузка';
+
+  @override
+  String get ttReportEmpty => 'За этот период столы не играли';
+
+  @override
+  String ttReportShareOfTime(String percent) {
+    return '$percent% выручки';
+  }
 
   @override
   String get ttReportHours => 'Часы';

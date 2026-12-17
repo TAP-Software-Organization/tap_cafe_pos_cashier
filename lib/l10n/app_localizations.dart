@@ -7920,6 +7920,48 @@ abstract class AppLocalizations {
   /// **'Revenue by day'**
   String get rpRevenueByDay;
 
+  /// No description provided for @rpSources.
+  ///
+  /// In en, this message translates to:
+  /// **'Where the money came from'**
+  String get rpSources;
+
+  /// No description provided for @rpSourceTableTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Table time'**
+  String get rpSourceTableTime;
+
+  /// No description provided for @rpSourceCharges.
+  ///
+  /// In en, this message translates to:
+  /// **'Service percentages'**
+  String get rpSourceCharges;
+
+  /// No description provided for @rpSourceNoStation.
+  ///
+  /// In en, this message translates to:
+  /// **'No station'**
+  String get rpSourceNoStation;
+
+  /// No description provided for @rpChargesByService.
+  ///
+  /// In en, this message translates to:
+  /// **'Which percentages'**
+  String get rpChargesByService;
+
+  /// No description provided for @rpDiscountsByService.
+  ///
+  /// In en, this message translates to:
+  /// **'Which discounts'**
+  String get rpDiscountsByService;
+
+  /// No description provided for @rpSourcesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The same takings, split by where they came from: each station, the time tables were played for, and the percentages on top.'**
+  String get rpSourcesHint;
+
   /// No description provided for @rpByChannel.
   ///
   /// In en, this message translates to:
@@ -8574,6 +8616,18 @@ abstract class AppLocalizations {
   /// **'Write-offs'**
   String get rpStockWaste;
 
+  /// No description provided for @rpStockAsOf.
+  ///
+  /// In en, this message translates to:
+  /// **'as of {when}'**
+  String rpStockAsOf(String when);
+
+  /// No description provided for @rpStockNoBooksYet.
+  ///
+  /// In en, this message translates to:
+  /// **'the books had not started yet'**
+  String get rpStockNoBooksYet;
+
   /// No description provided for @rpStockAtStart.
   ///
   /// In en, this message translates to:
@@ -8771,6 +8825,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, one{{count} dish} other{{count} dishes}}'**
   String rpDishesCount(int count);
+
+  /// No description provided for @rpShowAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All {count}'**
+  String rpShowAll(int count);
 
   /// No description provided for @rpShowMore.
   ///
@@ -10961,6 +11021,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Today'**
   String get ttToday;
+
+  /// No description provided for @ttReportByTable.
+  ///
+  /// In en, this message translates to:
+  /// **'Revenue by table'**
+  String get ttReportByTable;
+
+  /// No description provided for @ttReportTables.
+  ///
+  /// In en, this message translates to:
+  /// **'Table by table'**
+  String get ttReportTables;
+
+  /// No description provided for @ttReportTable.
+  ///
+  /// In en, this message translates to:
+  /// **'Table'**
+  String get ttReportTable;
+
+  /// No description provided for @ttReportSessions.
+  ///
+  /// In en, this message translates to:
+  /// **'Sessions'**
+  String get ttReportSessions;
+
+  /// No description provided for @ttReportOccupancy.
+  ///
+  /// In en, this message translates to:
+  /// **'Occupancy'**
+  String get ttReportOccupancy;
+
+  /// No description provided for @ttReportEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No table was played in this period'**
+  String get ttReportEmpty;
+
+  /// No description provided for @ttReportShareOfTime.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% of the takings'**
+  String ttReportShareOfTime(String percent);
 
   /// No description provided for @ttReportHours.
   ///

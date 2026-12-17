@@ -61,6 +61,7 @@ PosOrder _order({
   double servicePercent = 0,
   double bookingFee = 0,
   List<Map<String, dynamic>>? items,
+  List<Map<String, dynamic>>? services,
 }) {
   final lines =
       items ?? [_item('a', 'Капучино', 10, 2), _item('b', 'Чизкейк', 30, 1)];
@@ -81,6 +82,7 @@ PosOrder _order({
     'bookingFee': bookingFee.toStringAsFixed(2),
     'total': (subtotal - discount + service + bookingFee).toStringAsFixed(2),
     'items': lines,
+    if (services != null) 'serviceCharges': services,
   });
 }
 
@@ -326,6 +328,53 @@ void main() {
 
       expect(provider.bookingFees, [0, 20]);
       expect(find.text('70.00 m'), findsOneWidget);
+    });
+  });
+
+  /// Расул, 17 дек 2026: на бильярде счёт — это время, и процент услуги
+  /// должен считаться от него тоже. Правило живёт на коробке
+  /// (`order-pricing.ts`), а этот экран обязан показать ту же цифру.
+  group('время стола в базе процента', () {
+    Map<String, dynamic> time(double amount, {bool discount = false}) => {
+      'id': discount ? 'time-off' : 'time-on',
+      'serviceChargeId': '',
+      'nameSnapshot': 'Время, 60 мин',
+      'direction': discount ? 'DISCOUNT' : 'CHARGE',
+      'chargeType': 'FIXED',
+      'amount': amount.toStringAsFixed(2),
+      'total': amount.toStringAsFixed(2),
+      'tableSessionId': 's1',
+    };
+
+    Map<String, dynamic> percent(double rate, {bool discount = true}) => {
+      'id': 'svc',
+      'serviceChargeId': 'sc1',
+      'nameSnapshot': 'Персонал',
+      'direction': discount ? 'DISCOUNT' : 'CHARGE',
+      'chargeType': 'PERCENT',
+      'amount': rate.toStringAsFixed(2),
+      'total': '0.00',
+      'tableSessionId': null,
+    };
+
+    testWidgets('скидка снимает и с еды, и с игры', (tester) async {
+      await _pump(
+        tester,
+        order: _order(services: [time(100), percent(20)]),
+      );
+
+      // 50 еды и 100 игры: минус пятая часть от 150 — к оплате 120.
+      expect(find.textContaining('120.00'), findsWidgets);
+    });
+
+    testWidgets('доля ушедшего гостя из базы вычтена', (tester) async {
+      await _pump(
+        tester,
+        order: _order(services: [time(100), time(40, discount: true), percent(50)]),
+      );
+
+      // Игры осталось 60, еды 50: половина от 110 — к оплате 55.
+      expect(find.textContaining('55.00'), findsWidgets);
     });
   });
 }
