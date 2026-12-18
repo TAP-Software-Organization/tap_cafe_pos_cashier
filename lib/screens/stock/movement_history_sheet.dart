@@ -13,6 +13,7 @@ import '../../utils/style.dart';
 import '../../utils/tokens.dart';
 import '../../widgets/side_scroll.dart';
 import '../../widgets/ds/ds.dart';
+import 'history_filters.dart';
 import 'receiving_sheet.dart' show unitLabelOf;
 
 /// One ingredient's life: when it came, what it went into, what was thrown
@@ -51,8 +52,6 @@ class MovementHistorySheet extends StatefulWidget {
 
 /// How far back to look. A week covers «what happened this week», a month is
 /// what a stocktake argues over, and everything is for the rare long hunt.
-enum _Period { week, month, all }
-
 class _MovementHistorySheetState extends State<MovementHistorySheet> {
   /// One screen of rows. More arrive by asking, rather than by scrolling: a
   /// till on a slow box should not fetch a year because a finger slipped.
@@ -71,7 +70,7 @@ class _MovementHistorySheetState extends State<MovementHistorySheet> {
     'COUNT_ADJ',
   ];
 
-  _Period _period = _Period.month;
+  StockPeriod _period = StockPeriod.month;
   String? _reason;
 
   StockHistory? _page;
@@ -86,11 +85,7 @@ class _MovementHistorySheetState extends State<MovementHistorySheet> {
     _load();
   }
 
-  DateTime? get _from => switch (_period) {
-    _Period.week => DateTime.now().subtract(const Duration(days: 7)),
-    _Period.month => DateTime.now().subtract(const Duration(days: 30)),
-    _Period.all => null,
-  };
+  DateTime? get _from => stockPeriodFrom(_period);
 
   Future<void> _load() async {
     setState(() {
@@ -147,7 +142,7 @@ class _MovementHistorySheetState extends State<MovementHistorySheet> {
     }
   }
 
-  void _setPeriod(_Period p) {
+  void _setPeriod(StockPeriod p) {
     if (p == _period) return;
     setState(() => _period = p);
     _load();
@@ -228,18 +223,11 @@ class _MovementHistorySheetState extends State<MovementHistorySheet> {
     ),
   );
 
-  Widget _periodChips(AppLocalizations l10n) => _chipRow([
-    for (final p in _Period.values)
-      DsChoiceChip(
-        label: switch (p) {
-          _Period.week => l10n.stockHistoryWeek,
-          _Period.month => l10n.stockHistoryMonth,
-          _Period.all => l10n.stockHistoryAll,
-        },
-        selected: _period == p,
-        onTap: () => _setPeriod(p),
-      ),
-  ]);
+  Widget _periodChips(AppLocalizations l10n) => stockPeriodChips(
+    l10n: l10n,
+    selected: _period,
+    onPick: _setPeriod,
+  );
 
   Widget _reasonChips(AppLocalizations l10n) => _chipRow([
     DsChoiceChip(

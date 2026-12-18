@@ -56,7 +56,13 @@ class _FakeStock extends StockApiService {
   );
 
   @override
-  Future<List<StockCountSummary>> counts() async => const [];
+  Future<List<StockCountSummary>> counts({
+    String? storagePlaceId,
+    DateTime? from,
+    DateTime? to,
+    int? take,
+    int? skip,
+  }) async => const [];
 
   @override
   Future<List<CatalogCategory>> catalogCategories({

@@ -6643,4 +6643,50 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get moveReasonWasteCancelled => 'Zayi iptali';
+
+  @override
+  String get stockHistoryQuarter => '90 days';
+
+  @override
+  String get writeOffsTitle => 'Write-offs';
+
+  @override
+  String get writeOffsSubtitle => 'What was thrown away, and why';
+
+  @override
+  String get writeOffsEmpty => 'Nothing was written off';
+
+  @override
+  String get writeOffsEmptyHint =>
+      'Over this period nothing was thrown away — try a longer one';
+
+  @override
+  String get writeOffsAllPlaces => 'Every place';
+
+  @override
+  String get writeOffsTotal => 'Written off';
+
+  @override
+  String writeOffsCount(int count) {
+    return '$count rows';
+  }
+
+  @override
+  String get invoicesHistoryAllSuppliers => 'Every supplier';
+
+  @override
+  String get invoicesHistoryAllPlaces => 'Every place';
+
+  @override
+  String get invoicesHistoryTotal => 'Received';
+
+  @override
+  String get countsHistoryAllPlaces => 'Every place';
+
+  @override
+  String get stockWriteOffsOpen => 'Write-offs';
+
+  @override
+  String get stockFiltersBoxTooOld =>
+      'Update the box to 1.1.49 — this one cannot filter the history yet, so the whole list is shown';
 }

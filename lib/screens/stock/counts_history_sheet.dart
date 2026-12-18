@@ -10,6 +10,7 @@ import '../../utils/colors.dart';
 import '../../utils/style.dart';
 import '../../utils/tokens.dart';
 import '../../widgets/ds/ds.dart';
+import 'history_filters.dart';
 import 'receiving_sheet.dart' show unitLabelOf;
 
 /// Проведённые инвентаризации (Расул, 15 дек 2026).
@@ -33,7 +34,15 @@ class CountsHistorySheet extends StatefulWidget {
 }
 
 class _CountsHistorySheetState extends State<CountsHistorySheet> {
+  static const _pageSize = 50;
+
+  StockPeriod _period = StockPeriod.quarter;
+  StoragePlaceOption? _place;
+  List<StoragePlaceOption> _places = const [];
+
   List<StockCountSummary> _counts = const [];
+  bool _hasMore = false;
+  bool _loadingMore = false;
   String? _error;
   bool _loading = true;
 
@@ -46,7 +55,26 @@ class _CountsHistorySheetState extends State<CountsHistorySheet> {
   void initState() {
     super.initState();
     _load();
+    _loadPlaces();
   }
+
+  /// Склады тянутся отдельно: без них история уже работает.
+  Future<void> _loadPlaces() async {
+    try {
+      final options = await widget.api.receivingOptions();
+      if (!mounted) return;
+      setState(() => _places = options.places);
+    } catch (_) {
+      // Фильтра по складу просто не будет.
+    }
+  }
+
+  Future<List<StockCountSummary>> _ask({int skip = 0}) => widget.api.counts(
+    storagePlaceId: _place?.id,
+    from: stockPeriodFrom(_period),
+    take: _pageSize,
+    skip: skip,
+  );
 
   Future<void> _load() async {
     setState(() {
@@ -54,10 +82,13 @@ class _CountsHistorySheetState extends State<CountsHistorySheet> {
       _error = null;
     });
     try {
-      final counts = await widget.api.counts();
+      final counts = await _ask();
       if (!mounted) return;
       setState(() {
         _counts = counts;
+        _hasMore = counts.length == _pageSize;
+        _openId = null;
+        _open = null;
         _loading = false;
       });
     } catch (e) {
@@ -67,6 +98,31 @@ class _CountsHistorySheetState extends State<CountsHistorySheet> {
         _loading = false;
       });
     }
+  }
+
+  Future<void> _more() async {
+    if (_loadingMore) return;
+    setState(() => _loadingMore = true);
+    try {
+      final next = await _ask(skip: _counts.length);
+      if (!mounted) return;
+      setState(() {
+        _counts = [..._counts, ...next];
+        _hasMore = next.length == _pageSize;
+        _loadingMore = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = '$e'.replaceFirst('Exception: ', '');
+        _loadingMore = false;
+      });
+    }
+  }
+
+  void _pick(VoidCallback change) {
+    setState(change);
+    _load();
   }
 
   /// Строки листа тянутся только когда его открыли: пятьдесят пересчётов по
@@ -124,6 +180,33 @@ class _CountsHistorySheetState extends State<CountsHistorySheet> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               mainAxisSize: MainAxisSize.min,
               children: [
+                stockPeriodChips(
+                  l10n: l10n,
+                  selected: _period,
+                  onPick: (p) => _pick(() => _period = p),
+                ),
+                if (_places.length > 1) ...[
+                  const SizedBox(height: AppSpace.s2),
+                  stockPickerChips<StoragePlaceOption>(
+                    allLabel: l10n.countsHistoryAllPlaces,
+                    values: _places,
+                    labelOf: (v) => v.name(lang),
+                    selected: _place,
+                    onPick: (v) => _pick(() => _place = v),
+                  ),
+                ],
+                const SizedBox(height: AppSpace.s3),
+                // Бокс постарше фильтров не знает: список он отдал целиком,
+                // и человек должен понимать, почему чипы ничего не меняют.
+                if (widget.api.filtersUnsupported) ...[
+                  Text(
+                    l10n.stockFiltersBoxTooOld,
+                    style: AppStyle.paraXs.copyWith(
+                      color: AppColors.textWarning,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpace.s3),
+                ],
                 if (_error != null) ...[
                   Text(
                     _error!,
@@ -145,8 +228,25 @@ class _CountsHistorySheetState extends State<CountsHistorySheet> {
                   Expanded(
                     child: ListView.builder(
                       padding: EdgeInsets.zero,
-                      itemCount: _counts.length,
-                      itemBuilder: (_, i) => _card(_counts[i], lang, l10n),
+                      itemCount: _counts.length + (_hasMore ? 1 : 0),
+                      itemBuilder: (_, i) => i == _counts.length
+                          ? Padding(
+                              padding: const EdgeInsets.symmetric(
+                                vertical: AppSpace.s3,
+                              ),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  DsButton(
+                                    label: l10n.stockHistoryMore,
+                                    variant: DsButtonVariant.ghost,
+                                    size: DsButtonSize.sm,
+                                    onPressed: _loadingMore ? null : _more,
+                                  ),
+                                ],
+                              ),
+                            )
+                          : _card(_counts[i], lang, l10n),
                     ),
                   ),
               ],

@@ -6569,4 +6569,50 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get moveReasonWasteCancelled => 'Hasapdan öçürme ýatyryldy';
+
+  @override
+  String get stockHistoryQuarter => '90 gün';
+
+  @override
+  String get writeOffsTitle => 'Hasaba alnanlar';
+
+  @override
+  String get writeOffsSubtitle => 'Näme zyňyldy we näme üçin';
+
+  @override
+  String get writeOffsEmpty => 'Hiç zat hasapdan aýrylmady';
+
+  @override
+  String get writeOffsEmptyHint =>
+      'Bu döwürde hasapdan aýrylan zat ýok — has uzak döwür saýlaň';
+
+  @override
+  String get writeOffsAllPlaces => 'Ähli ammarlar';
+
+  @override
+  String get writeOffsTotal => 'Hasapdan aýrylan';
+
+  @override
+  String writeOffsCount(int count) {
+    return '$count setir';
+  }
+
+  @override
+  String get invoicesHistoryAllSuppliers => 'Ähli üpjün edijiler';
+
+  @override
+  String get invoicesHistoryAllPlaces => 'Ähli ammarlar';
+
+  @override
+  String get invoicesHistoryTotal => 'Kabul edilen';
+
+  @override
+  String get countsHistoryAllPlaces => 'Ähli ammarlar';
+
+  @override
+  String get stockWriteOffsOpen => 'Hasaba alnanlar';
+
+  @override
+  String get stockFiltersBoxTooOld =>
+      'Boksy 1.1.49-a täzeläň — häzirkisi taryhy süzüp bilenok, şonuň üçin ähli sanaw görkezilýär';
 }

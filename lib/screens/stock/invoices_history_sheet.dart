@@ -10,6 +10,7 @@ import '../../utils/colors.dart';
 import '../../utils/style.dart';
 import '../../utils/tokens.dart';
 import '../../widgets/ds/ds.dart';
+import 'history_filters.dart';
 import 'receiving_sheet.dart' show unitLabelOf;
 
 /// Прошлые приходы (Расул, 16 дек 2026).
@@ -31,7 +32,19 @@ class InvoicesHistorySheet extends StatefulWidget {
 }
 
 class _InvoicesHistorySheetState extends State<InvoicesHistorySheet> {
+  /// Одна страница накладных. Дальше — по кнопке: касса на медленной
+  /// коробке не должна тянуть год, потому что палец соскользнул.
+  static const _pageSize = 50;
+
+  StockPeriod _period = StockPeriod.month;
+  SupplierOption? _supplier;
+  StoragePlaceOption? _place;
+  List<SupplierOption> _suppliers = const [];
+  List<StoragePlaceOption> _places = const [];
+
   List<SupplyInvoiceSummary> _invoices = const [];
+  bool _hasMore = false;
+  bool _loadingMore = false;
   String? _error;
   bool _loading = true;
 
@@ -43,7 +56,31 @@ class _InvoicesHistorySheetState extends State<InvoicesHistorySheet> {
   void initState() {
     super.initState();
     _load();
+    _loadOptions();
   }
+
+  /// Поставщики и склады тянутся отдельно: без них список накладных уже
+  /// работает, и ошибка справочника не должна прятать сами накладные.
+  Future<void> _loadOptions() async {
+    try {
+      final options = await widget.api.receivingOptions();
+      if (!mounted) return;
+      setState(() {
+        _suppliers = options.suppliers;
+        _places = options.places;
+      });
+    } catch (_) {
+      // Фильтров просто не будет.
+    }
+  }
+
+  Future<List<SupplyInvoiceSummary>> _ask({int skip = 0}) => widget.api.invoices(
+    supplierId: _supplier?.id,
+    storagePlaceId: _place?.id,
+    from: stockPeriodFrom(_period),
+    take: _pageSize,
+    skip: skip,
+  );
 
   Future<void> _load() async {
     setState(() {
@@ -51,10 +88,13 @@ class _InvoicesHistorySheetState extends State<InvoicesHistorySheet> {
       _error = null;
     });
     try {
-      final invoices = await widget.api.invoices();
+      final invoices = await _ask();
       if (!mounted) return;
       setState(() {
         _invoices = invoices;
+        _hasMore = invoices.length == _pageSize;
+        _openId = null;
+        _open = null;
         _loading = false;
       });
     } catch (e) {
@@ -64,6 +104,31 @@ class _InvoicesHistorySheetState extends State<InvoicesHistorySheet> {
         _loading = false;
       });
     }
+  }
+
+  Future<void> _more() async {
+    if (_loadingMore) return;
+    setState(() => _loadingMore = true);
+    try {
+      final next = await _ask(skip: _invoices.length);
+      if (!mounted) return;
+      setState(() {
+        _invoices = [..._invoices, ...next];
+        _hasMore = next.length == _pageSize;
+        _loadingMore = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = '$e'.replaceFirst('Exception: ', '');
+        _loadingMore = false;
+      });
+    }
+  }
+
+  void _pick(VoidCallback change) {
+    setState(change);
+    _load();
   }
 
   /// Строки тянутся по нажатию: пятьдесят накладных целиком никому не нужны.
@@ -118,6 +183,43 @@ class _InvoicesHistorySheetState extends State<InvoicesHistorySheet> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               mainAxisSize: MainAxisSize.min,
               children: [
+                stockPeriodChips(
+                  l10n: l10n,
+                  selected: _period,
+                  onPick: (p) => _pick(() => _period = p),
+                ),
+                if (_suppliers.isNotEmpty) ...[
+                  const SizedBox(height: AppSpace.s2),
+                  stockPickerChips<SupplierOption>(
+                    allLabel: l10n.invoicesHistoryAllSuppliers,
+                    values: _suppliers,
+                    labelOf: (v) => v.name,
+                    selected: _supplier,
+                    onPick: (v) => _pick(() => _supplier = v),
+                  ),
+                ],
+                if (_places.length > 1) ...[
+                  const SizedBox(height: AppSpace.s2),
+                  stockPickerChips<StoragePlaceOption>(
+                    allLabel: l10n.invoicesHistoryAllPlaces,
+                    values: _places,
+                    labelOf: (v) => v.name(lang),
+                    selected: _place,
+                    onPick: (v) => _pick(() => _place = v),
+                  ),
+                ],
+                const SizedBox(height: AppSpace.s3),
+                // Бокс постарше фильтров не знает: список он отдал целиком,
+                // и человек должен понимать, почему чипы ничего не меняют.
+                if (widget.api.filtersUnsupported) ...[
+                  Text(
+                    l10n.stockFiltersBoxTooOld,
+                    style: AppStyle.paraXs.copyWith(
+                      color: AppColors.textWarning,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpace.s3),
+                ],
                 if (_error != null) ...[
                   Text(
                     _error!,
@@ -139,8 +241,25 @@ class _InvoicesHistorySheetState extends State<InvoicesHistorySheet> {
                   Expanded(
                     child: ListView.builder(
                       padding: EdgeInsets.zero,
-                      itemCount: _invoices.length,
-                      itemBuilder: (_, i) => _card(_invoices[i], lang, l10n),
+                      itemCount: _invoices.length + (_hasMore ? 1 : 0),
+                      itemBuilder: (_, i) => i == _invoices.length
+                          ? Padding(
+                              padding: const EdgeInsets.symmetric(
+                                vertical: AppSpace.s3,
+                              ),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  DsButton(
+                                    label: l10n.stockHistoryMore,
+                                    variant: DsButtonVariant.ghost,
+                                    size: DsButtonSize.sm,
+                                    onPressed: _loadingMore ? null : _more,
+                                  ),
+                                ],
+                              ),
+                            )
+                          : _card(_invoices[i], lang, l10n),
                     ),
                   ),
               ],

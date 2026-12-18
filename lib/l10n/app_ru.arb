@@ -1278,7 +1278,13 @@
   "catalogDeleteForever": "Удалить совсем",
   "catalogDeleteForeverConfirm": "Удалить «{name}» из справочника? Это можно, только если позиция нигде не используется — вернуть её будет нельзя.",
   "catalogDeleteForeverHint": "Удаление доступно, пока позиция нигде не числится: ни в техкартах, ни в приходах, ни в инвентаризациях.",
-  "@catalogDeleteForeverConfirm": {"placeholders": {"name": {"type": "String"}}},
+  "@catalogDeleteForeverConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "catalogRetireConfirm": "Убрать «{name}» в архив? История останется, в новых строках предлагаться не будет.",
   "catalogTechCard": "Техкарта",
   "catalogAddLine": "Добавить ингредиент",
@@ -2469,5 +2475,19 @@
   "invoicesHistoryCancelled": "отменён",
   "invoicesHistoryCancelledBy": "Отменил(а)",
   "moveReasonPurchaseCancelled": "Отмена прихода",
-  "moveReasonWasteCancelled": "Отмена списания"
+  "moveReasonWasteCancelled": "Отмена списания",
+  "stockHistoryQuarter": "90 дней",
+  "writeOffsTitle": "Списания",
+  "writeOffsSubtitle": "Что выбросили и почему",
+  "writeOffsEmpty": "Ничего не списывали",
+  "writeOffsEmptyHint": "За это время списаний не было — возьмите период подлиннее",
+  "writeOffsAllPlaces": "Все склады",
+  "writeOffsTotal": "Списано",
+  "writeOffsCount": "{count} строк",
+  "invoicesHistoryAllSuppliers": "Все поставщики",
+  "invoicesHistoryAllPlaces": "Все склады",
+  "invoicesHistoryTotal": "Принято",
+  "countsHistoryAllPlaces": "Все склады",
+  "stockWriteOffsOpen": "Списания",
+  "stockFiltersBoxTooOld": "Обновите бокс до 1.1.49 — этот фильтровать историю ещё не умеет, поэтому показан весь список"
 }

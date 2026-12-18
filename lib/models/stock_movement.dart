@@ -133,13 +133,24 @@ class StockPeriodTotals {
 
 /// One screen of the ledger, and how many rows there are behind it.
 class StockHistory {
-  const StockHistory({required this.total, required this.rows, this.totals});
+  const StockHistory({
+    required this.total,
+    required this.rows,
+    this.totals,
+    this.wasteValue,
+  });
 
   final int total;
   final List<StockMovement> rows;
   final StockPeriodTotals? totals;
 
+  /// Во что обошлись списания периода. Есть только там, где спрашивали
+  /// списания: по смешанному списку единиц сумма в граммах бессмысленна, а
+  /// в манатах — нет.
+  final double? wasteValue;
+
   factory StockHistory.fromJson(Map<String, dynamic> json) => StockHistory(
+    wasteValue: (json['wasteValue'] as num?)?.toDouble(),
     total: (json['total'] as num?)?.toInt() ?? 0,
     rows: ((json['rows'] as List<dynamic>?) ?? const [])
         .map((e) => StockMovement.fromJson(e as Map<String, dynamic>))

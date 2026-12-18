@@ -57,6 +57,20 @@ class StockApiService {
   }
 
   /// What the branch holds, what it is worth, and what is running low.
+  /// Бокс постарше фильтров истории не знает (Расул, 18 дек 2026).
+  ///
+  /// Nest у нас отвечает на незнакомый параметр `400 property … should not
+  /// exist`. Ломать из-за этого экран, который раньше работал, нельзя:
+  /// список бокс отдаёт прекрасно, просто целиком. Поэтому запрос
+  /// повторяется без фильтров, а экран по этому флагу говорит, что
+  /// фильтры заработают после обновления бокса.
+  bool filtersUnsupported = false;
+
+  static bool _refusedFilters(DioException error) {
+    if (error.response?.statusCode != 400) return false;
+    return '${error.response?.data}'.contains('should not exist');
+  }
+
   Future<List<StockBalance>> balances() async {
     try {
       final response = await _authService.authenticatedDio.get(
@@ -81,6 +95,7 @@ class StockApiService {
     String? productId,
     String? storagePlaceId,
     String? reason,
+    String? wasteReason,
     DateTime? from,
     DateTime? to,
     int? take,
@@ -93,6 +108,7 @@ class StockApiService {
           if (productId != null) 'productId': productId,
           if (storagePlaceId != null) 'storagePlaceId': storagePlaceId,
           if (reason != null) 'reason': reason,
+          if (wasteReason != null) 'wasteReason': wasteReason,
           // The box reads the period by when a movement happened, so both
           // ends go over in UTC and come back in the till's own zone.
           if (from != null) 'from': from.toUtc().toIso8601String(),
@@ -107,6 +123,18 @@ class StockApiService {
       }
       return StockHistory.fromJson(data);
     } on DioException catch (error) {
+      if (_refusedFilters(error) && wasteReason != null) {
+        filtersUnsupported = true;
+        return movements(
+          productId: productId,
+          storagePlaceId: storagePlaceId,
+          reason: 'WASTE',
+          from: from,
+          to: to,
+          take: take,
+          skip: skip,
+        );
+      }
       throw Exception('Failed to load movements: ${_message(error)}');
     }
   }
@@ -192,10 +220,27 @@ class StockApiService {
   // ----- stocktaking (card #115) -----
 
   /// Приходы этого филиала, свежие сверху — последние пятьдесят.
-  Future<List<SupplyInvoiceSummary>> invoices() async {
+  Future<List<SupplyInvoiceSummary>> invoices({
+    String? supplierId,
+    String? storagePlaceId,
+    DateTime? from,
+    DateTime? to,
+    int? take,
+    int? skip,
+  }) async {
     try {
       final response = await _authService.authenticatedDio.get(
         '/stock/invoices',
+        queryParameters: <String, dynamic>{
+          if (supplierId != null) 'supplierId': supplierId,
+          if (storagePlaceId != null) 'storagePlaceId': storagePlaceId,
+          // Период уходит в UTC, как у движений: коробка читает накладную по
+          // её собственной дате, а касса показывает её в своём часе.
+          if (from != null) 'from': from.toUtc().toIso8601String(),
+          if (to != null) 'to': to.toUtc().toIso8601String(),
+          if (take != null) 'take': take,
+          if (skip != null) 'skip': skip,
+        },
       );
       final data = response.data;
       if (data is! List) throw Exception('Unexpected invoices response format');
@@ -203,6 +248,18 @@ class StockApiService {
           .map((e) => SupplyInvoiceSummary.fromJson(e as Map<String, dynamic>))
           .toList();
     } on DioException catch (error) {
+      // Бокс постарше фильтров не знает: спрашиваем у него список целиком.
+      final filtered =
+          supplierId != null ||
+          storagePlaceId != null ||
+          from != null ||
+          to != null ||
+          take != null ||
+          skip != null;
+      if (_refusedFilters(error) && filtered) {
+        filtersUnsupported = true;
+        return invoices();
+      }
       throw Exception('Failed to load the deliveries: ${_message(error)}');
     }
   }
@@ -222,15 +279,40 @@ class StockApiService {
   /// Пересчёты этого филиала, свежие сверху — последние пятьдесят.
   ///
   /// Узкий кладовщик видит пересчёты только своих мест: отбор делает бокс.
-  Future<List<StockCountSummary>> counts() async {
+  Future<List<StockCountSummary>> counts({
+    String? storagePlaceId,
+    DateTime? from,
+    DateTime? to,
+    int? take,
+    int? skip,
+  }) async {
     try {
-      final response = await _authService.authenticatedDio.get('/stock/counts');
+      final response = await _authService.authenticatedDio.get(
+        '/stock/counts',
+        queryParameters: <String, dynamic>{
+          if (storagePlaceId != null) 'storagePlaceId': storagePlaceId,
+          if (from != null) 'from': from.toUtc().toIso8601String(),
+          if (to != null) 'to': to.toUtc().toIso8601String(),
+          if (take != null) 'take': take,
+          if (skip != null) 'skip': skip,
+        },
+      );
       final data = response.data;
       if (data is! List) throw Exception('Unexpected counts response format');
       return data
           .map((e) => StockCountSummary.fromJson(e as Map<String, dynamic>))
           .toList();
     } on DioException catch (error) {
+      final filtered =
+          storagePlaceId != null ||
+          from != null ||
+          to != null ||
+          take != null ||
+          skip != null;
+      if (_refusedFilters(error) && filtered) {
+        filtersUnsupported = true;
+        return counts();
+      }
       throw Exception('Failed to load the counts: ${_message(error)}');
     }
   }

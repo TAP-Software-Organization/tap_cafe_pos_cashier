@@ -12,6 +12,7 @@ import '../../providers/auth_provider.dart';
 import '../../providers/language_provider.dart';
 import '../../services/stock_api_service.dart';
 import 'catalog_sheet.dart';
+import 'write_offs_sheet.dart';
 import 'directory_sheet.dart';
 import 'movement_history_sheet.dart';
 import 'receiving_sheet.dart';
@@ -200,6 +201,16 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
 
   /// Walking round with a sheet. Nothing is frozen while it is open: the
   /// kitchen goes on selling, and those sales belong to the next count.
+  /// Все списания кафе разом: что выбрасывали, почему и на сколько.
+  /// Журнал одной позиции отвечает на «куда делся рис», а это — на «что мы
+  /// вообще выбрасываем» (Расул, 18 дек 2026).
+  Future<void> _writeOffs() async {
+    await showDsFullScreen<bool>(
+      context: context,
+      builder: (_) => WriteOffsSheet(api: _api),
+    );
+  }
+
   Future<void> _stocktake() async {
     final done = await showDsFullScreen<bool>(
       context: context,
@@ -530,6 +541,13 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
           label: l10n.countOpen,
           icon: Icons.fact_check_outlined,
           onPressed: _stocktake,
+        ),
+        DsButton(
+          size: DsButtonSize.sm,
+          label: l10n.stockWriteOffsOpen,
+          icon: Icons.receipt_long_outlined,
+          variant: DsButtonVariant.ghost,
+          onPressed: _writeOffs,
         ),
       ],
       // Справочники: назвать группу — такое же решение, как назвать место

@@ -6701,4 +6701,50 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get moveReasonWasteCancelled => 'Отмена списания';
+
+  @override
+  String get stockHistoryQuarter => '90 дней';
+
+  @override
+  String get writeOffsTitle => 'Списания';
+
+  @override
+  String get writeOffsSubtitle => 'Что выбросили и почему';
+
+  @override
+  String get writeOffsEmpty => 'Ничего не списывали';
+
+  @override
+  String get writeOffsEmptyHint =>
+      'За это время списаний не было — возьмите период подлиннее';
+
+  @override
+  String get writeOffsAllPlaces => 'Все склады';
+
+  @override
+  String get writeOffsTotal => 'Списано';
+
+  @override
+  String writeOffsCount(int count) {
+    return '$count строк';
+  }
+
+  @override
+  String get invoicesHistoryAllSuppliers => 'Все поставщики';
+
+  @override
+  String get invoicesHistoryAllPlaces => 'Все склады';
+
+  @override
+  String get invoicesHistoryTotal => 'Принято';
+
+  @override
+  String get countsHistoryAllPlaces => 'Все склады';
+
+  @override
+  String get stockWriteOffsOpen => 'Списания';
+
+  @override
+  String get stockFiltersBoxTooOld =>
+      'Обновите бокс до 1.1.49 — этот фильтровать историю ещё не умеет, поэтому показан весь список';
 }

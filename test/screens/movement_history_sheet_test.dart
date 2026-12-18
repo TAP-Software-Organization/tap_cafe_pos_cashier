@@ -30,6 +30,7 @@ class _FakeStock extends StockApiService {
     String? productId,
     String? storagePlaceId,
     String? reason,
+    String? wasteReason,
     DateTime? from,
     DateTime? to,
     int? take,

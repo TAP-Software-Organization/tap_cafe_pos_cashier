@@ -11681,6 +11681,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Write-off cancelled'**
   String get moveReasonWasteCancelled;
+
+  /// No description provided for @stockHistoryQuarter.
+  ///
+  /// In en, this message translates to:
+  /// **'90 days'**
+  String get stockHistoryQuarter;
+
+  /// No description provided for @writeOffsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Write-offs'**
+  String get writeOffsTitle;
+
+  /// No description provided for @writeOffsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What was thrown away, and why'**
+  String get writeOffsSubtitle;
+
+  /// No description provided for @writeOffsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing was written off'**
+  String get writeOffsEmpty;
+
+  /// No description provided for @writeOffsEmptyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Over this period nothing was thrown away — try a longer one'**
+  String get writeOffsEmptyHint;
+
+  /// No description provided for @writeOffsAllPlaces.
+  ///
+  /// In en, this message translates to:
+  /// **'Every place'**
+  String get writeOffsAllPlaces;
+
+  /// No description provided for @writeOffsTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Written off'**
+  String get writeOffsTotal;
+
+  /// How many write-off rows are on screen
+  ///
+  /// In en, this message translates to:
+  /// **'{count} rows'**
+  String writeOffsCount(int count);
+
+  /// No description provided for @invoicesHistoryAllSuppliers.
+  ///
+  /// In en, this message translates to:
+  /// **'Every supplier'**
+  String get invoicesHistoryAllSuppliers;
+
+  /// No description provided for @invoicesHistoryAllPlaces.
+  ///
+  /// In en, this message translates to:
+  /// **'Every place'**
+  String get invoicesHistoryAllPlaces;
+
+  /// No description provided for @invoicesHistoryTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Received'**
+  String get invoicesHistoryTotal;
+
+  /// No description provided for @countsHistoryAllPlaces.
+  ///
+  /// In en, this message translates to:
+  /// **'Every place'**
+  String get countsHistoryAllPlaces;
+
+  /// No description provided for @stockWriteOffsOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Write-offs'**
+  String get stockWriteOffsOpen;
+
+  /// No description provided for @stockFiltersBoxTooOld.
+  ///
+  /// In en, this message translates to:
+  /// **'Update the box to 1.1.49 — this one cannot filter the history yet, so the whole list is shown'**
+  String get stockFiltersBoxTooOld;
 }
 
 class _AppLocalizationsDelegate

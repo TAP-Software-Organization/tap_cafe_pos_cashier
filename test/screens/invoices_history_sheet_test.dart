@@ -15,18 +15,45 @@ import 'package:tap_console/services/stock_api_service.dart';
 /// Смотреть сюда идут, когда себестоимость выглядит дико — например, багет
 /// по сто манатов за килограмм.
 class _FakeStock extends StockApiService {
-  _FakeStock({this.list, this.full, this.failWith});
+  _FakeStock({this.list, this.full, this.failWith, this.suppliers});
 
   final List<SupplyInvoiceSummary>? list;
   final SupplyInvoiceFull? full;
   final String? failWith;
+  final List<SupplierOption>? suppliers;
   final List<String> opened = [];
 
+  /// Фильтры (Расул, 18 дек 2026): экран спрашивает период, поставщика и
+  /// склад, а подделка запоминает, с чем её позвали.
+  Map<String, dynamic> lastAsk = const {};
+
   @override
-  Future<List<SupplyInvoiceSummary>> invoices() async {
+  Future<List<SupplyInvoiceSummary>> invoices({
+    String? supplierId,
+    String? storagePlaceId,
+    DateTime? from,
+    DateTime? to,
+    int? take,
+    int? skip,
+  }) async {
+    lastAsk = {
+      'supplierId': supplierId,
+      'storagePlaceId': storagePlaceId,
+      'from': from,
+      'take': take,
+      'skip': skip,
+    };
     if (failWith != null) throw Exception(failWith);
+    if ((skip ?? 0) > 0) return const [];
     return list ?? const [];
   }
+
+  @override
+  Future<ReceivingOptions> receivingOptions() async => ReceivingOptions(
+    products: const [],
+    suppliers: suppliers ?? const [],
+    places: const [],
+  );
 
   @override
   Future<SupplyInvoiceFull> invoice(String id) async {
@@ -188,6 +215,69 @@ void main() {
     );
     expect(find.text('отменён'), findsNothing);
     expect(find.text('570.00'), findsOneWidget);
+  });
+
+  group('фильтры (Расул, 18 дек 2026)', () {
+    testWidgets('открывается месяцем, без поставщика и склада', (tester) async {
+      final api = _FakeStock(list: [_summary()]);
+      await _pump(tester, api);
+
+      expect(api.lastAsk['supplierId'], isNull);
+      expect(api.lastAsk['storagePlaceId'], isNull);
+      expect(api.lastAsk['take'], 50);
+      final days = DateTime.now()
+          .difference(api.lastAsk['from'] as DateTime)
+          .inDays;
+      expect(days, 30);
+    });
+
+    testWidgets('период меняет вопрос к коробке, а не вид списка', (
+      tester,
+    ) async {
+      final api = _FakeStock(list: [_summary()]);
+      await _pump(tester, api);
+
+      await tester.tap(find.text('90 дней'));
+      await tester.pumpAndSettle();
+
+      expect(
+        DateTime.now().difference(api.lastAsk['from'] as DateTime).inDays,
+        90,
+      );
+    });
+
+    testWidgets('всё время — это без периода вовсе', (tester) async {
+      final api = _FakeStock(list: [_summary()]);
+      await _pump(tester, api);
+
+      await tester.tap(find.text('Всё время'));
+      await tester.pumpAndSettle();
+
+      expect(api.lastAsk['from'], isNull);
+    });
+
+    testWidgets('поставщик уходит в коробку его собственным id', (
+      tester,
+    ) async {
+      final api = _FakeStock(
+        list: [_summary()],
+        suppliers: const [
+          SupplierOption(id: 's-bread', name: 'Хлебозавод'),
+          SupplierOption(id: 's-bazar', name: 'Базар'),
+        ],
+      );
+      await _pump(tester, api);
+
+      await tester.tap(find.text('Базар'));
+      await tester.pumpAndSettle();
+
+      expect(api.lastAsk['supplierId'], 's-bazar');
+
+      await tester.tap(find.text('Все поставщики'));
+      await tester.pumpAndSettle();
+
+      expect(api.lastAsk['supplierId'], isNull);
+    });
   });
 
   test('движение отмены называется отменой, а не приходом с минусом', () async {

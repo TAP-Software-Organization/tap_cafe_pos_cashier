@@ -1278,7 +1278,13 @@
   "catalogDeleteForever": "Düýbünden pozmak",
   "catalogDeleteForeverConfirm": "«{name}» sanawdan pozulsynmy? Diňe hiç ýerde ulanylmaýan bolsa bolýar — yzyna getirip bolmaz.",
   "catalogDeleteForeverHint": "Pozmak diňe hiç ýerde durmaýan bolsa: tehkartada-da, gelimde-de, inwentarizasiýada-da.",
-  "@catalogDeleteForeverConfirm": {"placeholders": {"name": {"type": "String"}}},
+  "@catalogDeleteForeverConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "catalogRetireConfirm": "«{name}» arhiwe geçirmeli? Taryhy galar, täze setirlerde teklip edilmez.",
   "catalogTechCard": "Tehkarta",
   "catalogAddLine": "Ingredient goş",
@@ -2480,5 +2486,19 @@
   "invoicesHistoryCancelled": "ýatyryldy",
   "invoicesHistoryCancelledBy": "Ýatyran",
   "moveReasonPurchaseCancelled": "Gelim ýatyryldy",
-  "moveReasonWasteCancelled": "Hasapdan öçürme ýatyryldy"
+  "moveReasonWasteCancelled": "Hasapdan öçürme ýatyryldy",
+  "stockHistoryQuarter": "90 gün",
+  "writeOffsTitle": "Hasaba alnanlar",
+  "writeOffsSubtitle": "Näme zyňyldy we näme üçin",
+  "writeOffsEmpty": "Hiç zat hasapdan aýrylmady",
+  "writeOffsEmptyHint": "Bu döwürde hasapdan aýrylan zat ýok — has uzak döwür saýlaň",
+  "writeOffsAllPlaces": "Ähli ammarlar",
+  "writeOffsTotal": "Hasapdan aýrylan",
+  "writeOffsCount": "{count} setir",
+  "invoicesHistoryAllSuppliers": "Ähli üpjün edijiler",
+  "invoicesHistoryAllPlaces": "Ähli ammarlar",
+  "invoicesHistoryTotal": "Kabul edilen",
+  "countsHistoryAllPlaces": "Ähli ammarlar",
+  "stockWriteOffsOpen": "Hasaba alnanlar",
+  "stockFiltersBoxTooOld": "Boksy 1.1.49-a täzeläň — häzirkisi taryhy süzüp bilenok, şonuň üçin ähli sanaw görkezilýär"
 }

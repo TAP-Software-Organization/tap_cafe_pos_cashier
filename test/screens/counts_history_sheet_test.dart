@@ -13,18 +13,42 @@ import 'package:tap_console/services/stock_api_service.dart';
 /// Это доказательство, а не отчёт: когда считали, какое место, сколько строк
 /// разошлось и кто считал. Строки листа тянутся только по нажатию.
 class _FakeStock extends StockApiService {
-  _FakeStock({this.list, this.full, this.failWith});
+  _FakeStock({this.list, this.full, this.failWith, this.places});
 
   final List<StockCountSummary>? list;
   final StockCount? full;
   final String? failWith;
+  final List<StoragePlaceOption>? places;
   final List<String> opened = [];
 
+  /// С чем экран позвал коробку в последний раз (Расул, 18 дек 2026).
+  Map<String, dynamic> lastAsk = const {};
+
   @override
-  Future<List<StockCountSummary>> counts() async {
+  Future<List<StockCountSummary>> counts({
+    String? storagePlaceId,
+    DateTime? from,
+    DateTime? to,
+    int? take,
+    int? skip,
+  }) async {
+    lastAsk = {
+      'storagePlaceId': storagePlaceId,
+      'from': from,
+      'take': take,
+      'skip': skip,
+    };
+    if ((skip ?? 0) > 0) return const [];
     if (failWith != null) throw Exception(failWith);
     return list ?? const [];
   }
+
+  @override
+  Future<ReceivingOptions> receivingOptions() async => ReceivingOptions(
+    products: const [],
+    suppliers: const [],
+    places: places ?? const [],
+  );
 
   @override
   Future<StockCount> count(String id) async {
@@ -150,5 +174,62 @@ void main() {
     await _pump(tester, _FakeStock(failWith: 'нет связи с боксом'));
 
     expect(find.text('нет связи с боксом'), findsOneWidget);
+  });
+
+  group('фильтры (Расул, 18 дек 2026)', () {
+    testWidgets('открывается кварталом: пересчитывают не каждую неделю', (
+      tester,
+    ) async {
+      final api = _FakeStock(list: [_summary()]);
+      await _pump(tester, api);
+
+      expect(api.lastAsk['storagePlaceId'], isNull);
+      expect(api.lastAsk['take'], 50);
+      final days = DateTime.now()
+          .difference(api.lastAsk['from'] as DateTime)
+          .inDays;
+      expect(days, 90);
+    });
+
+    testWidgets('период меняет вопрос к коробке', (tester) async {
+      final api = _FakeStock(list: [_summary()]);
+      await _pump(tester, api);
+
+      await tester.tap(find.text('30 дней'));
+      await tester.pumpAndSettle();
+
+      expect(
+        DateTime.now().difference(api.lastAsk['from'] as DateTime).inDays,
+        30,
+      );
+    });
+
+    testWidgets('склад спрашивается, когда складов больше одного', (
+      tester,
+    ) async {
+      final api = _FakeStock(
+        list: [_summary()],
+        places: const [
+          StoragePlaceOption(
+            id: 'pl-kitchen',
+            nameEn: 'Kitchen',
+            nameRu: 'Кухня',
+            isDefault: true,
+          ),
+          StoragePlaceOption(
+            id: 'pl-bar',
+            nameEn: 'Bar',
+            nameRu: 'Бар',
+            isDefault: false,
+          ),
+        ],
+      );
+      await _pump(tester, api);
+
+      await tester.tap(find.text('Бар'));
+      await tester.pumpAndSettle();
+
+      expect(api.lastAsk['storagePlaceId'], 'pl-bar');
+    });
   });
 }
