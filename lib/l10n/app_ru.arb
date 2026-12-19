@@ -66,6 +66,8 @@
   "deleteProduct": "Удалить продукт",
   "deleteProductConfirm": "Вы уверены, что хотите удалить \"{name}\"?",
   "items": "{count} шт.",
+  "orderGuestName": "Имя гостя",
+  "orderAddGuestName": "Добавить имя",
   "comment": "Комментарий",
   "nothingInComments": "Нет комментариев",
   "reprint": "Повторить печать",
@@ -839,6 +841,16 @@
   "bookingPhone": "Телефон",
   "bookingWhen": "Когда",
   "bookingGuestsCount": "Гостей",
+  "bookingUntil": "До",
+  "bookingLastsHours": "{count,plural, =1{1 час} few{{count} часа} other{{count} часов}}",
+  "@bookingLastsHours": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "bookingLastsMinutes": "{count} мин",
+  "@bookingLastsMinutes": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "bookingTooLong": "Не дольше 12 часов",
   "bookingNotes": "Комментарий",
   "orderStatusPending": "Новый",
   "orderSettledAt": "закрыт {when}",

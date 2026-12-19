@@ -45,6 +45,10 @@ class ReservationsApiService {
     required String customerPhone,
     required DateTime reservedFor,
     required int guestsCount,
+
+    /// Сколько стол держат. Бокс сам ставит полтора часа, когда не сказано,
+    /// но кассир теперь называет конец брони сам.
+    int? durationMinutes,
     String? tableId,
     String? notes,
   }) async {
@@ -56,6 +60,7 @@ class ReservationsApiService {
           'customerPhone': customerPhone,
           'reservedFor': reservedFor.toUtc().toIso8601String(),
           'guestsCount': guestsCount,
+          'durationMinutes': ?durationMinutes,
           'tableId': ?tableId,
           'notes': ?notes,
         },

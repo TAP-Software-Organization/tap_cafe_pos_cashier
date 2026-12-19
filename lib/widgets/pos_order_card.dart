@@ -683,15 +683,13 @@ class PosOrderCard extends StatelessWidget {
                       : l10nOf(context).nothingInComments,
                   style: AppStyle.b1Medium,
                 ),
-                if (order.customerName?.trim().isNotEmpty == true) ...[
-                  const SizedBox(height: 12),
-                  Text(
-                    order.customerName!,
-                    style: AppStyle.b2Medium.copyWith(
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                ],
+                // Имя на заказе. Гость за столиком представляется — «это для
+                // Мяхри», — и зал ищет его по имени, а не по номеру стола:
+                // на вынос и в зале с переставленной мебелью номер ничего не
+                // говорит. Раньше имя показывалось, только если приехало с
+                // сайта; теперь его можно вписать здесь.
+                const SizedBox(height: 12),
+                _GuestName(order: order),
                 // A fixed gap, not a Spacer: without IntrinsicHeight the
                 // column is min-sized and has no free space to hand out.
                 const SizedBox(height: AppSpace.s5),
@@ -2620,6 +2618,113 @@ class _CancelDecisionRow extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Имя на заказе: строка, которая открывает поле для ввода.
+class _GuestName extends StatelessWidget {
+  const _GuestName({required this.order});
+
+  final PosOrder order;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = l10nOf(context);
+    final name = order.customerName?.trim() ?? '';
+    final closed = const {
+      'CLOSED',
+      'CANCELLED',
+    }.contains(order.orderStatus.toUpperCase());
+
+    // Закрытый счёт не переписывают: имя на нём — часть того, что уже
+    // напечатано гостю.
+    if (closed && name.isEmpty) return const SizedBox.shrink();
+
+    return InkWell(
+      onTap: closed ? null : () => _edit(context, l10n),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              name.isEmpty ? l10n.orderAddGuestName : name,
+              style: AppStyle.b2Medium.copyWith(
+                color: name.isEmpty
+                    ? AppColors.textTertiary
+                    : AppColors.textSecondary,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          if (!closed)
+            Icon(
+              name.isEmpty ? Icons.add : Icons.edit_outlined,
+              size: 16,
+              color: AppColors.textTertiary,
+            ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _edit(BuildContext context, AppLocalizations l10n) async {
+    final orders = context.read<OrderProvider>();
+    final typed = await showDialog<String>(
+      context: context,
+      builder: (_) => _GuestNameDialog(initial: order.customerName ?? ''),
+    );
+    if (typed == null) return;
+    await orders.updateOrderDetails(
+      orderId: order.id,
+      // Пустая строка стирает имя: бокс отличает её от «не присылали».
+      customerName: typed,
+    );
+  }
+}
+
+class _GuestNameDialog extends StatefulWidget {
+  const _GuestNameDialog({required this.initial});
+
+  final String initial;
+
+  @override
+  State<_GuestNameDialog> createState() => _GuestNameDialogState();
+}
+
+class _GuestNameDialogState extends State<_GuestNameDialog> {
+  late final _name = TextEditingController(text: widget.initial);
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = l10nOf(context);
+    return AlertDialog(
+      backgroundColor: AppColors.white,
+      title: Text(l10n.orderGuestName, style: AppStyle.h4Semibold),
+      content: SizedBox(
+        width: 360,
+        child: DsField(
+          label: l10n.orderGuestName,
+          controller: _name,
+          // Пятьдесят знаков хранит бокс, и обрезать имя молча на сохранении
+          // хуже, чем не дать дописать.
+          maxLength: 50,
+          onChanged: (_) => setState(() {}),
+        ),
+      ),
+      actions: [
+        DsButton(label: l10n.cancel, onPressed: () => Navigator.pop(context)),
+        DsButton.primary(
+          label: l10n.save,
+          onPressed: () => Navigator.pop(context, _name.text.trim()),
+        ),
+      ],
     );
   }
 }

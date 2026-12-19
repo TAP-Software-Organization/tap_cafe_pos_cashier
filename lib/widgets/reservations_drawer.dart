@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../blocs/blocs.dart';
 import '../l10n/app_l10n.dart';
+import '../l10n/app_localizations.dart';
 import '../models/models.dart';
 import '../providers/language_provider.dart';
 import '../providers/reservation_provider.dart';
@@ -204,6 +205,7 @@ class _ReservationsDrawerState extends State<ReservationsDrawer> {
         customerName: draft.name,
         customerPhone: draft.phone,
         reservedFor: draft.when,
+        durationMinutes: draft.durationMinutes,
         guestsCount: draft.guests,
         notes: draft.notes,
       ),
@@ -338,7 +340,14 @@ class _BookingRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = l10nOf(context);
     final (label, tone) = _status(context);
-    final when = DateFormat('d MMM, HH:mm').format(booking.reservedFor);
+    // «18 дек, 14:00 – 20:00»: до какого часа стол держат, видно сразу —
+    // иначе зал не знает, когда его можно отдать следующим гостям.
+    final ends = booking.reservedFor.add(
+      Duration(minutes: booking.durationMinutes),
+    );
+    final when =
+        '${DateFormat('d MMM, HH:mm').format(booking.reservedFor)}'
+        ' – ${DateFormat('HH:mm').format(ends)}';
 
     return Container(
       margin: const EdgeInsets.only(bottom: AppSpace.s3),
@@ -470,6 +479,7 @@ class _BookingDraft {
     required this.name,
     required this.phone,
     required this.when,
+    required this.until,
     required this.guests,
     this.notes,
   });
@@ -477,8 +487,16 @@ class _BookingDraft {
   final String name;
   final String phone;
   final DateTime when;
+
+  /// До какого часа стол держат. Бокс хранит длительность в минутах, но
+  /// кассир думает часами: «с двух до восьми», а не «на триста шестьдесят
+  /// минут».
+  final DateTime until;
+
   final int guests;
   final String? notes;
+
+  int get durationMinutes => until.difference(when).inMinutes;
 }
 
 /// Someone rang the cafe.
@@ -503,6 +521,10 @@ class _NewBookingDialogState extends State<_NewBookingDialog> {
     DateTime.now().hour + 1,
   );
 
+  /// До какого часа. Полтора часа — столько держат стол по умолчанию, и
+  /// столько же ставит бокс, когда конца ему не назвали.
+  late DateTime _until = _when.add(const Duration(minutes: 90));
+
   @override
   void dispose() {
     _name.dispose();
@@ -526,18 +548,61 @@ class _NewBookingDialogState extends State<_NewBookingDialog> {
     );
     if (time == null) return;
     setState(() {
+      final was = _until.difference(_when);
       _when = DateTime(date.year, date.month, date.day, time.hour, time.minute);
+      // Начало переехало — конец едет за ним, сохраняя длительность: иначе
+      // перенос брони с вечера на утро оставил бы конец во вчера.
+      _until = _when.add(was);
     });
+  }
+
+  Future<void> _pickUntil() async {
+    final time = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(_until),
+    );
+    if (time == null) return;
+    setState(() {
+      var end = DateTime(
+        _when.year,
+        _when.month,
+        _when.day,
+        time.hour,
+        time.minute,
+      );
+      // «С 23:00 до 01:00» — это ночь, а не бронь задом наперёд: час раньше
+      // начала means следующий день.
+      if (!end.isAfter(_when)) end = end.add(const Duration(days: 1));
+      _until = end;
+    });
+  }
+
+  /// «6 ч» или «1 ч 30 мин» — рядом с часами, чтобы кассир видел, на сколько
+  /// держит стол, не считая в уме.
+  String _spell(AppLocalizations l10n) {
+    final total = _until.difference(_when).inMinutes;
+    final hours = total ~/ 60;
+    final minutes = total % 60;
+    if (hours == 0) return l10n.bookingLastsMinutes(minutes);
+    if (minutes == 0) return l10n.bookingLastsHours(hours);
+    return '${l10n.bookingLastsHours(hours)} ${l10n.bookingLastsMinutes(minutes)}';
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = l10nOf(context);
     final guests = int.tryParse(_guests.text.trim()) ?? 0;
+    final minutes = _until.difference(_when).inMinutes;
+    // Двенадцать часов — предел бокса. Показываем это заранее: кассир,
+    // собравший бронь «с полудня до двух ночи», иначе упёрся бы в отказ
+    // сервера уже после того, как всё набрал.
+    final tooLong = minutes > 720;
     final ready =
         _name.text.trim().isNotEmpty &&
         _phone.text.trim().length > 4 &&
-        guests > 0;
+        guests > 0 &&
+        minutes >= 15 &&
+        !tooLong;
 
     return AlertDialog(
       backgroundColor: AppColors.white,
@@ -583,6 +648,38 @@ class _NewBookingDialogState extends State<_NewBookingDialog> {
               ),
             ),
             const SizedBox(height: AppSpace.s3),
+            // Два времени в строку: кассир читает бронь одним движением —
+            // «с 14:00 до 20:00», — а не собирает её из поля и настройки.
+            Row(
+              children: [
+                Expanded(
+                  child: InkWell(
+                    onTap: _pickUntil,
+                    child: InputDecorator(
+                      decoration: InputDecoration(labelText: l10n.bookingUntil),
+                      child: Text(
+                        DateFormat('HH:mm').format(_until),
+                        style: AppStyle.labelSm.copyWith(
+                          color: AppColors.textPrimary,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: AppSpace.s3),
+                Expanded(
+                  child: Text(
+                    tooLong ? l10n.bookingTooLong : _spell(l10n),
+                    style: AppStyle.paraXs.copyWith(
+                      color: tooLong
+                          ? AppColors.textError
+                          : AppColors.textTertiary,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpace.s3),
             TextField(
               controller: _notes,
               decoration: InputDecoration(labelText: l10n.bookingNotes),
@@ -598,6 +695,7 @@ class _NewBookingDialogState extends State<_NewBookingDialog> {
               ? () => Navigator.pop(
                   context,
                   _BookingDraft(
+                    until: _until,
                     name: _name.text.trim(),
                     phone: _phone.text.trim(),
                     when: _when,

@@ -120,6 +120,8 @@
       "count": {}
     }
   },
+  "orderGuestName": "Guest name",
+  "orderAddGuestName": "Add a name",
   "comment": "Comment",
   "nothingInComments": "Nothing in comments",
   "reprint": "Reprint",
@@ -1349,6 +1351,16 @@
   "bookingPhone": "Phone",
   "bookingWhen": "When",
   "bookingGuestsCount": "Guests",
+  "bookingUntil": "Until",
+  "bookingLastsHours": "{count,plural, =1{1 hour} other{{count} hours}}",
+  "@bookingLastsHours": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "bookingLastsMinutes": "{count} min",
+  "@bookingLastsMinutes": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "bookingTooLong": "No longer than 12 hours",
   "bookingNotes": "Notes",
   "@reservationsSummary": {
     "placeholders": {

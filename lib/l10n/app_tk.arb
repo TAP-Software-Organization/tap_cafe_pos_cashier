@@ -66,6 +66,8 @@
   "deleteProduct": "Nahary poz",
   "deleteProductConfirm": "\"{name}\" pozmak isleýärsiňizmi?",
   "items": "{count} sany",
+  "orderGuestName": "Myhmanyň ady",
+  "orderAddGuestName": "At goşmak",
   "comment": "Teswir",
   "nothingInComments": "Teswirde hiç zat ýok",
   "reprint": "Täzeden çap et",
@@ -839,6 +841,16 @@
   "bookingPhone": "Telefon",
   "bookingWhen": "Haçan",
   "bookingGuestsCount": "Myhman sany",
+  "bookingUntil": "Çenli",
+  "bookingLastsHours": "{count,plural, =1{1 sagat} other{{count} sagat}}",
+  "@bookingLastsHours": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "bookingLastsMinutes": "{count} min",
+  "@bookingLastsMinutes": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "bookingTooLong": "12 sagatdan köp bolmaly däl",
   "bookingNotes": "Bellik",
   "orderStatusPending": "Täze",
   "orderSettledAt": "ýapyldy {when}",

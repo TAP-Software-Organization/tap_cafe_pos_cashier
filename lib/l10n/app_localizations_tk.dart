@@ -234,6 +234,12 @@ class AppLocalizationsTk extends AppLocalizations {
   }
 
   @override
+  String get orderGuestName => 'Myhmanyň ady';
+
+  @override
+  String get orderAddGuestName => 'At goşmak';
+
+  @override
   String get comment => 'Teswir';
 
   @override
@@ -2385,6 +2391,28 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get bookingGuestsCount => 'Myhman sany';
+
+  @override
+  String get bookingUntil => 'Çenli';
+
+  @override
+  String bookingLastsHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sagat',
+      one: '1 sagat',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String bookingLastsMinutes(int count) {
+    return '$count min';
+  }
+
+  @override
+  String get bookingTooLong => '12 sagatdan köp bolmaly däl';
 
   @override
   String get bookingNotes => 'Bellik';

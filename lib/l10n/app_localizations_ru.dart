@@ -241,6 +241,12 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String get orderGuestName => 'Имя гостя';
+
+  @override
+  String get orderAddGuestName => 'Добавить имя';
+
+  @override
   String get comment => 'Комментарий';
 
   @override
@@ -2424,6 +2430,29 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get bookingGuestsCount => 'Гостей';
+
+  @override
+  String get bookingUntil => 'До';
+
+  @override
+  String bookingLastsHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count часов',
+      few: '$count часа',
+      one: '1 час',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String bookingLastsMinutes(int count) {
+    return '$count мин';
+  }
+
+  @override
+  String get bookingTooLong => 'Не дольше 12 часов';
 
   @override
   String get bookingNotes => 'Комментарий';

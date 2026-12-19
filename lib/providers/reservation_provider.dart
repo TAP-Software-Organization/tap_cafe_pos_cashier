@@ -116,6 +116,7 @@ class ReservationProvider extends ChangeNotifier {
     required String customerPhone,
     required DateTime reservedFor,
     required int guestsCount,
+    int? durationMinutes,
     String? tableId,
     String? notes,
   }) async {
@@ -124,6 +125,7 @@ class ReservationProvider extends ChangeNotifier {
       customerPhone: customerPhone,
       reservedFor: reservedFor,
       guestsCount: guestsCount,
+      durationMinutes: durationMinutes,
       tableId: tableId,
       notes: notes,
     );

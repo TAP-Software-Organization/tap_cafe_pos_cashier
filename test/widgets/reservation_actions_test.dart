@@ -31,19 +31,23 @@ class _Bookings extends ReservationProvider {
   Future<void> loadCounts() async {}
 }
 
-Reservation _booking({String status = 'CONFIRMED', String? tableId}) =>
-    Reservation.fromJson({
-      'id': 'b1',
-      'customerNameSnapshot': 'Aman',
-      'customerPhoneSnapshot': '+99365000000',
-      'guestsCount': 4,
-      'reservedFor': DateTime.now()
-          .add(const Duration(hours: 3))
-          .toIso8601String(),
-      'status': status,
-      'tableId': tableId,
-      'table': tableId == null ? null : {'name': 'Стол 5'},
-    });
+Reservation _booking({
+  String status = 'CONFIRMED',
+  String? tableId,
+  DateTime? reservedFor,
+  int durationMinutes = 90,
+}) => Reservation.fromJson({
+  'id': 'b1',
+  'customerNameSnapshot': 'Aman',
+  'customerPhoneSnapshot': '+99365000000',
+  'guestsCount': 4,
+  'durationMinutes': durationMinutes,
+  'reservedFor': (reservedFor ?? DateTime.now().add(const Duration(hours: 3)))
+      .toIso8601String(),
+  'status': status,
+  'tableId': tableId,
+  'table': tableId == null ? null : {'name': 'Стол 5'},
+});
 
 /// Зал из одного стола — того самого, на который брони и садят.
 class _Floor extends TablesControlBloc {
@@ -201,5 +205,34 @@ void main() {
     await _pumpAll(tester, [_booking(status: 'PENDING', tableId: 't5')]);
 
     expect(find.text('Подтвердить'), findsOneWidget);
+  });
+
+  testWidgets('бронь показывает, до какого часа держат стол', (tester) async {
+    // Расул, 19 дек 2026: «с 14:00 до 20:00» — зал должен видеть обе границы,
+    // иначе не знает, когда стол можно отдать следующим.
+    await _pumpAll(tester, [
+      _booking(
+        status: 'CONFIRMED',
+        tableId: 't5',
+        reservedFor: DateTime(2026, 12, 20, 14),
+        durationMinutes: 360,
+      ),
+    ]);
+    await _openTable(tester, 'Стол 5');
+
+    expect(find.textContaining('14:00 – 20:00'), findsOneWidget);
+  });
+
+  testWidgets('в новой брони есть оба времени, начало и конец', (tester) async {
+    // Полтора часа — столько стол держат по умолчанию, столько же ставит
+    // бокс, когда конца ему не назвали.
+    await _pumpAll(tester, []);
+
+    await tester.tap(find.text('Новая бронь').first);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Когда'), findsOneWidget);
+    expect(find.text('До'), findsOneWidget);
+    expect(find.text('1 час 30 мин'), findsOneWidget);
   });
 }

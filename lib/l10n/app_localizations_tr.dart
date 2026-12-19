@@ -239,6 +239,12 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
+  String get orderGuestName => 'Guest name';
+
+  @override
+  String get orderAddGuestName => 'Add a name';
+
+  @override
   String get comment => 'Comment';
 
   @override
@@ -2402,6 +2408,28 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get bookingGuestsCount => 'Guests';
+
+  @override
+  String get bookingUntil => 'Until';
+
+  @override
+  String bookingLastsHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count hours',
+      one: '1 hour',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String bookingLastsMinutes(int count) {
+    return '$count min';
+  }
+
+  @override
+  String get bookingTooLong => 'No longer than 12 hours';
 
   @override
   String get bookingNotes => 'Notes';

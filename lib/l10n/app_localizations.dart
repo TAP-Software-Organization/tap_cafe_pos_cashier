@@ -498,6 +498,18 @@ abstract class AppLocalizations {
   /// **'{count} items'**
   String items(Object count);
 
+  /// No description provided for @orderGuestName.
+  ///
+  /// In en, this message translates to:
+  /// **'Guest name'**
+  String get orderGuestName;
+
+  /// No description provided for @orderAddGuestName.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a name'**
+  String get orderAddGuestName;
+
   /// No description provided for @comment.
   ///
   /// In en, this message translates to:
@@ -4259,6 +4271,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Guests'**
   String get bookingGuestsCount;
+
+  /// No description provided for @bookingUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'Until'**
+  String get bookingUntil;
+
+  /// No description provided for @bookingLastsHours.
+  ///
+  /// In en, this message translates to:
+  /// **'{count,plural, =1{1 hour} other{{count} hours}}'**
+  String bookingLastsHours(int count);
+
+  /// No description provided for @bookingLastsMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} min'**
+  String bookingLastsMinutes(int count);
+
+  /// No description provided for @bookingTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'No longer than 12 hours'**
+  String get bookingTooLong;
 
   /// No description provided for @bookingNotes.
   ///
