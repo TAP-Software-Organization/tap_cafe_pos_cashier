@@ -221,6 +221,8 @@
   "enterPhoneNumber": "Telefon belgisini +993 ## ###### görnüşinde giriziň",
   "role": "Wezipesi",
   "selectRole": "Wezipäni saýlaň",
+  "staffRoles": "Wezipeleri",
+  "staffManyRolesLocked": "Işgäriň birnäçe wezipesi bar. Wezipe kassadan üýtgedilmeýär — web-admin panelinden üýtgediň.",
   "initialPin": "Başlangyç PIN",
   "enterInitialPin": "PIN giriziň (4–6 san)",
   "permissions": "Ygtyýarlar",

@@ -759,6 +759,13 @@ class AppLocalizationsTk extends AppLocalizations {
   String get selectRole => 'Wezipäni saýlaň';
 
   @override
+  String get staffRoles => 'Wezipeleri';
+
+  @override
+  String get staffManyRolesLocked =>
+      'Işgäriň birnäçe wezipesi bar. Wezipe kassadan üýtgedilmeýär — web-admin panelinden üýtgediň.';
+
+  @override
   String get initialPin => 'Başlangyç PIN';
 
   @override

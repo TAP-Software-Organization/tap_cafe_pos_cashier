@@ -41,7 +41,10 @@ class StaffRowCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = l10nOf(context);
-    final isWaiter = member.roleName.toUpperCase() == 'WAITER';
+    // Роль может быть не одна: бокс разрешает человеку держать в филиале
+    // несколько назначений, и столы нужны ему, если официант — хоть одно из
+    // них.
+    final isWaiter = member.hasRoleNamed('WAITER');
 
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpace.s2),
@@ -89,9 +92,24 @@ class StaffRowCard extends StatelessWidget {
             width: _roleColumn,
             child: Align(
               alignment: Alignment.centerLeft,
-              child: DsBadge(
-                label: localizedRoleName(context, member.roleName),
-                tone: isWaiter ? DsTone.brand : DsTone.neutral,
+              // Все роли человека, а не первая попавшаяся: раньше он стоял в
+              // списке двумя строками, по одной на назначение, и строка,
+              // которую управляющий открывал, зависела от порядка ответа
+              // бокса. Строка одна, значков столько, сколько ролей — в столбец
+              // они не влезают рядом, поэтому переносятся.
+              child: Wrap(
+                spacing: AppSpace.s1,
+                runSpacing: AppSpace.s1,
+                children: [
+                  for (final role in member.roles)
+                    DsBadge(
+                      label: localizedRoleName(context, role.name),
+                      tone: role.name.toUpperCase() == 'WAITER'
+                          ? DsTone.brand
+                          : DsTone.neutral,
+                      maxWidth: _roleColumn,
+                    ),
+                ],
               ),
             ),
           ),

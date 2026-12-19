@@ -93,6 +93,8 @@ class _StaffEditDrawerState extends State<StaffEditDrawer> {
         userId: widget.member.id,
         username: name == widget.member.username ? null : name,
         phone: phone == widget.member.phone ? null : phone,
+        // У человека с несколькими ролями выбора нет, поэтому _roleId равен
+        // прежнему и роль в запрос не попадает.
         roleId: _roleId == widget.member.roleId ? null : _roleId,
         newPin: pin.isEmpty ? null : pin,
         newPassword: password.isEmpty ? null : password,
@@ -173,21 +175,7 @@ class _StaffEditDrawerState extends State<StaffEditDrawer> {
                     ],
                   ),
                   const SizedBox(height: AppSpace.s4),
-                  DsPickerField<String>(
-                    label: l10n.role,
-                    hint: l10n.selectRole,
-                    selected: _roleId,
-                    options: [
-                      for (final role
-                          in context.read<StaffControlBloc>().state.roles)
-                        DsPickerOption(
-                          value: role.id,
-                          label: localizedRoleName(context, role.name),
-                        ),
-                    ],
-                    onSelected: (id) => setState(() => _roleId = id),
-                  ),
-                  ..._roleHint(context),
+                  ..._roleSection(context),
                   const SizedBox(height: AppSpace.s4),
                   _field(
                     label: l10n.resetPin,
@@ -279,6 +267,59 @@ class _StaffEditDrawerState extends State<StaffEditDrawer> {
         ),
       ),
     );
+  }
+
+  /// Роль человека: выбор — или честный список, когда выбирать нельзя.
+  ///
+  /// Бокс отдаёт строку на каждое назначение, и в одном филиале человек может
+  /// держать две роли сразу — у Алтына так работает управляющий (BRANCH_ADMIN
+  /// и STOREKEEPER). Поменять одну из них из кассы нельзя: `PATCH /staff/:id`
+  /// ищет назначение через `findFirst` по userId+branchId, то есть правит
+  /// случайное из двух. Пока это не починят в боксе, карточка показывает обе
+  /// роли и не предлагает выбор — лучше ничего, чем молча переписать не ту.
+  List<Widget> _roleSection(BuildContext context) {
+    final l10n = l10nOf(context);
+    final roles = widget.member.roles;
+
+    if (roles.length > 1) {
+      return [
+        Text(
+          l10n.staffRoles,
+          style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
+        ),
+        const SizedBox(height: AppSpace.s2),
+        Wrap(
+          spacing: AppSpace.s2,
+          runSpacing: AppSpace.s2,
+          children: [
+            for (final role in roles)
+              DsBadge(label: localizedRoleName(context, role.name)),
+          ],
+        ),
+        const SizedBox(height: AppSpace.s2),
+        Text(
+          l10n.staffManyRolesLocked,
+          style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
+        ),
+      ];
+    }
+
+    return [
+      DsPickerField<String>(
+        label: l10n.role,
+        hint: l10n.selectRole,
+        selected: _roleId,
+        options: [
+          for (final role in context.read<StaffControlBloc>().state.roles)
+            DsPickerOption(
+              value: role.id,
+              label: localizedRoleName(context, role.name),
+            ),
+        ],
+        onSelected: (id) => setState(() => _roleId = id),
+      ),
+      ..._roleHint(context),
+    ];
   }
 
   /// One line under the picker on what the chosen role is for.

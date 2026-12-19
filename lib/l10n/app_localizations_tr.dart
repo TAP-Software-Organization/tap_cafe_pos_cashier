@@ -767,6 +767,13 @@ class AppLocalizationsTr extends AppLocalizations {
   String get selectRole => 'Select a role';
 
   @override
+  String get staffRoles => 'Roles';
+
+  @override
+  String get staffManyRolesLocked =>
+      'This person holds more than one role. The till cannot change it — assignments are edited in the web admin.';
+
+  @override
   String get initialPin => 'Initial PIN';
 
   @override

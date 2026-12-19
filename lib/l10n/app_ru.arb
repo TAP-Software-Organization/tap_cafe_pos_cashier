@@ -221,6 +221,8 @@
   "enterPhoneNumber": "Введите номер в формате +993 ## ######",
   "role": "Роль",
   "selectRole": "Выберите роль",
+  "staffRoles": "Роли",
+  "staffManyRolesLocked": "У сотрудника несколько ролей. Из кассы роль не меняется — назначения правят в веб-админке.",
   "initialPin": "Начальный PIN",
   "enterInitialPin": "Введите PIN (4–6 цифр)",
   "permissions": "Права",

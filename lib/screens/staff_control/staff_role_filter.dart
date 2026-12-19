@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../l10n/app_l10n.dart';
 import '../../models/iam_role.dart';
+import '../../models/staff_member.dart';
 import '../../widgets/ds/ds.dart';
 import 'invite_staff_card.dart';
 
@@ -10,17 +11,51 @@ import 'invite_staff_card.dart';
 /// carries a sentinel rather than an id from the roles table.
 const String kCourierFilterId = '__couriers__';
 
+/// Роли, под которыми в филиале действительно кто-то работает.
+///
+/// Бокс в `GET /iam/roles` отдаёт все активные роли ветки — у Алтына их
+/// тринадцать, — а людей держат на четырёх. Полоса рисовала чип на каждую
+/// роль, и девять из них открывались в «Нет сотрудников с этой ролью»: фильтр
+/// предлагал выбрать то, чего нет. Порядок ролей оставляем как пришёл от
+/// бокса, чтобы полоса не перетасовывалась от загрузки к загрузке.
+List<IamRole> staffFilterRoles(List<IamRole> roles, List<StaffMember> staff) {
+  final taken = <String>{
+    for (final member in staff)
+      for (final role in member.roles) role.id,
+  };
+  return [
+    for (final role in roles)
+      if (taken.contains(role.id)) role,
+  ];
+}
+
+/// Есть ли из чего выбирать. Одна роль и ни одного курьера — это выбор между
+/// «Все» и ровно тем же списком, поэтому полосу не показываем вовсе.
+bool shouldShowStaffFilter({
+  required List<IamRole> roles,
+  required bool showCouriers,
+}) {
+  return roles.length + (showCouriers ? 1 : 0) >= 2;
+}
+
 /// Narrows the staff list to one role. The same segment control the orders
 /// filter and the section switcher use, so all three read as one family.
 class StaffRoleFilter extends StatelessWidget {
   const StaffRoleFilter({
     super.key,
     required this.roles,
+    required this.showCouriers,
     required this.selectedRoleId,
     required this.onSelected,
   });
 
   final List<IamRole> roles;
+
+  /// Чип «Курьеры». Курьеров грузят только при праве `canAssignDeliveries`, и
+  /// без курьеров чип нажимался в пустоту — поэтому его ставит экран, который
+  /// видит и право, и список.
+  final bool showCouriers;
+
   final String? selectedRoleId;
   final ValueChanged<String?> onSelected;
 
@@ -36,10 +71,11 @@ class StaffRoleFilter extends StatelessWidget {
             value: role.id,
             label: localizedRoleName(context, role.name),
           ),
-        DsSegmentItem(
-          value: kCourierFilterId,
-          label: l10nOf(context).couriersInStaff,
-        ),
+        if (showCouriers)
+          DsSegmentItem(
+            value: kCourierFilterId,
+            label: l10nOf(context).couriersInStaff,
+          ),
       ],
     );
   }
