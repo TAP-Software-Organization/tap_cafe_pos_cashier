@@ -543,21 +543,27 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       Expanded(
                         child: Column(
                           children: [
-                            ConsoleHeader(
-                              tab: selectedTab,
-                              onLanguageChanged: _refreshDataForLanguage,
-                              // The basket is a drawer now rather than a
-                              // permanent rail, so it only exists for people
-                              // who can actually place an order.
-                              basketCount: showCart
-                                  ? cartState.items.length
-                                  : null,
-                              onBasketPressed: showCart
-                                  ? () => context.read<CartBloc>().add(
-                                      CartUpdateIsExpanded(true),
-                                    )
-                                  : null,
-                            ),
+                            // На «Заказах» шапки нет (Расул, 19 дек 2026):
+                            // там и так две строки над столами — своя панель
+                            // и эта, — а зал кассир читает глазами и целиком.
+                            // Корзина и смена остаются в любом другом
+                            // разделе, в том числе в открытом счёте.
+                            if (selectedTab != DashboardTab.orders)
+                              ConsoleHeader(
+                                tab: selectedTab,
+                                onLanguageChanged: _refreshDataForLanguage,
+                                // The basket is a drawer now rather than a
+                                // permanent rail, so it only exists for people
+                                // who can actually place an order.
+                                basketCount: showCart
+                                    ? cartState.items.length
+                                    : null,
+                                onBasketPressed: showCart
+                                    ? () => context.read<CartBloc>().add(
+                                        CartUpdateIsExpanded(true),
+                                      )
+                                    : null,
+                              ),
                             const LicenceBanner(),
                             const ShiftClosedBanner(),
                             Expanded(child: _buildTabContent(selectedTab)),

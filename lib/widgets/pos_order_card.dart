@@ -1969,6 +1969,21 @@ class _RoundHeader extends StatelessWidget {
   /// Кто добавил этот подзаказ. Null — не показываем.
   final String? author;
 
+  /// Время, когда раунд пробили: самое раннее у его строк.
+  static DateTime? _punchedAt(List<PosOrderItem> items) {
+    DateTime? first;
+    for (final item in items) {
+      final at = item.createdAt;
+      if (at == null) continue;
+      if (first == null || at.isBefore(first)) first = at;
+    }
+    return first?.toLocal();
+  }
+
+  static String _clock(DateTime at) =>
+      '${at.hour.toString().padLeft(2, '0')}:'
+      '${at.minute.toString().padLeft(2, '0')}';
+
   @override
   Widget build(BuildContext context) {
     final l10n = l10nOf(context);
@@ -1976,15 +1991,22 @@ class _RoundHeader extends StatelessWidget {
         .where((i) => i.billed)
         .fold<double>(0, (total, i) => total + i.totalPrice);
 
+    // Когда раунд пробили. Берём самое раннее время его строк: раунд —
+    // это один заход к столу, и начался он с первой пробитой позиции
+    // (Расул, 19 дек 2026). У строки, пришедшей со старого бокса, времени
+    // нет — тогда в заголовке его просто не будет.
+    final at = _punchedAt(items);
+    final title = author == null
+        ? l10n.roundLabel(round)
+        : l10n.roundAuthorLabel(l10n.roundLabel(round), author!);
+
     return Padding(
       padding: EdgeInsets.only(top: isFirst ? 0 : 18, bottom: 10),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Text(
-            author == null
-                ? l10n.roundLabel(round)
-                : l10n.roundAuthorLabel(l10n.roundLabel(round), author!),
+            at == null ? title : l10n.roundAtLabel(title, _clock(at)),
             style: AppStyle.b3Semibold.copyWith(
               color: AppColors.textTertiary,
               letterSpacing: 12 * 0.06,

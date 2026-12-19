@@ -428,6 +428,7 @@ class PosOrderItem {
     this.billed = true,
     this.roundNumber = 1,
     this.addedByName,
+    this.createdAt,
     this.cancelRequestedAt,
     this.billedQuantity = 0,
     this.cancelReason,
@@ -540,6 +541,11 @@ class PosOrderItem {
   /// гость заказал сам.
   final String? addedByName;
 
+  /// Когда строку пробили. По самой ранней в раунде карточка показывает,
+  /// во сколько этот заход был (Расул, 19 дек 2026). Null у бокса, который
+  /// время строки не отдаёт.
+  final DateTime? createdAt;
+
   /// Когда официант попросил снять строку. Новый бокс снимает её сразу и со
   /// счёта (6 дек 2026): строка CANCELLED, а это поле говорит, что убрал
   /// официант, а не кассир.
@@ -615,6 +621,9 @@ class PosOrderItem {
       billed: json['billed'] as bool? ?? true,
       roundNumber: (json['roundNumber'] as num?)?.toInt() ?? 1,
       addedByName: _nonEmpty(json['addedByName']),
+      createdAt: json['createdAt'] is String
+          ? DateTime.tryParse(json['createdAt'] as String)
+          : null,
       cancelRequestedAt: json['cancelRequestedAt'] is String
           ? DateTime.tryParse(json['cancelRequestedAt'] as String)
           : null,

@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:provider/provider.dart';
 
 import 'package:tap_console/l10n/app_localizations.dart';
 import 'package:tap_console/models/reservation.dart';
 import 'package:tap_console/providers/language_provider.dart';
 import 'package:tap_console/providers/reservation_provider.dart';
+import 'package:tap_console/blocs/tables_control/tables_control.dart';
+import 'package:tap_console/models/models.dart';
 import 'package:tap_console/widgets/reservations_drawer.dart';
 
 /// The buttons on a booking. Three of them said the wrong thing: assigning a
@@ -42,6 +45,55 @@ Reservation _booking({String status = 'CONFIRMED', String? tableId}) =>
       'table': tableId == null ? null : {'name': 'Стол 5'},
     });
 
+/// Зал из одного стола — того самого, на который брони и садят.
+class _Floor extends TablesControlBloc {
+  @override
+  TablesControlState get state => const TablesControlState(
+    halls: [RestaurantHall(id: 'h1', branchId: 'b1', name: 'Зал')],
+    tables: [RestaurantTable(id: 't5', hallId: 'h1', name: 'Стол 5')],
+  );
+}
+
+/// Раскрывает стол в списке: подтверждённые брони лежат под свёрнутой
+/// строкой стола, и кнопки видны только развёрнутыми.
+Future<void> _openTable(WidgetTester tester, String name) async {
+  await tester.tap(find.text(name));
+  await tester.pumpAndSettle();
+}
+
+Future<void> _pumpAll(WidgetTester tester, List<Reservation> bookings) async {
+  LanguageProvider.instance.setLanguage('ru');
+  tester.view.physicalSize = const Size(900, 1400);
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.reset);
+
+  await tester.pumpWidget(
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider<LanguageProvider>.value(
+          value: LanguageProvider.instance,
+        ),
+        ChangeNotifierProvider<ReservationProvider>(
+          create: (_) => _Bookings(bookings),
+        ),
+        BlocProvider<TablesControlBloc>(create: (_) => _Floor()),
+      ],
+      child: MaterialApp(
+        locale: const Locale('ru'),
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: const Scaffold(body: ReservationsDrawer()),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
 Future<void> _pump(WidgetTester tester, Reservation booking) async {
   LanguageProvider.instance.setLanguage('ru');
   tester.view.physicalSize = const Size(900, 1400);
@@ -57,6 +109,9 @@ Future<void> _pump(WidgetTester tester, Reservation booking) async {
         ChangeNotifierProvider<ReservationProvider>(
           create: (_) => _Bookings([booking]),
         ),
+        // Список броней раскладывается по столам и берёт их порядок с плана
+        // зала, так что пол под ним должен быть.
+        BlocProvider<TablesControlBloc>(create: (_) => _Floor()),
       ],
       child: MaterialApp(
         locale: const Locale('ru'),
@@ -86,6 +141,7 @@ void main() {
     tester,
   ) async {
     await _pump(tester, _booking(tableId: 't5'));
+    await _openTable(tester, 'Стол 5');
 
     expect(find.text('Поменять стол'), findsOneWidget);
     expect(find.text('Назначить стол'), findsNothing);
@@ -100,6 +156,7 @@ void main() {
 
   testWidgets('and is offered once it is confirmed', (tester) async {
     await _pump(tester, _booking(status: 'CONFIRMED', tableId: 't5'));
+    await _openTable(tester, 'Стол 5');
 
     expect(find.text('Посадить'), findsOneWidget);
     expect(find.text('Подтвердить'), findsNothing);
@@ -111,5 +168,38 @@ void main() {
     await _pump(tester, _booking(status: 'CONFIRMED', tableId: null));
 
     expect(find.text('Посадить'), findsNothing);
+  });
+
+  testWidgets('брони лежат по столам, и стол разворачивается', (tester) async {
+    // Расул, 19 дек 2026: в книге броней кассир ищет стол, а не фамилию.
+    await _pumpAll(tester, [
+      _booking(status: 'CONFIRMED', tableId: 't5'),
+      _booking(status: 'CONFIRMED', tableId: 't5'),
+    ]);
+
+    // Стол назван и говорит, сколько на нём броней; сами брони скрыты.
+    expect(find.text('Стол 5'), findsOneWidget);
+    expect(find.text('Посадить'), findsNothing);
+
+    await _openTable(tester, 'Стол 5');
+
+    expect(find.text('Посадить'), findsNWidgets(2));
+  });
+
+  testWidgets('стол без броней в списке не показывается', (tester) async {
+    // Зал фикстуры — один стол, и броней на нём нет: показывать нечего.
+    await _pumpAll(tester, [_booking(status: 'CONFIRMED', tableId: null)]);
+
+    expect(find.text('Стол 5'), findsNothing);
+    expect(find.text('Без стола'), findsOneWidget);
+  });
+
+  testWidgets('неотвеченная бронь не прячется в свёрнутом столе', (
+    tester,
+  ) async {
+    // Она ждёт человека: ради неё книгу и открывают.
+    await _pumpAll(tester, [_booking(status: 'PENDING', tableId: 't5')]);
+
+    expect(find.text('Подтвердить'), findsOneWidget);
   });
 }

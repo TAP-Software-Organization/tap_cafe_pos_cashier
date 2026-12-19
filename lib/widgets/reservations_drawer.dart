@@ -87,23 +87,79 @@ class _ReservationsDrawerState extends State<ReservationsDrawer> {
               ),
             )
           else
-            for (final booking in bookings)
-              _BookingRow(
-                booking: booking,
-                onConfirm: () => _act(() => provider.confirm(booking.id)),
-                onDecline: () => _act(() => provider.cancel(booking.id)),
-                onSeat: () => _act(() => provider.seat(booking.id)),
-                onNoShow: () => _act(() => provider.noShow(booking.id)),
-                onPickTable: () => _pickTable(context, booking),
-                onPreorder: () => Navigator.of(context).push(
-                  MaterialPageRoute<bool>(
-                    builder: (_) => BookingPreorderScreen(booking: booking),
+            for (final group in _byTable(context, bookings))
+              _TableBookings(
+                title: group.title,
+                bookings: group.bookings,
+                // Свёрнутым стол прячет работу, которая ждёт человека:
+                // бронь, на которую никто не ответил, и бронь, которой ещё
+                // не назначили стол. Такие столы открыты сразу, остальные
+                // кассир разворачивает сам.
+                startsOpen:
+                    group.tableId == null ||
+                    group.bookings.any((b) => b.isUnanswered),
+                row: (booking) => _BookingRow(
+                  booking: booking,
+                  onConfirm: () => _act(() => provider.confirm(booking.id)),
+                  onDecline: () => _act(() => provider.cancel(booking.id)),
+                  onSeat: () => _act(() => provider.seat(booking.id)),
+                  onNoShow: () => _act(() => provider.noShow(booking.id)),
+                  onPickTable: () => _pickTable(context, booking),
+                  onPreorder: () => Navigator.of(context).push(
+                    MaterialPageRoute<bool>(
+                      builder: (_) => BookingPreorderScreen(booking: booking),
+                    ),
                   ),
                 ),
               ),
         ],
       ),
     );
+  }
+
+  /// Брони, разложенные по столам (Расул, 19 дек 2026).
+  ///
+  /// Стол без броней не показывается вовсе: список столов, из которого
+  /// заняты три, — это список, в котором кассир ищет глазами те самые три.
+  /// Порядок — как в зале, чтобы столы шли привычной чередой, а не по
+  /// алфавиту.
+  List<({String? tableId, String title, List<Reservation> bookings})> _byTable(
+    BuildContext context,
+    List<Reservation> bookings,
+  ) {
+    final floor = context.read<TablesControlBloc>().state;
+    final order = <String, int>{
+      for (final (i, table) in floor.tables.indexed) table.id: i,
+    };
+
+    final byTable = <String?, List<Reservation>>{};
+    for (final booking in bookings) {
+      byTable.putIfAbsent(booking.tableId, () => []).add(booking);
+    }
+
+    final ids = byTable.keys.toList()
+      ..sort((a, b) {
+        // Брони без стола — первыми: с ними и работают.
+        if (a == null) return -1;
+        if (b == null) return 1;
+        return (order[a] ?? 1 << 30).compareTo(order[b] ?? 1 << 30);
+      });
+
+    final l10n = l10nOf(context);
+    return [
+      for (final id in ids)
+        (
+          tableId: id,
+          title: id == null
+              ? l10n.bookingsNoTable
+              : (byTable[id]!.first.tableName ??
+                    floor.tables.where((t) => t.id == id).firstOrNull?.name ??
+                    l10n.bookingsNoTable),
+          // Внутри стола — по времени: вечер читается сверху вниз.
+          bookings: byTable[id]!
+            ..sort((a, b) => a.reservedFor.compareTo(b.reservedFor)),
+        ),
+    ];
   }
 
   Future<void> _pickTable(BuildContext context, Reservation booking) async {
@@ -152,6 +208,98 @@ class _ReservationsDrawerState extends State<ReservationsDrawer> {
         notes: draft.notes,
       ),
     );
+  }
+}
+
+/// Стол и его брони под свёрнутой строкой.
+///
+/// В заголовке — то, за чем кассир сюда и смотрит: сколько броней на столе,
+/// на какой час ближайшая, и есть ли среди них неотвеченная. Этого хватает,
+/// чтобы не разворачивать половину списка.
+class _TableBookings extends StatefulWidget {
+  const _TableBookings({
+    required this.title,
+    required this.bookings,
+    required this.row,
+    required this.startsOpen,
+  });
+
+  final String title;
+  final List<Reservation> bookings;
+  final Widget Function(Reservation booking) row;
+  final bool startsOpen;
+
+  @override
+  State<_TableBookings> createState() => _TableBookingsState();
+}
+
+class _TableBookingsState extends State<_TableBookings> {
+  late bool _open = widget.startsOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = l10nOf(context);
+    final unanswered = widget.bookings.where((b) => b.isUnanswered).length;
+    final soonest = widget.bookings
+        .map((b) => b.reservedFor)
+        .reduce((a, b) => a.isBefore(b) ? a : b);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        InkWell(
+          onTap: () => setState(() => _open = !_open),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              vertical: AppSpace.s3,
+              horizontal: AppSpace.s1,
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  _open ? Icons.expand_less : Icons.expand_more,
+                  size: 20,
+                  color: AppColors.textTertiary,
+                ),
+                const SizedBox(width: AppSpace.s2),
+                Expanded(
+                  child: Text(
+                    widget.title,
+                    style: AppStyle.labelSm.copyWith(
+                      color: AppColors.textPrimary,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                // Неотвеченная бронь ждёт человека, поэтому она в заголовке
+                // и видна со свёрнутого стола.
+                if (unanswered > 0) ...[
+                  DsPill(label: '$unanswered', tone: DsTone.warning),
+                  const SizedBox(width: AppSpace.s2),
+                ],
+                Text(
+                  l10n.bookingsOnTable(widget.bookings.length, _clock(soonest)),
+                  style: AppStyle.paraXs.copyWith(
+                    color: AppColors.textTertiary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        if (_open)
+          for (final booking in widget.bookings) widget.row(booking),
+        const Divider(height: 1, color: AppColors.borderDefault),
+      ],
+    );
+  }
+
+  static String _clock(DateTime at) {
+    final local = at.toLocal();
+    return '${local.hour.toString().padLeft(2, '0')}:'
+        '${local.minute.toString().padLeft(2, '0')}';
   }
 }
 

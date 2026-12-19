@@ -478,6 +478,12 @@ class AppLocalizationsTk extends AppLocalizations {
   String get printers => 'Printerlar';
 
   @override
+  String get tableGroupTimed => 'Sagatlaýyn';
+
+  @override
+  String get tableGroupPlain => 'Stollar';
+
+  @override
   String get allOrders => 'Hemme sargytlar';
 
   @override
@@ -1880,7 +1886,7 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String roundLabel(int number) {
-    return '$number-nji SARGYT';
+    return '$number-nji TAPGYR';
   }
 
   @override
@@ -2326,6 +2332,20 @@ class AppLocalizationsTk extends AppLocalizations {
   @override
   String bookingGuests(int count) {
     return '$count myhman';
+  }
+
+  @override
+  String get bookingsNoTable => 'Stolsuz';
+
+  @override
+  String bookingsOnTable(int count, Object at) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$at · $count bron',
+      one: '$at · bir bron',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -4278,6 +4298,11 @@ class AppLocalizationsTk extends AppLocalizations {
   @override
   String orderClosedBy(String name, String when) {
     return 'Ýapan: $name, $when';
+  }
+
+  @override
+  String roundAtLabel(Object round, Object at) {
+    return '$round · $at';
   }
 
   @override

@@ -50,6 +50,12 @@ String normalizeOrderQuery(String raw) {
 final RegExp _phoneish = RegExp(r'^[\d\s()+-]+$');
 final RegExp _numberSign = RegExp(r'^[#№]\s*(\d+)$');
 
+/// Ширина боковой панели игры на часовом столе.
+///
+/// Кнопка «Гость уходит» с иконкой — самая широкая вещь внутри; уже этого
+/// подпись переносится на вторую строку и столбик начинает прыгать.
+const double _kGamePanelWidth = 320;
+
 class OrdersControlTabScreen extends StatefulWidget {
   const OrdersControlTabScreen({
     super.key,
@@ -57,6 +63,7 @@ class OrdersControlTabScreen extends StatefulWidget {
     this.onNewTableOrder,
     this.onNewTableBill,
     this.ordersApi,
+    this.tableTimeApi,
   });
 
   /// Кассир просит новый заказ без стола: `DELIVERY`, `TAKEAWAY` или `STAFF`.
@@ -76,6 +83,10 @@ class OrdersControlTabScreen extends StatefulWidget {
   final void Function(RestaurantTable table)? onNewTableBill;
 
   final OrdersApiService? ordersApi;
+
+  /// Доска времени столов. Подменяется в тестах — иначе полоса игры лезет в
+  /// сеть по-настоящему и рисует пустоту вместо часов.
+  final TableTimeApiService? tableTimeApi;
 
   @override
   State<OrdersControlTabScreen> createState() => _OrdersControlTabScreenState();
@@ -450,7 +461,7 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
       );
     }
 
-    return Column(
+    final body = Column(
       // Шапку растягиваем по ширине: без этого строка меряется по своему
       // содержимому, и всё, что в ней гибкое — фильтры, поиск, — получает
       // не остаток экрана, а крохи, а кнопка справа встаёт посреди пустоты.
@@ -466,9 +477,13 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
           // него строку «Время». Спрашиваем доску только там, где стол
           // продаётся часами: в обычном кафе полоса не нужна, и лишнего
           // запроса на каждый открытый счёт тоже.
-          if (_table!.sellsTime || _table!.timer != null)
+          //
+          // На столе, который продаётся только часами, она же уходит вбок —
+          // см. _gameAside ниже.
+          if ((_table!.sellsTime || _table!.timer != null) && !_gameAside)
             TableGameStrip(
               tableId: _table!.id,
+              api: widget.tableTimeApi,
               orders: widget.ordersApi,
               refreshKey: (_gamesSeq, _stripKey()),
               onChanged: _onGameChanged,
@@ -476,48 +491,97 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
           _buildBillsStrip(),
         ],
         Expanded(
-          child: Consumer<OrderProvider>(
-            builder: (context, provider, _) {
-              if (provider.isLoading && provider.orders.isEmpty) {
-                return const Center(child: CircularProgressIndicator());
-              }
+          child: _withGameAside(
+            Consumer<OrderProvider>(
+              builder: (context, provider, _) {
+                if (provider.isLoading && provider.orders.isEmpty) {
+                  return const Center(child: CircularProgressIndicator());
+                }
 
-              if (provider.error != null && provider.orders.isEmpty) {
-                return Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Icon(
-                        Icons.error_outline,
-                        size: 64,
-                        color: Colors.red,
-                      ),
-                      const SizedBox(height: 16),
-                      Text(l10nOf(context).errorLabel(provider.error ?? '')),
-                      const SizedBox(height: 16),
-                      ElevatedButton.icon(
-                        onPressed: () => provider.refreshOrders(),
-                        icon: const Icon(Icons.refresh),
-                        label: Text(l10nOf(context).retry),
-                      ),
-                    ],
-                  ),
-                );
-              }
+                if (provider.error != null && provider.orders.isEmpty) {
+                  return Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(
+                          Icons.error_outline,
+                          size: 64,
+                          color: Colors.red,
+                        ),
+                        const SizedBox(height: 16),
+                        Text(l10nOf(context).errorLabel(provider.error ?? '')),
+                        const SizedBox(height: 16),
+                        ElevatedButton.icon(
+                          onPressed: () => provider.refreshOrders(),
+                          icon: const Icon(Icons.refresh),
+                          label: Text(l10nOf(context).retry),
+                        ),
+                      ],
+                    ),
+                  );
+                }
 
-              if (_showingType == 'DELIVERY') {
-                return BlocBuilder<CouriersBloc, CouriersState>(
-                  builder: (context, couriers) =>
-                      _buildOrderList(provider, couriers),
-                );
-              }
-              return _buildOrderList(provider, null);
-            },
+                if (_showingType == 'DELIVERY') {
+                  return BlocBuilder<CouriersBloc, CouriersState>(
+                    builder: (context, couriers) =>
+                        _buildOrderList(provider, couriers),
+                  );
+                }
+                return _buildOrderList(provider, null);
+              },
+            ),
+          ),
+        ),
+      ],
+    );
+
+    return body;
+  }
+
+  /// Бильярдный стол: игра сбоку от карточек счёта.
+  ///
+  /// Полосой сверху кнопки «Стоп», «Гость уходит», «Партия» занимали две
+  /// строки над счётом и съедали его первые карточки — а на часовом столе
+  /// кассир за вечер жмёт их чаще, чем смотрит строки. Сбоку они стоят
+  /// столбиком и никуда не уезжают, пока счёт листают (Расул, 19 дек 2026).
+  ///
+  /// Начинается панель там же, где первая карточка: шапка стола и полоса
+  /// счетов идут во всю ширину над обеими колонками — они про стол целиком,
+  /// а не про одну из них.
+  Widget _withGameAside(Widget bills) {
+    if (!_gameAside) return bills;
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(child: bills),
+        SizedBox(
+          width: _kGamePanelWidth,
+          // Кнопок на играющем столе набирается на полэкрана, а планшет
+          // кассира бывает и в альбомной ладони: панель листается своей
+          // прокруткой, не утаскивая за собой счёт.
+          child: SingleChildScrollView(
+            child: TableGameStrip(
+              tableId: _table!.id,
+              api: widget.tableTimeApi,
+              orders: widget.ordersApi,
+              refreshKey: (_gamesSeq, _stripKey()),
+              onChanged: _onGameChanged,
+            ),
           ),
         ),
       ],
     );
   }
+
+  /// Панель игры стоит сбоку, а не полосой над счётом.
+  ///
+  /// Только там, где стол продаётся одними часами: в караоке-комнате, где
+  /// время продают и едят там же, счёт длинный и место под него дороже.
+  bool get _gameAside =>
+      _table != null &&
+      _table!.timeOnly &&
+      (_table!.sellsTime || _table!.timer != null);
 
   /// The delivery list as the cashier needs it: the most urgent first —
   /// failed runs, couriers gone without paying, couriers waiting to pay — and

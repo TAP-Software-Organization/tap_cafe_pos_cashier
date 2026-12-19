@@ -96,26 +96,19 @@ Future<int> pump(
 }
 
 void main() {
-  testWidgets('«Все заказы» стоит у правого края, а не посреди пустоты', (
-    tester,
-  ) async {
-    // Сегмент фильтра был Flexible. Гибкий ребёнок делит свободное место с
-    // Expanded поровну и возвращает неиспользованное дырой — а дыра
-    // приходится на конец строки: кнопка вставала в шестидесяти точках от
-    // края, хотя строка шла до самого края.
+  testWidgets('панели с фильтрами и поиском над залом нет', (tester) async {
+    // Расул, 19 дек 2026: на плане зала она занимала строку ради того, что
+    // кассир и так видит — занятый стол красный, — а столов в бильярдной
+    // два десятка, и прятать половину от человека, который стоит перед этим
+    // залом, нечего.
     tester.view.physicalSize = const Size(1600, 1000);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
     await pump(tester);
 
-    final button = tester.getRect(find.byType(DsButton).last);
-    final row = tester.getRect(
-      find
-          .ancestor(of: find.byType(DsSearchField), matching: find.byType(Row))
-          .first,
-    );
-
-    expect(button.right, closeTo(row.right, 1));
+    expect(find.text('Занятые'), findsNothing);
+    expect(find.text('Свободные'), findsNothing);
+    expect(find.byType(DsSearchField), findsNothing);
   });
 
   /// The floor answers "what is on table 4". It cannot answer "where is that
@@ -560,35 +553,67 @@ void main() {
     // раньше план зала звал на него гостей, и рядом же тикал таймер.
     await pump(tester, floor: _billiards());
 
-    await tester.tap(find.text('Занятые'));
-    await tester.pumpAndSettle();
-
+    // Зал показан целиком — и играющий стол, и свободный.
     expect(find.text('8'), findsOneWidget);
-    expect(find.text('7'), findsNothing);
+    expect(find.text('7'), findsOneWidget);
+    // Счёт зала считает играющий стол занятым.
+    expect(find.text('1 из 3 заняты'), findsOneWidget);
   });
 
-  testWidgets('отдельного фильтра для игры нет', (tester) async {
-    // «Играют» — это подмножество «Занятых», и в бильярдной почти всегда то
-    // же самое: занятый стол там и есть играющий. Четвёртая кнопка в
-    // переключателе давала бы тот же список другим словом.
+  testWidgets('столы, которые продаются часами, стоят своей группой', (
+    tester,
+  ) async {
+    // Расул, 19 дек 2026. Бильярд и обычные столы — две разные работы: на
+    // часовом столе еды не бывает, счёт за неё идёт на соседний столик.
+    // Вперемешку кассир ищет глазами, какой из них какой.
+    tester.view.physicalSize = const Size(1600, 1200);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await pump(tester, floor: _billiards(timeOnly: true));
+
+    expect(find.text('Время'), findsOneWidget);
+    expect(find.text('Столы'), findsOneWidget);
+
+    // Часовые идут выше обычных: в бильярдной они и есть зал.
+    expect(
+      tester.getTopLeft(find.text('Время')).dy,
+      lessThan(tester.getTopLeft(find.text('Столы')).dy),
+    );
+    // И каждый стол стоит в своей группе, а не где попало.
+    expect(
+      tester.getTopLeft(find.text('7')).dy,
+      lessThan(tester.getTopLeft(find.text('Столы')).dy),
+    );
+    expect(
+      tester.getTopLeft(find.text('3')).dy,
+      greaterThan(tester.getTopLeft(find.text('Столы')).dy),
+    );
+  });
+
+  testWidgets('зал без часовых столов подписей групп не получает', (
+    tester,
+  ) async {
+    // Делить нечего: подпись над единственной группой ничего не разделяет,
+    // а строку занимает. То же и в зале из одних бильярдных столов.
     await pump(tester, floor: _billiards());
 
-    expect(find.text('Играют'), findsNothing);
-    expect(find.text('Занятые'), findsOneWidget);
+    expect(find.text('Время'), findsNothing);
+    expect(find.text('Столы'), findsNothing);
   });
 }
 
 /// Зал бильярдной: стол с тарифом и стол с идущей игрой.
-TablesControlState _billiards() {
+TablesControlState _billiards({bool timeOnly = false}) {
   const hall = RestaurantHall(id: 'h1', branchId: 'b1', name: 'Главный зал');
-  return const TablesControlState(
-    halls: [hall],
+  return TablesControlState(
+    halls: const [hall],
     tables: [
       RestaurantTable(
         id: 't1',
         hallId: 'h1',
         name: '7',
         sellsTime: true,
+        timeOnly: timeOnly,
         pricePerHour: 60,
         tariffName: 'День',
       ),
@@ -597,8 +622,9 @@ TablesControlState _billiards() {
         hallId: 'h1',
         name: '8',
         sellsTime: true,
+        timeOnly: timeOnly,
         pricePerHour: 60,
-        timer: TableTimer(
+        timer: const TableTimer(
           id: 's2',
           running: true,
           minutes: 20,
@@ -606,7 +632,7 @@ TablesControlState _billiards() {
           amount: 20,
         ),
       ),
-      RestaurantTable(id: 't3', hallId: 'h1', name: '3'),
+      const RestaurantTable(id: 't3', hallId: 'h1', name: '3'),
     ],
   );
 }

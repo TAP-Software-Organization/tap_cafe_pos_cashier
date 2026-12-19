@@ -486,6 +486,12 @@ class AppLocalizationsRu extends AppLocalizations {
   String get printers => 'Принтеры';
 
   @override
+  String get tableGroupTimed => 'Время';
+
+  @override
+  String get tableGroupPlain => 'Столы';
+
+  @override
   String get allOrders => 'Все заказы';
 
   @override
@@ -1912,7 +1918,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String roundLabel(int number) {
-    return 'ЗАКАЗ $number';
+    return 'РАУНД $number';
   }
 
   @override
@@ -2365,6 +2371,20 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String bookingGuests(int count) {
     return '$count гостя';
+  }
+
+  @override
+  String get bookingsNoTable => 'Без стола';
+
+  @override
+  String bookingsOnTable(int count, Object at) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$at · броней: $count',
+      one: '$at · одна бронь',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -4360,6 +4380,11 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String orderClosedBy(String name, String when) {
     return 'Закрыл: $name, $when';
+  }
+
+  @override
+  String roundAtLabel(Object round, Object at) {
+    return '$round · $at';
   }
 
   @override

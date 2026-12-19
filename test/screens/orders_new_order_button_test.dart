@@ -13,6 +13,10 @@ import 'package:tap_console/providers/language_provider.dart';
 import 'package:tap_console/providers/order_provider.dart';
 import 'package:tap_console/providers/reservation_provider.dart';
 import 'package:tap_console/screens/orders_control_tab_screen.dart';
+import 'package:tap_console/models/table_time.dart';
+import 'package:tap_console/screens/table_time/table_game_strip.dart';
+
+import '../support/table_time_fakes.dart';
 
 /// Кнопка «Новый заказ» в списках доставки и «с собой».
 ///
@@ -65,16 +69,25 @@ class _Auth extends AuthProvider {
 }
 
 class _SeededTables extends TablesControlBloc {
-  _SeededTables({this.timeOnly = false});
+  _SeededTables({this.timeOnly = false, this.sellsTime = false});
 
   /// Бильярдный стол: продаётся часами и только часами.
   final bool timeOnly;
+
+  /// Часы продаются, но и еда идёт в этот же счёт: караоке-комната.
+  final bool sellsTime;
 
   @override
   TablesControlState get state => TablesControlState(
     halls: const [RestaurantHall(id: 'h1', branchId: 'b1', name: 'Зал')],
     tables: [
-      RestaurantTable(id: 't1', hallId: 'h1', name: '1', timeOnly: timeOnly),
+      RestaurantTable(
+        id: 't1',
+        hallId: 'h1',
+        name: '1',
+        timeOnly: timeOnly,
+        sellsTime: timeOnly || sellsTime,
+      ),
     ],
   );
 }
@@ -85,10 +98,31 @@ class _Asked {
   final List<RestaurantTable> tables = <RestaurantTable>[];
 }
 
+TableTimeTile _playingTile() => TableTimeTile(
+  tableId: 't1',
+  tableName: '1',
+  hallId: 'h1',
+  hallName: 'Зал',
+  sellsTime: true,
+  pricePerHour: 40,
+  orderId: 'o1',
+  orderNumber: 1,
+  orderTableId: 't1',
+  orderTableName: '1',
+  session: TableSessionView(
+    id: 's1',
+    status: 'RUNNING',
+    startedAt: DateTime.now().subtract(const Duration(minutes: 20)),
+    resumedAt: DateTime.now().subtract(const Duration(minutes: 20)),
+    minutes: 20,
+  ),
+);
+
 Future<_Asked> pump(
   WidgetTester tester, {
   bool mayCreate = true,
   bool timeOnly = false,
+  bool sellsTime = false,
 }) async {
   final asked = _Asked();
 
@@ -112,7 +146,8 @@ Future<_Asked> pump(
           create: (_) => _Auth(mayCreate: mayCreate),
         ),
         BlocProvider<TablesControlBloc>(
-          create: (_) => _SeededTables(timeOnly: timeOnly),
+          create: (_) =>
+              _SeededTables(timeOnly: timeOnly, sellsTime: sellsTime),
         ),
         BlocProvider<StaffControlBloc>(create: (_) => StaffControlBloc()),
         BlocProvider<CouriersBloc>(create: (_) => CouriersBloc()),
@@ -130,6 +165,7 @@ Future<_Asked> pump(
           body: OrdersControlTabScreen(
             onNewOrder: asked.types.add,
             onNewTableOrder: asked.tables.add,
+            tableTimeApi: FakeTableTime(tiles: [_playingTile()]),
           ),
         ),
       ),
@@ -145,6 +181,13 @@ Future<void> openPile(WidgetTester tester, String label) async {
   await tester.tap(find.text(label).first);
   await tester.pump();
   await tester.pump();
+}
+
+/// Разбирает дерево: полоса игры тикает часами, и таймер, переживший тест,
+/// роняет его на выходе.
+Future<void> closeScreen(WidgetTester tester) async {
+  await tester.pumpWidget(const SizedBox());
+  await tester.pumpAndSettle();
 }
 
 /// Открывает счёт стола с плана зала.
@@ -210,6 +253,7 @@ void main() {
 
     expect(find.byTooltip('Новый заказ'), findsNothing);
     expect(asked.tables, isEmpty);
+    await closeScreen(tester);
   });
 
   testWidgets('у стола кнопки нет без права создавать заказы', (tester) async {
@@ -227,5 +271,39 @@ void main() {
     await openPile(tester, 'Доставка');
 
     expect(find.byTooltip('Новый заказ'), findsNothing);
+  });
+
+  testWidgets('на часовом столе игра стоит сбоку от счёта', (tester) async {
+    // Расул, 19 дек 2026. Полосой сверху «Стоп», «Гость уходит» и «Партия»
+    // занимали две строки над счётом и съедали его первые карточки — а на
+    // бильярде кассир жмёт их чаще, чем читает строки.
+    await pump(tester, timeOnly: true);
+    await openTable(tester, '1');
+
+    final strip = tester.getRect(find.byType(TableGameStrip));
+    final screen = tester.getRect(find.byType(OrdersControlTabScreen));
+
+    // Панель прижата к правому краю и занимает не весь экран.
+    expect(strip.right, closeTo(screen.right, 1));
+    expect(strip.width, lessThan(screen.width / 2));
+    // И стоит сбоку, а не поперёк: счёту остаётся место слева.
+    expect(strip.left, greaterThan(screen.left + screen.width / 2));
+    await closeScreen(tester);
+  });
+
+  testWidgets('на обычном столе со временем полоса остаётся сверху', (
+    tester,
+  ) async {
+    // Караоке-комнату продают часами и едят в ней же: счёт там длинный, и
+    // колонка сбоку отъела бы у него треть ширины ради кнопок, которые
+    // жмут дважды за вечер.
+    await pump(tester, sellsTime: true);
+    await openTable(tester, '1');
+
+    final strip = tester.getRect(find.byType(TableGameStrip));
+    final screen = tester.getRect(find.byType(OrdersControlTabScreen));
+
+    expect(strip.width, greaterThan(screen.width / 2));
+    await closeScreen(tester);
   });
 }

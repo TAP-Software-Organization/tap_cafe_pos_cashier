@@ -10,7 +10,6 @@ import '../blocs/tables_control/tables_control.dart';
 import '../l10n/app_l10n.dart';
 import '../l10n/app_localizations.dart';
 import '../models/models.dart';
-import '../utils/search_match.dart';
 import '../utils/colors.dart';
 import '../utils/money.dart';
 import '../utils/style.dart';
@@ -22,9 +21,6 @@ import '../widgets/join_tables_drawer.dart';
 import '../widgets/reservations_drawer.dart';
 import '../widgets/table_status.dart';
 import '../utils/table_time_format.dart' show formatClock;
-
-/// Which tables the grid shows.
-enum TableFilter { all, busy, free }
 
 /// The floor, as the first level of the Orders tab.
 ///
@@ -61,9 +57,6 @@ class OrdersTableGrid extends StatefulWidget {
 }
 
 class _OrdersTableGridState extends State<OrdersTableGrid> {
-  final TextEditingController _search = TextEditingController();
-  TableFilter _filter = TableFilter.all;
-
   @override
   void initState() {
     super.initState();
@@ -80,12 +73,6 @@ class _OrdersTableGridState extends State<OrdersTableGrid> {
     await context.read<OrderProvider>().loadTableLessCounts();
   }
 
-  @override
-  void dispose() {
-    _search.dispose();
-    super.dispose();
-  }
-
   /// Taken as the cards draw it: a seated booking with no bill yet is busy
   /// here too, or the "Busy" filter would hide a red card.
   static bool _taken(RestaurantTable table) =>
@@ -100,17 +87,13 @@ class _OrdersTableGridState extends State<OrdersTableGrid> {
     widget.onTableSelected(table, hall);
   }
 
-  bool _matches(RestaurantTable table) {
-    switch (_filter) {
-      case TableFilter.busy:
-        if (!_taken(table)) return false;
-      case TableFilter.free:
-        if (_taken(table)) return false;
-      case TableFilter.all:
-        break;
-    }
-    return searchHit(_search.text.trim(), [table.name]);
-  }
+  /// Зал показывается целиком.
+  ///
+  /// Фильтр «Все / Занятые / Свободные» и поиск по столу стояли в панели над
+  /// планом; панель убрана (Расул, 19 дек 2026). Занятый стол и так красный,
+  /// а зал кассир читает глазами — в бильярдной столов два десятка, и прятать
+  /// половину от человека, который стоит перед этим залом, нечего.
+  bool _matches(RestaurantTable table) => true;
 
   @override
   Widget build(BuildContext context) {
@@ -144,14 +127,6 @@ class _OrdersTableGridState extends State<OrdersTableGrid> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _Toolbar(
-              filter: _filter,
-              onFilter: (f) => setState(() => _filter = f),
-              search: _search,
-              onSearchChanged: (_) => setState(() {}),
-              summary: l10n.tablesBusySummary(busy, allTables.length),
-              onShowAllOrders: widget.onShowAllOrders,
-            ),
             Expanded(
               // Pull to refresh. The floor moves without this screen being
               // told — a table freed at another till, an order taken on a
@@ -226,18 +201,50 @@ class _OrdersTableGridState extends State<OrdersTableGrid> {
                               ),
                             ),
                             const SizedBox(height: AppSpace.s3),
-                            _TableCards(
-                              now: widget.now,
-                              tables: entry.value,
-                              onTap: (table) => _open(table, entry.key),
-                              // Held rather than tapped: a tap opens the bill,
-                              // which is what this screen is for a hundred times
-                              // an evening. Pushing tables together happens once.
-                              onHold: (table) =>
-                                  showJoinTablesDrawer(context, table: table),
-                            ),
-                            const SizedBox(height: AppSpace.s6),
+                            // Бильярд и обычные столы — две разные работы.
+                            // На столе, который продаётся только часами, еды
+                            // не бывает: открывают игру, а счёт за еду идёт
+                            // на соседний столик. Вперемешку кассир ищет
+                            // глазами, какой из них какой; группами — нет.
+                            for (final group in _groups(entry.value)) ...[
+                              if (group.label != null) ...[
+                                _GroupHeader(label: group.label!),
+                                const SizedBox(height: AppSpace.s2),
+                              ],
+                              _TableCards(
+                                now: widget.now,
+                                tables: group.tables,
+                                onTap: (table) => _open(table, entry.key),
+                                // Held rather than tapped: a tap opens the bill,
+                                // which is what this screen is for a hundred times
+                                // an evening. Pushing tables together happens once.
+                                onHold: (table) =>
+                                    showJoinTablesDrawer(context, table: table),
+                              ),
+                              const SizedBox(height: AppSpace.s4),
+                            ],
+                            const SizedBox(height: AppSpace.s3),
                           ],
+                          // Выход из плана зала: счёт, снятый со стола, и
+                          // заказ, за которым никто не помнит столика, живут
+                          // только здесь.
+                          //
+                          // Кнопка стояла в панели сверху — панель убрали, —
+                          // а внизу она не спорит со столами за первый взгляд
+                          // и стоит там, куда кассир доходит, не найдя стола
+                          // глазами (Расул, 19 дек 2026).
+                          _NoTableCard(
+                            icon: Icons.receipt_long_outlined,
+                            label: l10n.allOrders,
+                            summary: l10n.tablesBusySummary(
+                              busy,
+                              allTables.length,
+                            ),
+                            // Счёт столов известен сразу, с самого плана
+                            // зала: прочерк «счёт ещё едет» здесь не нужен.
+                            count: (active: busy, pending: 0),
+                            onTap: widget.onShowAllOrders,
+                          ),
                         ],
                       ),
               ),
@@ -249,109 +256,68 @@ class _OrdersTableGridState extends State<OrdersTableGrid> {
   }
 }
 
-class _Toolbar extends StatelessWidget {
-  const _Toolbar({
-    required this.filter,
-    required this.onFilter,
-    required this.search,
-    required this.onSearchChanged,
-    required this.summary,
-    required this.onShowAllOrders,
-  });
+/// Столы зала, разложенные по тому, как они продаются.
+///
+/// [label] пустой у зала, где все столы одинаковые: подпись над единственной
+/// группой ничего не разделяет, а место занимает.
+typedef _TableGroup = ({String? label, List<RestaurantTable> tables});
 
-  /// Есть ли в филиале хоть один стол, который продаётся часами. Нет —
-  /// фильтра «Играют» в кафе не появляется: фильтровать нечего.
+/// Делит столы зала на те, что продаются только часами, и остальные.
+///
+/// Часовые идут первыми: в бильярдной это и есть зал, а обычные столики при
+/// них — место, куда садятся с едой.
+List<_TableGroup> _groups(List<RestaurantTable> tables) {
+  final timed = [
+    for (final t in tables)
+      if (t.timeOnly) t,
+  ];
+  final plain = [
+    for (final t in tables)
+      if (!t.timeOnly) t,
+  ];
 
-  final TableFilter filter;
-  final ValueChanged<TableFilter> onFilter;
-  final TextEditingController search;
-  final ValueChanged<String> onSearchChanged;
-  final String summary;
-  final VoidCallback onShowAllOrders;
+  if (timed.isEmpty || plain.isEmpty) {
+    // Зал из одних бильярдных столов или из одних обычных: делить нечего.
+    return [(label: null, tables: tables)];
+  }
+  return [
+    (label: _kTimedGroup, tables: timed),
+    (label: _kPlainGroup, tables: plain),
+  ];
+}
+
+/// Подписи групп. Ключи ищутся в словаре по месту вызова — здесь стоят
+/// маркеры, которые [_GroupHeader] переводит.
+const String _kTimedGroup = 'timed';
+const String _kPlainGroup = 'plain';
+
+class _GroupHeader extends StatelessWidget {
+  const _GroupHeader({required this.label});
+
+  final String label;
 
   @override
   Widget build(BuildContext context) {
     final l10n = l10nOf(context);
+    final text = label == _kTimedGroup
+        ? l10n.tableGroupTimed
+        : l10n.tableGroupPlain;
 
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpace.s4,
-        vertical: AppSpace.s3,
-      ),
-      decoration: const BoxDecoration(
-        color: AppColors.backgroundTertiary,
-        border: Border(bottom: BorderSide(color: AppColors.borderDefault)),
-      ),
-      child: Row(
-        children: [
-          // Фильтр и счёт — в своей строке внутри этой.
-          //
-          // Оба были гибкими здесь, рядом с поиском и кнопкой. Гибкие дети
-          // делят свободное место поровну, и тот, кому столько не нужно,
-          // возвращает остаток дырой — а дыра приходится на конец строки:
-          // «Все заказы» вставала в шестидесяти точках от края, посреди
-          // пустоты, хотя строка шла до самого края. Во вложенной строке
-          // дыра остаётся между фильтром и счётом, где пустое место и
-          // ожидается, а кнопка снаружи встаёт у края.
-          //
-          // Гибкость фильтру нужна: при крупном системном шрифте три
-          // кнопки в нём шире, чем строка целиком.
-          Expanded(
-            child: Row(
-              children: [
-                Flexible(
-                  child: DsSegment<TableFilter>(
-                    value: filter,
-                    onChanged: onFilter,
-                    items: [
-                      DsSegmentItem(value: TableFilter.all, label: l10n.all),
-                      DsSegmentItem(
-                        value: TableFilter.busy,
-                        label: l10n.filterBusy,
-                      ),
-                      DsSegmentItem(
-                        value: TableFilter.free,
-                        label: l10n.filterFree,
-                      ),
-                    ],
-                  ),
-                ),
-                // Счёт и заполняет пустоту, и уступает её: многоточие
-                // съедает слова, а не выталкивает кнопку за край.
-                Expanded(
-                  child: Align(
-                    alignment: Alignment.centerRight,
-                    child: Text(
-                      summary,
-                      style: AppStyle.paraXs.copyWith(
-                        color: AppColors.textTertiary,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: AppSpace.s3),
-          DsSearchField(
-            controller: search,
-            hintText: l10n.searchTable,
-            width: 220,
-            onChanged: onSearchChanged,
-          ),
-          const SizedBox(width: AppSpace.s3),
-          // The way off the floor plan. The segment beside it picks which
-          // tables to show; this one stops showing tables at all.
-          DsButton(
-            label: l10n.allOrders,
-            icon: Icons.receipt_long_outlined,
-            size: DsButtonSize.sm,
-            onPressed: onShowAllOrders,
-          ),
-        ],
-      ),
+    return Row(
+      children: [
+        Icon(
+          label == _kTimedGroup
+              ? Icons.timer_outlined
+              : Icons.table_restaurant_outlined,
+          size: 14,
+          color: AppColors.textTertiary,
+        ),
+        const SizedBox(width: AppSpace.s2),
+        Text(
+          text,
+          style: AppStyle.sub2xs.copyWith(color: AppColors.textTertiary),
+        ),
+      ],
     );
   }
 }

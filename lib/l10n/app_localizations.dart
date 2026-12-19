@@ -930,6 +930,18 @@ abstract class AppLocalizations {
   /// **'Printers'**
   String get printers;
 
+  /// Заголовок группы столов, которые продаются только часами
+  ///
+  /// In en, this message translates to:
+  /// **'By the hour'**
+  String get tableGroupTimed;
+
+  /// Заголовок группы обычных столов в том же зале
+  ///
+  /// In en, this message translates to:
+  /// **'Tables'**
+  String get tableGroupPlain;
+
   /// No description provided for @allOrders.
   ///
   /// In en, this message translates to:
@@ -4163,6 +4175,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count} guests'**
   String bookingGuests(int count);
+
+  /// No description provided for @bookingsNoTable.
+  ///
+  /// In en, this message translates to:
+  /// **'No table yet'**
+  String get bookingsNoTable;
+
+  /// Сводка стола в списке броней: ближайший час и сколько броней
+  ///
+  /// In en, this message translates to:
+  /// **'{count,plural, =1{{at} · one booking} other{{at} · {count} bookings}}'**
+  String bookingsOnTable(int count, Object at);
 
   /// No description provided for @bookingsEmpty.
   ///
@@ -7589,6 +7613,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'closed by {name}, {when}'**
   String orderClosedBy(String name, String when);
+
+  /// Заголовок раунда со временем: «РАУНД 2 · 21:40»
+  ///
+  /// In en, this message translates to:
+  /// **'{round} · {at}'**
+  String roundAtLabel(Object round, Object at);
 
   /// No description provided for @roundAuthorLabel.
   ///

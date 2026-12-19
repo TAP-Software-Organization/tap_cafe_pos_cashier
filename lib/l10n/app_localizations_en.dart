@@ -484,6 +484,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get printers => 'Printers';
 
   @override
+  String get tableGroupTimed => 'By the hour';
+
+  @override
+  String get tableGroupPlain => 'Tables';
+
+  @override
   String get allOrders => 'All orders';
 
   @override
@@ -2343,6 +2349,20 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String bookingGuests(int count) {
     return '$count guests';
+  }
+
+  @override
+  String get bookingsNoTable => 'No table yet';
+
+  @override
+  String bookingsOnTable(int count, Object at) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$at · $count bookings',
+      one: '$at · one booking',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -4325,6 +4345,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String orderClosedBy(String name, String when) {
     return 'closed by $name, $when';
+  }
+
+  @override
+  String roundAtLabel(Object round, Object at) {
+    return '$round · $at';
   }
 
   @override

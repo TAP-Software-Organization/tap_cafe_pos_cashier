@@ -135,6 +135,14 @@
   "wrongPassword": "Nädogry parol",
   "unlock": "Aç",
   "printers": "Printerlar",
+  "tableGroupTimed": "Sagatlaýyn",
+  "@tableGroupTimed": {
+    "description": "Заголовок группы столов, которые продаются только часами"
+  },
+  "tableGroupPlain": "Stollar",
+  "@tableGroupPlain": {
+    "description": "Заголовок группы обычных столов в том же зале"
+  },
   "allOrders": "Hemme sargytlar",
   "allOrdersSummary": "{count, plural, =0{açyk ýok} other{{count} açyk}}",
   "ordersFilterLive": "Açyk",
@@ -619,7 +627,7 @@
   "moneyDialogNothingPaid": "Heniz töleg ýok",
   "moneyDialogWrittenOff": "Hasapdan aýrylan",
   "moneyDialogOpen": "Giňişleýin",
-  "roundLabel": "{number}-nji SARGYT",
+  "roundLabel": "{number}-nji TAPGYR",
   "paymentReceived": "Näçe alyndy",
   "paymentReceivedHintCash": "Galyndysyny hasaplarys",
   "paymentReceivedHintCard": "Galanyndan köp däl",
@@ -813,6 +821,12 @@
   "bookingPreorderCancelled": "Ýatyryldy",
   "bookingNoTable": "stol bellenmedi",
   "bookingGuests": "{count} myhman",
+  "bookingsNoTable": "Stolsuz",
+  "bookingsOnTable": "{count,plural, =1{{at} · bir bron} other{{at} · {count} bron}}",
+  "@bookingsOnTable": {
+    "description": "Сводка стола в списке броней: ближайший час и сколько броней",
+    "placeholders": { "count": { "type": "int" }, "at": {} }
+  },
   "bookingsEmpty": "Häzirlikçe bron ýok",
   "bookingArrived": "Täze bron: {name}",
   "bookingStatusPending": "Tassyklanmadyk",
@@ -1532,6 +1546,11 @@
     }
   },
   "orderClosedBy": "Ýapan: {name}, {when}",
+  "roundAtLabel": "{round} · {at}",
+  "@roundAtLabel": {
+    "description": "Заголовок раунда со временем: «РАУНД 2 · 21:40»",
+    "placeholders": { "round": {}, "at": {} }
+  },
   "roundAuthorLabel": "{round} · {name}",
   "chargeGuestAnyway": "Myhmandan al",
   "removedByWaiter": "Ofisiant aýyrdy",

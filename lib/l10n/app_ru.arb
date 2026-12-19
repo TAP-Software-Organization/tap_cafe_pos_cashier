@@ -135,6 +135,14 @@
   "wrongPassword": "Неверный пароль",
   "unlock": "Разблокировать",
   "printers": "Принтеры",
+  "tableGroupTimed": "Время",
+  "@tableGroupTimed": {
+    "description": "Заголовок группы столов, которые продаются только часами"
+  },
+  "tableGroupPlain": "Столы",
+  "@tableGroupPlain": {
+    "description": "Заголовок группы обычных столов в том же зале"
+  },
   "allOrders": "Все заказы",
   "allOrdersSummary": "{count, plural, =0{нет открытых} one{{count} открытый} few{{count} открытых} other{{count} открытых}}",
   "ordersFilterLive": "Открытые",
@@ -619,7 +627,7 @@
   "moneyDialogNothingPaid": "Оплат ещё не было",
   "moneyDialogWrittenOff": "Списано",
   "moneyDialogOpen": "Подробнее",
-  "roundLabel": "ЗАКАЗ {number}",
+  "roundLabel": "РАУНД {number}",
   "paymentReceived": "Сколько получено",
   "paymentReceivedHintCash": "Больше суммы — посчитаем сдачу",
   "paymentReceivedHintCard": "Не больше остатка",
@@ -813,6 +821,12 @@
   "bookingPreorderCancelled": "Снят",
   "bookingNoTable": "стол не назначен",
   "bookingGuests": "{count} гостя",
+  "bookingsNoTable": "Без стола",
+  "bookingsOnTable": "{count,plural, =1{{at} · одна бронь} other{{at} · броней: {count}}}",
+  "@bookingsOnTable": {
+    "description": "Сводка стола в списке броней: ближайший час и сколько броней",
+    "placeholders": { "count": { "type": "int" }, "at": {} }
+  },
   "bookingsEmpty": "Броней пока нет",
   "bookingArrived": "Новая бронь: {name}",
   "bookingStatusPending": "Не подтверждена",
@@ -1490,6 +1504,11 @@
     }
   },
   "orderClosedBy": "Закрыл: {name}, {when}",
+  "roundAtLabel": "{round} · {at}",
+  "@roundAtLabel": {
+    "description": "Заголовок раунда со временем: «РАУНД 2 · 21:40»",
+    "placeholders": { "round": {}, "at": {} }
+  },
   "roundAuthorLabel": "{round} · {name}",
   "chargeGuestAnyway": "Взять с гостя",
   "removedByWaiter": "Убрал официант",

@@ -265,6 +265,14 @@
   "wrongPassword": "Wrong password",
   "unlock": "Unlock",
   "printers": "Printers",
+  "tableGroupTimed": "By the hour",
+  "@tableGroupTimed": {
+    "description": "Заголовок группы столов, которые продаются только часами"
+  },
+  "tableGroupPlain": "Tables",
+  "@tableGroupPlain": {
+    "description": "Заголовок группы обычных столов в том же зале"
+  },
   "allOrders": "All orders",
   "allOrdersSummary": "{count, plural, =0{none open} one{{count} open} other{{count} open}}",
   "ordersFilterLive": "Still open",
@@ -1323,6 +1331,12 @@
   "bookingPreorderCancelled": "Called off",
   "bookingNoTable": "no table yet",
   "bookingGuests": "{count} guests",
+  "bookingsNoTable": "No table yet",
+  "bookingsOnTable": "{count,plural, =1{{at} · one booking} other{{at} · {count} bookings}}",
+  "@bookingsOnTable": {
+    "description": "Сводка стола в списке броней: ближайший час и сколько броней",
+    "placeholders": { "count": { "type": "int" }, "at": {} }
+  },
   "bookingsEmpty": "Nothing booked yet",
   "bookingArrived": "New booking: {name}",
   "bookingStatusPending": "Not answered",
@@ -2436,6 +2450,11 @@
         "type": "String"
       }
     }
+  },
+  "roundAtLabel": "{round} · {at}",
+  "@roundAtLabel": {
+    "description": "Заголовок раунда со временем: «РАУНД 2 · 21:40»",
+    "placeholders": { "round": {}, "at": {} }
   },
   "roundAuthorLabel": "{round} · {name}",
   "@roundAuthorLabel": {
