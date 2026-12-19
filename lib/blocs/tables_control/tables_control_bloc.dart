@@ -61,10 +61,32 @@ class TablesControlBloc extends Bloc<TablesControlEvent, TablesControlState> {
     }
   }
 
+  bool _fetching = false;
+  bool _fetchAgain = false;
+
+  /// Зал перечитывается на каждое событие заказа, а они идут пачкой. Пока
+  /// один запрос в пути, следующие ждут его и сливаются в один: последнее
+  /// слово всё равно за свежим ответом (19 дек 2026).
   Future<void> _onFetchAll(
     TablesControlFetchAll event,
     Emitter<TablesControlState> emit,
   ) async {
+    if (_fetching) {
+      _fetchAgain = true;
+      return;
+    }
+    _fetching = true;
+    try {
+      do {
+        _fetchAgain = false;
+        await _fetchAll(emit);
+      } while (_fetchAgain);
+    } finally {
+      _fetching = false;
+    }
+  }
+
+  Future<void> _fetchAll(Emitter<TablesControlState> emit) async {
     emit(state.copyWith(isLoading: true, clearError: true));
 
     try {

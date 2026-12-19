@@ -28,6 +28,7 @@ import '../../services/stock_api_service.dart';
 import '../../widgets/ds/ds.dart';
 import '../stock/catalog_sheet.dart';
 import 'categories/add_extra_drawer.dart';
+import '../../utils/photo_decode.dart';
 
 /// Opens the editor for [product], or for a dish about to be created in
 /// [categoryId].
@@ -1028,6 +1029,7 @@ class _DishEditScreenState extends State<DishEditScreen> {
                       borderRadius: BorderRadius.circular(AppRadius.r12),
                       child: CachedNetworkImage(
                         imageUrl: '${ApiConfig.baseUrl}${_imageUrl!}',
+                        memCacheWidth: photoDecodeWidth(context, 80),
                         width: 80,
                         height: 80,
                         fit: BoxFit.cover,

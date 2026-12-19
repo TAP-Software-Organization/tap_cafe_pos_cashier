@@ -118,54 +118,70 @@ class TouchBridge {
       }
 
       _setTouchKeyboardVisible = _dylib!
-          .lookupFunction<SetTouchKeyboardVisibleNative, SetTouchKeyboardVisibleDart>(
-              'SetTouchKeyboardVisible');
+          .lookupFunction<
+            SetTouchKeyboardVisibleNative,
+            SetTouchKeyboardVisibleDart
+          >('SetTouchKeyboardVisible');
 
       _setTouchToMouseEnabled = _dylib!
-          .lookupFunction<SetTouchToMouseEnabledNative, SetTouchToMouseEnabledDart>(
-              'SetTouchToMouseEnabled');
+          .lookupFunction<
+            SetTouchToMouseEnabledNative,
+            SetTouchToMouseEnabledDart
+          >('SetTouchToMouseEnabled');
 
       _getLastInputWasTouch = _dylib!
           .lookupFunction<GetLastInputWasTouchNative, GetLastInputWasTouchDart>(
-              'GetLastInputWasTouch');
+            'GetLastInputWasTouch',
+          );
 
       _setOskOpenedByUs = _dylib!
           .lookupFunction<SetOskOpenedByUsNative, SetOskOpenedByUsDart>(
-              'SetOskOpenedByUs');
+            'SetOskOpenedByUs',
+          );
 
       _getOskOpenedByUs = _dylib!
           .lookupFunction<GetOskOpenedByUsNative, GetOskOpenedByUsDart>(
-              'GetOskOpenedByUs');
+            'GetOskOpenedByUs',
+          );
 
       _isTouchKeyboardVisible = _dylib!
-          .lookupFunction<IsTouchKeyboardVisibleNative, IsTouchKeyboardVisibleDart>(
-              'IsTouchKeyboardVisible');
+          .lookupFunction<
+            IsTouchKeyboardVisibleNative,
+            IsTouchKeyboardVisibleDart
+          >('IsTouchKeyboardVisible');
 
-      _isSlateMode = _dylib!
-          .lookupFunction<IsSlateModeNative, IsSlateModeDart>(
-              'IsSlateMode');
+      _isSlateMode = _dylib!.lookupFunction<IsSlateModeNative, IsSlateModeDart>(
+        'IsSlateMode',
+      );
 
       _isSystemDocked = _dylib!
           .lookupFunction<IsSystemDockedNative, IsSystemDockedDart>(
-              'IsSystemDocked');
+            'IsSystemDocked',
+          );
 
       _initialized = true;
       _lastInitError = null;
-      debugPrint('[TouchBridge] Successfully bound native touch bridge DLL functions.');
+      debugPrint(
+        '[TouchBridge] Successfully bound native touch bridge DLL functions.',
+      );
       if (enableTouchToMouse) {
         setToMouseEnabled(true);
       }
       return true;
     } catch (e) {
       _lastInitError = e.toString();
-      debugPrint('[TouchBridge] Failed to load native touch bridge functions: $e');
+      debugPrint(
+        '[TouchBridge] Failed to load native touch bridge functions: $e',
+      );
       return false;
     }
   }
 
   static void setKeyboardVisible(bool visible) {
     if (visible && GlobalTouchKeyboardGuard.isOskLocked) {
-      debugPrint('[TouchBridge] OSK show request blocked due to active navigation/action lock.');
+      debugPrint(
+        '[TouchBridge] OSK show request blocked due to active navigation/action lock.',
+      );
       return;
     }
     if (_setTouchKeyboardVisible != null) {
@@ -284,30 +300,73 @@ class TouchBridge {
 }
 
 /// Real-time monitor for the Windows touch keyboard window visibility.
+///
+/// TAP fork: upstream asked Windows every 80 ms for as long as the till was
+/// open, touched or not. One question is four window searches and a COM object,
+/// on the thread that draws the screen — twelve times a second, all day. Found
+/// while looking for why an old all-in-one till stutters (19 Dec 2026).
+///
+/// The keyboard comes up because somebody touched the screen or focus moved, so
+/// the monitor now looks closely only for [activeFor] after a [poke], and once
+/// in [idleMs] otherwise, for whatever opens it without us.
 class OskWindowMonitor {
-  OskWindowMonitor({this.intervalMs = 100, this.onAppeared});
+  OskWindowMonitor({
+    this.intervalMs = 100,
+    this.idleMs = 2000,
+    this.activeFor = const Duration(milliseconds: 1500),
+    this.onAppeared,
+    @visibleForTesting this.probe,
+  });
   final int intervalMs;
+  final int idleMs;
+  final Duration activeFor;
   final VoidCallback? onAppeared;
+
+  /// Stands in for the question to Windows in tests.
+  final bool Function()? probe;
+
   Timer? _timer;
   bool _wasVisible = false;
+  bool _running = false;
+  int _closeLooksLeft = 0;
 
   void start() {
     if (!OskPlatform.isWindows) return;
-    _timer?.cancel();
-    _timer = Timer.periodic(Duration(milliseconds: intervalMs), (timer) {
-      bool current = isKeyboardWindowVisible();
-      if (current && !_wasVisible) {
-        _wasVisible = true;
-        if (onAppeared != null) onAppeared!();
-      } else if (!current && _wasVisible) {
-        _wasVisible = false;
-      }
-    });
+    _running = true;
+    poke();
   }
 
   void stop() {
+    _running = false;
+    _closeLooksLeft = 0;
     _timer?.cancel();
     _timer = null;
+  }
+
+  /// Something happened that may bring the keyboard up: look closely for a while.
+  void poke() {
+    if (!_running) return;
+    final wasIdle = _closeLooksLeft <= 0;
+    _closeLooksLeft = activeFor.inMilliseconds ~/ intervalMs;
+    if (wasIdle) _schedule();
+  }
+
+  void _schedule() {
+    _timer?.cancel();
+    if (!_running) return;
+    _timer = Timer(
+      Duration(milliseconds: _closeLooksLeft > 0 ? intervalMs : idleMs),
+      _look,
+    );
+  }
+
+  void _look() {
+    if (_closeLooksLeft > 0) _closeLooksLeft--;
+    final current = (probe ?? isKeyboardWindowVisible)();
+    final appeared = current && !_wasVisible;
+    _wasVisible = current;
+    _schedule();
+    if (appeared) onAppeared?.call();
   }
 
   static bool isKeyboardWindowVisible() {
@@ -345,12 +404,14 @@ bool tapLandedOnText({
   required List<String> widgetTypes,
 }) {
   if (hitTestEditable) return true;
-  return widgetTypes.any((w) =>
-      w == 'TextFieldTapRegion' ||
-      w == 'EditableText' ||
-      w == 'TextField' ||
-      w == 'TextFormField' ||
-      w == 'OskTextField');
+  return widgetTypes.any(
+    (w) =>
+        w == 'TextFieldTapRegion' ||
+        w == 'EditableText' ||
+        w == 'TextField' ||
+        w == 'TextFormField' ||
+        w == 'OskTextField',
+  );
 }
 
 /// A global widget that intercept touch events and controls the Windows virtual keyboard.
@@ -379,7 +440,8 @@ class GlobalTouchKeyboardGuard extends StatefulWidget {
   }
 
   @override
-  State<GlobalTouchKeyboardGuard> createState() => GlobalTouchKeyboardGuardState();
+  State<GlobalTouchKeyboardGuard> createState() =>
+      GlobalTouchKeyboardGuardState();
 }
 
 class GlobalTouchKeyboardGuardState extends State<GlobalTouchKeyboardGuard> {
@@ -396,14 +458,23 @@ class GlobalTouchKeyboardGuardState extends State<GlobalTouchKeyboardGuard> {
     }
   }
 
+  /// Only ever wrote to the log — and cost two more questions to Windows on
+  /// every tap. Asked only when somebody is going to read the answer.
+  static const bool _tracing = kDebugMode || bool.fromEnvironment('OSK_LOG');
+
   static void checkPostOperationVisibility(String source) {
+    if (!_tracing) return;
     Future.delayed(const Duration(milliseconds: 150), () {
       final isStillVisible = OskWindowMonitor.isKeyboardWindowVisible();
-      debugPrint('🔍 [OSK POST-CHECK] Source: $source | Keyboard visible post-operation: $isStillVisible');
+      debugPrint(
+        '🔍 [OSK POST-CHECK] Source: $source | Keyboard visible post-operation: $isStillVisible',
+      );
       if (isStillVisible) {
         final primary = FocusManager.instance.primaryFocus;
         final isTextFocused = primary != null && _focusIsEditable(primary);
-        debugPrint('🔍 [OSK POST-CHECK] Keyboard is visible! Focus in Text Field: $isTextFocused');
+        debugPrint(
+          '🔍 [OSK POST-CHECK] Keyboard is visible! Focus in Text Field: $isTextFocused',
+        );
       }
     });
   }
@@ -412,12 +483,12 @@ class GlobalTouchKeyboardGuardState extends State<GlobalTouchKeyboardGuard> {
   void initState() {
     super.initState();
     TouchBridge.init();
-    
+
     // Listen to focus changes to dynamically toggle touch-to-mouse emulation (autocorrect fix)
     FocusManager.instance.addListener(_handleFocusChange);
-    
+
     _oskMonitor = OskWindowMonitor(
-      intervalMs: 80,
+      intervalMs: 100,
       onAppeared: () {
         if (OskPlatform.isWindows) {
           final primary = FocusManager.instance.primaryFocus;
@@ -426,9 +497,13 @@ class GlobalTouchKeyboardGuardState extends State<GlobalTouchKeyboardGuard> {
           // keyboard turns up unbidden on a till. Windows opening it by itself
           // and the guard opening it deliberately look identical from the
           // outside, and only this flag tells them apart.
-          debugPrint('⌨️ [OSK MONITOR] Keyboard appeared. Focus is in Text Field: $isTextFocused | Lock: ${GlobalTouchKeyboardGuard.isOskLocked} | OpenedByUs: ${TouchBridge.getOskOpenedByUs()}');
+          debugPrint(
+            '⌨️ [OSK MONITOR] Keyboard appeared. Focus is in Text Field: $isTextFocused | Lock: ${GlobalTouchKeyboardGuard.isOskLocked} | OpenedByUs: ${TouchBridge.getOskOpenedByUs()}',
+          );
           if (!isTextFocused || GlobalTouchKeyboardGuard.isOskLocked) {
-            debugPrint('👉 [OSK MONITOR] Suppressing unexpected keyboard window appearance because focus is not in editable field or lock is active.');
+            debugPrint(
+              '👉 [OSK MONITOR] Suppressing unexpected keyboard window appearance because focus is not in editable field or lock is active.',
+            );
             TouchBridge.setKeyboardVisible(false);
             checkPostOperationVisibility('Monitor Suppression');
           }
@@ -447,15 +522,20 @@ class GlobalTouchKeyboardGuardState extends State<GlobalTouchKeyboardGuard> {
 
   void _handleFocusChange() {
     if (!OskPlatform.isWindows) return;
+    _oskMonitor.poke();
     final primary = FocusManager.instance.primaryFocus;
     final isTextFocused = primary != null && _focusIsEditable(primary);
-    
+
     // Disable touch-to-mouse translation when typing, to restore native touch typing/autocorrect
     if (isTextFocused) {
-      debugPrint('[OSK Guard] Focus shifted to editable field. Disabling touch-to-mouse translation.');
+      debugPrint(
+        '[OSK Guard] Focus shifted to editable field. Disabling touch-to-mouse translation.',
+      );
       TouchBridge.setToMouseEnabled(false);
     } else {
-      debugPrint('[OSK Guard] Focus cleared from editable field. Re-enabling touch-to-mouse translation.');
+      debugPrint(
+        '[OSK Guard] Focus cleared from editable field. Re-enabling touch-to-mouse translation.',
+      );
       TouchBridge.setToMouseEnabled(true);
     }
   }
@@ -475,7 +555,9 @@ class GlobalTouchKeyboardGuardState extends State<GlobalTouchKeyboardGuard> {
     bool isEditable = false;
     node.context?.visitAncestorElements((element) {
       final name = element.widget.runtimeType.toString();
-      if (name == 'TextField' || name == 'TextFormField' || name == 'EditableText') {
+      if (name == 'TextField' ||
+          name == 'TextFormField' ||
+          name == 'EditableText') {
         isEditable = true;
         return false;
       }
@@ -484,7 +566,10 @@ class GlobalTouchKeyboardGuardState extends State<GlobalTouchKeyboardGuard> {
     return isEditable;
   }
 
-  static bool _hitTestIncludesEditable(BuildContext context, PointerDownEvent event) {
+  static bool _hitTestIncludesEditable(
+    BuildContext context,
+    PointerDownEvent event,
+  ) {
     final view = View.maybeOf(context);
     if (view == null) return false;
     final result = HitTestResult();
@@ -497,7 +582,10 @@ class GlobalTouchKeyboardGuardState extends State<GlobalTouchKeyboardGuard> {
     return false;
   }
 
-  static List<String> _getTappedWidgetTypes(BuildContext context, PointerDownEvent event) {
+  static List<String> _getTappedWidgetTypes(
+    BuildContext context,
+    PointerDownEvent event,
+  ) {
     final view = View.maybeOf(context);
     if (view == null) return [];
     final result = HitTestResult();
@@ -527,6 +615,7 @@ class GlobalTouchKeyboardGuardState extends State<GlobalTouchKeyboardGuard> {
   }
 
   void _onPointerDown(BuildContext context, PointerDownEvent event) {
+    _oskMonitor.poke();
     // TAP fork: upstream 1.0.1 assigned `isTextWidgetInStack` only inside the
     // `if (kDebugMode)` branch, so in a release build it was always false and
     // the whole decision rested on `_hitTestIncludesEditable` alone. A till
@@ -538,7 +627,9 @@ class GlobalTouchKeyboardGuardState extends State<GlobalTouchKeyboardGuard> {
     final tappedWidgets = _getTappedWidgetTypes(context, event);
 
     if (kDebugMode) {
-      debugPrint('[OSK Guard] Tap detected - Hit-test editable: $isTextFieldTapped | Widgets: $tappedWidgets');
+      debugPrint(
+        '[OSK Guard] Tap detected - Hit-test editable: $isTextFieldTapped | Widgets: $tappedWidgets',
+      );
     }
 
     final isTextField = tapLandedOnText(
@@ -552,9 +643,12 @@ class GlobalTouchKeyboardGuardState extends State<GlobalTouchKeyboardGuard> {
         // GetLastInputWasTouch() was dead code (always returned false).
         // event.kind is set by Flutter's Windows embedder based on the actual
         // WM_POINTER message type - reliable without any native C++ stub.
-        final isTouch = event.kind == PointerDeviceKind.touch ||
-                        event.kind == PointerDeviceKind.stylus;
-        debugPrint('[OSK Guard] TextField tap - input kind: ${event.kind.name}, isTouch: $isTouch');
+        final isTouch =
+            event.kind == PointerDeviceKind.touch ||
+            event.kind == PointerDeviceKind.stylus;
+        debugPrint(
+          '[OSK Guard] TextField tap - input kind: ${event.kind.name}, isTouch: $isTouch',
+        );
         if (isTouch) {
           _lastTapWasTextField = true;
           TouchBridge.setOskOpenedByUs(true);
@@ -562,29 +656,37 @@ class GlobalTouchKeyboardGuardState extends State<GlobalTouchKeyboardGuard> {
           Future.delayed(const Duration(milliseconds: 250), () {
             if (mounted && _lastTapWasTextField) {
               if (!GlobalTouchKeyboardGuard.isOskLocked) {
-                final isAlreadyVisible = OskWindowMonitor.isKeyboardWindowVisible();
+                final isAlreadyVisible =
+                    OskWindowMonitor.isKeyboardWindowVisible();
                 if (!isAlreadyVisible) {
-                  debugPrint('[OSK Guard] Windows did NOT auto-open OSK — opening via COM Toggle (250ms post-check).');
+                  debugPrint(
+                    '[OSK Guard] Windows did NOT auto-open OSK — opening via COM Toggle (250ms post-check).',
+                  );
                   TouchBridge.setKeyboardVisible(true);
                 } else {
-                  debugPrint('[OSK Guard] Windows already opened OSK — no action needed.');
+                  debugPrint(
+                    '[OSK Guard] Windows already opened OSK — no action needed.',
+                  );
                 }
               } else {
-                debugPrint('[OSK Guard] OSK open blocked because navigation/action lock is active.');
+                debugPrint(
+                  '[OSK Guard] OSK open blocked because navigation/action lock is active.',
+                );
               }
             }
           });
         } else {
           // Mouse/trackpad tap on TextField — do NOT open OSK
           _lastTapWasTextField = false;
-          debugPrint('[OSK Guard] TextField tap via mouse/trackpad — OSK suppressed.');
+          debugPrint(
+            '[OSK Guard] TextField tap via mouse/trackpad — OSK suppressed.',
+          );
         }
       } else {
         _lastTapWasTextField = true;
       }
       return;
     }
-
 
     final primary = FocusManager.instance.primaryFocus;
     final isTextFocused = primary != null && _focusIsEditable(primary);
@@ -613,10 +715,7 @@ class GlobalTouchKeyboardGuardState extends State<GlobalTouchKeyboardGuard> {
     return Listener(
       behavior: HitTestBehavior.translucent,
       onPointerDown: (e) => _onPointerDown(context, e),
-      child: AbsorbPointer(
-        absorbing: locked,
-        child: widget.child,
-      ),
+      child: AbsorbPointer(absorbing: locked, child: widget.child),
     );
   }
 }
@@ -631,13 +730,15 @@ class KeyboardSuppressingNavigatorObserver extends NavigatorObserver {
 
       // Listen to transition completion to release lock + 500ms cooldown
       if (route is TransitionRoute) {
-        route.completed.then((_) {
-          Future.delayed(const Duration(milliseconds: 500), () {
-            GlobalTouchKeyboardGuard.setNavigationLock(false);
-          });
-        }).catchError((_) {
-          GlobalTouchKeyboardGuard.setNavigationLock(false);
-        });
+        route.completed
+            .then((_) {
+              Future.delayed(const Duration(milliseconds: 500), () {
+                GlobalTouchKeyboardGuard.setNavigationLock(false);
+              });
+            })
+            .catchError((_) {
+              GlobalTouchKeyboardGuard.setNavigationLock(false);
+            });
       } else {
         Future.delayed(const Duration(milliseconds: 500), () {
           GlobalTouchKeyboardGuard.setNavigationLock(false);
@@ -697,7 +798,9 @@ class OskActionButton extends StatelessWidget {
               // 1. Preemptively clear focus & close keyboard
               FocusManager.instance.primaryFocus?.unfocus();
               TouchBridge.setKeyboardVisible(false);
-              GlobalTouchKeyboardGuardState.checkPostOperationVisibility('OskActionButton');
+              GlobalTouchKeyboardGuardState.checkPostOperationVisibility(
+                'OskActionButton',
+              );
 
               // 2. Lock OSK immediately
               GlobalTouchKeyboardGuard.setActionButtonLock(true);

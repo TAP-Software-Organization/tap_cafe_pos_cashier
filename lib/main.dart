@@ -62,7 +62,10 @@ void main() async {
       // растягивала его до этого минимума — правый край уходил за экран.
       minimumSize: Platform.isWindows ? null : const Size(1138, 710),
       center: true,
-      backgroundColor: Colors.transparent,
+      // На Windows фон окна не трогаем. Прозрачный включал у рамки режим
+      // прозрачного градиента: окно складывалось с рабочим столом на каждом
+      // кадре, а на старой видеокарте это ещё и мусор по краям (19 дек 2026).
+      backgroundColor: Platform.isWindows ? null : Colors.transparent,
       titleBarStyle: TitleBarStyle.normal,
       // What the taskbar button and the title bar say. It used to say
       // "Manager", which matches neither the installer, the Start menu entry

@@ -226,10 +226,9 @@ extern "C" __declspec(dllexport) bool IsOskVisibleViaInputPane();
 
 // Combined: uses all three methods (FindWindow, AppFrameWindow children, and COM InputPane Location), returning combined result
 static bool IsKeyboardVisible() {
-  bool a = IsKeyboardVisibleMethodA();
-  bool b = IsKeyboardVisibleMethodB();
-  bool c = IsOskVisibleViaInputPane();
-  return a || b || c;
+  // TAP fork: cheapest first, and stop at the first yes.
+  return IsKeyboardVisibleMethodA() || IsKeyboardVisibleMethodB() ||
+         IsOskVisibleViaInputPane();
 }
 
 // ─── P0: TabTip Health Check ──────────────────────────────────────────────────
