@@ -247,6 +247,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get orderAddGuestName => 'Добавить имя';
 
   @override
+  String get orderEditGuestName => 'Изменить имя';
+
+  @override
   String get comment => 'Комментарий';
 
   @override
@@ -2440,6 +2443,15 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get bookingUntil => 'До';
+
+  @override
+  String get bookingUntilAny => 'Сколько захотят';
+
+  @override
+  String get bookingNoEnd => 'Без ограничения';
+
+  @override
+  String get bookingClearEnd => 'Убрать время';
 
   @override
   String bookingLastsHours(int count) {

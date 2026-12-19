@@ -224,8 +224,6 @@ void main() {
   });
 
   testWidgets('в новой брони есть оба времени, начало и конец', (tester) async {
-    // Полтора часа — столько стол держат по умолчанию, столько же ставит
-    // бокс, когда конца ему не назвали.
     await _pumpAll(tester, []);
 
     await tester.tap(find.text('Новая бронь').first);
@@ -233,6 +231,34 @@ void main() {
 
     expect(find.text('Когда'), findsOneWidget);
     expect(find.text('До'), findsOneWidget);
-    expect(find.text('1 час 30 мин'), findsOneWidget);
+  });
+
+  testWidgets('новая бронь начинается без конца', (tester) async {
+    // Час ухода гость обычно не знает сам, и большинство броней заводят так
+    // (Расул, 19 дек 2026). Пустое поле — не забытое, а осознанное: стол
+    // держат, сколько гость просидит.
+    await _pumpAll(tester, []);
+
+    await tester.tap(find.text('Новая бронь').first);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Сколько захотят'), findsOneWidget);
+    expect(find.text('Без ограничения'), findsOneWidget);
+  });
+
+  testWidgets('бронь без конца показывает одно начало', (tester) async {
+    // Записана она предельными двенадцатью часами, и «14:00 – 02:00» в ней
+    // означало бы час, которого кассир не называл.
+    await _pumpAll(tester, [
+      _booking(
+        tableId: 't5',
+        reservedFor: DateTime(2026, 12, 18, 14),
+        durationMinutes: 720,
+      ),
+    ]);
+    await _openTable(tester, 'Стол 5');
+
+    expect(find.textContaining('14:00'), findsWidgets);
+    expect(find.textContaining('– 02:00'), findsNothing);
   });
 }

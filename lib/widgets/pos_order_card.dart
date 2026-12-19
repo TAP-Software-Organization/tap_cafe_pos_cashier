@@ -225,6 +225,34 @@ class PosOrderCard extends StatelessWidget {
             ),
           ],
         ),
+      // Имя — рядом со столом, потому что отвечает на тот же вопрос: чей это
+      // счёт. В шапке, а не только в раскрытой карточке: зал ищет «заказ
+      // Мяхри» среди свёрнутых, и ради имени пришлось бы открывать каждый
+      // (Расул, 19 дек 2026).
+      if (_guestName != null)
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.person_outline,
+              size: 16,
+              color: AppColors.textTertiary,
+            ),
+            const SizedBox(width: 4),
+            // Длинное имя теряет буквы, а не ломает строку: ширину здесь
+            // делят номер, стол и тип, и каждый из них без своих букв
+            // бессмыслен.
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 140),
+              child: Text(
+                _guestName!,
+                style: AppStyle.labelSm.copyWith(color: AppColors.textPrimary),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
       Text(
         _orderTypeLabel(context),
         style: AppStyle.paraSm.copyWith(color: AppColors.textTertiary),
@@ -509,6 +537,14 @@ class PosOrderCard extends StatelessWidget {
     // Anything that is not a Turkmen mobile is shown as it was stored rather
     // than squeezed into a mask it does not fit.
     return local.length < 9 ? stored : '+993 $local';
+  }
+
+  /// Имя гостя, если оно вписано. Пустая строка — это «имени нет»: касса
+  /// стирает имя именно ею, и в шапке она нарисовала бы иконку человека
+  /// рядом с пустотой.
+  String? get _guestName {
+    final typed = order.customerName?.trim();
+    return typed == null || typed.isEmpty ? null : typed;
   }
 
   /// Past this many the strip stops naming dishes and starts counting them:
@@ -2622,7 +2658,10 @@ class _CancelDecisionRow extends StatelessWidget {
   }
 }
 
-/// Имя на заказе: строка, которая открывает поле для ввода.
+/// Имя на заказе: строка, которая открывает поле для ввода. Самого имени
+/// здесь нет — оно стоит в шапке карточки, видное и когда её свернули, а
+/// внизу осталось только действие: вписать или поправить. Напечатанное
+/// дважды в одной карточке, имя читается как два разных гостя.
 class _GuestName extends StatelessWidget {
   const _GuestName({required this.order});
 
@@ -2638,31 +2677,27 @@ class _GuestName extends StatelessWidget {
     }.contains(order.orderStatus.toUpperCase());
 
     // Закрытый счёт не переписывают: имя на нём — часть того, что уже
-    // напечатано гостю.
-    if (closed && name.isEmpty) return const SizedBox.shrink();
+    // напечатано гостю. Править нечего — и строки нет, имя гость видит в
+    // шапке.
+    if (closed) return const SizedBox.shrink();
 
     return InkWell(
-      onTap: closed ? null : () => _edit(context, l10n),
+      onTap: () => _edit(context, l10n),
       child: Row(
         children: [
           Expanded(
             child: Text(
-              name.isEmpty ? l10n.orderAddGuestName : name,
-              style: AppStyle.b2Medium.copyWith(
-                color: name.isEmpty
-                    ? AppColors.textTertiary
-                    : AppColors.textSecondary,
-              ),
+              name.isEmpty ? l10n.orderAddGuestName : l10n.orderEditGuestName,
+              style: AppStyle.b2Medium.copyWith(color: AppColors.textTertiary),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
           ),
-          if (!closed)
-            Icon(
-              name.isEmpty ? Icons.add : Icons.edit_outlined,
-              size: 16,
-              color: AppColors.textTertiary,
-            ),
+          Icon(
+            name.isEmpty ? Icons.add : Icons.edit_outlined,
+            size: 16,
+            color: AppColors.textTertiary,
+          ),
         ],
       ),
     );

@@ -245,6 +245,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get orderAddGuestName => 'Add a name';
 
   @override
+  String get orderEditGuestName => 'Edit name';
+
+  @override
   String get comment => 'Comment';
 
   @override
@@ -2418,6 +2421,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get bookingUntil => 'Until';
+
+  @override
+  String get bookingUntilAny => 'As long as they like';
+
+  @override
+  String get bookingNoEnd => 'No limit';
+
+  @override
+  String get bookingClearEnd => 'Clear the time';
 
   @override
   String bookingLastsHours(int count) {

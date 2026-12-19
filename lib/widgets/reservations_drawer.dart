@@ -342,12 +342,15 @@ class _BookingRow extends StatelessWidget {
     final (label, tone) = _status(context);
     // «18 дек, 14:00 – 20:00»: до какого часа стол держат, видно сразу —
     // иначе зал не знает, когда его можно отдать следующим гостям.
-    final ends = booking.reservedFor.add(
-      Duration(minutes: booking.durationMinutes),
-    );
-    final when =
-        '${DateFormat('d MMM, HH:mm').format(booking.reservedFor)}'
-        ' – ${DateFormat('HH:mm').format(ends)}';
+    //
+    // Бронь, которой конца не назначили, записана предельными двенадцатью
+    // часами, и «14:00 – 02:00» в ней означало бы час, которого кассир не
+    // называл. Такая показывает одно начало.
+    final started = DateFormat('d MMM, HH:mm').format(booking.reservedFor);
+    final openEnded = booking.durationMinutes >= openEndedMinutes;
+    final when = openEnded
+        ? started
+        : '$started – ${DateFormat('HH:mm').format(booking.reservedFor.add(Duration(minutes: booking.durationMinutes)))}';
 
     return Container(
       margin: const EdgeInsets.only(bottom: AppSpace.s3),
@@ -474,6 +477,10 @@ class _BookingRow extends StatelessWidget {
   }
 }
 
+/// Предел брони в боксе: дольше двенадцати часов он её не примет. Этим же
+/// числом записывается бронь без конца — «пусть сидят сколько хотят».
+const int openEndedMinutes = 720;
+
 class _BookingDraft {
   const _BookingDraft({
     required this.name,
@@ -488,15 +495,20 @@ class _BookingDraft {
   final String phone;
   final DateTime when;
 
-  /// До какого часа стол держат. Бокс хранит длительность в минутах, но
-  /// кассир думает часами: «с двух до восьми», а не «на триста шестьдесят
-  /// минут».
-  final DateTime until;
+  /// До какого часа стол держат, или null — «пусть сидят сколько хотят»
+  /// (Расул, 19 дек 2026). Бокс хранит длительность в минутах, но кассир
+  /// думает часами: «с двух до восьми», а не «на триста шестьдесят минут».
+  final DateTime? until;
 
   final int guests;
   final String? notes;
 
-  int get durationMinutes => until.difference(when).inMinutes;
+  /// Поле брони в боксе обязательное, и «без конца» в нём выразить нечем:
+  /// ноль означал бы бронь, которая кончилась не начавшись, и гостевой сайт
+  /// счёл бы стол свободным. Поэтому бронь без конца держит стол предельные
+  /// двенадцать часов — дольше бокс всё равно не берёт.
+  int get durationMinutes =>
+      until == null ? openEndedMinutes : until!.difference(when).inMinutes;
 }
 
 /// Someone rang the cafe.
@@ -521,9 +533,10 @@ class _NewBookingDialogState extends State<_NewBookingDialog> {
     DateTime.now().hour + 1,
   );
 
-  /// До какого часа. Полтора часа — столько держат стол по умолчанию, и
-  /// столько же ставит бокс, когда конца ему не назвали.
-  late DateTime _until = _when.add(const Duration(minutes: 90));
+  /// До какого часа, или null — кассир конца не назвал, и стол держат,
+  /// сколько гость просидит. Так и заводят большинство броней: час ухода
+  /// гость обычно не знает сам.
+  DateTime? _until;
 
   @override
   void dispose() {
@@ -548,18 +561,23 @@ class _NewBookingDialogState extends State<_NewBookingDialog> {
     );
     if (time == null) return;
     setState(() {
-      final was = _until.difference(_when);
+      final was = _until?.difference(_when);
       _when = DateTime(date.year, date.month, date.day, time.hour, time.minute);
       // Начало переехало — конец едет за ним, сохраняя длительность: иначе
-      // перенос брони с вечера на утро оставил бы конец во вчера.
-      _until = _when.add(was);
+      // перенос брони с вечера на утро оставил бы конец во вчера. Конца нет —
+      // и двигать нечего.
+      _until = was == null ? null : _when.add(was);
     });
   }
 
   Future<void> _pickUntil() async {
     final time = await showTimePicker(
       context: context,
-      initialTime: TimeOfDay.fromDateTime(_until),
+      // Пока конца нет, часы открываются на полутора часах от начала: это
+      // обычная посадка, и кассиру остаётся подкрутить, а не набирать с нуля.
+      initialTime: TimeOfDay.fromDateTime(
+        _until ?? _when.add(const Duration(minutes: 90)),
+      ),
     );
     if (time == null) return;
     setState(() {
@@ -571,7 +589,7 @@ class _NewBookingDialogState extends State<_NewBookingDialog> {
         time.minute,
       );
       // «С 23:00 до 01:00» — это ночь, а не бронь задом наперёд: час раньше
-      // начала means следующий день.
+      // начала значит следующий день.
       if (!end.isAfter(_when)) end = end.add(const Duration(days: 1));
       _until = end;
     });
@@ -580,7 +598,9 @@ class _NewBookingDialogState extends State<_NewBookingDialog> {
   /// «6 ч» или «1 ч 30 мин» — рядом с часами, чтобы кассир видел, на сколько
   /// держит стол, не считая в уме.
   String _spell(AppLocalizations l10n) {
-    final total = _until.difference(_when).inMinutes;
+    final end = _until;
+    if (end == null) return l10n.bookingNoEnd;
+    final total = end.difference(_when).inMinutes;
     final hours = total ~/ 60;
     final minutes = total % 60;
     if (hours == 0) return l10n.bookingLastsMinutes(minutes);
@@ -592,7 +612,7 @@ class _NewBookingDialogState extends State<_NewBookingDialog> {
   Widget build(BuildContext context) {
     final l10n = l10nOf(context);
     final guests = int.tryParse(_guests.text.trim()) ?? 0;
-    final minutes = _until.difference(_when).inMinutes;
+    final minutes = _until?.difference(_when).inMinutes ?? openEndedMinutes;
     // Двенадцать часов — предел бокса. Показываем это заранее: кассир,
     // собравший бронь «с полудня до двух ночи», иначе упёрся бы в отказ
     // сервера уже после того, как всё набрал.
@@ -656,11 +676,26 @@ class _NewBookingDialogState extends State<_NewBookingDialog> {
                   child: InkWell(
                     onTap: _pickUntil,
                     child: InputDecorator(
-                      decoration: InputDecoration(labelText: l10n.bookingUntil),
+                      decoration: InputDecoration(
+                        labelText: l10n.bookingUntil,
+                        // Крестик только когда есть что снимать: иначе он
+                        // обещает действие, которого нет.
+                        suffixIcon: _until == null
+                            ? null
+                            : IconButton(
+                                icon: const Icon(Icons.close, size: 18),
+                                tooltip: l10n.bookingClearEnd,
+                                onPressed: () => setState(() => _until = null),
+                              ),
+                      ),
                       child: Text(
-                        DateFormat('HH:mm').format(_until),
+                        _until == null
+                            ? l10n.bookingUntilAny
+                            : DateFormat('HH:mm').format(_until!),
                         style: AppStyle.labelSm.copyWith(
-                          color: AppColors.textPrimary,
+                          color: _until == null
+                              ? AppColors.textTertiary
+                              : AppColors.textPrimary,
                         ),
                       ),
                     ),

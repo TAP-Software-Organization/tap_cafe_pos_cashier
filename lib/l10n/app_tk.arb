@@ -68,6 +68,7 @@
   "items": "{count} sany",
   "orderGuestName": "Myhmanyň ady",
   "orderAddGuestName": "At goşmak",
+  "orderEditGuestName": "Ady üýtget",
   "comment": "Teswir",
   "nothingInComments": "Teswirde hiç zat ýok",
   "reprint": "Täzeden çap et",
@@ -844,6 +845,9 @@
   "bookingWhen": "Haçan",
   "bookingGuestsCount": "Myhman sany",
   "bookingUntil": "Çenli",
+  "bookingUntilAny": "Islendik wagta çenli",
+  "bookingNoEnd": "Çäklendirmesiz",
+  "bookingClearEnd": "Wagty aýyr",
   "bookingLastsHours": "{count,plural, =1{1 sagat} other{{count} sagat}}",
   "@bookingLastsHours": {
     "placeholders": { "count": { "type": "int" } }

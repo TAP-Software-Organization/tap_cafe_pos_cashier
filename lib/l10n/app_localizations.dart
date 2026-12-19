@@ -510,6 +510,12 @@ abstract class AppLocalizations {
   /// **'Add a name'**
   String get orderAddGuestName;
 
+  /// No description provided for @orderEditGuestName.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit name'**
+  String get orderEditGuestName;
+
   /// No description provided for @comment.
   ///
   /// In en, this message translates to:
@@ -4289,6 +4295,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Until'**
   String get bookingUntil;
+
+  /// No description provided for @bookingUntilAny.
+  ///
+  /// In en, this message translates to:
+  /// **'As long as they like'**
+  String get bookingUntilAny;
+
+  /// No description provided for @bookingNoEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'No limit'**
+  String get bookingNoEnd;
+
+  /// No description provided for @bookingClearEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear the time'**
+  String get bookingClearEnd;
 
   /// No description provided for @bookingLastsHours.
   ///

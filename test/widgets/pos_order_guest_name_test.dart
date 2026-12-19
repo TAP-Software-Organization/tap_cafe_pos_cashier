@@ -70,7 +70,12 @@ PosOrder _order({String status = 'SENT_TO_KITCHEN', String? name}) =>
       ],
     });
 
-Future<void> _pump(WidgetTester tester, PosOrder order, _Orders orders) async {
+Future<void> _pump(
+  WidgetTester tester,
+  PosOrder order,
+  _Orders orders, {
+  bool expanded = true,
+}) async {
   LanguageProvider.instance.setLanguage('ru');
   tester.view.physicalSize = const Size(1600, 1200);
   tester.view.devicePixelRatio = 1.0;
@@ -95,7 +100,13 @@ Future<void> _pump(WidgetTester tester, PosOrder order, _Orders orders) async {
         ],
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
-          body: SingleChildScrollView(child: PosOrderCard(order: order)),
+          body: SingleChildScrollView(
+            child: PosOrderCard(
+              order: order,
+              expanded: expanded,
+              onToggleExpanded: () {},
+            ),
+          ),
         ),
       ),
     ),
@@ -138,5 +149,17 @@ void main() {
     await _pump(tester, _order(status: 'CLOSED'), _Orders());
 
     expect(find.text('Добавить имя'), findsNothing);
+  });
+
+  testWidgets('имя видно в шапке свёрнутой карточки', (tester) async {
+    // Зал ищет «заказ Мяхри» среди свёрнутых карточек: пока имя жило только
+    // внутри раскрытой, ради него приходилось открывать каждую (Расул, 19
+    // дек 2026).
+    final orders = _Orders();
+    await _pump(tester, _order(name: 'Мяхри'), orders, expanded: false);
+
+    expect(find.text('Мяхри'), findsOneWidget);
+    // Свёрнутая карточка низа не показывает — значит имя пришло из шапки.
+    expect(find.text('Изменить имя'), findsNothing);
   });
 }

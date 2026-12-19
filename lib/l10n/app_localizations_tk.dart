@@ -240,6 +240,9 @@ class AppLocalizationsTk extends AppLocalizations {
   String get orderAddGuestName => 'At goşmak';
 
   @override
+  String get orderEditGuestName => 'Ady üýtget';
+
+  @override
   String get comment => 'Teswir';
 
   @override
@@ -2401,6 +2404,15 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get bookingUntil => 'Çenli';
+
+  @override
+  String get bookingUntilAny => 'Islendik wagta çenli';
+
+  @override
+  String get bookingNoEnd => 'Çäklendirmesiz';
+
+  @override
+  String get bookingClearEnd => 'Wagty aýyr';
 
   @override
   String bookingLastsHours(int count) {

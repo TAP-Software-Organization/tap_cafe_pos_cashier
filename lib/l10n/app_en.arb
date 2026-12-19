@@ -122,6 +122,7 @@
   },
   "orderGuestName": "Guest name",
   "orderAddGuestName": "Add a name",
+  "orderEditGuestName": "Edit name",
   "comment": "Comment",
   "nothingInComments": "Nothing in comments",
   "reprint": "Reprint",
@@ -1354,6 +1355,9 @@
   "bookingWhen": "When",
   "bookingGuestsCount": "Guests",
   "bookingUntil": "Until",
+  "bookingUntilAny": "As long as they like",
+  "bookingNoEnd": "No limit",
+  "bookingClearEnd": "Clear the time",
   "bookingLastsHours": "{count,plural, =1{1 hour} other{{count} hours}}",
   "@bookingLastsHours": {
     "placeholders": { "count": { "type": "int" } }
