@@ -764,6 +764,13 @@ class AppLocalizationsRu extends AppLocalizations {
   String get selectRole => 'Выберите роль';
 
   @override
+  String get staffRoles => 'Роли';
+
+  @override
+  String get staffManyRolesLocked =>
+      'У сотрудника несколько ролей. Из кассы роль не меняется — назначения правят в веб-админке.';
+
+  @override
   String get initialPin => 'Начальный PIN';
 
   @override

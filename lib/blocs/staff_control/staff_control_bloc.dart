@@ -1,5 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../models/staff_member.dart';
 import '../../services/iam_api_service.dart';
 import '../../services/tables_api_service.dart';
 import '../../utils/api_error_message.dart';
@@ -34,6 +35,29 @@ class StaffControlBloc extends Bloc<StaffControlEvent, StaffControlState> {
   final IamApiService _apiService;
   final TablesApiService _tablesApiService;
 
+  /// Люди, а не назначения. Бокс отдаёт строку на каждое назначение роли, так
+  /// что человек с двумя ролями в филиале приходит дважды — список обязан
+  /// показать его один раз и со всеми ролями.
+  Future<List<StaffMember>> _fetchStaff() async {
+    return groupStaffAssignments(await _apiService.fetchStaff());
+  }
+
+  /// Подставляет ответ PATCH /staff/:id на место прежней строки человека.
+  ///
+  /// Ответ — это одно назначение, то, которое тронул бокс; остальные роли в
+  /// нём не видны. Человеку с несколькими ролями касса роль менять не даёт
+  /// (карточка показывает их списком и выбора не предлагает), поэтому
+  /// собранный список ролей остаётся прежним и человек не теряет вторую роль
+  /// до следующей загрузки списка.
+  List<StaffMember> _replaceMember(StaffMember updated) {
+    return state.staff.map((member) {
+      if (member.id != updated.id) return member;
+      return member.roles.length > 1
+          ? updated.copyWith(roles: member.roles)
+          : updated;
+    }).toList();
+  }
+
   Future<void> _onFetchAll(
     StaffControlFetchAll event,
     Emitter<StaffControlState> emit,
@@ -41,7 +65,7 @@ class StaffControlBloc extends Bloc<StaffControlEvent, StaffControlState> {
     emit(state.copyWith(isLoading: true, clearError: true));
 
     try {
-      final staff = await _apiService.fetchStaff();
+      final staff = await _fetchStaff();
       final roles = await _apiService.fetchRoles();
       final permissions = await _apiService.fetchPermissions();
 
@@ -95,7 +119,7 @@ class StaffControlBloc extends Bloc<StaffControlEvent, StaffControlState> {
         initialPin: event.initialPin,
       );
 
-      final staff = await _apiService.fetchStaff();
+      final staff = await _fetchStaff();
       emit(
         state.copyWith(
           staff: staff,
@@ -121,9 +145,7 @@ class StaffControlBloc extends Bloc<StaffControlEvent, StaffControlState> {
         isActive: event.isActive,
       );
 
-      final staff = state.staff
-          .map((member) => member.id == updated.id ? updated : member)
-          .toList();
+      final staff = _replaceMember(updated);
 
       emit(state.copyWith(staff: staff, isSaving: false, clearError: true));
     } catch (e) {
@@ -169,9 +191,7 @@ class StaffControlBloc extends Bloc<StaffControlEvent, StaffControlState> {
         newPassword: event.newPassword,
       );
 
-      final staff = state.staff
-          .map((member) => member.id == updated.id ? updated : member)
-          .toList();
+      final staff = _replaceMember(updated);
 
       emit(
         state.copyWith(

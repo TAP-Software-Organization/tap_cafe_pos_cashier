@@ -425,6 +425,8 @@
   "enterPhoneNumber": "Enter phone number as +993 ## ######",
   "role": "Role",
   "selectRole": "Select a role",
+  "staffRoles": "Roles",
+  "staffManyRolesLocked": "This person holds more than one role. The till cannot change it \u2014 assignments are edited in the web admin.",
   "initialPin": "Initial PIN",
   "enterInitialPin": "Enter a PIN (4–6 digits)",
   "permissions": "Permissions",

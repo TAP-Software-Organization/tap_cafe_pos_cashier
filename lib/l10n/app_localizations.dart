@@ -1398,6 +1398,18 @@ abstract class AppLocalizations {
   /// **'Select a role'**
   String get selectRole;
 
+  /// No description provided for @staffRoles.
+  ///
+  /// In en, this message translates to:
+  /// **'Roles'**
+  String get staffRoles;
+
+  /// No description provided for @staffManyRolesLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'This person holds more than one role. The till cannot change it — assignments are edited in the web admin.'**
+  String get staffManyRolesLocked;
+
   /// No description provided for @initialPin.
   ///
   /// In en, this message translates to:
