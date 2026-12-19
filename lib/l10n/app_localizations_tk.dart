@@ -2409,7 +2409,9 @@ class AppLocalizationsTk extends AppLocalizations {
   String get bookingUntilAny => 'Islendik wagta çenli';
 
   @override
-  String get bookingNoEnd => 'Çäklendirmesiz';
+  String bookingFreeFrom(String at) {
+    return '$at-dan stol boş';
+  }
 
   @override
   String get bookingClearEnd => 'Wagty aýyr';

@@ -846,7 +846,8 @@
   "bookingGuestsCount": "Myhman sany",
   "bookingUntil": "Çenli",
   "bookingUntilAny": "Islendik wagta çenli",
-  "bookingNoEnd": "Çäklendirmesiz",
+  "bookingFreeFrom": "{at}-dan stol boş",
+  "@bookingFreeFrom": { "placeholders": { "at": { "type": "String" } } },
   "bookingClearEnd": "Wagty aýyr",
   "bookingLastsHours": "{count,plural, =1{1 sagat} other{{count} sagat}}",
   "@bookingLastsHours": {

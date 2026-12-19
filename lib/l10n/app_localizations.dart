@@ -4302,11 +4302,11 @@ abstract class AppLocalizations {
   /// **'As long as they like'**
   String get bookingUntilAny;
 
-  /// No description provided for @bookingNoEnd.
+  /// No description provided for @bookingFreeFrom.
   ///
   /// In en, this message translates to:
-  /// **'No limit'**
-  String get bookingNoEnd;
+  /// **'Table free from {at}'**
+  String bookingFreeFrom(String at);
 
   /// No description provided for @bookingClearEnd.
   ///

@@ -1356,7 +1356,8 @@
   "bookingGuestsCount": "Guests",
   "bookingUntil": "Until",
   "bookingUntilAny": "As long as they like",
-  "bookingNoEnd": "No limit",
+  "bookingFreeFrom": "Table free from {at}",
+  "@bookingFreeFrom": { "placeholders": { "at": { "type": "String" } } },
   "bookingClearEnd": "Clear the time",
   "bookingLastsHours": "{count,plural, =1{1 hour} other{{count} hours}}",
   "@bookingLastsHours": {

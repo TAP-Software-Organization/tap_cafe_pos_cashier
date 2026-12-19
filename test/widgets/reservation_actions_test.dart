@@ -243,22 +243,20 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Сколько захотят'), findsOneWidget);
-    expect(find.text('Без ограничения'), findsOneWidget);
+    // И сразу сказано, по какому правилу зал отдаст стол дальше.
+    expect(find.textContaining('Стол свободен с'), findsOneWidget);
   });
 
-  testWidgets('бронь без конца показывает одно начало', (tester) async {
-    // Записана она предельными двенадцатью часами, и «14:00 – 02:00» в ней
-    // означало бы час, которого кассир не называл.
+  testWidgets('бронь без конца держит стол полтора часа', (tester) async {
+    // Кассир конца не назвал, бокс поставил своё — и зал видит, до какого
+    // часа стол занят. Для кабинета кафе и гостевого сайта это тот же
+    // полуторачасовой срок, так что стол нигде не числится свободным
+    // по-разному (Расул, 19 дек 2026).
     await _pumpAll(tester, [
-      _booking(
-        tableId: 't5',
-        reservedFor: DateTime(2026, 12, 18, 14),
-        durationMinutes: 720,
-      ),
+      _booking(tableId: 't5', reservedFor: DateTime(2026, 12, 18, 14)),
     ]);
     await _openTable(tester, 'Стол 5');
 
-    expect(find.textContaining('14:00'), findsWidgets);
-    expect(find.textContaining('– 02:00'), findsNothing);
+    expect(find.textContaining('14:00 – 15:30'), findsOneWidget);
   });
 }

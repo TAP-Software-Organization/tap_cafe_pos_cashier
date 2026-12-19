@@ -342,15 +342,12 @@ class _BookingRow extends StatelessWidget {
     final (label, tone) = _status(context);
     // «18 дек, 14:00 – 20:00»: до какого часа стол держат, видно сразу —
     // иначе зал не знает, когда его можно отдать следующим гостям.
-    //
-    // Бронь, которой конца не назначили, записана предельными двенадцатью
-    // часами, и «14:00 – 02:00» в ней означало бы час, которого кассир не
-    // называл. Такая показывает одно начало.
-    final started = DateFormat('d MMM, HH:mm').format(booking.reservedFor);
-    final openEnded = booking.durationMinutes >= openEndedMinutes;
-    final when = openEnded
-        ? started
-        : '$started – ${DateFormat('HH:mm').format(booking.reservedFor.add(Duration(minutes: booking.durationMinutes)))}';
+    final ends = booking.reservedFor.add(
+      Duration(minutes: booking.durationMinutes),
+    );
+    final when =
+        '${DateFormat('d MMM, HH:mm').format(booking.reservedFor)}'
+        ' – ${DateFormat('HH:mm').format(ends)}';
 
     return Container(
       margin: const EdgeInsets.only(bottom: AppSpace.s3),
@@ -477,9 +474,14 @@ class _BookingRow extends StatelessWidget {
   }
 }
 
-/// Предел брони в боксе: дольше двенадцати часов он её не примет. Этим же
-/// числом записывается бронь без конца — «пусть сидят сколько хотят».
-const int openEndedMinutes = 720;
+/// Сколько стол держат, когда конца брони не назвали: полтора часа, обычная
+/// посадка. Столько же ставит бокс, и по стольку же считают стол свободным
+/// кабинет кафе и гостевой сайт — иначе для зала стол свободен, а для гостя
+/// занят (Расул, 19 дек 2026).
+const int defaultBookingMinutes = 90;
+
+/// Предел брони в боксе: дольше он её не примет.
+const int maxBookingMinutes = 720;
 
 class _BookingDraft {
   const _BookingDraft({
@@ -503,12 +505,10 @@ class _BookingDraft {
   final int guests;
   final String? notes;
 
-  /// Поле брони в боксе обязательное, и «без конца» в нём выразить нечем:
-  /// ноль означал бы бронь, которая кончилась не начавшись, и гостевой сайт
-  /// счёл бы стол свободным. Поэтому бронь без конца держит стол предельные
-  /// двенадцать часов — дольше бокс всё равно не берёт.
-  int get durationMinutes =>
-      until == null ? openEndedMinutes : until!.difference(when).inMinutes;
+  /// Null — конца не назвали: пусть бокс ставит своё, и стол освободится
+  /// через полтора часа. Передавать это число самим незачем — так одно
+  /// правило живёт в одном месте.
+  int? get durationMinutes => until?.difference(when).inMinutes;
 }
 
 /// Someone rang the cafe.
@@ -599,7 +599,12 @@ class _NewBookingDialogState extends State<_NewBookingDialog> {
   /// держит стол, не считая в уме.
   String _spell(AppLocalizations l10n) {
     final end = _until;
-    if (end == null) return l10n.bookingNoEnd;
+    // Конца нет — говорим, когда стол снова свободен: кассир должен знать
+    // правило, по которому зал отдаст этот стол следующим гостям.
+    if (end == null) {
+      final free = _when.add(const Duration(minutes: defaultBookingMinutes));
+      return l10n.bookingFreeFrom(DateFormat('HH:mm').format(free));
+    }
     final total = end.difference(_when).inMinutes;
     final hours = total ~/ 60;
     final minutes = total % 60;
@@ -612,11 +617,12 @@ class _NewBookingDialogState extends State<_NewBookingDialog> {
   Widget build(BuildContext context) {
     final l10n = l10nOf(context);
     final guests = int.tryParse(_guests.text.trim()) ?? 0;
-    final minutes = _until?.difference(_when).inMinutes ?? openEndedMinutes;
+    final minutes =
+        _until?.difference(_when).inMinutes ?? defaultBookingMinutes;
     // Двенадцать часов — предел бокса. Показываем это заранее: кассир,
     // собравший бронь «с полудня до двух ночи», иначе упёрся бы в отказ
     // сервера уже после того, как всё набрал.
-    final tooLong = minutes > 720;
+    final tooLong = minutes > maxBookingMinutes;
     final ready =
         _name.text.trim().isNotEmpty &&
         _phone.text.trim().length > 4 &&

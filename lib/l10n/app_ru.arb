@@ -846,7 +846,8 @@
   "bookingGuestsCount": "Гостей",
   "bookingUntil": "До",
   "bookingUntilAny": "Сколько захотят",
-  "bookingNoEnd": "Без ограничения",
+  "bookingFreeFrom": "Стол свободен с {at}",
+  "@bookingFreeFrom": { "placeholders": { "at": { "type": "String" } } },
   "bookingClearEnd": "Убрать время",
   "bookingLastsHours": "{count,plural, =1{1 час} few{{count} часа} other{{count} часов}}",
   "@bookingLastsHours": {

@@ -2448,7 +2448,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get bookingUntilAny => 'Сколько захотят';
 
   @override
-  String get bookingNoEnd => 'Без ограничения';
+  String bookingFreeFrom(String at) {
+    return 'Стол свободен с $at';
+  }
 
   @override
   String get bookingClearEnd => 'Убрать время';

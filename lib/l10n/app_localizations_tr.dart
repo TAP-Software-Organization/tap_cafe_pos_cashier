@@ -2426,7 +2426,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get bookingUntilAny => 'As long as they like';
 
   @override
-  String get bookingNoEnd => 'No limit';
+  String bookingFreeFrom(String at) {
+    return 'Table free from $at';
+  }
 
   @override
   String get bookingClearEnd => 'Clear the time';
