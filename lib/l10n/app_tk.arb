@@ -830,7 +830,12 @@
   "bookingsOnTable": "{count,plural, =1{{at} · bir bron} other{{at} · {count} bron}}",
   "@bookingsOnTable": {
     "description": "Сводка стола в списке броней: ближайший час и сколько броней",
-    "placeholders": { "count": { "type": "int" }, "at": {} }
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "at": {}
+    }
   },
   "bookingsEmpty": "Häzirlikçe bron ýok",
   "bookingArrived": "Täze bron: {name}",
@@ -847,15 +852,29 @@
   "bookingUntil": "Çenli",
   "bookingUntilAny": "Islendik wagta çenli",
   "bookingFreeFrom": "{at}-dan stol boş",
-  "@bookingFreeFrom": { "placeholders": { "at": { "type": "String" } } },
+  "@bookingFreeFrom": {
+    "placeholders": {
+      "at": {
+        "type": "String"
+      }
+    }
+  },
   "bookingClearEnd": "Wagty aýyr",
   "bookingLastsHours": "{count,plural, =1{1 sagat} other{{count} sagat}}",
   "@bookingLastsHours": {
-    "placeholders": { "count": { "type": "int" } }
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
   "bookingLastsMinutes": "{count} min",
   "@bookingLastsMinutes": {
-    "placeholders": { "count": { "type": "int" } }
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
   "bookingTooLong": "12 sagatdan köp bolmaly däl",
   "bookingNotes": "Bellik",
@@ -1574,7 +1593,10 @@
   "roundAtLabel": "{round} · {at}",
   "@roundAtLabel": {
     "description": "Заголовок раунда со временем: «РАУНД 2 · 21:40»",
-    "placeholders": { "round": {}, "at": {} }
+    "placeholders": {
+      "round": {},
+      "at": {}
+    }
   },
   "roundAuthorLabel": "{round} · {name}",
   "chargeGuestAnyway": "Myhmandan al",
@@ -2399,8 +2421,8 @@
   "ttNewCompanyHint": "Öňki hasap açyk galar — ol aýratyn tölener.",
   "ttBoxTooOld": "Boksy 1.1.43-e täzeläň — häzirki muny başaranok",
   "ttGameStopped": "Oýun durdy, wagt hasapda",
-  "ttSettleGuest": "Myhmany hasapla",
-  "ttSettleHint": "Myhman ir gidýär. Sagat durmaýar, galanlar oýnaýar.",
+  "ttSettleGuest": "Gidýänleri hasaplamak",
+  "ttSettleHint": "Biri ir gidýär. Sagat durmaýar, galanlar oýnaýar.",
   "ttSettleParts": "Näçe adam oýnaýar, gidýän bilen bile",
   "ttSettleEqual": "Deň paýlaşyp",
   "ttSettleByRounds": "Partiýa boýunça",
@@ -2447,6 +2469,53 @@
     "placeholders": {
       "sum": {
         "type": "String"
+      }
+    }
+  },
+  "ttSettleLeaving": "Näçe adam gidýär",
+  "ttSettleBills": "Näçe çek çap etmeli",
+  "ttSettleOneBill": "Hemmesine bir",
+  "ttSettleApart": "{count} aýry",
+  "@ttSettleApart": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ttSettleTimeMany": "Wagt: {total} ÷ {parts} × {leaving} = {share}",
+  "@ttSettleTimeMany": {
+    "placeholders": {
+      "total": {
+        "type": "String"
+      },
+      "parts": {
+        "type": "int"
+      },
+      "leaving": {
+        "type": "int"
+      },
+      "share": {
+        "type": "String"
+      }
+    }
+  },
+  "ttSettleEachBill": "{count, plural, one{Bir çek {each}} other{{count} çek, hersi {each}}}",
+  "@ttSettleEachBill": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "each": {
+        "type": "String"
+      }
+    }
+  },
+  "ttSettleMakeMany": "{count, plural, one{Myhmanyň hasabyny düzmek} other{{count} hasap düzmek}}",
+  "@ttSettleMakeMany": {
+    "placeholders": {
+      "count": {
+        "type": "int"
       }
     }
   },

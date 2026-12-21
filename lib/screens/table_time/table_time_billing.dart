@@ -141,7 +141,7 @@ class BillTargetSheet extends StatelessWidget {
   }
 }
 
-/// «Рассчитать гостя»: один уходит, остальные играют. Сразу открывает его
+/// «Рассчитать уходящих»: кто-то уходит, остальные играют. Сразу открывает
 /// счёт — печатать и принимать деньги.
 Future<void> showSettleGuest(
   BuildContext context, {
@@ -178,15 +178,22 @@ class _SettleGuestSheetState extends State<SettleGuestSheet> {
   TableTimeApiService get _api => widget.api ?? TableTimeApiService.instance;
 
   OrderGames? _games;
-  List<PosOrderItem> _items = const [];
   SettlePreview? _preview;
 
   bool _byRounds = false;
   int _parts = 2;
   String? _payer;
 
-  /// Сколько штук каждой строки берёт уходящий. Нет ключа — ноль.
-  final Map<String, int> _picked = {};
+  /// Сколько человек уходит разом.
+  ///
+  /// Уходят часто не по одному, и раньше кассир звал этот расчёт по разу на
+  /// каждого: сначала делил на пятерых, потом на четверых. Арифметика
+  /// сходилась, но часы между чеками шли, и ушедшие вместе платили разное —
+  /// тем больше, чем медленнее кассир (Расул, 21 дек 2026).
+  int _leaving = 1;
+
+  /// Платят вместе — одна бумага; врозь — по бумаге каждому.
+  bool _apart = false;
 
   bool _busy = false;
   String? _error;
@@ -218,16 +225,13 @@ class _SettleGuestSheetState extends State<SettleGuestSheet> {
   Future<void> _load() async {
     try {
       final games = await _api.orderGames(widget.orderId);
-      final order = await (widget.orders ?? OrdersApiService()).fetchOrder(
-        widget.orderId,
-      );
       if (!mounted) return;
       setState(() {
         _games = games;
-        _items = [
-          for (final item in order.items)
-            if (!item.isCancelled && item.quantity > 0) item,
-        ];
+        // Сколько человек ещё за столом, бокс знает: сели пятеро, двое
+        // рассчитались — значит трое. Кассиру это помнить незачем, а
+        // ошибиться числом здесь дороже всего.
+        _parts = games.stillPlaying ?? _parts;
         // Партии записывали — значит, и платить договорились по ним.
         _byRounds = _owing.isNotEmpty;
         _payer = _owing.length == 1 ? _owing.first.name : null;
@@ -251,6 +255,8 @@ class _SettleGuestSheetState extends State<SettleGuestSheet> {
         widget.orderId,
         parts: _byRounds ? null : _parts,
         payer: _byRounds ? _payer : null,
+        leaving: _byRounds ? 1 : _leaving,
+        bills: _bills,
       );
       if (!mounted || asked != _asked) return;
       setState(() {
@@ -275,22 +281,8 @@ class _SettleGuestSheetState extends State<SettleGuestSheet> {
     _ask();
   }
 
-  List<({String itemId, int quantity})> get _lines => [
-    for (final entry in _picked.entries)
-      if (entry.value > 0) (itemId: entry.key, quantity: entry.value),
-  ];
-
-  double get _food => _items.fold(
-    0,
-    (sum, item) => sum + item.unitPrice * (_picked[item.id] ?? 0),
-  );
-
-  void _step(PosOrderItem item, int delta) {
-    final next = ((_picked[item.id] ?? 0) + delta).clamp(0, item.quantity);
-    setState(
-      () => next == 0 ? _picked.remove(item.id) : _picked[item.id] = next,
-    );
-  }
+  /// Сколько бумаг печатать: врозь — по одной на уходящего.
+  int get _bills => _byRounds || !_apart ? 1 : _leaving;
 
   Future<void> _make() async {
     if (_busy) return;
@@ -303,7 +295,8 @@ class _SettleGuestSheetState extends State<SettleGuestSheet> {
         widget.orderId,
         parts: _byRounds ? null : _parts,
         payer: _byRounds ? _payer : null,
-        lines: _lines,
+        leaving: _byRounds ? 1 : _leaving,
+        bills: _bills,
       );
       if (mounted) Navigator.of(context).pop(guest);
     } catch (error) {
@@ -335,7 +328,11 @@ class _SettleGuestSheetState extends State<SettleGuestSheet> {
           if (preview != null) ..._sum(l10n, preview),
           DsButton.primary(
             key: const ValueKey('settle-guest-confirm'),
-            label: l10n.ttSettleMake,
+            // Кнопка называет, сколько бумаг выйдет: нажимать «Сделать счёт
+            // гостя» и получить два — неожиданность на ровном месте.
+            label: _bills > 1
+                ? l10n.ttSettleMakeMany(_bills)
+                : l10n.ttSettleMake,
             icon: Icons.receipt_long_outlined,
             expand: true,
             busy: _busy,
@@ -362,12 +359,6 @@ class _SettleGuestSheetState extends State<SettleGuestSheet> {
                   const SizedBox(height: AppSpace.s4),
                 ],
                 if (_byRounds) ..._who(l10n) else ..._howMany(l10n),
-                if (_items.isNotEmpty) ...[
-                  const SizedBox(height: AppSpace.s5),
-                  Text(l10n.ttSettleDishes, style: AppStyle.labelSm),
-                  const SizedBox(height: AppSpace.s2),
-                  for (final item in _items) _dish(item),
-                ],
               ],
             ),
     );
@@ -387,6 +378,13 @@ class _SettleGuestSheetState extends State<SettleGuestSheet> {
     Text(
       _byRounds
           ? l10n.ttSettlePayerTime(_payer ?? '', Money.amount(preview.share))
+          : _leaving > 1
+          ? l10n.ttSettleTimeMany(
+              Money.amount(preview.remaining),
+              _parts,
+              _leaving,
+              Money.amount(preview.share),
+            )
           : l10n.ttSettleTime(
               Money.amount(preview.remaining),
               _parts,
@@ -395,14 +393,16 @@ class _SettleGuestSheetState extends State<SettleGuestSheet> {
       key: const ValueKey('settle-time-formula'),
       style: AppStyle.b1Semibold.copyWith(color: AppColors.textPrimary),
     ),
-    if (_food > 0)
+    // Что будет на бумаге: два чека по 30 читаются иначе, чем один на 60.
+    if (_bills > 1)
       Text(
-        l10n.ttSettleFood(Money.amount(_food)),
+        l10n.ttSettleEachBill(_bills, Money.amount(preview.each)),
+        key: const ValueKey('settle-each-bill'),
         style: AppStyle.b1Medium.copyWith(color: AppColors.textSecondary),
       ),
     const SizedBox(height: AppSpace.s1),
     Text(
-      Money.format(preview.share + _food),
+      Money.format(preview.share),
       key: const ValueKey('settle-total'),
       style: AppStyle.h3Semibold.copyWith(
         color: AppColors.textPrimary,
@@ -425,11 +425,48 @@ class _SettleGuestSheetState extends State<SettleGuestSheet> {
               key: ValueKey('settle-parts-$n'),
               label: '$n',
               selected: _parts == n,
-              onTap: () => _choose(() => _parts = n),
+              // Уходить больше, чем играет, нельзя: выбрали меньше — столько
+              // и уходит.
+              onTap: () => _choose(() {
+                _parts = n;
+                if (_leaving > n) _leaving = n;
+              }),
             ),
           ),
       ],
     ),
+    const SizedBox(height: AppSpace.s4),
+    Text(l10n.ttSettleLeaving, style: AppStyle.labelSm),
+    const SizedBox(height: AppSpace.s2),
+    Wrap(
+      spacing: AppSpace.s2,
+      runSpacing: AppSpace.s2,
+      children: [
+        for (var n = 1; n <= _parts; n++)
+          IntrinsicWidth(
+            child: DsChoiceChip(
+              key: ValueKey('settle-leaving-$n'),
+              label: '$n',
+              selected: _leaving == n,
+              onTap: () => _choose(() => _leaving = n),
+            ),
+          ),
+      ],
+    ),
+    // Одному бумага всегда одна — спрашивать не о чем.
+    if (_leaving > 1) ...[
+      const SizedBox(height: AppSpace.s4),
+      Text(l10n.ttSettleBills, style: AppStyle.labelSm),
+      const SizedBox(height: AppSpace.s2),
+      DsSegment<bool>(
+        items: [
+          DsSegmentItem(value: false, label: l10n.ttSettleOneBill),
+          DsSegmentItem(value: true, label: l10n.ttSettleApart(_leaving)),
+        ],
+        value: _apart,
+        onChanged: (value) => _choose(() => _apart = value),
+      ),
+    ],
   ];
 
   List<Widget> _who(AppLocalizations l10n) => [
@@ -451,59 +488,6 @@ class _SettleGuestSheetState extends State<SettleGuestSheet> {
       ],
     ),
   ];
-
-  Widget _dish(PosOrderItem item) {
-    final picked = _picked[item.id] ?? 0;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpace.s1),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              item.nameForLang(LanguageProvider.instance.lang),
-              style: AppStyle.b2Medium.copyWith(
-                color: picked > 0
-                    ? AppColors.textPrimary
-                    : AppColors.textSecondary,
-              ),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-          Text(
-            Money.amount(item.unitPrice),
-            style: AppStyle.paraSm.copyWith(color: AppColors.textTertiary),
-          ),
-          const SizedBox(width: AppSpace.s2),
-          DsIconButton(
-            icon: Icons.remove,
-            size: 36,
-            onPressed: _busy || picked == 0 ? null : () => _step(item, -1),
-          ),
-          SizedBox(
-            width: 48,
-            child: Text(
-              '$picked/${item.quantity}',
-              textAlign: TextAlign.center,
-              style: AppStyle.labelSm.copyWith(
-                color: picked > 0
-                    ? AppColors.textPrimary
-                    : AppColors.textTertiary,
-              ),
-            ),
-          ),
-          DsIconButton(
-            key: ValueKey('settle-plus-${item.id}'),
-            icon: Icons.add,
-            size: 36,
-            onPressed: _busy || picked >= item.quantity
-                ? null
-                : () => _step(item, 1),
-          ),
-        ],
-      ),
-    );
-  }
 }
 
 /// «Партия закончена — кто платит?» Часы при этом идут дальше.

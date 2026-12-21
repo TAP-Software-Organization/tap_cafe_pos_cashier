@@ -429,7 +429,7 @@
   "role": "Role",
   "selectRole": "Select a role",
   "staffRoles": "Roles",
-  "staffManyRolesLocked": "This person holds more than one role. The till cannot change it \u2014 assignments are edited in the web admin.",
+  "staffManyRolesLocked": "This person holds more than one role. The till cannot change it — assignments are edited in the web admin.",
   "initialPin": "Initial PIN",
   "enterInitialPin": "Enter a PIN (4–6 digits)",
   "permissions": "Permissions",
@@ -1340,7 +1340,12 @@
   "bookingsOnTable": "{count,plural, =1{{at} · one booking} other{{at} · {count} bookings}}",
   "@bookingsOnTable": {
     "description": "Сводка стола в списке броней: ближайший час и сколько броней",
-    "placeholders": { "count": { "type": "int" }, "at": {} }
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "at": {}
+    }
   },
   "bookingsEmpty": "Nothing booked yet",
   "bookingArrived": "New booking: {name}",
@@ -1357,15 +1362,29 @@
   "bookingUntil": "Until",
   "bookingUntilAny": "As long as they like",
   "bookingFreeFrom": "Table free from {at}",
-  "@bookingFreeFrom": { "placeholders": { "at": { "type": "String" } } },
+  "@bookingFreeFrom": {
+    "placeholders": {
+      "at": {
+        "type": "String"
+      }
+    }
+  },
   "bookingClearEnd": "Clear the time",
   "bookingLastsHours": "{count,plural, =1{1 hour} other{{count} hours}}",
   "@bookingLastsHours": {
-    "placeholders": { "count": { "type": "int" } }
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
   "bookingLastsMinutes": "{count} min",
   "@bookingLastsMinutes": {
-    "placeholders": { "count": { "type": "int" } }
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
   "bookingTooLong": "No longer than 12 hours",
   "bookingNotes": "Notes",
@@ -2479,7 +2498,10 @@
   "roundAtLabel": "{round} · {at}",
   "@roundAtLabel": {
     "description": "Заголовок раунда со временем: «РАУНД 2 · 21:40»",
-    "placeholders": { "round": {}, "at": {} }
+    "placeholders": {
+      "round": {},
+      "at": {}
+    }
   },
   "roundAuthorLabel": "{round} · {name}",
   "@roundAuthorLabel": {
@@ -3594,8 +3616,8 @@
   "ttNewCompanyHint": "The previous bill stays open and is paid separately.",
   "ttBoxTooOld": "Update the box to 1.1.43 — this one cannot do it yet",
   "ttGameStopped": "The game is stopped, the time is on the bill",
-  "ttSettleGuest": "Settle one guest",
-  "ttSettleHint": "The guest leaves early. The clock keeps running for the rest.",
+  "ttSettleGuest": "Settle who is leaving",
+  "ttSettleHint": "Someone is leaving early. The clock keeps running for the rest.",
   "ttSettleParts": "How many are playing, including the one leaving",
   "ttSettleEqual": "Equally",
   "ttSettleByRounds": "By games lost",
@@ -3642,6 +3664,53 @@
     "placeholders": {
       "sum": {
         "type": "String"
+      }
+    }
+  },
+  "ttSettleLeaving": "How many are leaving",
+  "ttSettleBills": "How many receipts to print",
+  "ttSettleOneBill": "One for all",
+  "ttSettleApart": "{count} apart",
+  "@ttSettleApart": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ttSettleTimeMany": "Time: {total} ÷ {parts} × {leaving} = {share}",
+  "@ttSettleTimeMany": {
+    "placeholders": {
+      "total": {
+        "type": "String"
+      },
+      "parts": {
+        "type": "int"
+      },
+      "leaving": {
+        "type": "int"
+      },
+      "share": {
+        "type": "String"
+      }
+    }
+  },
+  "ttSettleEachBill": "{count, plural, one{One receipt for {each}} other{{count} receipts, {each} each}}",
+  "@ttSettleEachBill": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "each": {
+        "type": "String"
+      }
+    }
+  },
+  "ttSettleMakeMany": "{count, plural, one{Make the guest's bill} other{Make {count} bills}}",
+  "@ttSettleMakeMany": {
+    "placeholders": {
+      "count": {
+        "type": "int"
       }
     }
   },

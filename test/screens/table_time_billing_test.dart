@@ -50,7 +50,7 @@ TableTimeTile _stol1({String? billTable}) => TableTimeTile(
 );
 
 void main() {
-  testWidgets('поровну: расчёт виден, счёт делается с блюдами', (tester) async {
+  testWidgets('поровну: расчёт виден, счёт делается на время', (tester) async {
     final api = FakeTableTime(games: plainGamesJson());
     await _pump(
       tester,
@@ -62,15 +62,95 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Время: 60.00 ÷ 3 = 20.00'), findsOneWidget);
 
-    await tester.tap(find.byKey(const ValueKey('settle-plus-i1')));
+    await tester.tap(find.byKey(const ValueKey('settle-guest-confirm')));
     await tester.pumpAndSettle();
-    expect(find.text('35.00 m'), findsOneWidget);
+    expect(api.calls, ['settle parts=3 payer=null leaving=1 bills=1 lines=[]']);
+  });
+
+  testWidgets('уходят двое: одна бумага на двоих', (tester) async {
+    final api = FakeTableTime(games: plainGamesJson());
+    await _pump(
+      tester,
+      SettleGuestSheet(orderId: 'o12', api: api, orders: FakeOrdersApi()),
+    );
+
+    await tester.tap(find.byKey(const ValueKey('settle-parts-5')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('settle-leaving-2')));
+    await tester.pumpAndSettle();
+
+    // Доля одного — 12, уходят двое, бумага одна: 24.
+    expect(find.text('Время: 60.00 ÷ 5 × 2 = 24.00'), findsOneWidget);
+    expect(find.byKey(const ValueKey('settle-each-bill')), findsNothing);
 
     await tester.tap(find.byKey(const ValueKey('settle-guest-confirm')));
     await tester.pumpAndSettle();
-    expect(api.calls, [
-      'settle parts=3 payer=null lines=[(itemId: i1, quantity: 1)]',
-    ]);
+    expect(api.calls, ['settle parts=5 payer=null leaving=2 bills=1 lines=[]']);
+  });
+
+  testWidgets('уходят двое и платят врозь: две бумаги по доле', (tester) async {
+    final api = FakeTableTime(games: plainGamesJson());
+    await _pump(
+      tester,
+      SettleGuestSheet(orderId: 'o12', api: api, orders: FakeOrdersApi()),
+    );
+
+    await tester.tap(find.byKey(const ValueKey('settle-parts-5')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('settle-leaving-2')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('2 врозь'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('2 чека, в каждом 12.00'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('settle-guest-confirm')));
+    await tester.pumpAndSettle();
+    expect(api.calls, ['settle parts=5 payer=null leaving=2 bills=2 lines=[]']);
+  });
+
+  testWidgets('уходить больше, чем играет, нельзя', (tester) async {
+    final api = FakeTableTime(games: plainGamesJson());
+    await _pump(
+      tester,
+      SettleGuestSheet(orderId: 'o12', api: api, orders: FakeOrdersApi()),
+    );
+
+    await tester.tap(find.byKey(const ValueKey('settle-parts-5')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('settle-leaving-4')));
+    await tester.pumpAndSettle();
+    // Играющих стало меньше уходящих — уходящих столько и осталось.
+    await tester.tap(find.byKey(const ValueKey('settle-parts-3')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('settle-leaving-4')), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey('settle-guest-confirm')));
+    await tester.pumpAndSettle();
+    expect(api.calls, ['settle parts=3 payer=null leaving=3 bills=1 lines=[]']);
+  });
+
+  testWidgets('сколько осталось за столом, касса знает сама', (tester) async {
+    // Село пятеро, один уже рассчитался — значит делить на четверых.
+    // Держать это в голове было делом кассира, и ошибка стоила денег:
+    // выбрал бы снова пять — остальные недоплатили бы.
+    final games = plainGamesJson()..['guests'] = 5;
+    final api = FakeTableTime(games: games);
+    await _pump(
+      tester,
+      SettleGuestSheet(orderId: 'o12', api: api, orders: FakeOrdersApi()),
+    );
+
+    expect(find.text('Время: 60.00 ÷ 4 = 15.00'), findsOneWidget);
+  });
+
+  testWidgets('игра без числа гостей — делят как раньше', (tester) async {
+    final api = FakeTableTime(games: plainGamesJson());
+    await _pump(
+      tester,
+      SettleGuestSheet(orderId: 'o12', api: api, orders: FakeOrdersApi()),
+    );
+
+    expect(find.text('Время: 60.00 ÷ 2 = 30.00'), findsOneWidget);
   });
 
   testWidgets('партии записаны — рассчитывают игрока', (tester) async {
@@ -85,7 +165,9 @@ void main() {
     expect(find.text('Партии · Мурат: 50.00'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('settle-guest-confirm')));
     await tester.pumpAndSettle();
-    expect(api.calls, ['settle parts=null payer=Мурат lines=[]']);
+    expect(api.calls, [
+      'settle parts=null payer=Мурат leaving=1 bills=1 lines=[]',
+    ]);
   });
 
   testWidgets('партию платит тот, кто её проиграл — один', (tester) async {

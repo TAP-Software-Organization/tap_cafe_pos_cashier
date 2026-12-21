@@ -262,6 +262,24 @@ Future<void> _cartShot(
   await expectLater(find.byType(MaterialApp), matchesGoldenFile(file));
 }
 
+/// Снимок после пары касаний: показать надо не чистый экран, а выбранный.
+Future<void> _shotAfter(
+  WidgetTester tester,
+  Widget child,
+  String file,
+  Future<void> Function(WidgetTester) act,
+) async {
+  tester.view.physicalSize = const Size(640, 1000);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    tableTimeApp(Align(alignment: Alignment.centerRight, child: child)),
+  );
+  await tester.pumpAndSettle();
+  await act(tester);
+  await expectLater(find.byType(MaterialApp), matchesGoldenFile(file));
+}
+
 void main() {
   setUpAll(_loadFonts);
 
@@ -274,6 +292,24 @@ void main() {
         orders: FakeOrdersApi(),
       ),
       'billiard_settle.png',
+    );
+  });
+
+  testWidgets('уходят двое и платят врозь', (tester) async {
+    await _shotAfter(
+      tester,
+      SettleGuestSheet(
+        orderId: 'o12',
+        api: FakeTableTime(games: plainGamesJson()..['guests'] = 5),
+        orders: FakeOrdersApi(),
+      ),
+      'billiard_settle_two.png',
+      (t) async {
+        await t.tap(find.byKey(const ValueKey('settle-leaving-2')));
+        await t.pumpAndSettle();
+        await t.tap(find.text('2 врозь'));
+        await t.pumpAndSettle();
+      },
     );
   });
 

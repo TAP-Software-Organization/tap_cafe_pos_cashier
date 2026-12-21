@@ -216,21 +216,32 @@ class FakeTableTime extends TableTimeApiService {
     String orderId, {
     int? parts,
     String? payer,
-  }) async => SettlePreview(
-    timeTotal: 90,
-    settledTotal: 30,
-    remaining: 60,
-    share: payer != null ? 50 : 60 / parts!,
-  );
+    int leaving = 1,
+    int bills = 1,
+  }) async {
+    final each = payer != null ? 50.0 : 60 / parts!;
+    return SettlePreview(
+      timeTotal: 90,
+      settledTotal: 30,
+      remaining: 60,
+      share: each * leaving,
+      each: each,
+    );
+  }
 
   @override
   Future<({String? id, String? tableId})> settle(
     String orderId, {
     int? parts,
     String? payer,
+    int leaving = 1,
+    int bills = 1,
     List<({String itemId, int quantity})> lines = const [],
   }) async {
-    calls.add('settle parts=$parts payer=$payer lines=$lines');
+    calls.add(
+      'settle parts=$parts payer=$payer leaving=$leaving bills=$bills '
+      'lines=$lines',
+    );
     return (id: 'o6', tableId: 't3');
   }
 

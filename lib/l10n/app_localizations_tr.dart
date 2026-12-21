@@ -6587,6 +6587,47 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
+  String get ttSettleLeaving => 'How many are leaving';
+
+  @override
+  String get ttSettleBills => 'How many receipts to print';
+
+  @override
+  String get ttSettleOneBill => 'One for all';
+
+  @override
+  String ttSettleApart(int count) {
+    return '$count apart';
+  }
+
+  @override
+  String ttSettleTimeMany(String total, int parts, int leaving, String share) {
+    return 'Time: $total ÷ $parts × $leaving = $share';
+  }
+
+  @override
+  String ttSettleEachBill(int count, String each) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count receipts, $each each',
+      one: 'One receipt for $each',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ttSettleMakeMany(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Make $count bills',
+      one: 'Make the guest\'s bill',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get ttSettleMake => 'Misafirin hesabını çıkar';
 
   @override

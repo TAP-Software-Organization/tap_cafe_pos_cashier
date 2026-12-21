@@ -830,7 +830,12 @@
   "bookingsOnTable": "{count,plural, =1{{at} · одна бронь} other{{at} · броней: {count}}}",
   "@bookingsOnTable": {
     "description": "Сводка стола в списке броней: ближайший час и сколько броней",
-    "placeholders": { "count": { "type": "int" }, "at": {} }
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "at": {}
+    }
   },
   "bookingsEmpty": "Броней пока нет",
   "bookingArrived": "Новая бронь: {name}",
@@ -847,15 +852,29 @@
   "bookingUntil": "До",
   "bookingUntilAny": "Сколько захотят",
   "bookingFreeFrom": "Стол свободен с {at}",
-  "@bookingFreeFrom": { "placeholders": { "at": { "type": "String" } } },
+  "@bookingFreeFrom": {
+    "placeholders": {
+      "at": {
+        "type": "String"
+      }
+    }
+  },
   "bookingClearEnd": "Убрать время",
   "bookingLastsHours": "{count,plural, =1{1 час} few{{count} часа} other{{count} часов}}",
   "@bookingLastsHours": {
-    "placeholders": { "count": { "type": "int" } }
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
   "bookingLastsMinutes": "{count} мин",
   "@bookingLastsMinutes": {
-    "placeholders": { "count": { "type": "int" } }
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
   "bookingTooLong": "Не дольше 12 часов",
   "bookingNotes": "Комментарий",
@@ -1532,7 +1551,10 @@
   "roundAtLabel": "{round} · {at}",
   "@roundAtLabel": {
     "description": "Заголовок раунда со временем: «РАУНД 2 · 21:40»",
-    "placeholders": { "round": {}, "at": {} }
+    "placeholders": {
+      "round": {},
+      "at": {}
+    }
   },
   "roundAuthorLabel": "{round} · {name}",
   "chargeGuestAnyway": "Взять с гостя",
@@ -2388,8 +2410,8 @@
   "ttNewCompanyHint": "Прошлый счёт останется открытым — его оплатят отдельно.",
   "ttBoxTooOld": "Обновите бокс до 1.1.43 — этот его ещё не умеет",
   "ttGameStopped": "Игра остановлена, время — в счёте",
-  "ttSettleGuest": "Рассчитать гостя",
-  "ttSettleHint": "Гость уходит раньше. Часы не останавливаются, остальные играют дальше.",
+  "ttSettleGuest": "Рассчитать уходящих",
+  "ttSettleHint": "Кто-то уходит раньше. Часы не останавливаются, остальные играют дальше.",
   "ttSettleParts": "Сколько человек играет, вместе с уходящим",
   "ttSettleEqual": "Поровну",
   "ttSettleByRounds": "По партиям",
@@ -2436,6 +2458,53 @@
     "placeholders": {
       "sum": {
         "type": "String"
+      }
+    }
+  },
+  "ttSettleLeaving": "Сколько человек уходит",
+  "ttSettleBills": "Сколько чеков напечатать",
+  "ttSettleOneBill": "Один на всех",
+  "ttSettleApart": "{count} врозь",
+  "@ttSettleApart": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ttSettleTimeMany": "Время: {total} ÷ {parts} × {leaving} = {share}",
+  "@ttSettleTimeMany": {
+    "placeholders": {
+      "total": {
+        "type": "String"
+      },
+      "parts": {
+        "type": "int"
+      },
+      "leaving": {
+        "type": "int"
+      },
+      "share": {
+        "type": "String"
+      }
+    }
+  },
+  "ttSettleEachBill": "{count, plural, one{Один чек на {each}} few{{count} чека, в каждом {each}} many{{count} чеков, в каждом {each}} other{{count} чека, в каждом {each}}}",
+  "@ttSettleEachBill": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "each": {
+        "type": "String"
+      }
+    }
+  },
+  "ttSettleMakeMany": "{count, plural, one{Сделать счёт гостя} few{Сделать {count} счёта} many{Сделать {count} счетов} other{Сделать {count} счёта}}",
+  "@ttSettleMakeMany": {
+    "placeholders": {
+      "count": {
+        "type": "int"
       }
     }
   },

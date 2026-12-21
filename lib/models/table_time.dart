@@ -360,12 +360,26 @@ class OrderGames {
     this.timeTotal = 0,
     this.settledTotal = 0,
     this.timeDue = 0,
+    this.guests,
   });
 
   final String orderId;
   final bool running;
   final List<OrderGame> games;
   final List<SettledGuest> settled;
+
+  /// Сколько человек село играть — спрошено на старте игры. Пусто у игр,
+  /// начатых без этого вопроса, и тогда делить предлагаем сами.
+  final int? guests;
+
+  /// На сколько делить время сейчас: севшие минус те, кто уже рассчитался.
+  /// Кассиру незачем помнить, сколько человек уже ушло от стола.
+  int? get stillPlaying {
+    final seated = guests;
+    if (seated == null) return null;
+    final left = seated - settled.length;
+    return left >= 2 ? left : null;
+  }
 
   /// Всё время счёта, уже рассчитанное ушедшими и то, что осталось.
   final double timeTotal;
@@ -399,6 +413,7 @@ class OrderGames {
     timeTotal: parseApiDecimal(json['timeTotal']),
     settledTotal: parseApiDecimal(json['settledTotal']),
     timeDue: parseApiDecimal(json['timeDue']),
+    guests: json['guests'] is num ? (json['guests'] as num).toInt() : null,
   );
 }
 
@@ -554,17 +569,27 @@ class SettlePreview {
     this.settledTotal = 0,
     this.remaining = 0,
     this.share = 0,
+    this.each = 0,
   });
 
   final double timeTotal;
   final double settledTotal;
   final double remaining;
+
+  /// Сколько платят уходящие вместе.
   final double share;
+
+  /// Доля одного из них — столько будет в каждом чеке, если платят врозь.
+  final double each;
 
   factory SettlePreview.fromJson(Map<String, dynamic> json) => SettlePreview(
     timeTotal: parseApiDecimal(json['timeTotal']),
     settledTotal: parseApiDecimal(json['settledTotal']),
     remaining: parseApiDecimal(json['remaining']),
     share: parseApiDecimal(json['share']),
+    // Бокс постарше доли не называет: уходил один, она и была всем счётом.
+    each: json['each'] == null
+        ? parseApiDecimal(json['share'])
+        : parseApiDecimal(json['each']),
   );
 }

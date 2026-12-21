@@ -11475,13 +11475,13 @@ abstract class AppLocalizations {
   /// No description provided for @ttSettleGuest.
   ///
   /// In en, this message translates to:
-  /// **'Settle one guest'**
+  /// **'Settle who is leaving'**
   String get ttSettleGuest;
 
   /// No description provided for @ttSettleHint.
   ///
   /// In en, this message translates to:
-  /// **'The guest leaves early. The clock keeps running for the rest.'**
+  /// **'Someone is leaving early. The clock keeps running for the rest.'**
   String get ttSettleHint;
 
   /// No description provided for @ttSettleParts.
@@ -11537,6 +11537,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Dishes: {sum}'**
   String ttSettleFood(String sum);
+
+  /// No description provided for @ttSettleLeaving.
+  ///
+  /// In en, this message translates to:
+  /// **'How many are leaving'**
+  String get ttSettleLeaving;
+
+  /// No description provided for @ttSettleBills.
+  ///
+  /// In en, this message translates to:
+  /// **'How many receipts to print'**
+  String get ttSettleBills;
+
+  /// No description provided for @ttSettleOneBill.
+  ///
+  /// In en, this message translates to:
+  /// **'One for all'**
+  String get ttSettleOneBill;
+
+  /// No description provided for @ttSettleApart.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} apart'**
+  String ttSettleApart(int count);
+
+  /// No description provided for @ttSettleTimeMany.
+  ///
+  /// In en, this message translates to:
+  /// **'Time: {total} ÷ {parts} × {leaving} = {share}'**
+  String ttSettleTimeMany(String total, int parts, int leaving, String share);
+
+  /// No description provided for @ttSettleEachBill.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{One receipt for {each}} other{{count} receipts, {each} each}}'**
+  String ttSettleEachBill(int count, String each);
+
+  /// No description provided for @ttSettleMakeMany.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{Make the guest\'s bill} other{Make {count} bills}}'**
+  String ttSettleMakeMany(int count);
 
   /// No description provided for @ttSettleMake.
   ///

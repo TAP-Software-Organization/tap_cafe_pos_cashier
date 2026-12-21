@@ -175,10 +175,16 @@ class TableTimeApiService {
   static Map<String, dynamic> _settleBody({
     int? parts,
     String? payer,
+    int leaving = 1,
+    int bills = 1,
     List<({String itemId, int quantity})> lines = const [],
   }) => {
     'parts': ?parts,
     'payer': ?payer,
+    // Уходит один и чек один — это и был прежний расчёт. Молчим о них, чтобы
+    // бокс, который ещё не знает этих слов, не отказал всему запросу.
+    if (leaving > 1) 'leaving': leaving,
+    if (bills > 1) 'bills': bills,
     if (lines.isNotEmpty)
       'lines': [
         for (final line in lines)
@@ -192,26 +198,45 @@ class TableTimeApiService {
     String orderId, {
     int? parts,
     String? payer,
+    int leaving = 1,
+    int bills = 1,
   }) async {
     final response = await _authService.authenticatedDio.post(
       '/table-time/orders/$orderId/settle/preview',
-      data: _settleBody(parts: parts, payer: payer),
+      data: _settleBody(
+        parts: parts,
+        payer: payer,
+        leaving: leaving,
+        bills: bills,
+      ),
     );
     return SettlePreview.fromJson(
       Map<String, dynamic>.from(response.data as Map),
     );
   }
 
-  /// Рассчитать уходящего: его доля и блюда — в новый счёт, часы идут.
+  /// Рассчитать уходящих: их доля — в новый счёт, часы идут дальше.
+  ///
+  /// Уходящих может быть несколько, и бумаг им может понадобиться как одна
+  /// общая, так и по одной на человека. Возвращается первый счёт — тот, что
+  /// касса откроет на оплату.
   Future<({String? id, String? tableId})> settle(
     String orderId, {
     int? parts,
     String? payer,
+    int leaving = 1,
+    int bills = 1,
     List<({String itemId, int quantity})> lines = const [],
   }) async {
     final response = await _authService.authenticatedDio.post(
       '/table-time/orders/$orderId/settle',
-      data: _settleBody(parts: parts, payer: payer, lines: lines),
+      data: _settleBody(
+        parts: parts,
+        payer: payer,
+        leaving: leaving,
+        bills: bills,
+        lines: lines,
+      ),
     );
     final guest = (response.data as Map)['guest'];
     if (guest is! Map) return (id: null, tableId: null);

@@ -6471,11 +6471,11 @@ class AppLocalizationsTk extends AppLocalizations {
   String get ttGameStopped => 'Oýun durdy, wagt hasapda';
 
   @override
-  String get ttSettleGuest => 'Myhmany hasapla';
+  String get ttSettleGuest => 'Gidýänleri hasaplamak';
 
   @override
   String get ttSettleHint =>
-      'Myhman ir gidýär. Sagat durmaýar, galanlar oýnaýar.';
+      'Biri ir gidýär. Sagat durmaýar, galanlar oýnaýar.';
 
   @override
   String get ttSettleParts => 'Näçe adam oýnaýar, gidýän bilen bile';
@@ -6510,6 +6510,47 @@ class AppLocalizationsTk extends AppLocalizations {
   @override
   String ttSettleFood(String sum) {
     return 'Naharlar: $sum';
+  }
+
+  @override
+  String get ttSettleLeaving => 'Näçe adam gidýär';
+
+  @override
+  String get ttSettleBills => 'Näçe çek çap etmeli';
+
+  @override
+  String get ttSettleOneBill => 'Hemmesine bir';
+
+  @override
+  String ttSettleApart(int count) {
+    return '$count aýry';
+  }
+
+  @override
+  String ttSettleTimeMany(String total, int parts, int leaving, String share) {
+    return 'Wagt: $total ÷ $parts × $leaving = $share';
+  }
+
+  @override
+  String ttSettleEachBill(int count, String each) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count çek, hersi $each',
+      one: 'Bir çek $each',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ttSettleMakeMany(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count hasap düzmek',
+      one: 'Myhmanyň hasabyny düzmek',
+    );
+    return '$_temp0';
   }
 
   @override

@@ -6603,11 +6603,11 @@ class AppLocalizationsRu extends AppLocalizations {
   String get ttGameStopped => 'Игра остановлена, время — в счёте';
 
   @override
-  String get ttSettleGuest => 'Рассчитать гостя';
+  String get ttSettleGuest => 'Рассчитать уходящих';
 
   @override
   String get ttSettleHint =>
-      'Гость уходит раньше. Часы не останавливаются, остальные играют дальше.';
+      'Кто-то уходит раньше. Часы не останавливаются, остальные играют дальше.';
 
   @override
   String get ttSettleParts => 'Сколько человек играет, вместе с уходящим';
@@ -6642,6 +6642,51 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String ttSettleFood(String sum) {
     return 'Блюда: $sum';
+  }
+
+  @override
+  String get ttSettleLeaving => 'Сколько человек уходит';
+
+  @override
+  String get ttSettleBills => 'Сколько чеков напечатать';
+
+  @override
+  String get ttSettleOneBill => 'Один на всех';
+
+  @override
+  String ttSettleApart(int count) {
+    return '$count врозь';
+  }
+
+  @override
+  String ttSettleTimeMany(String total, int parts, int leaving, String share) {
+    return 'Время: $total ÷ $parts × $leaving = $share';
+  }
+
+  @override
+  String ttSettleEachBill(int count, String each) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count чека, в каждом $each',
+      many: '$count чеков, в каждом $each',
+      few: '$count чека, в каждом $each',
+      one: 'Один чек на $each',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ttSettleMakeMany(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Сделать $count счёта',
+      many: 'Сделать $count счетов',
+      few: 'Сделать $count счёта',
+      one: 'Сделать счёт гостя',
+    );
+    return '$_temp0';
   }
 
   @override

@@ -6552,11 +6552,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ttGameStopped => 'The game is stopped, the time is on the bill';
 
   @override
-  String get ttSettleGuest => 'Settle one guest';
+  String get ttSettleGuest => 'Settle who is leaving';
 
   @override
   String get ttSettleHint =>
-      'The guest leaves early. The clock keeps running for the rest.';
+      'Someone is leaving early. The clock keeps running for the rest.';
 
   @override
   String get ttSettleParts => 'How many are playing, including the one leaving';
@@ -6591,6 +6591,47 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String ttSettleFood(String sum) {
     return 'Dishes: $sum';
+  }
+
+  @override
+  String get ttSettleLeaving => 'How many are leaving';
+
+  @override
+  String get ttSettleBills => 'How many receipts to print';
+
+  @override
+  String get ttSettleOneBill => 'One for all';
+
+  @override
+  String ttSettleApart(int count) {
+    return '$count apart';
+  }
+
+  @override
+  String ttSettleTimeMany(String total, int parts, int leaving, String share) {
+    return 'Time: $total ÷ $parts × $leaving = $share';
+  }
+
+  @override
+  String ttSettleEachBill(int count, String each) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count receipts, $each each',
+      one: 'One receipt for $each',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ttSettleMakeMany(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Make $count bills',
+      one: 'Make the guest\'s bill',
+    );
+    return '$_temp0';
   }
 
   @override
