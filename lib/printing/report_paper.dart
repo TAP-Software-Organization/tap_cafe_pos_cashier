@@ -46,8 +46,33 @@ String rpCellText(Object? cell) => switch (cell) {
 List<PaperBlock> harvestPaper(BuildContext context) {
   final blocks = <PaperBlock>[];
   final facts = <(String, String)>[];
+  final lines = <(String, String, bool)>[];
+
+  void flushLines() {
+    if (lines.isEmpty) return;
+    // Строки идут подряд и читаются вместе — это одна таблица, а не десяток
+    // отдельных. Названий у колонок нет: строка сама себя объясняет.
+    blocks.add(
+      PaperTable(
+        columns: const [
+          PaperCol('', flex: 7),
+          PaperCol('', flex: 3, numeric: true),
+        ],
+        rows: [
+          for (final (label, value, _) in lines) [label, value],
+        ],
+        bold: {
+          for (final (i, line) in lines.indexed)
+            if (line.$3) i,
+        },
+        headless: true,
+      ),
+    );
+    lines.clear();
+  }
 
   void flushFacts() {
+    flushLines();
     if (facts.isEmpty) return;
     blocks.add(PaperFacts(List.of(facts)));
     facts.clear();
@@ -80,6 +105,11 @@ List<PaperBlock> harvestPaper(BuildContext context) {
         return;
       case RpKpi k:
         facts.add((k.label, k.value));
+        return;
+      case RpLine l:
+        // Подпункт на бумаге остаётся подпунктом: без отступа «из них
+        // картой» встаёт вровень со своим итогом.
+        lines.add((l.indent ? '    ${l.label}' : l.label, l.value, l.strong));
         return;
       case RpBarList b:
         // Полоски на бумаге не нужны: их длину всё равно читают по числу
@@ -121,6 +151,7 @@ List<PaperBlock> harvestPaper(BuildContext context) {
         );
         return;
       case RpEmpty _:
+        flushLines();
         // Пустой раздел так и остаётся пустым: заголовок уже сказал, чего
         // именно нет.
         return;
@@ -132,6 +163,7 @@ List<PaperBlock> harvestPaper(BuildContext context) {
 
   context.visitChildElements(walk);
   flushFacts();
+  flushLines();
   return blocks;
 }
 

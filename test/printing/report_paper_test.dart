@@ -201,4 +201,37 @@ void main() {
       expect(table.rows.map((r) => r[0]), ['17.12', '18.12']);
     });
   });
+
+  group('строки отчёта кассы', () {
+    testWidgets('идущие подряд строки становятся одной таблицей', (
+      tester,
+    ) async {
+      // Из таких строк собран весь отчёт кассы за смену. Раньше печать их не
+      // знала, и под заголовком смены на листе было пусто.
+      final blocks = await _harvest(
+        tester,
+        RpBody(
+          children: const [
+            RpPanel(
+              title: 'Смена 20.12',
+              child: Column(
+                children: [
+                  RpLine('Наличными', '4254.40'),
+                  RpLine('из них картой', '2722.00', indent: true),
+                  RpLine('Итого', '6976.40', strong: true),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+
+      final table = blocks.whereType<PaperTable>().single;
+      expect(table.headless, isTrue);
+      expect(table.rows.length, 3);
+      expect(table.rows[1][0], '    из них картой');
+      // Итог выделен: иначе он теряется среди своих же слагаемых.
+      expect(table.bold, {2});
+    });
+  });
 }

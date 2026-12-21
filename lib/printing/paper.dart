@@ -80,11 +80,24 @@ class PaperFacts extends PaperBlock {
 
 /// Таблица отчёта как есть: те же колонки, те же строки.
 class PaperTable extends PaperBlock {
-  const PaperTable({required this.columns, required this.rows, this.totals});
+  const PaperTable({
+    required this.columns,
+    required this.rows,
+    this.totals,
+    this.bold = const {},
+    this.headless = false,
+  });
 
   final List<PaperCol> columns;
   final List<List<String>> rows;
   final List<String>? totals;
+
+  /// Номера строк, которые выделены: итоги среди слагаемых.
+  final Set<int> bold;
+
+  /// Таблица без шапки — когда колонки без названий и строка сама себя
+  /// объясняет: «Наличными … 4254.40».
+  final bool headless;
 }
 
 /// Готовый лист: шрифт, поля, шапка на каждой странице, номера страниц.
@@ -211,8 +224,10 @@ class Paper {
   pw.Widget tableOf(
     List<PaperCol> columns,
     List<List<String>> rows,
-    List<String>? totals,
-  ) => _table(columns, rows, totals);
+    List<String>? totals, {
+    Set<int> bold = const {},
+    bool headless = false,
+  }) => _table(columns, rows, totals, bold: bold, headless: headless);
 
   pw.Widget _header(PaperHead head, String at, pw.Context context) {
     // На второй и дальше страницах — одна строка: что за документ и чей.
@@ -271,8 +286,10 @@ class Paper {
   pw.Widget _table(
     List<PaperCol> columns,
     List<List<String>> rows,
-    List<String>? totals,
-  ) {
+    List<String>? totals, {
+    Set<int> bold = const {},
+    bool headless = false,
+  }) {
     final widths = <int, pw.TableColumnWidth>{
       for (var i = 0; i < columns.length; i++)
         i: pw.FlexColumnWidth(columns[i].flex.toDouble()),
@@ -282,17 +299,22 @@ class Paper {
       columnWidths: widths,
       border: pw.TableBorder.all(width: 0.5, color: PdfColors.grey500),
       children: [
-        pw.TableRow(
-          decoration: const pw.BoxDecoration(color: PdfColors.grey200),
-          children: [
-            for (final c in columns) _cellBox(c.label, c.numeric, bold: true),
-          ],
-        ),
-        for (final row in rows)
+        if (!headless)
+          pw.TableRow(
+            decoration: const pw.BoxDecoration(color: PdfColors.grey200),
+            children: [
+              for (final c in columns) _cellBox(c.label, c.numeric, bold: true),
+            ],
+          ),
+        for (final (n, row) in rows.indexed)
           pw.TableRow(
             children: [
               for (var i = 0; i < columns.length; i++)
-                _cellBox(i < row.length ? row[i] : '', columns[i].numeric),
+                _cellBox(
+                  i < row.length ? row[i] : '',
+                  columns[i].numeric,
+                  bold: bold.contains(n),
+                ),
             ],
           ),
         if (totals != null)
@@ -401,6 +423,14 @@ List<pw.Widget> paintBlock(
       if (t.rows.isEmpty) {
         return [pw.Text('—', style: paper.bodyStyle), pw.SizedBox(height: 4)];
       }
-      return [paper.tableOf(t.columns, t.rows, t.totals)];
+      return [
+        paper.tableOf(
+          t.columns,
+          t.rows,
+          t.totals,
+          bold: t.bold,
+          headless: t.headless,
+        ),
+      ];
   }
 }

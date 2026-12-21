@@ -163,7 +163,8 @@ class _Turnover extends StatelessWidget {
     // было вовсе. Второй случай виден по тому, что до начала периода по
     // позициям нет ни одного движения.
     final noBooksYet =
-        rpSum(items, 'openingValue') == 0 && !items.any((r) => r.n('opening') != 0);
+        rpSum(items, 'openingValue') == 0 &&
+        !items.any((r) => r.n('opening') != 0);
 
     String q(ReportJson r, double v) => _qty(l10n, r.o('product'), v);
     Widget tinted(String text, double v, Color color) => Text(

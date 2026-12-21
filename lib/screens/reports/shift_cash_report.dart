@@ -232,104 +232,65 @@ class CashLines extends StatelessWidget {
     final unexplained = s.o('unexplained').n('total');
 
     final rows = <Widget>[
-      _Line(l10n.rpSystemTotal, rpMoney(sys.n('total')), strong: true),
-      _Line(l10n.paymentCash, rpMoney(sys.n('cash')), indent: true),
-      _Line(l10n.paymentCard, rpMoney(sys.n('card')), indent: true),
+      RpLine(l10n.rpSystemTotal, rpMoney(sys.n('total')), strong: true),
+      RpLine(l10n.paymentCash, rpMoney(sys.n('cash')), indent: true),
+      RpLine(l10n.paymentCard, rpMoney(sys.n('card')), indent: true),
       if (sys.n('other') != 0)
-        _Line(l10n.rpOtherMethods, rpMoney(sys.n('other')), indent: true),
-      _Line(l10n.rpTillMoney, '', strong: true),
-      _Line(l10n.drawerCashIn, _signed(till.n('cashIn')), indent: true),
-      _Line(l10n.drawerExpenses, _signed(-till.n('expenses')), indent: true),
-      _Line(l10n.drawerAdvances, _signed(-till.n('advances')), indent: true),
-      _Line(l10n.drawerCashOut, _signed(-till.n('cashOut')), indent: true),
-      _Line(l10n.rpExpected, '', strong: true),
-      _Line(l10n.rpDrawerCash, rpMoney(exp.n('cash')), indent: true),
-      _Line(l10n.rpCardTerminal, rpMoney(exp.n('card')), indent: true),
-      _Line(l10n.rpCounted, '', strong: true),
-      _Line(
+        RpLine(l10n.rpOtherMethods, rpMoney(sys.n('other')), indent: true),
+      RpLine(l10n.rpTillMoney, '', strong: true),
+      RpLine(l10n.drawerCashIn, _signed(till.n('cashIn')), indent: true),
+      RpLine(l10n.drawerExpenses, _signed(-till.n('expenses')), indent: true),
+      RpLine(l10n.drawerAdvances, _signed(-till.n('advances')), indent: true),
+      RpLine(l10n.drawerCashOut, _signed(-till.n('cashOut')), indent: true),
+      RpLine(l10n.rpExpected, '', strong: true),
+      RpLine(l10n.rpDrawerCash, rpMoney(exp.n('cash')), indent: true),
+      RpLine(l10n.rpCardTerminal, rpMoney(exp.n('card')), indent: true),
+      RpLine(l10n.rpCounted, '', strong: true),
+      RpLine(
         l10n.rpDrawerCash,
         cnt.has('cash') ? rpMoney(cnt.n('cash')) : l10n.rpNotCounted,
         indent: true,
       ),
-      _Line(
+      RpLine(
         l10n.rpCardTerminal,
         cnt.has('card') ? rpMoney(cnt.n('card')) : l10n.rpNotCounted,
         indent: true,
       ),
-      _Line(
+      RpLine(
         l10n.cashDifference,
         _signed(diff.n('total')),
         strong: true,
         color: _tone(diff.n('total')),
       ),
-      _Line(
+      RpLine(
         l10n.paymentCash,
         diffCash == null ? '—' : _signed(diffCash),
         indent: true,
         color: _tone(diffCash),
       ),
-      _Line(
+      RpLine(
         l10n.paymentCard,
         diffCard == null ? '—' : _signed(diffCard),
         indent: true,
         color: _tone(diffCard),
       ),
-      _Line(
+      RpLine(
         l10n.rpExplained,
         _signed(s.o('explained').n('total')),
         indent: true,
       ),
-      _Line(
+      RpLine(
         l10n.rpTillShortSurplus,
         _signed(unexplained),
         indent: true,
         color: _tone(unexplained),
         key: const ValueKey('shift-unexplained'),
       ),
-      _Line(l10n.rpRealMoney, rpMoney(s.n('realMoney')), strong: true),
+      RpLine(l10n.rpRealMoney, rpMoney(s.n('realMoney')), strong: true),
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: rows,
-    );
-  }
-}
-
-class _Line extends StatelessWidget {
-  const _Line(
-    this.label,
-    this.value, {
-    super.key,
-    this.strong = false,
-    this.indent = false,
-    this.color,
-  });
-
-  final String label;
-  final String value;
-  final bool strong;
-  final bool indent;
-  final Color? color;
-
-  @override
-  Widget build(BuildContext context) {
-    final base = strong ? AppStyle.labelSm : AppStyle.paraSm;
-    final style = base.copyWith(
-      color:
-          color ?? (indent ? AppColors.textSecondary : AppColors.textPrimary),
-    );
-    return Padding(
-      padding: EdgeInsets.only(
-        left: indent ? AppSpace.s4 : 0,
-        top: strong ? AppSpace.s2 : 2,
-        bottom: 2,
-      ),
-      child: Row(
-        children: [
-          Expanded(child: Text(label, style: style)),
-          Text(value, style: style),
-        ],
-      ),
     );
   }
 }

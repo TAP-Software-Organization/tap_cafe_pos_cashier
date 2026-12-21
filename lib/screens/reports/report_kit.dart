@@ -706,7 +706,8 @@ class _RpTableState extends State<RpTable> {
                   DsButton(
                     label: l10n.rpShowAll(widget.rows.length),
                     variant: DsButtonVariant.ghost,
-                    onPressed: () => setState(() => _shown = widget.rows.length),
+                    onPressed: () =>
+                        setState(() => _shown = widget.rows.length),
                   ),
                 ],
               ),
@@ -810,3 +811,50 @@ class RpStrong extends StatelessWidget {
 /// Sum of one numeric field over rows.
 double rpSum(List<ReportJson> rows, String key) =>
     rows.fold<double>(0, (s, r) => s + r.n(key));
+
+/// Строка «название — значение»: из таких собран отчёт кассы за смену.
+///
+/// Живёт здесь, а не в самом отчёте, потому что печать на A4 обходит общие
+/// кирпичи: своей строкой отчёт был бы на листе пустым заголовком.
+class RpLine extends StatelessWidget {
+  const RpLine(
+    this.label,
+    this.value, {
+    super.key,
+    this.strong = false,
+    this.indent = false,
+    this.color,
+  });
+
+  final String label;
+  final String value;
+
+  /// Итоговая строка: выделена и на экране, и на бумаге.
+  final bool strong;
+
+  /// Подпункт предыдущей строки.
+  final bool indent;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final base = strong ? AppStyle.labelSm : AppStyle.paraSm;
+    final style = base.copyWith(
+      color:
+          color ?? (indent ? AppColors.textSecondary : AppColors.textPrimary),
+    );
+    return Padding(
+      padding: EdgeInsets.only(
+        left: indent ? AppSpace.s4 : 0,
+        top: strong ? AppSpace.s2 : 2,
+        bottom: 2,
+      ),
+      child: Row(
+        children: [
+          Expanded(child: Text(label, style: style)),
+          Text(value, style: style),
+        ],
+      ),
+    );
+  }
+}

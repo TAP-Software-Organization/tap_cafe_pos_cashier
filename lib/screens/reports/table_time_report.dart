@@ -121,10 +121,7 @@ class _TableTimeReportViewState extends State<TableTimeReportView> {
               value: rpMoney(report.timeRevenue),
               hint: share == null ? null : l10n.ttReportShareOfTime(share),
             ),
-            RpKpi(
-              label: l10n.ttReportFood,
-              value: rpMoney(report.foodRevenue),
-            ),
+            RpKpi(label: l10n.ttReportFood, value: rpMoney(report.foodRevenue)),
             RpKpi(
               label: l10n.ttReportHours,
               value: humanMinutes(l10n, report.minutes),
