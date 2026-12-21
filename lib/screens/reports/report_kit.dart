@@ -420,7 +420,14 @@ class RpEmpty extends StatelessWidget {
 
 /// One row of a [RpBarList].
 class RpBar {
-  const RpBar({required this.label, required this.value, this.sub, this.color});
+  const RpBar({
+    required this.label,
+    required this.value,
+    this.sub,
+    this.color,
+    this.children = const [],
+    this.onOpen,
+  });
 
   final String label;
   final double value;
@@ -428,10 +435,23 @@ class RpBar {
   /// A small figure beside the label — how many orders, how many pieces.
   final String? sub;
   final Color? color;
+
+  /// Rows that live inside this one — the categories of a folder. A row with
+  /// children is a folder: its own figures are theirs added up, and it opens
+  /// on a tap. On paper there is nothing to unfold, so they are simply
+  /// printed under it, indented.
+  final List<RpBar> children;
+
+  /// Where the arrow at the end of the row leads, when it leads anywhere.
+  final VoidCallback? onOpen;
 }
 
 /// Horizontal bars, longest first as given: a share of a whole.
-class RpBarList extends StatelessWidget {
+///
+/// A row with [RpBar.children] is a folder: it shows its own total and
+/// unfolds on a tap into the rows inside it. A row with [RpBar.onOpen] ends
+/// in an arrow that leads somewhere — the dishes of that category.
+class RpBarList extends StatefulWidget {
   const RpBarList({
     super.key,
     required this.rows,
@@ -444,77 +464,155 @@ class RpBarList extends StatelessWidget {
   final String? empty;
 
   @override
+  State<RpBarList> createState() => _RpBarListState();
+}
+
+class _RpBarListState extends State<RpBarList> {
+  /// Which folders are open, by their place in [RpBarList.rows]. Folders
+  /// start closed: the point of them is a short list to read at a glance.
+  final _open = <int>{};
+
+  @override
   Widget build(BuildContext context) {
-    if (rows.isEmpty) return RpEmpty(empty ?? l10nOf(context).rpNoData);
+    final rows = widget.rows;
+    final format = widget.format;
+    if (rows.isEmpty) return RpEmpty(widget.empty ?? l10nOf(context).rpNoData);
     final total = rows.fold<double>(0, (s, r) => s + r.value.abs());
     final max = rows.fold<double>(0, (m, r) => r.value > m ? r.value : m);
     return Column(
       children: [
-        for (final r in rows)
-          Padding(
-            padding: const EdgeInsets.only(bottom: AppSpace.s3),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        r.label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppStyle.labelSm.copyWith(
-                          color: AppColors.textPrimary,
-                        ),
+        for (var i = 0; i < rows.length; i++) ...[
+          _bar(
+            rows[i],
+            total: total,
+            max: max,
+            format: format,
+            folded: rows[i].children.isEmpty
+                ? null
+                : () => setState(
+                    () => _open.contains(i) ? _open.remove(i) : _open.add(i),
+                  ),
+            isOpen: _open.contains(i),
+          ),
+          // The categories of an open folder, set in from its own bar and
+          // measured against it rather than against the whole report: inside
+          // a folder the question is which of these is the big one.
+          if (_open.contains(i))
+            Padding(
+              padding: const EdgeInsets.only(left: AppSpace.s5),
+              child: Column(
+                children: [
+                  for (final c in rows[i].children)
+                    _bar(
+                      c,
+                      total: rows[i].value.abs(),
+                      max: rows[i].children.fold<double>(
+                        0,
+                        (m, r) => r.value > m ? r.value : m,
                       ),
+                      format: format,
                     ),
-                    if (r.sub != null)
-                      Padding(
-                        padding: const EdgeInsets.only(left: AppSpace.s2),
-                        child: Text(
-                          r.sub!,
-                          style: AppStyle.paraXs.copyWith(
-                            color: AppColors.textTertiary,
-                          ),
-                        ),
-                      ),
-                    const SizedBox(width: AppSpace.s3),
-                    Text(
-                      format(r.value),
-                      style: AppStyle.labelSm.copyWith(
-                        color: AppColors.textPrimary,
-                      ),
-                    ),
-                    SizedBox(
-                      width: 52,
-                      child: Text(
-                        total == 0
-                            ? ''
-                            : '${(r.value / total * 100).toStringAsFixed(0)}%',
-                        textAlign: TextAlign.right,
-                        style: AppStyle.paraXs.copyWith(
-                          color: AppColors.textTertiary,
-                        ),
-                      ),
-                    ),
-                  ],
+                ],
+              ),
+            ),
+        ],
+      ],
+    );
+  }
+
+  Widget _bar(
+    RpBar r, {
+    required double total,
+    required double max,
+    required String Function(num) format,
+    VoidCallback? folded,
+    bool isOpen = false,
+  }) {
+    final bar = Padding(
+      padding: const EdgeInsets.only(bottom: AppSpace.s3),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              if (folded != null)
+                Padding(
+                  padding: const EdgeInsets.only(right: AppSpace.s1),
+                  child: Icon(
+                    isOpen ? Icons.expand_more : Icons.chevron_right,
+                    size: 18,
+                    color: AppColors.textSecondary,
+                  ),
                 ),
-                const SizedBox(height: 6),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(AppRadius.r4),
-                  child: LinearProgressIndicator(
-                    value: max <= 0 ? 0 : (r.value / max).clamp(0, 1),
-                    minHeight: 8,
-                    backgroundColor: AppColors.backgroundSecondary,
-                    valueColor: AlwaysStoppedAnimation(
-                      r.color ?? AppColors.accentBrand,
+              Expanded(
+                child: Text(
+                  r.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppStyle.labelSm.copyWith(
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+              ),
+              if (r.sub != null)
+                Padding(
+                  padding: const EdgeInsets.only(left: AppSpace.s2),
+                  child: Text(
+                    r.sub!,
+                    style: AppStyle.paraXs.copyWith(
+                      color: AppColors.textTertiary,
                     ),
                   ),
                 ),
-              ],
+              const SizedBox(width: AppSpace.s3),
+              Text(
+                format(r.value),
+                style: AppStyle.labelSm.copyWith(color: AppColors.textPrimary),
+              ),
+              SizedBox(
+                width: 52,
+                child: Text(
+                  total == 0
+                      ? ''
+                      : '${(r.value / total * 100).toStringAsFixed(0)}%',
+                  textAlign: TextAlign.right,
+                  style: AppStyle.paraXs.copyWith(
+                    color: AppColors.textTertiary,
+                  ),
+                ),
+              ),
+              // Says the row leads somewhere. A folder has its own
+              // chevron at the front, which turns as it opens.
+              if (r.onOpen != null)
+                const Icon(
+                  Icons.chevron_right,
+                  size: 18,
+                  color: AppColors.textTertiary,
+                ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(AppRadius.r4),
+            child: LinearProgressIndicator(
+              value: max <= 0 ? 0 : (r.value / max).clamp(0, 1),
+              minHeight: 8,
+              backgroundColor: AppColors.backgroundSecondary,
+              valueColor: AlwaysStoppedAnimation(
+                r.color ?? AppColors.accentBrand,
+              ),
             ),
           ),
-      ],
+        ],
+      ),
+    );
+    // The whole row is the target, not just the little chevron: a finger on
+    // a till is not a mouse pointer.
+    if (folded == null && r.onOpen == null) return bar;
+    return InkWell(
+      onTap: folded ?? r.onOpen,
+      borderRadius: BorderRadius.circular(AppRadius.r8),
+      child: bar,
     );
   }
 }

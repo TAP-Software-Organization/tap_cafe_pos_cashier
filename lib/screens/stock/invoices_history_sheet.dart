@@ -74,13 +74,14 @@ class _InvoicesHistorySheetState extends State<InvoicesHistorySheet> {
     }
   }
 
-  Future<List<SupplyInvoiceSummary>> _ask({int skip = 0}) => widget.api.invoices(
-    supplierId: _supplier?.id,
-    storagePlaceId: _place?.id,
-    from: stockPeriodFrom(_period),
-    take: _pageSize,
-    skip: skip,
-  );
+  Future<List<SupplyInvoiceSummary>> _ask({int skip = 0}) =>
+      widget.api.invoices(
+        supplierId: _supplier?.id,
+        storagePlaceId: _place?.id,
+        from: stockPeriodFrom(_period),
+        take: _pageSize,
+        skip: skip,
+      );
 
   Future<void> _load() async {
     setState(() {

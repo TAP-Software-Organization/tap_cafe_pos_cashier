@@ -115,7 +115,9 @@ Future<void> _pump(WidgetTester tester, _FakeStock api) async {
           GlobalCupertinoLocalizations.delegate,
         ],
         supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(body: WriteOffsSheet(key: ValueKey(api), api: api)),
+        home: Scaffold(
+          body: WriteOffsSheet(key: ValueKey(api), api: api),
+        ),
       ),
     ),
   );
@@ -180,8 +182,18 @@ void main() {
   ) async {
     final api = _FakeStock(
       places: const [
-        StoragePlaceOption(id: 'pl-kitchen', nameEn: 'Kitchen', nameRu: 'Кухня', isDefault: true),
-        StoragePlaceOption(id: 'pl-bar', nameEn: 'Bar', nameRu: 'Бар', isDefault: false),
+        StoragePlaceOption(
+          id: 'pl-kitchen',
+          nameEn: 'Kitchen',
+          nameRu: 'Кухня',
+          isDefault: true,
+        ),
+        StoragePlaceOption(
+          id: 'pl-bar',
+          nameEn: 'Bar',
+          nameRu: 'Бар',
+          isDefault: false,
+        ),
       ],
     );
     await _pump(tester, api);

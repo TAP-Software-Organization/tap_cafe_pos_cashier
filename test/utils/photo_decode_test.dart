@@ -3,7 +3,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tap_console/utils/photo_decode.dart';
 
 void main() {
-  Future<int> widthFor(WidgetTester tester, double logical, double ratio) async {
+  Future<int> widthFor(
+    WidgetTester tester,
+    double logical,
+    double ratio,
+  ) async {
     late int got;
     await tester.pumpWidget(
       MediaQuery(

@@ -223,11 +223,8 @@ class _MovementHistorySheetState extends State<MovementHistorySheet> {
     ),
   );
 
-  Widget _periodChips(AppLocalizations l10n) => stockPeriodChips(
-    l10n: l10n,
-    selected: _period,
-    onPick: _setPeriod,
-  );
+  Widget _periodChips(AppLocalizations l10n) =>
+      stockPeriodChips(l10n: l10n, selected: _period, onPick: _setPeriod);
 
   Widget _reasonChips(AppLocalizations l10n) => _chipRow([
     DsChoiceChip(

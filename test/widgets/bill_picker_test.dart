@@ -358,10 +358,7 @@ void main() {
     };
 
     testWidgets('скидка снимает и с еды, и с игры', (tester) async {
-      await _pump(
-        tester,
-        order: _order(services: [time(100), percent(20)]),
-      );
+      await _pump(tester, order: _order(services: [time(100), percent(20)]));
 
       // 50 еды и 100 игры: минус пятая часть от 150 — к оплате 120.
       expect(find.textContaining('120.00'), findsWidgets);
@@ -370,7 +367,9 @@ void main() {
     testWidgets('доля ушедшего гостя из базы вычтена', (tester) async {
       await _pump(
         tester,
-        order: _order(services: [time(100), time(40, discount: true), percent(50)]),
+        order: _order(
+          services: [time(100), time(40, discount: true), percent(50)],
+        ),
       );
 
       // Игры осталось 60, еды 50: половина от 110 — к оплате 55.

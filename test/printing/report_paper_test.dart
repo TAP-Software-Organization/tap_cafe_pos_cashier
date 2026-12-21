@@ -198,6 +198,48 @@ void main() {
       expect(table.rows[1][2], '25%');
     });
 
+    testWidgets('папка печатается со своими категориями, без сворачивания', (
+      tester,
+    ) async {
+      final blocks = await _harvest(
+        tester,
+        RpBody(
+          children: const [
+            RpPanel(
+              title: 'По категориям',
+              child: RpBarList(
+                rows: [
+                  RpBar(
+                    label: 'Напитки',
+                    value: 250,
+                    sub: '20 шт',
+                    children: [
+                      RpBar(label: 'Кофе', value: 150, sub: '10 шт'),
+                      RpBar(label: 'Газировка', value: 100, sub: '10 шт'),
+                    ],
+                  ),
+                  RpBar(label: 'Горячее', value: 50, sub: '10 шт'),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+      final table = blocks.whereType<PaperTable>().single;
+      // На бумаге разворачивать нечего: папка и её категории идут подряд,
+      // категории — с отступом.
+      expect(table.rows.map((r) => r[0]).toList(), [
+        'Напитки · 20 шт',
+        '    Кофе · 10 шт',
+        '    Газировка · 10 шт',
+        'Горячее · 10 шт',
+      ]);
+      // Доля папки — от всего листа, доля категории — от своей папки.
+      expect(table.rows[0][2], '83%');
+      expect(table.rows[1][2], '60%');
+      expect(table.rows[3][2], '17%');
+    });
+
     testWidgets('столбики по дням печатаются строками', (tester) async {
       final blocks = await _harvest(
         tester,

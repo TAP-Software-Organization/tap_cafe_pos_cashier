@@ -58,6 +58,7 @@ class _TableGameStripState extends State<TableGameStrip> {
 
   final TextEditingController _guests = TextEditingController();
   final TextEditingController _note = TextEditingController();
+
   /// Сколько игра идёт до того, как нажали «Старт»: кассир дошёл до кассы
   /// не сразу, а платит компания за всё время.
   final TextEditingController _elapsed = TextEditingController();

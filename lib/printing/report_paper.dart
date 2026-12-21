@@ -137,12 +137,24 @@ List<PaperBlock> harvestPaper(BuildContext context) {
               PaperCol('', flex: 2, numeric: true),
             ],
             rows: [
-              for (final r in b.rows)
+              for (final r in b.rows) ...[
                 [
                   r.sub == null ? r.label : '${r.label} · ${r.sub}',
                   b.format(r.value),
                   sum == 0 ? '' : '${(r.value.abs() / sum * 100).round()}%',
                 ],
+                // Папка на бумаге всегда раскрыта: разворачивать нечего, а
+                // лист без её категорий — половина ответа. Доля считается от
+                // папки, как и на экране.
+                for (final c in r.children)
+                  [
+                    '    ${c.sub == null ? c.label : '${c.label} · ${c.sub}'}',
+                    b.format(c.value),
+                    r.value == 0
+                        ? ''
+                        : '${(c.value.abs() / r.value.abs() * 100).round()}%',
+                  ],
+              ],
             ],
             // Колонки без названий: серая полоса над ними читается как
             // потерянные заголовки, а их никогда и не было.

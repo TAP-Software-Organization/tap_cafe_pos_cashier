@@ -64,27 +64,30 @@ Dio _box({
 }
 
 void main() {
-  test('приходы: поставщик, склад, период и страница уходят в коробку', () async {
-    final seen = <Map<String, dynamic>>[];
-    final api = StockApiService(authService: _FakeAuth(_box(seen: seen)));
+  test(
+    'приходы: поставщик, склад, период и страница уходят в коробку',
+    () async {
+      final seen = <Map<String, dynamic>>[];
+      final api = StockApiService(authService: _FakeAuth(_box(seen: seen)));
 
-    await api.invoices(
-      supplierId: 's-bread',
-      storagePlaceId: 'pl-kitchen',
-      from: DateTime.utc(2026, 11, 1, 7),
-      take: 50,
-      skip: 50,
-    );
+      await api.invoices(
+        supplierId: 's-bread',
+        storagePlaceId: 'pl-kitchen',
+        from: DateTime.utc(2026, 11, 1, 7),
+        take: 50,
+        skip: 50,
+      );
 
-    final q = seen.single;
-    expect(q['path'], '/stock/invoices');
-    expect(q['supplierId'], 's-bread');
-    expect(q['storagePlaceId'], 'pl-kitchen');
-    // Время всегда в UTC: коробка и касса живут в разных часах.
-    expect(q['from'], '2026-11-01T07:00:00.000Z');
-    expect(q['take'], 50);
-    expect(q['skip'], 50);
-  });
+      final q = seen.single;
+      expect(q['path'], '/stock/invoices');
+      expect(q['supplierId'], 's-bread');
+      expect(q['storagePlaceId'], 'pl-kitchen');
+      // Время всегда в UTC: коробка и касса живут в разных часах.
+      expect(q['from'], '2026-11-01T07:00:00.000Z');
+      expect(q['take'], 50);
+      expect(q['skip'], 50);
+    },
+  );
 
   test('инвентаризации: склад и период уходят в коробку', () async {
     final seen = <Map<String, dynamic>>[];
@@ -113,24 +116,27 @@ void main() {
     expect(seen.single['wasteReason'], 'SPOILED');
   });
 
-  test('бокс постарше фильтров не знает — список приходит целиком, а не ошибкой', () async {
-    final seen = <Map<String, dynamic>>[];
-    // Первый вопрос, с фильтрами, бокс отвергает; второй — без них.
-    final api = StockApiService(
-      authService: _FakeAuth(
-        _box(seen: seen, statusOf: (call) => call == 1 ? 400 : 200),
-      ),
-    );
+  test(
+    'бокс постарше фильтров не знает — список приходит целиком, а не ошибкой',
+    () async {
+      final seen = <Map<String, dynamic>>[];
+      // Первый вопрос, с фильтрами, бокс отвергает; второй — без них.
+      final api = StockApiService(
+        authService: _FakeAuth(
+          _box(seen: seen, statusOf: (call) => call == 1 ? 400 : 200),
+        ),
+      );
 
-    final rows = await api.invoices(supplierId: 's-bread', take: 50);
+      final rows = await api.invoices(supplierId: 's-bread', take: 50);
 
-    expect(rows, isEmpty);
-    expect(seen, hasLength(2));
-    expect(seen.last.containsKey('supplierId'), isFalse);
-    expect(seen.last.containsKey('take'), isFalse);
-    // По этому флагу экран говорит «обновите бокс».
-    expect(api.filtersUnsupported, isTrue);
-  });
+      expect(rows, isEmpty);
+      expect(seen, hasLength(2));
+      expect(seen.last.containsKey('supplierId'), isFalse);
+      expect(seen.last.containsKey('take'), isFalse);
+      // По этому флагу экран говорит «обновите бокс».
+      expect(api.filtersUnsupported, isTrue);
+    },
+  );
 
   test('ошибку, которая не про фильтры, касса не прячет', () async {
     final seen = <Map<String, dynamic>>[];

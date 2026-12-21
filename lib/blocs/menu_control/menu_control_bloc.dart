@@ -148,11 +148,7 @@ class MenuControlBloc extends Bloc<MenuControlEvent, MenuControlState> {
     try {
       final rows = await _stockApiService.dishCosts();
       if (rows.isEmpty) return;
-      emit(
-        state.copyWith(
-          foodCosts: {for (final row in rows) row.id: row},
-        ),
-      );
+      emit(state.copyWith(foodCosts: {for (final row in rows) row.id: row}));
     } catch (_) {
       // Молчим: см. выше.
     }

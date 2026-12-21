@@ -8,6 +8,7 @@ import 'package:tap_console/models/report_period.dart';
 import 'package:tap_console/models/summary_report.dart';
 import 'package:tap_console/providers/language_provider.dart';
 import 'package:tap_console/screens/reports/reports_tab_screen.dart';
+import 'package:tap_console/screens/reports/report_kit.dart';
 import 'package:tap_console/services/reports_api_service.dart';
 import 'package:tap_console/utils/api_error_message.dart';
 
@@ -476,6 +477,172 @@ void main() {
       expect(find.text('Latte'), findsNothing);
       expect(find.text('Кофе'), findsWidgets);
       expect(find.text('100.0%'), findsOneWidget);
+    });
+
+    /// Два блюда в двух категориях одной папки, плюс категория без папки.
+    Map<String, dynamic> dishesWithFolder() {
+      Map<String, dynamic> item(
+        String name,
+        String catId,
+        String cat, {
+        String? folderId,
+        String? folder,
+        required double revenue,
+        required int qty,
+      }) => {
+        'key': name,
+        'dishId': name,
+        'kind': 'DISH',
+        'name': name,
+        'categoryId': catId,
+        'category': cat,
+        if (folderId != null) 'folderId': folderId,
+        if (folder != null) 'folder': folder,
+        'qty': qty,
+        'orders': qty,
+        'gross': revenue,
+        'discount': 0,
+        'revenue': revenue,
+        'avgPrice': revenue / qty,
+        'share': 0.5,
+        'abc': 'A',
+      };
+      return {
+        'totals': {'revenue': 300, 'qty': 30, 'discount': 0, 'dishes': 3},
+        'items': [
+          item(
+            'Latte',
+            'c1',
+            'Coffee',
+            folderId: 'f1',
+            folder: 'Drinks',
+            revenue: 150,
+            qty: 10,
+          ),
+          item(
+            'Cola',
+            'c2',
+            'Soda',
+            folderId: 'f1',
+            folder: 'Drinks',
+            revenue: 100,
+            qty: 10,
+          ),
+          item('Plov', 'c3', 'Mains', revenue: 50, qty: 10),
+        ],
+        'categories': [
+          {
+            'categoryId': 'c1',
+            'category': 'Coffee',
+            'folderId': 'f1',
+            'folder': 'Drinks',
+            'qty': 10,
+            'revenue': 150,
+            'dishes': 1,
+            'share': 0.5,
+          },
+          {
+            'categoryId': 'c2',
+            'category': 'Soda',
+            'folderId': 'f1',
+            'folder': 'Drinks',
+            'qty': 10,
+            'revenue': 100,
+            'dishes': 1,
+            'share': 0.33,
+          },
+          {
+            'categoryId': 'c3',
+            'category': 'Mains',
+            'qty': 10,
+            'revenue': 50,
+            'dishes': 1,
+            'share': 0.17,
+          },
+        ],
+      };
+    }
+
+    Future<void> openDishes(WidgetTester tester) async {
+      await tester.tap(find.text('Блюда').first);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('по категориям: папка стоит свёрнутой и считает свои '
+        'категории вместе', (tester) async {
+      await pump(tester, {'sales': sales(), 'dishes': dishesWithFolder()});
+      await openDishes(tester);
+
+      // Папка — одна строка; её категорий не видно, пока она закрыта.
+      // Смотрим только в саму панель: ниже, в таблице блюд, названия
+      // категорий стоят у каждого блюда и к папкам отношения не имеют.
+      Finder inPanel(String t) =>
+          find.descendant(of: find.byType(RpBarList), matching: find.text(t));
+      expect(inPanel('Drinks'), findsOneWidget);
+      expect(inPanel('Coffee'), findsNothing);
+      expect(inPanel('Soda'), findsNothing);
+      // Категория без папки стоит сама по себе, как и до папок.
+      expect(inPanel('Mains'), findsOneWidget);
+      // 150 + 100 — сумма папки, а не её самой большой категории.
+      expect(find.text('250.00 m'), findsOneWidget);
+    });
+
+    testWidgets('по категориям: папка разворачивается в свои категории', (
+      tester,
+    ) async {
+      await pump(tester, {'sales': sales(), 'dishes': dishesWithFolder()});
+      await openDishes(tester);
+
+      await tester.tap(find.text('Drinks'));
+      await tester.pumpAndSettle();
+
+      Finder inPanel(String t) =>
+          find.descendant(of: find.byType(RpBarList), matching: find.text(t));
+      expect(inPanel('Coffee'), findsOneWidget);
+      expect(inPanel('Soda'), findsOneWidget);
+      // Доля внутри папки считается от папки: 150 из 250.
+      expect(find.text('60%'), findsOneWidget);
+    });
+
+    testWidgets('по категориям: стрелка у категории открывает её блюда с '
+        'кнопкой печати', (tester) async {
+      await pump(tester, {'sales': sales(), 'dishes': dishesWithFolder()});
+      await openDishes(tester);
+
+      await tester.tap(find.text('Drinks'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Coffee').first);
+      await tester.pumpAndSettle();
+
+      // Новый экран: заголовок называет папку и категорию, в таблице только
+      // её блюдо, и его доля считается от категории.
+      expect(find.textContaining('Drinks · '), findsOneWidget);
+      expect(find.text('Coffee'), findsWidgets);
+      expect(find.text('Latte'), findsWidgets);
+      expect(find.text('Cola'), findsNothing);
+      expect(find.text('Plov'), findsNothing);
+      expect(find.text('100.0%'), findsWidgets);
+      expect(find.text('Печать'), findsWidgets);
+    });
+
+    testWidgets('по категориям: без папок список такой же, как был', (
+      tester,
+    ) async {
+      final d = dishesWithFolder();
+      for (final c in (d['categories'] as List).cast<Map<String, dynamic>>()) {
+        c.remove('folderId');
+        c.remove('folder');
+      }
+      await pump(tester, {'sales': sales(), 'dishes': d});
+      await openDishes(tester);
+
+      // Ни папки, ни сворачивания: три категории подряд, как на старом боксе.
+      Finder inPanel(String t) =>
+          find.descendant(of: find.byType(RpBarList), matching: find.text(t));
+      expect(inPanel('Drinks'), findsNothing);
+      expect(inPanel('Coffee'), findsOneWidget);
+      expect(inPanel('Soda'), findsOneWidget);
+      expect(inPanel('Mains'), findsOneWidget);
     });
 
     testWidgets('debts: the period does not apply, strings are money', (

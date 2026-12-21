@@ -38,10 +38,7 @@ void main() {
   testWidgets('кассир пишет, что игра идёт десять минут', (tester) async {
     final api = await strip(tester);
 
-    await tester.enterText(
-      find.widgetWithText(TextField, '10').first,
-      '10',
-    );
+    await tester.enterText(find.widgetWithText(TextField, '10').first, '10');
     await tester.tap(find.text('Старт'));
     await tester.pumpAndSettle();
 
