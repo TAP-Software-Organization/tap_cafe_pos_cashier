@@ -144,6 +144,9 @@ List<PaperBlock> harvestPaper(BuildContext context) {
                   sum == 0 ? '' : '${(r.value.abs() / sum * 100).round()}%',
                 ],
             ],
+            // Колонки без названий: серая полоса над ними читается как
+            // потерянные заголовки, а их никогда и не было.
+            headless: true,
           ),
         );
         return;
@@ -160,6 +163,7 @@ List<PaperBlock> harvestPaper(BuildContext context) {
             rows: [
               for (final d in c.data) [d.label, (c.figure ?? rpMoney)(d.value)],
             ],
+            headless: true,
           ),
         );
         return;
