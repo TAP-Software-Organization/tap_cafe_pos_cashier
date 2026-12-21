@@ -36,6 +36,14 @@ String rpCellText(Object? cell) => switch (cell) {
   // Значок — это буква в кружке: класс ABC, состояние заказа. На бумаге
   // кружок не нужен, буква нужна.
   DsBadge b => b.label,
+  // Обёртки вокруг ячейки — подсказка при наведении, выравнивание, отступ.
+  // На бумаге они ничего не значат, а число внутри значит всё: без этого
+  // «Погашено» в долгах печаталось пустым столбцом.
+  Tooltip t => rpCellText(t.child),
+  Padding t => rpCellText(t.child),
+  Align t => rpCellText(t.child),
+  Expanded t => rpCellText(t.child),
+  Flexible t => rpCellText(t.child),
   _ => '',
 };
 
