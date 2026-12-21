@@ -295,4 +295,19 @@ void main() {
     expect(find.text('Кока-кола 0,5'), findsOneWidget);
     expect(find.text('Чай'), findsNothing);
   });
+
+
+  /// Расул, 21 дек 2026: кнопку прошлых списаний — внутрь самого списания,
+  /// как прошлые приходы у прихода и прошлые пересчёты у инвентаризации.
+  testWidgets('списание открывает свою историю из шапки', (tester) async {
+    final api = _FakeStock();
+    await _pump(tester, api, StockMove.writeOff);
+    expect(find.text('Списания'), findsOneWidget);
+  });
+
+  testWidgets('у перемещения истории списаний нет', (tester) async {
+    final api = _FakeStock();
+    await _pump(tester, api, StockMove.transfer);
+    expect(find.text('Списания'), findsNothing);
+  });
 }

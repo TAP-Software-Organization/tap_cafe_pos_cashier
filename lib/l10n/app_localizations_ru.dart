@@ -4977,6 +4977,66 @@ class AppLocalizationsRu extends AppLocalizations {
   String get rpStockTurnover => 'Оборотная ведомость';
 
   @override
+  String get periodPickHelp => 'Период · один день — нажмите на него дважды';
+
+  @override
+  String get stockHistoryCustom => 'Свой период';
+
+  @override
+  String get stockHistoryDay => 'День';
+
+  @override
+  String get rpStockReceipts => 'Приход';
+
+  @override
+  String get rpStockCounts => 'Инвентаризация';
+
+  @override
+  String get rpReceiptsCount => 'Накладных';
+
+  @override
+  String get rpReceiptLines => 'Позиций';
+
+  @override
+  String get rpBySupplier => 'По поставщикам';
+
+  @override
+  String get rpNoSupplier => 'Без поставщика';
+
+  @override
+  String get rpNoReceipts => 'Приходов за этот период не было';
+
+  @override
+  String get rpReceiptNumber => '№';
+
+  @override
+  String get rpReceivedBy => 'Принял';
+
+  @override
+  String get rpCountsMade => 'Пересчётов';
+
+  @override
+  String get rpCountedLines => 'Пересчитано строк';
+
+  @override
+  String get rpCountDiffs => 'Разошлось';
+
+  @override
+  String get rpCountedBy => 'Считал';
+
+  @override
+  String get rpNoCounts => 'За этот период не считали';
+
+  @override
+  String get rpCountOpen => 'идёт';
+
+  @override
+  String get rpCountAgreed => 'всё сошлось';
+
+  @override
+  String get rpCancelledReceipt => 'отменён';
+
+  @override
   String get rpStockBalances => 'Остатки';
 
   @override

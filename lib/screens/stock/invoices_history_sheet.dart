@@ -36,7 +36,7 @@ class _InvoicesHistorySheetState extends State<InvoicesHistorySheet> {
   /// коробке не должна тянуть год, потому что палец соскользнул.
   static const _pageSize = 50;
 
-  StockPeriod _period = StockPeriod.month;
+  StockRange _period = const StockRange(StockPeriod.month);
   SupplierOption? _supplier;
   StoragePlaceOption? _place;
   List<SupplierOption> _suppliers = const [];
@@ -78,7 +78,8 @@ class _InvoicesHistorySheetState extends State<InvoicesHistorySheet> {
       widget.api.invoices(
         supplierId: _supplier?.id,
         storagePlaceId: _place?.id,
-        from: stockPeriodFrom(_period),
+        from: _period.start,
+        to: _period.end,
         take: _pageSize,
         skip: skip,
       );
@@ -186,6 +187,7 @@ class _InvoicesHistorySheetState extends State<InvoicesHistorySheet> {
               children: [
                 stockPeriodChips(
                   l10n: l10n,
+                  context: context,
                   selected: _period,
                   onPick: (p) => _pick(() => _period = p),
                 ),

@@ -12,6 +12,7 @@ import '../../utils/style.dart';
 import '../../utils/tokens.dart';
 import '../../widgets/ds/ds.dart';
 import 'receiving_sheet.dart' show unitLabelOf;
+import 'write_offs_sheet.dart';
 
 /// The two things a cafe does to stock that are not selling it.
 enum StockMove {
@@ -84,6 +85,14 @@ class _StockMoveSheetState extends State<StockMoveSheet> {
   }
 
   bool get _isWriteOff => widget.move == StockMove.writeOff;
+
+  /// Прошлые списания. Ничего не пишет: начатое списание остаётся как было.
+  Future<void> _history() async {
+    await showDsFullScreen<void>(
+      context: context,
+      builder: (_) => WriteOffsSheet(api: widget.api),
+    );
+  }
 
   Future<void> _save() async {
     final l10n = l10nOfRead(context);
@@ -171,6 +180,18 @@ class _StockMoveSheetState extends State<StockMoveSheet> {
           ? l10n.stockWriteOffSubtitle
           : l10n.stockTransferSubtitle,
       onClose: () => Navigator.of(context).pop(false),
+      // Прошлые списания — здесь, в шапке самого списания, как прошлые
+      // приходы у прихода и прошлые пересчёты у инвентаризации (Расул,
+      // 21 дек 2026). Списывая, смотрят, не списали ли это уже вчера.
+      // Перемещению такая кнопка ни к чему: это не списание.
+      headTrailing: _isWriteOff
+          ? DsButton(
+              size: DsButtonSize.sm,
+              label: l10n.stockWriteOffsOpen,
+              icon: Icons.history,
+              onPressed: _busy ? null : _history,
+            )
+          : null,
       footer: footer,
       // На шаге выбора список во весь склад и крутит себя сам — строятся
       // только видимые строки. Дальше это короткая форма, её крутит панель.

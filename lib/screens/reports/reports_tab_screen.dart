@@ -12,7 +12,9 @@ import '../../providers/auth_provider.dart';
 import '../../providers/language_provider.dart';
 import '../../providers/setup_provider.dart';
 import '../../services/reports_api_service.dart';
+import '../../services/stock_api_service.dart';
 import '../../utils/colors.dart';
+import '../../utils/period_picker.dart';
 import '../../utils/style.dart';
 import '../../utils/tokens.dart';
 import '../../widgets/ds/ds.dart';
@@ -60,6 +62,7 @@ class ReportsTabScreen extends StatefulWidget {
     this.showTableTime = false,
     this.now,
     this.initialPeriod,
+    this.stockApi,
   });
 
   final ReportsApiService? api;
@@ -75,6 +78,10 @@ class ReportsTabScreen extends StatefulWidget {
 
   /// The period to open on, for tests; today otherwise.
   final ReportPeriod? initialPeriod;
+
+  /// The stock routes, for tests — deliveries and stocktakes are documents,
+  /// not reports, and come from there.
+  final StockApiService? stockApi;
 
   @override
   State<ReportsTabScreen> createState() => _ReportsTabScreenState();
@@ -226,12 +233,10 @@ class _ReportsTabScreenState extends State<ReportsTabScreen> {
   };
 
   Future<void> _pickRange() async {
-    final now = widget.now ?? DateTime.now();
-    final picked = await showDateRangePicker(
-      context: context,
-      firstDate: DateTime(now.year - 3),
-      lastDate: DateTime(now.year, now.month, now.day),
-      initialDateRange: DateTimeRange(start: _period.from, end: _period.to),
+    final picked = await pickDayRange(
+      context,
+      now: widget.now,
+      initial: DateTimeRange(start: _period.from, end: _period.to),
     );
     if (picked == null || !mounted) return;
     setState(
@@ -464,6 +469,7 @@ class _ReportsTabScreenState extends State<ReportsTabScreen> {
         api: _api,
         period: _period,
         reloadKey: reloadKey,
+        stockApi: widget.stockApi,
       ),
     };
 

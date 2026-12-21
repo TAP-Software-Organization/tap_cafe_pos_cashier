@@ -4935,6 +4935,66 @@ class AppLocalizationsTr extends AppLocalizations {
   String get rpStockTurnover => 'Turnover sheet';
 
   @override
+  String get periodPickHelp => 'Dönem · bir gün için iki kez dokunun';
+
+  @override
+  String get stockHistoryCustom => 'Kendi dönemin';
+
+  @override
+  String get stockHistoryDay => 'Gün';
+
+  @override
+  String get rpStockReceipts => 'Giriş';
+
+  @override
+  String get rpStockCounts => 'Sayım';
+
+  @override
+  String get rpReceiptsCount => 'İrsaliye';
+
+  @override
+  String get rpReceiptLines => 'Kalem';
+
+  @override
+  String get rpBySupplier => 'Tedarikçiye göre';
+
+  @override
+  String get rpNoSupplier => 'Tedarikçisiz';
+
+  @override
+  String get rpNoReceipts => 'Bu dönemde giriş olmadı';
+
+  @override
+  String get rpReceiptNumber => 'No';
+
+  @override
+  String get rpReceivedBy => 'Teslim alan';
+
+  @override
+  String get rpCountsMade => 'Sayım';
+
+  @override
+  String get rpCountedLines => 'Sayılan satır';
+
+  @override
+  String get rpCountDiffs => 'Fark';
+
+  @override
+  String get rpCountedBy => 'Sayan';
+
+  @override
+  String get rpNoCounts => 'Bu dönemde sayım yapılmadı';
+
+  @override
+  String get rpCountOpen => 'sürüyor';
+
+  @override
+  String get rpCountAgreed => 'hepsi tuttu';
+
+  @override
+  String get rpCancelledReceipt => 'iptal';
+
+  @override
   String get rpStockBalances => 'Balances';
 
   @override

@@ -4942,6 +4942,66 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rpStockTurnover => 'Turnover sheet';
 
   @override
+  String get periodPickHelp => 'Period · for one day, tap it twice';
+
+  @override
+  String get stockHistoryCustom => 'Own period';
+
+  @override
+  String get stockHistoryDay => 'Day';
+
+  @override
+  String get rpStockReceipts => 'Deliveries';
+
+  @override
+  String get rpStockCounts => 'Stocktakes';
+
+  @override
+  String get rpReceiptsCount => 'Deliveries';
+
+  @override
+  String get rpReceiptLines => 'Lines';
+
+  @override
+  String get rpBySupplier => 'By supplier';
+
+  @override
+  String get rpNoSupplier => 'No supplier';
+
+  @override
+  String get rpNoReceipts => 'Nothing came in over this period';
+
+  @override
+  String get rpReceiptNumber => 'No.';
+
+  @override
+  String get rpReceivedBy => 'Taken in by';
+
+  @override
+  String get rpCountsMade => 'Stocktakes';
+
+  @override
+  String get rpCountedLines => 'Lines counted';
+
+  @override
+  String get rpCountDiffs => 'Differences';
+
+  @override
+  String get rpCountedBy => 'Counted by';
+
+  @override
+  String get rpNoCounts => 'Nothing was counted over this period';
+
+  @override
+  String get rpCountOpen => 'open';
+
+  @override
+  String get rpCountAgreed => 'all agreed';
+
+  @override
+  String get rpCancelledReceipt => 'cancelled';
+
+  @override
   String get rpStockBalances => 'Balances';
 
   @override

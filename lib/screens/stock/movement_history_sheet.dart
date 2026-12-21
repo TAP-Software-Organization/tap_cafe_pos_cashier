@@ -70,7 +70,7 @@ class _MovementHistorySheetState extends State<MovementHistorySheet> {
     'COUNT_ADJ',
   ];
 
-  StockPeriod _period = StockPeriod.month;
+  StockRange _period = const StockRange(StockPeriod.month);
   String? _reason;
 
   StockHistory? _page;
@@ -85,7 +85,8 @@ class _MovementHistorySheetState extends State<MovementHistorySheet> {
     _load();
   }
 
-  DateTime? get _from => stockPeriodFrom(_period);
+  DateTime? get _from => _period.start;
+  DateTime? get _to => _period.end;
 
   Future<void> _load() async {
     setState(() {
@@ -97,6 +98,7 @@ class _MovementHistorySheetState extends State<MovementHistorySheet> {
         productId: widget.productId,
         reason: _reason,
         from: _from,
+        to: _to,
         take: _pageSize,
       );
       if (!mounted) return;
@@ -124,6 +126,7 @@ class _MovementHistorySheetState extends State<MovementHistorySheet> {
         productId: widget.productId,
         reason: _reason,
         from: _from,
+        to: _to,
         take: _pageSize,
         skip: _rows.length,
       );
@@ -142,8 +145,12 @@ class _MovementHistorySheetState extends State<MovementHistorySheet> {
     }
   }
 
-  void _setPeriod(StockPeriod p) {
-    if (p == _period) return;
+  void _setPeriod(StockRange p) {
+    if (p.period == _period.period &&
+        p.from == _period.from &&
+        p.to == _period.to) {
+      return;
+    }
     setState(() => _period = p);
     _load();
   }
@@ -223,8 +230,12 @@ class _MovementHistorySheetState extends State<MovementHistorySheet> {
     ),
   );
 
-  Widget _periodChips(AppLocalizations l10n) =>
-      stockPeriodChips(l10n: l10n, selected: _period, onPick: _setPeriod);
+  Widget _periodChips(AppLocalizations l10n) => stockPeriodChips(
+    l10n: l10n,
+    context: context,
+    selected: _period,
+    onPick: _setPeriod,
+  );
 
   Widget _reasonChips(AppLocalizations l10n) => _chipRow([
     DsChoiceChip(

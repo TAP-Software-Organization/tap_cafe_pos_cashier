@@ -5,7 +5,9 @@ import '../../l10n/app_localizations.dart';
 import '../../models/report_json.dart';
 import '../../models/report_period.dart';
 import '../../providers/language_provider.dart';
+import '../../models/receiving.dart';
 import '../../services/reports_api_service.dart';
+import '../../services/stock_api_service.dart';
 import '../../utils/colors.dart';
 import '../../utils/style.dart';
 import '../../utils/tokens.dart';
@@ -13,8 +15,8 @@ import '../../widgets/ds/ds.dart';
 import '../stock/movement_history_sheet.dart' show movementWord, wasteWord;
 import 'report_kit.dart';
 
-/// Which of the four stock reports is showing.
-enum StockReportView { turnover, balances, movements, waste }
+/// Which of the stock reports is showing.
+enum StockReportView { turnover, balances, receipts, counts, movements, waste }
 
 /// «Склад» — the cabinet's StockReport (the turnover sheet and write-offs),
 /// plus the box's balances and movement ledger, all read from the box's own
@@ -25,11 +27,17 @@ class StockReport extends StatefulWidget {
     required this.api,
     required this.period,
     required this.reloadKey,
+    this.stockApi,
   });
 
   final ReportsApiService api;
   final ReportPeriod period;
   final Object reloadKey;
+
+  /// Deliveries and stocktakes come from the stock routes rather than the
+  /// report ones — the box keeps them as documents, and the report is those
+  /// documents counted up. Given here for the tests.
+  final StockApiService? stockApi;
 
   @override
   State<StockReport> createState() => _StockReportState();
@@ -37,6 +45,7 @@ class StockReport extends StatefulWidget {
 
 class _StockReportState extends State<StockReport> {
   StockReportView _view = StockReportView.turnover;
+  late final StockApiService _stock = widget.stockApi ?? StockApiService();
 
   @override
   Widget build(BuildContext context) {
@@ -59,6 +68,16 @@ class _StockReportState extends State<StockReport> {
               DsSegmentItem(
                 value: StockReportView.balances,
                 label: l10n.rpStockBalances,
+              ),
+              // Приход и инвентаризация — то же, что оборот, но со стороны
+              // бумаг: кто привёз и кто считал (Расул, 21 дек 2026).
+              DsSegmentItem(
+                value: StockReportView.receipts,
+                label: l10n.rpStockReceipts,
+              ),
+              DsSegmentItem(
+                value: StockReportView.counts,
+                label: l10n.rpStockCounts,
               ),
               DsSegmentItem(
                 value: StockReportView.movements,
@@ -94,6 +113,26 @@ class _StockReportState extends State<StockReport> {
             reloadKey: widget.reloadKey,
             load: () => widget.api.fetchReport('stock/balances'),
             builder: (context, d) => _Balances(d.l('items')),
+          ),
+          StockReportView.receipts => ReportLoader(
+            key: const ValueKey('receipts'),
+            reloadKey: widget.reloadKey,
+            load: () => _stock.invoices(
+              from: widget.period.rangeStart,
+              to: widget.period.rangeEnd,
+              take: 500,
+            ),
+            builder: (context, items) => _Receipts(items),
+          ),
+          StockReportView.counts => ReportLoader(
+            key: const ValueKey('counts'),
+            reloadKey: widget.reloadKey,
+            load: () => _stock.counts(
+              from: widget.period.rangeStart,
+              to: widget.period.rangeEnd,
+              take: 500,
+            ),
+            builder: (context, items) => _Counts(items),
           ),
           StockReportView.movements => ReportLoader(
             key: const ValueKey('movements'),
@@ -311,6 +350,199 @@ class _WasteBars extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// «Приход» — what the branch took in over the period, from the delivery
+/// notes themselves (Rasul, 21 Dec 2026).
+///
+/// The turnover sheet already says how much came in; this says where from
+/// and on which paper, which is the question an owner asks when the figure
+/// looks wrong. A cancelled note is kept in the table and left out of the
+/// money: it happened, and hiding it would leave a gap in the numbering
+/// nobody could explain.
+class _Receipts extends StatelessWidget {
+  const _Receipts(this.items);
+
+  final List<SupplyInvoiceSummary> items;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = l10nOf(context);
+    final lang = LanguageProvider.instance.lang;
+    final live = [
+      for (final i in items)
+        if (i.cancelled == null) i,
+    ];
+    final total = live.fold<double>(0, (sum, i) => sum + i.total);
+    final lines = live.fold<int>(0, (sum, i) => sum + i.lines);
+
+    final bySupplier = <String, double>{};
+    for (final i in live) {
+      final name = i.supplier ?? l10n.rpNoSupplier;
+      bySupplier[name] = (bySupplier[name] ?? 0) + i.total;
+    }
+    final suppliers = bySupplier.entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+
+    return RpBody(
+      children: [
+        RpKpiGrid(
+          children: [
+            RpKpi(
+              label: l10n.invoicesHistoryTotal,
+              value: rpMoney(total),
+              tone: DsTone.brand,
+            ),
+            RpKpi(label: l10n.rpReceiptsCount, value: '${live.length}'),
+            RpKpi(label: l10n.rpReceiptLines, value: '$lines'),
+          ],
+        ),
+        if (suppliers.isNotEmpty)
+          RpPanel(
+            title: l10n.rpBySupplier,
+            child: RpBarList(
+              rows: [
+                for (final e in suppliers)
+                  RpBar(
+                    label: e.key,
+                    value: e.value,
+                    color: AppColors.success600,
+                  ),
+              ],
+            ),
+          ),
+        RpPanel(
+          title: l10n.rpStockReceipts,
+          child: RpTable(
+            empty: l10n.rpNoReceipts,
+            columns: [
+              RpCol(l10n.rpDate, flex: 2),
+              RpCol(l10n.rpReceiptNumber),
+              RpCol(l10n.receivingSupplier, flex: 3),
+              RpCol(l10n.rpStoragePlace, flex: 2),
+              RpCol(l10n.rpReceivedBy, flex: 2),
+              RpCol(l10n.rpReceiptLines, numeric: true),
+              RpCol(l10n.rpAmount, numeric: true),
+            ],
+            rows: [
+              for (final i in items)
+                [
+                  rpWhen(i.receivedAt),
+                  i.number ?? '—',
+                  i.supplier ?? '—',
+                  i.place(lang) ?? '—',
+                  i.receivedBy ?? '—',
+                  '${i.lines}',
+                  i.cancelled != null
+                      ? Text(
+                          l10n.rpCancelledReceipt,
+                          textAlign: TextAlign.right,
+                          style: AppStyle.paraSm.copyWith(
+                            color: AppColors.textTertiary,
+                            decoration: TextDecoration.lineThrough,
+                          ),
+                        )
+                      : RpStrong(rpMoney(i.total)),
+                ],
+            ],
+            totals: [
+              l10n.rpTotal,
+              null,
+              null,
+              null,
+              null,
+              '$lines',
+              rpMoney(total),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// «Инвентаризация» — the counts made over the period and what they found.
+///
+/// The number that matters is how much disagreed with the books: a count
+/// where everything agreed is a good night, and a count that moved a lot of
+/// lines is where the shortage was.
+class _Counts extends StatelessWidget {
+  const _Counts(this.items);
+
+  final List<StockCountSummary> items;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = l10nOf(context);
+    final lang = LanguageProvider.instance.lang;
+    final counted = [
+      for (final c in items)
+        if (c.isPosted) c,
+    ];
+    final lines = counted.fold<int>(0, (sum, c) => sum + c.typedLines);
+    final diffs = counted.fold<int>(0, (sum, c) => sum + c.differences);
+
+    return RpBody(
+      children: [
+        RpKpiGrid(
+          children: [
+            RpKpi(label: l10n.rpCountsMade, value: '${counted.length}'),
+            RpKpi(label: l10n.rpCountedLines, value: '$lines'),
+            RpKpi(
+              label: l10n.rpCountDiffs,
+              value: '$diffs',
+              tone: diffs > 0 ? DsTone.error : DsTone.success,
+            ),
+          ],
+        ),
+        RpPanel(
+          title: l10n.rpStockCounts,
+          child: RpTable(
+            empty: l10n.rpNoCounts,
+            columns: [
+              RpCol(l10n.rpDate, flex: 2),
+              RpCol(l10n.rpStoragePlace, flex: 3),
+              RpCol(l10n.rpCountedBy, flex: 2),
+              RpCol(l10n.countsHistoryLines, numeric: true),
+              RpCol(l10n.rpCountDiffs, numeric: true),
+            ],
+            rows: [
+              for (final c in items)
+                [
+                  c.isPosted
+                      ? rpWhen(c.countedAt)
+                      : Text(
+                          '${rpWhen(c.countedAt)} · ${l10n.rpCountOpen}',
+                          style: AppStyle.paraSm.copyWith(
+                            color: AppColors.textTertiary,
+                          ),
+                        ),
+                  c.place(lang) ?? l10n.countsHistoryAllPlaces,
+                  c.countedBy ?? '—',
+                  '${c.typedLines}',
+                  c.differences == 0
+                      ? Text(
+                          l10n.rpCountAgreed,
+                          textAlign: TextAlign.right,
+                          style: AppStyle.paraSm.copyWith(
+                            color: AppColors.textSuccess,
+                          ),
+                        )
+                      : Text(
+                          '${c.differences}',
+                          textAlign: TextAlign.right,
+                          style: AppStyle.paraSm.copyWith(
+                            color: AppColors.textError,
+                          ),
+                        ),
+                ],
+            ],
+            totals: [l10n.rpTotal, null, null, '$lines', '$diffs'],
+          ),
+        ),
+      ],
     );
   }
 }

@@ -9,7 +9,9 @@ import 'package:tap_console/models/summary_report.dart';
 import 'package:tap_console/providers/language_provider.dart';
 import 'package:tap_console/screens/reports/reports_tab_screen.dart';
 import 'package:tap_console/screens/reports/report_kit.dart';
+import 'package:tap_console/models/receiving.dart';
 import 'package:tap_console/services/reports_api_service.dart';
+import 'package:tap_console/services/stock_api_service.dart';
 import 'package:tap_console/utils/api_error_message.dart';
 
 /// A box that answers the reports from prepared JSON and remembers what it
@@ -67,6 +69,42 @@ class FakeBox extends ReportsApiService {
 
 final _now = DateTime(2026, 12, 8, 15, 30);
 
+/// The stock routes, which keep deliveries and stocktakes as documents.
+class FakeStock extends StockApiService {
+  FakeStock({this.invoiceList = const [], this.countList = const []});
+
+  final List<SupplyInvoiceSummary> invoiceList;
+  final List<StockCountSummary> countList;
+
+  /// The periods the screen asked these documents for.
+  final asked = <(String, DateTime?, DateTime?)>[];
+
+  @override
+  Future<List<SupplyInvoiceSummary>> invoices({
+    String? supplierId,
+    String? storagePlaceId,
+    DateTime? from,
+    DateTime? to,
+    int? take,
+    int? skip,
+  }) async {
+    asked.add(('invoices', from, to));
+    return invoiceList;
+  }
+
+  @override
+  Future<List<StockCountSummary>> counts({
+    String? storagePlaceId,
+    DateTime? from,
+    DateTime? to,
+    int? take,
+    int? skip,
+  }) async {
+    asked.add(('counts', from, to));
+    return countList;
+  }
+}
+
 /// The period buttons scroll sideways when they do not all fit, so «Всё
 /// время» is brought into view before it is pressed.
 Future<void> tapAllTime(WidgetTester tester) async {
@@ -85,6 +123,7 @@ Future<FakeBox> pump(
   ReportPeriod? period,
   DateTime? first,
   bool firstFails = false,
+  StockApiService? stockApi,
 }) async {
   tester.view.physicalSize = const Size(1400, 1000);
   tester.view.devicePixelRatio = 1.0;
@@ -111,6 +150,7 @@ Future<FakeBox> pump(
             showSales: showSales,
             showStock: showStock,
             initialPeriod: period,
+            stockApi: stockApi,
           ),
         ),
       ),
@@ -1360,6 +1400,146 @@ void main() {
       expect(find.text('По сменам'), findsNothing);
       expect(box.asked.last.$2.keys, containsAll(['from', 'to']));
       expect(box.asked.last.$2.containsKey('shiftIds'), isFalse);
+    });
+  });
+
+  /// Расул, 21 дек 2026: в отчётах склада нужны приход и инвентаризация.
+  group('склад: приход и инвентаризация', () {
+    final stock = () => FakeStock(
+      invoiceList: [
+        SupplyInvoiceSummary(
+          id: 'i1',
+          receivedAt: DateTime(2026, 12, 8, 9, 20),
+          total: 1250,
+          lines: 7,
+          number: 'НК-41',
+          supplier: 'Süýt öýi',
+          placeNameEn: 'Store',
+          placeNameRu: 'Склад',
+          receivedBy: 'Аман',
+        ),
+        SupplyInvoiceSummary(
+          id: 'i2',
+          receivedAt: DateTime(2026, 12, 8, 14, 5),
+          total: 300,
+          lines: 2,
+          supplier: 'Süýt öýi',
+          receivedBy: 'Аман',
+        ),
+      ],
+      countList: [
+        StockCountSummary(
+          id: 'c1',
+          status: 'POSTED',
+          countedAt: DateTime(2026, 12, 8, 23, 40),
+          typedLines: 41,
+          differences: 3,
+          placeNameEn: 'Store',
+          placeNameRu: 'Склад',
+          countedBy: 'Мерджен',
+        ),
+        StockCountSummary(
+          id: 'c2',
+          status: 'POSTED',
+          countedAt: DateTime(2026, 12, 7, 23, 10),
+          typedLines: 12,
+          differences: 0,
+          countedBy: 'Мерджен',
+        ),
+      ],
+    );
+
+    testWidgets('приход: накладные, поставщики и итог', (tester) async {
+      final api = stock();
+      await pump(tester, {
+        'sales': sales(),
+        'stock/turnover': {'items': []},
+        'stock/waste': {},
+      }, stockApi: api);
+      await tester.tap(find.text('Склад'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Приход'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('НК-41'), findsOneWidget);
+      // Принято всего, и то же самое по единственному поставщику.
+      expect(find.text('1550.00 m'), findsWidgets);
+      expect(find.text('Süýt öýi'), findsWidgets);
+      expect(find.text('Аман'), findsWidgets);
+      // Период спрошен днями того же отчёта, мгновениями.
+      final asked = api.asked.firstWhere((a) => a.$1 == 'invoices');
+      expect(asked.$2, DateTime(2026, 12, 8));
+      expect(asked.$3!.day, 8);
+      expect(asked.$3!.hour, 23);
+    });
+
+    testWidgets('инвентаризация: пересчёты и что разошлось', (tester) async {
+      await pump(tester, {
+        'sales': sales(),
+        'stock/turnover': {'items': []},
+        'stock/waste': {},
+      }, stockApi: stock());
+      await tester.tap(find.text('Склад'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Инвентаризация'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Мерджен'), findsWidgets);
+      // 41 + 12 строк пересчитано, разошлось три.
+      expect(find.text('53'), findsWidgets);
+      expect(find.text('3'), findsWidgets);
+      // Пересчёт, где всё сошлось, говорит это словами, а не нулём.
+      expect(find.text('всё сошлось'), findsOneWidget);
+    });
+
+    testWidgets('пусто: говорит, что за период ничего не было', (tester) async {
+      await pump(tester, {
+        'sales': sales(),
+        'stock/turnover': {'items': []},
+        'stock/waste': {},
+      }, stockApi: FakeStock());
+      await tester.tap(find.text('Склад'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Приход'));
+      await tester.pumpAndSettle();
+      expect(find.text('Приходов за этот период не было'), findsOneWidget);
+    });
+  });
+
+
+  /// Расул, 21 дек 2026: «везде, где можно выбирать период времени, сделай
+  /// возможным выбирать 1 день». Календарь это умеет — нажать на день и
+  /// нажать ещё раз, — но молчит, и человек упирается в неактивное
+  /// «Сохранить». Подсказка стоит в шапке, где её видно, пока выбирают.
+  group('свой период', () {
+    testWidgets('календарь говорит, как выбрать один день', (tester) async {
+      await pump(tester, {'sales': sales()});
+      final button = find.text('Свой период');
+      await tester.ensureVisible(button);
+      await tester.pumpAndSettle();
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Период · один день — нажмите на него дважды'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('один день, выбранный дважды, и есть период', (tester) async {
+      final box = await pump(tester, {'sales': sales()});
+      final button = find.text('Свой период');
+      await tester.ensureVisible(button);
+      await tester.pumpAndSettle();
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      // Третье число — дважды: сначала начало, потом конец.
+      await tester.tap(find.text('3').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('3').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Сохранить'));
+      await tester.pumpAndSettle();
+      expect(box.asked.last.$2, {'from': '2026-12-03', 'to': '2026-12-03'});
     });
   });
 }

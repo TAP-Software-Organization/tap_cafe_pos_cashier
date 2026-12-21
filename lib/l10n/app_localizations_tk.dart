@@ -4895,6 +4895,66 @@ class AppLocalizationsTk extends AppLocalizations {
   String get rpStockTurnover => 'Dolanyşyk sanawy';
 
   @override
+  String get periodPickHelp => 'Döwür · bir gün üçin iki gezek basyň';
+
+  @override
+  String get stockHistoryCustom => 'Öz döwrüň';
+
+  @override
+  String get stockHistoryDay => 'Gün';
+
+  @override
+  String get rpStockReceipts => 'Giriş';
+
+  @override
+  String get rpStockCounts => 'Inwentarizasiýa';
+
+  @override
+  String get rpReceiptsCount => 'Nakladnoý';
+
+  @override
+  String get rpReceiptLines => 'Pozisiýa';
+
+  @override
+  String get rpBySupplier => 'Üpjün edijiler boýunça';
+
+  @override
+  String get rpNoSupplier => 'Üpjün edijisiz';
+
+  @override
+  String get rpNoReceipts => 'Bu döwürde giriş bolmady';
+
+  @override
+  String get rpReceiptNumber => '№';
+
+  @override
+  String get rpReceivedBy => 'Kabul etdi';
+
+  @override
+  String get rpCountsMade => 'Sanaw';
+
+  @override
+  String get rpCountedLines => 'Sanalan setir';
+
+  @override
+  String get rpCountDiffs => 'Tapawut';
+
+  @override
+  String get rpCountedBy => 'Sanady';
+
+  @override
+  String get rpNoCounts => 'Bu döwürde sanalmady';
+
+  @override
+  String get rpCountOpen => 'dowam edýär';
+
+  @override
+  String get rpCountAgreed => 'hemmesi deň geldi';
+
+  @override
+  String get rpCancelledReceipt => 'ýatyryldy';
+
+  @override
   String get rpStockBalances => 'Galyndylar';
 
   @override

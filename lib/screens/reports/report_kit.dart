@@ -56,7 +56,9 @@ String rpWeekdayShort(BuildContext context, int weekday) {
 ///
 /// Asks again whenever [reloadKey] changes — the period, a filter, the
 /// refresh button.
-class ReportLoader extends StatefulWidget {
+/// [T] is whatever the report is made of — the box's JSON for most of them,
+/// a list of documents for the ones the stock routes answer with.
+class ReportLoader<T> extends StatefulWidget {
   const ReportLoader({
     super.key,
     required this.load,
@@ -64,16 +66,16 @@ class ReportLoader extends StatefulWidget {
     required this.builder,
   });
 
-  final Future<ReportJson> Function() load;
+  final Future<T> Function() load;
   final Object reloadKey;
-  final Widget Function(BuildContext context, ReportJson data) builder;
+  final Widget Function(BuildContext context, T data) builder;
 
   @override
-  State<ReportLoader> createState() => _ReportLoaderState();
+  State<ReportLoader<T>> createState() => _ReportLoaderState<T>();
 }
 
-class _ReportLoaderState extends State<ReportLoader> {
-  ReportJson? _data;
+class _ReportLoaderState<T> extends State<ReportLoader<T>> {
+  T? _data;
   Object? _error;
   bool _loading = true;
   int _ask = 0;
@@ -85,7 +87,7 @@ class _ReportLoaderState extends State<ReportLoader> {
   }
 
   @override
-  void didUpdateWidget(ReportLoader old) {
+  void didUpdateWidget(ReportLoader<T> old) {
     super.didUpdateWidget(old);
     if (old.reloadKey != widget.reloadKey) _fetch();
   }

@@ -8736,6 +8736,126 @@ abstract class AppLocalizations {
   /// **'Turnover sheet'**
   String get rpStockTurnover;
 
+  /// No description provided for @periodPickHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Period · for one day, tap it twice'**
+  String get periodPickHelp;
+
+  /// No description provided for @stockHistoryCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Own period'**
+  String get stockHistoryCustom;
+
+  /// No description provided for @stockHistoryDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Day'**
+  String get stockHistoryDay;
+
+  /// No description provided for @rpStockReceipts.
+  ///
+  /// In en, this message translates to:
+  /// **'Deliveries'**
+  String get rpStockReceipts;
+
+  /// No description provided for @rpStockCounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Stocktakes'**
+  String get rpStockCounts;
+
+  /// No description provided for @rpReceiptsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Deliveries'**
+  String get rpReceiptsCount;
+
+  /// No description provided for @rpReceiptLines.
+  ///
+  /// In en, this message translates to:
+  /// **'Lines'**
+  String get rpReceiptLines;
+
+  /// No description provided for @rpBySupplier.
+  ///
+  /// In en, this message translates to:
+  /// **'By supplier'**
+  String get rpBySupplier;
+
+  /// No description provided for @rpNoSupplier.
+  ///
+  /// In en, this message translates to:
+  /// **'No supplier'**
+  String get rpNoSupplier;
+
+  /// No description provided for @rpNoReceipts.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing came in over this period'**
+  String get rpNoReceipts;
+
+  /// No description provided for @rpReceiptNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'No.'**
+  String get rpReceiptNumber;
+
+  /// No description provided for @rpReceivedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Taken in by'**
+  String get rpReceivedBy;
+
+  /// No description provided for @rpCountsMade.
+  ///
+  /// In en, this message translates to:
+  /// **'Stocktakes'**
+  String get rpCountsMade;
+
+  /// No description provided for @rpCountedLines.
+  ///
+  /// In en, this message translates to:
+  /// **'Lines counted'**
+  String get rpCountedLines;
+
+  /// No description provided for @rpCountDiffs.
+  ///
+  /// In en, this message translates to:
+  /// **'Differences'**
+  String get rpCountDiffs;
+
+  /// No description provided for @rpCountedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Counted by'**
+  String get rpCountedBy;
+
+  /// No description provided for @rpNoCounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing was counted over this period'**
+  String get rpNoCounts;
+
+  /// No description provided for @rpCountOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'open'**
+  String get rpCountOpen;
+
+  /// No description provided for @rpCountAgreed.
+  ///
+  /// In en, this message translates to:
+  /// **'all agreed'**
+  String get rpCountAgreed;
+
+  /// No description provided for @rpCancelledReceipt.
+  ///
+  /// In en, this message translates to:
+  /// **'cancelled'**
+  String get rpCancelledReceipt;
+
   /// No description provided for @rpStockBalances.
   ///
   /// In en, this message translates to:

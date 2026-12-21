@@ -36,7 +36,7 @@ class CountsHistorySheet extends StatefulWidget {
 class _CountsHistorySheetState extends State<CountsHistorySheet> {
   static const _pageSize = 50;
 
-  StockPeriod _period = StockPeriod.quarter;
+  StockRange _period = const StockRange(StockPeriod.quarter);
   StoragePlaceOption? _place;
   List<StoragePlaceOption> _places = const [];
 
@@ -71,7 +71,8 @@ class _CountsHistorySheetState extends State<CountsHistorySheet> {
 
   Future<List<StockCountSummary>> _ask({int skip = 0}) => widget.api.counts(
     storagePlaceId: _place?.id,
-    from: stockPeriodFrom(_period),
+    from: _period.start,
+    to: _period.end,
     take: _pageSize,
     skip: skip,
   );
@@ -182,6 +183,7 @@ class _CountsHistorySheetState extends State<CountsHistorySheet> {
               children: [
                 stockPeriodChips(
                   l10n: l10n,
+                  context: context,
                   selected: _period,
                   onPick: (p) => _pick(() => _period = p),
                 ),

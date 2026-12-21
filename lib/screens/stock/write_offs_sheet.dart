@@ -37,7 +37,7 @@ class _WriteOffsSheetState extends State<WriteOffsSheet> {
   /// Четыре слова, какими списание и записано.
   static const _reasons = ['SPOILED', 'EXPIRED', 'BROKEN', 'OTHER'];
 
-  StockPeriod _period = StockPeriod.month;
+  StockRange _period = const StockRange(StockPeriod.month);
   String? _reason;
   StoragePlaceOption? _place;
 
@@ -95,7 +95,8 @@ class _WriteOffsSheetState extends State<WriteOffsSheet> {
     reason: _reason == null ? 'WASTE' : null,
     wasteReason: _reason,
     storagePlaceId: _place?.id,
-    from: stockPeriodFrom(_period),
+    from: _period.start,
+    to: _period.end,
     take: _pageSize,
     skip: skip,
   );
@@ -141,6 +142,7 @@ class _WriteOffsSheetState extends State<WriteOffsSheet> {
         children: [
           stockPeriodChips(
             l10n: l10n,
+            context: context,
             selected: _period,
             onPick: (p) => _pick(() => _period = p),
           ),
