@@ -13,6 +13,8 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
+import '../widgets/ds/ds_badge.dart';
+
 import '../screens/reports/report_kit.dart';
 import 'paper.dart';
 
@@ -31,6 +33,9 @@ String rpCellText(Object? cell) => switch (cell) {
   RpTwoLine t =>
     t.sub == null || t.sub!.isEmpty ? t.main : '${t.main} · ${t.sub}',
   Text t => t.data ?? '',
+  // Значок — это буква в кружке: класс ABC, состояние заказа. На бумаге
+  // кружок не нужен, буква нужна.
+  DsBadge b => b.label,
   _ => '',
 };
 

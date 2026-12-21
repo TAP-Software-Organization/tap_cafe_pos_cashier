@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:tap_console/l10n/app_localizations.dart';
 import 'package:tap_console/providers/language_provider.dart';
 import 'package:tap_console/printing/paper.dart';
+import 'package:tap_console/widgets/ds/ds_badge.dart';
 import 'package:tap_console/printing/report_paper.dart';
 import 'package:tap_console/screens/reports/report_kit.dart';
 
@@ -125,6 +126,12 @@ void main() {
       // половину нельзя.
       expect(rpCellText(const RpTwoLine('Стол 5', '19:12')), 'Стол 5 · 19:12');
       expect(rpCellText(const RpTwoLine('Стол 5', null)), 'Стол 5');
+    });
+
+    test('значок отдаёт свою букву', () {
+      // Класс ABC нарисован буквой в кружке. На листе кружок не нужен, а
+      // буква нужна: без неё первая колонка выходит пустой.
+      expect(rpCellText(const DsBadge(label: 'A')), 'A');
     });
 
     test('чужой виджет даёт пустую ячейку', () {
