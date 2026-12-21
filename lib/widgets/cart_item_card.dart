@@ -15,6 +15,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../l10n/app_l10n.dart';
 import '../utils/money.dart';
 import 'dish_photo_placeholder.dart';
+import '../utils/photo_decode.dart';
 
 /// One line of the basket: a single 64px row.
 ///
@@ -368,6 +369,7 @@ class _Thumb extends StatelessWidget {
         child: has
             ? CachedNetworkImage(
                 imageUrl: '${ApiConfig.baseUrl}$url',
+                memCacheWidth: photoDecodeWidth(context, size),
                 fit: BoxFit.cover,
                 placeholder: (_, _) => _ThumbFallback(size: size),
                 errorWidget: (_, _, _) => _ThumbFallback(size: size),

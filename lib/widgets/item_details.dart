@@ -26,6 +26,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import '../utils/money.dart';
 import 'dish_photo_placeholder.dart';
+import '../utils/photo_decode.dart';
 
 class ItemDetails extends StatefulWidget {
   final Product product;
@@ -659,6 +660,7 @@ class _Hero extends StatelessWidget {
           if (url != null && url.isNotEmpty)
             CachedNetworkImage(
               imageUrl: '${ApiConfig.baseUrl}$url',
+              memCacheWidth: photoDecodeWidth(context, 400),
               fit: BoxFit.cover,
               placeholder: (_, _) => const DishPhotoPlaceholder(markSize: 64),
               errorWidget: (_, _, _) =>
@@ -969,6 +971,7 @@ class _SlotThumb extends StatelessWidget {
         child: url != null && url.isNotEmpty
             ? CachedNetworkImage(
                 imageUrl: '${ApiConfig.baseUrl}$url',
+                memCacheWidth: photoDecodeWidth(context, 48),
                 fit: BoxFit.cover,
                 placeholder: (_, _) => const DishPhotoPlaceholder(markSize: 20),
                 errorWidget: (_, _, _) =>

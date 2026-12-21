@@ -19,6 +19,7 @@ import '../../../widgets/confirm_dialog.dart';
 import '../../../widgets/dish_photo_placeholder.dart';
 import '../../../widgets/ds/ds.dart';
 import '../dish_edit_screen.dart';
+import '../../../utils/photo_decode.dart';
 
 /// One dish in a category: what it is called, what it costs, what comes with
 /// it, and the three things that can be done to it from the list.
@@ -105,6 +106,7 @@ class DishRow extends StatelessWidget {
               child: product?.imageUrl != null
                   ? CachedNetworkImage(
                       imageUrl: '${ApiConfig.baseUrl}${product!.imageUrl!}',
+                      memCacheWidth: photoDecodeWidth(context, 48),
                       width: 48,
                       height: 48,
                       fit: BoxFit.cover,

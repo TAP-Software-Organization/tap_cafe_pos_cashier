@@ -13,6 +13,7 @@ import '../utils/style.dart';
 import '../utils/tokens.dart';
 import 'ds/ds.dart';
 import 'dish_photo_placeholder.dart';
+import '../utils/photo_decode.dart';
 
 /// One dish at the till — the guest tablet's card, 268 tall and photo first.
 ///
@@ -313,6 +314,10 @@ class _Photo extends StatelessWidget {
           if (url != null && url.isNotEmpty)
             CachedNetworkImage(
               imageUrl: '${ApiConfig.baseUrl}$url',
+              memCacheWidth: photoDecodeWidth(
+                context,
+                metrics.maxCrossAxisExtent / 2,
+              ),
               fit: BoxFit.cover,
               placeholder: (_, _) => const DishPhotoPlaceholder(markSize: 34),
               errorWidget: (_, _, _) =>

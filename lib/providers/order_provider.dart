@@ -455,6 +455,27 @@ class OrderProvider extends ChangeNotifier {
     }
   }
 
+  Future<void>? _eventRefresh;
+  bool _eventAgain = false;
+
+  /// События приходят пачкой: один счёт — это пять-шесть сообщений подряд, и
+  /// на каждое касса тянула и разбирала весь список, хотя годился только
+  /// последний ответ. Теперь один запрос в пути, и ещё один после него, если
+  /// за это время что-то пришло: последнее событие без ответа не остаётся.
+  Future<void> _refreshForEvent() {
+    _eventAgain = true;
+    return _eventRefresh ??= () async {
+      try {
+        while (_eventAgain) {
+          _eventAgain = false;
+          await softRefresh();
+        }
+      } finally {
+        _eventRefresh = null;
+      }
+    }();
+  }
+
   Future<PaginatedOrders> _fetchCurrentPage() => _ordersApiService.fetchOrders(
     page: _page,
     limit: _limit,
@@ -807,7 +828,7 @@ class OrderProvider extends ChangeNotifier {
     }
 
     try {
-      await softRefresh();
+      await _refreshForEvent();
     } catch (error) {
       debugPrint('[Orders] softRefresh threw: $error');
     }

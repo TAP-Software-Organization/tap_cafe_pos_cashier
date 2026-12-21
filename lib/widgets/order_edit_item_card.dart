@@ -13,6 +13,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:provider/provider.dart';
 import '../utils/money.dart';
+import '../utils/photo_decode.dart';
 
 class OrderEditItemCard extends StatelessWidget {
   final CartItem item;
@@ -58,6 +59,7 @@ class OrderEditItemCard extends StatelessWidget {
                           ? CachedNetworkImage(
                               imageUrl:
                                   '${ApiConfig.baseUrl}${item.product.imageUrl}',
+                              memCacheWidth: photoDecodeWidth(context, 80),
                               fit: BoxFit.contain,
                               placeholder: (context, url) =>
                                   const PlaceholderImage(),

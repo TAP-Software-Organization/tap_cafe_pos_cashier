@@ -21,6 +21,7 @@ import 'package:provider/provider.dart';
 import 'slot_draft.dart';
 import '../../../utils/money.dart';
 import '../../../widgets/dish_photo_placeholder.dart';
+import '../../../utils/photo_decode.dart';
 
 class ComboEditor extends StatefulWidget {
   const ComboEditor({
@@ -518,6 +519,7 @@ class ComboEditorState extends State<ComboEditor> {
             // showed a broken-image icon here, which read as a lost upload.
             : CachedNetworkImage(
                 imageUrl: '${ApiConfig.baseUrl}$url',
+                memCacheWidth: photoDecodeWidth(context, 160),
                 fit: BoxFit.cover,
                 placeholder: (_, _) =>
                     const Center(child: ZakazetMark(size: 24)),

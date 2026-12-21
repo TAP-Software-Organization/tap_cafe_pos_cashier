@@ -13,6 +13,7 @@ import '../../../utils/style.dart';
 import '../../../widgets/buttons.dart';
 import '../../../utils/money.dart';
 import '../../../widgets/dish_photo_placeholder.dart';
+import '../../../utils/photo_decode.dart';
 
 class AddExtraDrawer extends StatefulWidget {
   final String productName;
@@ -214,6 +215,10 @@ class AddExtraDrawerState extends State<AddExtraDrawer> {
                               child: widget.productImageUrl != null
                                   ? CachedNetworkImage(
                                       imageUrl: widget.productImageUrl!,
+                                      memCacheWidth: photoDecodeWidth(
+                                        context,
+                                        51,
+                                      ),
                                       fit: BoxFit.cover,
                                       placeholder: (_, __) =>
                                           const Center(child: ZakazetMark()),

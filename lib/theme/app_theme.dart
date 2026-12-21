@@ -30,6 +30,13 @@ class AppTheme {
         surfaceContainerHighest: surfaceVariant,
       ),
       scaffoldBackgroundColor: lightBackground,
+      // На кассе под Windows экраны сменяются сразу. Обычный переход
+      // масштабирует два полных экрана несколько кадров подряд — самое тяжёлое,
+      // что касса рисует, и на старом компьютере он шёл рывками.
+      pageTransitionsTheme: const PageTransitionsTheme(
+        // Остальные платформы не названы — у них остаётся переход Flutter.
+        builders: {TargetPlatform.windows: _InstantPageTransitions()},
+      ),
       appBarTheme: const AppBarTheme(
         backgroundColor: cardBackground,
         foregroundColor: textPrimary,
@@ -132,4 +139,23 @@ class AppTheme {
       ),
     );
   }
+}
+
+class _InstantPageTransitions extends PageTransitionsBuilder {
+  const _InstantPageTransitions();
+
+  @override
+  Duration get transitionDuration => Duration.zero;
+
+  @override
+  Duration get reverseTransitionDuration => Duration.zero;
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) => child;
 }

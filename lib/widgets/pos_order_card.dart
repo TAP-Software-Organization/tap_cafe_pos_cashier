@@ -37,6 +37,7 @@ import '../utils/cancel_reasons.dart';
 import '../blocs/couriers/couriers_state.dart';
 import 'dish_photo_placeholder.dart';
 import '../utils/phone_input_formatter.dart';
+import '../utils/photo_decode.dart';
 
 /// A delivery drawn the courier-prepay way: its stage, and the runs the
 /// couriers bloc holds. Null for every other order — and for a delivery from
@@ -1955,6 +1956,7 @@ class _ItemThumb extends StatelessWidget {
                   ? _fallback
                   : CachedNetworkImage(
                       imageUrl: '${ApiConfig.baseUrl}$url',
+                      memCacheWidth: photoDecodeWidth(context, 52),
                       fit: BoxFit.cover,
                       placeholder: (_, _) => _fallback,
                       errorWidget: (_, _, _) => _fallback,
@@ -2243,6 +2245,7 @@ class _DishChip extends StatelessWidget {
                 ? _fallback
                 : CachedNetworkImage(
                     imageUrl: '${ApiConfig.baseUrl}$url',
+                    memCacheWidth: photoDecodeWidth(context, 24),
                     fit: BoxFit.cover,
                     placeholder: (_, _) => _fallback,
                     errorWidget: (_, _, _) => _fallback,
