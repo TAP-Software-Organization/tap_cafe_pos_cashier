@@ -5459,6 +5459,58 @@ class AppLocalizationsTk extends AppLocalizations {
   String get rpOpenReports => 'Çalşygyň hasabatlary';
 
   @override
+  String get rpShiftSales => 'Satuwlar';
+
+  @override
+  String get rpShiftBills => 'Çekler';
+
+  @override
+  String get rpShiftAverage => 'Ortaça çek';
+
+  @override
+  String get rpShiftDishes => 'Tagamlar we içgiler';
+
+  @override
+  String get rpShiftTableTime => 'Stol wagty';
+
+  @override
+  String get rpShiftService => 'Hyzmat';
+
+  @override
+  String get rpShiftBooking => 'Bronlama';
+
+  @override
+  String get rpShiftTax => 'Salgyt';
+
+  @override
+  String get rpShiftDiscounts => 'Arzanladyşlar';
+
+  @override
+  String get rpShiftRevenue => 'Girdeji';
+
+  @override
+  String get rpShiftOnCredit => 'Bergä';
+
+  @override
+  String get rpShiftCancels => 'Ýatyrmalar';
+
+  @override
+  String get rpShiftCancelled => 'Ýatyrylan sargytlar';
+
+  @override
+  String get rpShiftVoidedItems => 'Hasapdan aýrylan';
+
+  @override
+  String rpShiftPortions(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count porsiýa',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get rpRevenueByShift => 'Çalşyklar boýunça düşewünt';
 
   @override

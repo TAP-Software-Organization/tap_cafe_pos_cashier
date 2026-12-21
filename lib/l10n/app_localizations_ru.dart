@@ -5585,6 +5585,61 @@ class AppLocalizationsRu extends AppLocalizations {
   String get rpOpenReports => 'Отчёты за смену';
 
   @override
+  String get rpShiftSales => 'Продажи';
+
+  @override
+  String get rpShiftBills => 'Чеков';
+
+  @override
+  String get rpShiftAverage => 'Средний чек';
+
+  @override
+  String get rpShiftDishes => 'Блюда и напитки';
+
+  @override
+  String get rpShiftTableTime => 'Время столов';
+
+  @override
+  String get rpShiftService => 'Обслуживание';
+
+  @override
+  String get rpShiftBooking => 'Бронь';
+
+  @override
+  String get rpShiftTax => 'Налог';
+
+  @override
+  String get rpShiftDiscounts => 'Скидки';
+
+  @override
+  String get rpShiftRevenue => 'Выручка';
+
+  @override
+  String get rpShiftOnCredit => 'В долг';
+
+  @override
+  String get rpShiftCancels => 'Отмены';
+
+  @override
+  String get rpShiftCancelled => 'Отменено заказов';
+
+  @override
+  String get rpShiftVoidedItems => 'Снято со счетов';
+
+  @override
+  String rpShiftPortions(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count порции',
+      many: '$count порций',
+      few: '$count порции',
+      one: '$count порция',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get rpRevenueByShift => 'Выручка по сменам';
 
   @override

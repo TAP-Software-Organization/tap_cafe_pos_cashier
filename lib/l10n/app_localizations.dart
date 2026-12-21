@@ -9756,6 +9756,96 @@ abstract class AppLocalizations {
   /// **'Reports for this shift'**
   String get rpOpenReports;
 
+  /// No description provided for @rpShiftSales.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales'**
+  String get rpShiftSales;
+
+  /// No description provided for @rpShiftBills.
+  ///
+  /// In en, this message translates to:
+  /// **'Bills'**
+  String get rpShiftBills;
+
+  /// No description provided for @rpShiftAverage.
+  ///
+  /// In en, this message translates to:
+  /// **'Average bill'**
+  String get rpShiftAverage;
+
+  /// No description provided for @rpShiftDishes.
+  ///
+  /// In en, this message translates to:
+  /// **'Food and drink'**
+  String get rpShiftDishes;
+
+  /// No description provided for @rpShiftTableTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Table time'**
+  String get rpShiftTableTime;
+
+  /// No description provided for @rpShiftService.
+  ///
+  /// In en, this message translates to:
+  /// **'Service'**
+  String get rpShiftService;
+
+  /// No description provided for @rpShiftBooking.
+  ///
+  /// In en, this message translates to:
+  /// **'Booking'**
+  String get rpShiftBooking;
+
+  /// No description provided for @rpShiftTax.
+  ///
+  /// In en, this message translates to:
+  /// **'Tax'**
+  String get rpShiftTax;
+
+  /// No description provided for @rpShiftDiscounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Discounts'**
+  String get rpShiftDiscounts;
+
+  /// No description provided for @rpShiftRevenue.
+  ///
+  /// In en, this message translates to:
+  /// **'Revenue'**
+  String get rpShiftRevenue;
+
+  /// No description provided for @rpShiftOnCredit.
+  ///
+  /// In en, this message translates to:
+  /// **'On credit'**
+  String get rpShiftOnCredit;
+
+  /// No description provided for @rpShiftCancels.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancellations'**
+  String get rpShiftCancels;
+
+  /// No description provided for @rpShiftCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled orders'**
+  String get rpShiftCancelled;
+
+  /// No description provided for @rpShiftVoidedItems.
+  ///
+  /// In en, this message translates to:
+  /// **'Voided items'**
+  String get rpShiftVoidedItems;
+
+  /// No description provided for @rpShiftPortions.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} portion} other{{count} portions}}'**
+  String rpShiftPortions(int count);
+
   /// No description provided for @rpRevenueByShift.
   ///
   /// In en, this message translates to:

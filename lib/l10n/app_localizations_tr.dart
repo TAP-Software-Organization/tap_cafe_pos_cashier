@@ -5531,6 +5531,58 @@ class AppLocalizationsTr extends AppLocalizations {
   String get rpOpenReports => 'Bu vardiyanın raporları';
 
   @override
+  String get rpShiftSales => 'Satışlar';
+
+  @override
+  String get rpShiftBills => 'Fiş';
+
+  @override
+  String get rpShiftAverage => 'Ortalama fiş';
+
+  @override
+  String get rpShiftDishes => 'Yiyecek ve içecek';
+
+  @override
+  String get rpShiftTableTime => 'Masa süresi';
+
+  @override
+  String get rpShiftService => 'Servis';
+
+  @override
+  String get rpShiftBooking => 'Rezervasyon';
+
+  @override
+  String get rpShiftTax => 'Vergi';
+
+  @override
+  String get rpShiftDiscounts => 'İndirimler';
+
+  @override
+  String get rpShiftRevenue => 'Ciro';
+
+  @override
+  String get rpShiftOnCredit => 'Veresiye';
+
+  @override
+  String get rpShiftCancels => 'İptaller';
+
+  @override
+  String get rpShiftCancelled => 'İptal edilen siparişler';
+
+  @override
+  String get rpShiftVoidedItems => 'Hesaptan çıkarılan';
+
+  @override
+  String rpShiftPortions(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count porsiyon',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get rpRevenueByShift => 'Vardiyaya göre ciro';
 
   @override

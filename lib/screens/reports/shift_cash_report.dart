@@ -188,6 +188,7 @@ class ShiftCashBody extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  SalesLines(s),
                   CashLines(s),
                   for (final e in s.l('explanations'))
                     if (e.s('reversalOf') == null)
@@ -225,6 +226,92 @@ class ShiftCashBody extends StatelessWidget {
               ],
             ),
           ),
+      ],
+    );
+  }
+}
+
+/// Что продали за смену — те же строки и в том же порядке, что на ленте,
+/// которая выходит при закрытии (Расул, 21 дек 2026: «чтобы на экране была
+/// вся информация, которая есть на чеке»).
+///
+/// Строки, которых в этом кафе не бывает, не печатаются и здесь: «Время
+/// столов 0.00» в обычном кафе — повод гадать, что это такое и почему ноль.
+/// Отмены, наоборот, показываются всегда: «Отменено заказов 0» говорит, что
+/// смена прошла чисто, а пустое место этого не говорит.
+///
+/// Старый бокс продаж не отдаёт — тогда блока просто нет, и экран остаётся
+/// таким, каким был.
+class SalesLines extends StatelessWidget {
+  const SalesLines(this.s, {super.key});
+
+  final ReportJson s;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!s.has('sales')) return const SizedBox.shrink();
+    final l10n = l10nOf(context);
+    final v = s.o('sales');
+    final bills = v.i('bills');
+    final revenue = v.n('revenue');
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        RpLine(l10n.rpShiftSales, '', strong: true),
+        RpLine(l10n.rpShiftBills, '$bills', indent: true),
+        RpLine(
+          l10n.rpShiftAverage,
+          rpMoney(bills > 0 ? revenue / bills : 0),
+          indent: true,
+        ),
+        RpLine(l10n.rpShiftDishes, rpMoney(v.n('dishes')), indent: true),
+        if (v.n('tableTime') != 0)
+          RpLine(
+            l10n.rpShiftTableTime,
+            rpMoney(v.n('tableTime')),
+            indent: true,
+          ),
+        if (v.n('serviceCharges') != 0)
+          RpLine(
+            l10n.rpShiftService,
+            rpMoney(v.n('serviceCharges')),
+            indent: true,
+          ),
+        if (v.n('delivery') != 0)
+          RpLine(l10n.rpDelivery, rpMoney(v.n('delivery')), indent: true),
+        if (v.n('booking') != 0)
+          RpLine(l10n.rpShiftBooking, rpMoney(v.n('booking')), indent: true),
+        if (v.n('tax') != 0)
+          RpLine(l10n.rpShiftTax, rpMoney(v.n('tax')), indent: true),
+        if (v.n('discounts') != 0)
+          RpLine(
+            l10n.rpShiftDiscounts,
+            _signed(-v.n('discounts')),
+            indent: true,
+          ),
+        RpLine(l10n.rpShiftRevenue, rpMoney(revenue), strong: true),
+        if (v.n('onCredit') != 0)
+          RpLine(l10n.rpShiftOnCredit, rpMoney(v.n('onCredit')), indent: true),
+        RpLine(l10n.rpShiftCancels, '', strong: true),
+        RpLine(
+          l10n.rpShiftCancelled,
+          v.i('cancelledCount') == 0
+              ? '0'
+              : '${v.i('cancelledCount')} · ${rpMoney(v.n('cancelledTotal'))}'
+                    ' · ${l10n.rpShiftPortions(v.i('cancelledItemsCount'))}',
+          indent: true,
+          color: v.i('cancelledCount') == 0 ? null : AppColors.textWarning,
+        ),
+        RpLine(
+          l10n.rpShiftVoidedItems,
+          v.i('voidedItemsCount') == 0
+              ? '0'
+              : '${l10n.rpShiftPortions(v.i('voidedItemsCount'))}'
+                    ' · ${rpMoney(v.n('voidedItemsTotal'))}',
+          indent: true,
+          color: v.i('voidedItemsCount') == 0 ? null : AppColors.textWarning,
+        ),
       ],
     );
   }

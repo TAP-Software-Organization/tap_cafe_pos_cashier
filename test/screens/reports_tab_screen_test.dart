@@ -3,6 +3,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:tap_console/l10n/app_localizations.dart';
+import 'package:tap_console/screens/reports/shift_cash_report.dart';
 import 'package:tap_console/models/report_json.dart';
 import 'package:tap_console/models/report_period.dart';
 import 'package:tap_console/models/summary_report.dart';
@@ -1194,6 +1195,23 @@ void main() {
           'openedBy': {'id': 'u', 'name': 'Аман'},
           'closedBy': {'id': 'u', 'name': 'Аман'},
           'reconciled': true,
+          'sales': {
+            'bills': 51,
+            'dishes': '8799.00',
+            'tableTime': '0.00',
+            'serviceCharges': '120.00',
+            'discounts': '63.50',
+            'delivery': '0.00',
+            'booking': '0.00',
+            'tax': '0.00',
+            'revenue': '8855.50',
+            'onCredit': '0.00',
+            'cancelledCount': 1,
+            'cancelledTotal': '345.00',
+            'cancelledItemsCount': 4,
+            'voidedItemsCount': 3,
+            'voidedItemsTotal': '155.00',
+          },
           ...figures(),
           'explanations': [
             {
@@ -1264,6 +1282,73 @@ void main() {
       // «Продажи» of that shift, asked by its id.
       expect(box.asked.last.$1, 'sales');
       expect(box.asked.last.$2, {'shiftIds': 's1'});
+    });
+
+    /// Расул, 21 дек 2026: «чтобы на экране отчётов кассы за день или смену
+    /// вся информация тоже была» — та же, что печатается при закрытии.
+    testWidgets('показывает продажи смены, как на ленте', (tester) async {
+      await pump(tester, {'sales': sales(), 'shift-cash': report()});
+      await tester.tap(find.text('Касса за день / смену'));
+      await tester.pumpAndSettle();
+
+      final sold = find.byType(SalesLines);
+      expect(
+        find.descendant(of: sold, matching: find.text('Продажи')),
+        findsOneWidget,
+      );
+      expect(find.text('51'), findsWidgets);
+      // Средний чек считается здесь: 8855.50 на 51 счёт.
+      expect(find.text('173.64 m'), findsOneWidget);
+      expect(find.text('8799.00 m'), findsOneWidget);
+      expect(find.text('Обслуживание'), findsOneWidget);
+      expect(find.text('Выручка'), findsWidgets);
+      expect(find.text('8855.50 m'), findsOneWidget);
+      // Скидку видно тем, чем она и является: вычетом.
+      expect(find.text('−63.50 m'), findsOneWidget);
+    });
+
+    testWidgets('отмены и снятые блюда — порциями и деньгами', (tester) async {
+      await pump(tester, {'sales': sales(), 'shift-cash': report()});
+      await tester.tap(find.text('Касса за день / смену'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('1 · 345.00 m · 4 порции'), findsOneWidget);
+      expect(find.text('3 порции · 155.00 m'), findsOneWidget);
+    });
+
+    /// Строки, которых в этом кафе не бывает, молчат: «Время столов 0.00» в
+    /// обычном кафе — повод гадать, что это и почему ноль.
+    testWidgets('чего не продавали, того и нет в списке', (tester) async {
+      await pump(tester, {'sales': sales(), 'shift-cash': report()});
+      await tester.tap(find.text('Касса за день / смену'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Время столов'), findsNothing);
+      expect(find.text('Бронь'), findsNothing);
+      expect(find.text('Налог'), findsNothing);
+      // А отмены показываются всегда, даже нулевые: ноль здесь — ответ.
+      expect(find.text('Отменено заказов'), findsOneWidget);
+    });
+
+    /// Старый бокс продаж не отдаёт — экран остаётся таким, каким был.
+    testWidgets('старый бокс: блока продаж просто нет', (tester) async {
+      final r = report();
+      for (final s in r['shifts'] as List) {
+        (s as Map).remove('sales');
+      }
+      await pump(tester, {'sales': sales(), 'shift-cash': r});
+      await tester.tap(find.text('Касса за день / смену'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.descendant(
+          of: find.byType(SalesLines),
+          matching: find.byType(Text),
+        ),
+        findsNothing,
+      );
+      // А деньги на месте.
+      expect(find.text('1160.00 m'), findsWidgets);
     });
 
     testWidgets('an older box: says which box has the report', (tester) async {

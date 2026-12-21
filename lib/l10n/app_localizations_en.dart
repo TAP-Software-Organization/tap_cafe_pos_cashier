@@ -5536,6 +5536,59 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rpOpenReports => 'Reports for this shift';
 
   @override
+  String get rpShiftSales => 'Sales';
+
+  @override
+  String get rpShiftBills => 'Bills';
+
+  @override
+  String get rpShiftAverage => 'Average bill';
+
+  @override
+  String get rpShiftDishes => 'Food and drink';
+
+  @override
+  String get rpShiftTableTime => 'Table time';
+
+  @override
+  String get rpShiftService => 'Service';
+
+  @override
+  String get rpShiftBooking => 'Booking';
+
+  @override
+  String get rpShiftTax => 'Tax';
+
+  @override
+  String get rpShiftDiscounts => 'Discounts';
+
+  @override
+  String get rpShiftRevenue => 'Revenue';
+
+  @override
+  String get rpShiftOnCredit => 'On credit';
+
+  @override
+  String get rpShiftCancels => 'Cancellations';
+
+  @override
+  String get rpShiftCancelled => 'Cancelled orders';
+
+  @override
+  String get rpShiftVoidedItems => 'Voided items';
+
+  @override
+  String rpShiftPortions(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count portions',
+      one: '$count portion',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get rpRevenueByShift => 'Revenue by shift';
 
   @override
