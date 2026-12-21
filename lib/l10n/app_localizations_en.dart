@@ -3435,6 +3435,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get receivingSearch => 'Find a product';
 
   @override
+  String get receivingPrintNote => 'Print the note';
+
+  @override
   String get receivingQty => 'How many';
 
   @override
@@ -3475,6 +3478,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get countPlace => 'Where';
+
+  @override
+  String get countPrintSheet => 'Print the sheet';
+
+  @override
+  String get countPrintWithExpected => 'Print the expected quantities';
 
   @override
   String get countWholeBranch => 'Everywhere';

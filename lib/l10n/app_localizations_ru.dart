@@ -3465,6 +3465,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get receivingSearch => 'Найти продукт';
 
   @override
+  String get receivingPrintNote => 'Печать накладной';
+
+  @override
   String get receivingQty => 'Сколько';
 
   @override
@@ -3506,6 +3509,12 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get countPlace => 'Где считаем';
+
+  @override
+  String get countPrintSheet => 'Печать ведомости';
+
+  @override
+  String get countPrintWithExpected => 'Печатать учётные остатки';
 
   @override
   String get countWholeBranch => 'Везде';
