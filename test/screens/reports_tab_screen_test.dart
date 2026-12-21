@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'package:tap_console/l10n/app_localizations.dart';
 import 'package:tap_console/models/report_json.dart';
 import 'package:tap_console/models/report_period.dart';
+import 'package:tap_console/models/summary_report.dart';
 import 'package:tap_console/providers/language_provider.dart';
 import 'package:tap_console/screens/reports/reports_tab_screen.dart';
 import 'package:tap_console/services/reports_api_service.dart';
@@ -13,10 +14,33 @@ import 'package:tap_console/utils/api_error_message.dart';
 /// A box that answers the reports from prepared JSON and remembers what it
 /// was asked. A report it has no answer for is a 404 — an older box.
 class FakeBox extends ReportsApiService {
-  FakeBox(this.answers);
+  FakeBox(this.answers, {this.first, this.firstFails = false});
 
   final Map<String, Object> answers;
   final asked = <(String, Map<String, String>)>[];
+
+  /// The day the cafe closed its first bill, as «Всё время» asks for it.
+  final DateTime? first;
+
+  /// A box that cannot answer that question at all.
+  final bool firstFails;
+
+  int firstAsked = 0;
+
+  /// `/reports/summary?period=all` — where [ReportsApiService.firstDay] reads
+  /// the day the cafe opened its first bill. Answered here rather than
+  /// overriding `firstDay` itself, so the service's own caching is what the
+  /// tests see.
+  @override
+  Future<SummaryReport> fetchSummary(String period) async {
+    firstAsked++;
+    if (firstFails || first == null) throw Exception('no answer');
+    return SummaryReport.fromJson({
+      'period': period,
+      'from': first!.toIso8601String(),
+      'to': _now.toIso8601String(),
+    });
+  }
 
   @override
   Future<ReportJson> fetchReport(
@@ -33,18 +57,30 @@ class FakeBox extends ReportsApiService {
 
 final _now = DateTime(2026, 12, 8, 15, 30);
 
+/// The period buttons scroll sideways when they do not all fit, so «Всё
+/// время» is brought into view before it is pressed.
+Future<void> tapAllTime(WidgetTester tester) async {
+  final button = find.text('Всё время');
+  await tester.ensureVisible(button);
+  await tester.pumpAndSettle();
+  await tester.tap(button);
+  await tester.pumpAndSettle();
+}
+
 Future<FakeBox> pump(
   WidgetTester tester,
   Map<String, Object> answers, {
   bool showSales = true,
   bool showStock = true,
   ReportPeriod? period,
+  DateTime? first,
+  bool firstFails = false,
 }) async {
   tester.view.physicalSize = const Size(1400, 1000);
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
 
-  final box = FakeBox(answers);
+  final box = FakeBox(answers, first: first, firstFails: firstFails);
   LanguageProvider.instance.setLanguage('ru');
   await tester.pumpWidget(
     ChangeNotifierProvider<LanguageProvider>.value(
@@ -189,6 +225,63 @@ void main() {
         {'from': '2026-12-02', 'to': '2026-12-08'},
         {'from': '2026-12-07', 'to': '2026-12-07'},
       ]);
+    });
+
+    testWidgets('«Всё время» runs from the cafe\'s first bill to today', (
+      tester,
+    ) async {
+      final box = await pump(tester, {
+        'sales': sales(),
+      }, first: DateTime(2026, 3, 17));
+
+      await tapAllTime(tester);
+
+      // The first ask is the longest window a report reaches, sent before the
+      // box has said where the history starts; the second is the real one.
+      expect(box.asked.last.$2, {'from': '2026-03-17', 'to': '2026-12-08'});
+      expect(find.text('17.03 — 08.12.2026'), findsOneWidget);
+    });
+
+    testWidgets('a cafe older than a report keeps the longest window', (
+      tester,
+    ) async {
+      // 366 days back from 08.12.2026 is 08.12.2025: a bill from 2023 is
+      // further back than the box will build a report for.
+      final box = await pump(tester, {
+        'sales': sales(),
+      }, first: DateTime(2023, 1, 5));
+
+      await tapAllTime(tester);
+
+      expect(box.asked.last.$2, {'from': '2025-12-08', 'to': '2026-12-08'});
+    });
+
+    testWidgets('no answer about the first bill still shows a report', (
+      tester,
+    ) async {
+      final box = await pump(tester, {'sales': sales()}, firstFails: true);
+
+      await tapAllTime(tester);
+
+      expect(box.asked.last.$2, {'from': '2025-12-08', 'to': '2026-12-08'});
+      expect(find.text('Не удалось'), findsNothing);
+    });
+
+    testWidgets('the first day is asked once, not on every switch', (
+      tester,
+    ) async {
+      final box = await pump(tester, {
+        'sales': sales(),
+      }, first: DateTime(2026, 3, 17));
+
+      await tapAllTime(tester);
+      await tester.tap(find.text('Вчера'));
+      await tester.pumpAndSettle();
+      await tapAllTime(tester);
+
+      // Asked once: a cafe's first day does not move, so the service keeps it.
+      expect(box.firstAsked, 1);
+      expect(box.asked.last.$2, {'from': '2026-03-17', 'to': '2026-12-08'});
     });
 
     testWidgets('«Обновить» asks again for the same days', (tester) async {

@@ -92,6 +92,21 @@ class ReportsApiService {
     return data;
   }
 
+  /// The day the branch closed its first bill — where «Всё время» starts.
+  ///
+  /// The box already works this out for the summary screen (`period=all`
+  /// there starts at the first closed bill, not at the epoch), so the day is
+  /// asked of it rather than guessed, and every box that serves the summary
+  /// can answer. Kept once asked: a cafe's first day does not move.
+  DateTime? _firstDay;
+
+  Future<DateTime> firstDay() async {
+    final known = _firstDay;
+    if (known != null) return known;
+    final day = (await fetchSummary('all')).from;
+    return _firstDay = DateTime(day.year, day.month, day.day);
+  }
+
   /// The cabinet's «Сводка» (`range` = today | 7d | 30d), or null when the box
   /// cannot answer it — an older box, or no connection. The summary screen
   /// only adds a figure from it, so its absence is not an error there.

@@ -1,6 +1,6 @@
-/// Which days a report covers: «Сегодня», «Вчера», «7 дней», «30 дней» or a
-/// range the manager picked.
-enum ReportPreset { today, yesterday, week, month, custom }
+/// Which days a report covers: «Сегодня», «Вчера», «7 дней», «30 дней», «Всё
+/// время» or a range the manager picked.
+enum ReportPreset { today, yesterday, week, month, all, custom }
 
 /// How [ReportHours] cut the days: the same hours on every day, or one
 /// stretch from the first day's time to the last day's.
@@ -88,10 +88,41 @@ class ReportPeriod {
         return ReportPeriod._(preset, _addDays(today, -6), today, h);
       case ReportPreset.month:
         return ReportPeriod._(preset, _addDays(today, -29), today, h);
+      // Everything there has ever been. Without the day the cafe closed its
+      // first bill this is as far back as a report reaches at all — the screen
+      // asks the box for that day and calls [allTime] once it knows it.
+      case ReportPreset.all:
+        return ReportPeriod._(preset, _addDays(today, 1 - maxDays), today, h);
       case ReportPreset.custom:
         return ReportPeriod._(ReportPreset.week, _addDays(today, -6), today, h);
     }
   }
+
+  /// «Всё время»: from the day the branch closed its first bill to today.
+  ///
+  /// Clamped to [maxDays], because that is the longest window the box builds
+  /// (`MAX_DAYS` in sales-reports.service.ts — a report of more days is
+  /// refused). A cafe with a longer history gets the last [maxDays] days, and
+  /// the dates beside the buttons say so rather than the screen pretending.
+  factory ReportPeriod.allTime(
+    DateTime firstDay, {
+    DateTime? now,
+    ReportHours? hours,
+  }) {
+    final today = _day(now ?? DateTime.now());
+    final earliest = _addDays(today, 1 - maxDays);
+    final first = _day(firstDay);
+    final from = first.isBefore(earliest) ? earliest : first;
+    return ReportPeriod._(
+      ReportPreset.all,
+      from.isAfter(today) ? today : from,
+      today,
+      _keep(hours),
+    );
+  }
+
+  /// The most days one report covers, box and till agreeing on the number.
+  static const int maxDays = 366;
 
   /// A range picked on the calendar. The ends are swapped if given backwards.
   factory ReportPeriod.custom(

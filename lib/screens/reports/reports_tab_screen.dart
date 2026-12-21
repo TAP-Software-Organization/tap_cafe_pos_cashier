@@ -202,6 +202,37 @@ class _ReportsTabScreenState extends State<ReportsTabScreen> {
     );
   }
 
+  /// «Всё время»: the window opens at the day the cafe closed its first bill,
+  /// which only the box knows. Until it answers the screen already shows the
+  /// longest window a report reaches, so the figures on screen are never a
+  /// different period than the button says; the answer then moves the start
+  /// back to the real first day.
+  Future<void> _pickAllTime() async {
+    setState(
+      () => _period = ReportPeriod.preset(
+        ReportPreset.all,
+        now: widget.now,
+        hours: _period.hours,
+      ),
+    );
+    final DateTime first;
+    try {
+      first = await _api.firstDay();
+    } catch (_) {
+      // No answer — keep the longest window rather than an error: it holds
+      // every bill of all but the oldest cafes.
+      return;
+    }
+    if (!mounted || _period.preset != ReportPreset.all) return;
+    setState(
+      () => _period = ReportPeriod.allTime(
+        first,
+        now: widget.now,
+        hours: _period.hours,
+      ),
+    );
+  }
+
   Future<void> _pickHours() async {
     final choice = await showDialog<_HoursChoice>(
       context: context,
@@ -308,13 +339,21 @@ class _ReportsTabScreenState extends State<ReportsTabScreen> {
               Row(
                 children: [
                   if (usesPeriod)
+                    // The buttons get the lion's share of the row: six of them
+                    // now, and they are what the screen is driven by. The
+                    // dates beside them are a label — it shortens with an
+                    // ellipsis, while a period button scrolled out of sight
+                    // looks like it is not there at all.
                     Flexible(
+                      flex: 5,
                       child: DsSegment<ReportPreset>(
                         compact: true,
                         value: _period.preset,
                         onChanged: (p) {
                           if (p == ReportPreset.custom) {
                             _pickRange();
+                          } else if (p == ReportPreset.all) {
+                            _pickAllTime();
                           } else {
                             setState(
                               () => _period = ReportPeriod.preset(
@@ -343,6 +382,10 @@ class _ReportsTabScreenState extends State<ReportsTabScreen> {
                             label: l10n.rp30Days,
                           ),
                           DsSegmentItem(
+                            value: ReportPreset.all,
+                            label: l10n.periodAll,
+                          ),
+                          DsSegmentItem(
                             value: ReportPreset.custom,
                             label: l10n.rpCustomPeriod,
                           ),
@@ -369,6 +412,7 @@ class _ReportsTabScreenState extends State<ReportsTabScreen> {
                       ),
                     ),
                   Expanded(
+                    flex: 2,
                     child: Padding(
                       padding: const EdgeInsets.only(left: AppSpace.s3),
                       child: Text(
