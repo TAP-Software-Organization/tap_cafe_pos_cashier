@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../l10n/app_l10n.dart';
 import '../../services/settings_api_service.dart';
+import '../../utils/guest_delay.dart';
 import '../../utils/colors.dart';
 import '../../utils/style.dart';
 import '../../widgets/buttons.dart';
@@ -45,6 +46,7 @@ class _OrderingTabState extends State<OrderingTab> {
   final _hold = TextEditingController();
   final _lastSeating = TextEditingController();
   final _cancelWindow = TextEditingController();
+  final _delay = TextEditingController();
 
   @override
   void initState() {
@@ -58,6 +60,7 @@ class _OrderingTabState extends State<OrderingTab> {
     _hold.dispose();
     _lastSeating.dispose();
     _cancelWindow.dispose();
+    _delay.dispose();
     super.dispose();
   }
 
@@ -75,6 +78,7 @@ class _OrderingTabState extends State<OrderingTab> {
         _hold.text = '${s.tableHoldMinutes}';
         _lastSeating.text = '${s.lastSeatingMinutes}';
         _cancelWindow.text = '${s.kitchenCancelMinutes ?? ''}';
+        _delay.text = '${s.delayPercent ?? 0}';
         _loading = false;
       });
     } catch (error) {
@@ -99,6 +103,7 @@ class _OrderingTabState extends State<OrderingTab> {
       if (!mounted) return;
       setState(() {
         _settings = saved;
+        _delay.text = '${saved.delayPercent ?? 0}';
         _saving = false;
       });
     } catch (error) {
@@ -116,6 +121,17 @@ class _OrderingTabState extends State<OrderingTab> {
       ordersPausedUntil: DateTime.now().add(Duration(minutes: minutes)),
     ),
   );
+
+  /// «Не успеваем на N%» (#170). Сохраняется сразу, как пауза: это решение
+  /// посреди смены, а не настройка, которую потом кто-то сохранит.
+  Future<void> _setDelay(int percent) =>
+      _patch(() => _api.update(delayPercent: percent));
+
+  /// Набранное руками число, если оно в 0–300; иначе null.
+  int? get _typedDelay {
+    final n = int.tryParse(_delay.text.trim());
+    return n != null && n >= 0 && n <= delayPercentMax ? n : null;
+  }
 
   Future<void> _resume() =>
       _patch(() => _api.update(setOrdersPausedUntil: true));
@@ -316,6 +332,67 @@ class _OrderingTabState extends State<OrderingTab> {
                             style: AppStyle.b1Semibold,
                             boxShadow: const [],
                             padding: const EdgeInsets.symmetric(vertical: 12),
+                          ),
+                        ],
+                      ),
+                    // #170: бокс, который поля ещё не знает, отдаёт null —
+                    // тогда и карточки нет.
+                    if (s.delayPercent != null)
+                      SettingsCard(
+                        title: l10n.delayCardTitle,
+                        hint: l10n.delayCardHint,
+                        children: [
+                          Wrap(
+                            spacing: 8,
+                            children: [
+                              for (final q in delayPercentQuick)
+                                DsTagChip(
+                                  label: '$q%',
+                                  selected: s.delayPercent == q,
+                                  onTap: _saving ? null : () => _setDelay(q),
+                                ),
+                            ],
+                          ),
+                          const SizedBox(height: 16),
+                          Wrap(
+                            spacing: 12,
+                            runSpacing: 12,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              SettingsNumberField(
+                                controller: _delay,
+                                label: l10n.delayRunningBehindBy,
+                                suffix: '%',
+                                width: 260,
+                                onChanged: (_) => setState(() {}),
+                              ),
+                              if (_typedDelay != null &&
+                                  _typedDelay != s.delayPercent)
+                                AppButton.primary(
+                                  onPressed: _saving
+                                      ? () {}
+                                      : () => _setDelay(_typedDelay!),
+                                  text: _saving ? '…' : l10n.save,
+                                  width: 140,
+                                  style: AppStyle.b1Semibold,
+                                  boxShadow: const [],
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 12,
+                                  ),
+                                ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            _typedDelay == null
+                                ? l10n.delayRange(delayPercentMax)
+                                : l10n.delayExample(
+                                    20,
+                                    guestMinutes(20, _typedDelay!),
+                                  ),
+                            style: AppStyle.b3Regular.copyWith(
+                              color: AppColors.textTertiary,
+                            ),
                           ),
                         ],
                       ),

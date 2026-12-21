@@ -6885,4 +6885,24 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get stockFiltersBoxTooOld =>
       'Обновите бокс до 1.1.49 — этот фильтровать историю ещё не умеет, поэтому показан весь список';
+
+  @override
+  String get delayCardTitle => 'Не успеваете? Добавьте гостям время';
+
+  @override
+  String get delayCardHint =>
+      'Гости видят время готовки и доставки длиннее на столько — на планшетах и на сайте. Таймеры кассы и кухни не меняются.';
+
+  @override
+  String get delayRunningBehindBy => 'Мы сейчас не успеваем на';
+
+  @override
+  String delayExample(int minutes, int shown) {
+    return 'Пример: блюдо $minutes мин → гость видит $shown мин';
+  }
+
+  @override
+  String delayRange(int max) {
+    return 'От 0 до $max%';
+  }
 }

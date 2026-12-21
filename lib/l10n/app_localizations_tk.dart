@@ -6749,4 +6749,24 @@ class AppLocalizationsTk extends AppLocalizations {
   @override
   String get stockFiltersBoxTooOld =>
       'Boksy 1.1.49-a täzeläň — häzirkisi taryhy süzüp bilenok, şonuň üçin ähli sanaw görkezilýär';
+
+  @override
+  String get delayCardTitle => 'Ýetişmeýärsiňizmi? Myhmanlara wagt goşuň';
+
+  @override
+  String get delayCardHint =>
+      'Myhmanlar taýýarlamak we eltip bermek wagtyny şunça uzyn görýär — planşetlerde we saýtda. Kassanyň we aşhananyň taýmerleri üýtgemeýär.';
+
+  @override
+  String get delayRunningBehindBy => 'Biz şu wagt ýetişmeýäris:';
+
+  @override
+  String delayExample(int minutes, int shown) {
+    return 'Mysal: $minutes min taýýarlanýan tagam → myhman $shown min görýär';
+  }
+
+  @override
+  String delayRange(int max) {
+    return '0-dan $max%-e çenli';
+  }
 }

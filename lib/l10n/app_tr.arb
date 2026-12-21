@@ -604,5 +604,10 @@
   "invoicesHistoryCancelled": "iptal edildi",
   "invoicesHistoryCancelledBy": "İptal eden",
   "moveReasonPurchaseCancelled": "Giriş iptali",
-  "moveReasonWasteCancelled": "Zayi iptali"
+  "moveReasonWasteCancelled": "Zayi iptali",
+  "delayCardTitle": "Yetişemiyor musunuz? Misafirlere süre ekleyin",
+  "delayCardHint": "Misafirler hazırlama ve teslimat sürelerini bu kadar uzun görür — tabletlerde ve sitede. Kasa ve mutfak sayaçları değişmez.",
+  "delayRunningBehindBy": "Şu an şu kadar gecikiyoruz:",
+  "delayExample": "Örnek: {minutes} dk'lık yemek → misafir {shown} dk görür",
+  "delayRange": "0 ile {max}% arası"
 }

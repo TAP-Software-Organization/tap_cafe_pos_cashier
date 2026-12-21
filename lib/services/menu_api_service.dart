@@ -3,6 +3,7 @@ import '../config/api_config.dart';
 import '../models/menu_catalog.dart';
 import '../utils/api_logging_interceptor.dart';
 import 'api_rebase.dart';
+import 'staff_client.dart';
 
 /// Client for the public menu catalog
 /// (`GET /public/menu/catalog`). No authentication, no parameters.
@@ -24,6 +25,10 @@ class MenuApiService {
         headers: {
           'Content-Type': 'application/json',
           'Accept': 'application/json',
+          // #170: «я касса, не гость». Бокс без него отдаёт время блюд с
+          // запасом «не успеваем на N%» — для планшета; касса правит блюда
+          // по прочитанному и сохранила бы раздутое время обратно.
+          staffClientHeader: staffClientName,
         },
       ),
     );

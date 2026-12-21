@@ -2613,5 +2613,10 @@
   "invoicesHistoryTotal": "Kabul edilen",
   "countsHistoryAllPlaces": "Ähli ammarlar",
   "stockWriteOffsOpen": "Hasaba alnanlar",
-  "stockFiltersBoxTooOld": "Boksy 1.1.49-a täzeläň — häzirkisi taryhy süzüp bilenok, şonuň üçin ähli sanaw görkezilýär"
+  "stockFiltersBoxTooOld": "Boksy 1.1.49-a täzeläň — häzirkisi taryhy süzüp bilenok, şonuň üçin ähli sanaw görkezilýär",
+  "delayCardTitle": "Ýetişmeýärsiňizmi? Myhmanlara wagt goşuň",
+  "delayCardHint": "Myhmanlar taýýarlamak we eltip bermek wagtyny şunça uzyn görýär — planşetlerde we saýtda. Kassanyň we aşhananyň taýmerleri üýtgemeýär.",
+  "delayRunningBehindBy": "Biz şu wagt ýetişmeýäris:",
+  "delayExample": "Mysal: {minutes} min taýýarlanýan tagam → myhman {shown} min görýär",
+  "delayRange": "0-dan {max}%-e çenli"
 }
