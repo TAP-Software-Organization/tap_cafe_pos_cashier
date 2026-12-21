@@ -152,4 +152,53 @@ void main() {
       expect(String.fromCharCodes(bytes.take(4)), '%PDF');
     });
   });
+
+  group('полоски и столбики', () {
+    testWidgets('список полосок печатается таблицей с долями', (tester) async {
+      // Полоску на бумаге читают по числу рядом, а не по длине. Доля —
+      // единственное, ради чего на полоски смотрят, и она должна остаться.
+      final blocks = await _harvest(
+        tester,
+        RpBody(
+          children: const [
+            RpPanel(
+              title: 'Откуда выручка',
+              child: RpBarList(
+                rows: [
+                  RpBar(label: 'Зал', value: 750, sub: '12 чеков'),
+                  RpBar(label: 'С собой', value: 250),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+      final table = blocks.whereType<PaperTable>().single;
+      expect(table.rows.length, 2);
+      expect(table.rows[0][0], 'Зал · 12 чеков');
+      expect(table.rows[0][2], '75%');
+      expect(table.rows[1][2], '25%');
+    });
+
+    testWidgets('столбики по дням печатаются строками', (tester) async {
+      final blocks = await _harvest(
+        tester,
+        RpBody(
+          children: const [
+            RpPanel(
+              title: 'Выручка по дням',
+              child: RpColumns(
+                data: [
+                  RpColumn(label: '17.12', value: 420),
+                  RpColumn(label: '18.12', value: 580),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+      final table = blocks.whereType<PaperTable>().single;
+      expect(table.rows.map((r) => r[0]), ['17.12', '18.12']);
+    });
+  });
 }

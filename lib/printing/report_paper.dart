@@ -81,6 +81,45 @@ List<PaperBlock> harvestPaper(BuildContext context) {
       case RpKpi k:
         facts.add((k.label, k.value));
         return;
+      case RpBarList b:
+        // Полоски на бумаге не нужны: их длину всё равно читают по числу
+        // рядом. Доля остаётся — ради неё на полоски и смотрят.
+        flushFacts();
+        final sum = b.rows.fold<double>(0, (s, r) => s + r.value.abs());
+        blocks.add(
+          PaperTable(
+            columns: const [
+              PaperCol('', flex: 8),
+              PaperCol('', flex: 3, numeric: true),
+              PaperCol('', flex: 2, numeric: true),
+            ],
+            rows: [
+              for (final r in b.rows)
+                [
+                  r.sub == null ? r.label : '${r.label} · ${r.sub}',
+                  b.format(r.value),
+                  sum == 0 ? '' : '${(r.value.abs() / sum * 100).round()}%',
+                ],
+            ],
+          ),
+        );
+        return;
+      case RpColumns c:
+        // Столбики по дням — это ряд «день: сколько»; на листе он читается
+        // таблицей, и каждый день виден числом, а не высотой.
+        flushFacts();
+        blocks.add(
+          PaperTable(
+            columns: const [
+              PaperCol('', flex: 6),
+              PaperCol('', flex: 4, numeric: true),
+            ],
+            rows: [
+              for (final d in c.data) [d.label, (c.figure ?? rpMoney)(d.value)],
+            ],
+          ),
+        );
+        return;
       case RpEmpty _:
         // Пустой раздел так и остаётся пустым: заголовок уже сказал, чего
         // именно нет.
