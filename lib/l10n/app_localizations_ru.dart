@@ -2570,6 +2570,12 @@ class AppLocalizationsRu extends AppLocalizations {
   String get reportRefresh => 'Обновить';
 
   @override
+  String get reportPrint => 'Печать';
+
+  @override
+  String get reportPrintNothing => 'Отчёт ещё не загрузился — печатать нечего';
+
+  @override
   String get reportOrders => 'Заказов';
 
   @override

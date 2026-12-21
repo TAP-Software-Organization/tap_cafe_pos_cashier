@@ -139,6 +139,51 @@ class Paper {
     return doc.save();
   }
 
+  /// Лист из нескольких разделов: показатели, заголовки и таблицы подряд.
+  /// Так печатается отчёт, где на одном листе и выручка плитками, и две-три
+  /// таблицы под своими подписями.
+  ///
+  /// Что именно рисовать, говорит вызывающий: бумага знает про поля, шапку
+  /// и страницы, а про устройство отчёта не знает — иначе лист с накладной
+  /// тянул бы за собой весь report_kit.
+  Future<Uint8List> buildPages({
+    required PaperHead head,
+    required List<pw.Widget> Function(Paper paper) content,
+    bool landscape = false,
+  }) async {
+    final doc = pw.Document(title: head.title);
+    final at = DateFormat(
+      'd MMMM yyyy, HH:mm',
+      paperLocale(head.locale),
+    ).format(DateTime.now());
+
+    doc.addPage(
+      pw.MultiPage(
+        pageFormat: landscape ? PdfPageFormat.a4.landscape : PdfPageFormat.a4,
+        margin: const pw.EdgeInsets.fromLTRB(28, 24, 24, 28),
+        header: (context) => _header(head, at, context),
+        footer: (context) => _footer(context),
+        build: (context) => content(this),
+      ),
+    );
+
+    return doc.save();
+  }
+
+  /// Стили и таблица для тех, кто собирает свой лист: вид у всех наших
+  /// документов один, где бы их ни собирали.
+  pw.TextStyle get bodyStyle => _cell;
+  pw.TextStyle get strongStyle => _cellBold;
+  pw.TextStyle get titleStyle => pw.TextStyle(font: _bold, fontSize: 12);
+  pw.TextStyle get mutedStyle =>
+      pw.TextStyle(font: _regular, fontSize: 8, color: PdfColors.grey700);
+
+  pw.Widget tableOf(
+    List<PaperCol> columns,
+    List<List<String>> rows,
+    List<String>? totals,
+  ) => _table(columns, rows, totals);
+
   pw.Widget _header(PaperHead head, String at, pw.Context context) {
     // На второй и дальше страницах — одна строка: что за документ и чей.
     // Полная шапка там отнимала бы четверть листа ради того, что уже

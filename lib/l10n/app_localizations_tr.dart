@@ -2547,6 +2547,13 @@ class AppLocalizationsTr extends AppLocalizations {
   String get reportRefresh => 'Refresh';
 
   @override
+  String get reportPrint => 'Print';
+
+  @override
+  String get reportPrintNothing =>
+      'The report has not loaded yet — nothing to print';
+
+  @override
   String get reportOrders => 'Orders';
 
   @override

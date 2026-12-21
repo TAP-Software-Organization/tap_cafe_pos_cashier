@@ -886,6 +886,8 @@
   "periodAll": "Ähli wagt",
   "reportTurnover": "Düşewünt",
   "reportRefresh": "Täzele",
+  "reportPrint": "Çap et",
+  "reportPrintNothing": "Hasabat heniz ýüklenmedi — çap etmäge zat ýok",
   "reportOrders": "Sargyt",
   "reportAverageCheck": "Ortaça çek",
   "reportServiceCharge": "Hyzmat",

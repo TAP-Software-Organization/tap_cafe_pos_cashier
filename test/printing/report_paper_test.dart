@@ -1,0 +1,155 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
+import 'package:tap_console/l10n/app_localizations.dart';
+import 'package:tap_console/providers/language_provider.dart';
+import 'package:tap_console/printing/paper.dart';
+import 'package:tap_console/printing/report_paper.dart';
+import 'package:tap_console/screens/reports/report_kit.dart';
+
+/// Отчёт, собранный из тех же кирпичей, что и настоящие: плитки сверху,
+/// панель с таблицей под ними.
+Widget _report() => RpBody(
+  children: [
+    const RpKpiGrid(
+      children: [
+        RpKpi(label: 'Выручка', value: '5714.92'),
+        RpKpi(label: 'Чеков', value: '68'),
+      ],
+    ),
+    RpPanel(
+      title: 'Отменённые заказы',
+      child: RpTable(
+        columns: const [
+          RpCol('Заказ'),
+          RpCol('Причина', flex: 4),
+          RpCol('Сумма', numeric: true),
+        ],
+        rows: const [
+          [RpStrong('№24'), 'test', '23.00'],
+          [RpStrong('№18'), 'гость передумал', '150.00'],
+        ],
+        totals: const ['Итого', null, '173.00'],
+      ),
+    ),
+  ],
+);
+
+Future<List<PaperBlock>> _harvest(WidgetTester tester, Widget child) async {
+  late BuildContext inner;
+  LanguageProvider.instance.setLanguage('ru');
+  await tester.pumpWidget(
+    ChangeNotifierProvider<LanguageProvider>.value(
+      value: LanguageProvider.instance,
+      child: MaterialApp(
+        locale: const Locale('ru'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: Builder(
+              builder: (context) {
+                inner = context;
+                return child;
+              },
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+  await tester.pump();
+  return harvestPaper(inner);
+}
+
+void main() {
+  group('лист отчёта собирается из того, что на экране', () {
+    testWidgets('плитки, заголовок и таблица попадают на лист', (tester) async {
+      final blocks = await _harvest(tester, _report());
+
+      expect(blocks.length, 3);
+      expect(blocks[0], isA<PaperFacts>());
+      expect(
+        (blocks[0] as PaperFacts).items,
+        containsAll(const [('Выручка', '5714.92'), ('Чеков', '68')]),
+      );
+      expect((blocks[1] as PaperTitle).text, 'Отменённые заказы');
+
+      final table = blocks[2] as PaperTable;
+      expect(table.columns.map((c) => c.label), ['Заказ', 'Причина', 'Сумма']);
+      expect(table.rows.first, ['№24', 'test', '23.00']);
+      // Пустая ячейка итогов остаётся пустой, а не словом «null».
+      expect(table.totals, ['Итого', '', '173.00']);
+    });
+
+    testWidgets('числа в жирных ячейках не теряются', (tester) async {
+      // Ячейка бывает виджетом, а не строкой: номер заказа печатают жирным.
+      // Текст у виджета свой, и бумаге нужен именно он.
+      final blocks = await _harvest(tester, _report());
+      final table = blocks.whereType<PaperTable>().single;
+
+      expect(table.rows.map((r) => r.first), ['№24', '№18']);
+    });
+
+    testWidgets('отчёт целиком, а не первая сотня строк', (tester) async {
+      // Экран рисует сотню строк и кнопку «ещё», а на лист идут все: ради
+      // этого журнал и печатают (Расул, 21 дек 2026).
+      final blocks = await _harvest(
+        tester,
+        RpTable(
+          columns: const [RpCol('Заказ')],
+          rows: [
+            for (var i = 0; i < 250; i++) ['№$i'],
+          ],
+        ),
+      );
+
+      expect((blocks.single as PaperTable).rows.length, 250);
+    });
+
+    testWidgets('пока отчёт грузится, печатать нечего', (tester) async {
+      // Пустой список — это сигнал экрану сказать «ещё не загрузилось», а не
+      // напечатать лист с одной шапкой.
+      final blocks = await _harvest(
+        tester,
+        const Center(child: CircularProgressIndicator()),
+      );
+
+      expect(blocks, isEmpty);
+    });
+  });
+
+  group('текст ячейки', () {
+    test('две строки склеиваются в одну ячейку', () {
+      // На экране «Стол 5» и под ним время; на бумаге ячейка одна, и терять
+      // половину нельзя.
+      expect(rpCellText(const RpTwoLine('Стол 5', '19:12')), 'Стол 5 · 19:12');
+      expect(rpCellText(const RpTwoLine('Стол 5', null)), 'Стол 5');
+    });
+
+    test('чужой виджет даёт пустую ячейку', () {
+      // Пустое место честнее, чем «Instance of SomeWidget» в отчёте
+      // владельца.
+      expect(rpCellText(const Icon(Icons.print)), '');
+    });
+  });
+
+  group('лист', () {
+    testWidgets('отчёт печатается листом PDF', (tester) async {
+      final blocks = await _harvest(tester, _report());
+      final paper = await Paper.load();
+
+      final bytes = await reportPdf(
+        paper: paper,
+        title: 'Отмены',
+        cafe: 'Altyn Billiard',
+        blocks: blocks,
+        period: '18 декабря',
+        printedBy: 'Guller',
+        locale: 'ru',
+      );
+
+      expect(String.fromCharCodes(bytes.take(4)), '%PDF');
+    });
+  });
+}

@@ -1458,6 +1458,8 @@
   "periodAll": "All time",
   "reportTurnover": "Takings",
   "reportRefresh": "Refresh",
+  "reportPrint": "Print",
+  "reportPrintNothing": "The report has not loaded yet — nothing to print",
   "reportOrders": "Orders",
   "reportAverageCheck": "Average bill",
   "reportServiceCharge": "Service charge",

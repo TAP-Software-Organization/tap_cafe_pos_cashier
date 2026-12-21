@@ -4500,6 +4500,18 @@ abstract class AppLocalizations {
   /// **'Refresh'**
   String get reportRefresh;
 
+  /// No description provided for @reportPrint.
+  ///
+  /// In en, this message translates to:
+  /// **'Print'**
+  String get reportPrint;
+
+  /// No description provided for @reportPrintNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'The report has not loaded yet — nothing to print'**
+  String get reportPrintNothing;
+
   /// No description provided for @reportOrders.
   ///
   /// In en, this message translates to:

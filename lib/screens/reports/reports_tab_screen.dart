@@ -1,8 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../l10n/app_l10n.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/report_period.dart';
+import '../../printing/paper.dart';
+import '../../printing/paper_preview.dart';
+import '../../printing/report_paper.dart';
+import '../../providers/auth_provider.dart';
+import '../../providers/language_provider.dart';
+import '../../providers/setup_provider.dart';
 import '../../services/reports_api_service.dart';
 import '../../utils/colors.dart';
 import '../../utils/style.dart';
@@ -104,6 +111,10 @@ class _ReportsTabScreenState extends State<ReportsTabScreen> {
   /// Bumped by «Обновить»: part of every report's reload key.
   int _refresh = 0;
 
+  /// Откуда печать забирает отчёт. Ставится при каждой перерисовке тела:
+  /// переключили раздел — и печатается уже новый.
+  BuildContext? _bodyContext;
+
   List<ReportSection> get _sections => [
     if (widget.showSales) ...[
       ReportSection.sales,
@@ -118,6 +129,47 @@ class _ReportsTabScreenState extends State<ReportsTabScreen> {
     ],
     if (widget.showStock) ReportSection.stock,
   ];
+
+  /// Отчёт на бумагу — тот самый, что сейчас на экране.
+  ///
+  /// Печатаем видимое, а не запрашиваем заново: кассир смотрит на цифры и
+  /// хочет их же на листе. Отчёт, который ещё грузится, печатать нечем —
+  /// говорим об этом, а не выдаём пустой лист (Расул, 21 дек 2026).
+  Future<void> _print(String title, bool usesPeriod) async {
+    final l10n = l10nOfRead(context);
+    final body = _bodyContext;
+    final blocks = body == null || !body.mounted
+        ? const <PaperBlock>[]
+        : harvestPaper(body);
+    if (blocks.isEmpty) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(l10n.reportPrintNothing)));
+      return;
+    }
+
+    final String cafe = context.read<SetupProvider>().branchName ?? '';
+    final who = context.read<AuthProvider>().user?.username;
+    final lang = context.read<LanguageProvider>().lang;
+    final period = usesPeriod ? _periodLabel(l10n) : l10n.rpDebtsPeriodNote;
+    final paper = await Paper.load();
+    if (!mounted) return;
+
+    await showPaperPreview(
+      context,
+      title: title,
+      fileName: 'otchet.pdf',
+      document: () => reportPdf(
+        paper: paper,
+        title: title,
+        cafe: cafe,
+        blocks: blocks,
+        period: period,
+        printedBy: who,
+        locale: lang,
+      ),
+    );
+  }
 
   String _label(AppLocalizations l10n, ReportSection s) => switch (s) {
     ReportSection.tableTime => l10n.ttTab,
@@ -330,6 +382,14 @@ class _ReportsTabScreenState extends State<ReportsTabScreen> {
                       ),
                     ),
                   ),
+                  // Печать рядом с обновлением: оба про то, что сейчас на
+                  // экране, и оба нужны, когда отчёт уже посмотрели.
+                  DsButton(
+                    label: l10n.reportPrint,
+                    icon: Icons.print_outlined,
+                    onPressed: () => _print(_label(l10n, section), usesPeriod),
+                  ),
+                  const SizedBox(width: AppSpace.s2),
                   DsButton(
                     label: l10n.reportRefresh,
                     icon: Icons.refresh,
@@ -343,7 +403,17 @@ class _ReportsTabScreenState extends State<ReportsTabScreen> {
         Expanded(
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(AppSpace.s5),
-            child: KeyedSubtree(key: ValueKey(section), child: body),
+            // Ключ — чтобы печать нашла именно отчёт, а не всю вкладку с
+            // кнопками и выбором периода.
+            child: KeyedSubtree(
+              key: ValueKey(section),
+              child: Builder(
+                builder: (context) {
+                  _bodyContext = context;
+                  return body;
+                },
+              ),
+            ),
           ),
         ),
       ],

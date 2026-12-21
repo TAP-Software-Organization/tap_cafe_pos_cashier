@@ -886,6 +886,8 @@
   "periodAll": "Всё время",
   "reportTurnover": "Выручка",
   "reportRefresh": "Обновить",
+  "reportPrint": "Печать",
+  "reportPrintNothing": "Отчёт ещё не загрузился — печатать нечего",
   "reportOrders": "Заказов",
   "reportAverageCheck": "Средний чек",
   "reportServiceCharge": "Обслуживание",

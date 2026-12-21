@@ -2530,6 +2530,13 @@ class AppLocalizationsTk extends AppLocalizations {
   String get reportRefresh => 'Täzele';
 
   @override
+  String get reportPrint => 'Çap et';
+
+  @override
+  String get reportPrintNothing =>
+      'Hasabat heniz ýüklenmedi — çap etmäge zat ýok';
+
+  @override
   String get reportOrders => 'Sargyt';
 
   @override
