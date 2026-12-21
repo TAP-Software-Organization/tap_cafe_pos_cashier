@@ -5356,10 +5356,59 @@ class AppLocalizationsTk extends AppLocalizations {
   }
 
   @override
-  String get rpShiftsColumn => 'Smena';
+  String get rpByDays => 'Günler boýunça';
+
+  @override
+  String get rpByShifts => 'Çalşyklar boýunça';
+
+  @override
+  String get rpShiftCurrent => 'Häzirki';
+
+  @override
+  String get rpShiftPrevious => 'Öňki';
+
+  @override
+  String get rpShiftPick => 'Saýlamak…';
+
+  @override
+  String get rpPickShifts => 'Haýsy çalşyklar görkezilsin';
+
+  @override
+  String get rpPickShiftsHint => 'Birnäçesini belläp bolýar';
+
+  @override
+  String get rpShiftRunning => 'dowam edýär';
+
+  @override
+  String get rpShiftEven => 'deň geldi';
 
   @override
   String get rpNoShifts => 'Bu günlerde smena bolmady';
+
+  @override
+  String get rpNoShiftsHint =>
+      'Çalşyk açylyp ýapylandan soň, çalşyk hasabatlary peýda bolar.';
+
+  @override
+  String get rpShiftsNeedBox => 'Çalşyk hasabatlary 1.1.21 we täze boksda bar.';
+
+  @override
+  String get rpShiftSoFar => 'çalşyk dowam edýär — sanlar şu wagta çenli';
+
+  @override
+  String get rpOpenReports => 'Çalşygyň hasabatlary';
+
+  @override
+  String get rpRevenueByShift => 'Çalşyklar boýunça düşewünt';
+
+  @override
+  String get rpShiftByShift => 'Çalşykma-çalşyk';
+
+  @override
+  String get rpByShiftColumn => 'Çalşyk';
+
+  @override
+  String get rpShiftsColumn => 'Smena';
 
   @override
   String get rpSystemTotal => 'Ulgam boýunça';

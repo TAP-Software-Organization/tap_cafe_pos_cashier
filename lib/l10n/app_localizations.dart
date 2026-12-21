@@ -9552,17 +9552,113 @@ abstract class AppLocalizations {
   /// **'Shifts: {count}'**
   String rpShiftsCount(int count);
 
-  /// No description provided for @rpShiftsColumn.
+  /// No description provided for @rpByDays.
   ///
   /// In en, this message translates to:
-  /// **'Shifts'**
-  String get rpShiftsColumn;
+  /// **'By day'**
+  String get rpByDays;
+
+  /// No description provided for @rpByShifts.
+  ///
+  /// In en, this message translates to:
+  /// **'By shift'**
+  String get rpByShifts;
+
+  /// No description provided for @rpShiftCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'Current'**
+  String get rpShiftCurrent;
+
+  /// No description provided for @rpShiftPrevious.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous'**
+  String get rpShiftPrevious;
+
+  /// No description provided for @rpShiftPick.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick…'**
+  String get rpShiftPick;
+
+  /// No description provided for @rpPickShifts.
+  ///
+  /// In en, this message translates to:
+  /// **'Which shifts to show'**
+  String get rpPickShifts;
+
+  /// No description provided for @rpPickShiftsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'More than one can be ticked'**
+  String get rpPickShiftsHint;
+
+  /// No description provided for @rpShiftRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'running'**
+  String get rpShiftRunning;
+
+  /// No description provided for @rpShiftEven.
+  ///
+  /// In en, this message translates to:
+  /// **'even'**
+  String get rpShiftEven;
 
   /// No description provided for @rpNoShifts.
   ///
   /// In en, this message translates to:
   /// **'No shifts in these days'**
   String get rpNoShifts;
+
+  /// No description provided for @rpNoShiftsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Reports by shift appear once a shift has been opened and closed.'**
+  String get rpNoShiftsHint;
+
+  /// No description provided for @rpShiftsNeedBox.
+  ///
+  /// In en, this message translates to:
+  /// **'Reports by shift need box 1.1.21 or newer.'**
+  String get rpShiftsNeedBox;
+
+  /// No description provided for @rpShiftSoFar.
+  ///
+  /// In en, this message translates to:
+  /// **'the shift is still running — figures so far'**
+  String get rpShiftSoFar;
+
+  /// No description provided for @rpOpenReports.
+  ///
+  /// In en, this message translates to:
+  /// **'Reports for this shift'**
+  String get rpOpenReports;
+
+  /// No description provided for @rpRevenueByShift.
+  ///
+  /// In en, this message translates to:
+  /// **'Revenue by shift'**
+  String get rpRevenueByShift;
+
+  /// No description provided for @rpShiftByShift.
+  ///
+  /// In en, this message translates to:
+  /// **'Shift by shift'**
+  String get rpShiftByShift;
+
+  /// No description provided for @rpByShiftColumn.
+  ///
+  /// In en, this message translates to:
+  /// **'Shift'**
+  String get rpByShiftColumn;
+
+  /// No description provided for @rpShiftsColumn.
+  ///
+  /// In en, this message translates to:
+  /// **'Shifts'**
+  String get rpShiftsColumn;
 
   /// No description provided for @rpSystemTotal.
   ///

@@ -4,6 +4,7 @@ import '../../l10n/app_l10n.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/report_json.dart';
 import '../../models/report_period.dart';
+import '../../models/report_shift.dart';
 import '../../services/reports_api_service.dart';
 import '../../utils/api_error_message.dart';
 import '../../utils/colors.dart';
@@ -29,11 +30,17 @@ class ShiftCashReport extends StatelessWidget {
     required this.api,
     required this.period,
     required this.reloadKey,
+    this.onOpenShift,
   });
 
   final ReportsApiService api;
   final ReportPeriod period;
   final Object reloadKey;
+
+  /// «Отчёты за смену» — the manager has just counted this shift's money and
+  /// wants to see what was sold in it (Rasul, 21 Dec 2026). Null where there
+  /// is nowhere to go: a screen that does not carry the reports with it.
+  final void Function(ReportShift shift)? onOpenShift;
 
   /// Shifts are picked by the day they opened on; hours do not cut a shift.
   Map<String, String> get _query => {
@@ -56,8 +63,9 @@ class ShiftCashReport extends StatelessWidget {
     return ReportLoader(
       reloadKey: reloadKey,
       load: _load,
-      builder: (context, d) =>
-          d.has(_tooOld) ? const _NeedsNewerBox() : ShiftCashBody(d),
+      builder: (context, d) => d.has(_tooOld)
+          ? const _NeedsNewerBox()
+          : ShiftCashBody(d, onOpenShift: onOpenShift),
     );
   }
 }
@@ -116,9 +124,10 @@ Color? _tone(double? v) => v == null || v.abs() < 0.005
     : (v < 0 ? AppColors.textError : AppColors.textWarning);
 
 class ShiftCashBody extends StatelessWidget {
-  const ShiftCashBody(this.d, {super.key});
+  const ShiftCashBody(this.d, {super.key, this.onOpenShift});
 
   final ReportJson d;
+  final void Function(ReportShift shift)? onOpenShift;
 
   @override
   Widget build(BuildContext context) {
@@ -166,6 +175,16 @@ class ShiftCashBody extends StatelessWidget {
               subtitle: s.s('closedAt') == null
                   ? null
                   : l10n.rpShiftClosedBy(s.o('closedBy').s('name') ?? '—'),
+              trailing: onOpenShift == null
+                  ? null
+                  : DsButton(
+                      size: DsButtonSize.sm,
+                      variant: DsButtonVariant.stroke,
+                      icon: Icons.chevron_right,
+                      label: l10n.rpOpenReports,
+                      onPressed: () =>
+                          onOpenShift!(ReportShift.fromJson(s.raw)),
+                    ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [

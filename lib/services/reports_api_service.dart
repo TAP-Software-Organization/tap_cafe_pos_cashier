@@ -2,6 +2,8 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
 import '../models/report_json.dart';
+import '../models/report_period.dart';
+import '../models/report_shift.dart';
 import '../models/summary_report.dart';
 import '../utils/api_error_message.dart';
 import 'auth_service.dart';
@@ -90,6 +92,26 @@ class ReportsApiService {
       }
     }
     return data;
+  }
+
+  /// The shifts to pick from, newest first (`/reports/shifts`, box 1.1.21 on).
+  ///
+  /// [back] days of them: a manager picking a shift is picking a recent one,
+  /// and a cafe with two shifts a day would otherwise be handed a year of
+  /// them. An older box has no such route and answers 404 — that comes back
+  /// as [BoxTooOld], and the screen then stays on dates.
+  Future<List<ReportShift>> fetchShifts({int back = 30, int limit = 60}) async {
+    final today = DateTime.now();
+    final from = DateTime(today.year, today.month, today.day - back);
+    final data = await fetchReport(
+      'shifts',
+      query: {
+        'from': ReportPeriod.ymd(from),
+        'to': ReportPeriod.ymd(today),
+        'limit': '$limit',
+      },
+    );
+    return [for (final s in data.l('shifts')) ReportShift.fromJson(s.raw)];
   }
 
   /// The day the branch closed its first bill — where «Всё время» starts.

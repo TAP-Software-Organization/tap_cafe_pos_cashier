@@ -5481,10 +5481,60 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
-  String get rpShiftsColumn => 'Смен';
+  String get rpByDays => 'По дням';
+
+  @override
+  String get rpByShifts => 'По сменам';
+
+  @override
+  String get rpShiftCurrent => 'Текущая';
+
+  @override
+  String get rpShiftPrevious => 'Прошлая';
+
+  @override
+  String get rpShiftPick => 'Выбрать…';
+
+  @override
+  String get rpPickShifts => 'Какие смены показать';
+
+  @override
+  String get rpPickShiftsHint => 'Можно отметить несколько';
+
+  @override
+  String get rpShiftRunning => 'идёт';
+
+  @override
+  String get rpShiftEven => 'сошлось';
 
   @override
   String get rpNoShifts => 'В эти дни смен не было';
+
+  @override
+  String get rpNoShiftsHint =>
+      'Отчёты по сменам появятся, как только смену откроют и закроют.';
+
+  @override
+  String get rpShiftsNeedBox =>
+      'Отчёты по сменам есть на боксе 1.1.21 и новее.';
+
+  @override
+  String get rpShiftSoFar => 'смена ещё идёт — цифры на сейчас';
+
+  @override
+  String get rpOpenReports => 'Отчёты за смену';
+
+  @override
+  String get rpRevenueByShift => 'Выручка по сменам';
+
+  @override
+  String get rpShiftByShift => 'Смена за сменой';
+
+  @override
+  String get rpByShiftColumn => 'Смена';
+
+  @override
+  String get rpShiftsColumn => 'Смен';
 
   @override
   String get rpSystemTotal => 'По системе';

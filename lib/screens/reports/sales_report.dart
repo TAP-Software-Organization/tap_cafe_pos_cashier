@@ -74,7 +74,13 @@ class _SalesBody extends StatelessWidget {
     final l10n = l10nOf(context);
     final s = d.o('summary');
     final p = d.o('previous');
-    final byDay = d.l('byDay');
+    // «По сменам»: the box answers with the shifts in place of the days, and
+    // the two panels that read «по дням» read «по сменам» instead (Rasul,
+    // 21 Dec 2026). The rest of the report — hours, weekdays, channels — is
+    // the same question either way and is left alone.
+    final byShift = d.l('byShift');
+    final byShifts = byShift.isNotEmpty;
+    final byDay = byShifts ? byShift : d.l('byDay');
     final byHour = {for (final r in d.l('byHour')) r.i('hour'): r};
     final byWeekday = {for (final r in d.l('byWeekday')) r.i('weekday'): r};
     // The till's own payments when there are any; otherwise what the guests
@@ -249,11 +255,16 @@ class _SalesBody extends StatelessWidget {
             ),
           ),
         RpPanel(
-          title: l10n.rpRevenueByDay,
+          title: byShifts ? l10n.rpRevenueByShift : l10n.rpRevenueByDay,
           child: RpColumns(
             data: [
               for (final r in byDay)
-                RpColumn(label: _dayLabel(r.s('date')), value: r.n('revenue')),
+                RpColumn(
+                  label: byShifts
+                      ? _shiftLabel(r)
+                      : _dayLabel(r.s('date')),
+                  value: r.n('revenue'),
+                ),
             ],
           ),
         ),
@@ -308,11 +319,11 @@ class _SalesBody extends StatelessWidget {
           ),
         ),
         RpPanel(
-          title: l10n.rpDayByDay,
+          title: byShifts ? l10n.rpShiftByShift : l10n.rpDayByDay,
           child: RpTable(
             empty: l10n.rpNoSales,
             columns: [
-              RpCol(l10n.rpDate, flex: 2),
+              RpCol(byShifts ? l10n.rpByShiftColumn : l10n.rpDate, flex: 2),
               RpCol(l10n.rpOrders, numeric: true),
               RpCol(l10n.rpGuests, numeric: true),
               RpCol(l10n.reportDiscounts, numeric: true),
@@ -322,7 +333,9 @@ class _SalesBody extends StatelessWidget {
             rows: [
               for (final r in byDay)
                 [
-                  _dayLabel(r.s('date'), weekday: context),
+                  byShifts
+                      ? _shiftRowLabel(r)
+                      : _dayLabel(r.s('date'), weekday: context),
                   '${r.i('orders')}',
                   '${r.i('guests')}',
                   rpMoney(r.n('discounts')),
@@ -344,6 +357,34 @@ class _SalesBody extends StatelessWidget {
         ),
       ],
     );
+  }
+
+  /// A shift in the width of a column label: the day it opened and the hour.
+  /// Two shifts of one day differ by the hour, which is the point of the
+  /// panel; the day alone would print the same label twice.
+  String _shiftLabel(ReportJson r) {
+    final open = DateTime.tryParse(r.s('openedAt') ?? '')?.toLocal();
+    if (open == null) return '';
+    return '${rpDayMonth(open)}\n'
+        '${open.hour.toString().padLeft(2, '0')}:'
+        '${open.minute.toString().padLeft(2, '0')}';
+  }
+
+  /// The same shift in a table row, where there is room for both ends of it.
+  String _shiftRowLabel(ReportJson r) {
+    final open = DateTime.tryParse(r.s('openedAt') ?? '')?.toLocal();
+    if (open == null) return '';
+    final close = DateTime.tryParse(r.s('closedAt') ?? '')?.toLocal();
+    String t(DateTime x) =>
+        '${x.hour.toString().padLeft(2, '0')}:'
+        '${x.minute.toString().padLeft(2, '0')}';
+    final head = '${rpDayMonth(open)} ${t(open)}';
+    if (close == null) return '$head → …';
+    final sameDay =
+        close.year == open.year &&
+        close.month == open.month &&
+        close.day == open.day;
+    return '$head → ${sameDay ? '' : '${rpDayMonth(close)} '}${t(close)}';
   }
 
   String _dayLabel(String? ymd, {BuildContext? weekday}) {

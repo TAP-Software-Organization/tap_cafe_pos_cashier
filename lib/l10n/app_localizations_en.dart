@@ -5433,10 +5433,59 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get rpShiftsColumn => 'Shifts';
+  String get rpByDays => 'By day';
+
+  @override
+  String get rpByShifts => 'By shift';
+
+  @override
+  String get rpShiftCurrent => 'Current';
+
+  @override
+  String get rpShiftPrevious => 'Previous';
+
+  @override
+  String get rpShiftPick => 'Pick…';
+
+  @override
+  String get rpPickShifts => 'Which shifts to show';
+
+  @override
+  String get rpPickShiftsHint => 'More than one can be ticked';
+
+  @override
+  String get rpShiftRunning => 'running';
+
+  @override
+  String get rpShiftEven => 'even';
 
   @override
   String get rpNoShifts => 'No shifts in these days';
+
+  @override
+  String get rpNoShiftsHint =>
+      'Reports by shift appear once a shift has been opened and closed.';
+
+  @override
+  String get rpShiftsNeedBox => 'Reports by shift need box 1.1.21 or newer.';
+
+  @override
+  String get rpShiftSoFar => 'the shift is still running — figures so far';
+
+  @override
+  String get rpOpenReports => 'Reports for this shift';
+
+  @override
+  String get rpRevenueByShift => 'Revenue by shift';
+
+  @override
+  String get rpShiftByShift => 'Shift by shift';
+
+  @override
+  String get rpByShiftColumn => 'Shift';
+
+  @override
+  String get rpShiftsColumn => 'Shifts';
 
   @override
   String get rpSystemTotal => 'By the system';

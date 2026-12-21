@@ -1,6 +1,26 @@
+import 'report_shift.dart';
+
 /// Which days a report covers: «Сегодня», «Вчера», «7 дней», «30 дней», «Всё
-/// время» or a range the manager picked.
-enum ReportPreset { today, yesterday, week, month, all, custom }
+/// время», a range the manager picked — or the shifts they picked, which are
+/// not days at all.
+enum ReportPreset { today, yesterday, week, month, all, custom, shift }
+
+/// Which shifts, when the report goes by shifts (Rasul, 21 Dec 2026: a
+/// restaurant counts in shifts, and one of them may open at one in the
+/// morning and close at one the next).
+enum ShiftPreset {
+  /// The shift that is running now; the figures are «so far».
+  current,
+
+  /// The last one that closed — the one just reconciled against the drawer.
+  previous,
+
+  /// Every shift of the cafe's day, however many that turned out to be.
+  today,
+
+  /// Whatever the manager ticked in the list.
+  pick,
+}
 
 /// How [ReportHours] cut the days: the same hours on every day, or one
 /// stretch from the first day's time to the last day's.
@@ -68,7 +88,47 @@ class ReportHours {
 /// side gives the same figures. The till stands in the cafe and its clock is
 /// the cafe's, so "today" here is today there.
 class ReportPeriod {
-  const ReportPeriod._(this.preset, this.from, this.to, [this.hours]);
+  const ReportPeriod._(
+    this.preset,
+    this.from,
+    this.to, [
+    this.hours,
+    this.shifts,
+    this.shiftPreset,
+  ]);
+
+  /// «По сменам»: the report covers these shifts instead of dates.
+  ///
+  /// The box takes them as `shiftIds` and counts an order in the shift it
+  /// belongs to, a payment in the shift it was taken in and a refund in the
+  /// shift whose drawer it left — so a shift that opens at 01:00 and closes
+  /// at 01:00 the next night is one report, and two shifts in one day are
+  /// two. [from] and [to] are still filled in, with the days the shifts
+  /// touch: the stock reports go by dates whatever the mode, and a screen
+  /// with nothing to put in those fields would have nothing to show.
+  factory ReportPeriod.shifts(
+    ShiftPreset preset,
+    List<ReportShift> shifts, {
+    DateTime? now,
+  }) {
+    final sorted = [...shifts]
+      ..sort((a, b) => a.openedAt.compareTo(b.openedAt));
+    final at = now ?? DateTime.now();
+    final first = sorted.isEmpty ? at : sorted.first.openedAt;
+    final last = sorted.isEmpty
+        ? at
+        : sorted
+              .map((s) => s.closedAt ?? at)
+              .reduce((a, b) => a.isAfter(b) ? a : b);
+    return ReportPeriod._(
+      ReportPreset.shift,
+      _day(first),
+      _day(last),
+      null,
+      List.unmodifiable(sorted),
+      preset,
+    );
+  }
 
   /// A preset counted back from [now] (the till's own day).
   factory ReportPeriod.preset(
@@ -94,6 +154,11 @@ class ReportPeriod {
       case ReportPreset.all:
         return ReportPeriod._(preset, _addDays(today, 1 - maxDays), today, h);
       case ReportPreset.custom:
+        return ReportPeriod._(ReportPreset.week, _addDays(today, -6), today, h);
+      // Shifts are not counted back from today — they are read off the box
+      // and handed to [ReportPeriod.shifts]. Asked for one by preset, the
+      // screen gets this week until it knows which shifts there are.
+      case ReportPreset.shift:
         return ReportPeriod._(ReportPreset.week, _addDays(today, -6), today, h);
     }
   }
@@ -146,6 +211,19 @@ class ReportPeriod {
   /// The hours of the day the report keeps; null — whole days.
   final ReportHours? hours;
 
+  /// The shifts «по сменам» covers; null — the report goes by dates. Never
+  /// empty: a mode with no shift to show is the day mode.
+  final List<ReportShift>? shifts;
+
+  /// Which button of the shift row is lit; null outside «по сменам».
+  final ShiftPreset? shiftPreset;
+
+  /// Whether the report goes by shifts rather than by dates.
+  bool get byShifts => shifts != null && shifts!.isNotEmpty;
+
+  /// A shift of this report is still running, so its figures are «so far».
+  bool get hasOpenShift => shifts?.any((s) => s.isOpen) ?? false;
+
   /// A stretch that would end before it starts: one day, end before start.
   bool get hoursBackwards {
     final h = hours;
@@ -171,6 +249,12 @@ class ReportPeriod {
   /// The dates, and the hours when there are any. A box before 1.1.16
   /// ignores the hours (see ReportsApiService.fetchPeriodReport).
   Map<String, String> get query {
+    // «По сменам» asks by the shifts themselves. Dates would be a guess at
+    // what the box already knows exactly: a bill belongs to the shift it was
+    // rung up in, not to the day its clock happened to show.
+    if (byShifts) {
+      return {'shiftIds': shifts!.map((s) => s.id).join(',')};
+    }
     final h = hours;
     return {
       'from': fromYmd,
@@ -212,6 +296,30 @@ class ReportPeriod {
   String get label {
     String d(DateTime t) =>
         '${t.day.toString().padLeft(2, '0')}.${t.month.toString().padLeft(2, '0')}';
+    // A shift is named by its own hours, not by a date: «20.12 21:00 →
+    // 21.12 01:30» is one night, and the dates alone would say two days.
+    // Several shifts are named by how many and the days they span, which is
+    // all that fits — the list itself is in the panel they were picked in.
+    final list = shifts;
+    if (list != null && list.isNotEmpty) {
+      String t(DateTime x) =>
+          '${x.hour.toString().padLeft(2, '0')}:${x.minute.toString().padLeft(2, '0')}';
+      if (list.length == 1) {
+        final s = list.first;
+        final close = s.closedAt;
+        final sameDay = close != null && _day(close) == _day(s.openedAt);
+        return close == null
+            ? '${d(s.openedAt)} ${t(s.openedAt)} → …'
+            : '${d(s.openedAt)} ${t(s.openedAt)} → '
+                  '${sameDay ? '' : '${d(close)} '}${t(close)}';
+      }
+      final first = list.first.openedAt;
+      final lastClose = list.last.closedAt;
+      final end = lastClose == null ? null : d(lastClose);
+      return end == null || end == d(first)
+          ? '${d(first)} · ${list.length}'
+          : '${d(first)} — $end · ${list.length}';
+    }
     final end = '${d(to)}.${to.year}';
     final h = hours;
     if (h != null && h.mode == ReportTimeMode.span) {
@@ -226,10 +334,28 @@ class ReportPeriod {
       other.preset == preset &&
       other.from == from &&
       other.to == to &&
-      other.hours == hours;
+      other.hours == hours &&
+      other.shiftPreset == shiftPreset &&
+      _sameShifts(other.shifts, shifts);
 
   @override
-  int get hashCode => Object.hash(preset, from, to, hours);
+  int get hashCode => Object.hash(
+    preset,
+    from,
+    to,
+    hours,
+    shiftPreset,
+    shifts == null ? null : Object.hashAll(shifts!.map((s) => s.id)),
+  );
+
+  static bool _sameShifts(List<ReportShift>? a, List<ReportShift>? b) {
+    if (a == null || b == null) return a == b;
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i].id != b[i].id) return false;
+    }
+    return true;
+  }
 
   static ReportHours? _keep(ReportHours? h) =>
       h == null || h.isWholeDay ? null : h;

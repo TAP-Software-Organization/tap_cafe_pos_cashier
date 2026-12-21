@@ -5428,10 +5428,59 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
-  String get rpShiftsColumn => 'Vardiya';
+  String get rpByDays => 'Güne göre';
+
+  @override
+  String get rpByShifts => 'Vardiyaya göre';
+
+  @override
+  String get rpShiftCurrent => 'Şu anki';
+
+  @override
+  String get rpShiftPrevious => 'Önceki';
+
+  @override
+  String get rpShiftPick => 'Seç…';
+
+  @override
+  String get rpPickShifts => 'Hangi vardiyalar gösterilsin';
+
+  @override
+  String get rpPickShiftsHint => 'Birden fazlası seçilebilir';
+
+  @override
+  String get rpShiftRunning => 'sürüyor';
+
+  @override
+  String get rpShiftEven => 'tuttu';
 
   @override
   String get rpNoShifts => 'Bu günlerde vardiya yok';
+
+  @override
+  String get rpNoShiftsHint =>
+      'Bir vardiya açılıp kapandığında vardiya raporları görünür.';
+
+  @override
+  String get rpShiftsNeedBox => 'Vardiya raporları 1.1.21 ve üstü kutuda var.';
+
+  @override
+  String get rpShiftSoFar => 'vardiya sürüyor — rakamlar şimdiye kadar';
+
+  @override
+  String get rpOpenReports => 'Bu vardiyanın raporları';
+
+  @override
+  String get rpRevenueByShift => 'Vardiyaya göre ciro';
+
+  @override
+  String get rpShiftByShift => 'Vardiya vardiya';
+
+  @override
+  String get rpByShiftColumn => 'Vardiya';
+
+  @override
+  String get rpShiftsColumn => 'Vardiya';
 
   @override
   String get rpSystemTotal => 'Sisteme göre';

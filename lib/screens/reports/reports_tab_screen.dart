@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../l10n/app_l10n.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/report_period.dart';
+import '../../models/report_shift.dart';
 import '../../printing/paper.dart';
 import '../../printing/paper_preview.dart';
 import '../../printing/report_paper.dart';
@@ -22,6 +23,7 @@ import 'dishes_report.dart';
 import 'journal_report.dart';
 import 'sales_report.dart';
 import 'shift_cash_report.dart';
+import 'shift_picker_drawer.dart';
 import 'staff_report.dart';
 import 'stock_report.dart';
 import 'table_time_report.dart';
@@ -85,10 +87,49 @@ class _ReportsTabScreenState extends State<ReportsTabScreen> {
       ReportPeriod.preset(ReportPreset.today, now: widget.now);
   ReportSection? _section;
 
+  /// The shifts to pick from, newest first; empty until the box answers.
+  List<ReportShift> _shifts = const [];
+
+  /// The box has no «по сменам» route (older than 1.1.21). The mode is then
+  /// not offered at all, rather than offered and broken.
+  bool _shiftsUnsupported = false;
+
   @override
   void initState() {
     super.initState();
     _api.hoursSupported.addListener(_onHoursSupport);
+    // Rasul, 21 Dec 2026: a restaurant counts in shifts, so the reports open
+    // on the shift that is running — or on the last one that closed, which
+    // is the one whose money was just counted. A cafe that keeps no shifts
+    // never sees the mode and stays on days, as before.
+    _loadShifts(openOnThem: widget.initialPeriod == null);
+  }
+
+  Future<void> _loadShifts({bool openOnThem = false}) async {
+    List<ReportShift> shifts;
+    try {
+      shifts = await _api.fetchShifts();
+    } catch (_) {
+      // An older box, or none to be reached: stay on dates and say nothing.
+      // The mode would only offer a button that cannot work.
+      if (mounted) setState(() => _shiftsUnsupported = true);
+      return;
+    }
+    if (!mounted) return;
+    setState(() {
+      _shifts = shifts;
+      _shiftsUnsupported = false;
+      if (openOnThem && shifts.isNotEmpty) {
+        final open = shifts.where((s) => s.isOpen).toList();
+        _period = open.isEmpty
+            ? ReportPeriod.shifts(ShiftPreset.previous, [
+                shifts.first,
+              ], now: widget.now)
+            : ReportPeriod.shifts(ShiftPreset.current, [
+                open.first,
+              ], now: widget.now);
+      }
+    });
   }
 
   @override
@@ -202,6 +243,102 @@ class _ReportsTabScreenState extends State<ReportsTabScreen> {
     );
   }
 
+  /// Switching between days and shifts. The mode is the whole row's meaning,
+  /// so each side opens on its own first button rather than on nothing.
+  void _setByShifts(bool byShifts) {
+    if (byShifts == _period.byShifts) return;
+    if (!byShifts) {
+      setState(
+        () =>
+            _period = ReportPeriod.preset(ReportPreset.today, now: widget.now),
+      );
+      return;
+    }
+    _pickShiftPreset(ShiftPreset.current);
+  }
+
+  /// A shift preset is a question about the list the box sent: which of
+  /// these is running, which closed last, which belong to today.
+  void _pickShiftPreset(ShiftPreset preset) {
+    if (preset == ShiftPreset.pick) {
+      _pickShifts();
+      return;
+    }
+    final chosen = switch (preset) {
+      ShiftPreset.current => [..._shifts.where((s) => s.isOpen).take(1)],
+      ShiftPreset.previous => [..._shifts.where((s) => !s.isOpen).take(1)],
+      // The cafe's day, not the calendar's: every shift that opened on the
+      // day the newest one opened on. A night shift that opened yesterday
+      // evening belongs to the day it opened, which is how the box's own
+      // shift list groups them.
+      ShiftPreset.today => _shiftsOfLastDay(),
+      ShiftPreset.pick => const <ReportShift>[],
+    };
+    if (chosen.isEmpty) {
+      // Nothing of that kind — a cafe with no open shift asked for the
+      // current one. Fall back to whatever is newest rather than empty.
+      if (_shifts.isEmpty) return;
+      setState(
+        () => _period = ReportPeriod.shifts(ShiftPreset.previous, [
+          _shifts.first,
+        ], now: widget.now),
+      );
+      return;
+    }
+    setState(
+      () => _period = ReportPeriod.shifts(preset, chosen, now: widget.now),
+    );
+  }
+
+  List<ReportShift> _shiftsOfLastDay() {
+    if (_shifts.isEmpty) return const [];
+    final day = _shifts.first.openedAt;
+    return [
+      for (final s in _shifts)
+        if (s.openedAt.year == day.year &&
+            s.openedAt.month == day.month &&
+            s.openedAt.day == day.day)
+          s,
+    ];
+  }
+
+  /// From the money of one shift to everything that was sold in it: the
+  /// period becomes that shift and the screen goes to «Продажи», which is
+  /// the report a manager reaches for once the drawer is counted.
+  void _openShift(ReportShift shift) {
+    setState(() {
+      _period = ReportPeriod.shifts(
+        ShiftPreset.pick,
+        [shift],
+        now: widget.now,
+      );
+      if (_sections.contains(ReportSection.sales)) {
+        _section = ReportSection.sales;
+      }
+      // The list the picker offers should hold a shift opened from here,
+      // or «Выбрать…» would show every shift but the one on the screen.
+      if (!_shifts.any((s) => s.id == shift.id)) {
+        _shifts = [shift, ..._shifts];
+      }
+    });
+  }
+
+  Future<void> _pickShifts() async {
+    final picked = await pickShifts(
+      context,
+      shifts: _shifts,
+      selected: _period.shifts ?? const [],
+    );
+    if (picked == null || picked.isEmpty || !mounted) return;
+    setState(
+      () => _period = ReportPeriod.shifts(
+        ShiftPreset.pick,
+        picked,
+        now: widget.now,
+      ),
+    );
+  }
+
   /// «Всё время»: the window opens at the day the cafe closed its first bill,
   /// which only the box knows. Until it answers the screen already shows the
   /// longest window a report reaches, so the figures on screen are never a
@@ -244,6 +381,20 @@ class _ReportsTabScreenState extends State<ReportsTabScreen> {
 
   /// The period line: the dates, and daily hours as «18:00–23:00 каждый день».
   String _periodLabel(AppLocalizations l10n) {
+    // A shift names itself by its hours, and says who was on it. A shift
+    // still running says so: its figures are «so far», and a manager
+    // comparing them with yesterday's full shift has to know that.
+    if (_period.byShifts) {
+      final shifts = _period.shifts!;
+      final parts = <String>[_period.label];
+      if (shifts.length == 1 && shifts.first.who != null) {
+        parts.add(shifts.first.who!);
+      } else if (shifts.length > 1) {
+        parts.add(l10n.rpShiftsCount(shifts.length));
+      }
+      if (_period.hasOpenShift) parts.add(l10n.rpShiftSoFar);
+      return parts.join(' · ');
+    }
     final h = _period.hours;
     if (h == null || h.mode == ReportTimeMode.span) return _period.label;
     return '${_period.label} · ${h.label} ${l10n.rpHoursEveryDay}';
@@ -260,6 +411,12 @@ class _ReportsTabScreenState extends State<ReportsTabScreen> {
     final reloadKey = Object.hash(_period, _refresh);
     // A debt is a balance, not a sale of the period.
     final usesPeriod = section != ReportSection.debts;
+    // Stock goes by dates (Rasul, 21 Dec 2026), and the mode is offered only
+    // once the box has shifts to offer.
+    final usesShifts =
+        section != ReportSection.stock &&
+        !_shiftsUnsupported &&
+        _shifts.isNotEmpty;
 
     final body = switch (section) {
       ReportSection.sales => SalesReport(
@@ -271,6 +428,7 @@ class _ReportsTabScreenState extends State<ReportsTabScreen> {
         api: _api,
         period: _period,
         reloadKey: reloadKey,
+        onOpenShift: _openShift,
       ),
       ReportSection.dishes => DishesReport(
         api: _api,
@@ -328,7 +486,18 @@ class _ReportsTabScreenState extends State<ReportsTabScreen> {
                 alignment: Alignment.centerLeft,
                 child: DsSegment<ReportSection>(
                   value: section,
-                  onChanged: (s) => setState(() => _section = s),
+                  onChanged: (s) => setState(() {
+                    _section = s;
+                    // The stock reports go by dates whatever the mode
+                    // (Rasul, 21 Dec 2026: shifts are not needed there) —
+                    // a sheet of what is in the store is a reading taken at
+                    // a moment, not a stretch of trade. Leaving the row lit
+                    // on a shift would promise a cut it does not make, so
+                    // the period becomes the days those shifts ran.
+                    if (s == ReportSection.stock && _period.byShifts) {
+                      _period = ReportPeriod.custom(_period.from, _period.to);
+                    }
+                  }),
                   items: [
                     for (final s in sections)
                       DsSegmentItem(value: s, label: _label(l10n, s)),
@@ -338,7 +507,55 @@ class _ReportsTabScreenState extends State<ReportsTabScreen> {
               const SizedBox(height: AppSpace.s3),
               Row(
                 children: [
-                  if (usesPeriod)
+                  // «По дням / По сменам» — the whole row's meaning (Rasul,
+                  // 21 Dec 2026: a restaurant counts in shifts, and the
+                  // reports should put shifts first). Shown only where it
+                  // can work: a cafe that keeps shifts, a box that serves
+                  // them, and a report that is cut by trade rather than by
+                  // the calendar.
+                  if (usesPeriod && usesShifts)
+                    Padding(
+                      padding: const EdgeInsets.only(right: AppSpace.s2),
+                      child: DsSegment<bool>(
+                        key: const ValueKey('report-mode'),
+                        compact: true,
+                        value: _period.byShifts,
+                        onChanged: _setByShifts,
+                        items: [
+                          DsSegmentItem(value: false, label: l10n.rpByDays),
+                          DsSegmentItem(value: true, label: l10n.rpByShifts),
+                        ],
+                      ),
+                    ),
+                  if (usesPeriod && _period.byShifts)
+                    Flexible(
+                      flex: 4,
+                      child: DsSegment<ShiftPreset>(
+                        key: const ValueKey('report-shift-preset'),
+                        compact: true,
+                        value: _period.shiftPreset ?? ShiftPreset.current,
+                        onChanged: _pickShiftPreset,
+                        items: [
+                          DsSegmentItem(
+                            value: ShiftPreset.current,
+                            label: l10n.rpShiftCurrent,
+                          ),
+                          DsSegmentItem(
+                            value: ShiftPreset.previous,
+                            label: l10n.rpShiftPrevious,
+                          ),
+                          DsSegmentItem(
+                            value: ShiftPreset.today,
+                            label: l10n.periodToday,
+                          ),
+                          DsSegmentItem(
+                            value: ShiftPreset.pick,
+                            label: l10n.rpShiftPick,
+                          ),
+                        ],
+                      ),
+                    ),
+                  if (usesPeriod && !_period.byShifts)
                     // The buttons get the lion's share of the row: six of them
                     // now, and they are what the screen is driven by. The
                     // dates beside them are a label — it shortens with an
@@ -392,7 +609,10 @@ class _ReportsTabScreenState extends State<ReportsTabScreen> {
                         ],
                       ),
                     ),
-                  if (usesPeriod)
+                  // Hours cut days into evenings; a shift is already a
+                  // stretch of its own, and cutting one by the clock would
+                  // ask a question nobody has.
+                  if (usesPeriod && !_period.byShifts)
                     Padding(
                       padding: const EdgeInsets.only(left: AppSpace.s2),
                       child: ValueListenableBuilder<bool?>(

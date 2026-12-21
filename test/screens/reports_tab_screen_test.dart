@@ -20,6 +20,11 @@ class FakeBox extends ReportsApiService {
   final Map<String, Object> answers;
   final asked = <(String, Map<String, String>)>[];
 
+  /// `/reports/shifts` — the list the screen reads to offer «По сменам».
+  /// Kept apart from [asked], which is what the report on the screen wanted:
+  /// a test counting the report's own calls should not count this one.
+  final shiftsAsked = <Map<String, String>>[];
+
   /// The day the cafe closed its first bill, as «Всё время» asks for it.
   final DateTime? first;
 
@@ -48,7 +53,11 @@ class FakeBox extends ReportsApiService {
     String report, {
     Map<String, String> query = const {},
   }) async {
-    asked.add((report, query));
+    if (report == 'shifts') {
+      shiftsAsked.add(query);
+    } else {
+      asked.add((report, query));
+    }
     final a = answers[report];
     if (a == null) throw const BoxTooOld('Failed to load the report');
     if (a is List) return ReportJson({'items': a});
@@ -112,6 +121,43 @@ Future<FakeBox> pump(
 }
 
 /// `/reports/sales` exactly as the box sends it.
+
+/// `/reports/shifts` — two shifts of one day and the night one before them,
+/// newest first, as the box answers.
+List<Map<String, dynamic>> shiftList() => [
+  {
+    'id': 's-evening',
+    'status': 'OPEN',
+    'openedAt': '2026-12-08T16:00:00.000Z',
+    'closedAt': null,
+    'openedBy': {'id': 'u1', 'name': 'Айгуль'},
+    'closedBy': null,
+    'reconciled': false,
+  },
+  {
+    'id': 's-day',
+    'status': 'CLOSED',
+    'openedAt': '2026-12-08T04:00:00.000Z',
+    'closedAt': '2026-12-08T16:00:00.000Z',
+    'openedBy': {'id': 'u1', 'name': 'Айгуль'},
+    'closedBy': {'id': 'u1', 'name': 'Айгуль'},
+    'reconciled': true,
+    'cashDifference': '-45',
+    'cardDifference': '0',
+  },
+  {
+    'id': 's-night',
+    'status': 'CLOSED',
+    'openedAt': '2026-12-07T16:00:00.000Z',
+    'closedAt': '2026-12-07T20:30:00.000Z',
+    'openedBy': {'id': 'u2', 'name': 'Мерджен'},
+    'closedBy': {'id': 'u2', 'name': 'Мерджен'},
+    'reconciled': true,
+    'cashDifference': '0',
+    'cardDifference': '0',
+  },
+];
+
 Map<String, dynamic> sales() => {
   'period': {
     'from': '2026-12-08',
@@ -1149,6 +1195,25 @@ void main() {
       expect(find.textContaining('хлеб'), findsOneWidget);
     });
 
+    /// Rasul, 21 Dec 2026: the money of a shift is counted here, and the
+    /// next question is what was sold in it.
+    testWidgets('«Отчёты за смену» carries the reports to that shift', (
+      tester,
+    ) async {
+      final box = await pump(tester, {
+        'sales': sales(),
+        'shifts': {'shifts': shiftList()},
+        'shift-cash': report(),
+      });
+      await tester.tap(find.text('Касса за день / смену'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Отчёты за смену').first);
+      await tester.pumpAndSettle();
+      // «Продажи» of that shift, asked by its id.
+      expect(box.asked.last.$1, 'sales');
+      expect(box.asked.last.$2, {'shiftIds': 's1'});
+    });
+
     testWidgets('an older box: says which box has the report', (tester) async {
       await pump(tester, {'sales': sales()});
       await tester.tap(find.text('Касса за день / смену'));
@@ -1157,6 +1222,144 @@ void main() {
         find.text('Этот отчёт есть на боксе 1.1.20 и новее.'),
         findsOneWidget,
       );
+    });
+  });
+
+  group('«По сменам»', () {
+    /// Rasul, 21 Dec 2026: a restaurant counts in shifts, so the reports open
+    /// on one — the shift that is running, whose figures are «so far».
+    testWidgets('opens on the running shift and asks the box for it', (
+      tester,
+    ) async {
+      final box = await pump(tester, {
+        'sales': sales(),
+        'shifts': {'shifts': shiftList()},
+      });
+      expect(box.shiftsAsked, hasLength(1));
+      expect(box.asked.last.$1, 'sales');
+      // Shifts, not dates: the box cuts the bills by the shift they were
+      // rung up in.
+      expect(box.asked.last.$2, {'shiftIds': 's-evening'});
+      expect(find.text('По сменам'), findsOneWidget);
+      expect(find.textContaining('смена ещё идёт'), findsOneWidget);
+    });
+
+    testWidgets('a cafe without shifts stays on days, without the switch', (
+      tester,
+    ) async {
+      final box = await pump(tester, {
+        'sales': sales(),
+        'shifts': {'shifts': <Map<String, dynamic>>[]},
+      });
+      expect(find.text('По сменам'), findsNothing);
+      expect(box.asked.last.$2, {'from': '2026-12-08', 'to': '2026-12-08'});
+    });
+
+    testWidgets('an older box has no shifts route: the switch is not offered', (
+      tester,
+    ) async {
+      final box = await pump(tester, {'sales': sales()});
+      expect(find.text('По сменам'), findsNothing);
+      expect(box.asked.last.$2, {'from': '2026-12-08', 'to': '2026-12-08'});
+    });
+
+    testWidgets('«Прошлая» takes the last shift that closed', (tester) async {
+      final box = await pump(tester, {
+        'sales': sales(),
+        'shifts': {'shifts': shiftList()},
+      });
+      await tester.tap(find.text('Прошлая'));
+      await tester.pumpAndSettle();
+      expect(box.asked.last.$2, {'shiftIds': 's-day'});
+      expect(find.textContaining('смена ещё идёт'), findsNothing);
+      // Whose shift it was, beside the hours.
+      expect(find.textContaining('Айгуль'), findsWidgets);
+    });
+
+    /// Two shifts of one day added together are that day — which is the whole
+    /// reason the mode has to take more than one shift at a time.
+    testWidgets('«Сегодня» takes every shift of the day the newest opened on', (
+      tester,
+    ) async {
+      final box = await pump(tester, {
+        'sales': sales(),
+        'shifts': {'shifts': shiftList()},
+      });
+      await tester.tap(find.text('Сегодня'));
+      await tester.pumpAndSettle();
+      expect(box.asked.last.$2, {'shiftIds': 's-day,s-evening'});
+      expect(find.textContaining('Смен: 2'), findsOneWidget);
+    });
+
+    testWidgets('«Выбрать…» opens the panel and ticks more than one shift', (
+      tester,
+    ) async {
+      final box = await pump(tester, {
+        'sales': sales(),
+        'shifts': {'shifts': shiftList()},
+      });
+      await tester.tap(find.text('Выбрать…'));
+      await tester.pumpAndSettle();
+      expect(find.text('Какие смены показать'), findsOneWidget);
+      // The shift that came out 45 short says so in the list, which is what
+      // a manager picking one is looking at.
+      expect(find.text('-45.00 m'), findsOneWidget);
+      expect(find.text('сошлось'), findsOneWidget);
+      await tester.tap(find.textContaining('07.12 21:00'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Применить'));
+      await tester.pumpAndSettle();
+      // The running shift was already ticked, and the night one joins it.
+      expect(box.asked.last.$2, {'shiftIds': 's-night,s-evening'});
+    });
+
+    testWidgets('«По дням» switches the whole row back to dates', (
+      tester,
+    ) async {
+      final box = await pump(tester, {
+        'sales': sales(),
+        'shifts': {'shifts': shiftList()},
+      });
+      await tester.tap(
+        find.descendant(
+          of: find.byKey(const ValueKey('report-mode')),
+          matching: find.text('По дням'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(box.asked.last.$2, {'from': '2026-12-08', 'to': '2026-12-08'});
+      // The day presets are back, and the hours button with them.
+      expect(find.text('Вчера'), findsOneWidget);
+      expect(find.byKey(const ValueKey('report-hours')), findsOneWidget);
+    });
+
+    /// Hours cut days into evenings; a shift is a stretch of its own, and
+    /// cutting one by the clock asks a question nobody has.
+    testWidgets('no «Часы» button while the reports go by shifts', (
+      tester,
+    ) async {
+      await pump(tester, {
+        'sales': sales(),
+        'shifts': {'shifts': shiftList()},
+      });
+      expect(find.byKey(const ValueKey('report-hours')), findsNothing);
+      expect(find.text('Вчера'), findsNothing);
+    });
+
+    /// Stock goes by dates whatever the mode (Rasul, 21 Dec 2026): a sheet of
+    /// what is in the store is a reading taken at a moment.
+    testWidgets('the stock reports stay on dates', (tester) async {
+      final box = await pump(tester, {
+        'sales': sales(),
+        'shifts': {'shifts': shiftList()},
+        'stock/turnover': {'items': <Map<String, dynamic>>[]},
+        'stock/waste': {'items': <Map<String, dynamic>>[]},
+      });
+      await tester.tap(find.text('Склад'));
+      await tester.pumpAndSettle();
+      expect(find.text('По сменам'), findsNothing);
+      expect(box.asked.last.$2.keys, containsAll(['from', 'to']));
+      expect(box.asked.last.$2.containsKey('shiftIds'), isFalse);
     });
   });
 }
