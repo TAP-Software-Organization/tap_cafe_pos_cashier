@@ -1442,7 +1442,16 @@ void main() {
       // a manager picking one is looking at.
       expect(find.text('-45.00 m'), findsOneWidget);
       expect(find.text('сошлось'), findsOneWidget);
-      await tester.tap(find.textContaining('07.12 21:00'));
+      // Время смены экран пишет в поясе кассы, а сборка идёт по UTC: ждём то
+      // же время в поясе машины, а не ашхабадские 21:00.
+      final night = DateTime.parse('2026-12-07T16:00:00.000Z').toLocal();
+      String two(int n) => '$n'.padLeft(2, '0');
+      await tester.tap(
+        find.textContaining(
+          '${two(night.day)}.${two(night.month)} '
+          '${two(night.hour)}:${two(night.minute)}',
+        ),
+      );
       await tester.pumpAndSettle();
       await tester.tap(find.text('Применить'));
       await tester.pumpAndSettle();
