@@ -3397,6 +3397,9 @@ class AppLocalizationsTk extends AppLocalizations {
   String get receivingSearch => 'Haryt tap';
 
   @override
+  String get receivingPrintNote => 'Nakladnoý çap et';
+
+  @override
   String get receivingQty => 'Näçe';
 
   @override
@@ -3437,6 +3440,12 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get countPlace => 'Nirede';
+
+  @override
+  String get countPrintSheet => 'Sanawy çap et';
+
+  @override
+  String get countPrintWithExpected => 'Hasapdaky galyndylary çap et';
 
   @override
   String get countWholeBranch => 'Ählisinde';

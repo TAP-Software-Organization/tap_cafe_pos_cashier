@@ -5,8 +5,13 @@ import '../../utils/search_match.dart';
 import '../../l10n/app_l10n.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/receiving.dart';
+import '../../printing/paper.dart';
+import '../../printing/paper_preview.dart';
+import '../../printing/stock_docs.dart';
 import '../../models/stock_catalog.dart';
+import '../../providers/auth_provider.dart';
 import '../../providers/language_provider.dart';
+import '../../providers/setup_provider.dart';
 import '../../services/stock_api_service.dart';
 import '../../utils/colors.dart';
 import '../../utils/style.dart';
@@ -272,11 +277,27 @@ class _StocktakeSheetState extends State<StocktakeSheet> {
       // Прошлые пересчёты — в шапке самой инвентаризации, а не отдельной
       // кнопкой на складе (Расул, 15 дек 2026): «когда последний раз считали
       // бар» спрашивают, уже стоя над листом.
-      headTrailing: DsButton(
-        size: DsButtonSize.sm,
-        label: l10n.countsHistoryOpen,
-        icon: Icons.history,
-        onPressed: _busy ? null : _history,
+      headTrailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // Ведомость печатают до пересчёта, а не после: с ней и идут к
+          // полкам (Расул, 21 дек 2026).
+          DsButton(
+            size: DsButtonSize.sm,
+            label: l10n.countPrintSheet,
+            icon: Icons.print_outlined,
+            onPressed: _busy || _loading || (_count?.lines.isEmpty ?? true)
+                ? null
+                : _printSheet,
+          ),
+          const SizedBox(width: AppSpace.s2),
+          DsButton(
+            size: DsButtonSize.sm,
+            label: l10n.countsHistoryOpen,
+            icon: Icons.history,
+            onPressed: _busy ? null : _history,
+          ),
+        ],
       ),
       footer: footer,
       // Пересчёт идёт по всему складу: список ленивый, крутит себя сам.
@@ -347,6 +368,64 @@ class _StocktakeSheetState extends State<StocktakeSheet> {
                   ),
               ],
             ),
+    );
+  }
+
+  /// Ведомость на бумаге: с ней идут к полкам.
+  ///
+  /// Печатаем весь склад, а не то, что осталось в поиске: на полке стоит и
+  /// то, что кассир сейчас не искал, и ненайденная позиция — это как раз
+  /// недостача, которую ищут.
+  Future<void> _printSheet() async {
+    final lines = _count?.lines ?? const <CountLine>[];
+    if (lines.isEmpty) return;
+    final lang = context.read<LanguageProvider>().lang;
+    // Склад называем так же, как он подписан на экране: кладовщик сверяет
+    // лист с тем, что видел, а не с внутренним именем позиции.
+    final String place =
+        widget.places
+            .where((p) => p.id == _placeId)
+            .map((p) => p.name(lang))
+            .firstOrNull ??
+        '';
+    final who = context.read<AuthProvider>().user?.username;
+    final String cafe = context.read<SetupProvider>().branchName ?? '';
+    final paper = await Paper.load();
+    if (!mounted) return;
+
+    // Остатки на листе или нет — решают здесь, у принтера: считать с ними
+    // быстрее, без них честнее (Расул, 21 дек 2026).
+    var withExpected = true;
+    await showPaperPreview(
+      context,
+      title: l10nOfRead(context).countPrintSheet,
+      fileName: 'inventarizaciya.pdf',
+      options: StatefulBuilder(
+        builder: (context, setLocal) => Row(
+          children: [
+            Checkbox(
+              value: withExpected,
+              onChanged: (v) => setLocal(() => withExpected = v ?? true),
+            ),
+            Expanded(
+              child: Text(
+                l10nOfRead(context).countPrintWithExpected,
+                style: AppStyle.paraSm,
+              ),
+            ),
+          ],
+        ),
+      ),
+      document: () => stocktakeSheetPdf(
+        paper: paper,
+        cafe: cafe,
+        place: place,
+        lines: lines,
+        language: lang,
+        unitLabel: (code) => unitLabelOf(l10nOfRead(context), code),
+        withExpected: withExpected,
+        printedBy: who,
+      ),
     );
   }
 

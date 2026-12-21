@@ -5,7 +5,12 @@ import '../../utils/search_match.dart';
 import '../../l10n/app_l10n.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/receiving.dart';
+import '../../printing/paper.dart';
+import '../../printing/paper_preview.dart';
+import '../../printing/stock_docs.dart';
+import '../../providers/auth_provider.dart';
 import '../../providers/language_provider.dart';
+import '../../providers/setup_provider.dart';
 import '../../services/stock_api_service.dart';
 import '../../utils/colors.dart';
 import '../../utils/money.dart';
@@ -114,6 +119,50 @@ class _ReceivingSheetState extends State<ReceivingSheet> {
     (sum, p) =>
         sum + _number_(_qty[p.id]!.text) * _number_(_price[p.id]?.text ?? ''),
   );
+
+  /// Накладная на бумаге: её подписывают обе стороны, поэтому в ней стоят
+  /// количество, цена и сумма каждой строки, а не один итог.
+  Future<void> _printNote() async {
+    final filled = _filled;
+    if (filled.isEmpty) return;
+    final lang = context.read<LanguageProvider>().lang;
+    final String cafe = context.read<SetupProvider>().branchName ?? '';
+    final who = context.read<AuthProvider>().user?.username;
+    final l10n = l10nOfRead(context);
+    final supplier = (_options?.suppliers ?? const [])
+        .where((s) => s.id == _supplierId)
+        .map((s) => s.name)
+        .firstOrNull;
+
+    final lines = [
+      for (final p in filled)
+        ReceivedLine(
+          name: p.name(lang),
+          // Единица та, в которой набирали: приняли «штуку» по 500 мл —
+          // в накладной штука, иначе поставщик не узнает свою поставку.
+          unit: _unit(p)?.code ?? unitLabelOf(l10n, p.baseUnit),
+          qty: _number_(_qty[p.id]!.text),
+          price: _number_(_price[p.id]?.text ?? ''),
+        ),
+    ];
+
+    final paper = await Paper.load();
+    if (!mounted) return;
+    await showPaperPreview(
+      context,
+      title: l10n.receivingPrintNote,
+      fileName: 'prihod.pdf',
+      document: () => receivingNotePdf(
+        paper: paper,
+        cafe: cafe,
+        lines: lines,
+        supplier: supplier,
+        number: _number.text,
+        printedBy: who,
+        locale: lang,
+      ),
+    );
+  }
 
   Future<void> _post() async {
     final l10n = l10nOfRead(context);
@@ -224,11 +273,26 @@ class _ReceivingSheetState extends State<ReceivingSheet> {
       onClose: () => Navigator.of(context).pop(false),
       // Прошлые приходы — в шапке самого прихода, как у инвентаризации:
       // «почём брали в прошлый раз» спрашивают, уже вбивая накладную.
-      headTrailing: DsButton(
-        size: DsButtonSize.sm,
-        label: l10n.invoicesHistoryOpen,
-        icon: Icons.history,
-        onPressed: _busy ? null : _history,
+      headTrailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // Печатают то, что набрано, ещё до проведения: накладную сверяют с
+          // поставщиком, пока он не уехал (Расул, 21 дек 2026). Пока ни одной
+          // строки нет, печатать нечего.
+          DsButton(
+            size: DsButtonSize.sm,
+            label: l10n.receivingPrintNote,
+            icon: Icons.print_outlined,
+            onPressed: _busy || _filled.isEmpty ? null : _printNote,
+          ),
+          const SizedBox(width: AppSpace.s2),
+          DsButton(
+            size: DsButtonSize.sm,
+            label: l10n.invoicesHistoryOpen,
+            icon: Icons.history,
+            onPressed: _busy ? null : _history,
+          ),
+        ],
       ),
       footer: footer,
       // Крутит себя сам: шапка уезжает вместе со списком, а строки строятся

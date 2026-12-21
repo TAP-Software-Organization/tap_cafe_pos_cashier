@@ -6006,6 +6006,12 @@ abstract class AppLocalizations {
   /// **'Find a product'**
   String get receivingSearch;
 
+  /// No description provided for @receivingPrintNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Print the note'**
+  String get receivingPrintNote;
+
   /// No description provided for @receivingQty.
   ///
   /// In en, this message translates to:
@@ -6089,6 +6095,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Where'**
   String get countPlace;
+
+  /// No description provided for @countPrintSheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Print the sheet'**
+  String get countPrintSheet;
+
+  /// No description provided for @countPrintWithExpected.
+  ///
+  /// In en, this message translates to:
+  /// **'Print the expected quantities'**
+  String get countPrintWithExpected;
 
   /// No description provided for @countWholeBranch.
   ///
