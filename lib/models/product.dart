@@ -19,6 +19,10 @@ class Product with _$Product {
     String? nameTm,
     String? nameRu,
     String? nameEn,
+
+    /// Турецкий. Колонка в базе была с самого начала, а ввести его было
+    /// негде: в карточке блюда не было поля (Расул, 21 дек 2026).
+    String? nameTr,
     @Default([]) List<Modificator> modificators,
 
     /// Whether anything says what one portion takes off the shelf. True by
@@ -58,6 +62,8 @@ extension ProductNames on Product {
         return nameRu?.trim().isNotEmpty == true ? nameRu! : name;
       case 'en':
         return nameEn?.trim().isNotEmpty == true ? nameEn! : name;
+      case 'tr':
+        return nameTr?.trim().isNotEmpty == true ? nameTr! : name;
       default:
         return name;
     }

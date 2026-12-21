@@ -621,6 +621,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get russianName => 'Название (рус.)';
 
   @override
+  String get turkishName => 'Название (тур.)';
+
+  @override
   String get englishName => 'Название (англ.)';
 
   @override
@@ -5638,6 +5641,14 @@ class AppLocalizationsRu extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get menuFolderTooDeep =>
+      'Папку с категориями внутри нельзя положить в другую папку';
+
+  @override
+  String get extraNeedsTechCard =>
+      'Новому дополнению нужна техкарта: укажите, что оно списывает со склада';
 
   @override
   String get rpRevenueByShift => 'Выручка по сменам';

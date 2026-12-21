@@ -29,6 +29,10 @@ mixin _$Product {
   String? get nameTm => throw _privateConstructorUsedError;
   String? get nameRu => throw _privateConstructorUsedError;
   String? get nameEn => throw _privateConstructorUsedError;
+
+  /// Турецкий. Колонка в базе была с самого начала, а ввести его было
+  /// негде: в карточке блюда не было поля (Расул, 21 дек 2026).
+  String? get nameTr => throw _privateConstructorUsedError;
   List<Modificator> get modificators => throw _privateConstructorUsedError;
 
   /// Whether anything says what one portion takes off the shelf. True by
@@ -76,6 +80,7 @@ abstract class $ProductCopyWith<$Res> {
     String? nameTm,
     String? nameRu,
     String? nameEn,
+    String? nameTr,
     List<Modificator> modificators,
     bool hasTechCard,
     List<DishVariant> variants,
@@ -109,6 +114,7 @@ class _$ProductCopyWithImpl<$Res, $Val extends Product>
     Object? nameTm = freezed,
     Object? nameRu = freezed,
     Object? nameEn = freezed,
+    Object? nameTr = freezed,
     Object? modificators = null,
     Object? hasTechCard = null,
     Object? variants = null,
@@ -150,6 +156,10 @@ class _$ProductCopyWithImpl<$Res, $Val extends Product>
             nameEn: freezed == nameEn
                 ? _value.nameEn
                 : nameEn // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            nameTr: freezed == nameTr
+                ? _value.nameTr
+                : nameTr // ignore: cast_nullable_to_non_nullable
                       as String?,
             modificators: null == modificators
                 ? _value.modificators
@@ -202,6 +212,7 @@ abstract class _$$ProductImplCopyWith<$Res> implements $ProductCopyWith<$Res> {
     String? nameTm,
     String? nameRu,
     String? nameEn,
+    String? nameTr,
     List<Modificator> modificators,
     bool hasTechCard,
     List<DishVariant> variants,
@@ -234,6 +245,7 @@ class __$$ProductImplCopyWithImpl<$Res>
     Object? nameTm = freezed,
     Object? nameRu = freezed,
     Object? nameEn = freezed,
+    Object? nameTr = freezed,
     Object? modificators = null,
     Object? hasTechCard = null,
     Object? variants = null,
@@ -275,6 +287,10 @@ class __$$ProductImplCopyWithImpl<$Res>
         nameEn: freezed == nameEn
             ? _value.nameEn
             : nameEn // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        nameTr: freezed == nameTr
+            ? _value.nameTr
+            : nameTr // ignore: cast_nullable_to_non_nullable
                   as String?,
         modificators: null == modificators
             ? _value._modificators
@@ -321,6 +337,7 @@ class _$ProductImpl implements _Product {
     this.nameTm,
     this.nameRu,
     this.nameEn,
+    this.nameTr,
     final List<Modificator> modificators = const [],
     this.hasTechCard = true,
     final List<DishVariant> variants = const [],
@@ -351,6 +368,11 @@ class _$ProductImpl implements _Product {
   final String? nameRu;
   @override
   final String? nameEn;
+
+  /// Турецкий. Колонка в базе была с самого начала, а ввести его было
+  /// негде: в карточке блюда не было поля (Расул, 21 дек 2026).
+  @override
+  final String? nameTr;
   final List<Modificator> _modificators;
   @override
   @JsonKey()
@@ -402,7 +424,7 @@ class _$ProductImpl implements _Product {
 
   @override
   String toString() {
-    return 'Product(id: $id, name: $name, price: $price, imageUrl: $imageUrl, isAvailable: $isAvailable, nameTm: $nameTm, nameRu: $nameRu, nameEn: $nameEn, modificators: $modificators, hasTechCard: $hasTechCard, variants: $variants, promoPrice: $promoPrice, promoDiscountPercent: $promoDiscountPercent, badge: $badge, offer: $offer)';
+    return 'Product(id: $id, name: $name, price: $price, imageUrl: $imageUrl, isAvailable: $isAvailable, nameTm: $nameTm, nameRu: $nameRu, nameEn: $nameEn, nameTr: $nameTr, modificators: $modificators, hasTechCard: $hasTechCard, variants: $variants, promoPrice: $promoPrice, promoDiscountPercent: $promoDiscountPercent, badge: $badge, offer: $offer)';
   }
 
   @override
@@ -420,6 +442,7 @@ class _$ProductImpl implements _Product {
             (identical(other.nameTm, nameTm) || other.nameTm == nameTm) &&
             (identical(other.nameRu, nameRu) || other.nameRu == nameRu) &&
             (identical(other.nameEn, nameEn) || other.nameEn == nameEn) &&
+            (identical(other.nameTr, nameTr) || other.nameTr == nameTr) &&
             const DeepCollectionEquality().equals(
               other._modificators,
               _modificators,
@@ -447,6 +470,7 @@ class _$ProductImpl implements _Product {
     nameTm,
     nameRu,
     nameEn,
+    nameTr,
     const DeepCollectionEquality().hash(_modificators),
     hasTechCard,
     const DeepCollectionEquality().hash(_variants),
@@ -480,6 +504,7 @@ abstract class _Product implements Product {
     final String? nameTm,
     final String? nameRu,
     final String? nameEn,
+    final String? nameTr,
     final List<Modificator> modificators,
     final bool hasTechCard,
     final List<DishVariant> variants,
@@ -507,6 +532,11 @@ abstract class _Product implements Product {
   String? get nameRu;
   @override
   String? get nameEn;
+
+  /// Турецкий. Колонка в базе была с самого начала, а ввести его было
+  /// негде: в карточке блюда не было поля (Расул, 21 дек 2026).
+  @override
+  String? get nameTr;
   @override
   List<Modificator> get modificators;
 

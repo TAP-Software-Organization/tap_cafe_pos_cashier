@@ -140,11 +140,16 @@ void main() {
       expect(move.to, 1);
     });
 
-    test('ребёнка не вынести из папки', () {
-      // «Чай» (показ 1) тянут за конец списка, ниже корневой «Еды». Для
-      // выноса есть «Положить в папку», которое спрашивает и показывает,
-      // куда кладёт.
-      expect(categoryReorderTargets(all, 1, 4), isNull);
+    /// Расул, 21 дек 2026: «из одной папки на другую папку не переносится».
+    /// Новый сосед решает: встал на место корневой — стал корневым.
+    test('ребёнка вытаскивают из папки броском к корневым', () {
+      // «Чай» (показ 1) тянут за конец списка, ниже корневой «Еды».
+      final move = categoryReorderTargets(all, 1, 4);
+
+      expect(move, isNotNull);
+      expect(move!.movedOut, isTrue);
+      expect(move.parent, isNull);
+      expect(all[move.from].name, 'Чай');
     });
 
     test('внутри своей папки ребёнок доезжает до её конца', () {
@@ -157,9 +162,37 @@ void main() {
       expect(move.to, 3);
     });
 
-    test('корневую категорию не затащить в папку', () {
-      // «Еда» (показ 3) на «Чай» (показ 1).
-      expect(categoryReorderTargets(all, 3, 1), isNull);
+    test('корневую затаскивают в папку броском на её содержимое', () {
+      // «Еда» (показ 3) на «Чай» (показ 1), который лежит в «Напитках».
+      final move = categoryReorderTargets(all, 3, 1);
+
+      expect(move, isNotNull);
+      expect(move!.movedOut, isTrue);
+      expect(move.parent, 1); // «Напитки»
+      expect(all[move.from].name, 'Еда');
+    });
+
+    /// Уровня два, и третий на экране не показался бы. Молчаливый отказ
+    /// человек читает как «сломалось», поэтому экран скажет словами.
+    test('папку с содержимым в другую папку не берут', () {
+      final two = [
+        _cat(1, 'Напитки'),
+        _cat(2, 'Чай', parent: 1),
+        _cat(3, 'Еда'),
+        _cat(4, 'Супы', parent: 3),
+      ];
+      // «Еда» — папка с «Супами»; тянем её (показ 2) на «Чай» (показ 1).
+      final move = categoryReorderTargets(two, 2, 1);
+
+      expect(move, isNotNull);
+      expect(move!.deep, isTrue);
+    });
+
+    test('внутри своей папки переезда нет, только порядок', () {
+      final move = categoryReorderTargets(all, 2, 1);
+
+      expect(move!.movedOut, isFalse);
+      expect(move.deep, isFalse);
     });
 
     test('корневые между собой переставляются', () {

@@ -297,6 +297,8 @@
   "rpShiftVoidedItems": "Hesaptan çıkarılan",
   "rpShiftPortions": "{count, plural, other{{count} porsiyon}}",
   "@rpShiftPortions": { "placeholders": { "count": { "type": "int" } } },
+    "menuFolderTooDeep": "İçinde kategori olan bir klasör başka bir klasöre konulamaz",
+    "extraNeedsTechCard": "Yeni ek için teknik kart gerekir: raftan neyi düşürdüğünü belirtin",
   "rpRevenueByShift": "Vardiyaya göre ciro",
   "rpShiftByShift": "Vardiya vardiya",
   "periodPickHelp": "Dönem · bir gün için iki kez dokunun",

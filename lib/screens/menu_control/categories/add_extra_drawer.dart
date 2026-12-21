@@ -14,6 +14,11 @@ import '../../../widgets/buttons.dart';
 import '../../../utils/money.dart';
 import '../../../widgets/dish_photo_placeholder.dart';
 import '../../../utils/photo_decode.dart';
+import '../../../models/stock_catalog.dart';
+import '../../../services/stock_api_service.dart';
+import '../../../services/settings_api_service.dart';
+import '../../stock/catalog_sheet.dart';
+import '../../../widgets/ds/ds.dart';
 
 class AddExtraDrawer extends StatefulWidget {
   final String productName;
@@ -24,6 +29,11 @@ class AddExtraDrawer extends StatefulWidget {
   final void Function(List<Modificator> selected) onSave;
   final VoidCallback onCancel;
 
+  /// Склад и настройки филиала — для техкарты дополнения; подменяются в
+  /// тестах, как и у карточки блюда.
+  final StockApiService? stock;
+  final SettingsApiService? settings;
+
   const AddExtraDrawer({
     required this.productName,
     required this.productPrice,
@@ -32,6 +42,8 @@ class AddExtraDrawer extends StatefulWidget {
     required this.allModificators,
     required this.onSave,
     required this.onCancel,
+    this.stock,
+    this.settings,
   });
 
   @override
@@ -48,6 +60,58 @@ class AddExtraDrawerState extends State<AddExtraDrawer> {
   bool _isCreatingExtra = false;
   bool _showNewExtraForm = false;
 
+  /// Техкарта нового дополнения: что одна порция снимает с полки.
+  ///
+  /// Шот сиропа, кусок сыра, вторая котлета — за каждым стоят продукты, и
+  /// проданное без карты не списывается никогда. Правило то же и там же, что
+  /// у блюда: обязательна, где филиал ведёт склад (Расул, 21 дек 2026).
+  late final StockApiService _stock = widget.stock ?? StockApiService();
+  late final SettingsApiService _settings =
+      widget.settings ?? SettingsApiService();
+  List<Map<String, Object?>> _recipe = const [];
+  List<CatalogProduct> _ingredients = const [];
+  bool _stockOn = false;
+  String? _recipeError;
+
+  Future<void> _loadStock() async {
+    try {
+      final settings = await _settings.fetch();
+      if (!mounted) return;
+      setState(() => _stockOn = settings.stockEnabled);
+    } catch (_) {
+      // Не ответил — остаёмся при «склада нет»: решение тогда за коробкой.
+    }
+    try {
+      final catalog = await _stock.catalogProducts();
+      if (!mounted) return;
+      setState(() => _ingredients = catalog.where((p) => p.isActive).toList());
+    } catch (_) {
+      // Полка пуста — панель так и скажет.
+    }
+  }
+
+  Future<void> _editRecipe() async {
+    final result = await showDsDrawer<Object?>(
+      context: context,
+      builder: (_) => RecipeSheet(
+        api: _stock,
+        choices: _ingredients,
+        ownerKind: 'EXTRA',
+        title: _newNameRuController.text.trim().isEmpty
+            ? _newNameEnController.text.trim()
+            : _newNameRuController.text.trim(),
+        startFrom: _recipe,
+      ),
+    );
+    if (!mounted || result == null) return;
+    if (result is List) {
+      setState(() {
+        _recipe = result.cast<Map<String, Object?>>();
+        _recipeError = null;
+      });
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -57,6 +121,7 @@ class AddExtraDrawerState extends State<AddExtraDrawer> {
     _newNameRuController = TextEditingController();
     _newNameEnController = TextEditingController();
     _newPriceController = TextEditingController();
+    _loadStock();
   }
 
   @override
@@ -91,6 +156,14 @@ class AddExtraDrawerState extends State<AddExtraDrawer> {
     // addresses the extra by — so it is read back rather than guessed at.
     final before = _allModificators.map((m) => m.id).toSet();
 
+    // Там, где филиал ведёт склад, коробка дополнение без карты не заведёт —
+    // и правильно делает. Сказать об этом здесь лучше, чем дать нажать и
+    // показать отказ сервера.
+    if (_stockOn && _recipe.isEmpty) {
+      setState(() => _recipeError = l10nOfRead(context).extraNeedsTechCard);
+      return;
+    }
+
     setState(() => _isCreatingExtra = true);
     bloc.add(
       MenuControlCreateExtra(
@@ -98,6 +171,7 @@ class AddExtraDrawerState extends State<AddExtraDrawer> {
         nameRu: nameRu,
         nameEn: nameEn,
         priceDelta: price,
+        recipe: _recipe,
       ),
     );
     await bloc.stream.firstWhere((state) => !state.isCreating);
@@ -123,6 +197,8 @@ class AddExtraDrawerState extends State<AddExtraDrawer> {
       _newNameRuController.clear();
       _newNameEnController.clear();
       _newPriceController.clear();
+      _recipe = const [];
+      _recipeError = null;
     });
   }
 
@@ -374,6 +450,36 @@ class AddExtraDrawerState extends State<AddExtraDrawer> {
                                   ),
                                   style: AppStyle.b2Medium,
                                 ),
+                                // Техкарта — там, где филиал ведёт склад:
+                                // дополнение списывает так же, как блюдо.
+                                if (_stockOn) ...[
+                                  const SizedBox(height: 16),
+                                  AppButton(
+                                    onPressed: _ingredients.isEmpty
+                                        ? () {}
+                                        : _editRecipe,
+                                    text: _recipe.isEmpty
+                                        ? l10nOf(context).dishTechCard
+                                        : l10nOf(
+                                            context,
+                                          ).dishTechCardLines(_recipe.length),
+                                    color: AppColors.backgroundSecondary,
+                                    style: AppStyle.b2Medium,
+                                    boxShadow: const [],
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 10,
+                                    ),
+                                  ),
+                                  if (_recipeError != null) ...[
+                                    const SizedBox(height: 8),
+                                    Text(
+                                      _recipeError!,
+                                      style: AppStyle.b3Regular.copyWith(
+                                        color: AppColors.textError,
+                                      ),
+                                    ),
+                                  ],
+                                ],
                                 const SizedBox(height: 16),
                                 Row(
                                   children: [

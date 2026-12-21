@@ -315,6 +315,7 @@ class MenuControlBloc extends Bloc<MenuControlEvent, MenuControlState> {
         nameRu: event.nameRu,
         nameTm: event.nameTm,
         priceDelta: event.priceDelta,
+        recipe: event.recipe,
       );
 
       final apiExtras = await _apiService.fetchExtras();

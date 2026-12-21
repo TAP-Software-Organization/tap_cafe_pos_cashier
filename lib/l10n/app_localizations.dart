@@ -1140,6 +1140,12 @@ abstract class AppLocalizations {
   /// **'Russian name'**
   String get russianName;
 
+  /// No description provided for @turkishName.
+  ///
+  /// In en, this message translates to:
+  /// **'Turkish name'**
+  String get turkishName;
+
   /// No description provided for @englishName.
   ///
   /// In en, this message translates to:
@@ -9845,6 +9851,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, one{{count} portion} other{{count} portions}}'**
   String rpShiftPortions(int count);
+
+  /// No description provided for @menuFolderTooDeep.
+  ///
+  /// In en, this message translates to:
+  /// **'A folder with categories inside cannot go into another folder'**
+  String get menuFolderTooDeep;
+
+  /// No description provided for @extraNeedsTechCard.
+  ///
+  /// In en, this message translates to:
+  /// **'A new extra needs a tech card: say what it takes off the shelf'**
+  String get extraNeedsTechCard;
 
   /// No description provided for @rpRevenueByShift.
   ///

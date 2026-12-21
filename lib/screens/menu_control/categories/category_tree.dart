@@ -56,12 +56,24 @@ List<Category> categoriesInDisplayOrder(
 int categoriesHeldBy(List<Category> all, Category category) =>
     all.where((c) => c.parentCategoryId == category.id).length;
 
-/// Куда переставить в плоском списке, или null, если бросок не разрешён.
+/// Куда переставить в плоском списке и в какой папке оказаться, или null,
+/// если бросок ничего не меняет.
 ///
-/// Таскать можно внутри своей папки и между категориями корня. Вынести
-/// ребёнка в чужую папку или в корень перетаскиванием нельзя: для этого есть
-/// «Положить в папку», которое спрашивает и показывает, куда кладёт. Бросок
-/// через границу просто ничего не делает — список остаётся как был.
+/// Папку меняют перетаскиванием: категорию тянут на строку той папки, где
+/// ей место, и она туда переезжает (Расул, 21 дек 2026: «из одной папки на
+/// другую папку не переносится»). Раньше бросок через границу молча
+/// отменялся, и единственным путём было «Положить в папку» — оно осталось
+/// для случаев, когда папка свёрнута или пуста и бросать не на что.
+///
+/// Правило одно и читается с экрана: **новый сосед решает**. Встал на место
+/// строки, лежащей в папке, — оказался в той же папке; встал на место
+/// корневой категории — стал корневым рядом с ней. Поэтому чтобы положить
+/// категорию внутрь папки, её тянут на строку её содержимого, а не на саму
+/// папку: бросок на папку значит «встать рядом с ней», как и выглядит.
+///
+/// Папку с содержимым внутрь другой папки не берут: уровня всего два, и
+/// третий на экране не показался бы. Такой бросок возвращает [deep], чтобы
+/// экран сказал об этом словами, а не отменил молча.
 ///
 /// Блок переставляет по плоскому списку, а на экране порядок другой. Поэтому
 /// берётся то, что тянут, и то, что лежит на месте назначения, и ищутся их
@@ -72,7 +84,8 @@ int categoriesHeldBy(List<Category> all, Category category) =>
 /// его обязательно: индексы приходят с экрана, а на экране свёрнутых детей
 /// нет. Посчитать их по полному списку значит взять соседнюю строку и
 /// переставить не то, что тянут.
-({int from, int to})? categoryReorderTargets(
+({int from, int to, int? parent, bool movedOut, bool deep})?
+categoryReorderTargets(
   List<Category> all,
   int oldIndex,
   int newIndex, {
@@ -88,10 +101,16 @@ int categoriesHeldBy(List<Category> all, Category category) =>
 
   final dragged = shown[oldIndex];
   final target = shown[newIndex];
-  if (dragged.parentCategoryId != target.parentCategoryId) return null;
+  final parent = target.parentCategoryId;
+  final movedOut = parent != dragged.parentCategoryId;
+
+  // Папка с содержимым внутрь другой папки не поместится: уровня два.
+  if (movedOut && parent != null && categoriesHeldBy(all, dragged) > 0) {
+    return (from: -1, to: -1, parent: parent, movedOut: true, deep: true);
+  }
 
   final from = all.indexWhere((c) => c.id == dragged.id);
   final to = all.indexWhere((c) => c.id == target.id);
-  if (from < 0 || to < 0 || from == to) return null;
-  return (from: from, to: to);
+  if (from < 0 || to < 0 || (from == to && !movedOut)) return null;
+  return (from: from, to: to, parent: parent, movedOut: movedOut, deep: false);
 }

@@ -312,11 +312,7 @@ class _ReportsTabScreenState extends State<ReportsTabScreen> {
   /// the report a manager reaches for once the drawer is counted.
   void _openShift(ReportShift shift) {
     setState(() {
-      _period = ReportPeriod.shifts(
-        ShiftPreset.pick,
-        [shift],
-        now: widget.now,
-      );
+      _period = ReportPeriod.shifts(ShiftPreset.pick, [shift], now: widget.now);
       if (_sections.contains(ReportSection.sales)) {
         _section = ReportSection.sales;
       }

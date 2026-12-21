@@ -53,7 +53,31 @@ class _CategoriesTabState extends State<CategoriesTab> {
       collapsed: _collapsed,
     );
     if (move == null) return;
-    context.read<MenuControlBloc>().add(
+    final bloc = context.read<MenuControlBloc>();
+
+    // Папку с содержимым внутрь другой папки не берут: уровня два, и третий
+    // на экране не показался бы. Говорим словами — молчаливый отказ человек
+    // читает как «сломалось».
+    if (move.deep) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10nOf(context).menuFolderTooDeep)),
+      );
+      return;
+    }
+
+    // Сперва переезд в новую папку, потом место в ней: иначе порядок
+    // считался бы по старому соседству.
+    if (move.movedOut) {
+      bloc.add(
+        MenuControlSetCategoryParent(
+          categoryId: all[move.from].id,
+          parentCategoryId: move.parent,
+        ),
+      );
+      return;
+    }
+
+    bloc.add(
       MenuControlReorderCategories(oldIndex: move.from, newIndex: move.to),
     );
   }

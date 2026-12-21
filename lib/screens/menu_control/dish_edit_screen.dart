@@ -83,6 +83,10 @@ class _DishEditScreenState extends State<DishEditScreen> {
   late final TextEditingController _nameTm;
   late final TextEditingController _nameRu;
   late final TextEditingController _nameEn;
+
+  /// Турецкий. Колонка была с самого начала, а ввести его было негде
+  /// (Расул, 21 дек 2026).
+  late final TextEditingController _nameTr;
   late final TextEditingController _price;
   late final TextEditingController _prepMinutes;
 
@@ -237,6 +241,7 @@ class _DishEditScreenState extends State<DishEditScreen> {
     _nameTm = TextEditingController(text: p?.nameTm ?? '');
     _nameRu = TextEditingController(text: p?.nameRu ?? '');
     _nameEn = TextEditingController(text: p?.nameEn ?? '');
+    _nameTr = TextEditingController(text: p?.nameTr ?? '');
     // A dish saved before the three language fields existed has only `name`.
     if (p != null &&
         p.nameTm == null &&
@@ -296,6 +301,7 @@ class _DishEditScreenState extends State<DishEditScreen> {
     _nameTm.dispose();
     _nameRu.dispose();
     _nameEn.dispose();
+    _nameTr.dispose();
     _ingredientsTm.dispose();
     _ingredientsRu.dispose();
     _ingredientsEn.dispose();
@@ -373,7 +379,8 @@ class _DishEditScreenState extends State<DishEditScreen> {
   bool get _hasName =>
       _nameTm.text.trim().isNotEmpty ||
       _nameRu.text.trim().isNotEmpty ||
-      _nameEn.text.trim().isNotEmpty;
+      _nameEn.text.trim().isNotEmpty ||
+      _nameTr.text.trim().isNotEmpty;
 
   /// The portions as they would be saved. A row with nothing typed in any
   /// language is not a portion — it is a row somebody started and left, and
@@ -448,6 +455,7 @@ class _DishEditScreenState extends State<DishEditScreen> {
     final nameTm = _nameTm.text.trim();
     final nameRu = _nameRu.text.trim();
     final nameEn = _nameEn.text.trim();
+    final nameTr = _nameTr.text.trim();
     final price = double.tryParse(_price.text) ?? 0.0;
 
     if (!_hasName) {
@@ -497,6 +505,7 @@ class _DishEditScreenState extends State<DishEditScreen> {
             nameTm: nameTm.isEmpty ? null : nameTm,
             nameRu: nameRu.isEmpty ? null : nameRu,
             nameEn: nameEn.isEmpty ? null : nameEn,
+            nameTr: nameTr.isEmpty ? null : nameTr,
             modificators: _extras,
             variants: _buildVariants(),
           ),
@@ -527,6 +536,7 @@ class _DishEditScreenState extends State<DishEditScreen> {
             nameTm: nameTm.isEmpty ? null : nameTm,
             nameRu: nameRu.isEmpty ? null : nameRu,
             nameEn: nameEn.isEmpty ? null : nameEn,
+            nameTr: nameTr.isEmpty ? null : nameTr,
             modificators: _extras,
             variants: _buildVariants(),
           ),
@@ -971,6 +981,13 @@ class _DishEditScreenState extends State<DishEditScreen> {
             label: l10n.russianName,
             controller: _nameRu,
             hintText: 'Суп',
+            onChanged: (_) => _touch(),
+          ),
+          const SizedBox(height: AppSpace.s3),
+          DsField(
+            label: l10n.turkishName,
+            controller: _nameTr,
+            hintText: 'Çorba',
             onChanged: (_) => _touch(),
           ),
           const SizedBox(height: AppSpace.s3),

@@ -260,9 +260,7 @@ class _SalesBody extends StatelessWidget {
             data: [
               for (final r in byDay)
                 RpColumn(
-                  label: byShifts
-                      ? _shiftLabel(r)
-                      : _dayLabel(r.s('date')),
+                  label: byShifts ? _shiftLabel(r) : _dayLabel(r.s('date')),
                   value: r.n('revenue'),
                 ),
             ],

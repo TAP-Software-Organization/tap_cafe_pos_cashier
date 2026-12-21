@@ -153,15 +153,21 @@ class MenuControlCreateExtra extends MenuControlEvent {
   final String nameEn;
   final double priceDelta;
 
+  /// Что одна порция снимает с полки. Там, где филиал ведёт склад, коробка
+  /// без этого дополнение не заведёт: шот сиропа и кусок сыра списываются
+  /// так же, как блюдо (Расул, 21 дек 2026).
+  final List<Map<String, Object?>> recipe;
+
   const MenuControlCreateExtra({
     required this.nameTm,
     required this.nameRu,
     required this.nameEn,
     required this.priceDelta,
+    this.recipe = const [],
   });
 
   @override
-  List<Object?> get props => [nameTm, nameRu, nameEn, priceDelta];
+  List<Object?> get props => [nameTm, nameRu, nameEn, priceDelta, recipe];
 }
 
 /// Update an existing extra (modificator).

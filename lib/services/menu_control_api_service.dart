@@ -383,6 +383,7 @@ class MenuControlApiService {
     required String nameRu,
     required String nameTm,
     required double priceDelta,
+    List<Map<String, Object?>> recipe = const [],
   }) async {
     if (_authService.accessToken == null) {
       throw StateError('Not authenticated');
@@ -396,6 +397,7 @@ class MenuControlApiService {
           'nameRu': nameRu,
           'nameTm': nameTm,
           'priceDelta': priceDelta,
+          if (recipe.isNotEmpty) 'recipe': recipe,
         },
       );
 

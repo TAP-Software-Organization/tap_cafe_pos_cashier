@@ -16,6 +16,7 @@ _$ProductImpl _$$ProductImplFromJson(Map<String, dynamic> json) =>
       nameTm: json['nameTm'] as String?,
       nameRu: json['nameRu'] as String?,
       nameEn: json['nameEn'] as String?,
+      nameTr: json['nameTr'] as String?,
       modificators:
           (json['modificators'] as List<dynamic>?)
               ?.map((e) => Modificator.fromJson(e as Map<String, dynamic>))
@@ -47,6 +48,7 @@ Map<String, dynamic> _$$ProductImplToJson(_$ProductImpl instance) =>
       'nameTm': instance.nameTm,
       'nameRu': instance.nameRu,
       'nameEn': instance.nameEn,
+      'nameTr': instance.nameTr,
       'modificators': instance.modificators,
       'hasTechCard': instance.hasTechCard,
       'variants': instance.variants,

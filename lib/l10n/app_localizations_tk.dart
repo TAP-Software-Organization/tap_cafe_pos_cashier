@@ -609,6 +609,9 @@ class AppLocalizationsTk extends AppLocalizations {
   String get russianName => 'Rusça ady';
 
   @override
+  String get turkishName => 'Türkçe ady';
+
+  @override
   String get englishName => 'Iňlisçe ady';
 
   @override
@@ -5509,6 +5512,14 @@ class AppLocalizationsTk extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get menuFolderTooDeep =>
+      'Içinde kategoriýalary bolan bukjany başga bukja salyp bolmaýar';
+
+  @override
+  String get extraNeedsTechCard =>
+      'Täze goşmaça üçin tehkarta gerek: tekjeden nämäni alýandygyny görkeziň';
 
   @override
   String get rpRevenueByShift => 'Çalşyklar boýunça düşewünt';

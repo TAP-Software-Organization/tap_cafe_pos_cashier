@@ -23,8 +23,7 @@ Future<List<ReportShift>?> pickShifts(
 }) {
   return showDsDrawer<List<ReportShift>>(
     context: context,
-    builder: (sheetContext) =>
-        _ShiftPicker(shifts: shifts, selected: selected),
+    builder: (sheetContext) => _ShiftPicker(shifts: shifts, selected: selected),
   );
 }
 

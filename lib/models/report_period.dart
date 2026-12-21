@@ -246,8 +246,11 @@ class ReportPeriod {
   /// the moment they happened rather than by the branch's date: the first
   /// moment of [from] and the last of [to], in the till's own zone.
   DateTime get rangeStart => DateTime(from.year, from.month, from.day);
-  DateTime get rangeEnd =>
-      DateTime(to.year, to.month, to.day + 1).subtract(const Duration(milliseconds: 1));
+  DateTime get rangeEnd => DateTime(
+    to.year,
+    to.month,
+    to.day + 1,
+  ).subtract(const Duration(milliseconds: 1));
 
   /// `2026-12-08` — what the box's sales…delivery reports take.
   String get fromYmd => ymd(from);
