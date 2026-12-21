@@ -5,6 +5,7 @@
 import 'dart:typed_data';
 
 import 'package:intl/intl.dart';
+import 'package:pdf/widgets.dart' as pw;
 
 import '../models/receiving.dart';
 import 'paper.dart';
@@ -19,17 +20,31 @@ String paperQty(num value) {
   return trimmed.isEmpty ? '0' : trimmed;
 }
 
+/// Раздел ведомости: категория склада и её позиции.
+class StocktakeGroup {
+  const StocktakeGroup({required this.title, required this.lines});
+
+  /// Название категории, как она подписана на экране. Пустое — позиции без
+  /// категории: их не бывает много, но считать их всё равно надо.
+  final String title;
+  final List<CountLine> lines;
+}
+
 /// Ведомость инвентаризации: с чем кладовщик идёт к полкам.
+///
+/// Позиции разложены по категориям, каждая своей таблицей под своим
+/// заголовком: по складу ходят полками, а не сплошным списком, и «молочное»
+/// считают, стоя у холодильника (Расул, 21 дек 2026). Какие категории
+/// печатать, решают при печати — считают обычно часть склада, а не весь.
 ///
 /// [withExpected] — печатать ли учётный остаток. Решает кассир при каждой
 /// печати, и у обоих ответов своя правда: с остатком считать быстрее, без
-/// остатка — честнее, потому что не видно, какую цифру «надо» получить
-/// (Расул, 21 дек 2026). Поэтому выбор, а не наш выбор за него.
+/// остатка — честнее, потому что не видно, какую цифру «надо» получить.
 Future<Uint8List> stocktakeSheetPdf({
   required Paper paper,
   required String cafe,
   required String place,
-  required List<CountLine> lines,
+  required List<StocktakeGroup> groups,
   required String language,
 
   /// Подпись единицы на языке кассы: «г», а не «G». Коды живут в базе, а в
@@ -48,31 +63,49 @@ Future<Uint8List> stocktakeSheetPdf({
     const PaperCol('Фактически', flex: 3, numeric: true),
   ];
 
-  final rows = <List<String>>[
-    for (final (i, line) in lines.indexed)
-      [
-        '${i + 1}',
-        _name(line, language),
-        unitLabel(line.unit),
-        if (withExpected) paperQty(line.expectedQty),
-        '',
-      ],
-  ];
+  // Номера сквозные через все категории: ведомость одна, и «позиций 48»
+  // внизу должно сходиться с последним номером.
+  var number = 0;
+  final blocks = <PaperBlock>[];
+  for (final group in groups) {
+    if (group.lines.isEmpty) continue;
+    if (group.title.isNotEmpty) blocks.add(PaperTitle(group.title));
+    blocks.add(
+      PaperTable(
+        columns: columns,
+        rows: [
+          for (final line in group.lines)
+            [
+              '${++number}',
+              _name(line, language),
+              unitLabel(line.unit),
+              if (withExpected) paperQty(line.expectedQty),
+              '',
+            ],
+        ],
+      ),
+    );
+  }
 
-  return paper.build(
+  return paper.buildPages(
     head: PaperHead(
       title: 'Ведомость инвентаризации',
       cafe: cafe,
-      subtitle: 'Склад: $place · позиций: ${lines.length}',
+      subtitle: 'Склад: $place · позиций: $number',
       printedBy: printedBy,
       locale: language,
     ),
-    columns: columns,
-    rows: rows,
-    note:
+    content: (p) => [
+      for (final (i, block) in blocks.indexed)
+        ...paintBlock(p, block, first: i == 0),
+      pw.SizedBox(height: 10),
+      pw.Text(
         'Пересчитанное вписывайте в графу «Фактически». '
         'Пустая строка значит, что позицию не считали, а не что её нет.',
-    signatures: const ['Считал', 'Проверил', 'Дата'],
+        style: p.bodyStyle,
+      ),
+      p.signaturesOf(const ['Считал', 'Проверил', 'Дата']),
+    ],
   );
 }
 

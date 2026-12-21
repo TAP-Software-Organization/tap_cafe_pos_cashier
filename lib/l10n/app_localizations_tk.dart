@@ -3455,6 +3455,9 @@ class AppLocalizationsTk extends AppLocalizations {
   String get countPrintWithExpected => 'Hasapdaky galyndylary çap et';
 
   @override
+  String get countPrintCategories => 'Haýsy toparlary çap etmeli';
+
+  @override
   String get countWholeBranch => 'Ählisinde';
 
   @override

@@ -376,9 +376,16 @@ class _StocktakeSheetState extends State<StocktakeSheet> {
   /// Печатаем весь склад, а не то, что осталось в поиске: на полке стоит и
   /// то, что кассир сейчас не искал, и ненайденная позиция — это как раз
   /// недостача, которую ищут.
+  /// Ведомость на бумаге: с ней идут к полкам.
+  ///
+  /// Печатаем весь склад, а не то, что осталось в поиске: на полке стоит и
+  /// то, что кассир сейчас не искал, и ненайденная позиция — это как раз
+  /// недостача, которую ищут. Зато категории выбирают: по складу ходят
+  /// полками, и считают обычно часть, а не всё разом (Расул, 21 дек 2026).
   Future<void> _printSheet() async {
     final lines = _count?.lines ?? const <CountLine>[];
     if (lines.isEmpty) return;
+    final l10n = l10nOfRead(context);
     final lang = context.read<LanguageProvider>().lang;
     // Склад называем так же, как он подписан на экране: кладовщик сверяет
     // лист с тем, что видел, а не с внутренним именем позиции.
@@ -390,29 +397,80 @@ class _StocktakeSheetState extends State<StocktakeSheet> {
         '';
     final who = context.read<AuthProvider>().user?.username;
     final String cafe = context.read<SetupProvider>().branchName ?? '';
+
+    // Разбор по категориям делаем один раз, до предпросмотра: он не меняется
+    // от того, какие категории отметили, а меняется только, что печатать.
+    final byGroup = <String?, List<CountLine>>{};
+    for (final line in lines) {
+      byGroup.putIfAbsent(_liveGroup(line.productId), () => []).add(line);
+    }
+    final order = <(String? id, String title)>[
+      for (final c in _categories)
+        if (c.isActive && byGroup.containsKey(c.id)) (c.id, c.name(lang)),
+      // Позиции без категории идут последними, под своей подписью: они не
+      // «прочее на полке», а то, чему категорию ещё не назначили.
+      if (byGroup.containsKey(null)) (null, l10n.catalogGroupRest),
+    ];
+
     final paper = await Paper.load();
     if (!mounted) return;
 
     // Остатки на листе или нет — решают здесь, у принтера: считать с ними
     // быстрее, без них честнее (Расул, 21 дек 2026).
     var withExpected = true;
+    // Сперва отмечены все: чаще печатают склад целиком, а снять лишнее
+    // быстрее, чем отметить всё нужное.
+    final chosen = <String?>{for (final (id, _) in order) id};
+
     await showPaperPreview(
       context,
-      title: l10nOfRead(context).countPrintSheet,
+      title: l10n.countPrintSheet,
       fileName: 'inventarizaciya.pdf',
       options: StatefulBuilder(
-        builder: (context, setLocal) => Row(
+        builder: (context, setLocal) => Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Checkbox(
-              value: withExpected,
-              onChanged: (v) => setLocal(() => withExpected = v ?? true),
+            Row(
+              children: [
+                Checkbox(
+                  value: withExpected,
+                  onChanged: (v) => setLocal(() => withExpected = v ?? true),
+                ),
+                Expanded(
+                  child: Text(
+                    l10n.countPrintWithExpected,
+                    style: AppStyle.paraSm,
+                  ),
+                ),
+              ],
             ),
-            Expanded(
-              child: Text(
-                l10nOfRead(context).countPrintWithExpected,
-                style: AppStyle.paraSm,
+            if (order.length > 1) ...[
+              const SizedBox(height: AppSpace.s2),
+              Text(l10n.countPrintCategories, style: AppStyle.labelSm),
+              const SizedBox(height: AppSpace.s2),
+              Wrap(
+                spacing: AppSpace.s2,
+                runSpacing: AppSpace.s2,
+                children: [
+                  for (final (id, title) in order)
+                    FilterChip(
+                      label: Text(
+                        '$title · ${byGroup[id]?.length ?? 0}',
+                        style: AppStyle.paraSm,
+                      ),
+                      selected: chosen.contains(id),
+                      onSelected: (on) => setLocal(() {
+                        // Последнюю снять нельзя: лист без единой позиции —
+                        // это чистая бумага, и кассир узнал бы об этом уже
+                        // из принтера.
+                        if (!on && chosen.length == 1) return;
+                        on ? chosen.add(id) : chosen.remove(id);
+                      }),
+                    ),
+                ],
               ),
-            ),
+            ],
           ],
         ),
       ),
@@ -420,9 +478,18 @@ class _StocktakeSheetState extends State<StocktakeSheet> {
         paper: paper,
         cafe: cafe,
         place: place,
-        lines: lines,
+        groups: [
+          for (final (id, title) in order)
+            if (chosen.contains(id))
+              StocktakeGroup(
+                // Единственная категория своего заголовка не просит: он уже
+                // стоит в шапке рядом со складом.
+                title: order.length > 1 ? title : '',
+                lines: byGroup[id] ?? const [],
+              ),
+        ],
         language: lang,
-        unitLabel: (code) => unitLabelOf(l10nOfRead(context), code),
+        unitLabel: (code) => unitLabelOf(l10n, code),
         withExpected: withExpected,
         printedBy: who,
       ),

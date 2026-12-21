@@ -12,37 +12,9 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
-import 'package:pdf/widgets.dart' as pw;
 
 import '../screens/reports/report_kit.dart';
 import 'paper.dart';
-
-/// Кусок листа: заголовок, таблица или строка показателей.
-sealed class PaperBlock {
-  const PaperBlock();
-}
-
-/// Заголовок раздела — то же, что подпись панели на экране.
-class PaperTitle extends PaperBlock {
-  const PaperTitle(this.text);
-  final String text;
-}
-
-/// Показатели: выручка, чеки, средний чек. На бумаге это строка пар, а не
-/// плитки: плитки хороши пальцу, а глазу на листе нужна строка.
-class PaperFacts extends PaperBlock {
-  const PaperFacts(this.items);
-  final List<(String label, String value)> items;
-}
-
-/// Таблица отчёта как есть: те же колонки, те же строки.
-class PaperTable extends PaperBlock {
-  const PaperTable({required this.columns, required this.rows, this.totals});
-
-  final List<PaperCol> columns;
-  final List<List<String>> rows;
-  final List<String>? totals;
-}
 
 /// Текст ячейки отчёта.
 ///
@@ -154,49 +126,7 @@ Future<Uint8List> reportPdf({
     landscape: widest > 6,
     content: (p) => [
       for (final (i, block) in blocks.indexed)
-        ..._paint(p, block, first: i == 0),
+        ...paintBlock(p, block, first: i == 0),
     ],
   );
-}
-
-List<pw.Widget> _paint(Paper paper, PaperBlock block, {required bool first}) {
-  switch (block) {
-    case PaperTitle t:
-      return [
-        // Перед заголовком воздух, но не на самом верху листа: там его уже
-        // дала шапка.
-        if (!first) pw.SizedBox(height: 14),
-        pw.Text(t.text, style: paper.titleStyle),
-        pw.SizedBox(height: 6),
-      ];
-    case PaperFacts f:
-      return [
-        if (!first) pw.SizedBox(height: 10),
-        // Показатели идут строкой и переносятся, как слова: их бывает три, а
-        // бывает восемь, и колонки под них не напасёшься.
-        pw.Wrap(
-          spacing: 18,
-          runSpacing: 6,
-          children: [
-            for (final (label, value) in f.items)
-              pw.Column(
-                crossAxisAlignment: pw.CrossAxisAlignment.start,
-                mainAxisSize: pw.MainAxisSize.min,
-                children: [
-                  pw.Text(label, style: paper.mutedStyle),
-                  pw.Text(value, style: paper.strongStyle),
-                ],
-              ),
-          ],
-        ),
-        pw.SizedBox(height: 10),
-      ];
-    case PaperTable t:
-      // Пустую таблицу на бумагу не выносим: строка «ничего нет» под
-      // заголовком говорит то же, не притворяясь таблицей.
-      if (t.rows.isEmpty) {
-        return [pw.Text('—', style: paper.bodyStyle), pw.SizedBox(height: 4)];
-      }
-      return [paper.tableOf(t.columns, t.rows, t.totals)];
-  }
 }

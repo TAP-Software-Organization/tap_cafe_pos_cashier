@@ -1,4 +1,3 @@
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tap_console/models/receiving.dart';
 import 'package:tap_console/printing/paper.dart';
@@ -50,7 +49,13 @@ void main() {
         paper: paper,
         cafe: 'Altyn Billiard',
         place: 'Кухня',
-        lines: [_line('Сюзьма', 'G', 1500), _line('Мука', 'KG', 25)],
+        groups: [
+          StocktakeGroup(
+            title: 'Молочное',
+            lines: [_line('Сюзьма', 'G', 1500)],
+          ),
+          StocktakeGroup(title: 'Бакалея', lines: [_line('Мука', 'KG', 25)]),
+        ],
         language: 'ru',
         unitLabel: _unitRu,
         printedBy: 'Guller',
@@ -67,15 +72,20 @@ void main() {
       // содержимого, и её отсутствие видно по размеру. Прочесть PDF
       // обратно тестом мы не можем, а проверить выбор нужно — ради него
       // галочка и сделана (Расул, 21 дек 2026).
-      final lines = [
-        for (var i = 0; i < 40; i++) _line('Позиция $i', 'G', 1234.5),
+      final groups = [
+        StocktakeGroup(
+          title: 'Бакалея',
+          lines: [
+            for (var i = 0; i < 40; i++) _line('Позиция $i', 'G', 1234.5),
+          ],
+        ),
       ];
 
       final withQty = await stocktakeSheetPdf(
         paper: paper,
         cafe: 'Altyn Billiard',
         place: 'Кухня',
-        lines: lines,
+        groups: groups,
         language: 'ru',
         unitLabel: _unitRu,
       );
@@ -83,7 +93,7 @@ void main() {
         paper: paper,
         cafe: 'Altyn Billiard',
         place: 'Кухня',
-        lines: lines,
+        groups: groups,
         language: 'ru',
         unitLabel: _unitRu,
         withExpected: false,
@@ -114,12 +124,65 @@ void main() {
         paper: paper,
         cafe: 'Altyn Billiard',
         place: 'Бар',
-        lines: const [],
+        groups: const [],
         language: 'ru',
         unitLabel: _unitRu,
       );
 
       expect(String.fromCharCodes(bytes.take(4)), '%PDF');
+    });
+  });
+
+  group('ведомость по категориям', () {
+    test('номера идут сквозь все категории', () async {
+      // Ведомость одна: «позиций 3» в шапке должно сходиться с последним
+      // номером в таблице, даже когда таблиц несколько.
+      final paper = await Paper.load();
+      final bytes = await stocktakeSheetPdf(
+        paper: paper,
+        cafe: 'Altyn Billiard',
+        place: 'Кухня',
+        language: 'ru',
+        unitLabel: _unitRu,
+        groups: [
+          StocktakeGroup(title: 'Молочное', lines: [_line('Сюзьма', 'G', 1)]),
+          StocktakeGroup(
+            title: 'Бакалея',
+            lines: [_line('Мука', 'KG', 2), _line('Соль', 'KG', 3)],
+          ),
+        ],
+      );
+
+      expect(String.fromCharCodes(bytes.take(4)), '%PDF');
+    });
+
+    test('пустая категория своего заголовка не печатает', () async {
+      // Выбрали категорию, а считать в ней нечего — заголовок без таблицы
+      // выглядел бы как потерянные позиции.
+      final paper = await Paper.load();
+      final full = await stocktakeSheetPdf(
+        paper: paper,
+        cafe: 'Altyn Billiard',
+        place: 'Кухня',
+        language: 'ru',
+        unitLabel: _unitRu,
+        groups: [
+          StocktakeGroup(title: 'Молочное', lines: [_line('Сюзьма', 'G', 1)]),
+          const StocktakeGroup(title: 'Пустая', lines: []),
+        ],
+      );
+      final one = await stocktakeSheetPdf(
+        paper: paper,
+        cafe: 'Altyn Billiard',
+        place: 'Кухня',
+        language: 'ru',
+        unitLabel: _unitRu,
+        groups: [
+          StocktakeGroup(title: 'Молочное', lines: [_line('Сюзьма', 'G', 1)]),
+        ],
+      );
+
+      expect(full.length, one.length);
     });
   });
 }

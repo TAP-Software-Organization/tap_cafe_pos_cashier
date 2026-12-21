@@ -3493,6 +3493,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get countPrintWithExpected => 'Print the expected quantities';
 
   @override
+  String get countPrintCategories => 'Categories to print';
+
+  @override
   String get countWholeBranch => 'Everywhere';
 
   @override

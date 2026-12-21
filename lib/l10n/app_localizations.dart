@@ -6120,6 +6120,12 @@ abstract class AppLocalizations {
   /// **'Print the expected quantities'**
   String get countPrintWithExpected;
 
+  /// No description provided for @countPrintCategories.
+  ///
+  /// In en, this message translates to:
+  /// **'Categories to print'**
+  String get countPrintCategories;
+
   /// No description provided for @countWholeBranch.
   ///
   /// In en, this message translates to:

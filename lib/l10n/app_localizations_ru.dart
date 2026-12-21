@@ -3523,6 +3523,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get countPrintWithExpected => 'Печатать учётные остатки';
 
   @override
+  String get countPrintCategories => 'Какие категории печатать';
+
+  @override
   String get countWholeBranch => 'Везде';
 
   @override

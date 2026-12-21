@@ -60,6 +60,33 @@ class PaperCol {
   final bool numeric;
 }
 
+/// Кусок листа: заголовок, таблица или строка показателей.
+sealed class PaperBlock {
+  const PaperBlock();
+}
+
+/// Заголовок раздела — то же, что подпись панели на экране.
+class PaperTitle extends PaperBlock {
+  const PaperTitle(this.text);
+  final String text;
+}
+
+/// Показатели: выручка, чеки, средний чек. На бумаге это строка пар, а не
+/// плитки: плитки хороши пальцу, а глазу на листе нужна строка.
+class PaperFacts extends PaperBlock {
+  const PaperFacts(this.items);
+  final List<(String label, String value)> items;
+}
+
+/// Таблица отчёта как есть: те же колонки, те же строки.
+class PaperTable extends PaperBlock {
+  const PaperTable({required this.columns, required this.rows, this.totals});
+
+  final List<PaperCol> columns;
+  final List<List<String>> rows;
+  final List<String>? totals;
+}
+
 /// Готовый лист: шрифт, поля, шапка на каждой странице, номера страниц.
 ///
 /// Шрифт берём свой, не встроенный в PDF: встроенные знают латиницу и
@@ -177,6 +204,9 @@ class Paper {
   pw.TextStyle get titleStyle => pw.TextStyle(font: _bold, fontSize: 12);
   pw.TextStyle get mutedStyle =>
       pw.TextStyle(font: _regular, fontSize: 8, color: PdfColors.grey700);
+
+  /// Подписи для листа, собранного по частям.
+  pw.Widget signaturesOf(List<String> names) => _signatures(names);
 
   pw.Widget tableOf(
     List<PaperCol> columns,
@@ -327,4 +357,50 @@ class Paper {
       ],
     ),
   );
+}
+
+List<pw.Widget> paintBlock(
+  Paper paper,
+  PaperBlock block, {
+  required bool first,
+}) {
+  switch (block) {
+    case PaperTitle t:
+      return [
+        // Перед заголовком воздух, но не на самом верху листа: там его уже
+        // дала шапка.
+        if (!first) pw.SizedBox(height: 14),
+        pw.Text(t.text, style: paper.titleStyle),
+        pw.SizedBox(height: 6),
+      ];
+    case PaperFacts f:
+      return [
+        if (!first) pw.SizedBox(height: 10),
+        // Показатели идут строкой и переносятся, как слова: их бывает три, а
+        // бывает восемь, и колонки под них не напасёшься.
+        pw.Wrap(
+          spacing: 18,
+          runSpacing: 6,
+          children: [
+            for (final (label, value) in f.items)
+              pw.Column(
+                crossAxisAlignment: pw.CrossAxisAlignment.start,
+                mainAxisSize: pw.MainAxisSize.min,
+                children: [
+                  pw.Text(label, style: paper.mutedStyle),
+                  pw.Text(value, style: paper.strongStyle),
+                ],
+              ),
+          ],
+        ),
+        pw.SizedBox(height: 10),
+      ];
+    case PaperTable t:
+      // Пустую таблицу на бумагу не выносим: строка «ничего нет» под
+      // заголовком говорит то же, не притворяясь таблицей.
+      if (t.rows.isEmpty) {
+        return [pw.Text('—', style: paper.bodyStyle), pw.SizedBox(height: 4)];
+      }
+      return [paper.tableOf(t.columns, t.rows, t.totals)];
+  }
 }
