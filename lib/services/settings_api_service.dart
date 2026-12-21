@@ -323,6 +323,7 @@ class BranchSettings {
     this.stockEnabled = false,
     this.sellsTableTime = false,
     this.kitchenCancelMinutes,
+    this.delayPercent,
   });
 
   /// Added on top of the order, after any discount: 200 at 10% is charged 220.
@@ -424,6 +425,11 @@ class BranchSettings {
   /// дальше — только администратор филиала. Null у бокса, который этого
   /// правила не знает: тогда настройку не показываем и не шлём.
   final int? kitchenCancelMinutes;
+  /// «Не успеваем на N%» (карточка #170), 0–300: гость видит время блюд,
+  /// готовки и доставки ×(1 + N/100), вверх до 5 минут. Касса и кухня
+  /// видят время как есть. Null — бокс поля ещё не знает: тогда его не
+  /// показывают и не шлют.
+  final int? delayPercent;
 
   factory BranchSettings.fromJson(Map<String, dynamic> json) => BranchSettings(
     serviceTaxPercent: (json['serviceTaxPercent'] as num?)?.toDouble() ?? 0,
@@ -476,6 +482,7 @@ class BranchSettings {
     stockEnabled: json['stockEnabled'] as bool? ?? false,
     sellsTableTime: json['sellsTableTime'] as bool? ?? false,
     kitchenCancelMinutes: (json['kitchenCancelMinutes'] as num?)?.toInt(),
+    delayPercent: (json['delayPercent'] as num?)?.toInt(),
   );
 }
 
@@ -534,6 +541,7 @@ Map<String, dynamic> settingsPatchBody({
   int? lastSeatingMinutes,
   List<SpecialDay>? specialDays,
   int? kitchenCancelMinutes,
+  int? delayPercent,
 }) => {
   if (serviceTaxPercent != null) 'serviceTaxPercent': serviceTaxPercent,
   if (maxOrderDiscountPercent != null)
@@ -580,6 +588,7 @@ Map<String, dynamic> settingsPatchBody({
     'specialDays': specialDays.map((d) => d.toJson()).toList(),
   if (kitchenCancelMinutes != null)
     'kitchenCancelMinutes': kitchenCancelMinutes,
+  if (delayPercent != null) 'delayPercent': delayPercent,
 };
 
 /// Что филиал берёт деньги за, кроме еды: VIP-комната, пробковый сбор,
@@ -787,6 +796,7 @@ class SettingsApiService {
     int? lastSeatingMinutes,
     List<SpecialDay>? specialDays,
     int? kitchenCancelMinutes,
+    int? delayPercent,
   }) async {
     try {
       final response = await _authService.authenticatedDio.patch(
@@ -833,6 +843,7 @@ class SettingsApiService {
           lastSeatingMinutes: lastSeatingMinutes,
           specialDays: specialDays,
           kitchenCancelMinutes: kitchenCancelMinutes,
+          delayPercent: delayPercent,
         ),
       );
       return BranchSettings.fromJson(response.data as Map<String, dynamic>);

@@ -3798,5 +3798,27 @@
       }
     }
   },
-  "stockFiltersBoxTooOld": "Update the box to 1.1.49 — this one cannot filter the history yet, so the whole list is shown"
+  "stockFiltersBoxTooOld": "Update the box to 1.1.49 — this one cannot filter the history yet, so the whole list is shown",
+  "delayCardTitle": "Running behind? Add time for guests",
+  "delayCardHint": "Guests see cooking and delivery times longer by this much — on the tablets and the website. The till and kitchen timers stay as they are.",
+  "delayRunningBehindBy": "We're running behind by",
+  "delayExample": "Example: a dish of {minutes} min → guests see {shown} min",
+  "@delayExample": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      },
+      "shown": {
+        "type": "int"
+      }
+    }
+  },
+  "delayRange": "From 0 to {max}%",
+  "@delayRange": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  }
 }

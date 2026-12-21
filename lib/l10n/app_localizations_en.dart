@@ -6772,4 +6772,24 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get stockFiltersBoxTooOld =>
       'Update the box to 1.1.49 — this one cannot filter the history yet, so the whole list is shown';
+
+  @override
+  String get delayCardTitle => 'Running behind? Add time for guests';
+
+  @override
+  String get delayCardHint =>
+      'Guests see cooking and delivery times longer by this much — on the tablets and the website. The till and kitchen timers stay as they are.';
+
+  @override
+  String get delayRunningBehindBy => 'We\'re running behind by';
+
+  @override
+  String delayExample(int minutes, int shown) {
+    return 'Example: a dish of $minutes min → guests see $shown min';
+  }
+
+  @override
+  String delayRange(int max) {
+    return 'From 0 to $max%';
+  }
 }

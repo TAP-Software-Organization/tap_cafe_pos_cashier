@@ -11867,6 +11867,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Update the box to 1.1.49 — this one cannot filter the history yet, so the whole list is shown'**
   String get stockFiltersBoxTooOld;
+
+  /// No description provided for @delayCardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Running behind? Add time for guests'**
+  String get delayCardTitle;
+
+  /// No description provided for @delayCardHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Guests see cooking and delivery times longer by this much — on the tablets and the website. The till and kitchen timers stay as they are.'**
+  String get delayCardHint;
+
+  /// No description provided for @delayRunningBehindBy.
+  ///
+  /// In en, this message translates to:
+  /// **'We\'re running behind by'**
+  String get delayRunningBehindBy;
+
+  /// No description provided for @delayExample.
+  ///
+  /// In en, this message translates to:
+  /// **'Example: a dish of {minutes} min → guests see {shown} min'**
+  String delayExample(int minutes, int shown);
+
+  /// No description provided for @delayRange.
+  ///
+  /// In en, this message translates to:
+  /// **'From 0 to {max}%'**
+  String delayRange(int max);
 }
 
 class _AppLocalizationsDelegate

@@ -7,6 +7,7 @@ import '../models/auth_user.dart';
 import '../utils/api_logging_interceptor.dart';
 import 'auth_interceptor.dart';
 import 'api_rebase.dart';
+import 'staff_client.dart';
 
 class AuthService {
   AuthService._internal();
@@ -61,6 +62,10 @@ class AuthService {
         headers: {
           'Content-Type': 'application/json',
           'Accept': 'application/json',
+          // #170: «я касса, не гость». Бокс без него отдаёт время блюд с
+          // запасом «не успеваем на N%» — для планшета; касса правит блюда
+          // по прочитанному и сохранила бы раздутое время обратно.
+          staffClientHeader: staffClientName,
         },
       ),
     );

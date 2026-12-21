@@ -6763,4 +6763,24 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get stockFiltersBoxTooOld =>
       'Update the box to 1.1.49 — this one cannot filter the history yet, so the whole list is shown';
+
+  @override
+  String get delayCardTitle => 'Yetişemiyor musunuz? Misafirlere süre ekleyin';
+
+  @override
+  String get delayCardHint =>
+      'Misafirler hazırlama ve teslimat sürelerini bu kadar uzun görür — tabletlerde ve sitede. Kasa ve mutfak sayaçları değişmez.';
+
+  @override
+  String get delayRunningBehindBy => 'Şu an şu kadar gecikiyoruz:';
+
+  @override
+  String delayExample(int minutes, int shown) {
+    return 'Örnek: $minutes dk\'lık yemek → misafir $shown dk görür';
+  }
+
+  @override
+  String delayRange(int max) {
+    return '0 ile $max% arası';
+  }
 }
