@@ -79,6 +79,14 @@ class FakeStock extends StockApiService {
   /// The periods the screen asked these documents for.
   final asked = <(String, DateTime?, DateTime?)>[];
 
+  /// Every `take` the screen asked with. The box refuses anything over 200
+  /// («take must not be greater than 200») and then builds no report at
+  /// all, so this is worth holding onto.
+  final takes = <int?>[];
+
+  /// Страницы, которые просили: skip каждой.
+  final skips = <int?>[];
+
   @override
   Future<List<SupplyInvoiceSummary>> invoices({
     String? supplierId,
@@ -89,7 +97,9 @@ class FakeStock extends StockApiService {
     int? skip,
   }) async {
     asked.add(('invoices', from, to));
-    return invoiceList;
+    takes.add(take);
+    skips.add(skip);
+    return invoiceList.skip(skip ?? 0).take(take ?? 50).toList();
   }
 
   @override
@@ -101,7 +111,9 @@ class FakeStock extends StockApiService {
     int? skip,
   }) async {
     asked.add(('counts', from, to));
-    return countList;
+    takes.add(take);
+    skips.add(skip);
+    return countList.skip(skip ?? 0).take(take ?? 50).toList();
   }
 }
 
@@ -1492,6 +1504,39 @@ void main() {
       expect(find.text('всё сошлось'), findsOneWidget);
     });
 
+    /// Коробка отказывает целиком, если попросить больше 200, и отчёт тогда
+    /// не строится вовсе — так и было, пока приход просил 500 (Расул,
+    /// 21 дек 2026, скриншот «take must not be greater than 200»).
+    testWidgets('не просит у коробки больше, чем она отдаёт', (tester) async {
+      final api = FakeStock(
+        invoiceList: [
+          for (var i = 0; i < 450; i++)
+            SupplyInvoiceSummary(
+              id: 'i\$i',
+              receivedAt: DateTime(2026, 12, 8, 9),
+              total: 10,
+              lines: 1,
+              supplier: 'Süýt öýi',
+            ),
+        ],
+      );
+      await pump(tester, {
+        'sales': sales(),
+        'stock/turnover': {'items': []},
+        'stock/waste': {},
+      }, stockApi: api);
+      await tester.tap(find.text('Склад'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Приход'));
+      await tester.pumpAndSettle();
+
+      expect(api.takes.every((t) => t != null && t <= 200), isTrue);
+      // Три страницы: 200, 200 и неполные 50 — на неполной остановились.
+      expect(api.skips, [0, 200, 400]);
+      // Все 450 накладных по 10 — сложились целиком, без обрезки.
+      expect(find.text('4500.00 m'), findsWidgets);
+    });
+
     testWidgets('пусто: говорит, что за период ничего не было', (tester) async {
       await pump(tester, {
         'sales': sales(),
@@ -1505,7 +1550,6 @@ void main() {
       expect(find.text('Приходов за этот период не было'), findsOneWidget);
     });
   });
-
 
   /// Расул, 21 дек 2026: «везде, где можно выбирать период времени, сделай
   /// возможным выбирать 1 день». Календарь это умеет — нажать на день и

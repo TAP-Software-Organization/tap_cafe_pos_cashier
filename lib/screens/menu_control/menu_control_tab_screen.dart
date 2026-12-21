@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../services/data_changes.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:provider/provider.dart';
 
@@ -30,9 +31,32 @@ class _MenuControlTabScreenState extends State<MenuControlTabScreen> {
     ];
   }
 
+  /// Фудкост считается по техкартам и закупочным ценам — и то и другое
+  /// правят на складе, не уходя из кассы. Пока на это никто не слушал, цифра
+  /// рядом с блюдом оставалась вчерашней до перезапуска (Расул, 21 дек 2026).
+  late final Listenable _fresh = DataChanges.instance.on(const [
+    DataTopic.recipes,
+    DataTopic.stock,
+    DataTopic.products,
+  ]);
+
+  void _reloadFoodCosts() {
+    if (!mounted) return;
+    if (context.read<AuthProvider>().user?.canViewStock ?? false) {
+      context.read<MenuControlBloc>().add(const MenuControlFetchFoodCosts());
+    }
+  }
+
+  @override
+  void dispose() {
+    _fresh.removeListener(_reloadFoodCosts);
+    super.dispose();
+  }
+
   @override
   void initState() {
     super.initState();
+    _fresh.addListener(_reloadFoodCosts);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final user = context.read<AuthProvider>().user;

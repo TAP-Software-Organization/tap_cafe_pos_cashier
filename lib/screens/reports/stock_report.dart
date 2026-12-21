@@ -117,20 +117,26 @@ class _StockReportState extends State<StockReport> {
           StockReportView.receipts => ReportLoader(
             key: const ValueKey('receipts'),
             reloadKey: widget.reloadKey,
-            load: () => _stock.invoices(
-              from: widget.period.rangeStart,
-              to: widget.period.rangeEnd,
-              take: 500,
+            load: () => _pages(
+              (skip) => _stock.invoices(
+                from: widget.period.rangeStart,
+                to: widget.period.rangeEnd,
+                take: _page,
+                skip: skip,
+              ),
             ),
             builder: (context, items) => _Receipts(items),
           ),
           StockReportView.counts => ReportLoader(
             key: const ValueKey('counts'),
             reloadKey: widget.reloadKey,
-            load: () => _stock.counts(
-              from: widget.period.rangeStart,
-              to: widget.period.rangeEnd,
-              take: 500,
+            load: () => _pages(
+              (skip) => _stock.counts(
+                from: widget.period.rangeStart,
+                to: widget.period.rangeEnd,
+                take: _page,
+                skip: skip,
+              ),
             ),
             builder: (context, items) => _Counts(items),
           ),
@@ -153,6 +159,27 @@ class _StockReportState extends State<StockReport> {
       ],
     );
   }
+}
+
+/// Сколько документов коробка отдаёт за раз. Её собственный потолок —
+/// выше не просить, иначе она откажет целиком («take must not be greater
+/// than 200»), и отчёт не построится вовсе.
+const int _page = 200;
+
+/// Сколько всего документов отчёт берёт: за год приходов бывает больше,
+/// чем одна страница, а за «всё время» — куда больше. Упёрлись в потолок —
+/// отчёт говорит об этом сам, вместо того чтобы молча показать часть.
+const int _cap = 1000;
+
+/// Документы постранично, пока страница приходит полной.
+Future<List<T>> _pages<T>(Future<List<T>> Function(int skip) ask) async {
+  final all = <T>[];
+  while (all.length < _cap) {
+    final batch = await ask(all.length);
+    all.addAll(batch);
+    if (batch.length < _page) break;
+  }
+  return all;
 }
 
 /// Grams and millilitres read as kilos and litres; pieces stay pieces.
@@ -413,6 +440,11 @@ class _Receipts extends StatelessWidget {
               ],
             ),
           ),
+        if (items.length >= _cap)
+          Text(
+            l10n.rpJournalTruncated,
+            style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
+          ),
         RpPanel(
           title: l10n.rpStockReceipts,
           child: RpTable(
@@ -497,6 +529,11 @@ class _Counts extends StatelessWidget {
             ),
           ],
         ),
+        if (items.length >= _cap)
+          Text(
+            l10n.rpJournalTruncated,
+            style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
+          ),
         RpPanel(
           title: l10n.rpStockCounts,
           child: RpTable(

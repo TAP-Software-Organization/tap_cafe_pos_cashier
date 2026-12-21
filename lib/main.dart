@@ -1,5 +1,6 @@
 import 'dart:io' show Platform;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -170,6 +171,11 @@ class _AppTree extends StatelessWidget {
             title: 'Zakazet Cashier',
             debugShowCheckedModeBanner: false,
             theme: AppTheme.light,
+            // Касса на Windows живёт с мышью, а Flutter по умолчанию даёт
+            // мыши только колесо: список не схватить и не потянуть. Отсюда и
+            // «нельзя подтянуть вниз, чтобы обновилось» (Расул, 21 дек 2026) —
+            // потянуть было нечем. На планшете ничего не меняется.
+            scrollBehavior: const _DragWithMouse(),
             locale: langProvider.flutterLocale,
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
@@ -261,4 +267,19 @@ class _AuthGateState extends State<_AuthGate> {
 
     return const DashboardScreen();
   }
+}
+
+/// Прокрутка перетаскиванием и для мыши — ради Windows, где пальца нет, а
+/// обновление списков висит на жесте «потянуть вниз».
+class _DragWithMouse extends MaterialScrollBehavior {
+  const _DragWithMouse();
+
+  @override
+  Set<PointerDeviceKind> get dragDevices => const {
+    PointerDeviceKind.touch,
+    PointerDeviceKind.stylus,
+    PointerDeviceKind.mouse,
+    PointerDeviceKind.trackpad,
+    PointerDeviceKind.invertedStylus,
+  };
 }

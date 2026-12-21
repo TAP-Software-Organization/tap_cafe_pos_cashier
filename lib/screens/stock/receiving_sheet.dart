@@ -12,6 +12,7 @@ import '../../providers/auth_provider.dart';
 import '../../providers/language_provider.dart';
 import '../../providers/setup_provider.dart';
 import '../../services/stock_api_service.dart';
+import '../../services/data_changes.dart';
 import '../../utils/colors.dart';
 import '../../utils/money.dart';
 import '../../utils/style.dart';
@@ -54,14 +55,25 @@ class _ReceivingSheetState extends State<ReceivingSheet> {
   bool _loading = true;
   bool _busy = false;
 
+  /// Поставщика и место хранения заводят в справочнике, не уходя с прихода, —
+  /// и тогда список должен их знать, когда приход снова перед глазами
+  /// (Расул, 21 дек 2026: «новый поставщик не сразу появлялся»).
+  late final Listenable _fresh = DataChanges.instance.on(const [
+    DataTopic.suppliers,
+    DataTopic.places,
+    DataTopic.products,
+  ]);
+
   @override
   void initState() {
     super.initState();
+    _fresh.addListener(_load);
     WidgetsBinding.instance.addPostFrameCallback((_) => _load());
   }
 
   @override
   void dispose() {
+    _fresh.removeListener(_load);
     _search.dispose();
     _number.dispose();
     for (final c in [..._qty.values, ..._price.values]) {

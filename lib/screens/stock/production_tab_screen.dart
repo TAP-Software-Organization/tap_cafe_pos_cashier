@@ -11,6 +11,7 @@ import '../../models/stock_catalog.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/language_provider.dart';
 import '../../services/stock_api_service.dart';
+import '../../services/data_changes.dart';
 import 'catalog_sheet.dart';
 import 'directory_sheet.dart';
 import 'movement_history_sheet.dart';
@@ -86,9 +87,18 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
   String? _error;
   bool _loading = false;
 
+  /// Остатки меняет всякая запись склада, в том числе сделанная в панели
+  /// поверх этого экрана: списали — и число под рукой уже другое.
+  late final Listenable _fresh = DataChanges.instance.on(const [
+    DataTopic.stock,
+    DataTopic.products,
+    DataTopic.places,
+  ]);
+
   @override
   void initState() {
     super.initState();
+    _fresh.addListener(_load);
     WidgetsBinding.instance.addPostFrameCallback((_) => _load());
   }
 
@@ -281,6 +291,7 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
 
   @override
   void dispose() {
+    _fresh.removeListener(_load);
     _search.dispose();
     super.dispose();
   }

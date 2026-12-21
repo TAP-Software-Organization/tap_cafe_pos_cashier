@@ -3,6 +3,7 @@ import 'package:dio/dio.dart';
 import '../models/dish_food_cost.dart';
 import '../models/producible.dart';
 import '../models/receiving.dart';
+import 'data_changes.dart';
 import '../models/stock_catalog.dart';
 import '../models/stock_movement.dart';
 import 'auth_service.dart';
@@ -51,6 +52,7 @@ class StockApiService {
           if (note != null && note.isNotEmpty) 'note': note,
         },
       );
+      DataChanges.instance.changed(DataTopic.stock);
     } on DioException catch (error) {
       throw Exception(_message(error));
     }
@@ -158,6 +160,7 @@ class StockApiService {
           if (note != null && note.isNotEmpty) 'note': note,
         },
       );
+      DataChanges.instance.changed(DataTopic.stock);
     } on DioException catch (error) {
       throw Exception(_message(error));
     }
@@ -180,6 +183,7 @@ class StockApiService {
           'toPlaceId': toPlaceId,
         },
       );
+      DataChanges.instance.changed(DataTopic.stock);
     } on DioException catch (error) {
       throw Exception(_message(error));
     }
@@ -212,6 +216,7 @@ class StockApiService {
           'lines': lines,
         },
       );
+      DataChanges.instance.changed(DataTopic.stock);
     } on DioException catch (error) {
       throw Exception(_message(error));
     }
@@ -365,6 +370,7 @@ class StockApiService {
       final response = await _authService.authenticatedDio.post(
         '/stock/counts/$id/post',
       );
+      DataChanges.instance.changed(DataTopic.stock);
       return StockCount.fromJson(response.data as Map<String, dynamic>);
     } on DioException catch (error) {
       throw Exception('Failed to post the count: ${_message(error)}');
@@ -441,6 +447,7 @@ class StockApiService {
         '/stock/products',
         data: body,
       );
+      DataChanges.instance.changed(DataTopic.products);
       return CatalogProduct.fromJson(response.data as Map<String, dynamic>);
     } on DioException catch (error) {
       throw Exception(_message(error));
@@ -456,6 +463,10 @@ class StockApiService {
         '/stock/products/$id',
         data: body,
       );
+      DataChanges.instance.allChanged(const [
+        DataTopic.products,
+        DataTopic.stock,
+      ]);
       return CatalogProduct.fromJson(response.data as Map<String, dynamic>);
     } on DioException catch (error) {
       throw Exception(_message(error));
@@ -470,6 +481,7 @@ class StockApiService {
   Future<void> deleteProductForever(String id) async {
     try {
       await _authService.authenticatedDio.delete('/stock/products/$id/forever');
+      DataChanges.instance.changed(DataTopic.products);
     } on DioException catch (error) {
       throw Exception(_message(error));
     }
@@ -480,6 +492,7 @@ class StockApiService {
   Future<void> retireProduct(String id) async {
     try {
       await _authService.authenticatedDio.delete('/stock/products/$id');
+      DataChanges.instance.changed(DataTopic.products);
     } on DioException catch (error) {
       throw Exception(_message(error));
     }
@@ -509,6 +522,7 @@ class StockApiService {
         '/stock/recipes',
         data: {'ownerKind': ownerKind, 'ownerId': ownerId, 'lines': lines},
       );
+      DataChanges.instance.changed(DataTopic.recipes);
       return CatalogRecipe.fromJson(response.data as Map<String, dynamic>);
     } on DioException catch (error) {
       throw Exception(_message(error));
@@ -549,6 +563,7 @@ class StockApiService {
       final response = id == null
           ? await dio.post('/stock/categories', data: body)
           : await dio.patch('/stock/categories/$id', data: body);
+      DataChanges.instance.changed(DataTopic.categories);
       return CatalogCategory.fromJson(response.data as Map<String, dynamic>);
     } on DioException catch (error) {
       throw Exception(_message(error));
@@ -581,6 +596,7 @@ class StockApiService {
       final response = id == null
           ? await dio.post('/stock/suppliers', data: body)
           : await dio.patch('/stock/suppliers/$id', data: body);
+      DataChanges.instance.changed(DataTopic.suppliers);
       return CatalogSupplier.fromJson(response.data as Map<String, dynamic>);
     } on DioException catch (error) {
       throw Exception(_message(error));
@@ -607,6 +623,7 @@ class StockApiService {
       final response = id == null
           ? await dio.post('/stock/places', data: body)
           : await dio.patch('/stock/places/$id', data: body);
+      DataChanges.instance.changed(DataTopic.places);
       return CatalogPlace.fromJson(response.data as Map<String, dynamic>);
     } on DioException catch (error) {
       throw Exception(_message(error));
