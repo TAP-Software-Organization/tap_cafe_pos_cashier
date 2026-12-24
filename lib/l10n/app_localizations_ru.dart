@@ -718,11 +718,15 @@ class AppLocalizationsRu extends AppLocalizations {
   String get enterHallName => 'Введите название зала';
 
   @override
+  String get floorOrderNeedsBoxUpdate =>
+      'Порядок не сохранён: сначала обновите бокс.';
+
+  @override
   String get deleteHall => 'Удалить зал';
 
   @override
   String deleteHallConfirm(Object name) {
-    return 'Удалить \"$name\"? Все столы в этом зале тоже будут удалены.';
+    return 'Удалить \"$name\"? Все столы этого зала уйдут вместе с ним. Старые заказы и отчёты сохранятся.';
   }
 
   @override
@@ -739,7 +743,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String deleteTableConfirm(Object name) {
-    return 'Удалить стол \"$name\"?';
+    return 'Удалить стол \"$name\"? Старые заказы и отчёты сохранятся.';
   }
 
   @override

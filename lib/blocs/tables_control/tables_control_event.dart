@@ -65,6 +65,27 @@ class TablesControlToggleHallAvailability extends TablesControlEvent {
   List<Object?> get props => [hallId, isActive];
 }
 
+/// Залы расставили перетаскиванием: все id в новом порядке.
+class TablesControlReorderHalls extends TablesControlEvent {
+  const TablesControlReorderHalls(this.ids);
+
+  final List<String> ids;
+
+  @override
+  List<Object?> get props => [ids];
+}
+
+/// То же для столов одного зала.
+class TablesControlReorderTables extends TablesControlEvent {
+  const TablesControlReorderTables({required this.hallId, required this.ids});
+
+  final String hallId;
+  final List<String> ids;
+
+  @override
+  List<Object?> get props => [hallId, ids];
+}
+
 class TablesControlCreateTable extends TablesControlEvent {
   final String hallId;
   final String name;

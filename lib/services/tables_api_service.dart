@@ -4,6 +4,22 @@ import '../models/restaurant_hall.dart';
 import '../models/restaurant_table.dart';
 import 'auth_service.dart';
 
+/// Бокс отказал и сказал почему («На столе «5» открыт заказ…»). Кассиру нужны
+/// эти слова, а не «Exception: Failed to delete table: …».
+class TablesRefusedException implements Exception {
+  const TablesRefusedException(this.message);
+
+  final String message;
+
+  @override
+  String toString() => message;
+}
+
+/// Бокс ещё не знает порядка залов и столов: его надо обновить.
+class TablesOrderUnsupportedException implements Exception {
+  const TablesOrderUnsupportedException();
+}
+
 class TablesApiService {
   TablesApiService({AuthService? authService})
     : _authService = authService ?? AuthService.instance;
@@ -77,7 +93,34 @@ class TablesApiService {
     try {
       await _authService.authenticatedDio.delete('/tables/halls/$id');
     } on DioException catch (error) {
+      _throwIfRefused(error);
       throw _wrapError('Failed to delete hall', error);
+    }
+  }
+
+  /// Порядок залов: все id, как их расставили.
+  Future<void> reorderHalls(List<String> ids) =>
+      _putOrder('/tables/halls/order', ids);
+
+  /// Порядок столов внутри одного зала.
+  Future<void> reorderTables(String hallId, List<String> ids) =>
+      _putOrder('/tables/halls/$hallId/tables/order', ids);
+
+  Future<void> _putOrder(String path, List<String> ids) async {
+    if (_authService.accessToken == null) {
+      throw StateError('Not authenticated');
+    }
+
+    try {
+      await _authService.authenticatedDio.put(path, data: {'ids': ids});
+    } on DioException catch (error) {
+      // Прежний бокс такого адреса не знает и отвечает «Cannot PUT …»; «Hall
+      // not found» — это другое: зал удалили на соседней кассе.
+      if (error.response?.statusCode == 404 &&
+          _messageOf(error).startsWith('Cannot PUT')) {
+        throw const TablesOrderUnsupportedException();
+      }
+      throw _wrapError('Failed to save the order', error);
     }
   }
 
@@ -162,6 +205,7 @@ class TablesApiService {
     try {
       await _authService.authenticatedDio.delete('/tables/tables/$id');
     } on DioException catch (error) {
+      _throwIfRefused(error);
       throw _wrapError('Failed to delete table', error);
     }
   }
@@ -268,10 +312,17 @@ class TablesApiService {
     }
   }
 
-  Exception _wrapError(String prefix, DioException error) {
-    final message = error.response?.data is Map
-        ? ((error.response?.data as Map)['message'] ?? error.message)
-        : error.message;
-    return Exception('$prefix: $message');
+  void _throwIfRefused(DioException error) {
+    if (error.response?.statusCode == 409) {
+      throw TablesRefusedException(_messageOf(error));
+    }
   }
+
+  String _messageOf(DioException error) {
+    final data = error.response?.data;
+    return '${data is Map ? (data['message'] ?? error.message) : error.message}';
+  }
+
+  Exception _wrapError(String prefix, DioException error) =>
+      Exception('$prefix: ${_messageOf(error)}');
 }

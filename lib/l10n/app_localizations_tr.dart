@@ -715,11 +715,15 @@ class AppLocalizationsTr extends AppLocalizations {
   String get enterHallName => 'Enter a hall name';
 
   @override
+  String get floorOrderNeedsBoxUpdate =>
+      'Sıralama kaydedilmedi: önce kutuyu güncelleyin.';
+
+  @override
   String get deleteHall => 'Delete hall';
 
   @override
   String deleteHallConfirm(Object name) {
-    return 'Delete \"$name\"? All tables in this hall will also be removed.';
+    return 'Delete \"$name\"? All tables in this hall go with it. Old orders and reports stay.';
   }
 
   @override
@@ -736,7 +740,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String deleteTableConfirm(Object name) {
-    return 'Delete table \"$name\"?';
+    return 'Delete table \"$name\"? Old orders and reports stay.';
   }
 
   @override

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -40,14 +41,30 @@ class _HallsTabState extends State<HallsTab> {
     return state.halls;
   }
 
+  /// Черновик нового зала стоит первым и места ещё не имеет: перед ним
+  /// ничего не поставить, и сам он не тянется.
+  void _reorder(TablesControlState state, int from, int to) {
+    final skip = state.draftHallId == kNewHallId ? 1 : 0;
+    final ids = [for (final hall in state.halls) hall.id];
+    final next = movedIds(ids, from - skip, to < skip ? 0 : to - skip);
+    if (listEquals(next, ids)) return;
+    context.read<TablesControlBloc>().add(TablesControlReorderHalls(next));
+  }
+
   @override
   Widget build(BuildContext context) {
     return BlocConsumer<TablesControlBloc, TablesControlState>(
       listener: (context, state) {
         if (state.error != null) {
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(SnackBar(content: Text(state.error!)));
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                state.error == kFloorOrderUnsupported
+                    ? l10nOfRead(context).floorOrderNeedsBoxUpdate
+                    : state.error!,
+              ),
+            ),
+          );
         }
       },
       builder: (context, state) {
@@ -102,14 +119,17 @@ class _HallsTabState extends State<HallsTab> {
                             ),
                           ),
                         )
-                      : ListView.builder(
+                      : ReorderableListView.builder(
                           padding: const EdgeInsets.symmetric(horizontal: 20),
+                          buildDefaultDragHandles: false,
+                          onReorder: (from, to) => _reorder(state, from, to),
                           itemCount: halls.length,
                           itemBuilder: (context, index) {
                             final hall = halls[index];
                             return HallSection(
                               key: ValueKey(hall.id),
                               hall: hall,
+                              index: index,
                               tables: state.tablesForHall(hall.id),
                               isEditing:
                                   state.editingHallId == hall.id ||

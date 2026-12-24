@@ -7,6 +7,33 @@ import '../../models/staff_member.dart';
 /// Sentinel id for a hall draft that has not been saved yet.
 const String kNewHallId = '__new_hall__';
 
+/// Стоит в [TablesControlState.error], когда бокс ещё не умеет хранить
+/// порядок залов и столов: экран показывает свои слова на языке кассира.
+const String kFloorOrderUnsupported = '__floor_order_unsupported__';
+
+/// [ids], где строку с места [from] поставили на место [to] — места такие,
+/// какими их отдаёт `ReorderableListView`: [to] посчитано, пока строку ещё не
+/// вынули.
+List<String> movedIds(List<String> ids, int from, int to) {
+  if (from < to) to -= 1;
+  if (from < 0 || from >= ids.length || to < 0 || to >= ids.length) return ids;
+  final next = [...ids];
+  next.insert(to, next.removeAt(from));
+  return next;
+}
+
+/// [rows] в порядке [ids]. Кого в [ids] нет, остаётся на своём месте.
+List<T> inOrderOf<T>(List<T> rows, List<String> ids, String Function(T) idOf) {
+  final byId = {for (final row in rows) idOf(row): row};
+  final wanted = ids.where(byId.containsKey).toList();
+  final named = wanted.toSet();
+  var next = 0;
+  return [
+    for (final row in rows)
+      named.contains(idOf(row)) ? byId[wanted[next++]] as T : row,
+  ];
+}
+
 class TablesControlState extends Equatable {
   const TablesControlState({
     this.halls = const [],

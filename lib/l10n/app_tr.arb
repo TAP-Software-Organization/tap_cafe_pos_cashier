@@ -450,6 +450,7 @@
   "debtHistoryMoved": "Aktarıldı",
   "debtHistoryUnlinked": "Bağı kaldırıldı",
   "debtHistoryLinked": "Bağlandı",
+  "floorOrderNeedsBoxUpdate": "Sıralama kaydedilmedi: önce kutuyu güncelleyin.",
   "bookingAddPreorder": "Ön sipariş",
   "bookingEditPreorder": "Ön siparişi değiştir",
   "bookingPreorderTitle": "Ön sipariş · {name}",

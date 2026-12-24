@@ -1314,6 +1314,12 @@ abstract class AppLocalizations {
   /// **'Enter a hall name'**
   String get enterHallName;
 
+  /// No description provided for @floorOrderNeedsBoxUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'The order was not saved: update the box first.'**
+  String get floorOrderNeedsBoxUpdate;
+
   /// No description provided for @deleteHall.
   ///
   /// In en, this message translates to:
@@ -1323,7 +1329,7 @@ abstract class AppLocalizations {
   /// No description provided for @deleteHallConfirm.
   ///
   /// In en, this message translates to:
-  /// **'Delete \"{name}\"? All tables in this hall will also be removed.'**
+  /// **'Delete \"{name}\"? All tables in this hall go with it. Old orders and reports stay.'**
   String deleteHallConfirm(Object name);
 
   /// No description provided for @addTable.
@@ -1353,7 +1359,7 @@ abstract class AppLocalizations {
   /// No description provided for @deleteTableConfirm.
   ///
   /// In en, this message translates to:
-  /// **'Delete table \"{name}\"?'**
+  /// **'Delete table \"{name}\"? Old orders and reports stay.'**
   String deleteTableConfirm(Object name);
 
   /// No description provided for @maxPeople.

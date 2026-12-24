@@ -22,6 +22,8 @@ class TablesControlBloc extends Bloc<TablesControlEvent, TablesControlState> {
     on<TablesControlSaveHall>(_onSaveHall);
     on<TablesControlDeleteHall>(_onDeleteHall);
     on<TablesControlToggleHallAvailability>(_onToggleHallAvailability);
+    on<TablesControlReorderHalls>(_onReorderHalls);
+    on<TablesControlReorderTables>(_onReorderTables);
     on<TablesControlCreateTable>(_onCreateTable);
     on<TablesControlUpdateTable>(_onUpdateTable);
     on<TablesControlDeleteTable>(_onDeleteTable);
@@ -212,6 +214,78 @@ class TablesControlBloc extends Bloc<TablesControlEvent, TablesControlState> {
       emit(state.copyWith(halls: halls, isSaving: false, clearError: true));
     } catch (e) {
       emit(state.copyWith(isSaving: false, error: e.toString()));
+    }
+  }
+
+  Future<void> _onReorderHalls(
+    TablesControlReorderHalls event,
+    Emitter<TablesControlState> emit,
+  ) => _reorder(
+    emit,
+    state.copyWith(
+      halls: inOrderOf(state.halls, event.ids, (hall) => hall.id),
+      clearError: true,
+    ),
+    () => _apiService.reorderHalls(event.ids),
+  );
+
+  Future<void> _onReorderTables(
+    TablesControlReorderTables event,
+    Emitter<TablesControlState> emit,
+  ) => _reorder(
+    emit,
+    state.copyWith(
+      tables: inOrderOf(state.tables, event.ids, (table) => table.id),
+      clearError: true,
+    ),
+    () => _apiService.reorderTables(event.hallId, event.ids),
+  );
+
+  int _reorders = 0;
+  Future<void> _lastReorder = Future.value();
+
+  /// Строка встаёт на место сразу, под пальцем, а бокс узнаёт следом.
+  ///
+  /// Перетаскивают обычно по нескольку раз подряд: запросы идут по очереди,
+  /// чтобы последним записался последний порядок, и зал перечитывается один
+  /// раз — после последнего. Иначе ответ на первое перетаскивание вернул бы
+  /// на место уже переставленное вторым. Отказ — тоже перечитать: на экране
+  /// должно стоять то, что на боксе.
+  Future<void> _reorder(
+    Emitter<TablesControlState> emit,
+    TablesControlState moved,
+    Future<void> Function() save,
+  ) async {
+    emit(moved);
+    final mine = ++_reorders;
+    String? refusal;
+    final turn = _lastReorder
+        .then((_) => save())
+        .then<void>(
+          (_) {},
+          onError: (Object e) {
+            refusal = e is TablesOrderUnsupportedException
+                ? kFloorOrderUnsupported
+                : e.toString();
+          },
+        );
+    _lastReorder = turn;
+    await turn;
+    if (mine != _reorders) return;
+
+    try {
+      final data = await _loadData();
+      if (mine != _reorders) return;
+      emit(
+        state.copyWith(
+          halls: data.halls,
+          tables: data.tables,
+          error: refusal,
+          clearError: refusal == null,
+        ),
+      );
+    } catch (e) {
+      emit(state.copyWith(error: refusal ?? e.toString()));
     }
   }
 

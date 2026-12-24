@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -19,6 +20,7 @@ class HallSection extends StatefulWidget {
     required this.tables,
     required this.isEditing,
     required this.isDraft,
+    this.index,
     this.onAssignWaiters,
   });
 
@@ -26,6 +28,9 @@ class HallSection extends StatefulWidget {
   final List<RestaurantTable> tables;
   final bool isEditing;
   final bool isDraft;
+
+  /// Место в списке залов — за что тянуть. Без него зал не перетаскивается.
+  final int? index;
   final ValueChanged<RestaurantTable>? onAssignWaiters;
 
   @override
@@ -98,6 +103,15 @@ class _HallSectionState extends State<HallSection> {
     );
   }
 
+  void _reorderTables(int from, int to) {
+    final ids = [for (final table in widget.tables) table.id];
+    final next = movedIds(ids, from, to);
+    if (listEquals(next, ids)) return;
+    context.read<TablesControlBloc>().add(
+      TablesControlReorderTables(hallId: widget.hall.id, ids: next),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -115,12 +129,20 @@ class _HallSectionState extends State<HallSection> {
             if (_isExpanded && !widget.isEditing)
               Column(
                 children: [
-                  ...widget.tables.map(
-                    (table) => TableRowCard(
-                      key: ValueKey(table.id),
-                      table: table,
-                      onAssignWaiters: widget.onAssignWaiters,
-                    ),
+                  ReorderableListView(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    buildDefaultDragHandles: false,
+                    onReorder: _reorderTables,
+                    children: [
+                      for (final (index, table) in widget.tables.indexed)
+                        TableRowCard(
+                          key: ValueKey(table.id),
+                          table: table,
+                          index: index,
+                          onAssignWaiters: widget.onAssignWaiters,
+                        ),
+                    ],
                   ),
                   if (_isAddingTable)
                     TableRowCard(
@@ -198,6 +220,17 @@ class _HallSectionState extends State<HallSection> {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
         child: Row(
           children: [
+            if (widget.index != null) ...[
+              ReorderableDragStartListener(
+                key: ValueKey('drag-hall-${widget.hall.id}'),
+                index: widget.index!,
+                child: const Padding(
+                  padding: EdgeInsets.all(8),
+                  child: Icon(Icons.drag_handle, color: AppColors.textTertiary),
+                ),
+              ),
+              const SizedBox(width: 4),
+            ],
             Text(widget.hall.name, style: AppStyle.b1Semibold),
             const SizedBox(width: 12),
             Container(height: 18, width: 1, color: AppColors.borderDefault),

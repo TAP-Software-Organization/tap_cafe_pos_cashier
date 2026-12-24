@@ -706,11 +706,15 @@ class AppLocalizationsTk extends AppLocalizations {
   String get enterHallName => 'Zalyň adyny giriziň';
 
   @override
+  String get floorOrderNeedsBoxUpdate =>
+      'Tertip ýazdyrylmady: ilki boksy täzeläň.';
+
+  @override
   String get deleteHall => 'Zaly poz';
 
   @override
   String deleteHallConfirm(Object name) {
-    return '\"$name\" pozulsynmy? Bu zaldaky stollar hem pozular.';
+    return '\"$name\" pozulsynmy? Bu zaldaky stollar hem aýrylar. Köne sargytlar we hasabatlar saklanar.';
   }
 
   @override
@@ -727,7 +731,7 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String deleteTableConfirm(Object name) {
-    return '\"$name\" stoly pozulsynmy?';
+    return '\"$name\" stoly pozulsynmy? Köne sargytlar we hasabatlar saklanar.';
   }
 
   @override

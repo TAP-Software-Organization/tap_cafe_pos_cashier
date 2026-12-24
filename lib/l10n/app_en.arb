@@ -401,8 +401,9 @@
   "noHallsYet": "No halls yet. Add your first hall!",
   "hallName": "Hall name",
   "enterHallName": "Enter a hall name",
+  "floorOrderNeedsBoxUpdate": "The order was not saved: update the box first.",
   "deleteHall": "Delete hall",
-  "deleteHallConfirm": "Delete \"{name}\"? All tables in this hall will also be removed.",
+  "deleteHallConfirm": "Delete \"{name}\"? All tables in this hall go with it. Old orders and reports stay.",
   "@deleteHallConfirm": {
     "placeholders": {
       "name": {}
@@ -412,7 +413,7 @@
   "tableName": "Table name",
   "enterTableName": "Enter a table name",
   "deleteTable": "Delete table",
-  "deleteTableConfirm": "Delete table \"{name}\"?",
+  "deleteTableConfirm": "Delete table \"{name}\"? Old orders and reports stay.",
   "@deleteTableConfirm": {
     "placeholders": {
       "name": {}

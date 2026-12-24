@@ -19,6 +19,7 @@ class TableRowCard extends StatefulWidget {
     this.table,
     this.hallId,
     this.isCreating = false,
+    this.index,
     this.onCancelCreate,
     this.onAssignWaiters,
   });
@@ -26,6 +27,9 @@ class TableRowCard extends StatefulWidget {
   final RestaurantTable? table;
   final String? hallId;
   final bool isCreating;
+
+  /// Место в зале — за что тянуть. Без него стол не перетаскивается.
+  final int? index;
   final VoidCallback? onCancelCreate;
   final ValueChanged<RestaurantTable>? onAssignWaiters;
 
@@ -275,6 +279,20 @@ class _TableRowCardState extends State<TableRowCard> {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
+              if (widget.index != null) ...[
+                ReorderableDragStartListener(
+                  key: ValueKey('drag-table-${table.id}'),
+                  index: widget.index!,
+                  child: const Padding(
+                    padding: EdgeInsets.all(8),
+                    child: Icon(
+                      Icons.drag_handle,
+                      color: AppColors.textTertiary,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 4),
+              ],
               SizedBox(
                 width: 100,
                 child: Text(currentTable.name, style: AppStyle.b1Semibold),
