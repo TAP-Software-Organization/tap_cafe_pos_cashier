@@ -18,6 +18,7 @@ import '../utils/order_line_payload.dart';
 import '../utils/phone_input_formatter.dart';
 import '../utils/style.dart';
 import '../utils/tokens.dart';
+import '../widgets/delivery_region_field.dart';
 import '../widgets/ds/ds.dart';
 import '../widgets/menu_cart_sidebar.dart' show orderTypeLabel;
 import '../widgets/menu_picker.dart';
@@ -119,11 +120,31 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
   /// Кому идёт доставка этого заказа. Null — бокс этого не знает, и
   /// переключателя нет.
   late bool? _feeToCafe = widget.order.deliveryFeeToCafe;
-  bool get _feeToCafeChanged =>
-      _feeToCafe != null && _feeToCafe != widget.order.deliveryFeeToCafe;
 
+  /// Район курьерской службы. С ним и цена поездки, и кому она идёт, решены
+  /// службой, и полей для них нет.
+  late DeliveryRegion? _region = widget.order.deliveryRegionId == null
+      ? null
+      : DeliveryRegion(
+          id: widget.order.deliveryRegionId!,
+          name: widget.order.deliveryRegion ?? '',
+          fee: widget.order.deliveryFee,
+        );
+  bool get _wasByService => widget.order.deliveryRegionId != null;
+  bool get _regionChanged => _region?.id != widget.order.deliveryRegionId;
+
+  bool get _feeToCafeChanged =>
+      _region == null &&
+      !_wasByService &&
+      _feeToCafe != null &&
+      _feeToCafe != widget.order.deliveryFeeToCafe;
+
+  /// Тариф службы своей ценой не был: снимут район — поездка снова по цене
+  /// ресторана, и поле должно быть пустым.
   String get _priceWas => deliveryPriceText(
-    widget.order.deliveryFee > 0 ? widget.order.deliveryFee : null,
+    widget.order.deliveryFee > 0 && !_wasByService
+        ? widget.order.deliveryFee
+        : null,
   );
 
   /// Заказ, какой он сейчас на коробке: услуга и пересадка уезжают своими
@@ -290,7 +311,7 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
     return now == was ? null : now;
   }
 
-  bool get _priceChanged => _price.text.trim() != _priceWas;
+  bool get _priceChanged => _region == null && _price.text.trim() != _priceWas;
 
   /// Пересадка уезжает сразу. Перевели без стола — экран теперь про заказ
   /// этого вида; сели за стол — про заказ в зале.
@@ -316,6 +337,7 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
       _addressDiff != null ||
       _noteDiff != null ||
       _priceChanged ||
+      _regionChanged ||
       _feeToCafeChanged;
 
   /// Доставке нужен адрес: без него коробка откажет, а кнопка, которая
@@ -360,6 +382,15 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
       return;
     }
 
+    if (_type == OrderType.delivery &&
+        _region != null &&
+        !isFullTurkmenPhone(_phone.text)) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.deliveryRegionNeedsPhone)),
+      );
+      return;
+    }
+
     setState(() => _saving = true);
     try {
       // Тип — первым: он решает, есть ли у заказа адрес и цена поездки,
@@ -380,10 +411,12 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
       // только тот, кто его и правил.
       final sendAddress = isDelivery && address != null && !_typeChanged;
       final sendFeeTo = _feeToCafeChanged && isDelivery;
+      final sendRegion = _regionChanged && isDelivery;
       if (phone != null ||
           sendAddress ||
           note != null ||
           (_priceChanged && isDelivery) ||
+          sendRegion ||
           sendFeeTo) {
         await _api.updateOrderDetails(
           orderId: orderId,
@@ -393,6 +426,8 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
           setDeliveryFee: _priceChanged && isDelivery,
           deliveryFee: priceOrNull(_price.text),
           deliveryFeeToCafe: sendFeeTo ? _feeToCafe : null,
+          setDeliveryRegion: sendRegion,
+          deliveryRegionId: _region?.id,
         );
       }
 
@@ -514,7 +549,12 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
               address: _address,
               price: _price,
               note: _note,
-              feeToCafe: _feeToCafe,
+              region: _region,
+              // Точку гость поставил сам — службе её и хватит.
+              onRegion: order.hasMapPoint
+                  ? null
+                  : (r) => setState(() => _region = r),
+              feeToCafe: _region == null && !_wasByService ? _feeToCafe : null,
               onFeeToCafe: (v) => setState(() => _feeToCafe = v),
               onChanged: () => setState(() {}),
               onClose: () => Navigator.of(context).pop(),
@@ -841,6 +881,8 @@ class _EditHeader extends StatelessWidget {
     required this.note,
     required this.onChanged,
     required this.onClose,
+    this.region,
+    this.onRegion,
     this.feeToCafe,
     this.onFeeToCafe,
   });
@@ -856,6 +898,10 @@ class _EditHeader extends StatelessWidget {
   final VoidCallback onClose;
 
   /// Кому идёт доставка; null — переключателя нет (бокс старше 1.1.39).
+  final DeliveryRegion? region;
+
+  /// Null — район этому заказу не выбирают.
+  final ValueChanged<DeliveryRegion?>? onRegion;
   final bool? feeToCafe;
   final ValueChanged<bool>? onFeeToCafe;
 
@@ -922,7 +968,9 @@ class _EditHeader extends StatelessWidget {
                   ],
                   onChanged: (_) => onChanged(),
                 ),
-                if (isDelivery) ...[
+                if (isDelivery && onRegion != null)
+                  DeliveryRegionField(selected: region, onChanged: onRegion!),
+                if (isDelivery && region == null) ...[
                   const SizedBox(height: AppSpace.s2),
                   _HeaderField(
                     key: const ValueKey('edit-delivery-price'),

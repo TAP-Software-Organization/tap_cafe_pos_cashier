@@ -8,6 +8,7 @@ class GuestHit {
     required this.phone,
     this.name,
     this.address,
+    this.deliveryRegionId,
     this.ordersHere = 0,
     this.lastVisitAt,
   });
@@ -20,6 +21,7 @@ class GuestHit {
     address: (json['address'] as String?)?.trim().isEmpty ?? true
         ? null
         : (json['address'] as String).trim(),
+    deliveryRegionId: (json['deliveryRegionId'] as num?)?.toInt(),
     ordersHere: (json['ordersHere'] as num?)?.toInt() ?? 0,
     lastVisitAt: json['lastVisitAt'] == null
         ? null
@@ -29,6 +31,9 @@ class GuestHit {
   final String phone;
   final String? name;
   final String? address;
+
+  /// Район курьерской службы того же заказа, что и адрес.
+  final int? deliveryRegionId;
 
   /// Сколько раз этот номер ел именно здесь. Ноль у гостя, который известен
   /// только по сайту, — и это честнее, чем промолчать.

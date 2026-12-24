@@ -557,11 +557,13 @@ class OrderProvider extends ChangeNotifier {
     required String orderId,
     required String orderType,
     String? deliveryAddress,
+    int? deliveryRegionId,
   }) async {
     await _ordersApiService.changeOrderType(
       orderId: orderId,
       orderType: orderType,
       deliveryAddress: deliveryAddress,
+      deliveryRegionId: deliveryRegionId,
     );
     await refreshOrders();
   }

@@ -7015,4 +7015,27 @@ class AppLocalizationsTr extends AppLocalizations {
   String delayRange(int max) {
     return '0 ile $max% arası';
   }
+
+  @override
+  String get deliveryRegion => 'Bölge';
+
+  @override
+  String get deliveryRegionHint => 'Kurye servisi götürür, ücret onun tarifesi';
+
+  @override
+  String get deliveryRegionNone => 'Bölgesiz';
+
+  @override
+  String get deliveryRegionNoneHint =>
+      'Kendi kuryeniz götürür, restoranın ücreti';
+
+  @override
+  String get deliveryRegionSearch => 'Bölge ara';
+
+  @override
+  String get deliveryRegionNotFound => 'Böyle bir bölge yok';
+
+  @override
+  String get deliveryRegionNeedsPhone =>
+      'Kurye servisi için misafirin tam telefon numarası gerekli';
 }

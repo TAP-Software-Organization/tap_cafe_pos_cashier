@@ -18,6 +18,7 @@ import 'package:tap_console/providers/language_provider.dart';
 import 'package:tap_console/providers/order_provider.dart';
 import 'package:tap_console/screens/order_edit_screen.dart';
 import 'package:tap_console/services/auth_service.dart';
+import 'package:tap_console/services/delivery_regions_service.dart';
 import 'package:tap_console/services/menu_api_service.dart';
 import 'package:tap_console/services/orders_api_service.dart';
 import 'package:tap_console/utils/menu_id_registry.dart';
@@ -211,6 +212,7 @@ Map<String, dynamic> _line({
 PosOrder _order({
   String orderType = 'DELIVERY',
   List<Map<String, dynamic>>? items,
+  Map<String, dynamic> extra = const {},
 }) => PosOrder.fromJson({
   'id': 'o1',
   'orderNumber': 44,
@@ -223,6 +225,7 @@ PosOrder _order({
   'customerPhone': '+99365123456',
   'note': 'без лука',
   'createdAt': '2026-12-04T18:00:00.000Z',
+  ...extra,
 });
 
 Future<({_SilentOrders orders, List<String> seen, List<Object?> bodies})> _pump(
@@ -289,6 +292,30 @@ Future<({_SilentOrders orders, List<String> seen, List<Object?> bodies})> _pump(
 
 Future<void> _save(WidgetTester tester) async {
   await tester.tap(find.text('Сохранить'));
+  await tester.pumpAndSettle();
+}
+
+const _bazaar = DeliveryRegion(id: 3, name: 'Ак Базар', fee: 20);
+const _school = DeliveryRegion(id: 7, name: 'Нур, школа 6', fee: 25.5);
+
+/// Бокс, у которого ресторан подключён к курьерской службе.
+class _FakeRegions extends DeliveryRegionsService {
+  @override
+  List<DeliveryRegion> get regions => const [_bazaar, _school];
+
+  @override
+  Future<List<DeliveryRegion>> load() async => regions;
+}
+
+void _connectCouriers() {
+  DeliveryRegionsService.instance = _FakeRegions();
+  addTearDown(() => DeliveryRegionsService.instance = DeliveryRegionsService());
+}
+
+Future<void> _pickRegion(WidgetTester tester, String key) async {
+  await tester.tap(find.byKey(const ValueKey('delivery-region')).first);
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(ValueKey(key)));
   await tester.pumpAndSettle();
 }
 
@@ -673,5 +700,70 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(cart.state.items, isEmpty);
+  });
+
+  const withRegion = {
+    'deliveryRegionId': 7,
+    'deliveryRegion': 'Нур, школа 6',
+    'deliveryFee': '25.50',
+    'deliveryFeeToCafe': false,
+  };
+
+  testWidgets('доставке дают район — и уходит только он, без цены', (
+    tester,
+  ) async {
+    _connectCouriers();
+    final box = await _pump(
+      tester,
+      order: _order(extra: {'deliveryFeeToCafe': true}),
+    );
+
+    await _pickRegion(tester, 'region-7');
+    expect(find.byKey(const ValueKey('edit-delivery-price')), findsNothing);
+    expect(find.byKey(const ValueKey('fee-to-cafe')), findsNothing);
+    await _save(tester);
+
+    expect(box.seen, ['PATCH /orders/o1/details']);
+    expect(box.bodies.single, {'deliveryRegionId': 7});
+  });
+
+  testWidgets('сняли район — цена снова ресторана, а не тариф службы', (
+    tester,
+  ) async {
+    _connectCouriers();
+    final box = await _pump(tester, order: _order(extra: withRegion));
+    expect(find.text('Нур, школа 6'), findsOneWidget);
+    expect(find.byKey(const ValueKey('edit-delivery-price')), findsNothing);
+
+    await _pickRegion(tester, 'region-none');
+    expect(find.byKey(const ValueKey('edit-delivery-price')), findsOneWidget);
+    expect(find.text('25.50'), findsNothing);
+    await _save(tester);
+
+    expect(box.bodies.single, {'deliveryRegionId': null});
+  });
+
+  testWidgets('без номера гостя заказ с районом не сохраняется', (
+    tester,
+  ) async {
+    _connectCouriers();
+    final box = await _pump(tester, order: _order(extra: withRegion));
+
+    await tester.enterText(find.byKey(const ValueKey('edit-phone')), '65');
+    await tester.pumpAndSettle();
+    await _save(tester);
+
+    expect(box.seen, isEmpty);
+    expect(
+      find.text('Курьерской службе нужен полный номер телефона гостя'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('у заказа с точкой на карте район не спрашивают', (tester) async {
+    _connectCouriers();
+    await _pump(tester, order: _order(extra: {'deliveryLat': 41.83}));
+
+    expect(find.byKey(const ValueKey('delivery-region')), findsNothing);
   });
 }

@@ -94,3 +94,8 @@ String turkmenPhoneDisplay(String stored) {
   if (digits.length <= 2) return digits;
   return '${digits.substring(0, 2)} ${digits.substring(2)}';
 }
+
+/// Набран ли номер целиком — то есть можно ли по нему позвонить.
+bool isFullTurkmenPhone(String? stored) =>
+    turkmenLocalDigits(stored ?? '').length ==
+    TurkmenLocalPhoneFormatter.localDigitsLength;

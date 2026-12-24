@@ -7025,4 +7025,28 @@ class AppLocalizationsEn extends AppLocalizations {
   String delayRange(int max) {
     return 'From 0 to $max%';
   }
+
+  @override
+  String get deliveryRegion => 'District';
+
+  @override
+  String get deliveryRegionHint =>
+      'The city courier service delivers, at its own price';
+
+  @override
+  String get deliveryRegionNone => 'No district';
+
+  @override
+  String get deliveryRegionNoneHint =>
+      'Your own courier delivers, at the restaurant’s price';
+
+  @override
+  String get deliveryRegionSearch => 'Find a district';
+
+  @override
+  String get deliveryRegionNotFound => 'No such district';
+
+  @override
+  String get deliveryRegionNeedsPhone =>
+      'The courier service needs the guest’s full phone number';
 }

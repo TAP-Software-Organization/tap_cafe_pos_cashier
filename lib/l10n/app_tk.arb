@@ -2674,5 +2674,12 @@
   "delayCardHint": "Myhmanlar taýýarlamak we eltip bermek wagtyny şunça uzyn görýär — planşetlerde we saýtda. Kassanyň we aşhananyň taýmerleri üýtgemeýär.",
   "delayRunningBehindBy": "Biz şu wagt ýetişmeýäris:",
   "delayExample": "Mysal: {minutes} min taýýarlanýan tagam → myhman {shown} min görýär",
-  "delayRange": "0-dan {max}%-e çenli"
+  "delayRange": "0-dan {max}%-e çenli",
+  "deliveryRegion": "Etrap",
+  "deliveryRegionHint": "Kurýer gullugy eltýär, bahasy — onuň tarifi",
+  "deliveryRegionNone": "Etrapsyz",
+  "deliveryRegionNoneHint": "Öz kurýeriňiz eltýär, restoranyň bahasy",
+  "deliveryRegionSearch": "Etrap gözle",
+  "deliveryRegionNotFound": "Beýle etrap ýok",
+  "deliveryRegionNeedsPhone": "Kurýer gullugyna myhmanyň doly telefon belgisi gerek"
 }

@@ -28,6 +28,9 @@ class PosOrder {
     this.serviceCharge = 0,
     this.serviceChargePercent,
     this.deliveryAddress,
+    this.deliveryRegionId,
+    this.deliveryRegion,
+    this.hasMapPoint = false,
     this.deliveryFee = 0,
     this.bookingFee = 0,
     this.courierDue,
@@ -168,6 +171,23 @@ class PosOrder {
 
   /// Where a delivery order is going, and what the courier is charged for.
   final String? deliveryAddress;
+
+  /// Район курьерской службы. Есть — заказ везёт она, и цена поездки её.
+  final int? deliveryRegionId;
+  final String? deliveryRegion;
+
+  /// Гость сам поставил точку на карте: район службе не нужен.
+  final bool hasMapPoint;
+
+  /// Куда везти, районом вперёд: «Нур, школа 6, Мир 3, дом 8».
+  String? get fullAddress {
+    final parts = [
+      for (final part in [deliveryRegion, deliveryAddress])
+        if (part != null && part.trim().isNotEmpty) part,
+    ];
+    return parts.isEmpty ? null : parts.join(', ');
+  }
+
   final double deliveryFee;
 
   /// Charged once for holding the table, on top of the order and after the
@@ -365,6 +385,9 @@ class PosOrder {
       serviceCharge: parseApiDecimal(json['taxTotal']),
       serviceChargePercent: (json['taxPercent'] as num?)?.toDouble(),
       deliveryAddress: json['deliveryAddress'] as String?,
+      deliveryRegionId: (json['deliveryRegionId'] as num?)?.toInt(),
+      deliveryRegion: json['deliveryRegion'] as String?,
+      hasMapPoint: json['deliveryLat'] != null,
       deliveryFee: parseApiDecimal(json['deliveryFee']),
       bookingFee: parseApiDecimal(json['bookingFee']),
       courierDue: json['courierDue'] == null

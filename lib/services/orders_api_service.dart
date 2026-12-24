@@ -504,6 +504,7 @@ class OrdersApiService {
     required String orderId,
     required String orderType,
     String? deliveryAddress,
+    int? deliveryRegionId,
   }) async {
     if (_authService.accessToken == null) {
       throw StateError('Not authenticated');
@@ -515,6 +516,7 @@ class OrdersApiService {
           'orderType': orderType,
           if (deliveryAddress != null && deliveryAddress.trim().isNotEmpty)
             'deliveryAddress': deliveryAddress.trim(),
+          if (deliveryRegionId != null) 'deliveryRegionId': deliveryRegionId,
         },
       );
     } on DioException catch (error) {
@@ -530,7 +532,8 @@ class OrdersApiService {
   ///
   /// Цена поездки живёт тремя состояниями, поэтому у неё отдельный флаг:
   /// её не трогали, кассир назвал свою цифру, или вернул заказ на цену
-  /// филиала ([deliveryFee] = null при [setDeliveryFee]).
+  /// филиала ([deliveryFee] = null при [setDeliveryFee]). Так же и район:
+  /// null при [setDeliveryRegion] — «снять, везёт курьер ресторана».
   Future<void> updateOrderDetails({
     required String orderId,
     String? customerName,
@@ -540,6 +543,8 @@ class OrdersApiService {
     bool setDeliveryFee = false,
     double? deliveryFee,
     bool? deliveryFeeToCafe,
+    bool setDeliveryRegion = false,
+    int? deliveryRegionId,
   }) async {
     if (_authService.accessToken == null) {
       throw StateError('Not authenticated');
@@ -554,6 +559,7 @@ class OrdersApiService {
           if (note != null) 'note': note,
           if (setDeliveryFee) 'deliveryFee': deliveryFee,
           if (deliveryFeeToCafe != null) 'deliveryFeeToCafe': deliveryFeeToCafe,
+          if (setDeliveryRegion) 'deliveryRegionId': deliveryRegionId,
         },
       );
     } on DioException catch (error) {

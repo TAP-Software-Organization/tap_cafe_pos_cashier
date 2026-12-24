@@ -173,4 +173,49 @@ void main() {
       await cart.close();
     },
   );
+
+  const region = DeliveryRegion(id: 7, name: 'Нур, школа 6', fee: 25.5);
+
+  test('район уходит с заказом и с квотой, а своя цена — нет', () async {
+    final cart = makeBloc();
+    cart.add(CartAddProduct(product: _product(_latteUuid, 'Латте', 28)));
+    cart.add(const CartUpdateOrderType(OrderType.delivery));
+    cart.add(const CartUpdateDeliveryAddress('Горогly 143'));
+    cart.add(const CartUpdateDeliveryPrice(5));
+    cart.add(const CartUpdateDeliveryRegion(region));
+    await settle();
+
+    expect(api.quoted.last['deliveryRegionId'], 7);
+    expect(api.quoted.last.containsKey('deliveryFee'), isFalse);
+
+    // Служба без номера гостя заказ не берёт — и касса его не шлёт.
+    cart.add(const CartUpdateCustomerPhone('6331'));
+    cart.add(const CartCreateOrder(source: 'Admin'));
+    await settle();
+    expect(cart.state.isValid, isFalse);
+    expect(cart.state.orderError, contains('phone'));
+    expect(api.created, isEmpty);
+
+    cart.add(const CartUpdateCustomerPhone('+99363310313'));
+    cart.add(const CartCreateOrder(source: 'Admin'));
+    await settle();
+    expect(api.created.single['deliveryRegionId'], 7);
+    expect(api.created.single.containsKey('deliveryFee'), isFalse);
+    // Следующий заказ района не наследует.
+    expect(cart.state.deliveryRegion, isNull);
+    await cart.close();
+  });
+
+  test('заказ «с собой» район забывает', () async {
+    final cart = makeBloc();
+    cart.add(CartAddProduct(product: _product(_latteUuid, 'Латте', 28)));
+    cart.add(const CartUpdateOrderType(OrderType.delivery));
+    cart.add(const CartUpdateDeliveryRegion(region));
+    cart.add(const CartUpdateOrderType(OrderType.takeaway));
+    await settle();
+
+    expect(cart.state.deliveryRegion, isNull);
+    expect(api.quoted.last.containsKey('deliveryRegionId'), isFalse);
+    await cart.close();
+  });
 }

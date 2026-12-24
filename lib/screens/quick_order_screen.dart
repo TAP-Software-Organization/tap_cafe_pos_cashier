@@ -12,12 +12,14 @@ import '../models/guest_hit.dart';
 import '../models/models.dart';
 import '../providers/auth_provider.dart';
 import '../services/customers_api_service.dart';
+import '../services/delivery_regions_service.dart';
 import '../utils/colors.dart';
 import '../utils/delivery_price_input.dart';
 import '../utils/phone_input_formatter.dart';
 import '../utils/style.dart';
 import '../utils/tokens.dart';
 import '../widgets/buttons.dart';
+import '../widgets/delivery_region_field.dart';
 import '../widgets/menu_cart_sidebar.dart';
 import '../widgets/menu_picker.dart';
 import '../widgets/product_detail_drawer.dart';
@@ -306,6 +308,13 @@ class _HeaderState extends State<_Header> {
     if (hit.address != null && isDelivery) {
       _address.text = hit.address!;
       bloc.add(CartUpdateDeliveryAddress(hit.address!));
+      // Район — от того же адреса. Нет его у прошлого заказа — нет и здесь:
+      // оставшийся от другого гостя увёз бы еду не туда.
+      bloc.add(
+        CartUpdateDeliveryRegion(
+          DeliveryRegionsService.instance.byId(hit.deliveryRegionId),
+        ),
+      );
     }
     _asked = digits;
     setState(() => _hits = const []);
@@ -330,13 +339,20 @@ class _HeaderState extends State<_Header> {
       // переведённого на «с собой», так и стояли поля адреса и цены
       // поездки — а заказ уже был не про поездку.
       child: BlocBuilder<CartBloc, CartState>(
-        buildWhen: (a, b) => a.orderType != b.orderType,
-        builder: (context, cart) => _bar(context, l10n, cart.orderType),
+        buildWhen: (a, b) =>
+            a.orderType != b.orderType || a.deliveryRegion != b.deliveryRegion,
+        builder: (context, cart) =>
+            _bar(context, l10n, cart.orderType, cart.deliveryRegion),
       ),
     );
   }
 
-  Widget _bar(BuildContext context, AppLocalizations l10n, OrderType type) {
+  Widget _bar(
+    BuildContext context,
+    AppLocalizations l10n,
+    OrderType type,
+    DeliveryRegion? region,
+  ) {
     final isDelivery = type == OrderType.delivery;
     return Container(
       padding: const EdgeInsets.fromLTRB(
@@ -352,7 +368,7 @@ class _HeaderState extends State<_Header> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          _fields(context, l10n, type, isDelivery),
+          _fields(context, l10n, type, isDelivery, region),
           // Кого филиал знает под набранным номером — полосой под шапкой,
           // во всю её ширину. Поля здесь по 190 точек, и список под одним
           // из них читался бы в три слова.
@@ -382,6 +398,7 @@ class _HeaderState extends State<_Header> {
     AppLocalizations l10n,
     OrderType type,
     bool isDelivery,
+    DeliveryRegion? region,
   ) {
     return Row(
       // Поля стоят в два этажа, и шапка держится верхом: название заказа
@@ -445,10 +462,18 @@ class _HeaderState extends State<_Header> {
                     _lookUpGuest(v);
                   },
                 ),
+              // Район курьерской службы: выбрали — цену назначает она, и
+              // своего поля у цены больше нет.
+              if (isDelivery)
+                DeliveryRegionField(
+                  selected: region,
+                  onChanged: (r) =>
+                      context.read<CartBloc>().add(CartUpdateDeliveryRegion(r)),
+                ),
               // Цена поездки — под телефоном, потому что её узнают в том
               // же разговоре, что и адрес: «это за городом, довезёте?».
               // Пусто — цену назначает филиал.
-              if (isDelivery) ...[
+              if (isDelivery && region == null) ...[
                 const SizedBox(height: AppSpace.s2),
                 _HeaderField(
                   key: const ValueKey('header-delivery-price'),

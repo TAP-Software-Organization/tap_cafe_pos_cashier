@@ -12299,6 +12299,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'From 0 to {max}%'**
   String delayRange(int max);
+
+  /// No description provided for @deliveryRegion.
+  ///
+  /// In en, this message translates to:
+  /// **'District'**
+  String get deliveryRegion;
+
+  /// No description provided for @deliveryRegionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The city courier service delivers, at its own price'**
+  String get deliveryRegionHint;
+
+  /// No description provided for @deliveryRegionNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No district'**
+  String get deliveryRegionNone;
+
+  /// No description provided for @deliveryRegionNoneHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Your own courier delivers, at the restaurant’s price'**
+  String get deliveryRegionNoneHint;
+
+  /// No description provided for @deliveryRegionSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Find a district'**
+  String get deliveryRegionSearch;
+
+  /// No description provided for @deliveryRegionNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No such district'**
+  String get deliveryRegionNotFound;
+
+  /// No description provided for @deliveryRegionNeedsPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'The courier service needs the guest’s full phone number'**
+  String get deliveryRegionNeedsPhone;
 }
 
 class _AppLocalizationsDelegate

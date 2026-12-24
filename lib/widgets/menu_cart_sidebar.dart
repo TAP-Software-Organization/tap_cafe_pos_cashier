@@ -8,6 +8,7 @@ import 'package:tap_console/models/guest_hit.dart';
 import 'package:tap_console/models/order_type.dart';
 import 'package:tap_console/providers/auth_provider.dart';
 import 'package:tap_console/services/customers_api_service.dart';
+import 'package:tap_console/services/delivery_regions_service.dart';
 import 'package:tap_console/services/licence_api_service.dart';
 import 'package:tap_console/utils/colors.dart';
 import 'package:tap_console/utils/delivery_price_input.dart';
@@ -15,6 +16,7 @@ import 'package:tap_console/utils/phone_input_formatter.dart';
 import 'package:tap_console/utils/style.dart';
 import 'package:tap_console/widgets/buttons.dart';
 import 'package:tap_console/widgets/cart_item_card.dart';
+import 'package:tap_console/widgets/delivery_region_field.dart';
 import 'package:tap_console/widgets/ds/ds.dart';
 import 'package:tap_console/widgets/order_sent_dialog.dart';
 import 'package:tap_console/widgets/table_bill_choice.dart';
@@ -1030,14 +1032,15 @@ class _DetailsRow extends StatelessWidget {
     // same thing for the button; this names it, so the cashier is not left
     // pressing a dead button and guessing.
     final fee = cart.orderType == OrderType.delivery
-        ? (cart.quote?.deliveryFee ?? 0)
+        ? (cart.quote?.deliveryFee ?? cart.deliveryRegion?.fee ?? 0)
         : 0.0;
     final missing = <String>[
       if (cart.orderType == OrderType.dineIn && cart.tableId == null)
         l10n.fieldTable,
       if (cart.orderType == OrderType.delivery && address.isEmpty)
         l10n.fieldAddress,
-      if (cart.orderType == OrderType.delivery && phone.isEmpty)
+      if (cart.orderType == OrderType.delivery &&
+          (phone.isEmpty || cart.regionNeedsPhone))
         l10n.fieldPhone,
     ];
 
@@ -1078,9 +1081,12 @@ class _DetailsRow extends StatelessWidget {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  if (address.isNotEmpty)
+                  if (address.isNotEmpty || cart.deliveryRegion != null)
                     Text(
-                      address,
+                      [
+                        ?cart.deliveryRegion?.name,
+                        if (address.isNotEmpty) address,
+                      ].join(', '),
                       style: AppStyle.b3Medium.copyWith(
                         color: AppColors.textSecondary,
                       ),
@@ -1217,6 +1223,13 @@ class _OrderDetailsSheetState extends State<_OrderDetailsSheet> {
     if (hit.address != null && widget.cart.orderType == OrderType.delivery) {
       widget.addressController.text = hit.address!;
       bloc.add(CartUpdateDeliveryAddress(hit.address!));
+      // Район — от того же адреса. Нет его у прошлого заказа — нет и здесь:
+      // оставшийся от другого гостя увёз бы еду не туда.
+      bloc.add(
+        CartUpdateDeliveryRegion(
+          DeliveryRegionsService.instance.byId(hit.deliveryRegionId),
+        ),
+      );
     }
     _asked = digits;
     setState(() => _hits = const []);
@@ -1390,6 +1403,19 @@ class _OrderDetailsSheetState extends State<_OrderDetailsSheet> {
                           CartUpdateDeliveryAddress(v),
                         ),
                       ),
+                      DeliveryRegionField(
+                        selected: cart.deliveryRegion,
+                        padding: const EdgeInsets.only(top: 12),
+                        header: Padding(
+                          padding: const EdgeInsets.only(bottom: 6),
+                          child: _FieldLabel(l10n.deliveryRegion),
+                        ),
+                        onChanged: (r) => context.read<CartBloc>().add(
+                          CartUpdateDeliveryRegion(r),
+                        ),
+                      ),
+                    ],
+                    if (isDelivery && cart.deliveryRegion == null) ...[
                       const SizedBox(height: 12),
                       _FieldLabel(l10n.deliveryPrice),
                       const SizedBox(height: 6),

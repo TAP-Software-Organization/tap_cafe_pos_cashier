@@ -2663,5 +2663,12 @@
   "delayCardHint": "Гости видят время готовки и доставки длиннее на столько — на планшетах и на сайте. Таймеры кассы и кухни не меняются.",
   "delayRunningBehindBy": "Мы сейчас не успеваем на",
   "delayExample": "Пример: блюдо {minutes} мин → гость видит {shown} мин",
-  "delayRange": "От 0 до {max}%"
+  "delayRange": "От 0 до {max}%",
+  "deliveryRegion": "Район",
+  "deliveryRegionHint": "Везёт курьерская служба, цена — её тариф",
+  "deliveryRegionNone": "Без района",
+  "deliveryRegionNoneHint": "Везёт свой курьер, цена ресторана",
+  "deliveryRegionSearch": "Найти район",
+  "deliveryRegionNotFound": "Такого района нет",
+  "deliveryRegionNeedsPhone": "Курьерской службе нужен полный номер телефона гостя"
 }

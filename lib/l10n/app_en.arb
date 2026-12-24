@@ -3951,5 +3951,12 @@
         "type": "int"
       }
     }
-  }
+  },
+  "deliveryRegion": "District",
+  "deliveryRegionHint": "The city courier service delivers, at its own price",
+  "deliveryRegionNone": "No district",
+  "deliveryRegionNoneHint": "Your own courier delivers, at the restaurant’s price",
+  "deliveryRegionSearch": "Find a district",
+  "deliveryRegionNotFound": "No such district",
+  "deliveryRegionNeedsPhone": "The courier service needs the guest’s full phone number"
 }

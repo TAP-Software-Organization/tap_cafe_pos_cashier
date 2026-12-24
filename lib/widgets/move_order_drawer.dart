@@ -7,9 +7,11 @@ import '../models/models.dart';
 import '../providers/order_provider.dart';
 import '../services/orders_api_service.dart';
 import '../utils/money.dart';
+import '../utils/phone_input_formatter.dart';
 import '../utils/colors.dart';
 import '../utils/style.dart';
 import '../utils/tokens.dart';
+import 'delivery_region_field.dart';
 import 'ds/ds.dart';
 import 'menu_cart_sidebar.dart' show orderTypeLabel;
 
@@ -148,6 +150,9 @@ class _MoveOrderDrawerState extends State<MoveOrderDrawer> {
   MoveTarget? _picked;
   bool _busy = false;
   String? _error;
+
+  /// Район курьерской службы для заказа, ставшего доставкой.
+  DeliveryRegion? _region;
   late final TextEditingController _address = TextEditingController(
     text: widget.order.deliveryAddress ?? '',
   );
@@ -214,6 +219,7 @@ class _MoveOrderDrawerState extends State<MoveOrderDrawer> {
             orderId: widget.order.id,
             orderType: k.apiValue,
             deliveryAddress: k == OrderType.delivery ? _address.text : null,
+            deliveryRegionId: k == OrderType.delivery ? _region?.id : null,
           );
           kind = k;
           said = l10n.orderMovedToKind(orderTypeLabel(l10n, k));
@@ -345,6 +351,17 @@ class _MoveOrderDrawerState extends State<MoveOrderDrawer> {
                       helperText: _needsAddress ? l10n.moveNeedsAddress : null,
                     ),
                   ),
+                ),
+              // Район — только когда номер гостя у заказа уже есть: без него
+              // служба заказ не берёт. Без номера район ставят потом, вместе
+              // с телефоном.
+              if (picked is MoveToKind &&
+                  picked.kind == OrderType.delivery &&
+                  isFullTurkmenPhone(widget.order.customerPhone))
+                DeliveryRegionField(
+                  selected: _region,
+                  enabled: !_busy,
+                  onChanged: (r) => setState(() => _region = r),
                 ),
               if (_mergeable) ...[
                 const SizedBox(height: AppSpace.s3),

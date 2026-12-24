@@ -664,5 +664,12 @@
   "delayCardHint": "Misafirler hazırlama ve teslimat sürelerini bu kadar uzun görür — tabletlerde ve sitede. Kasa ve mutfak sayaçları değişmez.",
   "delayRunningBehindBy": "Şu an şu kadar gecikiyoruz:",
   "delayExample": "Örnek: {minutes} dk'lık yemek → misafir {shown} dk görür",
-  "delayRange": "0 ile {max}% arası"
+  "delayRange": "0 ile {max}% arası",
+  "deliveryRegion": "Bölge",
+  "deliveryRegionHint": "Kurye servisi götürür, ücret onun tarifesi",
+  "deliveryRegionNone": "Bölgesiz",
+  "deliveryRegionNoneHint": "Kendi kuryeniz götürür, restoranın ücreti",
+  "deliveryRegionSearch": "Bölge ara",
+  "deliveryRegionNotFound": "Böyle bir bölge yok",
+  "deliveryRegionNeedsPhone": "Kurye servisi için misafirin tam telefon numarası gerekli"
 }

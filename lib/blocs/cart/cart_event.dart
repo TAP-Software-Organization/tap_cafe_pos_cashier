@@ -253,6 +253,16 @@ class CartUpdateDeliveryPrice extends CartEvent {
   List<Object?> get props => [deliveryPrice];
 }
 
+/// Район курьерской службы. null — везёт курьер ресторана.
+class CartUpdateDeliveryRegion extends CartEvent {
+  final DeliveryRegion? region;
+
+  const CartUpdateDeliveryRegion(this.region);
+
+  @override
+  List<Object?> get props => [region];
+}
+
 /// Update is expanded
 class CartUpdateIsExpanded extends CartEvent {
   final bool isExpanded;

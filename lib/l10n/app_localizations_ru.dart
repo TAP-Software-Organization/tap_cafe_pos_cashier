@@ -7081,4 +7081,26 @@ class AppLocalizationsRu extends AppLocalizations {
   String delayRange(int max) {
     return 'От 0 до $max%';
   }
+
+  @override
+  String get deliveryRegion => 'Район';
+
+  @override
+  String get deliveryRegionHint => 'Везёт курьерская служба, цена — её тариф';
+
+  @override
+  String get deliveryRegionNone => 'Без района';
+
+  @override
+  String get deliveryRegionNoneHint => 'Везёт свой курьер, цена ресторана';
+
+  @override
+  String get deliveryRegionSearch => 'Найти район';
+
+  @override
+  String get deliveryRegionNotFound => 'Такого района нет';
+
+  @override
+  String get deliveryRegionNeedsPhone =>
+      'Курьерской службе нужен полный номер телефона гостя';
 }

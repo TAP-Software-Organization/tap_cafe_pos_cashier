@@ -271,7 +271,7 @@ class PosOrderCard extends StatelessWidget {
             ),
           ],
         ),
-      if (order.deliveryAddress != null)
+      if (order.fullAddress != null)
         // Flexible, and the only fact that is: when the row runs out of width
         // the address is the one thing that can lose letters without losing
         // its meaning. A number, a table or a phone cannot.
@@ -293,7 +293,7 @@ class PosOrderCard extends StatelessWidget {
                 const SizedBox(width: 4),
                 Flexible(
                   child: Text(
-                    order.deliveryAddress!,
+                    order.fullAddress!,
                     style: AppStyle.paraSm.copyWith(
                       color: AppColors.textSecondary,
                     ),

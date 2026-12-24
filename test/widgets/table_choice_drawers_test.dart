@@ -8,6 +8,7 @@ import 'package:tap_console/l10n/app_localizations.dart';
 import 'package:tap_console/models/models.dart';
 import 'package:tap_console/providers/language_provider.dart';
 import 'package:tap_console/providers/order_provider.dart';
+import 'package:tap_console/services/delivery_regions_service.dart';
 import 'package:tap_console/widgets/join_tables_drawer.dart';
 import 'package:tap_console/widgets/move_order_drawer.dart';
 
@@ -71,11 +72,35 @@ List<RestaurantTable> _tables() => [
   ),
 ];
 
+/// Записывает, во что перевели заказ.
+class _MovedOrders extends OrderProvider {
+  final List<(String, String?, int?)> moved = [];
+
+  @override
+  Future<void> changeOrderType({
+    required String orderId,
+    required String orderType,
+    String? deliveryAddress,
+    int? deliveryRegionId,
+  }) async => moved.add((orderType, deliveryAddress, deliveryRegionId));
+}
+
+class _FakeRegions extends DeliveryRegionsService {
+  @override
+  List<DeliveryRegion> get regions => const [
+    DeliveryRegion(id: 7, name: 'Нур, школа 6', fee: 25.5),
+  ];
+
+  @override
+  Future<List<DeliveryRegion>> load() async => regions;
+}
+
 /// Opens the drawer the way the till does, through its `show…` function.
 Future<void> _open(
   WidgetTester tester,
-  Future<void> Function(BuildContext context) show,
-) async {
+  Future<void> Function(BuildContext context) show, {
+  OrderProvider? orders,
+}) async {
   LanguageProvider.instance.setLanguage('ru');
   tester.view.physicalSize = const Size(1280, 900);
   tester.view.devicePixelRatio = 1.0;
@@ -87,7 +112,9 @@ Future<void> _open(
         ChangeNotifierProvider<LanguageProvider>.value(
           value: LanguageProvider.instance,
         ),
-        ChangeNotifierProvider<OrderProvider>(create: (_) => OrderProvider()),
+        ChangeNotifierProvider<OrderProvider>(
+          create: (_) => orders ?? OrderProvider(),
+        ),
         BlocProvider<TablesControlBloc>(
           create: (_) => _Floor(
             TablesControlState(
@@ -276,4 +303,42 @@ void main() {
       expect(find.byType(CheckboxListTile), findsNWidgets(5));
     },
   );
+
+  testWidgets('заказ, ставший доставкой, сразу получает район', (tester) async {
+    DeliveryRegionsService.instance = _FakeRegions();
+    addTearDown(
+      () => DeliveryRegionsService.instance = DeliveryRegionsService(),
+    );
+    final orders = _MovedOrders();
+    await _open(
+      tester,
+      (context) => showMoveOrderDrawer(
+        context,
+        order: const PosOrder(
+          id: 'o1',
+          orderNumber: 7,
+          orderType: 'TAKEAWAY',
+          orderStatus: 'OPEN',
+          total: 12,
+          items: [],
+          customerPhone: '+99365112233',
+          deliveryAddress: 'Мир 3',
+        ),
+        loadMergeTargets: (_) async => const [],
+      ),
+      orders: orders,
+    );
+    expect(find.byKey(const ValueKey('delivery-region')), findsNothing);
+
+    await tester.tap(find.text('Доставка'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('delivery-region')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('region-7')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Пересадить').last);
+    await tester.pumpAndSettle();
+
+    expect(orders.moved, [('DELIVERY', 'Мир 3', 7)]);
+  });
 }

@@ -1,6 +1,7 @@
 import 'package:tap_console/models/cart_item.dart';
 import 'package:equatable/equatable.dart';
 import '../../models/models.dart';
+import '../../utils/phone_input_formatter.dart';
 
 class CartState extends Equatable {
   final List<CartItem> items;
@@ -31,6 +32,10 @@ class CartState extends Equatable {
   /// придумывала десятку, показывала 40 m там, где заказ стоил 30, и ровно
   /// из-за этого цену когда-то у неё забрали.
   final double? deliveryPrice;
+
+  /// Район курьерской службы. С ним цена поездки — её тариф, и своей цены
+  /// ([deliveryPrice]) у заказа нет.
+  final DeliveryRegion? deliveryRegion;
 
   /// Приготовить к 18:30 — стол, с собой, доставка. null — «как можно
   /// скорее». Кухня получает такой заказ за 30 минут до времени (бокс 1.1.9).
@@ -67,6 +72,7 @@ class CartState extends Equatable {
     this.customerPhone,
     this.deliveryAddress,
     this.deliveryPrice,
+    this.deliveryRegion,
     this.scheduledFor,
     this.isExpanded,
     this.isCreatingOrder = false,
@@ -84,7 +90,8 @@ class CartState extends Equatable {
   double get totalAmount {
     final itemsTotal = items.fold(0.0, (sum, item) => sum + item.lineTotal);
     if (orderType == OrderType.delivery) {
-      return itemsTotal + (deliveryPrice ?? quote?.deliveryFee ?? 0);
+      return itemsTotal +
+          (deliveryPrice ?? quote?.deliveryFee ?? deliveryRegion?.fee ?? 0);
     }
     return itemsTotal;
   }
@@ -104,6 +111,8 @@ class CartState extends Equatable {
     String? deliveryAddress,
     double? deliveryPrice,
     bool clearDeliveryPrice = false,
+    DeliveryRegion? deliveryRegion,
+    bool clearDeliveryRegion = false,
     DateTime? scheduledFor,
     bool clearScheduledFor = false,
     bool? isExpanded,
@@ -130,6 +139,9 @@ class CartState extends Equatable {
       deliveryPrice: clearDeliveryPrice
           ? null
           : (deliveryPrice ?? this.deliveryPrice),
+      deliveryRegion: clearDeliveryRegion
+          ? null
+          : (deliveryRegion ?? this.deliveryRegion),
       scheduledFor: clearScheduledFor
           ? null
           : (scheduledFor ?? this.scheduledFor),
@@ -163,6 +175,12 @@ class CartState extends Equatable {
   /// Check if cart is empty
   bool get isEmpty => items.isEmpty;
 
+  /// Курьерская служба звонит гостю сама и без полного номера заказ не берёт.
+  bool get regionNeedsPhone =>
+      orderType == OrderType.delivery &&
+      deliveryRegion != null &&
+      !isFullTurkmenPhone(customerPhone);
+
   /// Check if cart is valid for order creation
   bool get isValid {
     if (isEmpty) return false;
@@ -171,6 +189,7 @@ class CartState extends Equatable {
         (deliveryAddress == null || deliveryAddress!.isEmpty)) {
       return false;
     }
+    if (regionNeedsPhone) return false;
     return true;
   }
 
@@ -187,6 +206,7 @@ class CartState extends Equatable {
     customerPhone,
     deliveryAddress,
     deliveryPrice,
+    deliveryRegion,
     scheduledFor,
     totalAmount,
     itemCount,

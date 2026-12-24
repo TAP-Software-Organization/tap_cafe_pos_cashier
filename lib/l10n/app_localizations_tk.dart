@@ -6941,4 +6941,28 @@ class AppLocalizationsTk extends AppLocalizations {
   String delayRange(int max) {
     return '0-dan $max%-e çenli';
   }
+
+  @override
+  String get deliveryRegion => 'Etrap';
+
+  @override
+  String get deliveryRegionHint =>
+      'Kurýer gullugy eltýär, bahasy — onuň tarifi';
+
+  @override
+  String get deliveryRegionNone => 'Etrapsyz';
+
+  @override
+  String get deliveryRegionNoneHint =>
+      'Öz kurýeriňiz eltýär, restoranyň bahasy';
+
+  @override
+  String get deliveryRegionSearch => 'Etrap gözle';
+
+  @override
+  String get deliveryRegionNotFound => 'Beýle etrap ýok';
+
+  @override
+  String get deliveryRegionNeedsPhone =>
+      'Kurýer gullugyna myhmanyň doly telefon belgisi gerek';
 }

@@ -50,6 +50,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     on<CartUpdateCustomerPhone>(_onUpdateCustomerPhone);
     on<CartUpdateNote>(_onUpdateNote);
     on<CartUpdateDeliveryPrice>(_onUpdateDeliveryPrice);
+    on<CartUpdateDeliveryRegion>(_onUpdateDeliveryRegion);
     on<CartUpdateIsExpanded>(_onUpdateIsExpanded);
     on<CartCreateOrder>(_onCreateOrder);
     on<CartLoadOrderForEdit>(_onLoadOrderForEdit);
@@ -71,7 +72,8 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     final after = change.nextState;
     if (!listEquals(before.items, after.items) ||
         before.orderType != after.orderType ||
-        before.deliveryPrice != after.deliveryPrice) {
+        before.deliveryPrice != after.deliveryPrice ||
+        before.deliveryRegion != after.deliveryRegion) {
       // `after`, not `state`: onChange runs before the bloc swaps its state
       // in, so reading `state` here sees the basket as it was a moment ago —
       // empty, on the first dish of an order.
@@ -110,6 +112,9 @@ class CartBloc extends Bloc<CartEvent, CartState> {
         if (state.orderType == OrderType.delivery &&
             state.deliveryPrice != null)
           'deliveryFee': state.deliveryPrice,
+        if (state.orderType == OrderType.delivery &&
+            state.deliveryRegion != null)
+          'deliveryRegionId': state.deliveryRegion!.id,
       });
       if (generation != _quoteGeneration) return;
       emit(state.copyWith(quote: CartQuote.fromJson(quoted)));
@@ -456,6 +461,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
         // Заказ «с собой» за поездку не платит, и цена, набранная для
         // доставки, не должна поджидать её возвращения молча.
         clearDeliveryPrice: event.orderType != OrderType.delivery,
+        clearDeliveryRegion: event.orderType != OrderType.delivery,
       ),
     );
   }
@@ -468,6 +474,24 @@ class CartBloc extends Bloc<CartEvent, CartState> {
       state.copyWith(
         deliveryPrice: event.deliveryPrice,
         clearDeliveryPrice: event.deliveryPrice == null,
+      ),
+    );
+  }
+
+  /// Район и цена, поставленная руками, вместе не живут: с районом поездка
+  /// стоит столько, сколько берёт служба. Ответ бокса про прежнюю цену тоже
+  /// снимаем: до нового итог считается по цене района.
+  void _onUpdateDeliveryRegion(
+    CartUpdateDeliveryRegion event,
+    Emitter<CartState> emit,
+  ) {
+    if (event.region == state.deliveryRegion) return;
+    emit(
+      state.copyWith(
+        deliveryRegion: event.region,
+        clearDeliveryRegion: event.region == null,
+        clearDeliveryPrice: event.region != null,
+        clearQuote: true,
       ),
     );
   }
@@ -634,6 +658,10 @@ class CartBloc extends Bloc<CartEvent, CartState> {
       emit(state.copyWith(orderError: 'Enter a delivery address'));
       return;
     }
+    if (state.regionNeedsPhone) {
+      emit(state.copyWith(orderError: 'Enter the guest’s full phone number'));
+      return;
+    }
 
     final lines = state.items
         .map(orderLineToJson)
@@ -677,6 +705,8 @@ class CartBloc extends Bloc<CartEvent, CartState> {
           'deliveryAddress': state.deliveryAddress!.trim(),
         if (type == OrderType.delivery && state.deliveryPrice != null)
           'deliveryFee': state.deliveryPrice,
+        if (type == OrderType.delivery && state.deliveryRegion != null)
+          'deliveryRegionId': state.deliveryRegion!.id,
         // Приготовить к 18:30 — у любого заказа: стол, с собой, доставка.
         if (state.scheduledFor != null)
           'scheduledFor': state.scheduledFor!.toUtc().toIso8601String(),

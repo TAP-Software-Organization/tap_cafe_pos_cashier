@@ -12,6 +12,7 @@ import 'package:tap_console/l10n/app_localizations.dart';
 import 'package:tap_console/models/guest.dart';
 import 'package:tap_console/models/guest_hit.dart';
 import 'package:tap_console/services/customers_api_service.dart';
+import 'package:tap_console/services/delivery_regions_service.dart';
 import 'package:tap_console/models/menu_catalog.dart';
 import 'package:tap_console/models/menu_category.dart';
 import 'package:tap_console/models/menu_dish.dart';
@@ -190,6 +191,30 @@ Finder _field(String key) => find.descendant(
   of: find.byKey(ValueKey(key)),
   matching: find.byType(TextField),
 );
+
+const _bazaar = DeliveryRegion(id: 3, name: 'Ак Базар', fee: 20);
+const _school = DeliveryRegion(id: 7, name: 'Нур, школа 6', fee: 25.5);
+
+/// Бокс, у которого ресторан подключён к курьерской службе.
+class _FakeRegions extends DeliveryRegionsService {
+  @override
+  List<DeliveryRegion> get regions => const [_bazaar, _school];
+
+  @override
+  Future<List<DeliveryRegion>> load() async => regions;
+}
+
+void _connectCouriers() {
+  DeliveryRegionsService.instance = _FakeRegions();
+  addTearDown(() => DeliveryRegionsService.instance = DeliveryRegionsService());
+}
+
+Future<void> _pickRegion(WidgetTester tester, String key) async {
+  await tester.tap(find.byKey(const ValueKey('delivery-region')).first);
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(ValueKey(key)));
+  await tester.pumpAndSettle();
+}
 
 void main() {
   testWidgets('меню и корзина стоят рядом на одном экране', (tester) async {
@@ -458,5 +483,72 @@ void main() {
 
     expect(cart.state.customerName, 'Мерджен');
     expect(cart.state.deliveryAddress, isNull);
+  });
+
+  testWidgets('без курьерской службы района в шапке нет', (tester) async {
+    await _pump(tester);
+
+    expect(find.byKey(const ValueKey('delivery-region')), findsNothing);
+    expect(find.byKey(const ValueKey('header-delivery-price')), findsOneWidget);
+  });
+
+  testWidgets('выбрали район — цена встала сама, и поля для неё больше нет', (
+    tester,
+  ) async {
+    _connectCouriers();
+    final cart = await _pump(tester);
+    await tester.enterText(_field('header-delivery-price'), '5');
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('delivery-region')).first);
+    await tester.pumpAndSettle();
+    expect(find.text('Везёт свой курьер, цена ресторана'), findsOneWidget);
+    // Районов два с лишним десятка: ищут по буквам, а не прокруткой.
+    await tester.enterText(find.byKey(const ValueKey('region-search')), 'ШКОЛ');
+    await tester.pumpAndSettle();
+    expect(find.text('Ак Базар'), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('region-7')));
+    await tester.pumpAndSettle();
+
+    expect(cart.state.deliveryRegion, _school);
+    expect(cart.state.deliveryPrice, isNull);
+    expect(cart.state.totalAmount, 25.5);
+    expect(find.text('25.50 m'), findsOneWidget);
+    expect(find.byKey(const ValueKey('header-delivery-price')), findsNothing);
+
+    await _pickRegion(tester, 'region-none');
+    expect(cart.state.deliveryRegion, isNull);
+    expect(find.byKey(const ValueKey('header-delivery-price')), findsOneWidget);
+  });
+
+  testWidgets('знакомый гость приносит и район своего адреса', (tester) async {
+    _connectCouriers();
+    CustomersApiService.instance = _FakeGuests(const [
+      GuestHit(
+        phone: '+99365112233',
+        name: 'Мерджен',
+        address: 'Мир 3, дом 8',
+        deliveryRegionId: 7,
+      ),
+      GuestHit(phone: '+99365998877', name: 'Ораз', address: 'Огузхан 7'),
+    ]);
+    addTearDown(() => CustomersApiService.instance = CustomersApiService());
+    final cart = await _pump(tester);
+
+    Future<void> pick(String digits, String name) async {
+      await tester.enterText(
+        find.widgetWithText(TextField, '## ######'),
+        digits,
+      );
+      await tester.pumpAndSettle(const Duration(milliseconds: 400));
+      await tester.tap(find.text(name));
+      await tester.pumpAndSettle();
+    }
+
+    await pick('651122', 'Мерджен');
+    expect(cart.state.deliveryRegion, _school);
+    // У другого гостя района нет — чужой не остаётся.
+    await pick('659988', 'Ораз');
+    expect(cart.state.deliveryRegion, isNull);
   });
 }
