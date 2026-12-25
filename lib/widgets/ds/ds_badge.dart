@@ -4,16 +4,15 @@ import '../../utils/colors.dart';
 import '../../utils/style.dart';
 import '../../utils/tokens.dart';
 
-/// Tone of a badge or pill. Each tone pairs a soft fill with a text colour dark
-/// enough to read on it — the design's own pairings sit around 2–3:1, so the
-/// text tones here come from a darker step of the same ramp.
+/// Тон бейджа и чипа: бледная подложка и тёмный текст того же тона. Пары —
+/// из чипов состояния «Стекла» (`chip` в макетах), каждая не слабее AA.
 enum DsTone { neutral, brand, success, warning, error, info, feature }
 
 extension DsToneColors on DsTone {
   Color get fill {
     switch (this) {
       case DsTone.neutral:
-        return AppColors.backgroundSecondary;
+        return AppColors.soft2;
       case DsTone.brand:
         return AppColors.backgroundBrandSoft;
       case DsTone.success:
@@ -25,7 +24,7 @@ extension DsToneColors on DsTone {
       case DsTone.info:
         return AppColors.backgroundInfoSoft;
       case DsTone.feature:
-        return const Color(0xFFF1ECFE);
+        return AppColors.bookedSoft;
     }
   }
 
@@ -34,7 +33,7 @@ extension DsToneColors on DsTone {
       case DsTone.neutral:
         return AppColors.textSecondary;
       case DsTone.brand:
-        return AppColors.primary900;
+        return AppColors.tintInk;
       case DsTone.success:
         return AppColors.textSuccess;
       case DsTone.warning:
@@ -44,12 +43,12 @@ extension DsToneColors on DsTone {
       case DsTone.info:
         return AppColors.info700;
       case DsTone.feature:
-        return AppColors.feature800;
+        return AppColors.booked;
     }
   }
 
-  /// Only the neutral pill is outlined in the kit.
-  Color? get border => this == DsTone.neutral ? AppColors.borderDefault : null;
+  /// Рамок у чипов нет. Свойство оставлено: его читают экраны.
+  Color? get border => null;
 }
 
 /// A rounded status badge — the kit's `.badge-green` / `.badge-yellow` family.
@@ -79,7 +78,7 @@ class DsBadge extends StatelessWidget {
     final fg = tone.foreground;
     final text = Text(
       label,
-      style: AppStyle.b4Medium.copyWith(color: fg),
+      style: AppStyle.b4Medium.copyWith(color: fg, fontWeight: FontWeight.w800),
       maxLines: maxWidth == null ? null : 1,
       overflow: maxWidth == null ? null : TextOverflow.ellipsis,
     );
@@ -200,7 +199,7 @@ class DsAvatar extends StatelessWidget {
     super.key,
     required this.initials,
     this.size = 40,
-    this.tone = DsTone.brand,
+    this.tone = DsTone.neutral,
   });
 
   final String initials;
@@ -216,7 +215,10 @@ class DsAvatar extends StatelessWidget {
       decoration: BoxDecoration(color: tone.fill, shape: BoxShape.circle),
       child: Text(
         initials,
-        style: AppStyle.labelSm.copyWith(color: tone.foreground),
+        style: AppStyle.labelSm.copyWith(
+          color: tone == DsTone.neutral ? AppColors.ink : tone.foreground,
+          fontWeight: FontWeight.w800,
+        ),
       ),
     );
   }

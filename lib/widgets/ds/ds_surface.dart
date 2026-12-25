@@ -5,9 +5,12 @@ import '../../utils/colors.dart';
 import '../../utils/style.dart';
 import '../../utils/tokens.dart';
 import 'ds_button.dart';
+import 'glass_surface.dart';
 
-/// The kit's `.panel`: a white card with a hairline ring, an optional titled
-/// head and a body.
+/// Панель раздела: стеклянная карточка с необязательной шапкой и телом.
+///
+/// Это то же стекло, что `GlassCard`: полупрозрачная заливка, светлая
+/// кромка, холодная тень, размытие фона — по настройке устройства.
 class DsPanel extends StatelessWidget {
   const DsPanel({
     super.key,
@@ -16,7 +19,7 @@ class DsPanel extends StatelessWidget {
     this.subtitle,
     this.trailing,
     this.padding = const EdgeInsets.all(18),
-    this.radius = AppRadius.r14,
+    this.radius = AppRadius.card,
     this.shadow,
   });
 
@@ -35,8 +38,9 @@ class DsPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: panelDecoration(radius: radius, shadow: shadow),
+    return GlassSurface(
+      radius: radius,
+      shadow: shadow,
       padding: padding,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -85,7 +89,7 @@ class DsPanel extends StatelessWidget {
   }
 }
 
-/// A single row inside a settings list: a white strip with a hairline ring.
+/// Строка списка настроек: белая полоса с мягкой тенью, без рамки.
 ///
 /// Rows are their own surface in this design rather than dividers inside one
 /// big panel, which is what lets a row carry its own actions without the list
@@ -120,33 +124,27 @@ class DsRow extends StatelessWidget {
       child: Row(children: children),
     );
 
-    return Material(
-      color: tint ?? AppColors.backgroundTertiary,
-      borderRadius: BorderRadius.circular(AppRadius.r12),
-      child: onTap == null
-          ? Ink(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(AppRadius.r12),
-                border: Border.all(color: AppColors.borderDefault),
-              ),
-              child: body,
-            )
-          : InkWell(
-              onTap: onTap,
-              borderRadius: BorderRadius.circular(AppRadius.r12),
-              child: Ink(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(AppRadius.r12),
-                  border: Border.all(color: AppColors.borderDefault),
-                ),
-                child: body,
-              ),
-            ),
+    // Белая полоса на карточке: строку от соседней отделяет мягкая тень,
+    // а не линия. Тень — отдельным слоем под строкой: в украшении Ink она
+    // легла бы поверх белой заливки и сделала строку серой.
+    final radius = BorderRadius.circular(AppRadius.inner);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: radius,
+        boxShadow: AppShadow.inset,
+      ),
+      child: Material(
+        color: tint ?? AppColors.solid,
+        borderRadius: radius,
+        child: onTap == null
+            ? body
+            : InkWell(onTap: onTap, borderRadius: radius, child: body),
+      ),
     );
   }
 }
 
-/// A bordered search field — the kit's `.table-search`.
+/// Поле поиска: белое, со скруглением 14; в работе обведено чёрным.
 class DsSearchField extends StatelessWidget {
   const DsSearchField({
     super.key,
@@ -202,16 +200,17 @@ class DsSearchField extends StatelessWidget {
           contentPadding: const EdgeInsets.symmetric(vertical: 12),
           border: _border(AppColors.borderDefault),
           enabledBorder: _border(AppColors.borderDefault),
-          focusedBorder: _border(AppColors.accentBrand),
+          focusedBorder: _border(AppColors.borderFocus, 2),
         ),
       ),
     );
   }
 
-  OutlineInputBorder _border(Color color) => OutlineInputBorder(
-    borderRadius: BorderRadius.circular(AppRadius.r10),
-    borderSide: BorderSide(color: color),
-  );
+  OutlineInputBorder _border(Color color, [double width = 1]) =>
+      OutlineInputBorder(
+        borderRadius: BorderRadius.circular(AppRadius.inner),
+        borderSide: BorderSide(color: color, width: width),
+      );
 }
 
 /// A labelled text input, as used in the edit and add-staff forms.
@@ -287,7 +286,7 @@ class DsField extends StatelessWidget {
             hintText: hintText,
             hintStyle: AppStyle.paraSm.copyWith(color: AppColors.textFaint),
             errorText: errorText,
-            errorStyle: AppStyle.b4Regular.copyWith(color: AppColors.textError),
+            errorStyle: AppStyle.caption.copyWith(color: AppColors.textError),
             contentPadding: const EdgeInsets.symmetric(
               horizontal: AppSpace.s3,
               vertical: 14,
@@ -295,19 +294,22 @@ class DsField extends StatelessWidget {
             border: _border(AppColors.borderDefault),
             enabledBorder: _border(AppColors.borderDefault),
             disabledBorder: _border(AppColors.borderDefault),
-            focusedBorder: _border(AppColors.accentBrand),
-            errorBorder: _border(AppColors.borderError),
-            focusedErrorBorder: _border(AppColors.borderError),
+            // Поле, в которое пишут, обведено чёрным: красное в «Стекле» —
+            // только главное действие и ошибка.
+            focusedBorder: _border(AppColors.borderFocus, 2),
+            errorBorder: _border(AppColors.textError),
+            focusedErrorBorder: _border(AppColors.textError, 2),
           ),
         ),
       ],
     );
   }
 
-  OutlineInputBorder _border(Color color) => OutlineInputBorder(
-    borderRadius: BorderRadius.circular(AppRadius.r10),
-    borderSide: BorderSide(color: color),
-  );
+  OutlineInputBorder _border(Color color, [double width = 1]) =>
+      OutlineInputBorder(
+        borderRadius: BorderRadius.circular(AppRadius.inner),
+        borderSide: BorderSide(color: color, width: width),
+      );
 }
 
 /// The empty state used inside panels and drawers.
@@ -408,13 +410,20 @@ class DsDrawerSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Левый край панели скруглён, как у карточки; правый уходит в край
+    // экрана. Обрезка — чтобы прижатый низ не торчал из-под скругления.
+    const shape = BorderRadius.horizontal(
+      left: Radius.circular(AppRadius.card),
+    );
     return Align(
       alignment: Alignment.centerRight,
       child: Container(
         width: width,
         height: double.infinity,
+        clipBehavior: Clip.antiAlias,
         decoration: const BoxDecoration(
           color: AppColors.backgroundTertiary,
+          borderRadius: shape,
           boxShadow: AppShadow.overlay,
         ),
         // The ink surface sits inside the painted box, not around it. A
@@ -505,7 +514,7 @@ class SheetFrame extends StatelessWidget {
                   children: [
                     Text(
                       title,
-                      style: AppStyle.labelMd.copyWith(
+                      style: AppStyle.h5Bold.copyWith(
                         color: AppColors.textPrimary,
                       ),
                     ),
@@ -583,19 +592,23 @@ class DsFullScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: AppColors.backgroundTertiary,
-      child: SafeArea(
-        child: SheetFrame(
-          title: title,
-          subtitle: subtitle,
-          footer: footer,
-          onClose: onClose,
-          headTrailing: headTrailing,
-          bodyPadding: bodyPadding,
-          scrollable: scrollable,
-          maxContentWidth: maxContentWidth,
-          child: child,
+    // Сияние под почти белой вуалью — то же «стекло без размытия», только
+    // во весь экран: фон угадывается, а текст читается как на белом.
+    return GlassBackground(
+      child: Material(
+        color: AppColors.glassFallback,
+        child: SafeArea(
+          child: SheetFrame(
+            title: title,
+            subtitle: subtitle,
+            footer: footer,
+            onClose: onClose,
+            headTrailing: headTrailing,
+            bodyPadding: bodyPadding,
+            scrollable: scrollable,
+            maxContentWidth: maxContentWidth,
+            child: child,
+          ),
         ),
       ),
     );
@@ -614,7 +627,7 @@ Future<T?> showDsFullScreen<T>({
   return showGeneralDialog<T>(
     context: context,
     barrierDismissible: false,
-    barrierColor: AppColors.backgroundTertiary,
+    barrierColor: AppColors.ground,
     transitionDuration: const Duration(milliseconds: 180),
     pageBuilder: (context, _, _) => builder(context),
     transitionBuilder: (context, animation, _, child) {

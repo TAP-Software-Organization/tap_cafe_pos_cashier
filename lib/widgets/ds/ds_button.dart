@@ -4,27 +4,27 @@ import '../../utils/colors.dart';
 import '../../utils/style.dart';
 import '../../utils/tokens.dart';
 
-/// Button variants from the AlignUI dashboard kit.
+/// Виды кнопки. Имена — от прежнего набора, вид — стиля «Стекло»: кнопка
+/// теперь таблетка.
 enum DsButtonVariant {
-  /// Solid brand fill, white label. One per view.
+  /// Главное действие: красный градиент со свечением. Одна на экран.
   primary,
 
-  /// White fill with a hairline ring. The default for secondary actions.
+  /// Обычная кнопка: белая таблетка с мягкой тенью. Рамки нет.
   stroke,
 
-  /// No fill, no ring. For tertiary actions inside a dense row.
+  /// Без заливки и тени — третье по важности действие в плотной строке.
   ghost,
 
-  /// Grey fill. The kit's bare `.btn`, used for destructive-but-not-scary
-  /// actions like Delete inside a settings row.
+  /// Серая заливка: тихое действие внутри строки настроек.
   neutral,
 
-  /// Red label on a soft red fill, for genuinely destructive actions.
+  /// Опасное действие: красная подпись на бледно-красной таблетке.
   danger,
 }
 
-/// Button heights. The console mock enlarges the web kit's 36/30 to stay
-/// thumb-friendly on a tablet.
+/// Высота кнопки: 48 px — обычная, 44 px — в плотной строке. Меньше 44 px
+/// под палец не бывает (было 44 и 36).
 enum DsButtonSize { md, sm }
 
 class DsButton extends StatelessWidget {
@@ -66,8 +66,9 @@ class DsButton extends StatelessWidget {
 
   bool get _enabled => onPressed != null && !busy;
 
-  double get _height => size == DsButtonSize.md ? AppLayout.touchTarget : 36;
-  double get _radius => size == DsButtonSize.md ? AppRadius.r10 : AppRadius.r8;
+  double get _height =>
+      size == DsButtonSize.md ? AppLayout.touchTarget : AppLayout.touchMin;
+  double get _radius => _height / 2;
   EdgeInsets get _padding => EdgeInsets.symmetric(
     horizontal: size == DsButtonSize.md ? AppSpace.s4 : AppSpace.s3,
   );
@@ -75,19 +76,26 @@ class DsButton extends StatelessWidget {
       size == DsButtonSize.md ? AppStyle.labelSm : AppStyle.labelXs;
   double get _iconSize => size == DsButtonSize.md ? 18 : 16;
 
+  bool get _isGradient => _enabled && variant == DsButtonVariant.primary;
+
   Color get _fill {
-    if (!_enabled) return AppColors.backgroundSecondary;
+    if (!_enabled) {
+      return variant == DsButtonVariant.ghost
+          ? Colors.transparent
+          : AppColors.soft;
+    }
     switch (variant) {
       case DsButtonVariant.primary:
-        return AppColors.backgroundBrand;
+        // Под градиентом; виден, только если тот не нарисован.
+        return AppColors.brand;
       case DsButtonVariant.stroke:
-        return AppColors.backgroundTertiary;
+        return AppColors.solid;
       case DsButtonVariant.ghost:
         return Colors.transparent;
       case DsButtonVariant.neutral:
-        return AppColors.backgroundSecondary;
+        return AppColors.soft2;
       case DsButtonVariant.danger:
-        return AppColors.backgroundErrorSoft;
+        return AppColors.tint;
     }
   }
 
@@ -95,27 +103,32 @@ class DsButton extends StatelessWidget {
     if (!_enabled) return AppColors.textDisabled;
     switch (variant) {
       case DsButtonVariant.primary:
-        return AppColors.textOnBrand;
+        return AppColors.onBrand;
       case DsButtonVariant.stroke:
       case DsButtonVariant.neutral:
-        return AppColors.textPrimary;
+        return AppColors.ink;
       case DsButtonVariant.ghost:
-        return AppColors.textSecondary;
+        return AppColors.ink2;
       case DsButtonVariant.danger:
-        return AppColors.textError;
+        return AppColors.tintInk;
     }
   }
-
-  BoxBorder? get _border => variant == DsButtonVariant.stroke
-      ? Border.all(color: AppColors.borderDefault)
-      : null;
 
   List<BoxShadow>? get _shadow {
     if (!_enabled) return null;
     switch (variant) {
       case DsButtonVariant.primary:
+        // Свечение главной кнопки, вполсилы: таких кнопок на старых
+        // экранах бывает несколько рядом, и полное свечение сливалось бы.
+        return const [
+          BoxShadow(
+            color: Color(0x47E5231A),
+            blurRadius: 16,
+            offset: Offset(0, 6),
+          ),
+        ];
       case DsButtonVariant.stroke:
-        return AppShadow.xs;
+        return AppShadow.inset;
       case DsButtonVariant.ghost:
       case DsButtonVariant.neutral:
       case DsButtonVariant.danger:
@@ -126,6 +139,12 @@ class DsButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final fg = _foreground;
+    final labelStyle = _labelStyle.copyWith(
+      color: fg,
+      fontWeight: variant == DsButtonVariant.primary
+          ? FontWeight.w800
+          : FontWeight.w700,
+    );
 
     final content = Row(
       mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
@@ -143,7 +162,7 @@ class DsButton extends StatelessWidget {
         Flexible(
           child: Text(
             label,
-            style: _labelStyle.copyWith(color: fg),
+            style: labelStyle,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
@@ -155,17 +174,25 @@ class DsButton extends StatelessWidget {
       ],
     );
 
-    return Material(
+    final primary = variant == DsButtonVariant.primary;
+    final button = Material(
       color: _fill,
       borderRadius: BorderRadius.circular(_radius),
       child: InkWell(
         onTap: _enabled ? onPressed : null,
         borderRadius: BorderRadius.circular(_radius),
+        splashColor: primary ? const Color(0x33FFFFFF) : null,
+        highlightColor: primary ? const Color(0x1AFFFFFF) : null,
         child: Ink(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(_radius),
-            border: _border,
-            boxShadow: _shadow,
+            gradient: _isGradient
+                ? const LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [AppColors.brandTop, AppColors.brandBottom],
+                  )
+                : null,
           ),
           child: Container(
             height: _height,
@@ -180,10 +207,23 @@ class DsButton extends StatelessWidget {
         ),
       ),
     );
+
+    // Тень — под кнопкой, отдельным слоем. В украшении Ink она ложилась
+    // поверх заливки Material и серила белую таблетку.
+    final shadow = _shadow;
+    if (shadow == null) return button;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(_radius),
+        boxShadow: shadow,
+      ),
+      child: button,
+    );
   }
 }
 
-/// A square icon-only button — the kit's `.icon-btn`.
+/// Кнопка из одного значка, без заливки: крестик панели, корзина в шапке.
+/// Рябь круглая. Стеклянная круглая кнопка — `GlassIconButton`.
 class DsIconButton extends StatelessWidget {
   const DsIconButton({
     super.key,
@@ -215,10 +255,10 @@ class DsIconButton extends StatelessWidget {
     final enabled = onPressed != null;
     Widget button = Material(
       color: Colors.transparent,
-      borderRadius: BorderRadius.circular(AppRadius.r10),
+      borderRadius: BorderRadius.circular(AppRadius.pill),
       child: InkWell(
         onTap: onPressed,
-        borderRadius: BorderRadius.circular(AppRadius.r10),
+        borderRadius: BorderRadius.circular(AppRadius.pill),
         child: SizedBox(
           width: size,
           height: size,
@@ -242,8 +282,8 @@ class DsIconButton extends StatelessWidget {
             top: 2,
             right: 0,
             child: Container(
-              constraints: const BoxConstraints(minWidth: 18),
-              height: 18,
+              constraints: const BoxConstraints(minWidth: 20),
+              height: 20,
               padding: const EdgeInsets.symmetric(horizontal: 5),
               alignment: Alignment.center,
               decoration: BoxDecoration(
@@ -256,7 +296,7 @@ class DsIconButton extends StatelessWidget {
               ),
               child: Text(
                 badgeCount! > 99 ? '99+' : '$badgeCount',
-                style: AppStyle.b4Semibold.copyWith(
+                style: AppStyle.tag.copyWith(
                   color: AppColors.textOnBrand,
                   height: 1,
                 ),

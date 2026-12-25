@@ -25,7 +25,7 @@ class DsSegmentItem<T> {
   final int? badge;
 }
 
-/// The kit's `.segment`: a group of pills on a grey track, one raised.
+/// Переключатель: таблетки в общей стеклянной полосе, выбранная — чёрная.
 ///
 /// Scrolls horizontally when the items do not fit rather than squeezing them —
 /// the labels are translated, and Turkmen runs long.
@@ -42,22 +42,25 @@ class DsSegment<T> extends StatelessWidget {
   final T value;
   final ValueChanged<T> onChanged;
 
-  /// Uses the web kit's tighter 30px height instead of a touch-sized one.
+  /// Пониже — для плотной шапки. Не ниже 44 px: это всё ещё под палец.
   final bool compact;
 
   @override
   Widget build(BuildContext context) {
-    final height = compact ? 34.0 : AppLayout.touchTarget;
+    final height = compact ? AppLayout.touchMin : AppLayout.touchTarget;
     return SideScroll(
       builder: (context, controller) => SingleChildScrollView(
         controller: controller,
         scrollDirection: Axis.horizontal,
         child: Container(
           padding: const EdgeInsets.all(3),
+          // Стекло без размытия: полоса часто лежит внутри карточки, и
+          // размывать под ней нечего.
           decoration: BoxDecoration(
-            color: AppColors.backgroundTertiary,
-            borderRadius: BorderRadius.circular(AppRadius.r12),
-            border: Border.all(color: AppColors.borderDefault),
+            color: AppColors.glassFallback,
+            borderRadius: BorderRadius.circular(AppRadius.pill),
+            border: Border.all(color: AppColors.glassEdge),
+            boxShadow: AppShadow.inset,
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -92,33 +95,36 @@ class _SegmentButton<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fg = selected
-        ? AppColors.textOnBrand
-        : (item.color ?? AppColors.textSecondary);
+    // Выбранное — чёрное, не красное: красный на экране один, и это
+    // главная кнопка.
+    final fg = selected ? AppColors.onSelected : (item.color ?? AppColors.ink);
 
     return Padding(
       padding: const EdgeInsets.only(right: 2),
       child: Material(
-        color: selected ? AppColors.backgroundBrand : Colors.transparent,
-        borderRadius: BorderRadius.circular(AppRadius.r10),
+        color: selected ? AppColors.selected : Colors.transparent,
+        borderRadius: BorderRadius.circular(AppRadius.pill),
         elevation: 0,
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(AppRadius.r10),
+          borderRadius: BorderRadius.circular(AppRadius.pill),
           child: Container(
             height: height,
             constraints: const BoxConstraints(minWidth: 64),
-            padding: const EdgeInsets.symmetric(horizontal: AppSpace.s3),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpace.s4),
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(AppRadius.r10),
+              borderRadius: BorderRadius.circular(AppRadius.pill),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
                   item.label,
-                  style: AppStyle.labelSm.copyWith(color: fg),
+                  style: AppStyle.labelSm.copyWith(
+                    color: fg,
+                    fontWeight: selected ? FontWeight.w800 : FontWeight.w700,
+                  ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -126,10 +132,10 @@ class _SegmentButton<T> extends StatelessWidget {
                   const SizedBox(width: 6),
                   Text(
                     '${item.badge}',
-                    style: AppStyle.b4Medium.copyWith(
+                    style: AppStyle.b4Regular.copyWith(
                       color: selected
-                          ? AppColors.textOnBrand
-                          : AppColors.textFaint,
+                          ? AppColors.onSelectedMuted
+                          : AppColors.ink3,
                     ),
                   ),
                 ],
@@ -142,8 +148,8 @@ class _SegmentButton<T> extends StatelessWidget {
   }
 }
 
-/// The large pill chips above the menu grid — bigger than a segment item and
-/// filled with the brand colour when picked.
+/// Вкладка-таблетка над сеткой меню: стеклянная, выбранная — чёрная с
+/// тенью.
 class DsChoiceChip extends StatelessWidget {
   const DsChoiceChip({
     super.key,
@@ -171,11 +177,21 @@ class DsChoiceChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fg = selected ? AppColors.textOnBrand : AppColors.textSecondary;
+    final fg = selected ? AppColors.onSelected : AppColors.ink;
+    // Тень — отдельным слоем под таблеткой, а не в украшении Ink: там она
+    // легла бы поверх заливки.
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(AppRadius.full),
+        boxShadow: selected ? AppShadow.selected : AppShadow.inset,
+      ),
+      child: _chip(fg),
+    );
+  }
+
+  Widget _chip(Color fg) {
     return Material(
-      color: selected
-          ? AppColors.backgroundBrand
-          : AppColors.backgroundTertiary,
+      color: selected ? AppColors.selected : AppColors.solid,
       borderRadius: BorderRadius.circular(AppRadius.full),
       child: InkWell(
         onTap: onTap,
@@ -183,14 +199,9 @@ class DsChoiceChip extends StatelessWidget {
         child: Ink(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(AppRadius.full),
-            border: Border.all(
-              color: selected
-                  ? AppColors.backgroundBrand
-                  : AppColors.borderDefault,
-            ),
           ),
           child: Container(
-            height: compact ? 34 : 48,
+            height: compact ? AppLayout.touchMin : AppLayout.control,
             padding: EdgeInsets.symmetric(
               horizontal: compact ? AppSpace.s3 : AppSpace.s5,
             ),
@@ -201,16 +212,21 @@ class DsChoiceChip extends StatelessWidget {
                 Text(
                   label,
                   style: (compact ? AppStyle.labelXs : AppStyle.labelSm)
-                      .copyWith(color: fg),
+                      .copyWith(
+                        color: fg,
+                        fontWeight: selected
+                            ? FontWeight.w800
+                            : FontWeight.w700,
+                      ),
                 ),
                 if (count != null) ...[
                   const SizedBox(width: AppSpace.s2),
                   Text(
                     '$count',
-                    style: AppStyle.b3Medium.copyWith(
+                    style: AppStyle.b3Regular.copyWith(
                       color: selected
-                          ? AppColors.textOnBrand.withValues(alpha: 0.7)
-                          : AppColors.textFaint,
+                          ? AppColors.onSelectedMuted
+                          : AppColors.ink3,
                     ),
                   ),
                 ],
@@ -244,7 +260,7 @@ class DsChoiceChip extends StatelessWidget {
   }
 }
 
-/// The 54×30 pill switch used on every settings row.
+/// Выключатель 58×34: включён — зелёный. Зона нажатия — 44 px по высоте.
 class DsSwitch extends StatelessWidget {
   const DsSwitch({
     super.key,
@@ -274,12 +290,12 @@ class DsSwitch extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         child: Padding(
           // Pad the hit area out to a finger without growing the visual.
-          padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 2),
+          padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 2),
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 180),
             curve: Curves.easeOut,
-            width: 54,
-            height: 30,
+            width: 58,
+            height: 34,
             decoration: BoxDecoration(
               color: track,
               borderRadius: BorderRadius.circular(AppRadius.full),
@@ -290,12 +306,18 @@ class DsSwitch extends StatelessWidget {
               alignment: value ? Alignment.centerRight : Alignment.centerLeft,
               child: Container(
                 margin: const EdgeInsets.symmetric(horizontal: 4),
-                width: 22,
-                height: 22,
+                width: 26,
+                height: 26,
                 decoration: const BoxDecoration(
                   color: AppColors.white,
                   shape: BoxShape.circle,
-                  boxShadow: AppShadow.xs,
+                  boxShadow: [
+                    BoxShadow(
+                      color: Color(0x33000000),
+                      blurRadius: 2,
+                      offset: Offset(0, 1),
+                    ),
+                  ],
                 ),
               ),
             ),

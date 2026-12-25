@@ -8,9 +8,9 @@ import '../../utils/tokens.dart';
 ///
 /// Material's `FilterChip` and `ChoiceChip` came with the default theme — grey
 /// fills, near-black labels, a drop shadow of their own — and a screenful of
-/// them read as a wall rather than as a choice. This one is the kit's: a
-/// hairline ring when it is off, brand-tinted with a tick when it is on, and
-/// the label never darker than the text around it.
+/// them read as a wall rather than as a choice. This one is the kit's: белая
+/// таблетка с волоском, пока выключена; чёрная с галочкой, когда выбрана —
+/// выбранное в «Стекле» чёрное, а не красное.
 class DsTagChip extends StatelessWidget {
   const DsTagChip({
     super.key,
@@ -40,7 +40,7 @@ class DsTagChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fg = selected ? AppColors.textBrand : AppColors.textSecondary;
+    final fg = selected ? AppColors.onSelected : AppColors.ink;
     final body = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -58,11 +58,17 @@ class DsTagChip extends StatelessWidget {
         ),
         if (caption != null) ...[
           const SizedBox(width: 6),
-          Container(width: 1, height: 11, color: AppColors.borderDefault),
+          Container(
+            width: 1,
+            height: 11,
+            color: selected ? const Color(0x4DFFFFFF) : AppColors.borderDefault,
+          ),
           const SizedBox(width: 6),
           Text(
             caption!,
-            style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
+            style: AppStyle.paraXs.copyWith(
+              color: selected ? AppColors.onSelectedMuted : AppColors.ink3,
+            ),
           ),
         ],
         if (onRemove != null) ...[
@@ -77,7 +83,7 @@ class DsTagChip extends StatelessWidget {
               child: Icon(
                 Icons.close,
                 size: 14,
-                color: selected ? fg : AppColors.textFaint,
+                color: selected ? fg : AppColors.ink3,
               ),
             ),
           ),
@@ -86,9 +92,7 @@ class DsTagChip extends StatelessWidget {
     );
 
     return Material(
-      color: selected
-          ? AppColors.backgroundBrandSoft
-          : AppColors.backgroundTertiary,
+      color: selected ? AppColors.selected : AppColors.solid,
       borderRadius: BorderRadius.circular(AppRadius.full),
       child: InkWell(
         onTap: onTap,
@@ -96,15 +100,14 @@ class DsTagChip extends StatelessWidget {
         child: Ink(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(AppRadius.full),
-            border: Border.all(
-              color: selected ? AppColors.borderBrand : AppColors.borderDefault,
-            ),
+            border: selected ? null : Border.all(color: AppColors.hair),
           ),
           // Никакого alignment: Container с выравниванием растягивается на всю
           // ширину, какую даёт родитель, и чипы в Wrap выходят одинаково
           // широкими вместо того, чтобы облегать подпись.
           child: Container(
-            height: 34,
+            // Чип нажимают и снимают с блюда пальцем — не ниже 44 px.
+            height: AppLayout.touchMin,
             constraints: const BoxConstraints(maxWidth: 260),
             padding: EdgeInsets.fromLTRB(
               AppSpace.s3,

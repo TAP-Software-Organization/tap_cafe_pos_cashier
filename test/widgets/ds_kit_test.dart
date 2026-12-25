@@ -112,9 +112,11 @@ void main() {
       expect(picked, 'open');
     });
 
-    testWidgets('the selected item carries the brand fill', (tester) async {
+    testWidgets('the selected item carries the selected fill', (tester) async {
       // It used to be a white pill on a grey track; the track blended into the
-      // page and the selection did not read as chosen.
+      // page and the selection did not read as chosen. Then it was the brand
+      // red. In «Стекло» what is chosen is black: red is kept for the one
+      // main button on a screen.
       await tester.pumpWidget(
         _host(
           DsSegment<String>(
@@ -132,7 +134,8 @@ void main() {
           .widgetList<Material>(find.byType(Material))
           .map((m) => m.color)
           .toList();
-      expect(materials, contains(AppColors.backgroundBrand));
+      expect(materials, contains(AppColors.selected));
+      expect(materials, isNot(contains(AppColors.backgroundBrand)));
     });
 
     testWidgets('an unselected item keeps its own tint', (tester) async {

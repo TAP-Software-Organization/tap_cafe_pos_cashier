@@ -87,7 +87,7 @@ class DsPickerField<T> extends StatelessWidget {
                           : Icons.radio_button_unchecked,
                       size: 20,
                       color: option.value == selected
-                          ? AppColors.textBrand
+                          ? AppColors.ink
                           : AppColors.textFaint,
                     ),
                     const SizedBox(width: AppSpace.s3),
@@ -141,10 +141,10 @@ class DsPickerField<T> extends StatelessWidget {
         const SizedBox(height: 6),
         Material(
           color: Colors.transparent,
-          borderRadius: BorderRadius.circular(AppRadius.r10),
+          borderRadius: BorderRadius.circular(AppRadius.inner),
           child: InkWell(
             onTap: enabled ? () => _open(context) : null,
-            borderRadius: BorderRadius.circular(AppRadius.r10),
+            borderRadius: BorderRadius.circular(AppRadius.inner),
             child: Ink(
               height: AppLayout.touchTarget,
               padding: const EdgeInsets.symmetric(horizontal: AppSpace.s3),
@@ -152,7 +152,7 @@ class DsPickerField<T> extends StatelessWidget {
                 color: enabled
                     ? AppColors.backgroundTertiary
                     : AppColors.backgroundSecondary,
-                borderRadius: BorderRadius.circular(AppRadius.r10),
+                borderRadius: BorderRadius.circular(AppRadius.inner),
                 border: Border.all(color: AppColors.borderDefault),
               ),
               child: Row(
