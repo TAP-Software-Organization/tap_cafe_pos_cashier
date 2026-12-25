@@ -7210,4 +7210,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get secGlassHandOverTile => 'Hand over till';
+
+  @override
+  String get secGlassMoveUp => 'Move up';
+
+  @override
+  String get secGlassMoveDown => 'Move down';
 }

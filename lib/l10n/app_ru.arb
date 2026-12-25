@@ -2718,5 +2718,7 @@
   "secGlassDishMain": "Основное",
   "secGlassDishPrice": "Цена и порции",
   "secGlassTillPrinterTile": "Принтер кассы",
-  "secGlassHandOverTile": "Передать кассу"
+  "secGlassHandOverTile": "Передать кассу",
+  "secGlassMoveUp": "Выше",
+  "secGlassMoveDown": "Ниже"
 }

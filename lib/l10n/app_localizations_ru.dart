@@ -7266,4 +7266,10 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get secGlassHandOverTile => 'Передать кассу';
+
+  @override
+  String get secGlassMoveUp => 'Выше';
+
+  @override
+  String get secGlassMoveDown => 'Ниже';
 }

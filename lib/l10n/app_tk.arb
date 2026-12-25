@@ -2729,5 +2729,7 @@
   "secGlassDishMain": "Esasy",
   "secGlassDishPrice": "Baha we porsiýalar",
   "secGlassTillPrinterTile": "Kassa printeri",
-  "secGlassHandOverTile": "Kassany geçirmek"
+  "secGlassHandOverTile": "Kassany geçirmek",
+  "secGlassMoveUp": "Ýokaryk",
+  "secGlassMoveDown": "Aşak"
 }

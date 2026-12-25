@@ -380,6 +380,28 @@ class _CategoriesTabState extends State<CategoriesTab> {
                 onTap: () => setState(() => _selectedId = c.id),
               ),
             ),
+            // «Порядок»: стрелки и ручка. На сенсорной кассе стрелка
+            // надёжнее перетаскивания; обе шлют одно и то же (`_reorder`).
+            if (reorder) ...[
+              _OrderArrow(
+                key: ValueKey('tree_up_${c.id}'),
+                up: true,
+                tooltip: l10n.secGlassMoveUp,
+                onPressed: i == 0
+                    ? null
+                    : () => _reorder(state.categories, i, i - 1),
+              ),
+              _OrderArrow(
+                key: ValueKey('tree_down_${c.id}'),
+                up: false,
+                tooltip: l10n.secGlassMoveDown,
+                // Как у перетаскивания: «встать после следующей» — это
+                // место через одно.
+                onPressed: i == shown.length - 1
+                    ? null
+                    : () => _reorder(state.categories, i, i + 2),
+              ),
+            ],
             if (reorder)
               ReorderableDragStartListener(
                 index: i,
@@ -416,4 +438,39 @@ class _CategoriesTabState extends State<CategoriesTab> {
       itemBuilder: (_, i) => row(i),
     );
   }
+}
+
+/// Стрелка порядка в строке дерева: 36 px по ширине, зона нажатия — во всю
+/// высоту строки.
+class _OrderArrow extends StatelessWidget {
+  const _OrderArrow({
+    super.key,
+    required this.up,
+    required this.tooltip,
+    required this.onPressed,
+  });
+
+  final bool up;
+  final String tooltip;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) => Tooltip(
+    message: tooltip,
+    child: InkResponse(
+      onTap: onPressed,
+      radius: 24,
+      child: SizedBox(
+        width: 36,
+        height: AppLayout.touchMin,
+        child: Center(
+          child: GlassGlyph(
+            up ? GlassIcons.up : GlassIcons.down,
+            size: 20,
+            color: onPressed == null ? AppColors.hair : AppColors.ink2,
+          ),
+        ),
+      ),
+    ),
+  );
 }

@@ -42,7 +42,12 @@ class DishRow extends StatelessWidget {
     required this.categoryId,
     required this.index,
     this.reorderMode = false,
+    this.count,
   });
+
+  /// Сколько блюд в категории — последней строке некуда вниз. Null — стрелок
+  /// нет, только ручка.
+  final int? count;
 
   @override
   Widget build(BuildContext context) {
@@ -91,6 +96,42 @@ class DishRow extends StatelessWidget {
       ),
       child: Row(
         children: [
+          if (canManageMenu && reorderMode && index >= 0 && count != null) ...[
+            // Стрелки рядом с ручкой: на сенсорной кассе они надёжнее
+            // перетаскивания. Событие то же, что шлёт перетаскивание.
+            for (final up in const [true, false])
+              Tooltip(
+                message: up
+                    ? l10nOf(context).secGlassMoveUp
+                    : l10nOf(context).secGlassMoveDown,
+                child: InkResponse(
+                  key: ValueKey('dish_${up ? 'up' : 'down'}_${product?.id}'),
+                  radius: 24,
+                  onTap: (up ? index == 0 : index == count! - 1)
+                      ? null
+                      : () => context.read<MenuControlBloc>().add(
+                          MenuControlReorderProducts(
+                            categoryId: categoryId,
+                            oldIndex: index,
+                            newIndex: up ? index - 1 : index + 1,
+                          ),
+                        ),
+                  child: SizedBox(
+                    width: 30,
+                    height: AppLayout.touchMin,
+                    child: Center(
+                      child: GlassGlyph(
+                        up ? GlassIcons.up : GlassIcons.down,
+                        size: 20,
+                        color: (up ? index == 0 : index == count! - 1)
+                            ? AppColors.hair
+                            : AppColors.ink2,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
           if (canManageMenu && reorderMode) ...[
             index >= 0
                 ? ReorderableDragStartListener(
@@ -112,33 +153,38 @@ class DishRow extends StatelessWidget {
           ],
           // Снимок заполняет плитку, а не лежит в ней квадратиком: гость
           // видит тот же снимок обрезанным по карточке — здесь он такой же.
-          ClipRRect(
-            borderRadius: BorderRadius.circular(AppRadius.chip),
-            child: Container(
-              width: 48,
-              height: 48,
-              // Пустая плитка фото — как на макете: серый градиент без значка.
-              decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [AppColors.photoTop, AppColors.photoBottom],
+          // В режиме «Порядок» снимка нет: его место занимают стрелки и
+          // ручка, а порядок читают по названиям.
+          if (!(canManageMenu && reorderMode)) ...[
+            ClipRRect(
+              borderRadius: BorderRadius.circular(AppRadius.chip),
+              child: Container(
+                width: 48,
+                height: 48,
+                // Пустая плитка фото — как на макете: серый градиент без значка.
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [AppColors.photoTop, AppColors.photoBottom],
+                  ),
                 ),
+                child: product?.imageUrl != null
+                    ? CachedNetworkImage(
+                        imageUrl: '${ApiConfig.baseUrl}${product!.imageUrl!}',
+                        memCacheWidth: photoDecodeWidth(context, 48),
+                        width: 48,
+                        height: 48,
+                        fit: BoxFit.cover,
+                        placeholder: (_, __) => _photoMissing(),
+                        errorWidget: (_, __, ___) => _photoMissing(),
+                      )
+                    : _imagePlaceholder(),
               ),
-              child: product?.imageUrl != null
-                  ? CachedNetworkImage(
-                      imageUrl: '${ApiConfig.baseUrl}${product!.imageUrl!}',
-                      memCacheWidth: photoDecodeWidth(context, 48),
-                      width: 48,
-                      height: 48,
-                      fit: BoxFit.cover,
-                      placeholder: (_, __) => _photoMissing(),
-                      errorWidget: (_, __, ___) => _photoMissing(),
-                    )
-                  : _imagePlaceholder(),
             ),
-          ),
-          const SizedBox(width: 12),
+            const SizedBox(width: 12),
+          ] else
+            const SizedBox(width: 4),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

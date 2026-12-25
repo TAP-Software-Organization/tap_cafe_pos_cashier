@@ -4011,5 +4011,7 @@
   "secGlassDishMain": "Main",
   "secGlassDishPrice": "Price and portions",
   "secGlassTillPrinterTile": "Till printer",
-  "secGlassHandOverTile": "Hand over till"
+  "secGlassHandOverTile": "Hand over till",
+  "secGlassMoveUp": "Move up",
+  "secGlassMoveDown": "Move down"
 }

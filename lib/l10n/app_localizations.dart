@@ -12629,6 +12629,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Hand over till'**
   String get secGlassHandOverTile;
+
+  /// No description provided for @secGlassMoveUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Move up'**
+  String get secGlassMoveUp;
+
+  /// No description provided for @secGlassMoveDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Move down'**
+  String get secGlassMoveDown;
 }
 
 class _AppLocalizationsDelegate

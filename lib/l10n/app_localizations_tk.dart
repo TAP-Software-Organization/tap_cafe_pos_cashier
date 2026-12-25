@@ -7121,4 +7121,10 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get secGlassHandOverTile => 'Kassany geçirmek';
+
+  @override
+  String get secGlassMoveUp => 'Ýokaryk';
+
+  @override
+  String get secGlassMoveDown => 'Aşak';
 }

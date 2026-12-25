@@ -385,6 +385,7 @@ class CategorySectionState extends State<CategorySection> {
         categoryId: widget.category.id,
         index: entry.key,
         reorderMode: widget.reorderMode,
+        count: widget.category.products.length,
       ),
   ];
 
