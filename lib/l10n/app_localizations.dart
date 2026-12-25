@@ -12521,6 +12521,156 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add'**
   String get repGlassAdd;
+
+  /// No description provided for @repGlassShown.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing {shown} of {total} · scroll for the rest'**
+  String repGlassShown(int shown, int total);
+
+  /// No description provided for @repGlassScrollUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Up'**
+  String get repGlassScrollUp;
+
+  /// No description provided for @repGlassScrollDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Down'**
+  String get repGlassScrollDown;
+
+  /// No description provided for @repGlassShiftCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'Current shift'**
+  String get repGlassShiftCurrent;
+
+  /// No description provided for @repGlassShiftsOfDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Shifts of the day'**
+  String get repGlassShiftsOfDay;
+
+  /// No description provided for @repGlassPickShifts.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick shifts'**
+  String get repGlassPickShifts;
+
+  /// No description provided for @repGlassMoney.
+  ///
+  /// In en, this message translates to:
+  /// **'Money'**
+  String get repGlassMoney;
+
+  /// No description provided for @repGlassShiftRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'running'**
+  String get repGlassShiftRunning;
+
+  /// No description provided for @repGlassCashSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Till and shifts'**
+  String get repGlassCashSection;
+
+  /// No description provided for @repGlassTapOpensCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'tap opens the category'**
+  String get repGlassTapOpensCategory;
+
+  /// No description provided for @repGlassCategoryIs.
+  ///
+  /// In en, this message translates to:
+  /// **'Category: {name}'**
+  String repGlassCategoryIs(String name);
+
+  /// No description provided for @repGlassCategoryAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Category: all'**
+  String get repGlassCategoryAll;
+
+  /// No description provided for @repGlassShareInCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'share is counted within the category'**
+  String get repGlassShareInCategory;
+
+  /// No description provided for @repGlassCashiers.
+  ///
+  /// In en, this message translates to:
+  /// **'Cashiers'**
+  String get repGlassCashiers;
+
+  /// No description provided for @repGlassAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get repGlassAll;
+
+  /// No description provided for @repGlassWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'What'**
+  String get repGlassWhat;
+
+  /// No description provided for @repGlassLineOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Line taken off'**
+  String get repGlassLineOff;
+
+  /// No description provided for @repGlassCancelledOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled order'**
+  String get repGlassCancelledOrder;
+
+  /// No description provided for @repGlassOrderNo.
+  ///
+  /// In en, this message translates to:
+  /// **'Order № {number}'**
+  String repGlassOrderNo(String number);
+
+  /// No description provided for @repGlassOrderLower.
+  ///
+  /// In en, this message translates to:
+  /// **'order № {number}'**
+  String repGlassOrderLower(String number);
+
+  /// No description provided for @repGlassCreated.
+  ///
+  /// In en, this message translates to:
+  /// **'placed'**
+  String get repGlassCreated;
+
+  /// No description provided for @repGlassLinesAndSum.
+  ///
+  /// In en, this message translates to:
+  /// **'lines · amount'**
+  String get repGlassLinesAndSum;
+
+  /// No description provided for @repGlassFind.
+  ///
+  /// In en, this message translates to:
+  /// **'Find'**
+  String get repGlassFind;
+
+  /// No description provided for @repGlassTableTimeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Top earners first; the bar is the table\'s revenue'**
+  String get repGlassTableTimeHint;
+
+  /// No description provided for @repGlassToAccounting.
+  ///
+  /// In en, this message translates to:
+  /// **'To accounting'**
+  String get repGlassToAccounting;
 }
 
 class _AppLocalizationsDelegate

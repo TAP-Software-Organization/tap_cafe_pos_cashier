@@ -7056,4 +7056,88 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get repGlassAdd => 'Goş';
+
+  @override
+  String repGlassShown(int shown, int total) {
+    return '$total sanydan $shown görkezilýär · galany aýlanýar';
+  }
+
+  @override
+  String get repGlassScrollUp => 'Ýokary';
+
+  @override
+  String get repGlassScrollDown => 'Aşak';
+
+  @override
+  String get repGlassShiftCurrent => 'Häzirki smena';
+
+  @override
+  String get repGlassShiftsOfDay => 'Günüň smenalary';
+
+  @override
+  String get repGlassPickShifts => 'Smenalary saýla';
+
+  @override
+  String get repGlassMoney => 'Pul';
+
+  @override
+  String get repGlassShiftRunning => 'dowam edýär';
+
+  @override
+  String get repGlassCashSection => 'Kassa we smenalar';
+
+  @override
+  String get repGlassTapOpensCategory => 'basanyňda kategoriýa açylýar';
+
+  @override
+  String repGlassCategoryIs(String name) {
+    return 'Kategoriýa: $name';
+  }
+
+  @override
+  String get repGlassCategoryAll => 'Kategoriýa: ählisi';
+
+  @override
+  String get repGlassShareInCategory => 'paý kategoriýanyň içinde hasaplanýar';
+
+  @override
+  String get repGlassCashiers => 'Kassirler';
+
+  @override
+  String get repGlassAll => 'Ählisi';
+
+  @override
+  String get repGlassWhat => 'Näme';
+
+  @override
+  String get repGlassLineOff => 'Aýrylan pozisiýa';
+
+  @override
+  String get repGlassCancelledOrder => 'Ýatyrylan sargyt';
+
+  @override
+  String repGlassOrderNo(String number) {
+    return 'Sargyt № $number';
+  }
+
+  @override
+  String repGlassOrderLower(String number) {
+    return 'sargyt № $number';
+  }
+
+  @override
+  String get repGlassCreated => 'döredildi';
+
+  @override
+  String get repGlassLinesAndSum => 'pozisiýa · jemi';
+
+  @override
+  String get repGlassFind => 'Tap';
+
+  @override
+  String get repGlassTableTimeHint =>
+      'Köp gazanýan stollar ýokarda; zolak — stoluň girdejisi';
+
+  @override
+  String get repGlassToAccounting => 'Buhgalteriýa';
 }

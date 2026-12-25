@@ -129,6 +129,9 @@ class _ReportLoaderState<T> extends State<ReportLoader<T>> {
       );
     }
     return Stack(
+      // Высоту, которую отчёту дали, получает и он сам: последняя карточка
+      // тянется до низа экрана.
+      fit: StackFit.passthrough,
       children: [
         widget.builder(context, data),
         if (_loading)
@@ -166,7 +169,7 @@ class ReportProblem extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
+                GlassGlyph.of(
                   tooOld ? Icons.system_update_alt : Icons.error_outline,
                   size: 36,
                   color: tooOld ? AppColors.waitInk : AppColors.tintInk,
@@ -349,7 +352,7 @@ Widget? rpDelta(num? cur, num? prev, {bool invert = false}) {
   return Row(
     mainAxisSize: MainAxisSize.min,
     children: [
-      Icon(
+      GlassGlyph.of(
         up ? Icons.arrow_drop_up : Icons.arrow_drop_down,
         size: 18,
         color: color,
@@ -652,6 +655,25 @@ class RpPaperOnly extends StatelessWidget {
   Widget build(BuildContext context) {
     return Offstage(child: ExcludeSemantics(child: child));
   }
+}
+
+/// Заголовок и подпись периода для листа, когда на экране открыт не сам
+/// отчёт, а его часть со своим листом — блюда одной категории. Печать ищет
+/// этот виджет в отчёте и, если нашла, берёт заголовок отсюда.
+class RpPaperHead extends StatelessWidget {
+  const RpPaperHead({
+    super.key,
+    required this.title,
+    required this.period,
+    required this.child,
+  });
+
+  final String title;
+  final String period;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => child;
 }
 
 /// A titled glass panel.
@@ -989,7 +1011,7 @@ class _RpBarListState extends State<RpBarList> {
         ? null
         : Padding(
             padding: const EdgeInsets.only(right: AppSpace.s1),
-            child: Icon(
+            child: GlassGlyph.of(
               isOpen ? Icons.expand_more : Icons.chevron_right,
               size: 20,
               color: AppColors.ink2,
@@ -1001,7 +1023,11 @@ class _RpBarListState extends State<RpBarList> {
         ? null
         : const Padding(
             padding: EdgeInsets.only(left: AppSpace.s1),
-            child: Icon(Icons.chevron_right, size: 20, color: AppColors.ink3),
+            child: GlassGlyph.of(
+              Icons.chevron_right,
+              size: 20,
+              color: AppColors.ink3,
+            ),
           );
 
     final bar = LayoutBuilder(

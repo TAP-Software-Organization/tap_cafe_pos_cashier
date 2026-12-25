@@ -180,7 +180,7 @@ class AccProblem extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
+                GlassGlyph.of(
                   tooOld ? Icons.system_update_alt : Icons.error_outline,
                   size: 36,
                   color: tooOld ? AppColors.waitInk : AppColors.tintInk,

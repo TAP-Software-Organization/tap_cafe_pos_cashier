@@ -7194,4 +7194,88 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get repGlassAdd => 'Добавить';
+
+  @override
+  String repGlassShown(int shown, int total) {
+    return 'Показаны $shown из $total · остальные листаются';
+  }
+
+  @override
+  String get repGlassScrollUp => 'Выше';
+
+  @override
+  String get repGlassScrollDown => 'Ниже';
+
+  @override
+  String get repGlassShiftCurrent => 'Текущая смена';
+
+  @override
+  String get repGlassShiftsOfDay => 'Смены за день';
+
+  @override
+  String get repGlassPickShifts => 'Выбрать смены';
+
+  @override
+  String get repGlassMoney => 'Деньги';
+
+  @override
+  String get repGlassShiftRunning => 'идёт';
+
+  @override
+  String get repGlassCashSection => 'Касса и смены';
+
+  @override
+  String get repGlassTapOpensCategory => 'касание открывает категорию';
+
+  @override
+  String repGlassCategoryIs(String name) {
+    return 'Категория: $name';
+  }
+
+  @override
+  String get repGlassCategoryAll => 'Категория: все';
+
+  @override
+  String get repGlassShareInCategory => 'доля считается внутри категории';
+
+  @override
+  String get repGlassCashiers => 'Кассиры';
+
+  @override
+  String get repGlassAll => 'Все';
+
+  @override
+  String get repGlassWhat => 'Что';
+
+  @override
+  String get repGlassLineOff => 'Снятая позиция';
+
+  @override
+  String get repGlassCancelledOrder => 'Отменённый заказ';
+
+  @override
+  String repGlassOrderNo(String number) {
+    return 'Заказ № $number';
+  }
+
+  @override
+  String repGlassOrderLower(String number) {
+    return 'заказ № $number';
+  }
+
+  @override
+  String get repGlassCreated => 'создан';
+
+  @override
+  String get repGlassLinesAndSum => 'позиций · сумма';
+
+  @override
+  String get repGlassFind => 'Найти';
+
+  @override
+  String get repGlassTableTimeHint =>
+      'Сверху столы, которые приносят больше; полоса — выручка стола';
+
+  @override
+  String get repGlassToAccounting => 'К бухгалтерии';
 }

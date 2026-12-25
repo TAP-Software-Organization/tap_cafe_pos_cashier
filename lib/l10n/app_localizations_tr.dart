@@ -7129,4 +7129,88 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get repGlassAdd => 'Add';
+
+  @override
+  String repGlassShown(int shown, int total) {
+    return 'Showing $shown of $total · scroll for the rest';
+  }
+
+  @override
+  String get repGlassScrollUp => 'Up';
+
+  @override
+  String get repGlassScrollDown => 'Down';
+
+  @override
+  String get repGlassShiftCurrent => 'Current shift';
+
+  @override
+  String get repGlassShiftsOfDay => 'Shifts of the day';
+
+  @override
+  String get repGlassPickShifts => 'Pick shifts';
+
+  @override
+  String get repGlassMoney => 'Money';
+
+  @override
+  String get repGlassShiftRunning => 'running';
+
+  @override
+  String get repGlassCashSection => 'Till and shifts';
+
+  @override
+  String get repGlassTapOpensCategory => 'tap opens the category';
+
+  @override
+  String repGlassCategoryIs(String name) {
+    return 'Category: $name';
+  }
+
+  @override
+  String get repGlassCategoryAll => 'Category: all';
+
+  @override
+  String get repGlassShareInCategory => 'share is counted within the category';
+
+  @override
+  String get repGlassCashiers => 'Cashiers';
+
+  @override
+  String get repGlassAll => 'All';
+
+  @override
+  String get repGlassWhat => 'What';
+
+  @override
+  String get repGlassLineOff => 'Line taken off';
+
+  @override
+  String get repGlassCancelledOrder => 'Cancelled order';
+
+  @override
+  String repGlassOrderNo(String number) {
+    return 'Order № $number';
+  }
+
+  @override
+  String repGlassOrderLower(String number) {
+    return 'order № $number';
+  }
+
+  @override
+  String get repGlassCreated => 'placed';
+
+  @override
+  String get repGlassLinesAndSum => 'lines · amount';
+
+  @override
+  String get repGlassFind => 'Find';
+
+  @override
+  String get repGlassTableTimeHint =>
+      'Top earners first; the bar is the table\'s revenue';
+
+  @override
+  String get repGlassToAccounting => 'To accounting';
 }
