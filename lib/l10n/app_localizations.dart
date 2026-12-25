@@ -12473,6 +12473,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Stocktake'**
   String get secGlassStockCountShort;
+
+  /// No description provided for @secGlassBackToStock.
+  ///
+  /// In en, this message translates to:
+  /// **'To stock'**
+  String get secGlassBackToStock;
+
+  /// No description provided for @secGlassBackToReceiving.
+  ///
+  /// In en, this message translates to:
+  /// **'To receiving'**
+  String get secGlassBackToReceiving;
+
+  /// No description provided for @secGlassBackToCount.
+  ///
+  /// In en, this message translates to:
+  /// **'To the count'**
+  String get secGlassBackToCount;
 }
 
 class _AppLocalizationsDelegate

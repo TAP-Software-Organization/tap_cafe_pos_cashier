@@ -18,6 +18,8 @@ import '../../utils/money.dart';
 import '../../utils/style.dart';
 import '../../utils/tokens.dart';
 import '../../widgets/ds/ds.dart';
+import '../../widgets/glass_form_screen.dart';
+import '../../widgets/glass_section_scaffold.dart';
 import 'invoices_history_sheet.dart';
 
 /// A delivery arriving at the back door, typed in while the driver waits.
@@ -254,58 +256,54 @@ class _ReceivingSheetState extends State<ReceivingSheet> {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (_error != null) ...[
-                // Beside the button that was refused, rather than wherever
-                // the list happened to be scrolled to.
+                // Beside the total and the button that was refused, rather
+                // than wherever the list happened to be scrolled to.
                 Text(
                   _error!,
                   style: AppStyle.paraXs.copyWith(color: AppColors.textError),
                 ),
-                const SizedBox(height: AppSpace.s3),
+                const SizedBox(height: AppSpace.s2),
               ],
-              Row(
-                children: [
-                  Text(l10n.receivingTotal, style: AppStyle.labelSm),
-                  const Spacer(),
-                  Text(Money.format(_total), style: AppStyle.h4Semibold),
-                ],
-              ),
-              const SizedBox(height: AppSpace.s3),
-              DsButton.primary(
-                label: l10n.receivingPost,
-                expand: true,
-                busy: _busy,
-                onPressed: _busy ? null : _post,
+              GlassFormTotal(
+                label: l10n.receivingTotal,
+                value: Money.format(_total),
               ),
             ],
           );
 
-    return DsFullScreen(
+    // Раскладка макета GlassReceiving: лист накладной в карточке, всё, что
+    // что-то делает, — плитками справа, итог прижат к низу листа.
+    return GlassFormScreen(
       title: l10n.receivingTitle,
       subtitle: l10n.receivingSubtitle,
+      backLabel: l10n.stockTab,
+      backTileLabel: l10n.secGlassBackToStock,
       onClose: () => Navigator.of(context).pop(false),
-      // Прошлые приходы — в шапке самого прихода, как у инвентаризации:
-      // «почём брали в прошлый раз» спрашивают, уже вбивая накладную.
-      headTrailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          // Печатают то, что набрано, ещё до проведения: накладную сверяют с
-          // поставщиком, пока он не уехал (Расул, 21 дек 2026). Пока ни одной
-          // строки нет, печатать нечего.
-          DsButton(
-            size: DsButtonSize.sm,
-            label: l10n.receivingPrintNote,
-            icon: Icons.print_outlined,
-            onPressed: _busy || _filled.isEmpty ? null : _printNote,
-          ),
-          const SizedBox(width: AppSpace.s2),
-          DsButton(
-            size: DsButtonSize.sm,
-            label: l10n.invoicesHistoryOpen,
-            icon: Icons.history,
-            onPressed: _busy ? null : _history,
-          ),
-        ],
-      ),
+      actions: [
+        // Единственное красное на экране. Пока приход уходит на бокс,
+        // плитка не нажимается — второй раз его не отправить.
+        GlassSectionAction(
+          label: l10n.receivingPost,
+          icon: Icons.check,
+          tone: GlassTileTone.primary,
+          onPressed: _busy || _loading ? null : _post,
+        ),
+        // Печатают то, что набрано, ещё до проведения: накладную сверяют с
+        // поставщиком, пока он не уехал (Расул, 21 дек 2026). Пока ни одной
+        // строки нет, печатать нечего.
+        GlassSectionAction(
+          label: l10n.receivingPrintNote,
+          icon: Icons.print_outlined,
+          onPressed: _busy || _filled.isEmpty ? null : _printNote,
+        ),
+        // Прошлые приходы — рядом с самим приходом, как у инвентаризации:
+        // «почём брали в прошлый раз» спрашивают, уже вбивая накладную.
+        GlassSectionAction(
+          label: l10n.invoicesHistoryOpen,
+          icon: Icons.history,
+          onPressed: _busy ? null : _history,
+        ),
+      ],
       footer: footer,
       // Крутит себя сам: шапка уезжает вместе со списком, а строки строятся
       // только видимые. На складе Кристалла 718 позиций, у каждой два поля
@@ -339,24 +337,20 @@ class _ReceivingSheetState extends State<ReceivingSheet> {
                           spacing: AppSpace.s2,
                           runSpacing: AppSpace.s2,
                           children: [
+                            // Выбранный поставщик — чёрный; второе
+                            // нажатие снимает выбор.
                             for (final s in options!.suppliers)
-                              _supplierId == s.id
-                                  ? DsButton.primary(
-                                      label: s.name,
-                                      onPressed: _busy
-                                          ? null
-                                          : () => setState(
-                                              () => _supplierId = null,
-                                            ),
-                                    )
-                                  : DsButton(
-                                      label: s.name,
-                                      onPressed: _busy
-                                          ? null
-                                          : () => setState(
-                                              () => _supplierId = s.id,
-                                            ),
-                                    ),
+                              GlassChoicePill(
+                                label: s.name,
+                                selected: _supplierId == s.id,
+                                onPressed: _busy
+                                    ? null
+                                    : () => setState(
+                                        () => _supplierId = _supplierId == s.id
+                                            ? null
+                                            : s.id,
+                                      ),
+                              ),
                           ],
                         ),
                       ],

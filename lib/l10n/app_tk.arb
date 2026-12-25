@@ -2703,5 +2703,8 @@
   "secGlassRailPromotions": "Aksiýalar",
   "secGlassNavSubMenu": "Kategoriýalar, tagamlar, goşmaçalar we kombolar",
   "secGlassMenuShowcase": "Witrina",
-  "secGlassStockCountShort": "Sanamak"
+  "secGlassStockCountShort": "Sanamak",
+  "secGlassBackToStock": "Ammara",
+  "secGlassBackToReceiving": "Kabul edişe",
+  "secGlassBackToCount": "Sanawa"
 }

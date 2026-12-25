@@ -2692,5 +2692,8 @@
   "secGlassRailPromotions": "Акции",
   "secGlassNavSubMenu": "Категории, блюда, добавки и комбо",
   "secGlassMenuShowcase": "Витрина",
-  "secGlassStockCountShort": "Пересчёт"
+  "secGlassStockCountShort": "Пересчёт",
+  "secGlassBackToStock": "К складу",
+  "secGlassBackToReceiving": "К приходу",
+  "secGlassBackToCount": "К пересчёту"
 }

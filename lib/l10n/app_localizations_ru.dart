@@ -7170,4 +7170,13 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get secGlassStockCountShort => 'Пересчёт';
+
+  @override
+  String get secGlassBackToStock => 'К складу';
+
+  @override
+  String get secGlassBackToReceiving => 'К приходу';
+
+  @override
+  String get secGlassBackToCount => 'К пересчёту';
 }

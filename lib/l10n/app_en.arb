@@ -3980,5 +3980,8 @@
   "secGlassRailPromotions": "Promos",
   "secGlassNavSubMenu": "Categories, dishes, extras and combos",
   "secGlassMenuShowcase": "Showcase",
-  "secGlassStockCountShort": "Stocktake"
+  "secGlassStockCountShort": "Stocktake",
+  "secGlassBackToStock": "To stock",
+  "secGlassBackToReceiving": "To receiving",
+  "secGlassBackToCount": "To the count"
 }

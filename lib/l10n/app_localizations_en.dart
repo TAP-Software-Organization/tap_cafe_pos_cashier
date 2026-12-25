@@ -7116,4 +7116,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get secGlassStockCountShort => 'Stocktake';
+
+  @override
+  String get secGlassBackToStock => 'To stock';
+
+  @override
+  String get secGlassBackToReceiving => 'To receiving';
+
+  @override
+  String get secGlassBackToCount => 'To the count';
 }

@@ -17,6 +17,8 @@ import '../../utils/colors.dart';
 import '../../utils/style.dart';
 import '../../utils/tokens.dart';
 import '../../widgets/ds/ds.dart';
+import '../../widgets/glass_form_screen.dart';
+import '../../widgets/glass_section_scaffold.dart';
 import 'counts_history_sheet.dart';
 import 'receiving_sheet.dart' show unitLabelOf;
 
@@ -250,19 +252,9 @@ class _StocktakeSheetState extends State<StocktakeSheet> {
                 ),
                 const SizedBox(height: AppSpace.s3),
               ],
-              Row(
-                children: [
-                  Text(l10n.countDifferences, style: AppStyle.labelSm),
-                  const Spacer(),
-                  Text('${_differing.length}', style: AppStyle.h4Semibold),
-                ],
-              ),
-              const SizedBox(height: AppSpace.s3),
-              DsButton.primary(
-                label: l10n.countPost,
-                expand: true,
-                busy: _busy,
-                onPressed: _busy ? null : _post,
+              GlassFormTotal(
+                label: l10n.countDifferences,
+                value: '${_differing.length}',
               ),
             ],
           );
@@ -270,35 +262,42 @@ class _StocktakeSheetState extends State<StocktakeSheet> {
     // Во весь экран, а не боковой полосой: пересчёт — это лист на сотни
     // строк, у каждой своё поле (Расул, 15 дек 2026). В полосе шириной 640
     // он читался через щёлку, пока рядом простаивал весь экран планшета.
-    return DsFullScreen(
+    //
+    // Раскладка макета GlassStocktake: лист в карточке, действия — плитками
+    // справа, число расхождений прижато к низу листа.
+    return GlassFormScreen(
       title: l10n.countTitle,
       subtitle: l10n.countSubtitle,
+      backLabel: l10n.stockTab,
+      backTileLabel: l10n.secGlassBackToStock,
       onClose: () => Navigator.of(context).pop(false),
-      // Прошлые пересчёты — в шапке самой инвентаризации, а не отдельной
-      // кнопкой на складе (Расул, 15 дек 2026): «когда последний раз считали
-      // бар» спрашивают, уже стоя над листом.
-      headTrailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          // Ведомость печатают до пересчёта, а не после: с ней и идут к
-          // полкам (Расул, 21 дек 2026).
-          DsButton(
-            size: DsButtonSize.sm,
-            label: l10n.countPrintSheet,
-            icon: Icons.print_outlined,
-            onPressed: _busy || _loading || (_count?.lines.isEmpty ?? true)
-                ? null
-                : _printSheet,
-          ),
-          const SizedBox(width: AppSpace.s2),
-          DsButton(
-            size: DsButtonSize.sm,
-            label: l10n.countsHistoryOpen,
-            icon: Icons.history,
-            onPressed: _busy ? null : _history,
-          ),
-        ],
-      ),
+      actions: [
+        // Единственное красное на экране. Пока лист грузится или уходит на
+        // бокс, проводить нечего.
+        GlassSectionAction(
+          label: l10n.countPost,
+          icon: Icons.check,
+          tone: GlassTileTone.primary,
+          onPressed: _busy || _loading ? null : _post,
+        ),
+        // Ведомость печатают до пересчёта, а не после: с ней и идут к
+        // полкам (Расул, 21 дек 2026).
+        GlassSectionAction(
+          label: l10n.countPrintSheet,
+          icon: Icons.print_outlined,
+          onPressed: _busy || _loading || (_count?.lines.isEmpty ?? true)
+              ? null
+              : _printSheet,
+        ),
+        // Прошлые пересчёты — рядом с самой инвентаризацией, а не отдельной
+        // кнопкой на складе (Расул, 15 дек 2026): «когда последний раз
+        // считали бар» спрашивают, уже стоя над листом.
+        GlassSectionAction(
+          label: l10n.countsHistoryOpen,
+          icon: Icons.history,
+          onPressed: _busy ? null : _history,
+        ),
+      ],
       footer: footer,
       // Пересчёт идёт по всему складу: список ленивый, крутит себя сам.
       scrollable: false,
@@ -520,19 +519,19 @@ class _StocktakeSheetState extends State<StocktakeSheet> {
     return _group!.isEmpty ? own == null : own == _group;
   }
 
-  Widget _groupChip(String label, String? id) => _group == id
-      ? DsButton.primary(label: label, onPressed: null)
-      : DsButton(label: label, onPressed: () => setState(() => _group = id));
+  // Выбранное — чёрное: красное на экране одно, и это «Провести».
+  Widget _groupChip(String label, String? id) => GlassChoicePill(
+    label: label,
+    selected: _group == id,
+    // Выбранная группа, как и раньше, на нажатие не отвечает.
+    onPressed: _group == id ? () {} : () => setState(() => _group = id),
+  );
 
-  Widget _placeChip(String label, String? id) => _placeId == id
-      ? DsButton.primary(
-          label: label,
-          onPressed: _busy ? null : () => _open(placeId: id),
-        )
-      : DsButton(
-          label: label,
-          onPressed: _busy ? null : () => _open(placeId: id),
-        );
+  Widget _placeChip(String label, String? id) => GlassChoicePill(
+    label: label,
+    selected: _placeId == id,
+    onPressed: _busy ? null : () => _open(placeId: id),
+  );
 
   /// One product: what the books say, what was found, and — only when those
   /// two disagree — why.
@@ -599,23 +598,21 @@ class _StocktakeSheetState extends State<StocktakeSheet> {
               spacing: AppSpace.s2,
               runSpacing: AppSpace.s2,
               children: [
+                // Выбранная причина — чёрная; второе нажатие её снимает.
                 for (final r in _reasons)
-                  _reason[line.productId] == r
-                      ? DsButton.primary(
-                          label: _reasonLabel(l10n, r),
-                          onPressed: _busy
-                              ? null
-                              : () => setState(
-                                  () => _reason.remove(line.productId),
-                                ),
-                        )
-                      : DsButton(
-                          label: _reasonLabel(l10n, r),
-                          onPressed: _busy
-                              ? null
-                              : () =>
-                                    setState(() => _reason[line.productId] = r),
-                        ),
+                  GlassChoicePill(
+                    label: _reasonLabel(l10n, r),
+                    selected: _reason[line.productId] == r,
+                    onPressed: _busy
+                        ? null
+                        : () => setState(() {
+                            if (_reason[line.productId] == r) {
+                              _reason.remove(line.productId);
+                            } else {
+                              _reason[line.productId] = r;
+                            }
+                          }),
+                  ),
               ],
             ),
           ],

@@ -7033,4 +7033,13 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get secGlassStockCountShort => 'Sanamak';
+
+  @override
+  String get secGlassBackToStock => 'Ammara';
+
+  @override
+  String get secGlassBackToReceiving => 'Kabul edişe';
+
+  @override
+  String get secGlassBackToCount => 'Sanawa';
 }

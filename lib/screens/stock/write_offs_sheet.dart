@@ -12,6 +12,7 @@ import '../../utils/money.dart';
 import '../../utils/style.dart';
 import '../../utils/tokens.dart';
 import '../../widgets/ds/ds.dart';
+import '../../widgets/glass_form_screen.dart';
 import 'history_filters.dart';
 import 'movement_history_sheet.dart' show wasteWord;
 import 'receiving_sheet.dart' show unitLabelOf;
@@ -131,9 +132,11 @@ class _WriteOffsSheetState extends State<WriteOffsSheet> {
     final l10n = l10nOf(context);
     final lang = context.watch<LanguageProvider>().lang;
 
-    return DsFullScreen(
+    return GlassFormScreen(
       title: l10n.writeOffsTitle,
       subtitle: l10n.writeOffsSubtitle,
+      backLabel: l10n.back,
+      backTileLabel: l10n.back,
       onClose: () => Navigator.of(context).pop(),
       scrollable: false,
       child: Column(

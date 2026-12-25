@@ -10,6 +10,7 @@ import '../../utils/colors.dart';
 import '../../utils/style.dart';
 import '../../utils/tokens.dart';
 import '../../widgets/ds/ds.dart';
+import '../../widgets/glass_form_screen.dart';
 import 'history_filters.dart';
 import 'receiving_sheet.dart' show unitLabelOf;
 
@@ -169,9 +170,11 @@ class _InvoicesHistorySheetState extends State<InvoicesHistorySheet> {
     final l10n = l10nOf(context);
     final lang = context.watch<LanguageProvider>().lang;
 
-    return DsFullScreen(
+    return GlassFormScreen(
       title: l10n.invoicesHistoryTitle,
       subtitle: l10n.invoicesHistorySubtitle,
+      backLabel: l10n.receivingTitle,
+      backTileLabel: l10n.secGlassBackToReceiving,
       onClose: () => Navigator.of(context).pop(),
       scrollable: false,
       child: _loading
