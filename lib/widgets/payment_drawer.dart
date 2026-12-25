@@ -20,6 +20,7 @@ import '../utils/tokens.dart';
 import 'debt_close_sheet.dart';
 import 'dish_photo_placeholder.dart';
 import 'ds/ds.dart';
+import 'pay_glass_kit.dart';
 import 'glass_text_field.dart';
 
 enum _Method { cash, card }
@@ -171,6 +172,12 @@ class _PaymentDrawerState extends State<PaymentDrawer> {
     setState(() {});
   }
 
+  /// Клавиша настоящей клавиатуры (USB-блок, сканер) — та же клавиша панели.
+  void _hardwareKey(String ch) {
+    final key = amountKeyOf(ch);
+    if (key != null) _numKey(key);
+  }
+
   void _numBackspace() {
     final c = _target == _Target.lastFour ? _lastFour : _receivedController;
     if (c.text.isNotEmpty) {
@@ -251,6 +258,10 @@ class _PaymentDrawerState extends State<PaymentDrawer> {
   }
 
   Future<void> _writeOffRest() async {
+    // Как в [_take]: флаг — до первого await, иначе два нажатия одного
+    // кадра спишут дважды.
+    if (!_canWriteOff) return;
+    _busy = true;
     final provider = context.read<OrderProvider>();
     final navigator = Navigator.of(context);
     setState(() {
@@ -263,6 +274,9 @@ class _PaymentDrawerState extends State<PaymentDrawer> {
         _order.id,
         writeOffReason: _writeOff.text.trim(),
       );
+      // Экран уже закрыт — закрывать нечего: второй pop снял бы экран под
+      // ним.
+      if (!mounted) return;
       navigator.pop();
     } catch (e) {
       if (!mounted) return;
@@ -314,6 +328,7 @@ class _PaymentDrawerState extends State<PaymentDrawer> {
     );
     if (!done) return;
     await provider.fetchOrders();
+    if (!mounted) return;
     navigator.pop();
   }
 
@@ -346,6 +361,24 @@ class _PaymentDrawerState extends State<PaymentDrawer> {
         ? g.actionTileWidth * 3 + AppSpace.g4 * 2
         : g.checkWidth;
 
+    return PopScope(
+      // И системное «назад» (Esc, жест) ждёт ответа бокса.
+      canPop: !_busy,
+      child: _screen(l10n, g, gap, padWidth),
+    );
+  }
+
+  void _back() {
+    if (_busy) return;
+    Navigator.of(context).maybePop();
+  }
+
+  Widget _screen(
+    AppLocalizations l10n,
+    GlassLayout g,
+    double gap,
+    double padWidth,
+  ) {
     return GlassBackground(
       child: Material(
         type: MaterialType.transparency,
@@ -358,7 +391,9 @@ class _PaymentDrawerState extends State<PaymentDrawer> {
                   title: l10n.paymentTitle,
                   subtitle: _subtitle,
                   backLabel: l10n.payGlassToOrder,
-                  onBack: () => Navigator.of(context).maybePop(),
+                  // Пока идёт запрос, уйти нельзя: ответ вернулся бы в
+                  // закрытый экран, и оплата осталась бы без подтверждения.
+                  onBack: _back,
                   // Справа — только часы: связь этот экран не опрашивает.
                   actions: const [GlassClock()],
                 ),
@@ -569,6 +604,9 @@ class _PaymentDrawerState extends State<PaymentDrawer> {
                   highlighted: _target == _Target.received,
                   onTouch: () => setState(() => _target = _Target.received),
                   onChanged: (_) => setState(() => _fresh = false),
+                  // Настоящая клавиатура пишет так же, как панель экрана.
+                  onInlineKey: _hardwareKey,
+                  onInlineBackspace: _numBackspace,
                 ),
               ),
               if (card) ...[
@@ -597,6 +635,8 @@ class _PaymentDrawerState extends State<PaymentDrawer> {
                     highlighted: _target == _Target.lastFour,
                     onTouch: () => setState(() => _target = _Target.lastFour),
                     onChanged: (_) => setState(() {}),
+                    onInlineKey: _hardwareKey,
+                    onInlineBackspace: _numBackspace,
                   ),
                 ),
               ],
@@ -732,7 +772,7 @@ class _PaymentDrawerState extends State<PaymentDrawer> {
                 label: l10n.payGlassToOrder,
                 icon: Icons.arrow_back,
                 height: 96,
-                onPressed: () => Navigator.of(context).maybePop(),
+                onPressed: _busy ? null : _back,
               ),
               const SizedBox(width: AppSpace.g4),
               Expanded(

@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:tap_console/models/models.dart';
@@ -41,8 +44,21 @@ class _Orders extends OrderProvider {
       given: givenAmount,
       lastFour: cardLastFour,
     ));
+    await gate?.future;
     order = _order(total: order.total, paid: order.amountPaid + amount);
     notifyListeners();
+  }
+
+  /// Если задан, запросы ждут его — «бокс ещё отвечает».
+  Completer<void>? gate;
+
+  /// Причины, с которыми счёт списывали.
+  final writtenOff = <String?>[];
+
+  @override
+  Future<void> closeOrder(String orderId, {String? writeOffReason}) async {
+    writtenOff.add(writeOffReason);
+    await gate?.future;
   }
 }
 
@@ -95,6 +111,7 @@ Future<_Orders> _pump(
   Size size = glassWide,
   PosOrder? order,
   List<String>? permissions = const [AppPermissions.ordersDebt],
+  bool pushed = false,
 }) async {
   await setGlassSize(tester, size);
   final provider = _Orders(order ?? _order());
@@ -111,11 +128,33 @@ Future<_Orders> _pump(
         ChangeNotifierProvider<OrderProvider>.value(value: provider),
       ],
       child: glassApp(
-        home: Scaffold(body: PaymentDrawer(order: provider.order)),
+        home: pushed
+            // Как в кассе: оплата открыта поверх экрана заказа.
+            ? Builder(
+                builder: (context) => Scaffold(
+                  body: Center(
+                    child: TextButton(
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => Scaffold(
+                            body: PaymentDrawer(order: provider.order),
+                          ),
+                        ),
+                      ),
+                      child: const Text('Экран заказа'),
+                    ),
+                  ),
+                ),
+              )
+            : Scaffold(body: PaymentDrawer(order: provider.order)),
       ),
     ),
   );
   await tester.pumpAndSettle();
+  if (pushed) {
+    await tester.tap(find.text('Экран заказа'));
+    await tester.pumpAndSettle();
+  }
   return provider;
 }
 
@@ -304,5 +343,114 @@ void main() {
   ) async {
     await _pump(tester);
     expect(find.text('К заказу'), findsNWidgets(2));
+  });
+
+  group('пока бокс отвечает', () {
+    testWidgets('обе «К заказу» не уводят с экрана; после ответа экран '
+        'закрывается один раз', (tester) async {
+      final p = await _pump(tester, pushed: true);
+      p.gate = Completer<void>();
+      await tester.tap(find.textContaining('Принять'));
+      await tester.pump();
+      expect(p.captured, hasLength(1));
+
+      // Внизу справа — выключена, сверху слева — не действует.
+      final tile = tester.widget<GlassActionTile>(
+        find.ancestor(
+          of: find.text('К заказу').last,
+          matching: find.byType(GlassActionTile),
+        ),
+      );
+      expect(tile.onPressed, isNull);
+      await tester.tap(find.text('К заказу').first, warnIfMissed: false);
+      await tester.tap(find.text('К заказу').last, warnIfMissed: false);
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.byType(PaymentDrawer), findsOneWidget);
+      // И системное «назад» ждёт.
+      await tester.binding.handlePopRoute();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.byType(PaymentDrawer), findsOneWidget);
+
+      p.gate!.complete();
+      await tester.pumpAndSettle();
+      // Счёт оплачен: оплата закрылась, экран заказа под ней — на месте.
+      expect(find.byType(PaymentDrawer), findsNothing);
+      expect(find.text('Экран заказа'), findsOneWidget);
+    });
+
+    testWidgets('списание: два касания одного кадра — один запрос, экран '
+        'закрывается один раз', (tester) async {
+      final p = await _pump(tester, pushed: true);
+      p.gate = Completer<void>();
+      await tester.tap(find.text('Закрыть без оплаты'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).last, 'Гость ушёл');
+      await tester.pumpAndSettle();
+
+      final button = tester.getCenter(find.textContaining('Списать'));
+      await tester.tapAt(button);
+      await tester.tapAt(button);
+      await tester.pump();
+      expect(p.writtenOff, ['Гость ушёл']);
+
+      p.gate!.complete();
+      await tester.pumpAndSettle();
+      expect(find.byType(PaymentDrawer), findsNothing);
+      expect(find.text('Экран заказа'), findsOneWidget);
+    });
+  });
+
+  group('настоящая клавиатура', () {
+    testWidgets('после касания поля суммы пишет в него так же, как панель', (
+      tester,
+    ) async {
+      addTearDown(GlassKeyboardController.instance.hide);
+      final p = await _pump(tester);
+      expect(_receivedText(tester), '845.50');
+      // Палец по полю: панель не выдвигается, фокуса нет.
+      await tester.tap(find.byType(GlassTextField).first);
+      await tester.pumpAndSettle();
+      expect(GlassKeyboardController.instance.isShown, isFalse);
+
+      // USB-блок: первая цифра заменяет подставленный остаток.
+      await tester.sendKeyEvent(LogicalKeyboardKey.numpad9, character: '9');
+      await tester.sendKeyEvent(LogicalKeyboardKey.numpad0, character: '0');
+      await tester.sendKeyEvent(LogicalKeyboardKey.numpad0, character: '0');
+      await tester.sendKeyEvent(
+        LogicalKeyboardKey.numpadDecimal,
+        character: ',',
+      );
+      await tester.sendKeyEvent(LogicalKeyboardKey.numpad5, character: '5');
+      await tester.sendKeyEvent(LogicalKeyboardKey.numpad5, character: '5');
+      await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
+      await tester.pumpAndSettle();
+      expect(_receivedText(tester), '900.5');
+
+      await tester.tap(find.textContaining('Принять'));
+      await tester.pumpAndSettle();
+      expect(p.captured.single.amount, 845.5);
+      expect(p.captured.single.given, 900.5);
+    });
+
+    testWidgets('карта: после касания «4 цифры» пишет туда', (tester) async {
+      addTearDown(GlassKeyboardController.instance.hide);
+      await _pump(tester);
+      await tester.tap(find.text('Карта'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(GlassTextField).at(1));
+      await tester.pumpAndSettle();
+      for (final d in ['4', '2', '4', '2', '9']) {
+        await tester.sendKeyEvent(
+          LogicalKeyboardKey(0x30 + int.parse(d)),
+          character: d,
+        );
+      }
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<TextField>(find.byType(TextField).at(1)).controller!.text,
+        '4242',
+      );
+      expect(_receivedText(tester), '845.50');
+    });
   });
 }
