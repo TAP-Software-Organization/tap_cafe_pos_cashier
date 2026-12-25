@@ -12,7 +12,6 @@ import '../utils/money.dart';
 import '../utils/style.dart';
 import '../utils/tokens.dart';
 import '../widgets/ds/ds.dart';
-import '../widgets/glass_text_field.dart';
 import '../widgets/pay_glass_kit.dart';
 
 /// «На проверке»: скидки, отмены после кухни, отменённые заказы, списания,

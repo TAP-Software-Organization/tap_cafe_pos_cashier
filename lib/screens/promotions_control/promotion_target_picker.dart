@@ -6,7 +6,6 @@ import '../../utils/colors.dart';
 import '../../utils/style.dart';
 import '../../utils/tokens.dart';
 import '../../widgets/ds/ds.dart';
-import '../../widgets/glass_text_field.dart';
 import 'promotion_pick_entity.dart';
 
 /// Item picker rendered as a *page inside* [PromotionEditorDrawer] — the

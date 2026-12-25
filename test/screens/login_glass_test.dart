@@ -4,7 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tap_console/models/setup_status.dart';
 import 'package:tap_console/providers/auth_provider.dart';
 import 'package:tap_console/widgets/ds/ds.dart';
-import 'package:tap_console/widgets/glass_text_field.dart';
 
 import '../support/login_glass_support.dart';
 import '../support/pay_glass_support.dart';

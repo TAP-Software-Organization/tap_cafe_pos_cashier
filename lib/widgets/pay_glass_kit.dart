@@ -5,7 +5,6 @@ import '../utils/colors.dart';
 import '../utils/style.dart';
 import '../utils/tokens.dart';
 import 'ds/ds.dart';
-import 'glass_text_field.dart';
 
 // Общие части экранов группы «Оплата, смена, вход, люди» в стиле «Стекло»:
 // набор суммы цифровой панелью, крупное поле суммы, карточка-диалог с двумя

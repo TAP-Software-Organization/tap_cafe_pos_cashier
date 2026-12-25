@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tap_console/blocs/shift/shift_event.dart';
 import 'package:tap_console/widgets/ds/ds.dart';
-import 'package:tap_console/widgets/glass_text_field.dart';
 
 import '../support/pay_glass_support.dart';
 import '../support/shift_glass_support.dart';
