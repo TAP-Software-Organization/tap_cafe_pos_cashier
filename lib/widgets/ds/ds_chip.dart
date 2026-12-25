@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'glass_icons.dart';
 
 import '../../utils/colors.dart';
 import '../../utils/style.dart';
@@ -45,7 +46,7 @@ class DsTagChip extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         if (selected && showCheck) ...[
-          Icon(Icons.check, size: 15, color: fg),
+          GlassGlyph.of(Icons.check, size: 15, color: fg),
           const SizedBox(width: 6),
         ],
         Flexible(
@@ -80,7 +81,7 @@ class DsTagChip extends StatelessWidget {
             borderRadius: BorderRadius.circular(AppRadius.full),
             child: Padding(
               padding: const EdgeInsets.all(2),
-              child: Icon(
+              child: GlassGlyph.of(
                 Icons.close,
                 size: 14,
                 color: selected ? fg : AppColors.ink3,

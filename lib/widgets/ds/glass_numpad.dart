@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'glass_icons.dart';
 
 import '../../utils/colors.dart';
 import '../../utils/style.dart';
@@ -138,7 +139,7 @@ class GlassNumpad extends StatelessWidget {
                 onLongPress: (controller != null || onClear != null)
                     ? _clear
                     : null,
-                child: const Icon(
+                child: const GlassGlyph.of(
                   Icons.backspace_outlined,
                   size: 26,
                   color: AppColors.ink,

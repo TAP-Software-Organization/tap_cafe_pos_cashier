@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'glass_icons.dart';
 import 'package:flutter/services.dart';
 
 import '../../utils/colors.dart';
@@ -178,7 +179,7 @@ class DsSearchField extends StatelessWidget {
           fillColor: AppColors.backgroundTertiary,
           hintText: hintText,
           hintStyle: AppStyle.paraSm.copyWith(color: AppColors.textFaint),
-          prefixIcon: const Icon(
+          prefixIcon: const GlassGlyph.of(
             Icons.search,
             size: 18,
             color: AppColors.textFaint,
@@ -187,7 +188,7 @@ class DsSearchField extends StatelessWidget {
           suffixIcon: controller.text.isEmpty
               ? null
               : IconButton(
-                  icon: const Icon(
+                  icon: const GlassGlyph.of(
                     Icons.close,
                     size: 16,
                     color: AppColors.textFaint,
@@ -343,7 +344,7 @@ class DsEmptyState extends StatelessWidget {
                 color: AppColors.backgroundSecondary,
                 borderRadius: BorderRadius.circular(AppRadius.r16),
               ),
-              child: Icon(icon, size: 26, color: AppColors.textFaint),
+              child: GlassGlyph.of(icon, size: 26, color: AppColors.textFaint),
             ),
             const SizedBox(height: AppSpace.s4),
             Text(
