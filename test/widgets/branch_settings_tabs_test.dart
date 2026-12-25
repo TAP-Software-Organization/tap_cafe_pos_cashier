@@ -22,6 +22,7 @@ class _FakeSettings implements SettingsApiService {
     this.ordersPausedUntil,
     this.dineInEnabled = true,
     this.kitchenCancelMinutes,
+    this.waiterCanCancelAccepted,
     List<BranchHoursRow>? hours,
     List<SpecialDay>? specialDays,
   }) : hours = hours ?? [],
@@ -32,6 +33,7 @@ class _FakeSettings implements SettingsApiService {
   DateTime? ordersPausedUntil;
   bool dineInEnabled;
   int? kitchenCancelMinutes;
+  bool? waiterCanCancelAccepted;
   List<BranchHoursRow> hours;
   List<SpecialDay> specialDays;
 
@@ -50,6 +52,7 @@ class _FakeSettings implements SettingsApiService {
     dineInEnabled: dineInEnabled,
     specialDays: specialDays,
     kitchenCancelMinutes: kitchenCancelMinutes,
+    waiterCanCancelAccepted: waiterCanCancelAccepted,
   );
 
   @override
@@ -110,6 +113,7 @@ class _FakeSettings implements SettingsApiService {
     int? lastSeatingMinutes,
     List<SpecialDay>? specialDays,
     int? kitchenCancelMinutes,
+    bool? waiterCanCancelAccepted,
     int? delayPercent,
   }) async {
     updates++;
@@ -122,7 +126,11 @@ class _FakeSettings implements SettingsApiService {
       'ordersPausedUntil': ordersPausedUntil,
       'specialDays': specialDays,
       'kitchenCancelMinutes': kitchenCancelMinutes,
+      'waiterCanCancelAccepted': waiterCanCancelAccepted,
     };
+    if (waiterCanCancelAccepted != null) {
+      this.waiterCanCancelAccepted = waiterCanCancelAccepted;
+    }
     if (kitchenCancelMinutes != null) {
       this.kitchenCancelMinutes = kitchenCancelMinutes;
     }
@@ -412,6 +420,52 @@ void main() {
         find.text('Часы не заданы — заведение считается открытым'),
         findsOneWidget,
       );
+    });
+  });
+
+  group('waiters cancelling an accepted dish', () {
+    const key = ValueKey('waiter-cancel-accepted');
+
+    testWidgets('a box that does not know the switch shows no card', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        OrderingTab(
+          onSectionSelected: (_) {},
+          visibleSections: _sections,
+          api: _FakeSettings(),
+        ),
+      );
+      expect(find.byKey(key), findsNothing);
+    });
+
+    testWidgets('one tap switches it off and says who cancels now', (
+      tester,
+    ) async {
+      final api = _FakeSettings(waiterCanCancelAccepted: true);
+      await _pump(
+        tester,
+        OrderingTab(
+          onSectionSelected: (_) {},
+          visibleSections: _sections,
+          api: api,
+        ),
+      );
+
+      final card = find.byKey(key);
+      await tester.ensureVisible(card);
+      await tester.pumpAndSettle();
+      final l10n = AppLocalizations.of(tester.element(card))!;
+      expect(find.text(l10n.waiterCancelOnHint), findsOneWidget);
+
+      await tester.tap(
+        find.descendant(of: card, matching: find.byType(Switch)),
+      );
+      await tester.pumpAndSettle();
+
+      expect(api.lastUpdate['waiterCanCancelAccepted'], isFalse);
+      expect(find.text(l10n.waiterCancelOffHint), findsOneWidget);
     });
   });
 

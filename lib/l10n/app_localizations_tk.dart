@@ -4085,6 +4085,21 @@ class AppLocalizationsTk extends AppLocalizations {
   String get cancelReasonClientNoShow => 'Müşderi sargydy almady';
 
   @override
+  String get waiterCancelTitle => 'Ofisiantlar';
+
+  @override
+  String get waiterCancelSwitch =>
+      'Ofisiant kabul eden tagamyny ýatyryp bilýär';
+
+  @override
+  String get waiterCancelOnHint =>
+      'Tagam hasapdan derrew aýrylýar, aşhana ýatyrma çegi gelýär.';
+
+  @override
+  String get waiterCancelOffHint =>
+      'Kabul edilen tagamy diňe kassa ýa-da administrator ýatyrýar.';
+
+  @override
   String get kitchenCancelWindow => 'Aşhanadan soň ýatyrmak';
 
   @override

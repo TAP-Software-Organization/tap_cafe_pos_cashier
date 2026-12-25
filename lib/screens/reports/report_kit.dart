@@ -278,6 +278,37 @@ class RpKpiGrid extends StatelessWidget {
   }
 }
 
+/// «Выручка» и «Получено денег» рядом, одной выделенной карточкой (Расул,
+/// 24 дек 2026): закрывая смену, кафе сверяет ящик со второй цифрой, и искать
+/// её среди десятка других не должно. Кабинет рисует ту же пару (MoneyPair).
+class RpMoneyPair extends StatelessWidget {
+  const RpMoneyPair({super.key, required this.revenue, required this.received});
+
+  final RpKpi revenue;
+  final RpKpi received;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      // Ровно две карточки сетки с зазором между ними.
+      width: 220 * 2 + AppSpace.s3,
+      decoration: BoxDecoration(
+        color: AppColors.backgroundTertiary,
+        borderRadius: BorderRadius.circular(AppRadius.r12),
+        border: Border.all(color: AppColors.primary500, width: 1.5),
+        boxShadow: AppShadow.xs,
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(child: revenue),
+          Expanded(child: received),
+        ],
+      ),
+    );
+  }
+}
+
 /// A figure card: label, value, and either a hint or the change against the
 /// previous period of the same length.
 class RpKpi extends StatelessWidget {
@@ -290,11 +321,15 @@ class RpKpi extends StatelessWidget {
     this.prev,
     this.invert = false,
     this.tone = DsTone.neutral,
+    this.inPair = false,
   });
 
   final String label;
   final String value;
   final String? hint;
+
+  /// Половина [RpMoneyPair]: рамка у пары общая, а цифра крупнее.
+  final bool inPair;
 
   /// This period's and the previous period's figure; with both, the card
   /// shows the change in per cent.
@@ -326,14 +361,16 @@ class RpKpi extends StatelessWidget {
       );
     }
     return Container(
-      width: 220,
+      width: inPair ? null : 220,
       padding: const EdgeInsets.all(AppSpace.s4),
-      decoration: BoxDecoration(
-        color: AppColors.backgroundTertiary,
-        borderRadius: BorderRadius.circular(AppRadius.r12),
-        border: Border.all(color: AppColors.borderDefault),
-        boxShadow: AppShadow.xs,
-      ),
+      decoration: inPair
+          ? null
+          : BoxDecoration(
+              color: AppColors.backgroundTertiary,
+              borderRadius: BorderRadius.circular(AppRadius.r12),
+              border: Border.all(color: AppColors.borderDefault),
+              boxShadow: AppShadow.xs,
+            ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
@@ -345,13 +382,14 @@ class RpKpi extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             value,
-            style: AppStyle.h4Semibold.copyWith(
-              color: tone == DsTone.brand
-                  ? AppColors.textBrand
-                  : tone == DsTone.error
-                  ? AppColors.textError
-                  : AppColors.textPrimary,
-            ),
+            style: (inPair ? AppStyle.h3Semibold : AppStyle.h4Semibold)
+                .copyWith(
+                  color: tone == DsTone.brand
+                      ? AppColors.textBrand
+                      : tone == DsTone.error
+                      ? AppColors.textError
+                      : AppColors.textPrimary,
+                ),
           ),
           if (delta != null || hint != null) ...[
             const SizedBox(height: 4),

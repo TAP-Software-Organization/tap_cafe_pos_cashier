@@ -20,4 +20,22 @@ void main() {
       'kitchenCancelMinutes': 0,
     });
   });
+
+  /// «Официант может отменить блюдо после принятия» (24 дек 2026).
+  test(
+    'the waiter-cancel switch: read, absent on an old box, sent when given',
+    () {
+      expect(
+        BranchSettings.fromJson({
+          'waiterCanCancelAccepted': false,
+        }).waiterCanCancelAccepted,
+        isFalse,
+      );
+      expect(BranchSettings.fromJson({}).waiterCanCancelAccepted, isNull);
+      expect(settingsPatchBody(), isNot(contains('waiterCanCancelAccepted')));
+      expect(settingsPatchBody(waiterCanCancelAccepted: false), {
+        'waiterCanCancelAccepted': false,
+      });
+    },
+  );
 }

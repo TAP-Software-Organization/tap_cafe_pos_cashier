@@ -71,6 +71,7 @@ class _FakeSettingsApi implements SettingsApiService {
     int? lastSeatingMinutes,
     List<SpecialDay>? specialDays,
     int? kitchenCancelMinutes,
+    bool? waiterCanCancelAccepted,
     int? delayPercent,
   }) async {
     updates++;

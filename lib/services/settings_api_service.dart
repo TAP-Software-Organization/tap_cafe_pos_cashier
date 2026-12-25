@@ -323,6 +323,7 @@ class BranchSettings {
     this.stockEnabled = false,
     this.sellsTableTime = false,
     this.kitchenCancelMinutes,
+    this.waiterCanCancelAccepted,
     this.delayPercent,
   });
 
@@ -426,6 +427,11 @@ class BranchSettings {
   /// правила не знает: тогда настройку не показываем и не шлём.
   final int? kitchenCancelMinutes;
 
+  /// Может ли официант сам снять блюдо, которое уже принял; ложь — только
+  /// касса и администратор. Null у бокса, который этого правила не знает:
+  /// тогда настройку не показываем и не шлём.
+  final bool? waiterCanCancelAccepted;
+
   /// «Не успеваем на N%» (карточка #170), 0–300: гость видит время блюд,
   /// готовки и доставки ×(1 + N/100), вверх до 5 минут. Касса и кухня
   /// видят время как есть. Null — бокс поля ещё не знает: тогда его не
@@ -483,6 +489,7 @@ class BranchSettings {
     stockEnabled: json['stockEnabled'] as bool? ?? false,
     sellsTableTime: json['sellsTableTime'] as bool? ?? false,
     kitchenCancelMinutes: (json['kitchenCancelMinutes'] as num?)?.toInt(),
+    waiterCanCancelAccepted: json['waiterCanCancelAccepted'] as bool?,
     delayPercent: (json['delayPercent'] as num?)?.toInt(),
   );
 }
@@ -542,6 +549,7 @@ Map<String, dynamic> settingsPatchBody({
   int? lastSeatingMinutes,
   List<SpecialDay>? specialDays,
   int? kitchenCancelMinutes,
+  bool? waiterCanCancelAccepted,
   int? delayPercent,
 }) => {
   if (serviceTaxPercent != null) 'serviceTaxPercent': serviceTaxPercent,
@@ -589,6 +597,8 @@ Map<String, dynamic> settingsPatchBody({
     'specialDays': specialDays.map((d) => d.toJson()).toList(),
   if (kitchenCancelMinutes != null)
     'kitchenCancelMinutes': kitchenCancelMinutes,
+  if (waiterCanCancelAccepted != null)
+    'waiterCanCancelAccepted': waiterCanCancelAccepted,
   if (delayPercent != null) 'delayPercent': delayPercent,
 };
 
@@ -797,6 +807,7 @@ class SettingsApiService {
     int? lastSeatingMinutes,
     List<SpecialDay>? specialDays,
     int? kitchenCancelMinutes,
+    bool? waiterCanCancelAccepted,
     int? delayPercent,
   }) async {
     try {
@@ -844,6 +855,7 @@ class SettingsApiService {
           lastSeatingMinutes: lastSeatingMinutes,
           specialDays: specialDays,
           kitchenCancelMinutes: kitchenCancelMinutes,
+          waiterCanCancelAccepted: waiterCanCancelAccepted,
           delayPercent: delayPercent,
         ),
       );

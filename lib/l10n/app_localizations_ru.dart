@@ -4161,6 +4161,21 @@ class AppLocalizationsRu extends AppLocalizations {
   String get cancelReasonClientNoShow => 'Клиент не взял заказ';
 
   @override
+  String get waiterCancelTitle => 'Официанты';
+
+  @override
+  String get waiterCancelSwitch =>
+      'Официант может отменить блюдо после принятия';
+
+  @override
+  String get waiterCancelOnHint =>
+      'Блюдо сразу уходит со счёта, кухня получает чек отмены.';
+
+  @override
+  String get waiterCancelOffHint =>
+      'Принятое блюдо отменяет только касса или администратор.';
+
+  @override
   String get kitchenCancelWindow => 'Отмена после кухни';
 
   @override

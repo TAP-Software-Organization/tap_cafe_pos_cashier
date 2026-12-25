@@ -335,6 +335,28 @@ class _OrderingTabState extends State<OrderingTab> {
                           ),
                         ],
                       ),
+                    // Расул, 24 дек 2026: одним кафе удобно, другим мешает.
+                    // Старый бокс поля не отдаёт — тогда и карточки нет.
+                    if (s.waiterCanCancelAccepted != null)
+                      SettingsCard(
+                        key: const ValueKey('waiter-cancel-accepted'),
+                        title: l10n.waiterCancelTitle,
+                        hint: s.waiterCanCancelAccepted!
+                            ? l10n.waiterCancelOnHint
+                            : l10n.waiterCancelOffHint,
+                        children: [
+                          SettingsSwitch(
+                            label: l10n.waiterCancelSwitch,
+                            value: s.waiterCanCancelAccepted!,
+                            onChanged: _saving
+                                ? (_) {}
+                                : (v) => _patch(
+                                    () =>
+                                        _api.update(waiterCanCancelAccepted: v),
+                                  ),
+                          ),
+                        ],
+                      ),
                     // #170: бокс, который поля ещё не знает, отдаёт null —
                     // тогда и карточки нет.
                     if (s.delayPercent != null)

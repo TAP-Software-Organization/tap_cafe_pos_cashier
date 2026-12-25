@@ -4125,6 +4125,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cancelReasonClientNoShow => 'Customer did not take the order';
 
   @override
+  String get waiterCancelTitle => 'Waiters';
+
+  @override
+  String get waiterCancelSwitch =>
+      'A waiter may cancel a dish after accepting it';
+
+  @override
+  String get waiterCancelOnHint =>
+      'The dish leaves the bill at once and the kitchen gets a cancellation slip.';
+
+  @override
+  String get waiterCancelOffHint =>
+      'Only the till or an admin can cancel an accepted dish.';
+
+  @override
   String get kitchenCancelWindow => 'Cancelling after the kitchen';
 
   @override

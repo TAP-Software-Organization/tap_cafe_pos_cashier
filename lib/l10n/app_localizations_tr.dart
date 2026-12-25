@@ -4124,6 +4124,20 @@ class AppLocalizationsTr extends AppLocalizations {
   String get cancelReasonClientNoShow => 'Müşteri siparişi almadı';
 
   @override
+  String get waiterCancelTitle => 'Garsonlar';
+
+  @override
+  String get waiterCancelSwitch => 'Garson kabul ettiği yemeği iptal edebilir';
+
+  @override
+  String get waiterCancelOnHint =>
+      'Yemek hesaptan hemen düşer, mutfağa iptal fişi basılır.';
+
+  @override
+  String get waiterCancelOffHint =>
+      'Kabul edilen yemeği yalnızca kasa veya yönetici iptal eder.';
+
+  @override
   String get kitchenCancelWindow => 'Mutfaktan sonra iptal';
 
   @override

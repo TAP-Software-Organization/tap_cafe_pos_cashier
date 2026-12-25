@@ -3,6 +3,7 @@ import 'package:tap_console/models/report_json.dart';
 import 'package:tap_console/models/summary_report.dart';
 import 'package:tap_console/providers/language_provider.dart';
 import 'package:tap_console/providers/report_provider.dart';
+import 'package:tap_console/screens/reports/report_kit.dart';
 import 'package:tap_console/screens/summary_tab_screen.dart';
 import 'package:tap_console/services/reports_api_service.dart';
 import 'package:flutter/material.dart';
@@ -240,6 +241,18 @@ void main() {
     expect(find.text('Получено денег'), findsOneWidget);
     expect(find.text('1310.50 m'), findsOneWidget);
     expect(find.text('в т.ч. погашенные долги: 54.00 m'), findsOneWidget);
+
+    // Одной карточкой, выручка слева, и раньше всех остальных цифр.
+    final pair = find.byType(RpMoneyPair);
+    Finder inPair(String text) =>
+        find.descendant(of: pair, matching: find.text(text));
+    expect(inPair('1240.00 m'), findsOneWidget);
+    expect(inPair('1310.50 m'), findsOneWidget);
+    final revenue = tester.getTopLeft(inPair('Выручка'));
+    final received = tester.getTopLeft(inPair('Получено денег'));
+    expect(revenue.dy, received.dy);
+    expect(revenue.dx, lessThan(received.dx));
+    expect(received.dx, lessThan(tester.getTopLeft(find.text('42')).dx));
   });
 
   testWidgets('an older box: no «Получено денег», the rest as before', (

@@ -7236,6 +7236,30 @@ abstract class AppLocalizations {
   /// **'Customer did not take the order'**
   String get cancelReasonClientNoShow;
 
+  /// No description provided for @waiterCancelTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiters'**
+  String get waiterCancelTitle;
+
+  /// No description provided for @waiterCancelSwitch.
+  ///
+  /// In en, this message translates to:
+  /// **'A waiter may cancel a dish after accepting it'**
+  String get waiterCancelSwitch;
+
+  /// No description provided for @waiterCancelOnHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The dish leaves the bill at once and the kitchen gets a cancellation slip.'**
+  String get waiterCancelOnHint;
+
+  /// No description provided for @waiterCancelOffHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the till or an admin can cancel an accepted dish.'**
+  String get waiterCancelOffHint;
+
   /// No description provided for @kitchenCancelWindow.
   ///
   /// In en, this message translates to:

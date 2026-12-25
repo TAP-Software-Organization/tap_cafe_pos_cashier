@@ -118,15 +118,29 @@ class _SalesBody extends StatelessWidget {
       children: [
         RpKpiGrid(
           children: [
-            RpKpi(
-              label: l10n.reportTurnover,
-              value: rpMoney(s.n('revenue')),
-              cur: s.n('revenue'),
-              prev: p.n('revenue'),
-              // Начислено по счетам, без платы за поездку: её забирает
-              // курьер. «Получено денег» ниже — про те же дни, но про кассу.
-              hint: l10n.salesRevenueHint,
-              tone: DsTone.brand,
+            // Первая пара — деньги (Расул, 24 дек 2026). Дальше: откуда
+            // взялось «получено» и чем оно отличается от выручки, потом
+            // остальное. Тот же порядок в кабинете: SalesReport.tsx.
+            RpMoneyPair(
+              revenue: RpKpi(
+                inPair: true,
+                label: l10n.reportTurnover,
+                value: rpMoney(s.n('revenue')),
+                cur: s.n('revenue'),
+                prev: p.n('revenue'),
+                // Начислено по счетам, без платы за поездку: её забирает
+                // курьер. «Получено денег» рядом — про те же дни, но про
+                // кассу.
+                hint: l10n.salesRevenueHint,
+                tone: DsTone.brand,
+              ),
+              received: RpKpi(
+                inPair: true,
+                label: l10n.rpMoneyReceived,
+                value: rpMoney(s.n('moneyIn')),
+                hint: l10n.rpMoneyReceivedHint,
+                tone: DsTone.brand,
+              ),
             ),
             RpKpi(
               label: l10n.rpOrders,
@@ -141,10 +155,21 @@ class _SalesBody extends StatelessWidget {
               prev: p.n('avgCheck'),
             ),
             RpKpi(
-              label: l10n.rpGuests,
-              value: '${s.i('guests')}',
-              cur: s.n('guests'),
-              prev: p.n('guests'),
+              label: l10n.rpPaidAtTill,
+              value: rpMoney(s.n('paid')),
+              hint: s.n('refunds') > 0
+                  ? '${l10n.rpRefunds}: ${rpMoney(s.n('refunds'))}'
+                  : null,
+            ),
+            RpKpi(
+              label: l10n.rpDebtsRepaid,
+              value: rpMoney(s.n('debtsRepaid')),
+              hint: l10n.rpPaymentsCount(s.i('debtsRepaidCount')),
+            ),
+            RpKpi(
+              label: l10n.rpOnTab,
+              value: rpMoney(s.n('onTab')),
+              hint: l10n.rpOrdersCount(s.i('onTabOrders')),
             ),
             RpKpi(
               label: l10n.reportDiscounts,
@@ -154,26 +179,11 @@ class _SalesBody extends StatelessWidget {
               invert: true,
             ),
             RpKpi(
-              label: l10n.rpPaidAtTill,
-              value: rpMoney(s.n('paid')),
-              hint: s.n('refunds') > 0
-                  ? '${l10n.rpRefunds}: ${rpMoney(s.n('refunds'))}'
-                  : null,
-            ),
-            RpKpi(
-              label: l10n.rpOnTab,
-              value: rpMoney(s.n('onTab')),
-              hint: l10n.rpOrdersCount(s.i('onTabOrders')),
-            ),
-            RpKpi(
-              label: l10n.rpDebtsRepaid,
-              value: rpMoney(s.n('debtsRepaid')),
-              hint: l10n.rpPaymentsCount(s.i('debtsRepaidCount')),
-            ),
-            RpKpi(
-              label: l10n.rpMoneyReceived,
-              value: rpMoney(s.n('moneyIn')),
-              hint: l10n.rpMoneyReceivedHint,
+              label: l10n.rpOnTheHouse,
+              value: rpMoney(s.n('writeOffs')),
+              cur: s.n('writeOffs'),
+              prev: p.n('writeOffs'),
+              invert: true,
             ),
             RpKpi(
               label: l10n.rpCancelledOrders,
@@ -181,11 +191,10 @@ class _SalesBody extends StatelessWidget {
               hint: l10n.rpOrdersCount(s.i('cancelledOrders')),
             ),
             RpKpi(
-              label: l10n.rpOnTheHouse,
-              value: rpMoney(s.n('writeOffs')),
-              cur: s.n('writeOffs'),
-              prev: p.n('writeOffs'),
-              invert: true,
+              label: l10n.rpGuests,
+              value: '${s.i('guests')}',
+              cur: s.n('guests'),
+              prev: p.n('guests'),
             ),
           ],
         ),

@@ -11,6 +11,7 @@ import '../utils/money.dart';
 import '../utils/style.dart';
 import '../utils/tokens.dart';
 import '../widgets/ds/ds.dart';
+import 'reports/report_kit.dart';
 
 /// What an owner opens the console for: what came in, when the room filled up,
 /// what sold, and how long the kitchen took.
@@ -197,23 +198,35 @@ class _SummaryTabScreenState extends State<SummaryTabScreen> {
         spacing: AppSpace.s3,
         runSpacing: AppSpace.s3,
         children: [
-          _Figure(
-            label: l10n.reportTurnover,
-            value: Money.format(money.turnover),
-            // Что начислено по счетам, а не что пришло деньгами: рядом стоит
-            // «Получено денег», и без подписи две цифры читаются как одна
-            // ошибка. На Сводке в выручку входит и поездка — владельцу тут
-            // нужен весь оборот, в отчёте «Продажи» она вычтена.
-            hint: l10n.summaryTurnoverHint,
-            tone: DsTone.brand,
-          ),
+          // Что начислено по счетам, а не что пришло деньгами: рядом стоит
+          // «Получено денег», и без подписи две цифры читаются как одна
+          // ошибка. На Сводке в выручку входит и поездка — владельцу тут
+          // нужен весь оборот, в отчёте «Продажи» она вычтена.
           if (received != null && received.has('value'))
+            RpMoneyPair(
+              revenue: RpKpi(
+                inPair: true,
+                label: l10n.reportTurnover,
+                value: Money.format(money.turnover),
+                hint: l10n.summaryTurnoverHint,
+                tone: DsTone.brand,
+              ),
+              received: RpKpi(
+                inPair: true,
+                label: l10n.rpMoneyReceived,
+                value: Money.format(received.n('value')),
+                hint: received.n('debts') > 0
+                    ? '${l10n.rpInclDebtsRepaid}: ${Money.format(received.n('debts'))}'
+                    : null,
+                tone: DsTone.brand,
+              ),
+            )
+          else
             _Figure(
-              label: l10n.rpMoneyReceived,
-              value: Money.format(received.n('value')),
-              hint: received.n('debts') > 0
-                  ? '${l10n.rpInclDebtsRepaid}: ${Money.format(received.n('debts'))}'
-                  : null,
+              label: l10n.reportTurnover,
+              value: Money.format(money.turnover),
+              hint: l10n.summaryTurnoverHint,
+              tone: DsTone.brand,
             ),
           _Figure(label: l10n.reportOrders, value: '${money.orders}'),
           _Figure(

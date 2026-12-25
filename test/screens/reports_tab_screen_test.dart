@@ -293,6 +293,15 @@ void main() {
       expect(find.text('Выручка'), findsWidgets);
       expect(find.text('1240.50 m'), findsWidgets);
       expect(find.text('Получено денег'), findsOneWidget);
+      final pair = find.byType(RpMoneyPair);
+      expect(
+        find.descendant(of: pair, matching: find.text('Выручка')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: pair, matching: find.text('Получено денег')),
+        findsOneWidget,
+      );
       expect(find.text('1134.00 m'), findsOneWidget);
       expect(find.text('В долг'), findsOneWidget);
       expect(find.text('140.50 m'), findsOneWidget);

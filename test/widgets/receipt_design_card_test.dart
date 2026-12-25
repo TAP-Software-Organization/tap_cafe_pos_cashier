@@ -173,6 +173,7 @@ class _StubSettings extends SettingsApiService {
     int? lastSeatingMinutes,
     List<SpecialDay>? specialDays,
     int? kitchenCancelMinutes,
+    bool? waiterCanCancelAccepted,
     int? delayPercent,
   }) async {
     savedWith = {
