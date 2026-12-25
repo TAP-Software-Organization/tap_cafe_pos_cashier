@@ -119,7 +119,7 @@ class ShiftClosedBanner extends StatelessWidget {
           child: Row(
             children: [
               const GlassGlyph.of(
-                Icons.info_outline,
+                Icons.error_outline,
                 size: 20,
                 color: AppColors.textWarning,
               ),

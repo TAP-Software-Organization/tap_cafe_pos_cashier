@@ -662,7 +662,7 @@ class _PaymentDrawerState extends State<PaymentDrawer> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const GlassGlyph.of(
-                Icons.info_outline,
+                Icons.error_outline,
                 size: 20,
                 color: AppColors.waitInk,
               ),

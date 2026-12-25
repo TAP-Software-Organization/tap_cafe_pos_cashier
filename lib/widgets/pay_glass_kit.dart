@@ -179,7 +179,7 @@ class PayGlassNote extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           GlassGlyph.of(
-            icon ?? (danger ? Icons.error_outline : Icons.info_outline),
+            icon ?? (danger ? Icons.error_outline : Icons.error_outline),
             size: 20,
             color: fg,
           ),
