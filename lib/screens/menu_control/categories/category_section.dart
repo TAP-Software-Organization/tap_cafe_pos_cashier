@@ -8,11 +8,13 @@ import '../../../models/models.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/language_provider.dart';
 import '../../../utils/colors.dart';
+import '../../../utils/menu_id_registry.dart';
 import '../../../utils/style.dart';
 import '../../../widgets/buttons.dart';
 import '../../../widgets/confirm_dialog.dart';
 import '../../../widgets/ds/ds.dart';
 import '../dish_edit_screen.dart';
+import 'category_delete.dart';
 import 'dish_row.dart';
 import 'folder_picker_drawer.dart';
 import '../../../utils/tokens.dart';
@@ -41,12 +43,16 @@ class CategorySection extends StatefulWidget {
   final bool isExpanded;
   final VoidCallback onToggleExpanded;
 
+  /// Под поиском переставлять нечего: на экране только найденное.
+  final bool canReorder;
+
   const CategorySection({
     super.key,
     required this.category,
     required this.index,
     required this.isExpanded,
     required this.onToggleExpanded,
+    this.canReorder = true,
     this.isChild = false,
     this.holdsCategories = 0,
     this.editingCategoryId,
@@ -187,6 +193,40 @@ class CategorySectionState extends State<CategorySection> {
     );
   }
 
+  /// Удалить — не скрыть: вопрос называет, что уйдёт вместе с категорией.
+  /// Считается по всему меню, а не по разделу: под поиском в разделе только
+  /// найденные блюда.
+  void _confirmDelete() {
+    final bloc = context.read<MenuControlBloc>();
+    final l10n = l10nOfRead(context);
+    final ids = MenuIdRegistry.instance.categoryIds;
+    final goes = whatGoesWith(
+      widget.category,
+      bloc.state.categories,
+      combos: bloc.state.combos.map(
+        (c) => [for (final uuid in c.categoryIds) ids.idFor(uuid)],
+      ),
+    );
+    showConfirmDialog(
+      context: context,
+      title: goes.categories > 0 ? l10n.deleteFolder : l10n.deleteCategory,
+      message: deleteCategoryQuestion(
+        l10n,
+        widget.category.getNameForLang(LanguageProvider.instance.lang),
+        goes,
+      ),
+      cancelLabel: l10n.cancel,
+      confirmLabel: goes.isEmpty ? l10n.delete : l10n.deleteWithContents,
+      confirmIsDestructive: true,
+      onConfirm: () => bloc.add(
+        MenuControlDeleteCategory(
+          widget.category.id,
+          withContents: !goes.isEmpty,
+        ),
+      ),
+    );
+  }
+
   Widget _buildEditableHeader() {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
@@ -266,7 +306,7 @@ class CategorySectionState extends State<CategorySection> {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            if (canManageMenu)
+            if (canManageMenu && widget.canReorder)
               ReorderableDragStartListener(
                 index: widget.index,
                 child: Container(
@@ -384,23 +424,7 @@ class CategorySectionState extends State<CategorySection> {
                     );
                     return;
                   }
-                  showConfirmDialog(
-                    context: context,
-                    title: l10nOfRead(context).deleteCategory,
-                    message: l10nOfRead(context).deleteCategoryConfirm(
-                      widget.category.getNameForLang(
-                        LanguageProvider.instance.lang,
-                      ),
-                    ),
-                    cancelLabel: l10nOfRead(context).cancel,
-                    confirmLabel: l10nOfRead(context).delete,
-                    confirmIsDestructive: true,
-                    onConfirm: () {
-                      context.read<MenuControlBloc>().add(
-                        MenuControlDeleteCategory(widget.category.id),
-                      );
-                    },
-                  );
+                  _confirmDelete();
                 },
               ),
               const SizedBox(width: 4),
@@ -456,6 +480,7 @@ class CategorySectionState extends State<CategorySection> {
                       physics: const NeverScrollableScrollPhysics(),
                       buildDefaultDragHandles: false,
                       onReorder: (oldIndex, newIndex) {
+                        if (!widget.canReorder) return;
                         if (oldIndex < newIndex) {
                           newIndex -= 1;
                         }
@@ -477,7 +502,7 @@ class CategorySectionState extends State<CategorySection> {
                             key: ValueKey('product_${product.id}'),
                             product: product,
                             categoryId: widget.category.id,
-                            index: index,
+                            index: widget.canReorder ? index : -1,
                           );
                         }),
                       ],

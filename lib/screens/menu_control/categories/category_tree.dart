@@ -1,4 +1,5 @@
 import '../../../models/models.dart';
+import '../../../utils/search_match.dart';
 
 /// Папки над категориями, как их видит список на кассе.
 ///
@@ -113,4 +114,51 @@ categoryReorderTargets(
   final to = all.indexWhere((c) => c.id == target.id);
   if (from < 0 || to < 0 || (from == to && !movedOut)) return null;
   return (from: from, to: to, parent: parent, movedOut: movedOut, deep: false);
+}
+
+/// Что показать под поиском и что из этого раскрыть.
+///
+/// Списки открываются свёрнутыми (Расул, 24 дек 2026), и поиск обязан
+/// находить то, что внутри. Нашлось блюдо — его категория раскрыта и
+/// показывает только найденное; нашлась сама категория — она стоит со всеми
+/// своими блюдами, раскроет её человек. Папка видна над всем, что в ней
+/// нашлось; нашлась папка — видны её категории.
+({List<Category> shown, Set<int> open}) searchCategories(
+  List<Category> all,
+  String query,
+) {
+  final named = {
+    for (final c in all)
+      if (searchHit(query, [c.name, c.nameTm, c.nameRu, c.nameEn])) c.id,
+  };
+  final keep = <int>{};
+  final open = <int>{};
+  final found = <int, Category>{};
+  for (final c in all) {
+    final products = c.products
+        .where((p) => searchHit(query, [p.name, p.nameTm, p.nameRu, p.nameEn]))
+        .toList();
+    final own = named.contains(c.id);
+    if (!own && products.isEmpty && !named.contains(c.parentCategoryId)) {
+      continue;
+    }
+    keep.add(c.id);
+    if (products.isNotEmpty) {
+      open.add(c.id);
+      // Нашлась и сама категория — остальные её блюда не прячем.
+      if (!own) found[c.id] = c.copyWith(products: products);
+    }
+    final parent = c.parentCategoryId;
+    if (parent != null) {
+      keep.add(parent);
+      open.add(parent);
+    }
+  }
+  return (
+    shown: [
+      for (final c in categoriesInDisplayOrder(all))
+        if (keep.contains(c.id)) found[c.id] ?? c,
+    ],
+    open: open,
+  );
 }

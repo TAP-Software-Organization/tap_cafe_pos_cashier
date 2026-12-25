@@ -211,7 +211,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String deleteCategoryConfirm(Object name) {
-    return 'Delete \"$name\"? Products in this category may be affected.';
+    return 'Delete “$name”? It disappears from the till, the tablets and the site. This cannot be undone.';
   }
 
   @override
@@ -230,7 +230,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String deleteProductConfirm(Object name) {
-    return 'Are you sure you want to delete \"$name\"?';
+    return 'Delete “$name”? It disappears from the till, the tablets and the site. This cannot be undone. To take it off for a while, switch it off instead.';
   }
 
   @override
@@ -7049,4 +7049,67 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get deliveryRegionNeedsPhone =>
       'The courier service needs the guest’s full phone number';
+
+  @override
+  String get deleteFolder => 'Delete folder';
+
+  @override
+  String get deleteWithContents => 'Delete with everything inside';
+
+  @override
+  String deleteCategoryWithConfirm(Object name, Object list) {
+    return 'Delete “$name” and everything inside: $list? It disappears from the till, the tablets and the site. This cannot be undone.';
+  }
+
+  @override
+  String deleteGoesCategories(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count categories',
+      one: '$count category',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String deleteGoesDishes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count dishes',
+      one: '$count dish',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String deleteGoesCombos(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count combos',
+      one: '$count combo',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String deleteKeptElsewhere(int count) {
+    return 'Staying in other categories: $count.';
+  }
+
+  @override
+  String get deleteIsNotHide =>
+      'To take it off for a while, use the switch on the right instead.';
+
+  @override
+  String get deleteOldBoxHid =>
+      'The box is an older version, so the category is only hidden. Update the box and delete it again.';
+
+  @override
+  String get menuSearchHint => 'Search: category or dish';
+
+  @override
+  String get nothingFound => 'Nothing found';
 }

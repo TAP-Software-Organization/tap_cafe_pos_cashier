@@ -459,7 +459,7 @@ abstract class AppLocalizations {
   /// No description provided for @deleteCategoryConfirm.
   ///
   /// In en, this message translates to:
-  /// **'Delete \"{name}\"? Products in this category may be affected.'**
+  /// **'Delete “{name}”? It disappears from the till, the tablets and the site. This cannot be undone.'**
   String deleteCategoryConfirm(Object name);
 
   /// No description provided for @deleteModificatorConfirm.
@@ -489,7 +489,7 @@ abstract class AppLocalizations {
   /// No description provided for @deleteProductConfirm.
   ///
   /// In en, this message translates to:
-  /// **'Are you sure you want to delete \"{name}\"?'**
+  /// **'Delete “{name}”? It disappears from the till, the tablets and the site. This cannot be undone. To take it off for a while, switch it off instead.'**
   String deleteProductConfirm(Object name);
 
   /// No description provided for @items.
@@ -12341,6 +12341,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The courier service needs the guest’s full phone number'**
   String get deliveryRegionNeedsPhone;
+
+  /// No description provided for @deleteFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete folder'**
+  String get deleteFolder;
+
+  /// No description provided for @deleteWithContents.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete with everything inside'**
+  String get deleteWithContents;
+
+  /// No description provided for @deleteCategoryWithConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete “{name}” and everything inside: {list}? It disappears from the till, the tablets and the site. This cannot be undone.'**
+  String deleteCategoryWithConfirm(Object name, Object list);
+
+  /// No description provided for @deleteGoesCategories.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} category} other{{count} categories}}'**
+  String deleteGoesCategories(int count);
+
+  /// No description provided for @deleteGoesDishes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} dish} other{{count} dishes}}'**
+  String deleteGoesDishes(int count);
+
+  /// No description provided for @deleteGoesCombos.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} combo} other{{count} combos}}'**
+  String deleteGoesCombos(int count);
+
+  /// No description provided for @deleteKeptElsewhere.
+  ///
+  /// In en, this message translates to:
+  /// **'Staying in other categories: {count}.'**
+  String deleteKeptElsewhere(int count);
+
+  /// No description provided for @deleteIsNotHide.
+  ///
+  /// In en, this message translates to:
+  /// **'To take it off for a while, use the switch on the right instead.'**
+  String get deleteIsNotHide;
+
+  /// No description provided for @deleteOldBoxHid.
+  ///
+  /// In en, this message translates to:
+  /// **'The box is an older version, so the category is only hidden. Update the box and delete it again.'**
+  String get deleteOldBoxHid;
+
+  /// No description provided for @menuSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search: category or dish'**
+  String get menuSearchHint;
+
+  /// No description provided for @nothingFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing found'**
+  String get nothingFound;
 }
 
 class _AppLocalizationsDelegate

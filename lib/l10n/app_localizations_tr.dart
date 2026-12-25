@@ -211,7 +211,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String deleteCategoryConfirm(Object name) {
-    return 'Delete \"$name\"? Products in this category may be affected.';
+    return '“$name” silinsin mi? Kasadan, tabletlerden ve siteden kaybolur. Geri alınamaz.';
   }
 
   @override
@@ -230,7 +230,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String deleteProductConfirm(Object name) {
-    return 'Are you sure you want to delete \"$name\"?';
+    return 'Delete “$name”? It disappears from the till, the tablets and the site. This cannot be undone. To take it off for a while, switch it off instead.';
   }
 
   @override
@@ -7038,4 +7038,49 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get deliveryRegionNeedsPhone =>
       'Kurye servisi için misafirin tam telefon numarası gerekli';
+
+  @override
+  String get deleteFolder => 'Klasörü sil';
+
+  @override
+  String get deleteWithContents => 'İçindekilerle birlikte sil';
+
+  @override
+  String deleteCategoryWithConfirm(Object name, Object list) {
+    return '“$name” ve içindekiler silinsin mi: $list? Kasadan, tabletlerden ve siteden kaybolur. Geri alınamaz.';
+  }
+
+  @override
+  String deleteGoesCategories(int count) {
+    return '$count kategori';
+  }
+
+  @override
+  String deleteGoesDishes(int count) {
+    return '$count yemek';
+  }
+
+  @override
+  String deleteGoesCombos(int count) {
+    return '$count kombo';
+  }
+
+  @override
+  String deleteKeptElsewhere(int count) {
+    return 'Diğer kategorilerde kalacak: $count.';
+  }
+
+  @override
+  String get deleteIsNotHide =>
+      'Geçici olarak kaldırmak için sağdaki anahtarı kapatın.';
+
+  @override
+  String get deleteOldBoxHid =>
+      'Kutu eski sürümde: kategori yalnızca gizlendi. Kutuyu güncelleyip yeniden silin.';
+
+  @override
+  String get menuSearchHint => 'Ara: kategori veya yemek';
+
+  @override
+  String get nothingFound => 'Hiçbir şey bulunamadı';
 }

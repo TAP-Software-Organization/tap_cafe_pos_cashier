@@ -5,9 +5,11 @@ import '../../../blocs/blocs.dart';
 import '../../../l10n/app_l10n.dart';
 import '../../../models/models.dart';
 import '../../../providers/auth_provider.dart';
+import '../../../utils/api_error_message.dart';
 import '../../../utils/colors.dart';
 import '../../../utils/style.dart';
 import '../../../widgets/buttons.dart';
+import '../../../widgets/ds/ds.dart';
 import '../shared/menu_control_section.dart';
 import '../shared/menu_control_section_switcher.dart';
 import 'add_existing_dishes_drawer.dart';
@@ -30,27 +32,45 @@ class CategoriesTab extends StatefulWidget {
 class _CategoriesTabState extends State<CategoriesTab> {
   Category? _addExistingCategory;
 
-  /// Категории, которые свернули руками.
+  /// Категории и папки, которые раскрыли руками.
   ///
   /// Хранится здесь, а не в самом разделе: список строит разделы по мере
   /// показа и уничтожает ушедшие с экрана, вместе с их состоянием. Пока
-  /// память жила там, свёрнутые категории раскрывались сами, стоило
-  /// прокрутить вниз и вернуться.
+  /// память жила там, список забывал сделанное руками, стоило прокрутить
+  /// вниз и вернуться.
   ///
-  /// Свёрнутые, а не раскрытые: по умолчанию категория раскрыта, и пустое
-  /// множество — это ровно то, что видит человек, открывший экран впервые.
-  final _collapsed = <int>{};
+  /// Раскрытые, а не свёрнутые: экран открывается свёрнутым целиком (Расул,
+  /// 24 дек 2026), и пустое множество — это ровно то, что видит человек,
+  /// зашедший сюда впервые.
+  final _expanded = <int>{};
+
+  final _search = TextEditingController();
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  bool get _searching => _search.text.trim().isNotEmpty;
+
+  Set<int> _collapsedOf(List<Category> all) => {
+    for (final c in all)
+      if (!_expanded.contains(c.id)) c.id,
+  };
 
   void _toggle(int categoryId) => setState(() {
-    if (!_collapsed.remove(categoryId)) _collapsed.add(categoryId);
+    if (!_expanded.remove(categoryId)) _expanded.add(categoryId);
   });
 
   void _reorder(List<Category> all, int oldIndex, int newIndex) {
+    // Под поиском видна часть списка: место в ней — не место в меню.
+    if (_searching) return;
     final move = categoryReorderTargets(
       all,
       oldIndex,
       newIndex,
-      collapsed: _collapsed,
+      collapsed: _collapsedOf(all),
     );
     if (move == null) return;
     final bloc = context.read<MenuControlBloc>();
@@ -91,11 +111,37 @@ class _CategoriesTabState extends State<CategoriesTab> {
       listenWhen: (previous, current) =>
           (previous.successMessage != current.successMessage &&
               current.successMessage != null) ||
-          (previous.isUpdating && !current.isUpdating && current.error == null),
+          (previous.isUpdating &&
+              !current.isUpdating &&
+              current.error == null) ||
+          (previous.isDeleting && !current.isDeleting),
       listener: (context, state) {
+        // Удалённое уходит и с экрана продажи, а не только отсюда.
         context.read<MenuBloc>().add(MenuLoadCategories());
+        final error = state.error;
+        if (error == null) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              error == kCategoryOnlyHidden
+                  ? l10nOfRead(context).deleteOldBoxHid
+                  : apiErrorMessage(error),
+            ),
+          ),
+        );
       },
       builder: (context, state) {
+        final found = _searching
+            ? searchCategories(state.categories, _search.text.trim())
+            : null;
+        final shown =
+            found?.shown ??
+            categoriesInDisplayOrder(
+              state.categories,
+              collapsed: _collapsedOf(state.categories),
+            );
+        bool isOpen(int id) =>
+            _expanded.contains(id) || (found?.open.contains(id) ?? false);
         return Stack(
           children: [
             Row(
@@ -132,6 +178,16 @@ class _CategoriesTabState extends State<CategoriesTab> {
                           ],
                         ),
                       ),
+                      if (state.categories.isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+                          child: DsSearchField(
+                            controller: _search,
+                            hintText: l10nOf(context).menuSearchHint,
+                            onChanged: (_) => setState(() {}),
+                            width: double.infinity,
+                          ),
+                        ),
                       Expanded(
                         child: state.isLoading && state.categories.isEmpty
                             ? const Center(child: CircularProgressIndicator())
@@ -144,13 +200,18 @@ class _CategoriesTabState extends State<CategoriesTab> {
                                   ),
                                 ),
                               )
+                            : shown.isEmpty
+                            ? Center(
+                                child: Text(
+                                  l10nOf(context).nothingFound,
+                                  style: AppStyle.h3Regular.copyWith(
+                                    color: AppColors.textTertiary,
+                                  ),
+                                ),
+                              )
                             : canManageMenu
                             ? Builder(
                                 builder: (context) {
-                                  final shown = categoriesInDisplayOrder(
-                                    state.categories,
-                                    collapsed: _collapsed,
-                                  );
                                   return ReorderableListView(
                                     padding: const EdgeInsets.symmetric(
                                       horizontal: 20,
@@ -173,9 +234,8 @@ class _CategoriesTabState extends State<CategoriesTab> {
                                             state.categories,
                                             shown[i],
                                           ),
-                                          isExpanded: !_collapsed.contains(
-                                            shown[i].id,
-                                          ),
+                                          isExpanded: isOpen(shown[i].id),
+                                          canReorder: !_searching,
                                           onToggleExpanded: () =>
                                               _toggle(shown[i].id),
                                           editingCategoryId:
@@ -192,10 +252,6 @@ class _CategoriesTabState extends State<CategoriesTab> {
                               )
                             : Builder(
                                 builder: (context) {
-                                  final shown = categoriesInDisplayOrder(
-                                    state.categories,
-                                    collapsed: _collapsed,
-                                  );
                                   return ListView.builder(
                                     padding: const EdgeInsets.symmetric(
                                       horizontal: 20,
@@ -212,9 +268,8 @@ class _CategoriesTabState extends State<CategoriesTab> {
                                             state.categories,
                                             shown[i],
                                           ),
-                                          isExpanded: !_collapsed.contains(
-                                            shown[i].id,
-                                          ),
+                                          isExpanded: isOpen(shown[i].id),
+                                          canReorder: !_searching,
                                           onToggleExpanded: () =>
                                               _toggle(shown[i].id),
                                           editingCategoryId:

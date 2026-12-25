@@ -821,7 +821,10 @@ class MenuControlBloc extends Bloc<MenuControlEvent, MenuControlState> {
     emit(state.copyWith(isDeleting: true, clearError: true));
 
     try {
-      await _apiService.deleteCategory(uuid);
+      final deleted = await _apiService.deleteCategory(
+        uuid,
+        withContents: event.withContents,
+      );
       final data = await _loadMenuData();
       emit(
         state.copyWith(
@@ -830,11 +833,17 @@ class MenuControlBloc extends Bloc<MenuControlEvent, MenuControlState> {
           extras: data.extras,
           isDeleting: false,
           clearEditingCategoryId: true,
-          clearError: true,
+          clearError: deleted,
+          error: deleted ? null : kCategoryOnlyHidden,
         ),
       );
     } catch (e) {
       emit(state.copyWith(isDeleting: false, error: e.toString()));
+      // Отказ чаще всего значит, что меню здесь устарело: в категорию
+      // успели что-то добавить. Перечитать, чтобы второй вопрос был о том,
+      // что есть на самом деле.
+      add(const MenuControlFetchCategories());
+      add(const MenuControlFetchCombos());
     }
   }
 

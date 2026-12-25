@@ -4,6 +4,10 @@ import '../../models/models.dart';
 /// Sentinel id for new categories (not yet saved).
 const int kNewCategoryId = -1;
 
+/// Вместо ошибки: бокс старше кассы, удалять категории не умеет и только
+/// скрыл её. Экран говорит это словами.
+const kCategoryOnlyHidden = 'category-only-hidden';
+
 class MenuControlState extends Equatable {
   final List<Category> categories;
   final List<Modificator> extras;

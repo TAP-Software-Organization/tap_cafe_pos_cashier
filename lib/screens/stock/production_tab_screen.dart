@@ -79,11 +79,21 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
     return searchHit(_search.text.trim(), [en, ru, tm]);
   }
 
-  /// Группы, которые кассир свернул. На обеих половинах склада одна и та же:
-  /// полка одна, и свёрнутое на «Остатках» остаётся свёрнутым в
+  /// Группы, которые кассир раскрыл. На обеих половинах склада одни и те же:
+  /// полка одна, и раскрытое на «Остатках» остаётся раскрытым в
   /// «Справочнике» — иначе глазу пришлось бы заново учить список. Живёт
-  /// только пока экран открыт: вернулся в склад — всё снова раскрыто.
-  final Set<String> _folded = <String>{};
+  /// только пока экран открыт: вернулся в склад — всё снова свёрнуто (Расул,
+  /// 24 дек 2026).
+  final Set<String> _opened = <String>{};
+
+  /// Поиск и «показать только…» отвечают строками, а не заголовками: то, что
+  /// нашлось, не прячется под свёрнутой группой.
+  bool get _narrowed =>
+      _search.text.trim().isNotEmpty ||
+      (_view == _StockView.balances &&
+          (_onlyNegative || _filter != _BalanceFilter.all));
+
+  bool _isFolded(String key) => !_narrowed && !_opened.contains(key);
   String? _error;
   bool _loading = false;
 
@@ -830,7 +840,7 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
     void place(String key, String title, List<T> rows) {
       final mark = 'place:$key';
       entries.add(_CatalogHeading(mark, title, rows.length, isPlace: true));
-      if (_folded.contains(mark)) return;
+      if (_isFolded(mark)) return;
       entries.addAll(_byGroup(l10n, lang, rows, categoryOf, '$key/'));
     }
 
@@ -874,7 +884,7 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
       entries.add(_CatalogHeading(mark, c.name(lang), items.length));
       // Свёрнутая группа отдаёт только заголовок: число над ним и есть
       // ответ, сколько в ней позиций.
-      if (!_folded.contains(mark)) entries.addAll(items as Iterable<Object>);
+      if (!_isFolded(mark)) entries.addAll(items as Iterable<Object>);
     }
     final rest = buckets[''];
     if (rest != null && rest.isNotEmpty) {
@@ -885,7 +895,7 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
       if (!lone) {
         entries.add(_CatalogHeading(mark, l10n.catalogGroupRest, rest.length));
       }
-      if (lone || !_folded.contains(mark)) {
+      if (lone || !_isFolded(mark)) {
         entries.addAll(rest as Iterable<Object>);
       }
     }
@@ -903,12 +913,12 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
   /// for both halves of the tab, so «Остатки» and «Номенклатура» are divided
   /// the same way and the eye does not have to re-learn the list.
   Widget _heading(_CatalogHeading h) {
-    final folded = _folded.contains(h.key);
+    final folded = _isFolded(h.key);
     // Место — внешняя ось: крупнее, чернее и с воздухом над собой. Группа
     // живёт под ним с отступом, чтобы было видно, что она внутри, а не рядом.
     return InkWell(
       onTap: () => setState(() {
-        if (!_folded.remove(h.key)) _folded.add(h.key);
+        if (!_opened.remove(h.key)) _opened.add(h.key);
       }),
       child: Padding(
         padding: EdgeInsets.only(

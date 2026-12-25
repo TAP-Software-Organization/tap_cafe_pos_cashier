@@ -206,7 +206,7 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String deleteCategoryConfirm(Object name) {
-    return '\"$name\" pozulsynmy? Bu kategoriýadaky önümler täsir edilip bilner.';
+    return '«$name» pozulsynmy? Kassadan, planşetlerden we saýtdan aýrylar. Yzyna gaýtaryp bolmaýar.';
   }
 
   @override
@@ -225,7 +225,7 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String deleteProductConfirm(Object name) {
-    return '\"$name\" pozmak isleýärsiňizmi?';
+    return '«$name» pozulsynmy? Tagam kassadan, planşetlerden we saýtdan aýrylar. Yzyna gaýtaryp bolmaýar. Wagtlaýyn aýyrmak üçin ony öçüriň.';
   }
 
   @override
@@ -6965,4 +6965,48 @@ class AppLocalizationsTk extends AppLocalizations {
   @override
   String get deliveryRegionNeedsPhone =>
       'Kurýer gullugyna myhmanyň doly telefon belgisi gerek';
+
+  @override
+  String get deleteFolder => 'Bukjany poz';
+
+  @override
+  String get deleteWithContents => 'Içindäkiler bilen poz';
+
+  @override
+  String deleteCategoryWithConfirm(Object name, Object list) {
+    return '«$name» we içindäkiler pozulsynmy: $list? Kassadan, planşetlerden we saýtdan aýrylar. Yzyna gaýtaryp bolmaýar.';
+  }
+
+  @override
+  String deleteGoesCategories(int count) {
+    return '$count kategoriýa';
+  }
+
+  @override
+  String deleteGoesDishes(int count) {
+    return '$count tagam';
+  }
+
+  @override
+  String deleteGoesCombos(int count) {
+    return '$count toplum';
+  }
+
+  @override
+  String deleteKeptElsewhere(int count) {
+    return 'Başga kategoriýalarda galar: $count.';
+  }
+
+  @override
+  String get deleteIsNotHide => 'Wagtlaýyn aýyrmak üçin sagdaky açary öçüriň.';
+
+  @override
+  String get deleteOldBoxHid =>
+      'Boks köne wersiýada: kategoriýa diňe gizlendi. Boksy täzeläň we ony gaýtadan pozuň.';
+
+  @override
+  String get menuSearchHint => 'Gözleg: kategoriýa ýa-da tagam';
+
+  @override
+  String get nothingFound => 'Hiç zat tapylmady';
 }

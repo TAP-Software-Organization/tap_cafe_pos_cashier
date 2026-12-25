@@ -481,10 +481,14 @@ class MenuControlReorderCategories extends MenuControlEvent {
 class MenuControlDeleteCategory extends MenuControlEvent {
   final int categoryId;
 
-  const MenuControlDeleteCategory(this.categoryId);
+  /// Человек видел, что внутри, и подтвердил. Без этого бокс непустую не
+  /// удалит: ответит, что в ней что-то появилось.
+  final bool withContents;
+
+  const MenuControlDeleteCategory(this.categoryId, {this.withContents = false});
 
   @override
-  List<Object?> get props => [categoryId];
+  List<Object?> get props => [categoryId, withContents];
 }
 
 /// Toggle category availability.

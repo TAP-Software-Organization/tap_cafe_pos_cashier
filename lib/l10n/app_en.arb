@@ -93,7 +93,7 @@
   "delete": "Delete",
   "deleteCategory": "Delete category",
   "deleteModificator": "Delete Extra",
-  "deleteCategoryConfirm": "Delete \"{name}\"? Products in this category may be affected.",
+  "deleteCategoryConfirm": "Delete “{name}”? It disappears from the till, the tablets and the site. This cannot be undone.",
   "deleteModificatorConfirm": "Are you sure you want to delete \"{name}\"?",
   "@deleteModificatorConfirm": {
     "placeholders": {
@@ -108,7 +108,7 @@
   "name": "Name",
   "pleaseEnterName": "Please enter a name",
   "deleteProduct": "Delete Product",
-  "deleteProductConfirm": "Are you sure you want to delete \"{name}\"?",
+  "deleteProductConfirm": "Delete “{name}”? It disappears from the till, the tablets and the site. This cannot be undone. To take it off for a while, switch it off instead.",
   "@deleteProductConfirm": {
     "placeholders": {
       "name": {}
@@ -3958,5 +3958,21 @@
   "deliveryRegionNoneHint": "Your own courier delivers, at the restaurant’s price",
   "deliveryRegionSearch": "Find a district",
   "deliveryRegionNotFound": "No such district",
-  "deliveryRegionNeedsPhone": "The courier service needs the guest’s full phone number"
+  "deliveryRegionNeedsPhone": "The courier service needs the guest’s full phone number",
+  "deleteFolder": "Delete folder",
+  "deleteWithContents": "Delete with everything inside",
+  "deleteCategoryWithConfirm": "Delete “{name}” and everything inside: {list}? It disappears from the till, the tablets and the site. This cannot be undone.",
+  "@deleteCategoryWithConfirm": {"placeholders": {"name": {}, "list": {}}},
+  "deleteGoesCategories": "{count, plural, one{{count} category} other{{count} categories}}",
+  "@deleteGoesCategories": {"placeholders": {"count": {"type": "int"}}},
+  "deleteGoesDishes": "{count, plural, one{{count} dish} other{{count} dishes}}",
+  "@deleteGoesDishes": {"placeholders": {"count": {"type": "int"}}},
+  "deleteGoesCombos": "{count, plural, one{{count} combo} other{{count} combos}}",
+  "@deleteGoesCombos": {"placeholders": {"count": {"type": "int"}}},
+  "deleteKeptElsewhere": "Staying in other categories: {count}.",
+  "@deleteKeptElsewhere": {"placeholders": {"count": {"type": "int"}}},
+  "deleteIsNotHide": "To take it off for a while, use the switch on the right instead.",
+  "deleteOldBoxHid": "The box is an older version, so the category is only hidden. Update the box and delete it again.",
+  "menuSearchHint": "Search: category or dish",
+  "nothingFound": "Nothing found"
 }

@@ -141,13 +141,20 @@ class MenuControlApiService {
     }
   }
 
-  Future<void> deleteCategory(String id) async {
+  /// Удаляет категорию или папку. `false` — бокс старше этой возможности:
+  /// он только скрыл её, как делал всегда, и `deleted` в ответе не прислал.
+  Future<bool> deleteCategory(String id, {required bool withContents}) async {
     if (_authService.accessToken == null) {
       throw StateError('Not authenticated');
     }
 
     try {
-      await _authService.authenticatedDio.delete('/menu/categories/$id');
+      final response = await _authService.authenticatedDio.delete(
+        '/menu/categories/$id',
+        queryParameters: {'withContents': '$withContents'},
+      );
+      final data = response.data;
+      return data is Map && data['deleted'] == true;
     } on DioException catch (error) {
       final message = error.response?.data is Map
           ? ((error.response?.data as Map)['message'] ?? error.message)

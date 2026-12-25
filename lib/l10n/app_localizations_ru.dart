@@ -213,7 +213,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String deleteCategoryConfirm(Object name) {
-    return 'Удалить \"$name\"? Продукты в этой категории могут быть затронуты.';
+    return 'Удалить «$name»? Она исчезнет с кассы, планшетов и сайта. Вернуть нельзя.';
   }
 
   @override
@@ -232,7 +232,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String deleteProductConfirm(Object name) {
-    return 'Вы уверены, что хотите удалить \"$name\"?';
+    return 'Удалить «$name»? Блюдо исчезнет с кассы, планшетов и сайта. Вернуть нельзя. Чтобы убрать на время, выключите его.';
   }
 
   @override
@@ -7103,4 +7103,65 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get deliveryRegionNeedsPhone =>
       'Курьерской службе нужен полный номер телефона гостя';
+
+  @override
+  String get deleteFolder => 'Удалить папку';
+
+  @override
+  String get deleteWithContents => 'Удалить вместе с содержимым';
+
+  @override
+  String deleteCategoryWithConfirm(Object name, Object list) {
+    return 'Удалить «$name» и всё, что внутри: $list? Исчезнет с кассы, планшетов и сайта. Вернуть нельзя.';
+  }
+
+  @override
+  String deleteGoesCategories(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count категории',
+      many: '$count категорий',
+      few: '$count категории',
+      one: '$count категория',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String deleteGoesDishes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count блюда',
+      many: '$count блюд',
+      few: '$count блюда',
+      one: '$count блюдо',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String deleteGoesCombos(int count) {
+    return 'комбо: $count';
+  }
+
+  @override
+  String deleteKeptElsewhere(int count) {
+    return 'Останется в других категориях: $count.';
+  }
+
+  @override
+  String get deleteIsNotHide =>
+      'Чтобы убрать на время, выключите её переключателем справа.';
+
+  @override
+  String get deleteOldBoxHid =>
+      'Бокс пока старой версии: категория только скрыта. Обновите бокс и удалите её ещё раз.';
+
+  @override
+  String get menuSearchHint => 'Поиск: категория или блюдо';
+
+  @override
+  String get nothingFound => 'Ничего не найдено';
 }

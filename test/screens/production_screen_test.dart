@@ -660,6 +660,15 @@ void main() {
       await tester.pumpAndSettle();
     }
 
+    /// Список открывается свёрнутым (Расул, 24 дек 2026): раскрыть то, что
+    /// названо, по порядку.
+    Future<void> open(WidgetTester tester, List<String> headings) async {
+      for (final h in headings) {
+        await tester.tap(find.text(h));
+        await tester.pumpAndSettle();
+      }
+    }
+
     testWidgets('каждая группа стоит над своими строками', (tester) async {
       await openCatalog(
         tester,
@@ -714,6 +723,8 @@ void main() {
         expect(find.text('ПИВО'), findsOneWidget);
         // «Рис» группы не имеет и ждёт в «Остальных».
         expect(find.text('ОСТАЛЬНЫЕ'), findsOneWidget);
+        expect(find.text('Пиво 0,5'), findsNothing);
+        await open(tester, ['ПИВО', 'ОСТАЛЬНЫЕ']);
         expect(find.text('Пиво 0,5'), findsOneWidget);
         expect(find.text('Рис'), findsOneWidget);
       });
@@ -821,6 +832,7 @@ void main() {
           ),
         );
 
+        await open(tester, ['Бар']);
         // Место пишется как кафе его назвало, группа — прописными.
         expect(find.text('Бар'), findsOneWidget);
         expect(find.text('ПИВО'), findsOneWidget);
@@ -868,6 +880,8 @@ void main() {
             homes: const [kitchen, bar],
           ),
         );
+        expect(find.text('ПИВО'), findsNothing);
+        await open(tester, ['Бар', 'ПИВО', 'Без места']);
         expect(find.text('Пиво 0,5'), findsOneWidget);
 
         await tester.tap(find.text('Бар'));
@@ -905,7 +919,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('Бар'), findsOneWidget);
-        expect(find.text('ПИВО'), findsOneWidget);
+        await open(tester, ['Бар', 'ПИВО']);
         expect(find.text('Пиво 0,5'), findsOneWidget);
       });
 
@@ -917,6 +931,7 @@ void main() {
           homes: const [kitchen, bar],
         );
         await openCatalog(tester, api);
+        await open(tester, ['ПИВО']);
         await tester.tap(find.text('Пиво 0,5'));
         await tester.pumpAndSettle();
 
@@ -947,6 +962,7 @@ void main() {
           homes: const [kitchen, bar],
         );
         await openCatalog(tester, api);
+        await open(tester, ['Бар', 'ПИВО']);
         await tester.tap(find.text('Пиво 0,5'));
         await tester.pumpAndSettle();
         await tester.ensureVisible(find.text('Сохранить'));
@@ -979,6 +995,10 @@ void main() {
             categories: [group_('c-beer', 'Пиво', 0)],
           ),
         );
+        // Открылся свёрнутым целиком.
+        expect(find.text('Пиво 0,5'), findsNothing);
+        expect(find.text('Рис'), findsNothing);
+        await open(tester, ['ПИВО', 'ОСТАЛЬНЫЕ']);
         expect(find.text('Пиво 0,5'), findsOneWidget);
 
         await tester.tap(find.text('ПИВО'));
@@ -1005,15 +1025,36 @@ void main() {
           ),
         );
 
-        await tester.tap(find.text('ОСТАЛЬНЫЕ'));
-        await tester.pumpAndSettle();
+        await open(tester, ['ПИВО', 'ОСТАЛЬНЫЕ']);
+        expect(find.text('Рис'), findsOneWidget);
+        await open(tester, ['ОСТАЛЬНЫЕ']);
 
         expect(find.text('Рис'), findsNothing);
         expect(find.text('Пиво 0,5'), findsOneWidget);
       });
 
-      // Полка одна: свёрнутое на одной половине свёрнуто и на другой.
-      testWidgets('свёрнутое на остатках свёрнуто и в справочнике', (
+      testWidgets('поиск находит внутри свёрнутого', (tester) async {
+        await openCatalog(
+          tester,
+          _FakeStock(
+            const [],
+            catalog: [_rice(), beer()],
+            categories: [group_('c-beer', 'Пиво', 0)],
+          ),
+        );
+        await tester.enterText(find.byType(TextField).first, 'пиво 0');
+        await tester.pumpAndSettle();
+        expect(find.text('Пиво 0,5'), findsOneWidget);
+
+        // Поиск убрали — список снова такой, каким его оставили.
+        await tester.enterText(find.byType(TextField).first, '');
+        await tester.pumpAndSettle();
+        expect(find.text('Пиво 0,5'), findsNothing);
+        expect(find.text('ПИВО'), findsOneWidget);
+      });
+
+      // Полка одна: раскрытое на одной половине раскрыто и на другой.
+      testWidgets('раскрытое на остатках раскрыто и в справочнике', (
         tester,
       ) async {
         final api = _FakeStock(
@@ -1036,14 +1077,15 @@ void main() {
         await tester.tap(find.text('Остатки'));
         await tester.pumpAndSettle();
 
+        expect(find.text('Пиво 0,5'), findsNothing);
         await tester.tap(find.text('ПИВО'));
         await tester.pumpAndSettle();
-        expect(find.text('Пиво 0,5'), findsNothing);
+        expect(find.text('Пиво 0,5'), findsOneWidget);
 
         await tester.tap(find.text('Справочник'));
         await tester.pumpAndSettle();
         expect(find.text('ПИВО'), findsOneWidget);
-        expect(find.text('Пиво 0,5'), findsNothing);
+        expect(find.text('Пиво 0,5'), findsOneWidget);
       });
 
       // Без групп список плоский, и складывать нечего: единственный
