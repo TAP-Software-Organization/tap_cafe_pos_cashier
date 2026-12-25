@@ -6,6 +6,7 @@ import 'package:tap_console/screens/promotions_control/promotion_pick_entity.dar
 import 'package:tap_console/screens/promotions_control/promotion_target_picker.dart';
 import 'package:tap_console/services/promotions_api_service.dart';
 import 'package:flutter/material.dart';
+import 'package:tap_console/widgets/glass_text_field.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
@@ -309,7 +310,7 @@ void main() {
     await tester.tap(find.text('Fixed discount'));
     await tester.pumpAndSettle();
     await tester.enterText(
-      find.widgetWithText(TextFormField, 'Discount amount *'),
+      find.widgetWithText(GlassTextField, 'Discount amount *'),
       '7',
     );
     await tester.pumpAndSettle();

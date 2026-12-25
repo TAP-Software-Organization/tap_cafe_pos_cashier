@@ -9,6 +9,7 @@ import '../../utils/colors.dart';
 import '../../utils/style.dart';
 import '../../widgets/buttons.dart';
 import '../../widgets/ds/ds.dart';
+import '../../widgets/glass_text_field.dart';
 import 'promotion_pick_entity.dart';
 import 'promotion_target_picker.dart';
 
@@ -478,7 +479,7 @@ class _PromotionEditorDrawerState extends State<PromotionEditorDrawer> {
         children: [
           if (inPicker)
             IconButton(
-              icon: const Icon(Icons.arrow_back),
+              icon: const GlassGlyph.of(Icons.arrow_back),
               tooltip: l10n.back,
               onPressed: () => setState(() => _pickerRole = null),
             ),
@@ -500,7 +501,7 @@ class _PromotionEditorDrawerState extends State<PromotionEditorDrawer> {
             ),
           ),
           IconButton(
-            icon: const Icon(Icons.close),
+            icon: const GlassGlyph.of(Icons.close),
             tooltip: l10n.cancel,
             onPressed: _saving ? null : () => widget.onClose(false),
           ),
@@ -524,9 +525,9 @@ class _PromotionEditorDrawerState extends State<PromotionEditorDrawer> {
             title: l10n.promoSectionBasics,
             child: Column(
               children: [
-                TextFormField(
+                GlassTextField(
                   controller: _nameEn,
-                  decoration: _fieldDecoration(l10n.promoNameEnField),
+                  label: l10n.promoNameEnField,
                   validator: (v) => (v == null || v.trim().isEmpty)
                       ? l10n.promoRequiredField
                       : null,
@@ -535,16 +536,16 @@ class _PromotionEditorDrawerState extends State<PromotionEditorDrawer> {
                 Row(
                   children: [
                     Expanded(
-                      child: TextFormField(
+                      child: GlassTextField(
                         controller: _nameRu,
-                        decoration: _fieldDecoration(l10n.promoNameRuField),
+                        label: l10n.promoNameRuField,
                       ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
-                      child: TextFormField(
+                      child: GlassTextField(
                         controller: _nameTm,
-                        decoration: _fieldDecoration(l10n.promoNameTmField),
+                        label: l10n.promoNameTmField,
                       ),
                     ),
                   ],
@@ -623,30 +624,28 @@ class _PromotionEditorDrawerState extends State<PromotionEditorDrawer> {
               Row(
                 children: [
                   Expanded(
-                    child: TextFormField(
+                    child: GlassTextField(
                       controller: _minOrder,
                       keyboardType: TextInputType.number,
-                      decoration: _fieldDecoration(l10n.promoMinOrderField),
+                      label: l10n.promoMinOrderField,
                     ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: TextFormField(
+                    child: GlassTextField(
                       controller: _maxUses,
                       keyboardType: TextInputType.number,
-                      decoration: _fieldDecoration(l10n.promoMaxUsesField),
+                      label: l10n.promoMaxUsesField,
                     ),
                   ),
                 ],
               ),
               const SizedBox(height: 12),
-              TextFormField(
+              GlassTextField(
                 controller: _priority,
                 keyboardType: TextInputType.number,
-                decoration: _fieldDecoration(
-                  l10n.promoPriorityField,
-                  helper: l10n.promoPriorityHint,
-                ),
+                label: l10n.promoPriorityField,
+                helperText: l10n.promoPriorityHint,
               ),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
@@ -667,30 +666,6 @@ class _PromotionEditorDrawerState extends State<PromotionEditorDrawer> {
     );
   }
 
-  InputDecoration _fieldDecoration(
-    String label, {
-    String? helper,
-    String? suffix,
-  }) => InputDecoration(
-    labelText: label,
-    helperText: helper,
-    suffixText: suffix,
-    filled: true,
-    fillColor: AppColors.cardBackground,
-    border: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(12),
-      borderSide: const BorderSide(color: AppColors.borderDefault),
-    ),
-    enabledBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(12),
-      borderSide: const BorderSide(color: AppColors.borderDefault),
-    ),
-    focusedBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(12),
-      borderSide: const BorderSide(color: AppColors.borderFocus, width: 2),
-    ),
-  );
-
   List<Widget> _buildValueFields(AppLocalizations l10n) {
     String? required(String? v) => (double.tryParse((v ?? '').trim()) == null)
         ? l10n.promoEnterNumber
@@ -698,49 +673,48 @@ class _PromotionEditorDrawerState extends State<PromotionEditorDrawer> {
     switch (_type) {
       case 'PERCENT_OFF':
         return [
-          TextFormField(
+          GlassTextField(
             controller: _percent,
             keyboardType: TextInputType.number,
-            decoration: _fieldDecoration(l10n.promoPercentField, suffix: '%'),
+            label: l10n.promoPercentField,
+            suffixText: '%',
             validator: required,
             onChanged: (_) => setState(() {}),
           ),
           const SizedBox(height: 12),
-          TextFormField(
+          GlassTextField(
             controller: _maxDiscount,
             keyboardType: TextInputType.number,
-            decoration: _fieldDecoration(l10n.promoMaxDiscountField),
+            label: l10n.promoMaxDiscountField,
           ),
         ];
       case 'FIXED_OFF':
         return [
-          TextFormField(
+          GlassTextField(
             controller: _amount,
             keyboardType: TextInputType.number,
-            decoration: _fieldDecoration(l10n.promoAmountField),
+            label: l10n.promoAmountField,
             validator: required,
             onChanged: (_) => setState(() {}),
           ),
         ];
       case 'FIXED_PRICE':
         return [
-          TextFormField(
+          GlassTextField(
             controller: _amount,
             keyboardType: TextInputType.number,
-            decoration: _fieldDecoration(l10n.promoNewPriceField),
+            label: l10n.promoNewPriceField,
             validator: required,
             onChanged: (_) => setState(() {}),
           ),
         ];
       case 'BUY_X_GET_Y':
         return [
-          TextFormField(
+          GlassTextField(
             controller: _maxRewardSets,
             keyboardType: TextInputType.number,
-            decoration: _fieldDecoration(
-              l10n.promoMaxRewardSetsField,
-              helper: l10n.promoBuyGetHint,
-            ),
+            label: l10n.promoMaxRewardSetsField,
+            helperText: l10n.promoBuyGetHint,
           ),
         ];
       default:
@@ -797,7 +771,7 @@ class _PromotionEditorDrawerState extends State<PromotionEditorDrawer> {
             ),
             TextButton.icon(
               onPressed: () => _openPicker(role),
-              icon: const Icon(Icons.add, size: 18),
+              icon: const GlassGlyph.of(Icons.add, size: 18),
               label: Text(
                 drafts.isEmpty
                     ? l10n.promoSelectItems
@@ -900,7 +874,7 @@ class _PromotionEditorDrawerState extends State<PromotionEditorDrawer> {
             ),
             if (_timeFrom != null || _timeTo != null)
               IconButton(
-                icon: const Icon(Icons.clear),
+                icon: const GlassGlyph.of(Icons.clear),
                 tooltip: l10n.promoResetTime,
                 onPressed: () => setState(() {
                   _timeFrom = null;
@@ -946,7 +920,7 @@ class _PromotionEditorDrawerState extends State<PromotionEditorDrawer> {
             ),
             if (_startsAt != null || _endsAt != null)
               IconButton(
-                icon: const Icon(Icons.clear),
+                icon: const GlassGlyph.of(Icons.clear),
                 tooltip: l10n.promoResetDates,
                 onPressed: () => setState(() {
                   _startsAt = null;
@@ -977,7 +951,7 @@ class _PromotionEditorDrawerState extends State<PromotionEditorDrawer> {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(
+              const GlassGlyph.of(
                 Icons.info_outline,
                 size: 16,
                 color: AppColors.textTertiary,
@@ -1172,7 +1146,7 @@ class _TypeCard extends StatelessWidget {
           ),
           child: Row(
             children: [
-              Icon(
+              GlassGlyph.of(
                 icon,
                 size: 22,
                 color: selected
@@ -1196,7 +1170,7 @@ class _TypeCard extends StatelessWidget {
                 ),
               ),
               if (selected)
-                const Icon(
+                const GlassGlyph.of(
                   Icons.check_circle,
                   size: 20,
                   color: AppColors.foregroundBrand,
@@ -1275,7 +1249,7 @@ class _TargetChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final missing = entity.isMissing;
     return Chip(
-      avatar: Icon(
+      avatar: GlassGlyph.of(
         missing ? Icons.error_outline : Icons.check,
         size: 16,
         color: missing
@@ -1396,7 +1370,7 @@ class _TargetRow extends StatelessWidget {
             ),
           ],
           IconButton(
-            icon: const Icon(Icons.delete_outline),
+            icon: const GlassGlyph.of(Icons.delete_outline),
             color: AppColors.textTertiary,
             onPressed: onDelete,
           ),
@@ -1437,7 +1411,7 @@ class _InfoHint extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        const Icon(
+        const GlassGlyph.of(
           Icons.info_outline,
           size: 14,
           color: AppColors.foregroundWarning,
@@ -1471,7 +1445,7 @@ class _ErrorBanner extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(
+          const GlassGlyph.of(
             Icons.error_outline,
             size: 18,
             color: AppColors.foregroundError,
@@ -1504,7 +1478,7 @@ class _PickerButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return OutlinedButton.icon(
       onPressed: onPressed,
-      icon: Icon(icon, size: 18),
+      icon: GlassGlyph.of(icon, size: 18),
       label: Text(label, overflow: TextOverflow.ellipsis),
       style: OutlinedButton.styleFrom(
         alignment: Alignment.centerLeft,

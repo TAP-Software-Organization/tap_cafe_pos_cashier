@@ -5,6 +5,7 @@ import '../../l10n/app_l10n.dart';
 import '../../utils/colors.dart';
 import '../../utils/style.dart';
 import '../../widgets/buttons.dart';
+import '../../widgets/glass_text_field.dart';
 import 'promotion_pick_entity.dart';
 
 /// Item picker rendered as a *page inside* [PromotionEditorDrawer] — the
@@ -79,30 +80,10 @@ class _PromotionTargetPickerState extends State<PromotionTargetPicker> {
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
           // The list is meant to be scanned and tapped; autofocusing the
           // search box would open the keyboard over the very rows it filters.
-          child: TextField(
+          child: GlassTextField.search(
             controller: _search,
+            hintText: l10n.promoPickerSearch,
             onChanged: (_) => setState(() {}),
-            decoration: InputDecoration(
-              hintText: l10n.promoPickerSearch,
-              prefixIcon: const Icon(Icons.search),
-              suffixIcon: _search.text.isEmpty
-                  ? null
-                  : IconButton(
-                      icon: const Icon(Icons.clear),
-                      onPressed: () => setState(_search.clear),
-                    ),
-              filled: true,
-              fillColor: AppColors.cardBackground,
-              isDense: true,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: const BorderSide(color: AppColors.borderDefault),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: const BorderSide(color: AppColors.borderDefault),
-              ),
-            ),
           ),
         ),
         Padding(
