@@ -43,8 +43,8 @@ void main() {
       await _pump(tester, deliveryOrder(status: 'OPEN', inTheKitchen: false));
 
       expect(_assign, findsOneWidget);
-      expect(tester.widget<DsButton>(_assign).onPressed, isNotNull);
-      expect(tester.widget<DsButton>(_assign).busy, isFalse);
+      // Нажимается — значит, и не «занята»: занятая таблетка выключена.
+      expect(tester.widget<GlassPill>(_assign).onPressed, isNotNull);
     });
 
     testWidgets('and pressing it names the courier', (tester) async {

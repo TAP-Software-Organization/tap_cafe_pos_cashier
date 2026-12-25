@@ -160,7 +160,7 @@ void main() {
       );
 
       expect(find.text('Waiting for a courier'), findsOneWidget);
-      expect(find.widgetWithText(DsButton, 'Assign'), findsOneWidget);
+      expect(find.widgetWithText(GlassPill, 'Assign'), findsOneWidget);
     });
 
     testWidgets('a named courier is shown waiting on their answer', (
@@ -182,11 +182,11 @@ void main() {
       expect(find.text('Waiting for their answer'), findsOneWidget);
       // Not yet on the road, so the desk can still change its mind.
       expect(
-        find.widgetWithText(DsButton, 'Hand to someone else'),
+        find.widgetWithText(GlassPill, 'Hand to someone else'),
         findsOneWidget,
       );
       expect(
-        find.widgetWithText(DsButton, 'Take off the order'),
+        find.widgetWithText(GlassPill, 'Take off the order'),
         findsOneWidget,
       );
     });
@@ -208,7 +208,7 @@ void main() {
 
       expect(find.text('Declined'), findsOneWidget);
       expect(
-        find.widgetWithText(DsButton, 'Hand to someone else'),
+        find.widgetWithText(GlassPill, 'Hand to someone else'),
         findsOneWidget,
       );
     });
@@ -229,7 +229,7 @@ void main() {
       );
 
       expect(find.text('On the road'), findsOneWidget);
-      expect(find.byType(DsButton), findsNothing);
+      expect(find.byType(GlassPill), findsNothing);
     });
 
     testWidgets('an arrived run is read-only too', (tester) async {
@@ -246,7 +246,7 @@ void main() {
       );
 
       expect(find.text('Delivered'), findsOneWidget);
-      expect(find.byType(DsButton), findsNothing);
+      expect(find.byType(GlassPill), findsNothing);
     });
 
     testWidgets('someone who cannot assign sees no block at all', (
@@ -266,7 +266,7 @@ void main() {
       );
 
       expect(find.text('Merdan'), findsNothing);
-      expect(find.byType(DsButton), findsNothing);
+      expect(find.byType(GlassPill), findsNothing);
     });
   });
 }

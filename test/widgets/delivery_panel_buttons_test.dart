@@ -49,8 +49,10 @@ Future<DeliveryHarness> _pump(
   return harness;
 }
 
-DsButton _button(WidgetTester tester, String key) =>
-    tester.widget<DsButton>(find.byKey(ValueKey(key)));
+/// Кнопка панели — таблетка. Чёрная (`selected`) — подсказка следующего
+/// шага, прежняя «главная»; обычная стеклянная — прежняя контурная.
+GlassPill _button(WidgetTester tester, String key) =>
+    tester.widget<GlassPill>(find.byKey(ValueKey(key)));
 
 void main() {
   group('courier paid', () {
@@ -65,7 +67,7 @@ void main() {
 
       // Ready with a courier named: the money button is the main one.
       expect(find.text('Готов · ждёт оплаты курьера'), findsOneWidget);
-      expect(_button(tester, 'courier-paid').variant, DsButtonVariant.primary);
+      expect(_button(tester, 'courier-paid').tone, GlassPillTone.selected);
       expect(find.text('Курьер оплатил 120.00 m'), findsOneWidget);
       expect(find.text('С гостя возьмёт 135.00 m'), findsOneWidget);
       // The general "Pay" is gone for a cash delivery.
@@ -114,7 +116,7 @@ void main() {
         deliveryOrder(status: 'COOKING'),
         delivery: run(DeliveryRunStatus.assigned),
       );
-      expect(_button(tester, 'courier-paid').variant, DsButtonVariant.stroke);
+      expect(_button(tester, 'courier-paid').tone, GlassPillTone.glass);
       // Changing the courier is still possible while nothing is paid.
       expect(find.byKey(const ValueKey('delivery-reassign')), findsOneWidget);
     });
@@ -186,7 +188,7 @@ void main() {
       );
       expect(find.text('Забрал без оплаты'), findsWidgets);
       expect(find.text('Merdan должен 120.00 m'), findsOneWidget);
-      expect(_button(tester, 'courier-paid').variant, DsButtonVariant.primary);
+      expect(_button(tester, 'courier-paid').tone, GlassPillTone.selected);
       // The courier has set off: nothing to reassign, nothing to cancel.
       expect(find.byKey(const ValueKey('delivery-reassign')), findsNothing);
       expect(find.text('Отмена'), findsNothing);
@@ -484,10 +486,13 @@ void main() {
       expect(find.text('Отменить заказ?'), findsOneWidget);
       final noShow = find.text('Клиент не взял заказ');
       expect(noShow, findsOneWidget);
-      // First chip: left of the guest-changed-mind one.
+      // First chip: before the guest-changed-mind one, reading the rows
+      // left to right and top to bottom.
+      final first = tester.getTopLeft(noShow);
+      final next = tester.getTopLeft(find.text('Передумал'));
       expect(
-        tester.getTopLeft(noShow).dx,
-        lessThan(tester.getTopLeft(find.text('Передумал')).dx),
+        first.dy < next.dy ? -1.0 : first.dx,
+        lessThan(first.dy < next.dy ? 0.0 : next.dx),
       );
 
       await tester.tap(noShow);
@@ -596,12 +601,12 @@ void main() {
         deliveryOrder(paymentMethod: 'CARD', status: 'DELIVERED'),
         delivery: run(DeliveryRunStatus.delivered),
       );
-      final button = tester.widget<DsButton>(
+      final button = tester.widget<GlassPill>(
         find.byKey(const ValueKey('card-received')),
       );
       expect(button.label, 'Оплата картой получена');
       expect(find.text('135.00 m — вся сумма заказа'), findsOneWidget);
-      expect(button.variant, DsButtonVariant.primary);
+      expect(button.tone, GlassPillTone.selected);
     });
 
     testWidgets('card button without the right to take payments: greyed', (
@@ -659,6 +664,8 @@ void main() {
     // У панели доставки кнопок нет вовсе; единственная на карточке —
     // стеклянная таблетка копии чека.
     expect(find.byType(DsButton), findsNothing);
+    expect(find.byKey(const ValueKey('courier-paid')), findsNothing);
+    expect(find.byKey(const ValueKey('delivery-delivered')), findsNothing);
     expect(find.byType(GlassPill), findsOneWidget);
     expect(find.byKey(const ValueKey('order-reprint-closed')), findsOneWidget);
   });

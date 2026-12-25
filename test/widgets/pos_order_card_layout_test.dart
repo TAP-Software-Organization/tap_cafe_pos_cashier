@@ -270,7 +270,9 @@ void main() {
       await openCancel(tester);
 
       expect(find.text('Отменить заказ?'), findsOneWidget);
-      final yes = tester.widget<DsButton>(find.widgetWithText(DsButton, 'Да'));
+      final yes = tester.widget<GlassPill>(
+        find.byKey(const ValueKey('cancel-order-yes')),
+      );
       expect(yes.onPressed, isNull);
     });
 
@@ -283,7 +285,9 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.widgetWithText(TextField, 'Долго ждал'), findsOneWidget);
-      final yes = tester.widget<DsButton>(find.widgetWithText(DsButton, 'Да'));
+      final yes = tester.widget<GlassPill>(
+        find.byKey(const ValueKey('cancel-order-yes')),
+      );
       expect(yes.onPressed, isNotNull);
     });
 
@@ -331,25 +335,30 @@ void main() {
       await tester.enterText(find.byType(TextField).last, '   ');
       await tester.pumpAndSettle();
 
-      final yes = tester.widget<DsButton>(find.widgetWithText(DsButton, 'Да'));
+      final yes = tester.widget<GlassPill>(
+        find.byKey(const ValueKey('cancel-order-yes')),
+      );
       expect(yes.onPressed, isNull);
     });
   });
 
   /// The line already carried which picture the dish was ordered with, and
   /// the card drew a grey plate over every one of them.
-  group('the dish thumbnail', () {
-    testWidgets('shows the picture the line was ordered with', (tester) async {
+  ///
+  /// «Стекло» (25 дек 2026): строка счёта — как в чеке макета, «2 × блюдо»,
+  /// без фотографии. Фото блюд живут в меню, а не в счёте.
+  group('the dish line has no thumbnail', () {
+    testWidgets('even when the line was ordered with a picture', (
+      tester,
+    ) async {
       await _pump(
         tester,
         _order(lines: 1, imageUrl: '/images/branch/food/abc.webp'),
         const Size(1280, 1400),
       );
 
-      final thumb = tester.widget<CachedNetworkImage>(
-        find.byType(CachedNetworkImage),
-      );
-      expect(thumb.imageUrl, endsWith('/images/branch/food/abc.webp'));
+      expect(find.byType(CachedNetworkImage), findsNothing);
+      expect(find.text('3 ×'), findsOneWidget);
     });
 
     /// A dish with no photo, and a photo that will not load, both fall back
@@ -361,7 +370,7 @@ void main() {
       await _pump(tester, _order(lines: 1), const Size(1280, 1400));
 
       expect(find.byType(CachedNetworkImage), findsNothing);
-      expect(find.byType(ZakazetMark), findsWidgets);
+      expect(find.byType(ZakazetMark), findsNothing);
       expect(find.byIcon(Icons.restaurant_outlined), findsNothing);
     });
   });
@@ -487,11 +496,11 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('the quantity badge rides on the thumbnail', (tester) async {
+  testWidgets('the quantity leads the line, as on a bill', (tester) async {
     await _pump(tester, _order(lines: 2), const Size(1280, 900));
 
-    // Bare count, not "3x": the badge is on the picture of the dish.
-    expect(find.text('3'), findsNWidgets(2));
+    // «3 ×» перед названием, как в чеке макета.
+    expect(find.text('3 ×'), findsNWidgets(2));
     expect(tester.takeException(), isNull);
   });
 

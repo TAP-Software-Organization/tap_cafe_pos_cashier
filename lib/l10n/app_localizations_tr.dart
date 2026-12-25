@@ -7173,4 +7173,63 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get ordersGlassBill => 'Bill';
+
+  @override
+  String ordersGlassCourierIs(String name) {
+    return 'Courier: $name';
+  }
+
+  @override
+  String get ordersGlassGuestPaysCourier => 'Guest pays the courier';
+
+  @override
+  String get ordersGlassGuestPaysCard => 'Guest pays by card';
+
+  @override
+  String ordersGlassRange(int first, int last, int total) {
+    return '$first–$last of $total';
+  }
+
+  @override
+  String get ordersGlassTomorrow => 'Tomorrow';
+
+  @override
+  String get ordersGlassThisWeek => 'This week';
+
+  @override
+  String get ordersGlassPast => 'Past';
+
+  @override
+  String get ordersGlassFindBooking => 'Guest name or phone';
+
+  @override
+  String get ordersGlassBookingChange => 'Change';
+
+  @override
+  String get ordersGlassNoPreorder => 'No pre-order';
+
+  @override
+  String ordersGlassPreorderFor(String amount) {
+    return 'Pre-order for $amount';
+  }
+
+  @override
+  String get ordersGlassBookingsNone => 'No bookings here';
+
+  @override
+  String ordersGlassJoinWhich(String table) {
+    return 'Join to $table';
+  }
+
+  @override
+  String ordersGlassJoinPicked(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count tables picked',
+      one: '$count table picked',
+      zero: 'No tables picked',
+    );
+    return '$_temp0';
+  }
 }

@@ -14,6 +14,7 @@ import '../utils/tokens.dart';
 import 'courier_drawers.dart';
 import 'courier_labels.dart';
 import 'ds/ds.dart';
+import 'order_delivery_panel.dart' show glassChipOfTone;
 
 /// Who is carrying this delivery order, on the order's own card.
 ///
@@ -54,13 +55,10 @@ class _OrderCourierBlockState extends State<OrderCourierBlock> {
 
         return Padding(
           padding: const EdgeInsets.only(bottom: AppSpace.s2),
-          child: Container(
-            padding: const EdgeInsets.all(AppSpace.s3),
-            decoration: BoxDecoration(
-              color: AppColors.backgroundSecondary,
-              borderRadius: BorderRadius.circular(AppRadius.r10),
-              border: Border.all(color: AppColors.borderDefault),
-            ),
+          child: GlassSurface(
+            level: GlassLevel.strong,
+            radius: AppRadius.inner,
+            padding: const EdgeInsets.all(AppSpace.g5),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               mainAxisSize: MainAxisSize.min,
@@ -77,14 +75,16 @@ class _OrderCourierBlockState extends State<OrderCourierBlock> {
   List<Widget> _waiting(BuildContext context, CouriersState state) {
     final l10n = l10nOf(context);
     return [
-      _line(l10n.waitingForCourier, AppColors.textSecondary),
+      _line(l10n.waitingForCourier, AppColors.ink2),
       const SizedBox(height: AppSpace.s2),
-      DsButton.primary(
+      // Чёрная — подсказка следующего шага; красная в карточке одна.
+      GlassPill(
         label: l10n.assignCourier,
-        size: DsButtonSize.sm,
+        icon: state.isSaving ? Icons.hourglass_empty : null,
+        tone: GlassPillTone.selected,
         expand: true,
-        busy: state.isSaving,
-        onPressed: () => _pick(context, state),
+        blur: false,
+        onPressed: state.isSaving ? null : () => _pick(context, state),
       ),
     ];
   }
@@ -100,41 +100,44 @@ class _OrderCourierBlockState extends State<OrderCourierBlock> {
     return [
       Row(
         children: [
-          const Icon(
-            Icons.delivery_dining_outlined,
-            size: 18,
-            color: AppColors.textTertiary,
-          ),
-          const SizedBox(width: AppSpace.s2),
+          const GlassGlyph(GlassIcons.truck, size: 18, color: AppColors.ink2),
+          const SizedBox(width: AppSpace.g4),
           Expanded(
             child: Text(
               delivery.courier!.name,
-              style: AppStyle.labelSm.copyWith(color: AppColors.textPrimary),
+              style: AppStyle.label.copyWith(
+                color: AppColors.ink,
+                fontWeight: FontWeight.w800,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
           ),
-          if (status != null)
-            DsBadge(
+          if (status != null) ...[
+            const SizedBox(width: AppSpace.g3),
+            GlassChip(
               label: deliveryStatusLabel(context, status),
-              tone: deliveryStatusTone(status),
+              kind: glassChipOfTone(deliveryStatusTone(status)),
             ),
+          ],
         ],
       ),
       // Once the courier has set off, the run is theirs: the till has nothing
       // left to offer, and whatever happens next arrives by sync.
       if (status != null && status.isBeforeTheRoad) ...[
         const SizedBox(height: AppSpace.s2),
-        DsButton(
+        GlassPill(
           label: l10n.reassignCourier,
-          size: DsButtonSize.sm,
           expand: true,
+          blur: false,
           onPressed: () => _pick(context, state),
         ),
         const SizedBox(height: AppSpace.s2),
-        DsButton(
+        GlassPill(
           label: l10n.unassignCourier,
-          variant: DsButtonVariant.danger,
-          size: DsButtonSize.sm,
+          tone: GlassPillTone.danger,
           expand: true,
+          blur: false,
           onPressed: () => context.read<CouriersBloc>().add(
             CouriersUnassign(widget.orderId),
           ),
@@ -145,14 +148,16 @@ class _OrderCourierBlockState extends State<OrderCourierBlock> {
 
   Widget _line(String text, Color color) => Row(
     children: [
-      const Icon(
-        Icons.delivery_dining_outlined,
-        size: 18,
-        color: AppColors.textTertiary,
-      ),
-      const SizedBox(width: AppSpace.s2),
+      const GlassGlyph(GlassIcons.truck, size: 18, color: AppColors.ink2),
+      const SizedBox(width: AppSpace.g4),
       Expanded(
-        child: Text(text, style: AppStyle.labelSm.copyWith(color: color)),
+        child: Text(
+          text,
+          style: AppStyle.label.copyWith(
+            color: color,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
       ),
     ],
   );
