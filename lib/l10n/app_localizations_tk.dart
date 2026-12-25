@@ -7141,4 +7141,14 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get secGlassNothingFound => 'Hiç zat tapylmady';
+
+  @override
+  String secGlassTillPrinterAsk(String name) {
+    return 'Bu kassanyň çeklerini «$name» printerinde çap etmelimi?';
+  }
+
+  @override
+  String secGlassTillPrinterSet(String name) {
+    return 'Bu kassanyň çekleri «$name» printerinde çap edilýär';
+  }
 }

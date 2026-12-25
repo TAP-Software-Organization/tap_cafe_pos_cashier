@@ -7230,4 +7230,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get secGlassNothingFound => 'Nothing found';
+
+  @override
+  String secGlassTillPrinterAsk(String name) {
+    return 'Print this till\'s receipts on \"$name\"?';
+  }
+
+  @override
+  String secGlassTillPrinterSet(String name) {
+    return 'This till now prints receipts on \"$name\"';
+  }
 }

@@ -7286,4 +7286,14 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get secGlassNothingFound => 'Ничего не найдено';
+
+  @override
+  String secGlassTillPrinterAsk(String name) {
+    return 'Печатать чеки этой кассы на «$name»?';
+  }
+
+  @override
+  String secGlassTillPrinterSet(String name) {
+    return 'Чеки этой кассы печатаются на «$name»';
+  }
 }

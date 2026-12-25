@@ -4018,5 +4018,9 @@
   "secGlassMenuSearchHint": "Category or dish",
   "secGlassMenuFound": "Found: {count}",
   "@secGlassMenuFound": {"placeholders": {"count": {"type": "int"}}},
-  "secGlassNothingFound": "Nothing found"
+  "secGlassNothingFound": "Nothing found",
+  "secGlassTillPrinterAsk": "Print this till's receipts on \"{name}\"?",
+  "@secGlassTillPrinterAsk": {"placeholders": {"name": {"type": "String"}}},
+  "secGlassTillPrinterSet": "This till now prints receipts on \"{name}\"",
+  "@secGlassTillPrinterSet": {"placeholders": {"name": {"type": "String"}}}
 }

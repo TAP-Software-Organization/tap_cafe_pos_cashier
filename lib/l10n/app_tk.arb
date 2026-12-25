@@ -2736,5 +2736,9 @@
   "secGlassMenuSearchHint": "Kategoriýa ýa-da tagam",
   "secGlassMenuFound": "Tapyldy: {count}",
   "@secGlassMenuFound": {"placeholders": {"count": {"type": "int"}}},
-  "secGlassNothingFound": "Hiç zat tapylmady"
+  "secGlassNothingFound": "Hiç zat tapylmady",
+  "secGlassTillPrinterAsk": "Bu kassanyň çeklerini «{name}» printerinde çap etmelimi?",
+  "@secGlassTillPrinterAsk": {"placeholders": {"name": {"type": "String"}}},
+  "secGlassTillPrinterSet": "Bu kassanyň çekleri «{name}» printerinde çap edilýär",
+  "@secGlassTillPrinterSet": {"placeholders": {"name": {"type": "String"}}}
 }

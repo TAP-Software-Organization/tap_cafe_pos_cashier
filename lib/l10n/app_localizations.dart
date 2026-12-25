@@ -12665,6 +12665,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Nothing found'**
   String get secGlassNothingFound;
+
+  /// No description provided for @secGlassTillPrinterAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Print this till\'s receipts on \"{name}\"?'**
+  String secGlassTillPrinterAsk(String name);
+
+  /// No description provided for @secGlassTillPrinterSet.
+  ///
+  /// In en, this message translates to:
+  /// **'This till now prints receipts on \"{name}\"'**
+  String secGlassTillPrinterSet(String name);
 }
 
 class _AppLocalizationsDelegate

@@ -86,6 +86,37 @@ void main() {
     expect(find.text('Добавить принтер кассы'), findsNothing);
   });
 
+  testWidgets('принтер этой кассы меняют в два шага: вопрос, после смены — '
+      'снэкбар; «Отмена» ничего не меняет', (tester) async {
+    await _pump(tester, const [
+      ReceiptPrinter(id: 'p1', name: 'Касса 2', printerIp: '10.0.0.2'),
+      ReceiptPrinter(id: 'p2', name: 'Бар'),
+    ]);
+    Future<String?> saved() async => (await SharedPreferences.getInstance())
+        .getString(TillPrinterChoice.prefsKey);
+    final pill = find.descendant(
+      of: find.byKey(const ValueKey('this-till-printer')),
+      matching: find.text('Бар'),
+    );
+
+    await tester.tap(pill);
+    await tester.pumpAndSettle();
+    expect(find.text('Печатать чеки этой кассы на «Бар»?'), findsOneWidget);
+    expect(await saved(), isNull);
+
+    await tester.tap(find.text('Отмена'));
+    await tester.pumpAndSettle();
+    expect(await saved(), isNull);
+    expect(find.byType(SnackBar), findsNothing);
+
+    await tester.tap(pill);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Выбрать'));
+    await tester.pumpAndSettle();
+    expect(await saved(), 'p2');
+    expect(find.text('Чеки этой кассы печатаются на «Бар»'), findsOneWidget);
+  });
+
   // Своей кнопки у панели больше нет: добавляет плитка «Принтер кассы» в
   // правой колонке раздела (есть только с правом на настройки — это держит
   // system_settings_glass_test). Она зовёт `startCreating`.

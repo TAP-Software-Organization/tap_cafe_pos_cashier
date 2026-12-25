@@ -112,6 +112,26 @@ class TillPrintersPanelState extends State<TillPrintersPanel> {
     }
   }
 
+  /// «Принтер этой кассы» — в два шага: одно касание таблетки уводило бы
+  /// чеки кассы на другой принтер. Сперва вопрос, после смены — снэкбар.
+  Future<void> _chooseThisTill(String? id, String name) async {
+    final l10n = l10nOfRead(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final confirmed = await showConfirmDialog(
+      context: context,
+      title: l10n.thisTillPrinter,
+      message: l10n.secGlassTillPrinterAsk(name),
+      cancelLabel: l10n.cancel,
+      confirmLabel: l10n.select,
+    );
+    if (confirmed != true || !mounted) return;
+    await _choice.select(id);
+    if (!mounted) return;
+    messenger.showSnackBar(
+      SnackBar(content: Text(l10n.secGlassTillPrinterSet(name))),
+    );
+  }
+
   Future<void> _delete(ReceiptPrinter printer) async {
     final l10n = l10nOfRead(context);
     final confirmed = await showConfirmDialog(
@@ -214,9 +234,14 @@ class TillPrintersPanelState extends State<TillPrintersPanel> {
                               height: AppLayout.touchMin,
                               horizontalPadding: 16,
                               blur: false,
-                              onPressed: () => _choice.select(
-                                id == branchDefault ? null : id,
-                              ),
+                              // Выбранная уже выбрана; остальные — в два
+                              // шага, с вопросом.
+                              onPressed: id == selected
+                                  ? null
+                                  : () => _chooseThisTill(
+                                      id == branchDefault ? null : id,
+                                      text,
+                                    ),
                             ),
                           ],
                         ],
