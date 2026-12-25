@@ -10,6 +10,7 @@ import 'package:tap_console/providers/order_provider.dart';
 import 'package:tap_console/screens/table_time/table_time_sheets.dart';
 import 'package:tap_console/services/orders_api_service.dart';
 import 'package:tap_console/services/settings_api_service.dart';
+import 'package:tap_console/services/table_time_api_service.dart';
 import 'package:tap_console/services/tables_api_service.dart';
 import 'package:tap_console/widgets/bill_picker_drawer.dart';
 import 'package:tap_console/widgets/glass_order_window_parts.dart';
@@ -51,6 +52,23 @@ final glassOrderWindows = <String, Future<void> Function(BuildContext)>{
         sellsTime: true,
       ),
   ]),
+  // Правило цены: вечер в VIP-зале, пн–пт.
+  'tariff': (context) => showTableTariffEditor(
+    context,
+    api: DemoTariffs(),
+    tariff: const TableTariff(
+      id: 'r1',
+      name: 'Вечер',
+      hallId: 'h2',
+      daysMask: 31,
+      fromMinute: 18 * 60,
+      toMinute: 1440,
+      pricePerHour: 60,
+      minMinutes: 30,
+      roundingMinutes: 15,
+    ),
+    places: demoTariffPlaces,
+  ),
   'move': (context) => showMoveOrderDrawer(context, order: demoOrder()),
   // Четыре зала и двадцать столов, как на макете `GlassMove.png`.
   'move_hall': (context) {
@@ -445,4 +463,59 @@ class SlowOrders extends OrderProvider {
   void focusOrder({String? orderId, String? tableId, String? orderType}) {
     focused = orderId;
   }
+}
+
+/// Залы и столы для выбора «кому» в правиле цены.
+final List<TableTimeTile> demoTariffPlaces = [
+  for (final hall in const [
+    ('h1', 'Основной', 6),
+    ('h2', 'VIP', 3),
+    ('h3', 'Бильярд', 5),
+  ])
+    for (var i = 1; i <= hall.$3; i++)
+      TableTimeTile(
+        tableId: '${hall.$1}-$i',
+        tableName: '${hall.$2} $i',
+        hallId: hall.$1,
+        hallName: hall.$2,
+        sellsTime: true,
+      ),
+];
+
+/// Правила цены: помнит, что сохранили и что убрали.
+class DemoTariffs extends TableTimeApiService {
+  final List<Map<String, Object?>> saved = [];
+  final List<String> deleted = [];
+
+  @override
+  Future<TableTariff> saveTariff({
+    String? id,
+    required String name,
+    String? hallId,
+    String? tableId,
+    required int daysMask,
+    required int fromMinute,
+    required int toMinute,
+    required double pricePerHour,
+    required int minMinutes,
+    required int roundingMinutes,
+    bool? isActive,
+  }) async {
+    saved.add({
+      'id': id,
+      'name': name,
+      'hallId': hallId,
+      'tableId': tableId,
+      'daysMask': daysMask,
+      'fromMinute': fromMinute,
+      'toMinute': toMinute,
+      'pricePerHour': pricePerHour,
+      'minMinutes': minMinutes,
+      'roundingMinutes': roundingMinutes,
+    });
+    return TableTariff(id: id ?? 'new', name: name);
+  }
+
+  @override
+  Future<void> deleteTariff(String id) async => deleted.add(id);
 }

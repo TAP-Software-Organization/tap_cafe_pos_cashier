@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../l10n/app_l10n.dart';
 import '../../l10n/app_localizations.dart';
@@ -13,7 +12,6 @@ import '../../utils/style.dart';
 import '../../utils/tokens.dart';
 import '../../widgets/ds/ds.dart';
 import '../../widgets/glass_order_window_parts.dart';
-import '../../utils/table_time_format.dart' show formatClock, liveTime;
 
 /// Короткое «точно?» перед тем, что меняет деньги.
 ///
@@ -186,10 +184,11 @@ class _TableTariffsSheetState extends State<TableTariffsSheet> {
   }
 
   Future<void> _edit(TableTariff? tariff) async {
-    final saved = await showDsDrawer<bool>(
-      context: context,
-      builder: (_) =>
-          _TariffSheet(api: widget.api, tariff: tariff, places: _places),
+    final saved = await showTableTariffEditor(
+      context,
+      api: widget.api,
+      tariff: tariff,
+      places: _places,
     );
     if (saved ?? false) {
       _changed = true;
@@ -325,9 +324,26 @@ class _TableTariffsSheetState extends State<TableTariffsSheet> {
   }
 }
 
-/// Одно правило цены.
-class _TariffSheet extends StatefulWidget {
-  const _TariffSheet({required this.api, this.tariff, this.places = const []});
+/// Открывает редактор правила цены окном во весь экран. Вернёт `true`, если
+/// правило сохранили или убрали.
+Future<bool?> showTableTariffEditor(
+  BuildContext context, {
+  required TableTimeApiService api,
+  TableTariff? tariff,
+  List<TableTimeTile> places = const [],
+}) => showGlassOrderWindow<bool>(
+  context: context,
+  builder: (_) => TableTariffEditor(api: api, tariff: tariff, places: places),
+);
+
+/// Одно правило цены: слева — что и когда стоит, справа — кому.
+class TableTariffEditor extends StatefulWidget {
+  const TableTariffEditor({
+    super.key,
+    required this.api,
+    this.tariff,
+    this.places = const [],
+  });
 
   final TableTimeApiService api;
   final TableTariff? tariff;
@@ -336,10 +352,10 @@ class _TariffSheet extends StatefulWidget {
   final List<TableTimeTile> places;
 
   @override
-  State<_TariffSheet> createState() => _TariffSheetState();
+  State<TableTariffEditor> createState() => _TariffSheetState();
 }
 
-class _TariffSheetState extends State<_TariffSheet> {
+class _TariffSheetState extends State<TableTariffEditor> {
   late final TextEditingController _name = TextEditingController(
     text: widget.tariff?.name ?? '',
   );
@@ -466,57 +482,82 @@ class _TariffSheetState extends State<_TariffSheet> {
     }
     if (halls.isEmpty) return const [];
 
+    Widget pick(String label, bool on, VoidCallback onTap, {Key? key}) =>
+        GlassPill(
+          key: key,
+          label: label,
+          height: 44,
+          horizontalPadding: 14,
+          tone: GlassPillTone.strong,
+          blur: false,
+          selected: on,
+          onPressed: _busy ? null : onTap,
+        );
+
     return [
       GlassWindowLabel(l10n.ttScope, color: AppColors.ink2),
-      const SizedBox(height: AppSpace.s2),
-      DsTagChip(
-        label: l10n.ttScopeBranch,
-        selected: _hallId == null && _tableId == null,
-        onTap: () => setState(() {
-          _hallId = null;
-          _tableId = null;
-        }),
+      const SizedBox(height: 8),
+      Align(
+        alignment: Alignment.centerLeft,
+        child: pick(
+          l10n.ttScopeBranch,
+          _hallId == null && _tableId == null,
+          () => setState(() {
+            _hallId = null;
+            _tableId = null;
+          }),
+          key: const ValueKey('tariff-scope-branch'),
+        ),
       ),
       for (final hall in halls.entries) ...[
-        const SizedBox(height: AppSpace.s3),
+        const SizedBox(height: 12),
+        const GlassHair(),
+        const SizedBox(height: 10),
         Row(
           children: [
             Expanded(
               child: Text(
                 hall.value,
-                style: AppStyle.body.copyWith(color: AppColors.ink),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppStyle.body.copyWith(
+                  color: AppColors.ink,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
             ),
-            DsTagChip(
-              label: l10n.serviceChargeWholeHall,
-              selected: _hallId == hall.key && _tableId == null,
-              onTap: () => setState(() {
+            const SizedBox(width: 8),
+            pick(
+              l10n.serviceChargeWholeHall,
+              _hallId == hall.key && _tableId == null,
+              () => setState(() {
                 _hallId = hall.key;
                 _tableId = null;
               }),
+              key: ValueKey('tariff-scope-hall-${hall.key}'),
             ),
           ],
         ),
-        const SizedBox(height: AppSpace.s2),
+        const SizedBox(height: 8),
         Wrap(
-          spacing: AppSpace.s2,
-          runSpacing: AppSpace.s2,
+          spacing: 6,
+          runSpacing: 6,
           children: [
             for (final place in widget.places.where(
               (p) => p.hallId == hall.key,
             ))
-              DsTagChip(
-                label: place.tableName,
-                selected: _tableId == place.tableId,
-                onTap: () => setState(() {
+              pick(
+                place.tableName,
+                _tableId == place.tableId,
+                () => setState(() {
                   _tableId = place.tableId;
                   _hallId = place.hallId;
                 }),
+                key: ValueKey('tariff-scope-table-${place.tableId}'),
               ),
           ],
         ),
       ],
-      const SizedBox(height: AppSpace.s4),
     ];
   }
 
@@ -532,116 +573,179 @@ class _TariffSheetState extends State<_TariffSheet> {
       l10n.ttSat,
       l10n.ttSun,
     ];
-    return DsDrawerSheet(
-      title: widget.tariff == null ? l10n.ttTariffAdd : widget.tariff!.name,
-      subtitle: l10n.ttTariffHint,
+    final scope = _scope(l10n);
+
+    Widget pair(Widget a, Widget b) => Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(child: a),
+        const SizedBox(width: 12),
+        Expanded(child: b),
+      ],
+    );
+
+    // Что и когда стоит.
+    final fields = SingleChildScrollView(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (_error != null) ...[
-            GlassWindowNote(text: _error!),
-            const SizedBox(height: AppSpace.s3),
-          ],
-          DsField(
-            label: l10n.ttTariffName,
-            controller: _name,
-            hintText: l10n.ttTariffNameHint,
+          pair(
+            GlassWindowField(
+              key: const ValueKey('tariff-name'),
+              label: l10n.ttTariffName,
+              controller: _name,
+              enabled: !_busy,
+              hintText: l10n.ttTariffNameHint,
+            ),
+            GlassWindowField(
+              key: const ValueKey('tariff-price'),
+              label: l10n.ttPrice,
+              controller: _price,
+              enabled: !_busy,
+              keyboardType: TextInputType.number,
+              hintText: '60',
+            ),
           ),
-          const SizedBox(height: AppSpace.s4),
-          // Кому это правило. В бильярдной час в VIP и час в общем зале
-          // стоят разного, а правило на весь филиал накрывает оба: без
-          // этого выбора цену по залам из кассы было не завести вовсе.
-          ..._scope(l10n),
-          DsField(
-            label: l10n.ttPrice,
-            controller: _price,
-            keyboardType: TextInputType.number,
-            hintText: '60',
+          const SizedBox(height: 14),
+          pair(
+            GlassWindowField(
+              key: const ValueKey('tariff-from'),
+              label: l10n.ttFrom,
+              controller: _from,
+              enabled: !_busy,
+              hintText: '18:00',
+            ),
+            GlassWindowField(
+              key: const ValueKey('tariff-to'),
+              label: l10n.ttTo,
+              controller: _to,
+              enabled: !_busy,
+              hintText: '24:00',
+            ),
           ),
-          const SizedBox(height: AppSpace.s4),
-          Row(
-            children: [
-              Expanded(
-                child: DsField(
-                  label: l10n.ttFrom,
-                  controller: _from,
-                  hintText: '18:00',
-                ),
-              ),
-              const SizedBox(width: AppSpace.s3),
-              Expanded(
-                child: DsField(
-                  label: l10n.ttTo,
-                  controller: _to,
-                  hintText: '24:00',
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpace.s4),
+          const SizedBox(height: 14),
           GlassWindowLabel(l10n.ttDays, color: AppColors.ink2),
-          const SizedBox(height: AppSpace.s2),
+          const SizedBox(height: 6),
           Wrap(
-            spacing: AppSpace.s2,
-            runSpacing: AppSpace.s2,
+            spacing: 6,
+            runSpacing: 6,
             children: [
               for (var i = 0; i < 7; i++)
                 GlassPill(
+                  key: ValueKey('tariff-day-$i'),
                   label: names[i],
                   height: 44,
                   horizontalPadding: 14,
                   tone: GlassPillTone.strong,
                   blur: false,
                   selected: _days & (1 << i) != 0,
-                  onPressed: () => setState(() {
-                    final bit = 1 << i;
-                    final on = _days & bit == 0;
-                    final next = on ? _days | bit : _days & ~bit;
-                    // Правило без дней не действует никогда: последний день
-                    // снять нельзя.
-                    if (next != 0) _days = next;
-                  }),
+                  onPressed: _busy
+                      ? null
+                      : () => setState(() {
+                          final bit = 1 << i;
+                          final on = _days & bit == 0;
+                          final next = on ? _days | bit : _days & ~bit;
+                          // Правило без дней не действует никогда: последний
+                          // день снять нельзя.
+                          if (next != 0) _days = next;
+                        }),
                 ),
             ],
           ),
-          const SizedBox(height: AppSpace.s4),
+          const SizedBox(height: 14),
+          pair(
+            GlassWindowField(
+              key: const ValueKey('tariff-min'),
+              label: l10n.ttMin,
+              controller: _min,
+              enabled: !_busy,
+              keyboardType: TextInputType.number,
+              hintText: '30',
+            ),
+            GlassWindowField(
+              key: const ValueKey('tariff-rounding'),
+              label: l10n.ttRounding,
+              controller: _rounding,
+              enabled: !_busy,
+              keyboardType: TextInputType.number,
+              hintText: '15',
+            ),
+          ),
+        ],
+      ),
+    );
+
+    return GlassOrderWindow(
+      title: l10n.ttTariffs,
+      backTileLabel: l10n.back,
+      backEnabled: !_busy,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          GlassWindowHead(
+            title: widget.tariff == null
+                ? l10n.ttTariffAdd
+                : widget.tariff!.name,
+            subtitle: l10n.ttTariffHint,
+          ),
+          const SizedBox(height: 14),
+          if (_error != null) ...[
+            GlassWindowNote(text: _error!, maxLines: 6),
+            const SizedBox(height: 12),
+          ],
+          Expanded(
+            // Кому это правило. В бильярдной час в VIP и час в общем зале
+            // стоят разного, а правило на весь филиал накрывает оба: без
+            // этого выбора цену по залам из кассы было не завести вовсе.
+            child: scope.isEmpty
+                ? fields
+                : Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(flex: 12, child: fields),
+                      const SizedBox(width: 20),
+                      Container(width: 1, color: AppColors.hair),
+                      const SizedBox(width: 20),
+                      Expanded(
+                        flex: 10,
+                        child: SingleChildScrollView(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: scope,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+          ),
+          const SizedBox(height: 14),
           Row(
             children: [
-              Expanded(
-                child: DsField(
-                  label: l10n.ttMin,
-                  controller: _min,
-                  keyboardType: TextInputType.number,
-                  hintText: '30',
+              if (widget.tariff != null) ...[
+                Expanded(
+                  flex: 10,
+                  child: GlassWindowTile(
+                    key: const ValueKey('tariff-delete'),
+                    label: l10n.ttDelete,
+                    icon: Icons.delete_outline,
+                    danger: true,
+                    onPressed: _busy ? null : _delete,
+                  ),
                 ),
-              ),
-              const SizedBox(width: AppSpace.s3),
+                const SizedBox(width: 12),
+              ],
               Expanded(
-                child: DsField(
-                  label: l10n.ttRounding,
-                  controller: _rounding,
-                  keyboardType: TextInputType.number,
-                  hintText: '15',
+                flex: 16,
+                child: GlassPrimaryButton(
+                  key: const ValueKey('tariff-save'),
+                  label: l10n.ttSave,
+                  icon: Icons.check,
+                  busy: _busy,
+                  onPressed: _busy ? null : _save,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: AppSpace.s5),
-          GlassPrimaryButton(
-            label: l10n.ttSave,
-            icon: Icons.check,
-            onPressed: _busy ? null : _save,
-          ),
-          if (widget.tariff != null) ...[
-            const SizedBox(height: AppSpace.s2),
-            GlassWindowTile(
-              label: l10n.ttDelete,
-              icon: Icons.delete_outline,
-              danger: true,
-              height: 56,
-              onPressed: _busy ? null : _delete,
-            ),
-          ],
         ],
       ),
     );

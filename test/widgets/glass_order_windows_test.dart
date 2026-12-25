@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tap_console/models/models.dart';
+import 'package:tap_console/models/table_time.dart';
+import 'package:tap_console/screens/table_time/table_time_sheets.dart';
 import 'package:tap_console/widgets/courier_drawers.dart';
 import 'package:tap_console/widgets/ds/ds.dart';
 import 'package:tap_console/widgets/glass_order_window_parts.dart';
@@ -98,6 +100,116 @@ void main() {
         if (name == 'split') expect(orders.focused, 'split-1');
       });
     }
+
+    testWidgets('правило цены: проверки прежние, сохранение отдаёт поля, '
+        '$at', (tester) async {
+      final api = DemoTariffs();
+      bool? saved;
+      late BuildContext root;
+      await pumpGlassOrder(
+        tester,
+        size: size,
+        home: (context) {
+          root = context;
+          return const Scaffold();
+        },
+      );
+      showTableTariffEditor(
+        root,
+        api: api,
+        places: demoTariffPlaces,
+      ).then((value) => saved = value);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      // Окно, а не шторка, и поля — в виде макета.
+      expect(find.byType(GlassOrderWindow), findsOneWidget);
+      expect(find.byType(DsDrawerSheet), findsNothing);
+      expect(find.byType(DsField), findsNothing);
+      expect(find.byType(GlassWindowField), findsNWidgets(6));
+      expect(find.byKey(const ValueKey('tariff-delete')), findsNothing);
+
+      Finder input(String key) => find.descendant(
+        of: find.byKey(ValueKey(key)),
+        matching: find.byType(TextField),
+      );
+
+      // Без названия и цены правило не сохраняется.
+      await tester.tap(find.byKey(const ValueKey('tariff-save')));
+      await tester.pumpAndSettle();
+      expect(api.saved, isEmpty);
+      expect(
+        find.text('Проверьте название, цену и время: время — как 18:00.'),
+        findsOneWidget,
+      );
+
+      await tester.enterText(input('tariff-name'), ' Ночь ');
+      await tester.enterText(input('tariff-price'), '80,5');
+      await tester.enterText(input('tariff-from'), '25:00');
+      await tester.tap(find.byKey(const ValueKey('tariff-save')));
+      await tester.pumpAndSettle();
+      // Время не время — тоже отказ.
+      expect(api.saved, isEmpty);
+
+      await tester.enterText(input('tariff-from'), '22:00');
+      await tester.enterText(input('tariff-to'), '0200');
+      await tester.enterText(input('tariff-min'), '30');
+      await tester.enterText(input('tariff-rounding'), '15');
+      // Воскресенье снять, один стол VIP выбрать.
+      await tester.tap(find.byKey(const ValueKey('tariff-day-6')));
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('tariff-scope-table-h2-2')),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('tariff-scope-table-h2-2')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('tariff-save')));
+      await tester.pumpAndSettle();
+      expect(api.saved.single, {
+        'id': null,
+        'name': 'Ночь',
+        'hallId': 'h2',
+        'tableId': 'h2-2',
+        'daysMask': 63,
+        'fromMinute': 22 * 60,
+        'toMinute': 120,
+        'pricePerHour': 80.5,
+        'minMinutes': 30,
+        'roundingMinutes': 15,
+      });
+      expect(saved, isTrue);
+      expect(find.byType(GlassOrderWindow), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('правило цены: «Убрать» спрашивает и убирает, $at', (
+      tester,
+    ) async {
+      final api = DemoTariffs();
+      bool? saved;
+      late BuildContext root;
+      await pumpGlassOrder(
+        tester,
+        size: size,
+        home: (context) {
+          root = context;
+          return const Scaffold();
+        },
+      );
+      showTableTariffEditor(
+        root,
+        api: api,
+        tariff: const TableTariff(id: 'r1', name: 'Вечер', pricePerHour: 60),
+      ).then((value) => saved = value);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.byKey(const ValueKey('tariff-delete')));
+      await tester.pumpAndSettle();
+      expect(find.text('Убрать правило?'), findsOneWidget);
+      await tester.tap(find.text('Убрать').last);
+      await tester.pumpAndSettle();
+      expect(api.deleted, ['r1']);
+      expect(saved, isTrue);
+    });
 
     testWidgets('просмотр заказа: комментарий виден целиком, $at', (
       tester,
