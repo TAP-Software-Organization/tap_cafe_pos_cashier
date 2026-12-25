@@ -305,7 +305,19 @@ String _items(Object? list) {
 }
 
 /// One readable line from an event's details, whatever the action put there.
-String journalDetailsText(Object? details, String lang) {
+///
+/// [money] — как показать сумму («дали», «сдача») на экране; без него суммы
+/// идут как их прислал бокс — так печатается лист.
+String journalDetailsText(
+  Object? details,
+  String lang, {
+  String Function(num value)? money,
+}) {
+  String sum(Object? v) {
+    final n = money == null ? null : num.tryParse('$v');
+    return n == null ? '$v' : money!(n);
+  }
+
   if (details is! Map) return '';
   final d = details;
   final out = <String>[];
@@ -324,10 +336,10 @@ String journalDetailsText(Object? details, String lang) {
   if (d['courier'] != null) out.add('${d['courier']}');
   if (d['customer'] != null) out.add('${d['customer']}');
   if (d['tables'] is List) out.add((d['tables'] as List).join(' + '));
-  if (d['given'] != null) out.add('${_w('given', lang)} ${d['given']}');
+  if (d['given'] != null) out.add('${_w('given', lang)} ${sum(d['given'])}');
   final change = num.tryParse('${d['change']}');
   if (change != null && change > 0) {
-    out.add('${_w('change', lang)} ${d['change']}');
+    out.add('${_w('change', lang)} ${sum(d['change'])}');
   }
   if (d['cardLastFour'] != null) out.add('•••• ${d['cardLastFour']}');
   if (d['reason'] != null) out.add('${_w('reason', lang)}: ${d['reason']}');

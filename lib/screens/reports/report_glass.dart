@@ -315,10 +315,14 @@ class RgHero extends StatelessWidget {
     this.note,
     this.color = AppColors.ink,
     this.lead,
+    this.noteLines = 2,
   });
 
   final String label;
   final String value;
+
+  /// Во сколько строк может стоять пояснение.
+  final int noteLines;
 
   /// Пояснение под числом: строка или уже собранный текст с выделенными
   /// числами ([rgNote]).
@@ -357,7 +361,7 @@ class RgHero extends StatelessWidget {
                   Flexible(
                     child: Text.rich(
                       n,
-                      maxLines: 2,
+                      maxLines: noteLines,
                       overflow: TextOverflow.ellipsis,
                       style: rgStyle(13, rgW6, color: AppColors.ink3, lh: 17),
                     ),
@@ -875,24 +879,29 @@ class RgHead extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        Expanded(
-          child: s == null || subRight
-              ? name
-              : Row(
-                  children: [
-                    Flexible(child: name),
-                    const SizedBox(width: AppSpace.g4),
-                    Flexible(child: s),
-                  ],
-                ),
-        ),
         if (s != null && subRight) ...[
-          const SizedBox(width: AppSpace.g4),
+          // Название — своей ширины, подпись — всё остальное, у правого
+          // края.
           ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 220),
-            child: s,
+            constraints: const BoxConstraints(maxWidth: 240),
+            child: name,
           ),
-        ],
+          const SizedBox(width: AppSpace.g4),
+          Expanded(
+            child: Align(alignment: Alignment.centerRight, child: s),
+          ),
+        ] else
+          Expanded(
+            child: s == null
+                ? name
+                : Row(
+                    children: [
+                      Flexible(child: name),
+                      const SizedBox(width: AppSpace.g4),
+                      Flexible(child: s),
+                    ],
+                  ),
+          ),
         if (trailing != null) ...[
           const SizedBox(width: AppSpace.g4),
           trailing!,
@@ -1308,7 +1317,11 @@ class _RgTableState extends State<RgTable> {
   /// Таблица листается вбок: первый столбец стоит на месте.
   bool _pin = false;
 
-  Widget _line(List<Widget?> cells, {bool head = false}) {
+  Widget _line(
+    List<Widget?> cells, {
+    bool head = false,
+    Color fill = AppColors.solid,
+  }) {
     final cross = head ? CrossAxisAlignment.end : CrossAxisAlignment.center;
     Widget cell(int i) =>
         _cell(widget.columns[i], i < cells.length ? cells[i] : null);
@@ -1357,19 +1370,15 @@ class _RgTableState extends State<RgTable> {
               ),
               child: ColoredBox(
                 key: const ValueKey('rg-pinned'),
-                color: AppColors.solid,
+                // Того же цвета, что строка под ним: у итога-плашки — её.
+                color: fill,
+                // Подпись первого столбца — на одной линии с остальными
+                // (они стоят по середине высоты шапки).
                 child: Align(
-                  alignment: head ? Alignment.bottomLeft : Alignment.centerLeft,
+                  alignment: Alignment.centerLeft,
                   child: SizedBox(
                     width: widget.columns.first.width,
-                    child: cells.isEmpty
-                        ? null
-                        : (head
-                              ? Align(
-                                  alignment: Alignment.bottomLeft,
-                                  child: cells.first,
-                                )
-                              : cells.first),
+                    child: cells.isEmpty ? null : cells.first,
                   ),
                 ),
               ),
@@ -1496,7 +1505,10 @@ class _RgTableState extends State<RgTable> {
                       top: BorderSide(color: AppColors.soft2, width: 2),
                     ),
                   ),
-            child: _line(widget.total!),
+            child: _line(
+              widget.total!,
+              fill: widget.softTotal ? AppColors.soft : AppColors.solid,
+            ),
           );
 
     Widget table(double? height) {

@@ -480,7 +480,15 @@ class _ShiftCashBodyState extends State<ShiftCashBody> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    RgText(top, size: 14, weight: on ? rgW8 : rgW7, lh: 18),
+                    // Часы смены целиком: на узком экране — в две строки, а
+                    // не обрезаны до «24.12 09:02 – …».
+                    RgText(
+                      top,
+                      size: 14,
+                      weight: on ? rgW8 : rgW7,
+                      lh: 17,
+                      maxLines: 2,
+                    ),
                     RgText(
                       sub,
                       size: 13,
@@ -835,8 +843,11 @@ class _ShiftDetail extends StatelessWidget {
             width: w,
             child: RgNum(expected, color: AppColors.ink2),
           ),
+          // Просвет между «ожидалось» и «пересчитано»: на узком экране
+          // числа иначе стоят вплотную.
+          const SizedBox(width: 8),
           SizedBox(
-            width: w,
+            width: w - 8,
             child: RgNum(counted, weight: rgW8),
           ),
           SizedBox(

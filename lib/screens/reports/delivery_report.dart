@@ -409,23 +409,31 @@ class _DeliveryBodyState extends State<_DeliveryBody> {
           flex: const [100, 100, 115, 150, 115],
           children: [
             RgStat(
+              labelLines: 2,
               label: l10n.rpDeliveries,
               value: '${s.i('orders')}',
               lead: rpDelta(s.n('orders'), p.n('orders')),
             ),
             RgStat(
+              labelLines: 2,
               label: l10n.rpAvgDeliveryFee,
               value: rpMoney(s.n('avgFee')),
               lead: rpDelta(s.n('avgFee'), p.n('avgFee')),
             ),
-            RgStat(label: l10n.rpFreeDeliveries, value: '${s.i('freeOrders')}'),
             RgStat(
+              labelLines: 2,
+              label: l10n.rpFreeDeliveries,
+              value: '${s.i('freeOrders')}',
+            ),
+            RgStat(
+              labelLines: 2,
               label: s.i('openOrders') > 0
                   ? '${l10n.rpClosed} · ${l10n.rpStillOpen}: ${rpMoney(s.n('openFees'))}'
                   : l10n.rpClosed,
               value: '${s.i('closedOrders')} / ${s.i('orders')}',
             ),
             RgStat(
+              labelLines: 2,
               label: l10n.rpCancelledDeliveries,
               value: rpMoney(s.n('cancelledFees')),
               color: s.n('cancelledFees') > 0

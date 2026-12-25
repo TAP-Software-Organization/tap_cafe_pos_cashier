@@ -10,6 +10,7 @@ import '../../models/report_period.dart';
 import '../../providers/language_provider.dart';
 import '../../services/reports_api_service.dart';
 import '../../utils/colors.dart';
+import '../../utils/money.dart';
 import '../../utils/tokens.dart';
 import '../../widgets/ds/ds.dart';
 import '../../widgets/glass_text_field.dart';
@@ -217,6 +218,10 @@ class _JournalTable extends StatelessWidget {
     }
 
     String details(ReportJson r) => journalDetailsText(r['details'], lang);
+    // На экране суммы в подробностях — тем же форматом, что остальные
+    // суммы кассы; лист печатается как прежде.
+    String shown(ReportJson r) =>
+        journalDetailsText(r['details'], lang, money: Money.amount);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -335,10 +340,10 @@ class _JournalTable extends StatelessWidget {
                                 )
                               : const RgDash(),
                           RgText(
-                            details(r).isEmpty ? '—' : details(r),
+                            shown(r).isEmpty ? '—' : shown(r),
                             size: 13,
                             weight: rgW6,
-                            color: details(r).isEmpty
+                            color: shown(r).isEmpty
                                 ? AppColors.ink3
                                 : AppColors.ink2,
                             lh: 17,

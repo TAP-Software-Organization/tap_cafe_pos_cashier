@@ -199,6 +199,8 @@ class _DebtsBody extends StatelessWidget {
                   child: RgStat(
                     label: l10n.rpOpenDebts,
                     value: '${d.i('openCount')}',
+                    // На узком экране подпись в две строки, не обрезана.
+                    labelLines: 2,
                   ),
                 ),
                 const SizedBox(width: AppSpace.g6),
@@ -207,6 +209,7 @@ class _DebtsBody extends StatelessWidget {
                     label: l10n.rpRepaidShown,
                     value: rpMoney(shownRepaid),
                     color: AppColors.ok,
+                    labelLines: 2,
                   ),
                 ),
               ],
