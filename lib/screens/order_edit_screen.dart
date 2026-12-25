@@ -1511,7 +1511,9 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
                 // Сорванная доставка — выбор из двух («Еда вернулась» или
                 // «Передать другому»), одной плиткой его не сказать: здесь
                 // та же панель, что в карточке заказа. При несохранённых
-                // правках она сначала просит сохранить.
+                // правках она сначала просит сохранить; пока экран занят
+                // (сохраняет, делает действие) — закрыта вовсе: её кнопки
+                // ходят в бокс сами, мимо общего «занято».
                 if (stage == DeliveryStage.failed &&
                     actions.couriers != null) ...[
                   Stack(
@@ -1522,12 +1524,14 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
                         couriers: actions.couriers!,
                         backLabel: l10n.payGlassToOrder,
                       ),
-                      if (_changed)
+                      if (_changed || busy)
                         Positioned.fill(
                           child: GestureDetector(
                             key: const ValueKey('order-failed-guard'),
                             behavior: HitTestBehavior.opaque,
-                            onTap: () => _act((_) => false, (_) async {}),
+                            // Действия за заслоном нет: только вопрос про
+                            // несохранённое.
+                            onTap: () => _act((_) => true, (_) async {}),
                           ),
                         ),
                     ],

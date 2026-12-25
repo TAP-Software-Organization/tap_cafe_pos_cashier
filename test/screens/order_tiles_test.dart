@@ -1034,6 +1034,56 @@ void main() {
     });
   });
 
+  group('сорванная доставка под «занято»', () {
+    testWidgets('пока идёт действие, панель с деньгами закрыта заслоном', (
+      tester,
+    ) async {
+      final screen = await openOrderTiles(
+        tester,
+        deliveryOrder(paid: 120),
+        delivery: run(DeliveryRunStatus.failed, failReason: 'NO_ANSWER'),
+      );
+      // Без правок и без действия панель открыта.
+      expect(_key('order-failed-guard'), findsNothing);
+
+      // Действие идёт: открыто окно имени гостя.
+      await _tap(tester, 'order-tile-guest');
+      expect(_key('order-failed-guard'), findsOneWidget);
+
+      await tester.tap(find.text('Отмена').last);
+      await tester.pumpAndSettle();
+      expect(_key('order-failed-guard'), findsNothing);
+      expect(screen.box.said, isEmpty);
+    });
+
+    testWidgets('пока правки сохраняются, панель закрыта и молчит', (
+      tester,
+    ) async {
+      final screen = await openOrderTiles(
+        tester,
+        deliveryOrder(paid: 120),
+        delivery: run(DeliveryRunStatus.failed, failReason: 'NO_ANSWER'),
+      );
+      await _addDish(tester);
+      final answer = Completer<void>();
+      screen.box.hold = answer;
+      await tester.tap(_key('order-glass-save'));
+      await tester.pump();
+
+      // Бокс ещё не ответил на сохранение: касание панели не делает ничего.
+      expect(screen.box.said, ['addItems']);
+      expect(_key('order-failed-guard'), findsOneWidget);
+      await tester.tap(_key('order-failed-guard'), warnIfMissed: false);
+      await tester.pump();
+      expect(_unsaved, findsNothing);
+      expect(screen.box.said, ['addItems']);
+
+      screen.box.hold = null;
+      answer.complete();
+      await tester.pumpAndSettle();
+    });
+  });
+
   group('после действия', () {
     testWidgets('отменили — экран закрывается', (tester) async {
       final screen = await openOrderTiles(tester, tileOrder());
