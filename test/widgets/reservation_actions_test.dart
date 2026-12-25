@@ -30,7 +30,37 @@ class _Bookings extends ReservationProvider {
 
   @override
   Future<void> loadCounts() async {}
+
+  /// Что книга попросила у бокса, по порядку: «noShow b1», «cancel b1».
+  final List<String> asked = <String>[];
+
+  /// Бокс отказывает этими словами.
+  Object? failWith;
+
+  Future<void> _ask(String what) async {
+    if (failWith != null) throw failWith!;
+    asked.add(what);
+  }
+
+  @override
+  Future<void> confirm(String id) => _ask('confirm $id');
+
+  @override
+  Future<void> seat(String id) => _ask('seat $id');
+
+  @override
+  Future<void> noShow(String id) => _ask('noShow $id');
+
+  @override
+  Future<void> cancel(String id, {String? reason}) => _ask('cancel $id');
 }
+
+_Bookings _book(WidgetTester tester) =>
+    Provider.of<ReservationProvider>(
+          tester.element(find.byType(ReservationsDrawer)),
+          listen: false,
+        )
+        as _Bookings;
 
 Reservation _booking({
   String id = 'b1',
@@ -472,6 +502,175 @@ void main() {
     expect(find.byKey(const ValueKey('booking-move-preorder')), findsOneWidget);
     expect(find.byKey(const ValueKey('booking-move-noShow')), findsOneWidget);
     expect(find.byKey(const ValueKey('booking-move-decline')), findsOneWidget);
+  });
+
+  group('пункты «Изменить» доходят до бокса', () {
+    testWidgets('«Не пришли» отмечает неявку этой брони', (tester) async {
+      await _pumpAll(tester, [_booking(status: 'CONFIRMED', tableId: 't5')]);
+      await _openChange(tester);
+      await tester.tap(find.byKey(const ValueKey('booking-move-noShow')));
+      await tester.pumpAndSettle();
+
+      expect(_book(tester).asked, ['noShow b1']);
+    });
+
+    testWidgets('«Отказать» отменяет эту бронь', (tester) async {
+      await _pumpAll(tester, [_booking(status: 'PENDING', tableId: 't5')]);
+      await _openChange(tester);
+      await tester.tap(find.byKey(const ValueKey('booking-move-decline')));
+      await tester.pumpAndSettle();
+
+      expect(_book(tester).asked, ['cancel b1']);
+    });
+
+    testWidgets('закрыли меню мимо — ничего не ушло', (tester) async {
+      await _pumpAll(tester, [_booking(status: 'CONFIRMED', tableId: 't5')]);
+      await _openChange(tester);
+      await tester.tapAt(const Offset(5, 5));
+      await tester.pumpAndSettle();
+
+      expect(_book(tester).asked, isEmpty);
+    });
+
+    testWidgets('отказ бокса написан на экране', (tester) async {
+      await _pumpAll(tester, [_booking(status: 'CONFIRMED', tableId: 't5')]);
+      _book(tester).failWith = 'Бронь уже закрыта';
+      await _openChange(tester);
+      await tester.tap(find.byKey(const ValueKey('booking-move-noShow')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 800));
+
+      expect(find.text('Бронь уже закрыта'), findsOneWidget);
+      expect(_book(tester).asked, isEmpty);
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('«Подтвердить» и «Посадить» — кнопками строки', (tester) async {
+      await _pumpAll(tester, [
+        _booking(id: 'p', status: 'PENDING', tableId: 't5'),
+        _booking(id: 'c', status: 'CONFIRMED', tableId: 't5'),
+      ]);
+      await tester.tap(find.byKey(const ValueKey('booking-confirm')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('booking-seat')));
+      await tester.pumpAndSettle();
+
+      expect(_book(tester).asked, ['confirm p', 'seat c']);
+    });
+  });
+
+  group('вкладки дней в разделе броней', () {
+    // Полдень: «завтра» и «вчера» не зависят от часа, в который идёт тест.
+    DateTime day(int offset) {
+      final now = DateTime.now();
+      return DateTime(now.year, now.month, now.day + offset, 12);
+    }
+
+    List<Reservation> book() => [
+      _booking(id: 'today', name: 'Сегодняшний', reservedFor: day(0)),
+      _booking(id: 'tomorrow', name: 'Завтрашний', reservedFor: day(1)),
+      _booking(id: 'past', name: 'Вчерашний', reservedFor: day(-1)),
+      _booking(
+        id: 'far',
+        name: 'Дальний',
+        status: 'PENDING',
+        reservedFor: day(40),
+      ),
+    ];
+
+    testWidgets('раздел открывается на «Сегодня» и показывает только его', (
+      tester,
+    ) async {
+      await _pumpPanel(tester, book());
+
+      expect(find.text('Сегодняшний'), findsOneWidget);
+      expect(find.text('Завтрашний'), findsNothing);
+      expect(find.text('Вчерашний'), findsNothing);
+      expect(find.text('Дальний'), findsNothing);
+      expect(_tab(tester, 'Сегодня').count, '1');
+      expect(_tab(tester, 'Завтра').count, '1');
+    });
+
+    testWidgets('«Завтра», «Прошедшие» и «Все» выбирают свои дни', (
+      tester,
+    ) async {
+      await _pumpPanel(tester, book());
+
+      await tester.tap(find.text('Завтра'));
+      await tester.pumpAndSettle();
+      expect(find.text('Завтрашний'), findsOneWidget);
+      expect(find.text('Сегодняшний'), findsNothing);
+
+      await tester.tap(find.text('Прошедшие'));
+      await tester.pumpAndSettle();
+      expect(find.text('Вчерашний'), findsOneWidget);
+      expect(find.text('Сегодняшний'), findsNothing);
+      expect(find.text('Завтрашний'), findsNothing);
+
+      await tester.tap(find.text('Все'));
+      await tester.pumpAndSettle();
+      for (final name in [
+        'Сегодняшний',
+        'Завтрашний',
+        'Вчерашний',
+        'Дальний',
+      ]) {
+        expect(find.text(name), findsOneWidget, reason: name);
+      }
+    });
+
+    testWidgets('«Эта неделя» — от сегодня до воскресенья, без прошедших', (
+      tester,
+    ) async {
+      await _pumpPanel(tester, book());
+      await tester.tap(find.text('Эта неделя'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Сегодняшний'), findsOneWidget);
+      expect(find.text('Вчерашний'), findsNothing);
+      expect(find.text('Дальний'), findsNothing);
+      // Завтра входит в неделю, пока сегодня не воскресенье.
+      expect(
+        find.text('Завтрашний'),
+        DateTime.now().weekday == DateTime.sunday
+            ? findsNothing
+            : findsOneWidget,
+      );
+    });
+
+    testWidgets('красный кружок — про неотвеченную бронь, которой не видно', (
+      tester,
+    ) async {
+      await _pumpPanel(tester, book());
+
+      // Неотвеченная — через сорок дней: её нет на «Сегодня», и «Все»
+      // зовёт кружком.
+      expect(_tab(tester, 'Все').alert, '1');
+      expect(_tab(tester, 'Сегодня').alert, isNull);
+
+      await tester.tap(find.text('Все'));
+      await tester.pumpAndSettle();
+      // Теперь она на экране — звать не к чему.
+      expect(_tab(tester, 'Все').alert, isNull);
+      expect(find.text('Подтвердить'), findsOneWidget);
+    });
+
+    testWidgets('в пустой день сказано, что броней здесь нет', (tester) async {
+      await _pumpPanel(tester, [
+        _booking(id: 'far', name: 'Дальний', reservedFor: day(40)),
+      ]);
+
+      expect(find.text('Здесь броней нет'), findsOneWidget);
+    });
+
+    testWidgets('шторка показывает книгу целиком, без вкладок', (tester) async {
+      await _pumpAll(tester, book());
+
+      expect(find.byWidgetPredicate((w) => w is GlassTabs), findsNothing);
+      expect(find.text('Дальний'), findsOneWidget);
+      expect(find.text('Вчерашний'), findsOneWidget);
+    });
   });
 
   testWidgets('бронь показывает, до какого часа держат стол', (tester) async {

@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:tap_console/models/app_permissions.dart';
 import 'package:tap_console/models/courier_delivery.dart';
 import 'package:tap_console/models/pos_order.dart';
 import 'package:tap_console/utils/api_error_message.dart';
+import 'package:tap_console/utils/colors.dart';
+import 'package:tap_console/widgets/bill_picker_drawer.dart';
 import 'package:tap_console/widgets/payment_drawer.dart';
 import 'package:tap_console/widgets/pos_order_card.dart';
 
@@ -98,6 +101,8 @@ final _delivered = find.byKey(const ValueKey('order-row-delivered'));
 final _cardReceived = find.byKey(const ValueKey('order-row-card-received'));
 
 void main() {
+  setUp(() => SharedPreferences.setMockInitialValues(<String, Object>{}));
+
   testWidgets('курьера нет: «Назначить курьера» открывает выбор и назначает', (
     tester,
   ) async {
@@ -383,6 +388,155 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(harness.ordersApi.served, ['w1']);
+    });
+  });
+
+  group('«с собой» и стол: вторая кнопка строки', () {
+    final pay = find.byKey(const ValueKey('order-row-pay'));
+    final bill = find.byKey(const ValueKey('order-row-bill'));
+    final receipt = find.byKey(const ValueKey('order-row-receipt'));
+
+    testWidgets('«Выдать» чёрная, когда пакет готов, и белая, пока готовят', (
+      tester,
+    ) async {
+      await _pump(tester, _counterOrder(status: 'COOKING'));
+      final cooking = tester.widget<Material>(
+        find.descendant(of: _main, matching: find.byType(Material)).first,
+      );
+      expect(cooking.color, AppColors.solid);
+
+      await _pump(tester, _counterOrder(status: 'READY'));
+      final ready = tester.widget<Material>(
+        find.descendant(of: _main, matching: find.byType(Material)).first,
+      );
+      expect(ready.color, AppColors.selected);
+    });
+
+    testWidgets('выданный пакет второй раз не выдают', (tester) async {
+      await _pump(tester, _counterOrder(handedOver: true));
+
+      expect(find.text('Выдать'), findsNothing);
+    });
+
+    testWidgets('без права вести заказы «Выдать» нет', (tester) async {
+      await _pump(
+        tester,
+        _counterOrder(),
+        permissions: const [AppPermissions.paymentsCapture],
+      );
+
+      expect(find.text('Выдать'), findsNothing);
+    });
+
+    testWidgets('счёт не печатали: «Счёт», а не «Оплатить»', (tester) async {
+      await _pump(tester, _counterOrder());
+
+      expect(find.text('Счёт'), findsOneWidget);
+      expect(pay, findsNothing);
+
+      await tester.tap(bill);
+      await tester.pumpAndSettle();
+      // Всё подано — сразу выбор, что печатать.
+      expect(find.byType(BillPickerDrawer), findsOneWidget);
+    });
+
+    testWidgets('«Счёт» при неподанных блюдах сначала спрашивает', (
+      tester,
+    ) async {
+      await _pump(tester, _counterOrder(served: false));
+
+      await tester.tap(bill);
+      await tester.pumpAndSettle();
+      expect(find.byType(BillPickerDrawer), findsNothing);
+      expect(find.text('Не всё отдано гостю'), findsOneWidget);
+
+      await tester.tap(find.text('Отмена').last);
+      await tester.pumpAndSettle();
+      expect(find.byType(BillPickerDrawer), findsNothing);
+    });
+
+    testWidgets('счёт напечатан: «Оплатить» открывает оплату этого заказа', (
+      tester,
+    ) async {
+      await _pump(tester, _counterOrder(billed: true));
+
+      expect(find.text('Оплатить'), findsOneWidget);
+      expect(bill, findsNothing);
+
+      await tester.tap(pay);
+      await tester.pumpAndSettle();
+      final drawer = tester.widget<PaymentDrawer>(find.byType(PaymentDrawer));
+      expect(drawer.order.id, 'w1');
+    });
+
+    testWidgets('счёт стола — та же кнопка, «Выдать» у стола нет', (
+      tester,
+    ) async {
+      await _pump(tester, _counterOrder(type: 'DINE_IN', status: 'SERVED'));
+
+      expect(find.text('Выдать'), findsNothing);
+      expect(bill, findsOneWidget);
+    });
+
+    testWidgets('без права принимать оплату нет ни «Счёт», ни «Оплатить»', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        _counterOrder(billed: true),
+        permissions: const [AppPermissions.ordersCreate],
+      );
+
+      expect(bill, findsNothing);
+      expect(pay, findsNothing);
+      expect(receipt, findsNothing);
+      // «Выдать» от права на оплату не зависит.
+      expect(find.text('Выдать'), findsOneWidget);
+    });
+
+    testWidgets('закрытый заказ: «Чек» печатает копию и говорит об этом', (
+      tester,
+    ) async {
+      final harness = await _pump(
+        tester,
+        _counterOrder(status: 'CLOSED', billed: true, handedOver: true),
+      );
+
+      expect(find.text('Чек'), findsOneWidget);
+      expect(pay, findsNothing);
+      expect(bill, findsNothing);
+
+      await tester.tap(receipt);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 800));
+
+      expect(harness.ordersApi.bills, ['w1']);
+      expect(find.text('Чек отправлен на печать'), findsOneWidget);
+      // Заказ при этом не трогают.
+      expect(harness.ordersApi.payments, isEmpty);
+      expect(harness.ordersApi.served, isEmpty);
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('оплачен, но пакет не отдан: «Выдать» и «Чек» рядом', (
+      tester,
+    ) async {
+      await _pump(tester, _counterOrder(status: 'CLOSED', billed: true));
+
+      expect(find.text('Выдать'), findsOneWidget);
+      expect(receipt, findsOneWidget);
+      expect(pay, findsNothing);
+    });
+
+    testWidgets('«Чек» без права на оплату не предлагается', (tester) async {
+      await _pump(
+        tester,
+        _counterOrder(status: 'CLOSED', billed: true, handedOver: true),
+        permissions: const [AppPermissions.ordersCreate],
+      );
+
+      expect(receipt, findsNothing);
     });
   });
 
