@@ -301,3 +301,63 @@ class DemoOrderApi extends OrdersApiService {
     },
   ];
 }
+
+/// Зал и столы как их отдал бокс — для случаев, когда зал стола неизвестен.
+class DemoLooseFloor extends TablesApiService {
+  DemoLooseFloor({required this.halls, required this.tables});
+
+  /// Названия залов; id — `h0`, `h1`…
+  final List<String> halls;
+
+  /// Стол: id → id зала.
+  final Map<String, String> tables;
+
+  @override
+  Future<List<RestaurantHall>> fetchHalls() async => [
+    for (final (i, name) in halls.indexed)
+      RestaurantHall.fromJson({'id': 'h$i', 'branchId': 'b1', 'name': name}),
+  ];
+
+  @override
+  Future<List<RestaurantTable>> fetchTables({String? hallId}) async => [
+    for (final entry in tables.entries)
+      RestaurantTable.fromJson({
+        'id': entry.key,
+        'hallId': entry.value,
+        'name': 'Стол ${entry.key}',
+        'seats': 4,
+        'status': 'FREE',
+        'openOrdersCount': 0,
+      }),
+  ];
+}
+
+/// Открывает «Пересадить» над полом [floor].
+Future<void> pumpMoveWindow(
+  WidgetTester tester, {
+  required Size size,
+  required TablesApiService floor,
+}) async {
+  late BuildContext root;
+  await pumpGlassOrder(
+    tester,
+    size: size,
+    orders: DemoOrders(),
+    withTables: true,
+    home: (context) {
+      root = context;
+      return const Scaffold();
+    },
+  );
+  final bloc = TablesControlBloc(apiService: floor)
+    ..add(const TablesControlFetchAll());
+  addTearDown(bloc.close);
+  showGlassOrderWindow<void>(
+    context: root,
+    builder: (_) => BlocProvider<TablesControlBloc>.value(
+      value: bloc,
+      child: MoveOrderDrawer(order: demoRoundsOrder()),
+    ),
+  );
+  await tester.pumpAndSettle();
+}

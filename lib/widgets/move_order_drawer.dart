@@ -289,12 +289,20 @@ class _MoveOrderDrawerState extends State<MoveOrderDrawer> {
             : (halls.any((h) => h.id == ownHall)
                   ? ownHall
                   : halls.firstOrNull?.id);
+        // Стол, чей зал касса не знает (зал не пришёл или удалён), не
+        // пропадает: он стоит в первой вкладке. Залов нет вовсе — все столы
+        // одной сеткой.
+        final firstHall = halls.firstOrNull?.id;
+        bool inHall(RestaurantTable t, String? id) =>
+            halls.isEmpty ||
+            t.hallId == id ||
+            (id == firstHall && !halls.any((h) => h.id == t.hallId));
         // На плитках — все столы зала: бронь видна, но не нажимается.
         // Связанный с другим стол и свой собственный не показываются.
         final own = OrderType.fromString(widget.order.orderType);
         final shown = [
           for (final t in state.tables)
-            if (t.hallId == hallId &&
+            if (inHall(t, hallId) &&
                 !t.isJoinedToAnother &&
                 !(own == OrderType.dineIn && t.id == widget.order.tableId))
               t,
@@ -341,18 +349,6 @@ class _MoveOrderDrawerState extends State<MoveOrderDrawer> {
         );
 
         Widget tables(double rowHeight) {
-          if (targets.tables.isEmpty && shown.isEmpty) {
-            return Padding(
-              padding: const EdgeInsets.symmetric(vertical: AppSpace.s5),
-              child: Text(
-                l10n.noFreeTablesToMove,
-                style: AppStyle.body.copyWith(
-                  color: AppColors.ink3,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            );
-          }
           const columns = 4;
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -366,8 +362,8 @@ class _MoveOrderDrawerState extends State<MoveOrderDrawer> {
                         value: h.id,
                         label: h.name,
                         count:
-                            '${state.tables.where((t) => t.hallId == h.id && t.floorStatus == TableFloorStatus.occupied).length}'
-                            ' / ${state.tables.where((t) => t.hallId == h.id).length}',
+                            '${state.tables.where((t) => inHall(t, h.id) && t.floorStatus == TableFloorStatus.occupied).length}'
+                            ' / ${state.tables.where((t) => inHall(t, h.id)).length}',
                       ),
                   ],
                   value: hallId ?? '',
@@ -377,6 +373,23 @@ class _MoveOrderDrawerState extends State<MoveOrderDrawer> {
                 ),
                 const SizedBox(height: 8),
               ],
+              // Пусто — по залу, который открыт: в соседнем столы есть, и
+              // вкладки остаются на месте.
+              if (!shown.any((t) => allowed.contains(t.id)))
+                Padding(
+                  key: const ValueKey('move-no-tables'),
+                  padding: EdgeInsets.only(
+                    top: shown.isEmpty ? AppSpace.s3 : 0,
+                    bottom: AppSpace.s3,
+                  ),
+                  child: Text(
+                    l10n.noFreeTablesToMove,
+                    style: AppStyle.body.copyWith(
+                      color: AppColors.ink3,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
               for (var row = 0; row * columns < shown.length; row++) ...[
                 if (row > 0) const SizedBox(height: 8),
                 SizedBox(

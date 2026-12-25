@@ -158,6 +158,76 @@ void main() {
       expect(move.onPressed, isNull);
     });
 
+    testWidgets('«Пересадить»: стол без известного зала — в первой вкладке, '
+        '$at', (tester) async {
+      await pumpMoveWindow(
+        tester,
+        size: size,
+        floor: DemoLooseFloor(
+          halls: const ['Основной', 'Терраса'],
+          tables: const {'1': 'h0', '2': 'h1', '9': 'нет-такого-зала'},
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      // Открыт первый зал: его стол и стол, чей зал касса не знает.
+      expect(find.byKey(const ValueKey('move-table-1')), findsOneWidget);
+      expect(find.byKey(const ValueKey('move-table-9')), findsOneWidget);
+      expect(find.byKey(const ValueKey('move-table-2')), findsNothing);
+      // И он выбирается, как любой свободный.
+      await tester.tap(find.byKey(const ValueKey('move-table-9')));
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<GlassPrimaryButton>(find.byType(GlassPrimaryButton))
+            .onPressed,
+        isNotNull,
+      );
+      // В другом зале его нет.
+      await tester.tap(find.text('Терраса').last);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('move-table-2')), findsOneWidget);
+      expect(find.byKey(const ValueKey('move-table-9')), findsNothing);
+    });
+
+    testWidgets('«Пересадить»: залов нет — все столы одной сеткой, $at', (
+      tester,
+    ) async {
+      await pumpMoveWindow(
+        tester,
+        size: size,
+        floor: DemoLooseFloor(
+          halls: const [],
+          tables: const {'1': 'h0', '2': 'h1', '3': ''},
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      for (final id in const ['1', '2', '3']) {
+        expect(find.byKey(ValueKey('move-table-$id')), findsOneWidget);
+      }
+      expect(find.byType(GlassTabs<String>), findsNothing);
+      expect(find.byKey(const ValueKey('move-no-tables')), findsNothing);
+    });
+
+    testWidgets('«Пересадить»: пусто — по открытому залу, вкладки на месте, '
+        '$at', (tester) async {
+      // В первом зале только свой стол заказа — пересаживать некуда; во
+      // втором стол есть.
+      await pumpMoveWindow(
+        tester,
+        size: size,
+        floor: DemoLooseFloor(
+          halls: const ['VIP', 'Терраса'],
+          tables: const {'t-vip-2': 'h0', '2': 'h1'},
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      expect(find.byKey(const ValueKey('move-no-tables')), findsOneWidget);
+      await tester.tap(find.text('Терраса').last);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('move-no-tables')), findsNothing);
+      expect(find.byKey(const ValueKey('move-table-2')), findsOneWidget);
+    });
+
     testWidgets('«Пересадить»: бронь на виду, но не выбирается, $at', (
       tester,
     ) async {
