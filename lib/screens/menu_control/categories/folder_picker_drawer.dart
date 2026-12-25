@@ -85,7 +85,7 @@ class FolderPickerDrawer extends StatelessWidget {
                 onTap: () => onPick(null),
                 padding: const EdgeInsets.all(AppSpace.s4),
                 children: [
-                  const Icon(
+                  const GlassGlyph.of(
                     Icons.north,
                     size: 18,
                     color: AppColors.textSecondary,
@@ -112,7 +112,7 @@ class FolderPickerDrawer extends StatelessWidget {
                   onTap: () => onPick(c.id),
                   padding: const EdgeInsets.all(AppSpace.s4),
                   children: [
-                    const Icon(
+                    const GlassGlyph.of(
                       Icons.folder_outlined,
                       size: 18,
                       color: AppColors.textSecondary,
@@ -125,7 +125,7 @@ class FolderPickerDrawer extends StatelessWidget {
                       ),
                     ),
                     if (c.id == category.parentCategoryId)
-                      const Icon(
+                      const GlassGlyph.of(
                         Icons.check,
                         size: 18,
                         color: AppColors.textSuccess,

@@ -541,12 +541,13 @@ class _TillPrinterRowState extends State<_TillPrinterRow> {
                   : null,
             ),
             const SizedBox(width: AppSpace.s2),
-            DsIconButton(
+            GlassIconButton(
               icon: Icons.delete_outline,
               tooltip: widget.canManage ? l10n.delete : l10n.needsSettingsRight,
-              color: widget.canManage
-                  ? AppColors.textError
-                  : AppColors.textFaint,
+              size: AppLayout.touchMin,
+              level: GlassLevel.strong,
+              color: widget.canManage ? AppColors.tintInk : AppColors.ink3,
+              blur: false,
               onPressed: widget.canManage ? widget.onDelete : null,
             ),
           ],

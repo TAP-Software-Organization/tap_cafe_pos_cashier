@@ -220,7 +220,7 @@ class _ServiceChargeTabState extends State<ServiceChargeTab> {
                         const SizedBox(height: 12),
                         Text(
                           l10n.bookingFeeCurrent(
-                            _settings!.bookingFee.toStringAsFixed(2),
+                            Money.amount(_settings!.bookingFee),
                           ),
                           style: AppStyle.b3Regular.copyWith(
                             color: AppColors.textTertiary,

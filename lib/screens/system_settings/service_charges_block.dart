@@ -384,7 +384,7 @@ class _ServiceChargesBlockState extends State<ServiceChargesBlock> {
               const SizedBox(width: AppSpace.s3),
               IconButton(
                 tooltip: l10n.delete,
-                icon: const Icon(
+                icon: const GlassGlyph.of(
                   Icons.delete_outline,
                   size: 20,
                   color: AppColors.textTertiary,

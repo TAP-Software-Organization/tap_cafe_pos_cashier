@@ -503,7 +503,10 @@ class _OrderingTabState extends State<OrderingTab> {
                                   onPressed: _saving
                                       ? null
                                       : () => _removeSpecialDay(day),
-                                  icon: const Icon(Icons.close, size: 18),
+                                  icon: const GlassGlyph.of(
+                                    Icons.close,
+                                    size: 18,
+                                  ),
                                 ),
                               ],
                             ),

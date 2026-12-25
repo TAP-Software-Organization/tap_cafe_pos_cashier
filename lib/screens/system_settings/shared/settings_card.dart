@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../../utils/colors.dart';
 import '../../../utils/style.dart';
+import '../../../utils/tokens.dart';
+import '../../../widgets/ds/ds.dart';
 
 /// The boxed panel every settings section is laid out in, so a new one does
 /// not have to re-derive the padding and the border from the last.
@@ -19,28 +21,35 @@ class SettingsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Без своей белой коробки: раздел стоит в стеклянной карточке экрана
+    // (макет GlassSettings), части раздела делит волосок.
     return Container(
-      padding: const EdgeInsets.all(24),
-      margin: const EdgeInsets.only(bottom: 16),
-      decoration: BoxDecoration(
-        color: AppColors.cardBackground,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.borderDefault),
+      padding: const EdgeInsets.only(bottom: 20),
+      margin: const EdgeInsets.only(bottom: 20),
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: AppColors.hair)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: AppStyle.h4Semibold),
+          Text(
+            title,
+            style: AppStyle.sum.copyWith(
+              fontWeight: FontWeight.w800,
+              color: AppColors.ink,
+            ),
+          ),
           if (hint != null) ...[
-            const SizedBox(height: 6),
+            const SizedBox(height: 2),
             Text(
               hint!,
-              style: AppStyle.b2Regular.copyWith(
-                color: AppColors.textSecondary,
+              style: AppStyle.caption.copyWith(
+                fontWeight: FontWeight.w600,
+                color: AppColors.ink2,
               ),
             ),
           ],
-          const SizedBox(height: 20),
+          const SizedBox(height: 14),
           ...children,
         ],
       ),
@@ -68,18 +77,38 @@ class SettingsNumberField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    OutlineInputBorder edge(Color color, double w) => OutlineInputBorder(
+      borderRadius: BorderRadius.circular(AppRadius.inner),
+      borderSide: BorderSide(color: color, width: w),
+    );
     return SizedBox(
       width: width,
       child: TextField(
         controller: controller,
         keyboardType: const TextInputType.numberWithOptions(decimal: true),
         onChanged: onChanged,
+        cursorColor: AppColors.brand,
+        style: AppStyle.body.copyWith(
+          fontWeight: FontWeight.w700,
+          color: AppColors.ink,
+        ),
         decoration: InputDecoration(
           labelText: label,
+          labelStyle: AppStyle.label.copyWith(
+            fontWeight: FontWeight.w600,
+            color: AppColors.ink2,
+          ),
           suffixText: suffix,
+          suffixStyle: AppStyle.label.copyWith(
+            fontWeight: FontWeight.w700,
+            color: AppColors.ink3,
+          ),
           filled: true,
-          fillColor: AppColors.backgroundSecondary,
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+          fillColor: AppColors.solid,
+          border: edge(AppColors.hair, 1),
+          enabledBorder: edge(AppColors.hair, 1),
+          // Поле, в которое пишут, обведено чёрным.
+          focusedBorder: edge(AppColors.selected, 2),
         ),
       ),
     );
@@ -113,18 +142,26 @@ class SettingsSwitch extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(label, style: AppStyle.b1Regular),
+                Text(
+                  label,
+                  style: AppStyle.body.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.ink,
+                  ),
+                ),
                 if (hint != null)
                   Text(
                     hint!,
-                    style: AppStyle.b3Regular.copyWith(
-                      color: AppColors.textTertiary,
+                    style: AppStyle.caption.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.ink2,
                     ),
                   ),
               ],
             ),
           ),
-          Switch(value: value, onChanged: onChanged),
+          const SizedBox(width: 12),
+          DsSwitch(value: value, onChanged: onChanged),
         ],
       ),
     );

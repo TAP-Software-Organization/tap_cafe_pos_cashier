@@ -1,3 +1,4 @@
+import '../../utils/money.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -429,7 +430,7 @@ class _InvoicesHistorySheetState extends State<InvoicesHistorySheet> {
     return '${two(at.day)}.${two(at.month)} ${two(at.hour)}:${two(at.minute)}';
   }
 
-  String _money(double v) => v.toStringAsFixed(2);
+  String _money(double v) => Money.amount(v);
 
   String _short(double v) =>
       v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(2);

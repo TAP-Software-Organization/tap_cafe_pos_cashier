@@ -19,6 +19,7 @@ import 'package:tap_console/widgets/ds/ds.dart';
 import 'package:tap_console/widgets/glass_look_panel.dart';
 import 'package:tap_console/widgets/glass_section_scaffold.dart';
 
+import '../support/preview_fonts.dart';
 import '../support/sections_preview.dart';
 import '../support/table_time_fakes.dart';
 
@@ -60,6 +61,7 @@ List<String> _master(WidgetTester tester) => [
 
 void main() {
   _narrowTabs();
+  _previews();
 
   testWidgets('разделы — списком слева, выбранный — чёрный', (tester) async {
     await _pump(tester);
@@ -286,6 +288,76 @@ Future<void> _pumpTab(WidgetTester tester, Size size, Widget tab) async {
   // не получат; ждём только свои подставные ответы.
   for (var i = 0; i < 5; i++) {
     await tester.pump(const Duration(milliseconds: 200));
+  }
+}
+
+/// Снимки вкладок в карточке раздела — посмотреть глазами рядом с макетом
+/// `GlassSettings`. Перерисовать:
+///   flutter test --tags preview --run-skipped --update-goldens
+void _previews() {
+  const sections = SystemSettingsSection.values;
+
+  for (final (size, tag, master) in const [
+    (sectionWide, '1366', 252.0),
+    (sectionNarrow, '1024', 196.0),
+  ]) {
+    Future<void> draw(WidgetTester tester, Widget tab, String file) async {
+      await tester.runAsync(loadPreviewFonts);
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      final rail = size.width < 1200 ? 72.0 : 88.0;
+      await pumpBare(
+        tester,
+        size: size,
+        soft: true,
+        settle: false,
+        home: Padding(
+          padding: EdgeInsets.fromLTRB(
+            rail + 12 + 12 + master + 12,
+            60,
+            12,
+            12,
+          ),
+          child: GlassCard(
+            padding: EdgeInsets.zero,
+            clip: true,
+            child: SystemSettingsMasterScope(child: tab),
+          ),
+        ),
+      );
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      expect(tester.takeException(), isNull);
+      await snapSection('../preview/$file');
+    }
+
+    testWidgets('снимок: принтеры, $tag', tags: ['preview'], (tester) async {
+      await draw(
+        tester,
+        PrintersControlTabScreen(
+          onSectionSelected: (_) {},
+          visibleSections: sections,
+          api: _Stations(),
+          settingsApi: _Settings(),
+          tillApi: _Tills(),
+          tillChoice: TillPrinterChoice(fetch: () async => _tills),
+        ),
+        'glass_settings_printers_$tag.png',
+      );
+    });
+
+    testWidgets('снимок: сервис, $tag', tags: ['preview'], (tester) async {
+      await draw(
+        tester,
+        ServiceChargeTab(
+          onSectionSelected: (_) {},
+          visibleSections: sections,
+          api: _Settings(),
+          tablesApi: _Tables(),
+        ),
+        'glass_settings_service_$tag.png',
+      );
+    });
   }
 }
 

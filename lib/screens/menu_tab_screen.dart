@@ -1,3 +1,4 @@
+import '../widgets/ds/ds.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../blocs/blocs.dart';
@@ -73,7 +74,7 @@ class _BasketBar extends StatelessWidget {
         ),
         child: Row(
           children: [
-            const Icon(
+            const GlassGlyph.of(
               Icons.shopping_basket_outlined,
               size: 22,
               color: AppColors.grayscale500,

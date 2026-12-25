@@ -1,3 +1,4 @@
+import '../../widgets/ds/ds.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -63,7 +64,7 @@ class PermissionOverridesDrawer extends StatelessWidget {
                         onPressed: () => context.read<StaffControlBloc>().add(
                           const StaffControlCloseOverrides(),
                         ),
-                        icon: const Icon(Icons.close),
+                        icon: const GlassGlyph.of(Icons.close),
                       ),
                     ],
                   ),

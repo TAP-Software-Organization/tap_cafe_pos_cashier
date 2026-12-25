@@ -1,3 +1,4 @@
+import '../../widgets/glass_section_scaffold.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -283,9 +284,13 @@ class _PrintersControlTabScreenState extends State<PrintersControlTabScreen> {
                     }
                   },
                 ),
-                DsPanel(
+                // Без своей коробки: раздел стоит в стеклянной карточке
+                // экрана (макет GlassSettings), строки — на волоске.
+                GlassSectionHeader(
+                  padding: const EdgeInsets.fromLTRB(4, 0, 0, 10),
                   title: l10n.printers,
                   subtitle: l10n.navSubPrinters,
+                  // Единственное красное в разделе.
                   trailing: canAddAnything && !_isLoading && _error == null
                       ? DsButton.primary(
                           label: l10n.addPrinter,
@@ -293,6 +298,9 @@ class _PrintersControlTabScreenState extends State<PrintersControlTabScreen> {
                           onPressed: _addNew,
                         )
                       : null,
+                ),
+                Padding(
+                  padding: EdgeInsets.zero,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -322,7 +330,7 @@ class _PrintersControlTabScreenState extends State<PrintersControlTabScreen> {
                       else ...[
                         if (_isCreatingNew)
                           Padding(
-                            padding: const EdgeInsets.only(bottom: AppSpace.s2),
+                            padding: EdgeInsets.zero,
                             child: _PrinterRow(
                               key: const ValueKey('new'),
                               isCreating: true,
@@ -347,7 +355,7 @@ class _PrintersControlTabScreenState extends State<PrintersControlTabScreen> {
                         // The receipt printer first — it is the one every bill needs.
                         if (_hasReceipt)
                           Padding(
-                            padding: const EdgeInsets.only(bottom: AppSpace.s2),
+                            padding: EdgeInsets.zero,
                             child: _PrinterRow(
                               key: const ValueKey('receipt'),
                               role: PrinterRole.receipt,
@@ -374,7 +382,7 @@ class _PrintersControlTabScreenState extends State<PrintersControlTabScreen> {
                           ),
                         for (final station in _stations)
                           Padding(
-                            padding: const EdgeInsets.only(bottom: AppSpace.s2),
+                            padding: EdgeInsets.zero,
                             child: _PrinterRow(
                               key: ValueKey(station.id),
                               role: PrinterRole.kitchen,
@@ -773,11 +781,13 @@ class _PrinterRowState extends State<_PrinterRow> {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(AppSpace.s4),
-      decoration: BoxDecoration(
-        color: AppColors.backgroundTertiary,
-        borderRadius: BorderRadius.circular(AppRadius.r12),
-        border: Border.all(color: AppColors.borderDefault),
+      constraints: const BoxConstraints(minHeight: 64),
+      padding: EdgeInsets.symmetric(
+        horizontal: 4,
+        vertical: _isEditing ? AppSpace.s4 : 8,
+      ),
+      decoration: const BoxDecoration(
+        border: Border(top: BorderSide(color: AppColors.hair)),
       ),
       child: _isEditing
           ? _buildExpandedForm(context)
@@ -819,6 +829,12 @@ class _PrinterRowState extends State<_PrinterRow> {
             : hasIp
             ? (l10n.printerOnline, DsTone.success)
             : (l10n.printerNoIp, DsTone.warning));
+    final stateKind = switch (tone) {
+      DsTone.success => GlassChipKind.ok,
+      DsTone.warning => GlassChipKind.wait,
+      DsTone.error => GlassChipKind.tint,
+      _ => GlassChipKind.soft,
+    };
 
     // В узкой карточке (раздел настроек на экране 1024) отдельной колонке
     // адреса места нет: бейджи и кнопки выталкивали её за край. Тогда адрес
@@ -839,24 +855,35 @@ class _PrinterRowState extends State<_PrinterRow> {
               widget.printer!.dishCount > 0)
             Text(
               l10n.stationDishesNotPrinting(widget.printer!.dishCount),
-              style: AppStyle.paraXs.copyWith(color: AppColors.textWarning),
+              style: AppStyle.caption.copyWith(
+                fontWeight: FontWeight.w700,
+                color: AppColors.waitInk,
+              ),
               textAlign: compact ? TextAlign.left : TextAlign.right,
             ),
           // Стол раздачи получает все блюда заказа — это видно в списке
           // сразу, не открывая станцию.
           if (!receipt && widget.printer!.printsAll == true)
-            DsBadge(label: l10n.passStationBadge, tone: DsTone.brand),
+            GlassChip(label: l10n.passStationBadge),
           if (!receipt && widget.printer!.isBar == true)
-            DsBadge(label: l10n.barStationBadge, tone: DsTone.brand),
-          DsBadge(label: label, tone: tone, showDot: true),
+            GlassChip(label: l10n.barStationBadge),
+          GlassChip(label: label, kind: stateKind),
         ];
         return Row(
           children: [
-            DsIconTile(
-              icon: receipt
-                  ? Icons.receipt_long_outlined
-                  : Icons.print_outlined,
-              tone: active ? DsTone.brand : DsTone.neutral,
+            Container(
+              width: AppLayout.touchMin,
+              height: AppLayout.touchMin,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: AppColors.soft2,
+                borderRadius: BorderRadius.circular(AppRadius.inner),
+              ),
+              child: GlassGlyph(
+                receipt ? GlassIcons.receipt : GlassIcons.print,
+                size: 20,
+                color: active ? AppColors.ink : AppColors.ink3,
+              ),
             ),
             const SizedBox(width: AppSpace.s3),
             Expanded(
@@ -867,8 +894,9 @@ class _PrinterRowState extends State<_PrinterRow> {
                 children: [
                   Text(
                     name,
-                    style: AppStyle.labelSm.copyWith(
-                      color: AppColors.textPrimary,
+                    style: AppStyle.body.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: active ? AppColors.ink : AppColors.ink2,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -898,8 +926,9 @@ class _PrinterRowState extends State<_PrinterRow> {
                     ].join(' · '),
                     maxLines: compact ? 1 : null,
                     overflow: compact ? TextOverflow.ellipsis : null,
-                    style: AppStyle.paraXs.copyWith(
-                      color: AppColors.textTertiary,
+                    style: AppStyle.caption.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.ink2,
                     ),
                   ),
                   if (compact)
@@ -920,9 +949,9 @@ class _PrinterRowState extends State<_PrinterRow> {
                 flex: 3,
                 child: Text(
                   address,
-                  style: AppStyle.paraSm.copyWith(
-                    color: AppColors.textSecondary,
-                    fontFeatures: const [FontFeature.tabularFigures()],
+                  style: AppStyle.label.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.ink2,
                   ),
                 ),
               ),
@@ -936,31 +965,45 @@ class _PrinterRowState extends State<_PrinterRow> {
             ],
             if (hasIp) ...[
               const SizedBox(width: AppSpace.s3),
-              DsButton(
-                label: l10n.testPrinter,
-                size: DsButtonSize.sm,
-                onPressed: _isTesting ? null : _handleTest,
-              ),
+              if (compact)
+                GlassIconButton(
+                  icon: Icons.print_outlined,
+                  tooltip: l10n.testPrinter,
+                  size: AppLayout.touchMin,
+                  level: GlassLevel.strong,
+                  blur: false,
+                  onPressed: _isTesting ? null : _handleTest,
+                )
+              else
+                GlassRowEditPill(
+                  label: l10n.testPrinter,
+                  icon: Icons.print_outlined,
+                  onPressed: _isTesting ? null : _handleTest,
+                ),
             ],
             // Shown even to someone who may not use them, disabled and with the
             // reason beside them. Hiding the pair outright left no way to tell a
             // missing feature from a missing right — the receipt printer looked
             // like it simply could not be deleted.
-            const SizedBox(width: AppSpace.s3),
-            DsButton(
-              label: l10n.edit,
-              size: DsButtonSize.sm,
+            const SizedBox(width: AppSpace.s2),
+            GlassIconButton(
+              icon: Icons.edit_outlined,
+              tooltip: widget.canManage ? l10n.edit : l10n.needsSettingsRight,
+              size: AppLayout.touchMin,
+              level: GlassLevel.strong,
+              blur: false,
               onPressed: widget.canManage
                   ? () => setState(() => _isEditing = true)
                   : null,
             ),
             const SizedBox(width: AppSpace.s2),
-            DsIconButton(
+            GlassIconButton(
               icon: Icons.delete_outline,
               tooltip: widget.canManage ? l10n.delete : l10n.needsSettingsRight,
-              color: widget.canManage
-                  ? AppColors.textError
-                  : AppColors.textFaint,
+              size: AppLayout.touchMin,
+              level: GlassLevel.strong,
+              color: widget.canManage ? AppColors.tintInk : AppColors.ink3,
+              blur: false,
               onPressed: widget.canManage ? widget.onDelete : null,
             ),
           ],

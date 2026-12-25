@@ -154,7 +154,10 @@ class _StaffEditDrawerState extends State<StaffEditDrawer> {
                       ],
                     ),
                   ),
-                  IconButton(onPressed: _close, icon: const Icon(Icons.close)),
+                  IconButton(
+                    onPressed: _close,
+                    icon: const GlassGlyph.of(Icons.close),
+                  ),
                 ],
               ),
             ),

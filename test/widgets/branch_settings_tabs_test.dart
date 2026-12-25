@@ -10,6 +10,7 @@ import 'package:tap_console/screens/system_settings/ordering_tab.dart';
 import 'package:tap_console/screens/system_settings/shared/system_settings_section.dart';
 import 'package:tap_console/screens/system_settings/shared/system_settings_section_switcher.dart';
 import 'package:tap_console/services/settings_api_service.dart';
+import 'package:tap_console/widgets/ds/ds.dart';
 
 /// The settings a cafe keeps about itself, as the console edits them.
 ///
@@ -244,7 +245,7 @@ void main() {
         ),
       );
 
-      await tester.tap(find.byType(Switch).first);
+      await tester.tap(find.byType(DsSwitch).first);
       await tester.pumpAndSettle();
 
       expect(api.lastUpdate['dineInEnabled'], false);

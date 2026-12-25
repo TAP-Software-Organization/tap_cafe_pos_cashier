@@ -1,3 +1,4 @@
+import '../../widgets/ds/ds.dart';
 import 'package:flutter/material.dart';
 
 import '../../l10n/app_l10n.dart';
@@ -336,7 +337,7 @@ class _DayRow extends StatelessWidget {
                           ),
                           IconButton(
                             onPressed: () => onRemove(i),
-                            icon: const Icon(Icons.close, size: 18),
+                            icon: const GlassGlyph.of(Icons.close, size: 18),
                             tooltip: null,
                           ),
                         ],
@@ -345,7 +346,7 @@ class _DayRow extends StatelessWidget {
                   if (open.length < 3)
                     TextButton.icon(
                       onPressed: onAdd,
-                      icon: const Icon(Icons.add, size: 18),
+                      icon: const GlassGlyph.of(Icons.add, size: 18),
                       label: Text(addLabel),
                     ),
                 ],

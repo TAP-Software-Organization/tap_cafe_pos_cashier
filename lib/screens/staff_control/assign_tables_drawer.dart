@@ -1,3 +1,4 @@
+import '../../widgets/ds/ds.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -99,7 +100,7 @@ class _AssignTablesDrawerState extends State<AssignTablesDrawer> {
                         onPressed: () => context.read<StaffControlBloc>().add(
                           const StaffControlCloseAssignTables(),
                         ),
-                        icon: const Icon(Icons.close),
+                        icon: const GlassGlyph.of(Icons.close),
                       ),
                     ],
                   ),

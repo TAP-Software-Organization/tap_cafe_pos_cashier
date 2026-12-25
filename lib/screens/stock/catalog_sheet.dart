@@ -421,7 +421,7 @@ class _ProductSheetState extends State<ProductSheet> {
                   ),
                 ),
                 const SizedBox(width: AppSpace.s2),
-                const Icon(
+                const GlassGlyph.of(
                   Icons.chevron_right,
                   size: 18,
                   color: AppColors.textTertiary,
@@ -610,7 +610,7 @@ class _RecipeSheetState extends State<RecipeSheet> {
     return known ? sum : null;
   }
 
-  String _money(double v) => v.toStringAsFixed(2);
+  String _money(double v) => Money.amount(v);
 
   CatalogProduct? _productOf(String id) {
     for (final p in widget.choices) {

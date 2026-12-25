@@ -363,7 +363,7 @@ class _DirectorySheetState extends State<DirectorySheet> {
                     ],
                   ),
                 ),
-                const Icon(
+                const GlassGlyph.of(
                   Icons.chevron_right,
                   size: 18,
                   color: AppColors.textTertiary,
