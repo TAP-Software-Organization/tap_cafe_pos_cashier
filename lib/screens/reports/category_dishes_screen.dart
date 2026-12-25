@@ -9,8 +9,7 @@ import '../../printing/report_paper.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/language_provider.dart';
 import '../../providers/setup_provider.dart';
-import '../../utils/colors.dart';
-import '../../utils/style.dart';
+import '../../utils/glass_layout.dart';
 import '../../utils/tokens.dart';
 import '../../widgets/ds/ds.dart';
 import 'report_kit.dart';
@@ -44,32 +43,19 @@ class CategoryDishesScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.backgroundSecondary,
-      appBar: AppBar(
-        backgroundColor: AppColors.backgroundTertiary,
-        leading: IconButton(
-          icon: const Icon(Icons.close),
-          onPressed: () => Navigator.of(context).maybePop(),
+    // Экран открывается поверх вкладки целиком, как и раньше; облик — тот
+    // же, что у отчётов: сияние, стекло, действия правой колонкой.
+    return GlassBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        body: SafeArea(
+          child: _Body(
+            category: category,
+            folder: folder,
+            items: items,
+            periodLabel: periodLabel,
+          ),
         ),
-        titleSpacing: 0,
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(category, style: AppStyle.labelMd),
-            Text(
-              folder == null ? periodLabel : '$folder · $periodLabel',
-              style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
-            ),
-          ],
-        ),
-      ),
-      body: _Body(
-        category: category,
-        folder: folder,
-        items: items,
-        periodLabel: periodLabel,
       ),
     );
   }
@@ -140,119 +126,142 @@ class _BodyState extends State<_Body> {
     final items = widget.items;
     final revenue = rpSum(items, 'revenue');
 
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpace.s4,
-            AppSpace.s3,
-            AppSpace.s4,
-            0,
+    final g = GlassLayout.of(context);
+    void back() => Navigator.of(context).maybePop();
+
+    return Padding(
+      padding: EdgeInsets.fromLTRB(g.screenPad, 0, g.screenPad, g.screenPad),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          GlassTopBar(
+            title: widget.category,
+            subtitle: widget.folder == null
+                ? widget.periodLabel
+                : '${widget.folder} · ${widget.periodLabel}',
+            backLabel: l10n.repGlassAllDishes,
+            onBack: back,
           ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: [
-              DsButton(
-                label: l10n.reportPrint,
-                icon: Icons.print_outlined,
-                variant: DsButtonVariant.stroke,
-                onPressed: _print,
-              ),
-            ],
-          ),
-        ),
-        Expanded(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(AppSpace.s4),
-            child: Builder(
-              builder: (context) {
-                _paper = context;
-                return RpBody(
-                  children: [
-                    RpKpiGrid(
-                      children: [
-                        RpKpi(
-                          label: l10n.rpDishRevenue,
-                          value: rpMoney(revenue),
-                          hint: l10n.rpAfterLineDiscounts,
-                        ),
-                        RpKpi(
-                          label: l10n.rpPortionsSold,
-                          value: '${rpSum(items, 'qty').round()}',
-                        ),
-                        RpKpi(
-                          label: l10n.rpDishesSold,
-                          value: '${items.length}',
-                        ),
-                        RpKpi(
-                          label: l10n.rpLineDiscounts,
-                          value: rpMoney(rpSum(items, 'discount')),
-                        ),
-                      ],
+          Expanded(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.only(bottom: AppSpace.g3),
+                    child: Builder(
+                      builder: (context) {
+                        _paper = context;
+                        return RpBody(
+                          children: [
+                            RpKpiGrid(
+                              children: [
+                                RpKpi(
+                                  label: l10n.rpDishRevenue,
+                                  value: rpMoney(revenue),
+                                  hint: l10n.rpAfterLineDiscounts,
+                                ),
+                                RpKpi(
+                                  label: l10n.rpPortionsSold,
+                                  value: '${rpSum(items, 'qty').round()}',
+                                ),
+                                RpKpi(
+                                  label: l10n.rpDishesSold,
+                                  value: '${items.length}',
+                                ),
+                                RpKpi(
+                                  label: l10n.rpLineDiscounts,
+                                  value: rpMoney(rpSum(items, 'discount')),
+                                ),
+                              ],
+                            ),
+                            RpPanel(
+                              title: l10n.rpDishes,
+                              child: RpTable(
+                                empty: l10n.rpNoSales,
+                                columns: [
+                                  const RpCol('ABC', flex: 1, width: 64),
+                                  RpCol(l10n.rpDish, flex: 4),
+                                  RpCol(l10n.rpQty, numeric: true),
+                                  RpCol(l10n.rpOrders, numeric: true),
+                                  RpCol(l10n.rpAvgPrice, numeric: true),
+                                  RpCol(l10n.reportDiscounts, numeric: true),
+                                  RpCol(l10n.reportTurnover, numeric: true),
+                                  RpCol(l10n.rpShare, numeric: true),
+                                ],
+                                rows: [
+                                  for (final r in items)
+                                    [
+                                      DsBadge(
+                                        label: r.s('abc') ?? '—',
+                                        tone: switch (r.s('abc')) {
+                                          'A' => DsTone.success,
+                                          'B' => DsTone.warning,
+                                          _ => DsTone.neutral,
+                                        },
+                                      ),
+                                      RpTwoLine(
+                                        r.name(lang),
+                                        r.s('kind') == 'COMBO'
+                                            ? l10n.rpCombo
+                                            : null,
+                                        bold: true,
+                                      ),
+                                      '${r.i('qty')}',
+                                      '${r.i('orders')}',
+                                      rpMoney(r.n('avgPrice')),
+                                      r.n('discount') > 0
+                                          ? rpMoney(r.n('discount'))
+                                          : '—',
+                                      RpStrong(rpMoney(r.n('revenue'))),
+                                      // Of the category, not of the whole report:
+                                      // this screen is about what sells inside it.
+                                      revenue == 0
+                                          ? '—'
+                                          : '${(r.n('revenue') / revenue * 100).toStringAsFixed(1)}%',
+                                    ],
+                                ],
+                                totals: [
+                                  null,
+                                  l10n.rpTotal,
+                                  '${rpSum(items, 'qty').round()}',
+                                  null,
+                                  null,
+                                  rpMoney(rpSum(items, 'discount')),
+                                  rpMoney(revenue),
+                                  null,
+                                ],
+                              ),
+                            ),
+                          ],
+                        );
+                      },
                     ),
-                    RpPanel(
-                      title: l10n.rpDishes,
-                      child: RpTable(
-                        empty: l10n.rpNoSales,
-                        columns: [
-                          const RpCol('ABC', flex: 1),
-                          RpCol(l10n.rpDish, flex: 4),
-                          RpCol(l10n.rpQty, numeric: true),
-                          RpCol(l10n.rpOrders, numeric: true),
-                          RpCol(l10n.rpAvgPrice, numeric: true),
-                          RpCol(l10n.reportDiscounts, numeric: true),
-                          RpCol(l10n.reportTurnover, numeric: true),
-                          RpCol(l10n.rpShare, numeric: true),
-                        ],
-                        rows: [
-                          for (final r in items)
-                            [
-                              DsBadge(
-                                label: r.s('abc') ?? '—',
-                                tone: switch (r.s('abc')) {
-                                  'A' => DsTone.success,
-                                  'B' => DsTone.warning,
-                                  _ => DsTone.neutral,
-                                },
-                              ),
-                              RpTwoLine(
-                                r.name(lang),
-                                r.s('kind') == 'COMBO' ? l10n.rpCombo : null,
-                                bold: true,
-                              ),
-                              '${r.i('qty')}',
-                              '${r.i('orders')}',
-                              rpMoney(r.n('avgPrice')),
-                              r.n('discount') > 0
-                                  ? rpMoney(r.n('discount'))
-                                  : '—',
-                              RpStrong(rpMoney(r.n('revenue'))),
-                              // Of the category, not of the whole report:
-                              // this screen is about what sells inside it.
-                              revenue == 0
-                                  ? '—'
-                                  : '${(r.n('revenue') / revenue * 100).toStringAsFixed(1)}%',
-                            ],
-                        ],
-                        totals: [
-                          null,
-                          l10n.rpTotal,
-                          '${rpSum(items, 'qty').round()}',
-                          null,
-                          null,
-                          rpMoney(rpSum(items, 'discount')),
-                          rpMoney(revenue),
-                          null,
-                        ],
+                  ),
+                ),
+                const SizedBox(width: AppSpace.g4),
+                SizedBox(
+                  width: g.actionTileWideWidth,
+                  child: GlassActionColumn(
+                    bottom: GlassActionTile.wide(
+                      label: l10n.repGlassBack,
+                      icon: Icons.arrow_back,
+                      onPressed: back,
+                    ),
+                    children: [
+                      GlassActionTile.wide(
+                        label: l10n.reportPrint,
+                        icon: Icons.print_outlined,
+                        onPressed: _print,
                       ),
-                    ),
-                  ],
-                );
-              },
+                    ],
+                  ),
+                ),
+              ],
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

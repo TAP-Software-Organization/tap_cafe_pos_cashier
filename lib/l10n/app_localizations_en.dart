@@ -7095,4 +7095,46 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get glassMore => 'More';
+
+  @override
+  String get repGlassComplex => 'General report';
+
+  @override
+  String get repGlassPayments => 'Payments';
+
+  @override
+  String get repGlassOrderTypes => 'Order types';
+
+  @override
+  String get repGlassOrdersGuests => 'Orders and guests';
+
+  @override
+  String get repGlassCancelsDebts => 'Cancellations and debts';
+
+  @override
+  String get repGlassTill => 'Till';
+
+  @override
+  String get repGlassUnitOrders => 'orders';
+
+  @override
+  String get repGlassUnitPieces => 'pcs';
+
+  @override
+  String get repGlassDeliveryFee => 'Delivery fees';
+
+  @override
+  String get repGlassOpeningCash => 'Cash at opening';
+
+  @override
+  String get repGlassExpectedCash => 'Should be in the drawer';
+
+  @override
+  String get repGlassAllDishes => 'All dishes';
+
+  @override
+  String get repGlassAllSections => 'All';
+
+  @override
+  String get repGlassBack => 'Back';
 }

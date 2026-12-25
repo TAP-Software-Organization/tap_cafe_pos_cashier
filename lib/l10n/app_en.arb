@@ -3973,5 +3973,19 @@
   "kbCursorRight": "Cursor right",
   "navShortSystem": "Settings",
   "expandMenu": "Open the menu",
-  "glassMore": "More"
+  "glassMore": "More",
+  "repGlassComplex": "General report",
+  "repGlassPayments": "Payments",
+  "repGlassOrderTypes": "Order types",
+  "repGlassOrdersGuests": "Orders and guests",
+  "repGlassCancelsDebts": "Cancellations and debts",
+  "repGlassTill": "Till",
+  "repGlassUnitOrders": "orders",
+  "repGlassUnitPieces": "pcs",
+  "repGlassDeliveryFee": "Delivery fees",
+  "repGlassOpeningCash": "Cash at opening",
+  "repGlassExpectedCash": "Should be in the drawer",
+  "repGlassAllDishes": "All dishes",
+  "repGlassAllSections": "All",
+  "repGlassBack": "Back"
 }

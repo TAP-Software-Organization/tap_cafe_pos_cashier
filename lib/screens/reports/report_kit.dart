@@ -4,6 +4,7 @@ import '../../l10n/app_l10n.dart';
 import '../../models/report_json.dart';
 import '../../utils/api_error_message.dart';
 import '../../utils/colors.dart';
+import '../../utils/glass_layout.dart';
 import '../../utils/money.dart';
 import '../../utils/style.dart';
 import '../../utils/tokens.dart';
@@ -159,16 +160,18 @@ class ReportProblem extends StatelessWidget {
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 520),
-          child: DsPanel(
+          child: GlassSurface(
+            blur: false,
+            padding: const EdgeInsets.all(AppSpace.g8),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Icon(
                   tooOld ? Icons.system_update_alt : Icons.error_outline,
                   size: 36,
-                  color: tooOld ? AppColors.textWarning : AppColors.textError,
+                  color: tooOld ? AppColors.waitInk : AppColors.tintInk,
                 ),
-                const SizedBox(height: AppSpace.s3),
+                const SizedBox(height: AppSpace.g5),
                 Text(
                   noHours
                       ? l10n.rpHoursBoxTooOldTitle
@@ -176,11 +179,9 @@ class ReportProblem extends StatelessWidget {
                       ? l10n.rpBoxTooOldTitle
                       : l10n.rpLoadFailed,
                   textAlign: TextAlign.center,
-                  style: AppStyle.labelMd.copyWith(
-                    color: AppColors.textPrimary,
-                  ),
+                  style: AppStyle.sum.copyWith(color: AppColors.ink),
                 ),
-                const SizedBox(height: AppSpace.s2),
+                const SizedBox(height: AppSpace.g3),
                 Text(
                   noHours
                       ? l10n.rpHoursBoxTooOldBody
@@ -188,15 +189,14 @@ class ReportProblem extends StatelessWidget {
                       ? l10n.rpBoxTooOldBody
                       : apiErrorMessage(error),
                   textAlign: TextAlign.center,
-                  style: AppStyle.paraSm.copyWith(
-                    color: AppColors.textSecondary,
-                  ),
+                  style: AppStyle.label.copyWith(color: AppColors.ink2),
                 ),
                 if (!tooOld && onRetry != null) ...[
-                  const SizedBox(height: AppSpace.s4),
-                  DsButton(
+                  const SizedBox(height: AppSpace.g6),
+                  GlassPill(
                     label: l10n.reportRefresh,
                     icon: Icons.refresh,
+                    tone: GlassPillTone.strong,
                     onPressed: onRetry,
                   ),
                 ],
@@ -221,7 +221,7 @@ class RpBody extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         for (var i = 0; i < children.length; i++) ...[
-          if (i > 0) const SizedBox(height: AppSpace.s4),
+          if (i > 0) const SizedBox(height: AppSpace.g4),
           children[i],
         ],
       ],
@@ -240,12 +240,14 @@ class RpTwo extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, c) {
-        if (c.maxWidth < 900) {
+        // Тело отчёта на кассе 1024×768 — около 640 px: две карточки рядом
+        // ещё читаются, уже — нет.
+        if (c.maxWidth < 600) {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               left,
-              const SizedBox(height: AppSpace.s4),
+              const SizedBox(height: AppSpace.g4),
               right,
             ],
           );
@@ -254,7 +256,7 @@ class RpTwo extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(child: left),
-            const SizedBox(width: AppSpace.s4),
+            const SizedBox(width: AppSpace.g4),
             Expanded(child: right),
           ],
         );
@@ -263,6 +265,46 @@ class RpTwo extends StatelessWidget {
   }
 }
 
+/// Ячейки в ряд, а что не вошло — следующим рядом той же сетки.
+class _RpCellRows extends StatelessWidget {
+  const _RpCellRows({required this.children});
+
+  final List<Widget> children;
+
+  /// Уже этого ячейка с суммой не читается.
+  static const double minCell = 168;
+
+  @override
+  Widget build(BuildContext context) {
+    if (children.isEmpty) return const SizedBox.shrink();
+    return LayoutBuilder(
+      builder: (context, c) {
+        final n = children.length;
+        final fit = c.maxWidth.isFinite ? (c.maxWidth / minCell).floor() : n;
+        final perRow = fit.clamp(1, n);
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (var from = 0; from < n; from += perRow)
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (var i = from; i < from + perRow; i++)
+                    Expanded(
+                      child: i < n ? children[i] : const SizedBox.shrink(),
+                    ),
+                ],
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// Полоса цифр отчёта: одна стеклянная карточка, в ней ячейки «подпись —
+/// значение». На макетах это строка под крупными итогами.
 class RpKpiGrid extends StatelessWidget {
   const RpKpiGrid({super.key, required this.children});
 
@@ -270,16 +312,117 @@ class RpKpiGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Wrap(
-      spacing: AppSpace.s3,
-      runSpacing: AppSpace.s3,
-      children: children,
+    return GlassSurface(
+      blur: false,
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpace.g3,
+        vertical: AppSpace.g2,
+      ),
+      child: _RpCellRows(children: children),
     );
   }
 }
 
-/// A figure card: label, value, and either a hint or the change against the
-/// previous period of the same length.
+Color _toneColor(DsTone tone) => switch (tone) {
+  DsTone.error => AppColors.tintInk,
+  DsTone.success => AppColors.ok,
+  // Красный на экране один — у главного действия; «главная цифра» отчёта
+  // выделена размером и чёрным.
+  _ => AppColors.ink,
+};
+
+/// «▲ 24%» против прошлого периода той же длины; null, когда сравнить не с
+/// чем.
+Widget? rpDelta(num? cur, num? prev, {bool invert = false}) {
+  final c = cur, p = prev;
+  if (c == null || p == null || p == 0) return null;
+  final pct = (c - p) / p.abs() * 100;
+  final up = pct >= 0;
+  final good = invert ? !up : up;
+  final color = pct == 0
+      ? AppColors.ink3
+      : good
+      ? AppColors.ok
+      : AppColors.tintInk;
+  // Стрелка — значком: в Nunito треугольников нет, и на кассе без запасного
+  // шрифта вместо них стоял бы пустой квадрат.
+  return Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Icon(
+        up ? Icons.arrow_drop_up : Icons.arrow_drop_down,
+        size: 18,
+        color: color,
+      ),
+      Text(
+        '${pct.abs().toStringAsFixed(pct.abs() < 10 ? 1 : 0)}%',
+        style: AppStyle.caption.copyWith(
+          fontWeight: FontWeight.w800,
+          color: color,
+        ),
+      ),
+    ],
+  );
+}
+
+class _RpCell extends StatelessWidget {
+  const _RpCell({
+    required this.label,
+    required this.value,
+    this.sub,
+    this.hint,
+    this.delta,
+    this.color = AppColors.ink,
+  });
+
+  final String label;
+  final String value;
+  final String? sub;
+  final String? hint;
+  final Widget? delta;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpace.g5,
+        vertical: AppSpace.g3,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            sub == null ? label : '$label · $sub',
+            style: AppStyle.caption.copyWith(color: AppColors.ink2),
+          ),
+          const SizedBox(height: 2),
+          Text(value, style: AppStyle.sum.copyWith(color: color)),
+          if (delta != null || hint != null) ...[
+            const SizedBox(height: 2),
+            Row(
+              children: [
+                if (delta != null) delta!,
+                if (delta != null && hint != null) const SizedBox(width: 6),
+                if (hint != null)
+                  Flexible(
+                    child: Text(
+                      hint!,
+                      style: AppStyle.caption.copyWith(color: AppColors.ink3),
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// A figure: label, value, and either a hint or the change against the
+/// previous period of the same length. Lives in a [RpKpiGrid].
 class RpKpi extends StatelessWidget {
   const RpKpi({
     super.key,
@@ -308,76 +451,194 @@ class RpKpi extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget? delta;
-    final c = cur, p = prev;
-    if (c != null && p != null && p != 0) {
-      final pct = (c - p) / p.abs() * 100;
-      final up = pct >= 0;
-      final good = invert ? !up : up;
-      delta = Text(
-        '${up ? '▲' : '▼'} ${pct.abs().toStringAsFixed(pct.abs() < 10 ? 1 : 0)}%',
-        style: AppStyle.labelXs.copyWith(
-          color: pct == 0
-              ? AppColors.textTertiary
-              : good
-              ? AppColors.textSuccess
-              : AppColors.textError,
-        ),
-      );
-    }
-    return Container(
-      width: 220,
-      padding: const EdgeInsets.all(AppSpace.s4),
-      decoration: BoxDecoration(
-        color: AppColors.backgroundTertiary,
-        borderRadius: BorderRadius.circular(AppRadius.r12),
-        border: Border.all(color: AppColors.borderDefault),
-        boxShadow: AppShadow.xs,
-      ),
+    return _RpCell(
+      label: label,
+      value: value,
+      hint: hint,
+      delta: rpDelta(cur, prev, invert: invert),
+      color: _toneColor(tone),
+    );
+  }
+}
+
+/// Крупный итог отчёта — «Выручка», «Получено денег». На бумагу не идёт:
+/// лист собирается из [RpKpi], которые лежат рядом в [RpPaperOnly].
+class RpHero extends StatelessWidget {
+  const RpHero({
+    super.key,
+    required this.label,
+    required this.value,
+    this.hint,
+    this.delta,
+    this.color = AppColors.ink,
+    this.compact = false,
+  });
+
+  final String label;
+  final String value;
+  final String? hint;
+  final Widget? delta;
+  final Color color;
+
+  /// Цифра 40 вместо 56 и поля теснее: лист, на котором под итогами ещё
+  /// много всего («Общий отчёт»).
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final small = compact || GlassLayout.of(context).narrow;
+    final figure = small
+        ? AppStyle.tableNumber.copyWith(fontWeight: FontWeight.w800)
+        : AppStyle.amount;
+    return GlassSurface(
+      blur: false,
+      padding: compact
+          ? const EdgeInsets.fromLTRB(20, 10, 20, 10)
+          : const EdgeInsets.fromLTRB(22, 14, 22, 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
             label,
-            style: AppStyle.paraXs.copyWith(color: AppColors.textSecondary),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppStyle.body.copyWith(color: AppColors.ink2),
           ),
-          const SizedBox(height: 6),
-          Text(
-            value,
-            style: AppStyle.h4Semibold.copyWith(
-              color: tone == DsTone.brand
-                  ? AppColors.textBrand
-                  : tone == DsTone.error
-                  ? AppColors.textError
-                  : AppColors.textPrimary,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              value,
+              maxLines: 1,
+              style: figure.copyWith(color: color),
             ),
           ),
-          if (delta != null || hint != null) ...[
-            const SizedBox(height: 4),
+          if (delta != null || hint != null)
             Row(
               children: [
-                if (delta != null) delta,
+                if (delta != null) delta!,
                 if (delta != null && hint != null) const SizedBox(width: 6),
                 if (hint != null)
                   Flexible(
                     child: Text(
                       hint!,
-                      style: AppStyle.paraXs.copyWith(
-                        color: AppColors.textTertiary,
-                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppStyle.caption.copyWith(color: AppColors.ink2),
                     ),
                   ),
               ],
             ),
-          ],
         ],
       ),
     );
   }
 }
 
-/// A titled white panel.
+/// Ячейка [RpStrip].
+class RpStripCell {
+  const RpStripCell({
+    required this.label,
+    required this.value,
+    this.sub,
+    this.hint,
+    this.delta,
+    this.color = AppColors.ink,
+    this.op,
+  });
+
+  final String label;
+  final String value;
+
+  /// Тихое слово после подписи: «3 счёта».
+  final String? sub;
+  final String? hint;
+  final Widget? delta;
+  final Color color;
+
+  /// Знак перед ячейкой, когда полоса читается как равенство: «+», «−», «=».
+  final String? op;
+}
+
+/// Полоса цифр, которая на бумагу не идёт (см. [RpHero]). Со знаками между
+/// ячейками читается как равенство: «оплачено + долги − возвраты = получено».
+class RpStrip extends StatelessWidget {
+  const RpStrip({super.key, required this.cells, this.title});
+
+  final List<RpStripCell> cells;
+
+  /// Слово перед ячейками: «Касса».
+  final String? title;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget cell(RpStripCell c) => _RpCell(
+      label: c.label,
+      value: c.value,
+      sub: c.sub,
+      hint: c.hint,
+      delta: c.delta,
+      color: c.color,
+    );
+    final formula = cells.any((c) => c.op != null);
+    return GlassSurface(
+      blur: false,
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpace.g3,
+        vertical: AppSpace.g2,
+      ),
+      child: !formula
+          ? _RpCellRows(children: [for (final c in cells) cell(c)])
+          : Row(
+              children: [
+                if (title != null)
+                  Padding(
+                    padding: const EdgeInsets.only(
+                      left: AppSpace.g5,
+                      right: AppSpace.g2,
+                    ),
+                    child: Text(
+                      title!,
+                      style: AppStyle.body.copyWith(
+                        color: AppColors.ink,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                for (final c in cells) ...[
+                  if (c.op != null)
+                    Text(
+                      c.op!,
+                      style: AppStyle.sum.copyWith(color: AppColors.ink3),
+                    ),
+                  Expanded(child: cell(c)),
+                ],
+              ],
+            ),
+    );
+  }
+}
+
+/// То, что нужно только листу: виджеты лежат в дереве, печать их находит,
+/// а на экране их нет.
+///
+/// Печать собирает лист из [RpKpi], [RpPanel], [RpLine] в том порядке, в
+/// каком они стоят в дереве. Экран «Стекла» раскладывает те же цифры иначе
+/// (крупные итоги, полосы), и чтобы лист остался прежним, прежний набор
+/// кладётся сюда.
+class RpPaperOnly extends StatelessWidget {
+  const RpPaperOnly({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Offstage(child: ExcludeSemantics(child: child));
+  }
+}
+
+/// A titled glass panel.
 class RpPanel extends StatelessWidget {
   const RpPanel({
     super.key,
@@ -385,6 +646,7 @@ class RpPanel extends StatelessWidget {
     required this.child,
     this.subtitle,
     this.trailing,
+    this.bare = false,
   });
 
   final String title;
@@ -392,13 +654,142 @@ class RpPanel extends StatelessWidget {
   final Widget? trailing;
   final Widget child;
 
+  /// Без карточки и без заголовка: панель стоит во вкладке [RpTabs], и её
+  /// название уже написано на вкладке. На бумаге заголовок остаётся.
+  final bool bare;
+
   @override
   Widget build(BuildContext context) {
-    return DsPanel(
-      title: title,
-      subtitle: subtitle,
-      trailing: trailing,
-      child: child,
+    final sub = subtitle == null
+        ? null
+        : Text(
+            subtitle!,
+            style: AppStyle.caption.copyWith(color: AppColors.ink3),
+          );
+    if (bare) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (sub != null || trailing != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: AppSpace.g3),
+              child: Row(
+                children: [
+                  Expanded(child: sub ?? const SizedBox.shrink()),
+                  if (trailing != null) trailing!,
+                ],
+              ),
+            ),
+          child,
+        ],
+      );
+    }
+    return GlassSurface(
+      blur: false,
+      padding: const EdgeInsets.fromLTRB(18, 14, 18, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      title,
+                      style: AppStyle.body.copyWith(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.ink,
+                      ),
+                    ),
+                    if (sub != null) ...[const SizedBox(height: 2), sub],
+                  ],
+                ),
+              ),
+              if (trailing != null) ...[
+                const SizedBox(width: AppSpace.g5),
+                trailing!,
+              ],
+            ],
+          ),
+          const SizedBox(height: AppSpace.g4),
+          child,
+        ],
+      ),
+    );
+  }
+}
+
+/// Одна вкладка [RpTabs].
+class RpTabItem {
+  const RpTabItem({required this.label, required this.child});
+
+  final String label;
+  final Widget child;
+}
+
+/// Несколько панелей отчёта в одной карточке, по вкладкам.
+///
+/// На экране видна одна, в дереве лежат все — печать по-прежнему забирает
+/// каждую, и в том порядке, в каком они перечислены в [tabs]. [order] —
+/// порядок самих вкладок, если он на экране другой; первая в нём открыта.
+class RpTabs extends StatefulWidget {
+  const RpTabs({super.key, required this.tabs, this.order});
+
+  final List<RpTabItem> tabs;
+  final List<int>? order;
+
+  @override
+  State<RpTabs> createState() => _RpTabsState();
+}
+
+class _RpTabsState extends State<RpTabs> {
+  late String _label = _first;
+
+  String get _first {
+    final order = widget.order;
+    return widget.tabs[order == null || order.isEmpty ? 0 : order.first].label;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tabs = widget.tabs;
+    final order = widget.order ?? [for (var i = 0; i < tabs.length; i++) i];
+    // Вкладка помнится по названию: отчёт перечитали — открыта та же.
+    final current = tabs.any((t) => t.label == _label) ? _label : _first;
+    return GlassSurface(
+      blur: false,
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          GlassTabs<String>(
+            value: current,
+            blur: false,
+            moreLabel: l10nOf(context).glassMore,
+            onChanged: (v) => setState(() => _label = v),
+            tabs: [
+              for (final i in order)
+                GlassTab(value: tabs[i].label, label: tabs[i].label),
+            ],
+          ),
+          const SizedBox(height: AppSpace.g5),
+          for (final t in tabs)
+            Offstage(
+              offstage: t.label != current,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: t.child,
+              ),
+            ),
+        ],
+      ),
     );
   }
 }
@@ -411,11 +802,8 @@ class RpEmpty extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppSpace.s3),
-      child: Text(
-        text,
-        style: AppStyle.paraSm.copyWith(color: AppColors.textTertiary),
-      ),
+      padding: const EdgeInsets.symmetric(vertical: AppSpace.g5),
+      child: Text(text, style: AppStyle.label.copyWith(color: AppColors.ink3)),
     );
   }
 }
@@ -446,6 +834,20 @@ class RpBar {
 
   /// Where the arrow at the end of the row leads, when it leads anywhere.
   final VoidCallback? onOpen;
+}
+
+/// Цвет полоски. Красный бренда на экране один — у главного действия,
+/// поэтому «цвет по умолчанию» и красные из прежней палитры здесь бирюзовые,
+/// как на макетах; остальные цвета различают строки и остаются.
+Color _barColor(Color? c) {
+  if (c == null ||
+      c == AppColors.primary500 ||
+      c == AppColors.error500 ||
+      c == AppColors.accentBrand) {
+    return AppColors.time;
+  }
+  if (c == AppColors.success600) return AppColors.ok;
+  return c;
 }
 
 /// Horizontal bars, longest first as given: a share of a whole.
@@ -530,91 +932,158 @@ class _RpBarListState extends State<RpBarList> {
     VoidCallback? folded,
     bool isOpen = false,
   }) {
-    final bar = Padding(
-      padding: const EdgeInsets.only(bottom: AppSpace.s3),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
+    final tappable = folded != null || r.onOpen != null;
+    final label = Text(
+      r.label,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: AppStyle.body.copyWith(color: AppColors.ink),
+    );
+    final sub = r.sub == null
+        ? null
+        : Text(
+            r.sub!,
+            maxLines: 1,
+            style: AppStyle.caption.copyWith(color: AppColors.ink3),
+          );
+    final value = Text(
+      format(r.value),
+      maxLines: 1,
+      style: AppStyle.body.copyWith(
+        color: AppColors.ink,
+        fontWeight: FontWeight.w800,
+      ),
+    );
+    final share = Text(
+      total == 0 ? '' : '${(r.value / total * 100).toStringAsFixed(0)}%',
+      textAlign: TextAlign.right,
+      maxLines: 1,
+      style: AppStyle.caption.copyWith(color: AppColors.ink3),
+    );
+    final track = ClipRRect(
+      borderRadius: BorderRadius.circular(AppRadius.pill),
+      child: LinearProgressIndicator(
+        value: max <= 0 ? 0 : (r.value / max).clamp(0, 1),
+        minHeight: 10,
+        backgroundColor: AppColors.soft2,
+        valueColor: AlwaysStoppedAnimation(_barColor(r.color)),
+      ),
+    );
+    final lead = folded == null
+        ? null
+        : Padding(
+            padding: const EdgeInsets.only(right: AppSpace.s1),
+            child: Icon(
+              isOpen ? Icons.expand_more : Icons.chevron_right,
+              size: 20,
+              color: AppColors.ink2,
+            ),
+          );
+    // Says the row leads somewhere. A folder has its own chevron at the
+    // front, which turns as it opens.
+    final arrow = r.onOpen == null
+        ? null
+        : const Padding(
+            padding: EdgeInsets.only(left: AppSpace.s1),
+            child: Icon(Icons.chevron_right, size: 20, color: AppColors.ink3),
+          );
+
+    final bar = LayoutBuilder(
+      builder: (context, c) {
+        // В широкой карточке строка одна, как на макете: название, полоска,
+        // штуки, сумма. В узкой полоска уходит под подпись.
+        if (c.maxWidth >= 400) {
+          return ConstrainedBox(
+            constraints: BoxConstraints(
+              minHeight: tappable ? AppLayout.touchMin : 36,
+            ),
+            child: Row(
+              children: [
+                ?lead,
+                Expanded(flex: 5, child: label),
+                const SizedBox(width: AppSpace.g5),
+                Expanded(flex: 6, child: track),
+                const SizedBox(width: AppSpace.g5),
+                SizedBox(
+                  width: 56,
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: FittedBox(fit: BoxFit.scaleDown, child: sub),
+                  ),
+                ),
+                SizedBox(
+                  width: 100,
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: FittedBox(fit: BoxFit.scaleDown, child: value),
+                  ),
+                ),
+                SizedBox(
+                  width: 44,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerRight,
+                    child: share,
+                  ),
+                ),
+                ?arrow,
+              ],
+            ),
+          );
+        }
+        return Padding(
+          padding: const EdgeInsets.symmetric(vertical: AppSpace.g2),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (folded != null)
-                Padding(
-                  padding: const EdgeInsets.only(right: AppSpace.s1),
-                  child: Icon(
-                    isOpen ? Icons.expand_more : Icons.chevron_right,
-                    size: 18,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-              Expanded(
-                child: Text(
-                  r.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppStyle.labelSm.copyWith(
-                    color: AppColors.textPrimary,
-                  ),
-                ),
-              ),
-              if (r.sub != null)
-                Padding(
-                  padding: const EdgeInsets.only(left: AppSpace.s2),
-                  child: Text(
-                    r.sub!,
-                    style: AppStyle.paraXs.copyWith(
-                      color: AppColors.textTertiary,
+              Row(
+                children: [
+                  ?lead,
+                  Expanded(flex: 6, child: label),
+                  if (sub != null)
+                    Expanded(
+                      flex: 2,
+                      child: Align(
+                        alignment: Alignment.centerRight,
+                        child: FittedBox(fit: BoxFit.scaleDown, child: sub),
+                      ),
+                    ),
+                  const SizedBox(width: AppSpace.s2),
+                  Expanded(
+                    flex: 4,
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      child: FittedBox(fit: BoxFit.scaleDown, child: value),
                     ),
                   ),
-                ),
-              const SizedBox(width: AppSpace.s3),
-              Text(
-                format(r.value),
-                style: AppStyle.labelSm.copyWith(color: AppColors.textPrimary),
-              ),
-              SizedBox(
-                width: 52,
-                child: Text(
-                  total == 0
-                      ? ''
-                      : '${(r.value / total * 100).toStringAsFixed(0)}%',
-                  textAlign: TextAlign.right,
-                  style: AppStyle.paraXs.copyWith(
-                    color: AppColors.textTertiary,
+                  SizedBox(
+                    width: 40,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerRight,
+                      child: share,
+                    ),
                   ),
-                ),
+                  ?arrow,
+                ],
               ),
-              // Says the row leads somewhere. A folder has its own
-              // chevron at the front, which turns as it opens.
-              if (r.onOpen != null)
-                const Icon(
-                  Icons.chevron_right,
-                  size: 18,
-                  color: AppColors.textTertiary,
-                ),
+              const SizedBox(height: 6),
+              track,
             ],
           ),
-          const SizedBox(height: 6),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(AppRadius.r4),
-            child: LinearProgressIndicator(
-              value: max <= 0 ? 0 : (r.value / max).clamp(0, 1),
-              minHeight: 8,
-              backgroundColor: AppColors.backgroundSecondary,
-              valueColor: AlwaysStoppedAnimation(
-                r.color ?? AppColors.accentBrand,
-              ),
-            ),
-          ),
-        ],
-      ),
+        );
+      },
     );
     // The whole row is the target, not just the little chevron: a finger on
     // a till is not a mouse pointer.
-    if (folded == null && r.onOpen == null) return bar;
+    if (!tappable) return bar;
     return InkWell(
       onTap: folded ?? r.onOpen,
-      borderRadius: BorderRadius.circular(AppRadius.r8),
-      child: bar,
+      borderRadius: BorderRadius.circular(AppRadius.chip),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: AppLayout.touchMin),
+        child: Center(child: bar),
+      ),
     );
   }
 }
@@ -650,93 +1119,131 @@ class RpColumns extends StatelessWidget {
       return RpEmpty(l10nOf(context).rpNoData);
     }
     final max = data.fold<double>(0, (m, d) => d.value > m ? d.value : m);
-    // Past about twenty columns every label does not fit; every other one does.
-    final every = data.length > 20 ? 2 : 1;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SizedBox(
-          height: height + 18,
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              for (final d in data)
-                Expanded(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      SizedBox(
-                        height: 18,
-                        child: d.value == 0
-                            ? null
-                            : Center(
-                                child: FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  child: Text(
-                                    figure?.call(d.value) ??
-                                        d.value.round().toString(),
-                                    maxLines: 1,
-                                    style: AppStyle.paraXs.copyWith(
-                                      color: AppColors.textTertiary,
+    final style = AppStyle.caption.copyWith(color: AppColors.ink2);
+    // Подпись оси — в две строки у смен («08.12» и час под ним).
+    final twoLines = data.any((d) => d.label.contains('\n'));
+    final longest = data.fold<int>(0, (m, d) {
+      final n = d.label
+          .split('\n')
+          .fold<int>(0, (a, l) => l.length > a ? l.length : a);
+      return n > m ? n : m;
+    });
+    return LayoutBuilder(
+      builder: (context, c) {
+        // Подписи не мельчим: на столбик уже подписи ставим её через один,
+        // через два — сколько нужно, чтобы соседние не слиплись.
+        final column = c.maxWidth.isFinite ? c.maxWidth / data.length : 40.0;
+        final need = longest * 8.0 + 8;
+        final every = (need / column).ceil().clamp(1, data.length);
+        final gap = column > 28 ? 4.0 : 2.0;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SizedBox(
+              height: height + 18,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  for (final d in data)
+                    Expanded(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          SizedBox(
+                            height: 18,
+                            child: d.value == 0
+                                ? null
+                                : Center(
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: Text(
+                                        figure?.call(d.value) ??
+                                            d.value.round().toString(),
+                                        maxLines: 1,
+                                        style: style.copyWith(
+                                          fontWeight: FontWeight.w800,
+                                          color: AppColors.ink,
+                                        ),
+                                      ),
                                     ),
                                   ),
+                          ),
+                          Padding(
+                            padding: EdgeInsets.symmetric(horizontal: gap),
+                            child: Container(
+                              height: d.value <= 0 || max <= 0
+                                  ? 2
+                                  : (d.value / max * height).clamp(4, height),
+                              decoration: BoxDecoration(
+                                color: d.value <= 0
+                                    ? AppColors.soft2
+                                    : d.value == max
+                                    ? AppColors.ink
+                                    : AppColors.time,
+                                borderRadius: BorderRadius.vertical(
+                                  top: Radius.circular(column > 28 ? 8 : 4),
                                 ),
                               ),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 2),
-                        child: Container(
-                          height: d.value <= 0 || max <= 0
-                              ? 2
-                              : (d.value / max * height).clamp(4, height),
-                          decoration: BoxDecoration(
-                            color: d.value <= 0
-                                ? AppColors.borderDefault
-                                : AppColors.accentBrand,
-                            borderRadius: const BorderRadius.vertical(
-                              top: Radius.circular(AppRadius.r4),
                             ),
                           ),
-                        ),
+                        ],
                       ),
-                    ],
-                  ),
-                ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 6),
-        Container(height: 1, color: AppColors.borderDefault),
-        const SizedBox(height: 6),
-        Row(
-          children: [
-            for (var i = 0; i < data.length; i++)
-              Expanded(
-                child: Text(
-                  i % every == 0 ? data[i].label : '',
-                  textAlign: TextAlign.center,
-                  maxLines: 1,
-                  overflow: TextOverflow.clip,
-                  style: AppStyle.paraXs.copyWith(
-                    color: AppColors.textTertiary,
-                  ),
-                ),
+                    ),
+                ],
               ),
+            ),
+            Container(height: 1, color: AppColors.hair),
+            const SizedBox(height: 6),
+            SizedBox(
+              height: twoLines ? 34 : 17,
+              child: Row(
+                children: [
+                  for (var i = 0; i < data.length; i++)
+                    Expanded(
+                      child: i % every != 0
+                          ? const SizedBox.shrink()
+                          : OverflowBox(
+                              minWidth: 0,
+                              maxWidth: need > column ? need : column,
+                              alignment: Alignment.topCenter,
+                              child: Text(
+                                data[i].label,
+                                textAlign: TextAlign.center,
+                                maxLines: twoLines ? 2 : 1,
+                                softWrap: false,
+                                overflow: TextOverflow.clip,
+                                style: style,
+                              ),
+                            ),
+                    ),
+                ],
+              ),
+            ),
           ],
-        ),
-      ],
+        );
+      },
     );
   }
 }
 
+/// Текст строки таблицы: 13 px, полужирный. Тело отчёта на кассе — 880 px,
+/// на экране 1024 — 640, и девять колонок с суммами при 14 px переносят
+/// «m» на вторую строку.
+TextStyle get _rpTableText =>
+    AppStyle.caption.copyWith(fontWeight: FontWeight.w700);
+
 /// A column of [RpTable].
 class RpCol {
-  const RpCol(this.label, {this.numeric = false, this.flex = 2});
+  const RpCol(this.label, {this.numeric = false, this.flex = 2, this.width});
 
   final String label;
   final bool numeric;
   final int flex;
+
+  /// Ширина колонки на экране, когда она не должна тянуться: значок в
+  /// кружке. Бумага делит лист по [flex], как и раньше.
+  final double? width;
 }
 
 /// A plain table: a header, rows, and an optional totals line. Shows the
@@ -779,33 +1286,44 @@ class _RpTableState extends State<RpTable> {
       children: [
         _line(
           [for (final c in widget.columns) c.label],
-          AppStyle.labelXs.copyWith(color: AppColors.textTertiary),
-          header: true,
+          AppStyle.caption.copyWith(color: AppColors.ink2),
+          last: false,
         ),
-        for (final r in rows)
-          _line(r, AppStyle.paraSm.copyWith(color: AppColors.textPrimary)),
+        for (var i = 0; i < rows.length; i++)
+          _line(
+            rows[i],
+            _rpTableText.copyWith(color: AppColors.ink),
+            last: i == rows.length - 1 && widget.totals == null,
+          ),
         if (widget.totals != null)
           _line(
             widget.totals!,
-            AppStyle.labelSm.copyWith(color: AppColors.textPrimary),
-            header: true,
+            _rpTableText.copyWith(
+              color: AppColors.ink,
+              fontWeight: FontWeight.w800,
+            ),
+            last: true,
           ),
         // Рядом с «ещё сто» — «все»: Расул (17 дек 2026) смотрит блюда
         // целиком, вместе с теми, у кого доля в десятые доли процента.
         if (widget.rows.length > _shown)
           Padding(
-            padding: const EdgeInsets.only(top: AppSpace.s3),
+            padding: const EdgeInsets.only(top: AppSpace.g5),
             child: Center(
               child: Wrap(
-                spacing: AppSpace.s2,
+                spacing: AppSpace.g3,
+                runSpacing: AppSpace.g3,
                 children: [
-                  DsButton(
+                  GlassPill(
                     label: l10n.rpShowMore(widget.rows.length - _shown),
+                    tone: GlassPillTone.strong,
+                    blur: false,
                     onPressed: () => setState(() => _shown += widget.limit),
                   ),
-                  DsButton(
+                  GlassPill(
                     label: l10n.rpShowAll(widget.rows.length),
-                    variant: DsButtonVariant.ghost,
+                    tone: GlassPillTone.flat,
+                    blur: false,
                     onPressed: () =>
                         setState(() => _shown = widget.rows.length),
                   ),
@@ -817,28 +1335,32 @@ class _RpTableState extends State<RpTable> {
     );
   }
 
-  Widget _line(List<Object?> cells, TextStyle style, {bool header = false}) {
+  Widget _line(List<Object?> cells, TextStyle style, {required bool last}) {
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 9),
+      padding: const EdgeInsets.symmetric(vertical: 10),
       decoration: BoxDecoration(
-        color: header ? AppColors.backgroundDefault : null,
-        border: const Border(bottom: BorderSide(color: AppColors.borderSubtle)),
+        border: last
+            ? null
+            : const Border(bottom: BorderSide(color: AppColors.hair)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           for (var i = 0; i < widget.columns.length; i++)
-            Expanded(
-              flex: widget.columns[i].flex,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 6),
+            () {
+              final cell = Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
                 child: _cell(
                   i < cells.length ? cells[i] : null,
                   style,
                   widget.columns[i].numeric,
                 ),
-              ),
-            ),
+              );
+              final width = widget.columns[i].width;
+              return width != null
+                  ? SizedBox(width: width, child: cell)
+                  : Expanded(flex: widget.columns[i].flex, child: cell);
+            }(),
         ],
       ),
     );
@@ -875,15 +1397,13 @@ class RpTwoLine extends StatelessWidget {
       children: [
         Text(
           main,
-          style: (bold ? AppStyle.labelSm : AppStyle.paraSm).copyWith(
-            color: AppColors.textPrimary,
+          style: _rpTableText.copyWith(
+            color: AppColors.ink,
+            fontWeight: bold ? FontWeight.w800 : FontWeight.w700,
           ),
         ),
         if (sub != null && sub!.isNotEmpty)
-          Text(
-            sub!,
-            style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
-          ),
+          Text(sub!, style: AppStyle.caption.copyWith(color: AppColors.ink3)),
       ],
     );
   }
@@ -901,8 +1421,9 @@ class RpStrong extends StatelessWidget {
     return Text(
       text,
       textAlign: TextAlign.right,
-      style: AppStyle.labelSm.copyWith(
-        color: error ? AppColors.textError : AppColors.textPrimary,
+      style: _rpTableText.copyWith(
+        fontWeight: FontWeight.w800,
+        color: error ? AppColors.tintInk : AppColors.ink,
       ),
     );
   }
@@ -938,16 +1459,72 @@ class RpLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final base = strong ? AppStyle.labelSm : AppStyle.paraSm;
-    final style = base.copyWith(
-      color:
-          color ?? (indent ? AppColors.textSecondary : AppColors.textPrimary),
+    return _RpLineRow(
+      label: label,
+      value: value,
+      strong: strong,
+      indent: indent,
+      color: color,
+    );
+  }
+}
+
+/// Строка того же вида, что [RpLine], но только для экрана: печать её не
+/// забирает, и лист остаётся таким, каким был.
+class RpScreenLine extends StatelessWidget {
+  const RpScreenLine(
+    this.label,
+    this.value, {
+    super.key,
+    this.strong = false,
+    this.indent = false,
+    this.color,
+  });
+
+  final String label;
+  final String value;
+  final bool strong;
+  final bool indent;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    return _RpLineRow(
+      label: label,
+      value: value,
+      strong: strong,
+      indent: indent,
+      color: color,
+    );
+  }
+}
+
+class _RpLineRow extends StatelessWidget {
+  const _RpLineRow({
+    required this.label,
+    required this.value,
+    required this.strong,
+    required this.indent,
+    required this.color,
+  });
+
+  final String label;
+  final String value;
+  final bool strong;
+  final bool indent;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = AppStyle.label.copyWith(
+      fontWeight: strong ? FontWeight.w800 : FontWeight.w700,
+      color: color ?? (indent ? AppColors.ink2 : AppColors.ink),
     );
     return Padding(
       padding: EdgeInsets.only(
         left: indent ? AppSpace.s4 : 0,
-        top: strong ? AppSpace.s2 : 2,
-        bottom: 2,
+        top: strong ? AppSpace.g4 : 4,
+        bottom: 4,
       ),
       child: Row(
         children: [

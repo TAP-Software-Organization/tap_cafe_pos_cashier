@@ -263,7 +263,7 @@ class _DishesBodyState extends State<_DishesBody> {
           child: RpTable(
             empty: l10n.rpNoSales,
             columns: [
-              const RpCol('ABC', flex: 1),
+              const RpCol('ABC', flex: 1, width: 64),
               RpCol(l10n.rpDish, flex: 4),
               RpCol(l10n.rpCategory, flex: 3),
               RpCol(l10n.rpQty, numeric: true),

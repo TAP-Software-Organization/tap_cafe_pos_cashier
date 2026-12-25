@@ -2696,5 +2696,19 @@
   "kbCursorRight": "Kursor saga",
   "navShortSystem": "Sazlamalar",
   "expandMenu": "Menýuny açmak",
-  "glassMore": "Ýene"
+  "glassMore": "Ýene",
+  "repGlassComplex": "Umumy hasabat",
+  "repGlassPayments": "Tölegler",
+  "repGlassOrderTypes": "Sargyt görnüşleri",
+  "repGlassOrdersGuests": "Sargytlar we myhmanlar",
+  "repGlassCancelsDebts": "Ýatyrmalar we bergiler",
+  "repGlassTill": "Kassa",
+  "repGlassUnitOrders": "sargyt",
+  "repGlassUnitPieces": "sany",
+  "repGlassDeliveryFee": "Eltip bermek tölegi",
+  "repGlassOpeningCash": "Açylanda kassada",
+  "repGlassExpectedCash": "Kassada bolmaly",
+  "repGlassAllDishes": "Ähli tagamlar",
+  "repGlassAllSections": "Jemi",
+  "repGlassBack": "Yza"
 }

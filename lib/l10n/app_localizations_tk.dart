@@ -7011,4 +7011,46 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get glassMore => 'Ýene';
+
+  @override
+  String get repGlassComplex => 'Umumy hasabat';
+
+  @override
+  String get repGlassPayments => 'Tölegler';
+
+  @override
+  String get repGlassOrderTypes => 'Sargyt görnüşleri';
+
+  @override
+  String get repGlassOrdersGuests => 'Sargytlar we myhmanlar';
+
+  @override
+  String get repGlassCancelsDebts => 'Ýatyrmalar we bergiler';
+
+  @override
+  String get repGlassTill => 'Kassa';
+
+  @override
+  String get repGlassUnitOrders => 'sargyt';
+
+  @override
+  String get repGlassUnitPieces => 'sany';
+
+  @override
+  String get repGlassDeliveryFee => 'Eltip bermek tölegi';
+
+  @override
+  String get repGlassOpeningCash => 'Açylanda kassada';
+
+  @override
+  String get repGlassExpectedCash => 'Kassada bolmaly';
+
+  @override
+  String get repGlassAllDishes => 'Ähli tagamlar';
+
+  @override
+  String get repGlassAllSections => 'Jemi';
+
+  @override
+  String get repGlassBack => 'Yza';
 }

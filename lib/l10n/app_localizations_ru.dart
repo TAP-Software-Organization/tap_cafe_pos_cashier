@@ -7149,4 +7149,46 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get glassMore => 'Ещё';
+
+  @override
+  String get repGlassComplex => 'Общий отчёт';
+
+  @override
+  String get repGlassPayments => 'Оплаты';
+
+  @override
+  String get repGlassOrderTypes => 'Типы заказа';
+
+  @override
+  String get repGlassOrdersGuests => 'Заказы и гости';
+
+  @override
+  String get repGlassCancelsDebts => 'Отмены и долги';
+
+  @override
+  String get repGlassTill => 'Касса';
+
+  @override
+  String get repGlassUnitOrders => 'заказов';
+
+  @override
+  String get repGlassUnitPieces => 'штук';
+
+  @override
+  String get repGlassDeliveryFee => 'Доставка, плата';
+
+  @override
+  String get repGlassOpeningCash => 'В кассе на открытие';
+
+  @override
+  String get repGlassExpectedCash => 'Должно быть в кассе';
+
+  @override
+  String get repGlassAllDishes => 'Все блюда';
+
+  @override
+  String get repGlassAllSections => 'Всего';
+
+  @override
+  String get repGlassBack => 'Назад';
 }

@@ -128,6 +128,17 @@ Future<void> tapAllTime(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+/// Панели «Продаж» лежат по вкладкам одной карточки. Вкладка, которая не
+/// вошла в ряд, стоит в списке под «Ещё».
+Future<void> openTab(WidgetTester tester, String label) async {
+  if (find.text(label).hitTestable().evaluate().isEmpty) {
+    await tester.tap(find.text('Ещё').last);
+    await tester.pumpAndSettle();
+  }
+  await tester.tap(find.text(label).hitTestable().last);
+  await tester.pumpAndSettle();
+}
+
 Future<FakeBox> pump(
   WidgetTester tester,
   Map<String, Object> answers, {
@@ -292,12 +303,18 @@ void main() {
 
       expect(find.text('Выручка'), findsWidgets);
       expect(find.text('1240.50 m'), findsWidgets);
-      expect(find.text('Получено денег'), findsOneWidget);
-      expect(find.text('1134.00 m'), findsOneWidget);
+      // «Получено денег» — крупным итогом и итогом равенства под ним:
+      // оплачено + погашенные долги − возвраты.
+      expect(find.text('Получено денег'), findsNWidgets(2));
+      expect(find.text('1134.00 m'), findsNWidgets(2));
+      expect(find.text('Оплачено на кассе'), findsOneWidget);
+      expect(find.text('1100.00 m'), findsOneWidget);
       expect(find.text('В долг'), findsOneWidget);
       expect(find.text('140.50 m'), findsOneWidget);
       expect(find.text('Погашено долгов'), findsOneWidget);
-      expect(find.text('Возвраты: 20.00 m'), findsOneWidget);
+      expect(find.text('54.00 m'), findsOneWidget);
+      expect(find.text('Возвраты'), findsOneWidget);
+      expect(find.text('20.00 m'), findsOneWidget);
       // +24% on the 1000 before.
       expect(find.textContaining('24%'), findsOneWidget);
     });
@@ -309,7 +326,11 @@ void main() {
       expect(find.text('Принятые оплаты'), findsOneWidget);
       expect(find.text('Наличные'), findsOneWidget);
       expect(find.text('800.00 m'), findsOneWidget);
+      // Каналы — на соседней вкладке той же карточки.
+      expect(find.text('В зале'), findsNothing);
+      await openTab(tester, 'По каналам');
       expect(find.text('В зале'), findsOneWidget);
+      expect(find.text('Наличные'), findsNothing);
     });
 
     testWidgets('a switch of period asks again for those days', (tester) async {
@@ -399,6 +420,7 @@ void main() {
       await pump(tester, {'sales': <String, dynamic>{}});
 
       expect(find.text('0.00 m'), findsWidgets);
+      await openTab(tester, 'По дням');
       expect(find.text('За этот период продаж нет'), findsOneWidget);
     });
   });
@@ -716,7 +738,7 @@ void main() {
       // Новый экран: заголовок называет папку и категорию, в таблице только
       // её блюдо, и его доля считается от категории.
       expect(find.textContaining('Drinks · '), findsOneWidget);
-      expect(find.text('Coffee'), findsWidgets);
+      expect(find.textContaining('Coffee'), findsWidgets);
       expect(find.text('Latte'), findsWidgets);
       expect(find.text('Cola'), findsNothing);
       expect(find.text('Plov'), findsNothing);

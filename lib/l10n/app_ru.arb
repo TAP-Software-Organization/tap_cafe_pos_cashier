@@ -2685,5 +2685,19 @@
   "kbCursorRight": "Курсор вправо",
   "navShortSystem": "Настройки",
   "expandMenu": "Раскрыть меню",
-  "glassMore": "Ещё"
+  "glassMore": "Ещё",
+  "repGlassComplex": "Общий отчёт",
+  "repGlassPayments": "Оплаты",
+  "repGlassOrderTypes": "Типы заказа",
+  "repGlassOrdersGuests": "Заказы и гости",
+  "repGlassCancelsDebts": "Отмены и долги",
+  "repGlassTill": "Касса",
+  "repGlassUnitOrders": "заказов",
+  "repGlassUnitPieces": "штук",
+  "repGlassDeliveryFee": "Доставка, плата",
+  "repGlassOpeningCash": "В кассе на открытие",
+  "repGlassExpectedCash": "Должно быть в кассе",
+  "repGlassAllDishes": "Все блюда",
+  "repGlassAllSections": "Всего",
+  "repGlassBack": "Назад"
 }

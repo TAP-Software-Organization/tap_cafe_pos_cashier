@@ -139,32 +139,65 @@ class ShiftCashBody extends StatelessWidget {
 
     return RpBody(
       children: [
-        RpKpiGrid(
+        // Прежние четыре цифры — листу; на экране они же стоят двумя
+        // крупными итогами с пояснением под каждым.
+        RpPaperOnly(
+          child: RpKpiGrid(
+            children: [
+              RpKpi(
+                label: l10n.rpSystemTotal,
+                value: rpMoney(t.o('system').n('total')),
+                hint: l10n.rpShiftsCount(t.i('shifts')),
+              ),
+              RpKpi(
+                label: l10n.rpCountedCash,
+                value: rpMoney(t.o('counted').n('cash')),
+              ),
+              RpKpi(
+                label: l10n.rpTillShortSurplus,
+                value: _signed(unexplained),
+                tone: unexplained < -0.004 ? DsTone.error : DsTone.neutral,
+              ),
+              RpKpi(
+                label: l10n.rpRealMoney,
+                value: rpMoney(t.n('realMoney')),
+                tone: DsTone.brand,
+              ),
+            ],
+          ),
+        ),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            RpKpi(
-              label: l10n.rpSystemTotal,
-              value: rpMoney(t.o('system').n('total')),
-              hint: l10n.rpShiftsCount(t.i('shifts')),
+            Expanded(
+              child: RpHero(
+                label: l10n.rpRealMoney,
+                value: rpMoney(t.n('realMoney')),
+                color: AppColors.ok,
+                hint:
+                    '${l10n.rpSystemTotal} ${rpMoney(t.o('system').n('total'))}'
+                    ' · ${l10n.rpShiftsCount(t.i('shifts'))}',
+              ),
             ),
-            RpKpi(
-              label: l10n.rpCountedCash,
-              value: rpMoney(t.o('counted').n('cash')),
-            ),
-            RpKpi(
-              label: l10n.rpTillShortSurplus,
-              value: _signed(unexplained),
-              tone: unexplained < -0.004 ? DsTone.error : DsTone.neutral,
-            ),
-            RpKpi(
-              label: l10n.rpRealMoney,
-              value: rpMoney(t.n('realMoney')),
-              tone: DsTone.brand,
+            const SizedBox(width: AppSpace.g4),
+            Expanded(
+              child: RpHero(
+                label: l10n.rpTillShortSurplus,
+                value: _signed(unexplained),
+                color: unexplained < -0.004 ? AppColors.tintInk : AppColors.ink,
+                hint:
+                    '${l10n.rpCountedCash} '
+                    '${rpMoney(t.o('counted').n('cash'))}',
+              ),
             ),
           ],
         ),
-        Text(
-          l10n.rpShiftCashRule,
-          style: AppStyle.paraSm.copyWith(color: AppColors.textTertiary),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpace.g5),
+          child: Text(
+            l10n.rpShiftCashRule,
+            style: AppStyle.caption.copyWith(color: AppColors.ink2),
+          ),
         ),
         if (shifts.isEmpty)
           RpPanel(title: l10n.rpShiftCash, child: RpEmpty(l10n.rpNoShifts))
@@ -177,10 +210,11 @@ class ShiftCashBody extends StatelessWidget {
                   : l10n.rpShiftClosedBy(s.o('closedBy').s('name') ?? '—'),
               trailing: onOpenShift == null
                   ? null
-                  : DsButton(
-                      size: DsButtonSize.sm,
-                      variant: DsButtonVariant.stroke,
-                      icon: Icons.chevron_right,
+                  : GlassPill(
+                      height: AppLayout.touchMin,
+                      tone: GlassPillTone.strong,
+                      blur: false,
+                      icon: Icons.bar_chart,
                       label: l10n.rpOpenReports,
                       onPressed: () =>
                           onOpenShift!(ReportShift.fromJson(s.raw)),
@@ -344,6 +378,15 @@ class CashLines extends StatelessWidget {
       if (sys.n('other') != 0)
         RpLine(l10n.rpOtherMethods, rpMoney(sys.n('other')), indent: true),
       RpLine(l10n.rpTillMoney, '', strong: true),
+      // С чем ящик открыли (Расул, 25 дек 2026). Число — как его прислал
+      // бокс; на лист строка не идёт, он остаётся прежним.
+      if (s.has('openingCash'))
+        RpScreenLine(
+          l10n.repGlassOpeningCash,
+          _signed(s.n('openingCash')),
+          indent: true,
+          key: const ValueKey('shift-opening-cash'),
+        ),
       RpLine(l10n.drawerCashIn, _signed(till.n('cashIn')), indent: true),
       RpLine(l10n.drawerExpenses, _signed(-till.n('expenses')), indent: true),
       RpLine(l10n.drawerAdvances, _signed(-till.n('advances')), indent: true),
@@ -411,8 +454,8 @@ class _Explanation extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final reversed = e.raw['reversed'] == true;
-    final style = AppStyle.paraSm.copyWith(
-      color: AppColors.textSecondary,
+    final style = AppStyle.caption.copyWith(
+      color: AppColors.ink2,
       decoration: reversed ? TextDecoration.lineThrough : null,
     );
     return Padding(

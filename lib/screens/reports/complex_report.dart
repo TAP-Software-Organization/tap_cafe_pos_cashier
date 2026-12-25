@@ -1,0 +1,526 @@
+import 'package:flutter/material.dart';
+
+import '../../l10n/app_l10n.dart';
+import '../../l10n/app_localizations.dart';
+import '../../models/report_json.dart';
+import '../../models/report_period.dart';
+import '../../providers/language_provider.dart';
+import '../../services/reports_api_service.dart';
+import '../../utils/colors.dart';
+import '../../utils/glass_layout.dart';
+import '../../utils/style.dart';
+import '../../utils/tokens.dart';
+import '../../widgets/ds/ds.dart';
+import 'report_kit.dart';
+import 'sales_report.dart';
+
+/// «Общий отчёт» — один лист о периоде: выручка и деньги, оплаты, типы
+/// заказа, гости, блюда, сотрудники, отмены и долги, касса.
+///
+/// Своих цифр у него нет (Расул, 25 дек 2026). Он спрашивает у бокса те же
+/// отчёты, что стоят в списке ниже — «Продажи», «Блюда», «Сотрудники»,
+/// «Отмены», «Долги», «Касса» — теми же запросами, и показывает из них то,
+/// что они уже посчитали. Чего отчёт не прислал, того на листе нет: блок с
+/// нулями вместо неизвестного читался бы как «ничего не было».
+class ComplexReport extends StatelessWidget {
+  const ComplexReport({
+    super.key,
+    required this.api,
+    required this.period,
+    required this.reloadKey,
+  });
+
+  final ReportsApiService api;
+  final ReportPeriod period;
+  final Object reloadKey;
+
+  /// Как у отчёта «Касса»: смены выбираются по дню открытия, часы их не
+  /// режут.
+  Map<String, String> get _cashQuery => {
+    for (final e in period.query.entries)
+      if (!e.key.startsWith('time')) e.key: e.value,
+  };
+
+  /// Отчёт, без которого лист всё равно читается. Старый бокс его не знает
+  /// (404) или не ответил — блока просто нет.
+  static Future<ReportJson?> _maybe(Future<ReportJson> ask) async {
+    try {
+      return await ask;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<ComplexData> _load() async {
+    // Продажи — основа листа: без них показывать нечего, и ошибка уходит на
+    // экран как у любого отчёта. Остальное — что пришло.
+    final sales = api.fetchPeriodReport('sales', query: period.query);
+    final rest = Future.wait([
+      _maybe(api.fetchPeriodReport('dishes', query: period.query)),
+      _maybe(api.fetchPeriodReport('staff', query: period.query)),
+      _maybe(api.fetchPeriodReport('cancellations', query: period.query)),
+      // Долг — остаток на сейчас, а не продажа периода: тот же запрос, что
+      // у отчёта «Долги».
+      _maybe(api.fetchReport('debts', query: const {'status': 'open'})),
+      _maybe(api.fetchReport('shift-cash', query: _cashQuery)),
+    ]);
+    final s = await sales;
+    final r = await rest;
+    return ComplexData(
+      sales: s,
+      dishes: r[0],
+      staff: r[1],
+      cancellations: r[2],
+      debts: r[3],
+      cash: r[4],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ReportLoader<ComplexData>(
+      reloadKey: reloadKey,
+      load: _load,
+      builder: (context, d) => ComplexBody(d),
+    );
+  }
+}
+
+/// Ответы отчётов, из которых собран лист.
+class ComplexData {
+  const ComplexData({
+    required this.sales,
+    this.dishes,
+    this.staff,
+    this.cancellations,
+    this.debts,
+    this.cash,
+  });
+
+  final ReportJson sales;
+  final ReportJson? dishes;
+  final ReportJson? staff;
+  final ReportJson? cancellations;
+  final ReportJson? debts;
+  final ReportJson? cash;
+}
+
+/// Строка карточки: подпись, тихое число рядом и значение.
+class _Row {
+  const _Row(
+    this.label,
+    this.value, {
+    this.sub,
+    this.color,
+    this.strong = false,
+  });
+
+  final String label;
+  final String value;
+  final String? sub;
+  final Color? color;
+  final bool strong;
+}
+
+class _Card {
+  const _Card(this.title, this.rows, {this.unit});
+
+  final String title;
+
+  /// Что значит тихое число в строках: «заказов», «штук».
+  final String? unit;
+  final List<_Row> rows;
+}
+
+/// Сколько строк блюд и сотрудников входит в карточку.
+const _top = 5;
+
+class ComplexBody extends StatelessWidget {
+  const ComplexBody(this.d, {super.key});
+
+  final ComplexData d;
+
+  List<_Card> _cards(AppLocalizations l10n) {
+    final lang = LanguageProvider.instance.lang;
+    final s = d.sales.o('summary');
+    final cards = <_Card>[];
+
+    // Оплаты: что приняла касса по способам, и что ушло в долг и вернулось.
+    final till = d.sales.l('payments');
+    cards.add(
+      _Card(l10n.repGlassPayments, [
+        for (final r in till)
+          _Row(rpMethodLabel(l10n, r.s('method')), rpMoney(r.n('amount'))),
+        _Row(
+          l10n.rpOnTab,
+          rpMoney(s.n('onTab')),
+          sub: '${s.i('onTabOrders')}',
+          color: s.n('onTab') > 0 ? AppColors.tintInk : null,
+        ),
+        _Row(
+          l10n.rpDebtsRepaid,
+          rpMoney(s.n('debtsRepaid')),
+          color: s.n('debtsRepaid') > 0 ? AppColors.ok : null,
+        ),
+        _Row(l10n.rpRefunds, rpMoney(s.n('refunds'))),
+      ]),
+    );
+
+    final channels = d.sales.l('channels');
+    if (channels.isNotEmpty) {
+      cards.add(
+        _Card(l10n.repGlassOrderTypes, unit: l10n.repGlassUnitOrders, [
+          for (final r in channels)
+            _Row(
+              rpChannelLabel(l10n, r.s('type')),
+              rpMoney(r.n('revenue')),
+              sub: '${r.i('orders')}',
+            ),
+          _Row(
+            l10n.repGlassAllSections,
+            rpMoney(s.n('revenue')),
+            sub: '${s.i('orders')}',
+            strong: true,
+          ),
+        ]),
+      );
+    }
+
+    // «Проценты» — так их складывает и отчёт «Продажи» в «Откуда выручка».
+    final charges = d.sales.o('sources').l('charges');
+    cards.add(
+      _Card(l10n.repGlassOrdersGuests, [
+        _Row(l10n.rpGuests, '${s.i('guests')}'),
+        _Row(l10n.reportAverageCheck, rpMoney(s.n('avgCheck'))),
+        if (charges.isNotEmpty)
+          _Row(l10n.rpSourceCharges, rpMoney(rpSum(charges, 'amount'))),
+        _Row(l10n.reportDiscounts, rpMoney(s.n('discounts'))),
+        if (s.has('deliveryFees'))
+          _Row(l10n.repGlassDeliveryFee, rpMoney(s.n('deliveryFees'))),
+      ]),
+    );
+
+    final dishes = d.dishes?.l('items') ?? const <ReportJson>[];
+    if (dishes.isNotEmpty) {
+      cards.add(
+        _Card(l10n.rpDishes, unit: l10n.repGlassUnitPieces, [
+          for (final r in dishes.take(_top))
+            _Row(r.name(lang), rpMoney(r.n('revenue')), sub: '${r.i('qty')}'),
+        ]),
+      );
+    }
+
+    final waiters = d.staff?.l('waiters') ?? const <ReportJson>[];
+    if (waiters.isNotEmpty) {
+      cards.add(
+        _Card(l10n.staff, unit: l10n.repGlassUnitOrders, [
+          for (final r in waiters.take(_top - 1))
+            _Row(
+              r.s('name') ?? r.s('phone') ?? l10n.rpNobodyRecorded,
+              rpMoney(r.n('revenue')),
+              sub: '${r.i('orders')}',
+            ),
+          // Итог — тот же, что в подвале таблицы официантов.
+          _Row(
+            l10n.repGlassAllSections,
+            rpMoney(rpSum(waiters, 'revenue')),
+            sub: '${rpSum(waiters, 'orders').round()}',
+            strong: true,
+          ),
+        ]),
+      );
+    }
+
+    final lost = d.cancellations?.o('totals');
+    final debts = d.debts;
+    if (lost != null || debts != null) {
+      cards.add(
+        _Card(l10n.repGlassCancelsDebts, [
+          if (lost != null) ...[
+            _Row(
+              l10n.rpCancelledOrders,
+              rpMoney(lost.n('ordersAmount')),
+              sub: '${lost.i('orders')}',
+              color: lost.n('ordersAmount') > 0 ? AppColors.tintInk : null,
+            ),
+            _Row(
+              l10n.rpLinesOff,
+              rpMoney(lost.n('linesAmount')),
+              sub: '${lost.i('lines')}',
+              color: lost.n('linesAmount') > 0 ? AppColors.tintInk : null,
+            ),
+            _Row(l10n.rpOnTheHouse, rpMoney(lost.n('writeOffsAmount'))),
+          ],
+          if (debts != null)
+            _Row(
+              l10n.rpOwedToCafe,
+              rpMoney(debts.n('totalOwed')),
+              sub: '${debts.i('openCount')}',
+            ),
+        ]),
+      );
+    }
+    return cards;
+  }
+
+  /// «Касса»: что отчёт кассы прислал итогом за период. Знаков между
+  /// ячейками нет: внесения, авансы и изъятия в ряд не входят, и равенство
+  /// из четырёх чисел было бы неправдой.
+  List<RpStripCell> _till(AppLocalizations l10n) {
+    final cash = d.cash;
+    if (cash == null) return const [];
+    final t = cash.o('totals');
+    final shifts = cash.l('shifts');
+    // «На открытие» — у одной смены. У нескольких это разные ящики в разные
+    // дни, и складывать их нечем и незачем.
+    final one = shifts.length == 1 ? shifts.single : null;
+    return [
+      if (one != null && one.has('openingCash'))
+        RpStripCell(
+          label: l10n.repGlassOpeningCash,
+          value: rpMoney(one.n('openingCash')),
+        ),
+      if (t.o('system').has('cash'))
+        RpStripCell(
+          label: l10n.paymentCash,
+          value: rpMoney(t.o('system').n('cash')),
+        ),
+      if (t.o('till').has('expenses'))
+        RpStripCell(
+          label: l10n.drawerExpenses,
+          value: rpMoney(t.o('till').n('expenses')),
+        ),
+      if (t.o('expected').has('cash'))
+        RpStripCell(
+          label: l10n.repGlassExpectedCash,
+          value: rpMoney(t.o('expected').n('cash')),
+          color: AppColors.ok,
+        ),
+      if (t.has('realMoney'))
+        RpStripCell(label: l10n.rpRealMoney, value: rpMoney(t.n('realMoney'))),
+    ];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = l10nOf(context);
+    final s = d.sales.o('summary');
+    final cards = _cards(l10n);
+    final till = _till(l10n);
+
+    return RpBody(
+      children: [
+        // Лист: те же цифры простыми строками, по порядку экрана.
+        RpPaperOnly(
+          child: Column(
+            children: [
+              RpKpiGrid(
+                children: [
+                  RpKpi(
+                    label: l10n.reportTurnover,
+                    value: rpMoney(s.n('revenue')),
+                  ),
+                  RpKpi(label: l10n.rpOrders, value: '${s.i('orders')}'),
+                  RpKpi(
+                    label: l10n.rpMoneyReceived,
+                    value: rpMoney(s.n('moneyIn')),
+                  ),
+                ],
+              ),
+              for (final c in cards)
+                RpPanel(
+                  title: c.title,
+                  child: Column(
+                    children: [
+                      for (final r in c.rows)
+                        RpLine(
+                          r.sub == null ? r.label : '${r.label} · ${r.sub}',
+                          r.value,
+                          strong: r.strong,
+                        ),
+                    ],
+                  ),
+                ),
+              if (till.isNotEmpty)
+                RpPanel(
+                  title: l10n.repGlassTill,
+                  child: Column(
+                    children: [for (final c in till) RpLine(c.label, c.value)],
+                  ),
+                ),
+            ],
+          ),
+        ),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: RpHero(
+                compact: true,
+                label: l10n.reportTurnover,
+                value: rpMoney(s.n('revenue')),
+                hint:
+                    '${l10n.salesRevenueHint} · '
+                    '${l10n.rpOrdersCount(s.i('orders'))}',
+              ),
+            ),
+            const SizedBox(width: AppSpace.g4),
+            Expanded(
+              child: RpHero(
+                compact: true,
+                label: l10n.rpMoneyReceived,
+                value: rpMoney(s.n('moneyIn')),
+                hint: l10n.rpMoneyReceivedHint,
+                color: AppColors.ok,
+              ),
+            ),
+          ],
+        ),
+        _CardGrid(cards),
+        if (till.isNotEmpty) RpStrip(title: l10n.repGlassTill, cells: till),
+      ],
+    );
+  }
+}
+
+/// Карточки листа сеткой: три в ряд, на узком теле — две.
+class _CardGrid extends StatelessWidget {
+  const _CardGrid(this.cards);
+
+  final List<_Card> cards;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, c) {
+        final perRow = c.maxWidth >= 600 ? 3 : 2;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (var from = 0; from < cards.length; from += perRow) ...[
+              if (from > 0) const SizedBox(height: AppSpace.g4),
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (var i = from; i < from + perRow; i++) ...[
+                      if (i > from) const SizedBox(width: AppSpace.g4),
+                      Expanded(
+                        child: i < cards.length
+                            ? _CardView(cards[i])
+                            : const SizedBox.shrink(),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _CardView extends StatelessWidget {
+  const _CardView(this.card);
+
+  final _Card card;
+
+  @override
+  Widget build(BuildContext context) {
+    final narrow = GlassLayout.of(context).narrow;
+    return GlassSurface(
+      blur: false,
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  card.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppStyle.body.copyWith(
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.ink,
+                  ),
+                ),
+              ),
+              if (card.unit != null)
+                Text(
+                  card.unit!,
+                  maxLines: 1,
+                  style: AppStyle.caption.copyWith(color: AppColors.ink3),
+                ),
+            ],
+          ),
+          const SizedBox(height: AppSpace.g1),
+          for (var i = 0; i < card.rows.length; i++) ...[
+            if (i > 0) const GlassHair(),
+            _line(card.rows[i], narrow: narrow),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _line(_Row r, {required bool narrow}) {
+    final weight = r.strong ? FontWeight.w800 : FontWeight.w700;
+    // Ширины значения и тихого числа ограничены: карточка на экране 1024
+    // около 200 px, и подпись должна остаться хотя бы началом.
+    return SizedBox(
+      height: 30,
+      child: Row(
+        children: [
+          Expanded(
+            child: Row(
+              children: [
+                Flexible(
+                  child: Text(
+                    r.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppStyle.label.copyWith(
+                      color: r.strong ? AppColors.ink : AppColors.ink2,
+                      fontWeight: weight,
+                    ),
+                  ),
+                ),
+                if (r.sub != null)
+                  Padding(
+                    padding: const EdgeInsets.only(left: AppSpace.g2),
+                    // Число без уменьшения: мельче 13 px текста на кассе нет.
+                    child: Text(
+                      r.sub!,
+                      maxLines: 1,
+                      softWrap: false,
+                      style: AppStyle.caption.copyWith(color: AppColors.ink3),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(width: AppSpace.g2),
+          ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: narrow ? 96 : 130),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                r.value,
+                maxLines: 1,
+                style: AppStyle.body.copyWith(
+                  fontWeight: FontWeight.w800,
+                  color: r.color ?? AppColors.ink,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

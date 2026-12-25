@@ -14,11 +14,13 @@ import '../../providers/setup_provider.dart';
 import '../../services/reports_api_service.dart';
 import '../../services/stock_api_service.dart';
 import '../../utils/colors.dart';
+import '../../utils/glass_layout.dart';
 import '../../utils/period_picker.dart';
 import '../../utils/style.dart';
 import '../../utils/tokens.dart';
 import '../../widgets/ds/ds.dart';
 import 'cancellations_report.dart';
+import 'complex_report.dart';
 import 'debts_report.dart';
 import 'delivery_report.dart';
 import 'dishes_report.dart';
@@ -32,6 +34,8 @@ import 'table_time_report.dart';
 
 /// The sections of the «Отчёты» tab, in the cabinet's order.
 enum ReportSection {
+  /// «Общий отчёт»: один лист из того, что уже считают остальные.
+  complex,
   sales,
   cash,
   dishes,
@@ -165,6 +169,7 @@ class _ReportsTabScreenState extends State<ReportsTabScreen> {
 
   List<ReportSection> get _sections => [
     if (widget.showSales) ...[
+      ReportSection.complex,
       ReportSection.sales,
       ReportSection.cash,
       ReportSection.dishes,
@@ -220,6 +225,7 @@ class _ReportsTabScreenState extends State<ReportsTabScreen> {
   }
 
   String _label(AppLocalizations l10n, ReportSection s) => switch (s) {
+    ReportSection.complex => l10n.repGlassComplex,
     ReportSection.tableTime => l10n.ttTab,
     ReportSection.sales => l10n.rpSales,
     ReportSection.cash => l10n.rpShiftCash,
@@ -401,6 +407,44 @@ class _ReportsTabScreenState extends State<ReportsTabScreen> {
     return '${_period.label} · ${h.label} ${l10n.rpHoursEveryDay}';
   }
 
+  /// Раздел, на котором вкладка открывается. «Общий отчёт» стоит в списке
+  /// первым, но открываются отчёты, как и раньше, на «Продажах»: общий лист
+  /// собирается из шести отчётов, и просить их у бокса при каждом заходе
+  /// во вкладку незачем.
+  ReportSection _defaultSection(List<ReportSection> sections) =>
+      sections.contains(ReportSection.sales)
+      ? ReportSection.sales
+      : sections.first;
+
+  void _selectSection(ReportSection s) => setState(() {
+    _section = s;
+    // The stock reports go by dates whatever the mode
+    // (Rasul, 21 Dec 2026: shifts are not needed there) —
+    // a sheet of what is in the store is a reading taken at
+    // a moment, not a stretch of trade. Leaving the row lit
+    // on a shift would promise a cut it does not make, so
+    // the period becomes the days those shifts ran.
+    if (s == ReportSection.stock && _period.byShifts) {
+      _period = ReportPeriod.custom(_period.from, _period.to);
+    }
+  });
+
+  void _pickPreset(ReportPreset p) {
+    if (p == ReportPreset.custom) {
+      _pickRange();
+    } else if (p == ReportPreset.all) {
+      _pickAllTime();
+    } else {
+      setState(
+        () => _period = ReportPeriod.preset(
+          p,
+          now: widget.now,
+          hours: _period.hours,
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = l10nOf(context);
@@ -408,7 +452,9 @@ class _ReportsTabScreenState extends State<ReportsTabScreen> {
     if (sections.isEmpty) {
       return Center(child: Text(l10n.rpNoRights));
     }
-    final section = sections.contains(_section) ? _section! : sections.first;
+    final section = sections.contains(_section)
+        ? _section!
+        : _defaultSection(sections);
     final reloadKey = Object.hash(_period, _refresh);
     // A debt is a balance, not a sale of the period.
     final usesPeriod = section != ReportSection.debts;
@@ -420,6 +466,11 @@ class _ReportsTabScreenState extends State<ReportsTabScreen> {
         _shifts.isNotEmpty;
 
     final body = switch (section) {
+      ReportSection.complex => ComplexReport(
+        api: _api,
+        period: _period,
+        reloadKey: reloadKey,
+      ),
       ReportSection.sales => SalesReport(
         api: _api,
         period: _period,
@@ -469,220 +520,279 @@ class _ReportsTabScreenState extends State<ReportsTabScreen> {
       ),
     };
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpace.s4,
-            vertical: AppSpace.s3,
-          ),
-          decoration: const BoxDecoration(
-            color: AppColors.backgroundTertiary,
-            border: Border(bottom: BorderSide(color: AppColors.borderDefault)),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Align(
-                alignment: Alignment.centerLeft,
-                child: DsSegment<ReportSection>(
-                  value: section,
-                  onChanged: (s) => setState(() {
-                    _section = s;
-                    // The stock reports go by dates whatever the mode
-                    // (Rasul, 21 Dec 2026: shifts are not needed there) —
-                    // a sheet of what is in the store is a reading taken at
-                    // a moment, not a stretch of trade. Leaving the row lit
-                    // on a shift would promise a cut it does not make, so
-                    // the period becomes the days those shifts ran.
-                    if (s == ReportSection.stock && _period.byShifts) {
-                      _period = ReportPeriod.custom(_period.from, _period.to);
-                    }
-                  }),
-                  items: [
-                    for (final s in sections)
-                      DsSegmentItem(value: s, label: _label(l10n, s)),
-                  ],
-                ),
+    final g = GlassLayout.of(context);
+    // Ширина списка разделов: на макете 216, на экране 1024 — 168.
+    final listWidth = g.narrow ? 168.0 : 216.0;
+    // Hours cut days into evenings; a shift is already a stretch of its own,
+    // and cutting one by the clock would ask a question nobody has.
+    final offersHours = usesPeriod && !_period.byShifts;
+
+    // «По сменам»: четыре кнопки про смены; «По дням»: шесть про дни. Не
+    // вошедшие на узком экране уходят в «Ещё».
+    final Widget presets = _period.byShifts
+        ? GlassTabs<ShiftPreset>(
+            key: const ValueKey('report-shift-preset'),
+            value: _period.shiftPreset ?? ShiftPreset.current,
+            onChanged: _pickShiftPreset,
+            moreLabel: l10n.glassMore,
+            tabs: [
+              GlassTab(value: ShiftPreset.current, label: l10n.rpShiftCurrent),
+              GlassTab(
+                value: ShiftPreset.previous,
+                label: l10n.rpShiftPrevious,
               ),
-              const SizedBox(height: AppSpace.s3),
-              Row(
-                children: [
-                  // «По дням / По сменам» — the whole row's meaning (Rasul,
-                  // 21 Dec 2026: a restaurant counts in shifts, and the
-                  // reports should put shifts first). Shown only where it
-                  // can work: a cafe that keeps shifts, a box that serves
-                  // them, and a report that is cut by trade rather than by
-                  // the calendar.
-                  if (usesPeriod && usesShifts)
-                    Padding(
-                      padding: const EdgeInsets.only(right: AppSpace.s2),
-                      child: DsSegment<bool>(
-                        key: const ValueKey('report-mode'),
-                        compact: true,
-                        value: _period.byShifts,
-                        onChanged: _setByShifts,
-                        items: [
-                          DsSegmentItem(value: false, label: l10n.rpByDays),
-                          DsSegmentItem(value: true, label: l10n.rpByShifts),
-                        ],
-                      ),
-                    ),
-                  if (usesPeriod && _period.byShifts)
-                    Flexible(
-                      flex: 4,
-                      child: DsSegment<ShiftPreset>(
-                        key: const ValueKey('report-shift-preset'),
-                        compact: true,
-                        value: _period.shiftPreset ?? ShiftPreset.current,
-                        onChanged: _pickShiftPreset,
-                        items: [
-                          DsSegmentItem(
-                            value: ShiftPreset.current,
-                            label: l10n.rpShiftCurrent,
-                          ),
-                          DsSegmentItem(
-                            value: ShiftPreset.previous,
-                            label: l10n.rpShiftPrevious,
-                          ),
-                          DsSegmentItem(
-                            value: ShiftPreset.today,
-                            label: l10n.periodToday,
-                          ),
-                          DsSegmentItem(
-                            value: ShiftPreset.pick,
-                            label: l10n.rpShiftPick,
-                          ),
-                        ],
-                      ),
-                    ),
-                  if (usesPeriod && !_period.byShifts)
-                    // The buttons get the lion's share of the row: six of them
-                    // now, and they are what the screen is driven by. The
-                    // dates beside them are a label — it shortens with an
-                    // ellipsis, while a period button scrolled out of sight
-                    // looks like it is not there at all.
-                    Flexible(
-                      flex: 5,
-                      child: DsSegment<ReportPreset>(
-                        compact: true,
-                        value: _period.preset,
-                        onChanged: (p) {
-                          if (p == ReportPreset.custom) {
-                            _pickRange();
-                          } else if (p == ReportPreset.all) {
-                            _pickAllTime();
-                          } else {
-                            setState(
-                              () => _period = ReportPeriod.preset(
-                                p,
-                                now: widget.now,
-                                hours: _period.hours,
-                              ),
-                            );
-                          }
-                        },
-                        items: [
-                          DsSegmentItem(
-                            value: ReportPreset.today,
-                            label: l10n.periodToday,
-                          ),
-                          DsSegmentItem(
-                            value: ReportPreset.yesterday,
-                            label: l10n.rpYesterday,
-                          ),
-                          DsSegmentItem(
-                            value: ReportPreset.week,
-                            label: l10n.rp7Days,
-                          ),
-                          DsSegmentItem(
-                            value: ReportPreset.month,
-                            label: l10n.rp30Days,
-                          ),
-                          DsSegmentItem(
-                            value: ReportPreset.all,
-                            label: l10n.periodAll,
-                          ),
-                          DsSegmentItem(
-                            value: ReportPreset.custom,
-                            label: l10n.rpCustomPeriod,
-                          ),
-                        ],
-                      ),
-                    ),
-                  // Hours cut days into evenings; a shift is already a
-                  // stretch of its own, and cutting one by the clock would
-                  // ask a question nobody has.
-                  if (usesPeriod && !_period.byShifts)
-                    Padding(
-                      padding: const EdgeInsets.only(left: AppSpace.s2),
-                      child: ValueListenableBuilder<bool?>(
-                        valueListenable: _api.hoursSupported,
-                        builder: (context, supported, _) => DsButton(
-                          key: const ValueKey('report-hours'),
-                          size: DsButtonSize.sm,
-                          variant: _period.hours != null
-                              ? DsButtonVariant.primary
-                              : DsButtonVariant.stroke,
-                          icon: Icons.schedule,
-                          label: supported == false
-                              ? l10n.rpHoursNeedBox
-                              : _period.hours?.label ?? l10n.rpHours,
-                          onPressed: supported == false ? null : _pickHours,
-                        ),
-                      ),
-                    ),
-                  Expanded(
-                    flex: 2,
-                    child: Padding(
-                      padding: const EdgeInsets.only(left: AppSpace.s3),
-                      child: Text(
-                        usesPeriod
-                            ? _periodLabel(l10n)
-                            : l10n.rpDebtsPeriodNote,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppStyle.paraSm.copyWith(
-                          color: AppColors.textTertiary,
-                        ),
-                      ),
-                    ),
-                  ),
-                  // Печать рядом с обновлением: оба про то, что сейчас на
-                  // экране, и оба нужны, когда отчёт уже посмотрели.
-                  DsButton(
-                    label: l10n.reportPrint,
-                    icon: Icons.print_outlined,
-                    onPressed: () => _print(_label(l10n, section), usesPeriod),
-                  ),
-                  const SizedBox(width: AppSpace.s2),
-                  DsButton(
-                    label: l10n.reportRefresh,
-                    icon: Icons.refresh,
-                    onPressed: () => setState(() => _refresh++),
-                  ),
-                ],
-              ),
+              GlassTab(value: ShiftPreset.today, label: l10n.periodToday),
+              GlassTab(value: ShiftPreset.pick, label: l10n.rpShiftPick),
             ],
-          ),
-        ),
-        Expanded(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(AppSpace.s5),
-            // Ключ — чтобы печать нашла именно отчёт, а не всю вкладку с
-            // кнопками и выбором периода.
-            child: KeyedSubtree(
-              key: ValueKey(section),
-              child: Builder(
-                builder: (context) {
-                  _bodyContext = context;
-                  return body;
-                },
-              ),
+          )
+        : GlassTabs<ReportPreset>(
+            value: _period.preset,
+            onChanged: _pickPreset,
+            moreLabel: l10n.glassMore,
+            tabs: [
+              GlassTab(value: ReportPreset.today, label: l10n.periodToday),
+              GlassTab(value: ReportPreset.yesterday, label: l10n.rpYesterday),
+              GlassTab(value: ReportPreset.week, label: l10n.rp7Days),
+              GlassTab(value: ReportPreset.month, label: l10n.rp30Days),
+              GlassTab(value: ReportPreset.all, label: l10n.periodAll),
+              GlassTab(value: ReportPreset.custom, label: l10n.rpCustomPeriod),
+            ],
+          );
+    // «По дням / По сменам» — the whole row's meaning (Rasul, 21 Dec 2026: a
+    // restaurant counts in shifts, and the reports should put shifts first).
+    // Shown only where it can work: a cafe that keeps shifts, a box that
+    // serves them, and a report that is cut by trade rather than by the
+    // calendar.
+    final Widget? mode = usesPeriod && usesShifts
+        ? GlassTabs<bool>(
+            key: const ValueKey('report-mode'),
+            height: g.narrow ? AppLayout.touchMin : AppLayout.control,
+            value: _period.byShifts,
+            onChanged: _setByShifts,
+            tabs: [
+              GlassTab(value: false, label: l10n.rpByDays),
+              GlassTab(value: true, label: l10n.rpByShifts),
+            ],
+          )
+        : null;
+
+    return Padding(
+      padding: EdgeInsets.fromLTRB(g.screenPad, 0, g.screenPad, g.screenPad),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            width: listWidth,
+            child: _SectionList(
+              sections: sections,
+              selected: section,
+              label: (s) => _label(l10n, s),
+              onSelected: _selectSection,
             ),
           ),
+          const SizedBox(width: AppSpace.g4),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // На широком экране выбор периода — одна строка: кнопки
+                // слева, «По дням / По сменам» справа. На узком переключатель
+                // уходит во вторую строку, к подписи периода.
+                if (usesPeriod)
+                  Row(
+                    children: [
+                      Expanded(child: presets),
+                      if (mode != null && !g.narrow) ...[
+                        const SizedBox(width: AppSpace.g3),
+                        mode,
+                      ],
+                    ],
+                  ),
+                if (usesPeriod) const SizedBox(height: AppSpace.g2),
+                Row(
+                  children: [
+                    if (mode != null && g.narrow)
+                      Padding(
+                        padding: const EdgeInsets.only(right: AppSpace.g3),
+                        child: mode,
+                      ),
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpace.g3,
+                          vertical: AppSpace.g1,
+                        ),
+                        child: Text(
+                          usesPeriod
+                              ? _periodLabel(l10n)
+                              : l10n.rpDebtsPeriodNote,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppStyle.caption.copyWith(
+                            color: AppColors.ink2,
+                          ),
+                        ),
+                      ),
+                    ),
+                    // Бокс старше 1.1.16 часов не знает: кнопка «Часы» стоит
+                    // выключенной, а почему — сказано здесь, словами.
+                    if (offersHours)
+                      ValueListenableBuilder<bool?>(
+                        valueListenable: _api.hoursSupported,
+                        builder: (context, supported, _) => supported != false
+                            ? const SizedBox.shrink()
+                            : Flexible(
+                                child: Text(
+                                  l10n.rpHoursNeedBox,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  textAlign: TextAlign.right,
+                                  style: AppStyle.caption.copyWith(
+                                    color: AppColors.waitInk,
+                                  ),
+                                ),
+                              ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: AppSpace.g2),
+                Expanded(
+                  child: SingleChildScrollView(
+                    // Тени карточек выходят за их край.
+                    padding: const EdgeInsets.only(bottom: AppSpace.g3),
+                    // Ключ — чтобы печать нашла именно отчёт, а не всю вкладку с
+                    // кнопками и выбором периода.
+                    child: KeyedSubtree(
+                      key: ValueKey(section),
+                      child: Builder(
+                        builder: (context) {
+                          _bodyContext = context;
+                          return body;
+                        },
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: AppSpace.g4),
+          SizedBox(
+            width: g.actionTileWideWidth,
+            child: GlassActionColumn(
+              children: [
+                // Печать рядом с обновлением: оба про то, что сейчас на
+                // экране, и оба нужны, когда отчёт уже посмотрели. Красная
+                // она только у общего отчёта — его и открывают, чтобы
+                // распечатать; на остальных экранах главного действия нет.
+                GlassActionTile.wide(
+                  key: const ValueKey('report-print'),
+                  label: l10n.reportPrint,
+                  icon: Icons.print_outlined,
+                  tone: section == ReportSection.complex
+                      ? GlassTileTone.primary
+                      : GlassTileTone.glass,
+                  onPressed: () => _print(_label(l10n, section), usesPeriod),
+                ),
+                GlassActionTile.wide(
+                  key: const ValueKey('report-refresh'),
+                  label: l10n.reportRefresh,
+                  icon: Icons.swap_vert,
+                  onPressed: () => setState(() => _refresh++),
+                ),
+                if (offersHours)
+                  ValueListenableBuilder<bool?>(
+                    valueListenable: _api.hoursSupported,
+                    builder: (context, supported, _) => GlassActionTile.wide(
+                      key: const ValueKey('report-hours'),
+                      label: l10n.rpHours,
+                      icon: Icons.schedule,
+                      count: supported == false ? null : _period.hours?.label,
+                      tone: _period.hours != null && supported != false
+                          ? GlassTileTone.selected
+                          : GlassTileTone.glass,
+                      onPressed: supported == false ? null : _pickHours,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Список отчётов слева: одна стеклянная карточка, выбранный — чёрный.
+class _SectionList extends StatelessWidget {
+  const _SectionList({
+    required this.sections,
+    required this.selected,
+    required this.label,
+    required this.onSelected,
+  });
+
+  final List<ReportSection> sections;
+  final ReportSection selected;
+  final String Function(ReportSection) label;
+  final ValueChanged<ReportSection> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return GlassSurface(
+      padding: const EdgeInsets.all(AppSpace.g4),
+      child: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final s in sections)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 3),
+                child: Semantics(
+                  button: true,
+                  selected: s == selected,
+                  child: GlassSurface(
+                    key: ValueKey('report-section-${s.name}'),
+                    level: s == selected
+                        ? GlassLevel.selected
+                        : GlassLevel.soft,
+                    color: s == selected ? null : Colors.transparent,
+                    radius: AppRadius.inner,
+                    edge: false,
+                    onTap: () => onSelected(s),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        minHeight: AppLayout.control,
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpace.g6,
+                          vertical: AppSpace.g2,
+                        ),
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            label(s),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppStyle.body.copyWith(
+                              fontWeight: s == selected
+                                  ? FontWeight.w800
+                                  : FontWeight.w700,
+                              color: s == selected
+                                  ? AppColors.onSelected
+                                  : AppColors.ink,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
         ),
-      ],
+      ),
     );
   }
 }

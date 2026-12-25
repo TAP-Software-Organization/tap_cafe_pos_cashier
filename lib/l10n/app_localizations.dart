@@ -12431,6 +12431,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'More'**
   String get glassMore;
+
+  /// No description provided for @repGlassComplex.
+  ///
+  /// In en, this message translates to:
+  /// **'General report'**
+  String get repGlassComplex;
+
+  /// No description provided for @repGlassPayments.
+  ///
+  /// In en, this message translates to:
+  /// **'Payments'**
+  String get repGlassPayments;
+
+  /// No description provided for @repGlassOrderTypes.
+  ///
+  /// In en, this message translates to:
+  /// **'Order types'**
+  String get repGlassOrderTypes;
+
+  /// No description provided for @repGlassOrdersGuests.
+  ///
+  /// In en, this message translates to:
+  /// **'Orders and guests'**
+  String get repGlassOrdersGuests;
+
+  /// No description provided for @repGlassCancelsDebts.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancellations and debts'**
+  String get repGlassCancelsDebts;
+
+  /// No description provided for @repGlassTill.
+  ///
+  /// In en, this message translates to:
+  /// **'Till'**
+  String get repGlassTill;
+
+  /// No description provided for @repGlassUnitOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'orders'**
+  String get repGlassUnitOrders;
+
+  /// No description provided for @repGlassUnitPieces.
+  ///
+  /// In en, this message translates to:
+  /// **'pcs'**
+  String get repGlassUnitPieces;
+
+  /// No description provided for @repGlassDeliveryFee.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery fees'**
+  String get repGlassDeliveryFee;
+
+  /// No description provided for @repGlassOpeningCash.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash at opening'**
+  String get repGlassOpeningCash;
+
+  /// No description provided for @repGlassExpectedCash.
+  ///
+  /// In en, this message translates to:
+  /// **'Should be in the drawer'**
+  String get repGlassExpectedCash;
+
+  /// No description provided for @repGlassAllDishes.
+  ///
+  /// In en, this message translates to:
+  /// **'All dishes'**
+  String get repGlassAllDishes;
+
+  /// No description provided for @repGlassAllSections.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get repGlassAllSections;
+
+  /// No description provided for @repGlassBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get repGlassBack;
 }
 
 class _AppLocalizationsDelegate
