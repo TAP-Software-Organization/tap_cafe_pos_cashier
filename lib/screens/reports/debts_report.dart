@@ -9,6 +9,7 @@ import '../../utils/colors.dart';
 import '../../utils/style.dart';
 import '../../utils/tokens.dart';
 import '../../widgets/ds/ds.dart';
+import '../../widgets/glass_text_field.dart';
 import 'report_kit.dart';
 
 /// «Долги» — the cabinet's DebtsReport: bills closed «В долг» and what has
@@ -59,7 +60,8 @@ class _DebtsReportState extends State<DebtsReport> {
                 DsSegmentItem(value: 'all', label: l10n.rpDebtsAll),
               ],
             ),
-            DsSearchField(
+            GlassTextField.search(
+              width: 260,
               controller: _search,
               hintText: l10n.rpNameOrPhone,
               onChanged: (text) {

@@ -1391,12 +1391,35 @@ class _RpTableState extends State<RpTable> {
     bool header = false,
   }) {
     // Заголовок из одного слова в узкой колонке не рвём по буквам
-    // («Удержани-я»): слово чуть ужимается и остаётся целым.
+    // («Удержани-я»): чуть ужимаем, а если не хватает сильно — обрезаем
+    // многоточием. Мельче 12 px слово не становится.
     if (header && v is String && v.isNotEmpty && !v.contains(' ')) {
-      return FittedBox(
-        fit: BoxFit.scaleDown,
-        alignment: numeric ? Alignment.centerRight : Alignment.centerLeft,
-        child: Text(v, maxLines: 1, style: style),
+      return LayoutBuilder(
+        builder: (context, c) {
+          final painter = TextPainter(
+            text: TextSpan(text: v, style: style),
+            maxLines: 1,
+            textDirection: Directionality.of(context),
+            textScaler: MediaQuery.textScalerOf(context),
+          )..layout();
+          final width = painter.width;
+          painter.dispose();
+          if (width * 0.92 > c.maxWidth) {
+            return Text(
+              v,
+              maxLines: 1,
+              softWrap: false,
+              overflow: TextOverflow.ellipsis,
+              textAlign: numeric ? TextAlign.right : TextAlign.left,
+              style: style,
+            );
+          }
+          return FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: numeric ? Alignment.centerRight : Alignment.centerLeft,
+            child: Text(v, maxLines: 1, style: style),
+          );
+        },
       );
     }
     if (v is Widget) {

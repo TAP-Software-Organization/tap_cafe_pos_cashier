@@ -13,6 +13,7 @@ import '../../utils/colors.dart';
 import '../../utils/style.dart';
 import '../../utils/tokens.dart';
 import '../../widgets/ds/ds.dart';
+import '../../widgets/glass_text_field.dart';
 import 'order_journal_labels.dart';
 import 'report_kit.dart';
 
@@ -117,7 +118,8 @@ class _JournalReportState extends State<JournalReport> {
             ),
             SizedBox(
               width: 160,
-              child: DsField(
+              // Своя цифровая панель вместо системной клавиатуры.
+              child: GlassTextField(
                 label: l10n.rpOrderNumber,
                 controller: _number,
                 keyboardType: TextInputType.number,
