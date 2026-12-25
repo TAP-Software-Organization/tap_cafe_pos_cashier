@@ -107,13 +107,20 @@ void main() {
       await openGlassReport(tester, ReportSection.dishes);
       await tester.tap(find.text('Шашлыки').first);
       await tester.pumpAndSettle();
+      // Категория открыта в той же рамке: список отчётов и печать на
+      // месте, назад — таблеткой «Все блюда».
       expect(find.text('Все блюда'), findsOneWidget);
-      expect(find.text('Назад'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('report-section-dishes')),
+        findsOneWidget,
+      );
       expect(find.text('Печать'), findsOneWidget);
+      expect(find.textContaining('доля считается внутри'), findsOneWidget);
       expect(tester.takeException(), isNull);
-      await tester.tap(find.text('Назад'));
+      await tester.tap(find.text('Все блюда'));
       await tester.pumpAndSettle();
       expect(find.text('Все блюда'), findsNothing);
+      expect(find.text('По категориям'), findsOneWidget);
     });
   }
 
@@ -144,7 +151,7 @@ void main() {
   ) async {
     await pumpGlassReports(tester, size: _sizes.last);
     await openGlassReport(tester, ReportSection.staff);
-    final side = find.byKey(const ValueKey('rp-table-sideways'));
+    final side = find.byKey(const ValueKey('rg-table-sideways'));
     expect(side, findsWidgets);
     final name = find.text('Айна').first;
     final before = tester.getTopLeft(name).dx;
@@ -406,17 +413,87 @@ void main() {
   ) async {
     await pumpGlassReports(tester, size: _sizes.first);
     await openGlassReport(tester, ReportSection.cash);
+    // Справа открыта первая смена; вторая — по касанию в списке слева.
     final line = find.byKey(const ValueKey('shift-opening-cash'));
-    expect(line, findsNWidgets(2));
+    expect(line, findsOneWidget);
     expect(
-      find.descendant(of: line.first, matching: find.text('+1380.00 m')),
+      find.descendant(of: line, matching: find.text('+1380.00 m')),
       findsOneWidget,
     );
+    await tester.tap(find.byKey(const ValueKey('cash-shift-s-24')));
+    await tester.pumpAndSettle();
     expect(
-      find.descendant(of: line.last, matching: find.text('+300.00 m')),
+      find.descendant(of: line, matching: find.text('+300.00 m')),
       findsOneWidget,
     );
   });
+
+  for (final size in _sizes) {
+    final tag = '${size.width.round()}×${size.height.round()}';
+    testWidgets('касса: список слева, смена справа, вкладки, $tag', (
+      tester,
+    ) async {
+      await pumpGlassReports(tester, size: size);
+      await openGlassReport(tester, ReportSection.cash);
+      // Список смен левее выбранной смены.
+      final list = tester.getTopLeft(
+        find.byKey(const ValueKey('cash-shift-s-today')),
+      );
+      final detail = tester.getTopLeft(
+        find.byKey(const ValueKey('cash-tab-money')),
+      );
+      expect(list.dx, lessThan(detail.dx));
+      // Открытая смена помечена, закрытая показывает разницу.
+      expect(find.text('идёт'), findsOneWidget);
+      expect(find.text('−70.00 m'), findsWidgets);
+      // «Продажи» выбранной смены.
+      await tester.tap(find.byKey(const ValueKey('cash-tab-sales')));
+      await tester.pumpAndSettle();
+      expect(find.text('Чеков'), findsOneWidget);
+      expect(find.text('2 · 255.00 m · 5 порций'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      // «По дням»: день и итог периода теми же тремя числами.
+      await tester.tap(find.byKey(const ValueKey('cash-by-days')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('cash-day-2026-12-24')), findsOneWidget);
+      expect(find.text('23330.00 m'), findsWidgets);
+      expect(find.byKey(const ValueKey('report-open-shift')), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('cash-by-shifts')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('report-open-shift')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('период: один ряд, редкое — под «Выбрать…», $tag', (
+      tester,
+    ) async {
+      final box = await pumpGlassReports(tester, size: size);
+      expect(find.byKey(const ValueKey('report-period')), findsOneWidget);
+      expect(find.text('По сменам'), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('report-period-more')));
+      await tester.pumpAndSettle();
+      for (final item in [
+        'Свой период',
+        'Всё время',
+        'Смены за день',
+        'Выбрать смены',
+      ]) {
+        expect(find.text(item), findsOneWidget, reason: item);
+      }
+      await tester.tap(find.text('Смены за день'));
+      await tester.pumpAndSettle();
+      expect(box.asked.last.$2.containsKey('shiftIds'), isTrue);
+      // Выбранное из списка написано на самой таблетке.
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('report-period-more')),
+          matching: find.text('Смены за день'),
+        ),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets('касса: бокс без суммы на открытие — строки нет', (tester) async {
     final answers = glassReportAnswers();
