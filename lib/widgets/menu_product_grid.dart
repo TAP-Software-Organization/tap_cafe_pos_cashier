@@ -191,6 +191,8 @@ class _MenuProductGridState extends State<MenuProductGrid> {
   @override
   void didUpdateWidget(covariant MenuProductGrid oldWidget) {
     super.didUpdateWidget(oldWidget);
+    // Сетка «Стекла» не листается: подводить к разделу нечего.
+    if (widget.glass) return;
     if (oldWidget.selectedCategoryId != widget.selectedCategoryId &&
         widget.selectedCategoryId != _lastReportedCategoryId) {
       _scrollToCategory(widget.selectedCategoryId);
@@ -298,7 +300,7 @@ class _MenuProductGridState extends State<MenuProductGrid> {
       orElse: () => categories.first,
     );
     final columns = GlassLayout.of(context).dishColumns;
-    const rows = MenuProductCard.glassRows;
+    final rows = MenuProductCard.glassRowsFor(context);
     final perPage = columns * rows;
     final pages = MenuProductGrid.glassPages(category, perPage);
     final page = widget.page.clamp(0, pages - 1);
@@ -308,8 +310,17 @@ class _MenuProductGridState extends State<MenuProductGrid> {
       builder: (context, box) {
         final Widget body;
         if (page >= dishPages) {
-          body = SingleChildScrollView(
-            child: _CategoryPromotions(promotions: category.promotions),
+          // Акции листаются сами — той же прокруткой, за которую тянут,
+          // чтобы перечитать каталог.
+          return SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: box.maxHeight),
+              child: Align(
+                alignment: Alignment.topCenter,
+                child: _CategoryPromotions(promotions: category.promotions),
+              ),
+            ),
           );
         } else {
           final dishes = category.products

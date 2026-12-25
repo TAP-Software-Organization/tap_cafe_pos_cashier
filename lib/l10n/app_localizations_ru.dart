@@ -7197,9 +7197,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get orderGlassEnterPhone => 'Укажите телефон';
 
   @override
-  String get orderGlassEnterTable => 'Выберите стол';
-
-  @override
   String get orderGlassNoComment => 'Без комментария';
 
   @override
@@ -7215,9 +7212,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get orderGlassLineCancelAsked => 'Ждёт решения об отмене';
 
   @override
-  String get orderGlassOwnRegion => 'Без района';
-
-  @override
   String orderGlassCookBy(String time) {
     return 'Приготовить к $time';
   }
@@ -7228,9 +7222,11 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
-  String get orderGlassDelivery => 'Доставка';
-
-  @override
   String get orderGlassFeeFromBranch =>
       'В счёт придёт стоимость доставки по цене филиала';
+
+  @override
+  String orderGlassMoreRegions(int count) {
+    return 'Ещё $count';
+  }
 }

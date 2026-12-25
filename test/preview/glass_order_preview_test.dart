@@ -4,10 +4,13 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tap_console/blocs/cart/cart.dart';
+import 'package:tap_console/models/cart_item.dart';
 import 'package:tap_console/models/models.dart';
 import 'package:tap_console/screens/order_edit_screen.dart';
 import 'package:tap_console/screens/quick_order_screen.dart';
 import 'package:tap_console/widgets/menu_product_card.dart';
+import 'package:tap_console/widgets/order_line_editor.dart';
+import 'package:tap_console/widgets/order_sent_dialog.dart';
 
 import '../support/glass_order_demo.dart';
 import '../support/glass_order_windows.dart';
@@ -269,4 +272,84 @@ void main() {
       'glass_order_delivery_1024.png',
     );
   });
+
+  for (final (size, tag) in const [(_wide, '1366'), (_narrow, '1024')]) {
+    testWidgets('описание блюда, $tag', (tester) async {
+      debugDisableShadows = false;
+      try {
+        await pumpGlassOrder(
+          tester,
+          size: size,
+          home: (_) => const QuickOrderScreen(orderType: OrderType.takeaway),
+        );
+        final card = tester.getRect(find.byType(MenuProductCard).first);
+        await tester.tapAt(Offset(card.left + 36, card.top + 36));
+        await tester.pumpAndSettle();
+      } catch (_) {
+        debugDisableShadows = true;
+        rethrow;
+      }
+      await _snap('glass_order_dish_$tag.png');
+    });
+
+    testWidgets('заказ отправлен, $tag', (tester) async {
+      debugDisableShadows = false;
+      try {
+        late BuildContext root;
+        final demo = await pumpGlassOrder(
+          tester,
+          size: size,
+          home: (context) {
+            root = context;
+            return const QuickOrderScreen(orderType: OrderType.takeaway);
+          },
+        );
+        showDialog<void>(
+          context: root,
+          barrierColor: Colors.black.withValues(alpha: 0.32),
+          builder: (dialog) => OrderSentDialog(
+            lines: [
+              CartItem(product: demo.dishes[0], quantity: 2),
+              CartItem(product: demo.dishes[3], quantity: 1),
+              CartItem(product: demo.dishes[15], quantity: 4),
+            ],
+            total: 270,
+            orderNumber: 214,
+            tableName: null,
+            orderType: OrderType.takeaway,
+            footnote: 'Заказ можно посмотреть на вкладке «Заказы»',
+            onClose: () => Navigator.of(dialog).pop(),
+            onSecondary: () {},
+            secondaryLabel: 'Отследить',
+          ),
+        );
+        await tester.pumpAndSettle();
+      } catch (_) {
+        debugDisableShadows = true;
+        rethrow;
+      }
+      await _snap('glass_order_sent_$tag.png');
+    });
+
+    testWidgets('правка строки заказа, $tag', (tester) async {
+      debugDisableShadows = false;
+      try {
+        late BuildContext root;
+        await pumpGlassOrder(
+          tester,
+          size: size,
+          home: (context) {
+            root = context;
+            return OrderEditScreen(order: demoOrder());
+          },
+        );
+        showOrderLineEditor(root, orderId: 'o1', item: demoOrder().items.first);
+        await tester.pumpAndSettle();
+      } catch (_) {
+        debugDisableShadows = true;
+        rethrow;
+      }
+      await _snap('glass_order_line_$tag.png');
+    });
+  }
 }

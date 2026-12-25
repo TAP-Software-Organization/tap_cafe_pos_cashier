@@ -173,9 +173,12 @@ class CartItemCard extends StatelessWidget {
             name: item.product.getNameForLang(lang),
             sub: [
               l10n.orderGlassPerUnit(Money.format(unit)),
-              if (!removable)
-                for (final chip in chips) chip.label,
+              // Сумма строки — когда порций больше одной.
+              if (item.quantity > 1) Money.format(item.lineTotal),
             ].join(' · '),
+            detail: removable || chips.isEmpty
+                ? null
+                : chips.map((chip) => chip.label).join(', '),
             quantity: item.quantity,
             // У последней порции «−» снимает строку.
             onDown: item.quantity == 1

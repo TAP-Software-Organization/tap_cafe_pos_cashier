@@ -50,8 +50,16 @@ class MenuProductCard extends StatelessWidget {
   /// плитка высоту не держит: сетка делит свою высоту на [glassRows] рядов.
   static const double glassTileHeight = 152;
 
-  /// Рядов на странице сетки «Стекла».
+  /// Рядов на странице сетки «Стекла» — как на макете.
   static const int glassRows = 4;
+
+  /// Рядов на странице в этом окне: четыре, а на окне ниже 700 px — меньше,
+  /// чтобы плитка не стала ниже своего содержимого (около 130 px).
+  static int glassRowsFor(BuildContext context) {
+    // Над сеткой — верхняя полоса и ряд вкладок, под ней — поле экрана.
+    final grid = MediaQuery.sizeOf(context).height - 130;
+    return ((grid + 10) ~/ 140).clamp(1, glassRows);
+  }
 
   final Product product;
 

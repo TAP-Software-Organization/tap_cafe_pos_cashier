@@ -9,10 +9,12 @@ import 'package:tap_console/blocs/menu/menu_event.dart';
 import 'package:tap_console/blocs/shift/shift_bloc.dart';
 import 'package:tap_console/blocs/tables_control/tables_control.dart';
 import 'package:tap_console/l10n/app_localizations.dart';
+import 'package:tap_console/models/guest_hit.dart';
 import 'package:tap_console/models/models.dart';
 import 'package:tap_console/providers/auth_provider.dart';
 import 'package:tap_console/providers/language_provider.dart';
 import 'package:tap_console/providers/order_provider.dart';
+import 'package:tap_console/services/customers_api_service.dart';
 import 'package:tap_console/services/delivery_regions_service.dart';
 import 'package:tap_console/services/menu_api_service.dart';
 import 'package:tap_console/services/tables_api_service.dart';
@@ -329,8 +331,12 @@ class DemoTables extends TablesApiService {
 /// Курьерская служба с районами — как на макете `GlassNewDelivery`, и ещё
 /// два сверх того, что входит в панель без поиска.
 class DemoRegions extends DeliveryRegionsService {
-  @override
-  List<DeliveryRegion> get regions => const [
+  DemoRegions([this.count = 7]);
+
+  /// Сколько районов у службы: первые семь — с макета, дальше «Район N».
+  final int count;
+
+  static const _named = [
     DeliveryRegion(id: 1, name: 'Андалиб', fee: 20),
     DeliveryRegion(id: 2, name: 'Беркарар', fee: 25),
     DeliveryRegion(id: 3, name: 'Мир', fee: 20),
@@ -341,11 +347,36 @@ class DemoRegions extends DeliveryRegionsService {
   ];
 
   @override
+  List<DeliveryRegion> get regions => [
+    ..._named.take(count),
+    for (var i = _named.length + 1; i <= count; i++)
+      DeliveryRegion(id: i, name: 'Район $i', fee: 10.0 + i),
+  ];
+
+  @override
   Future<List<DeliveryRegion>> load() async => regions;
 }
 
 /// Подключает курьерскую службу на время теста.
-void connectDemoRegions() {
-  DeliveryRegionsService.instance = DemoRegions();
+void connectDemoRegions([int count = 7]) {
+  DeliveryRegionsService.instance = DemoRegions(count);
   addTearDown(() => DeliveryRegionsService.instance = DeliveryRegionsService());
+}
+
+/// Бокс, который знает гостей под любым набранным номером.
+class DemoGuests implements CustomersApiService {
+  DemoGuests(this.hits);
+
+  final List<GuestHit> hits;
+
+  @override
+  Future<List<GuestHit>> lookup(String digits) async => hits;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+void connectDemoGuests(List<GuestHit> hits) {
+  CustomersApiService.instance = DemoGuests(hits);
+  addTearDown(() => CustomersApiService.instance = CustomersApiService());
 }

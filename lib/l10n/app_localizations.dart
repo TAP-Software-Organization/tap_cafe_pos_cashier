@@ -12522,12 +12522,6 @@ abstract class AppLocalizations {
   /// **'Add the phone'**
   String get orderGlassEnterPhone;
 
-  /// No description provided for @orderGlassEnterTable.
-  ///
-  /// In en, this message translates to:
-  /// **'Choose a table'**
-  String get orderGlassEnterTable;
-
   /// No description provided for @orderGlassNoComment.
   ///
   /// In en, this message translates to:
@@ -12558,12 +12552,6 @@ abstract class AppLocalizations {
   /// **'Awaiting cancel decision'**
   String get orderGlassLineCancelAsked;
 
-  /// No description provided for @orderGlassOwnRegion.
-  ///
-  /// In en, this message translates to:
-  /// **'No district'**
-  String get orderGlassOwnRegion;
-
   /// No description provided for @orderGlassCookBy.
   ///
   /// In en, this message translates to:
@@ -12576,17 +12564,17 @@ abstract class AppLocalizations {
   /// **'{price} per portion'**
   String orderGlassPerUnit(String price);
 
-  /// No description provided for @orderGlassDelivery.
-  ///
-  /// In en, this message translates to:
-  /// **'Delivery'**
-  String get orderGlassDelivery;
-
   /// No description provided for @orderGlassFeeFromBranch.
   ///
   /// In en, this message translates to:
   /// **'The branch delivery price will be added to the bill'**
   String get orderGlassFeeFromBranch;
+
+  /// No description provided for @orderGlassMoreRegions.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} more'**
+  String orderGlassMoreRegions(int count);
 }
 
 class _AppLocalizationsDelegate

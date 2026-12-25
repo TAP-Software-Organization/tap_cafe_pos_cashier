@@ -2701,15 +2701,13 @@
   "orderGlassDetailsDeliveryHint": "сначала гость и адрес, потом блюда",
   "orderGlassEnterAddress": "Укажите адрес",
   "orderGlassEnterPhone": "Укажите телефон",
-  "orderGlassEnterTable": "Выберите стол",
   "orderGlassNoComment": "Без комментария",
   "orderGlassGuestName": "Имя гостя",
   "orderGlassDishes": "Блюда",
   "orderGlassLineWaiting": "Ещё не на кухне",
   "orderGlassLineCancelAsked": "Ждёт решения об отмене",
-  "orderGlassOwnRegion": "Без района",
   "orderGlassCookBy": "Приготовить к {time}",
   "orderGlassPerUnit": "{price} за порцию",
-  "orderGlassDelivery": "Доставка",
-  "orderGlassFeeFromBranch": "В счёт придёт стоимость доставки по цене филиала"
+  "orderGlassFeeFromBranch": "В счёт придёт стоимость доставки по цене филиала",
+  "orderGlassMoreRegions": "Ещё {count}"
 }

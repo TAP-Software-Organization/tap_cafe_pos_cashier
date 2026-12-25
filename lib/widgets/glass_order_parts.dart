@@ -549,7 +549,11 @@ class GlassNewLine extends StatelessWidget {
     required this.onDown,
     required this.onUp,
     this.onTap,
+    this.detail,
   });
+
+  /// Что выбрано: порция, добавки, состав комбо — до трёх строк.
+  final String? detail;
 
   final String name;
   final String sub;
@@ -565,7 +569,7 @@ class GlassNewLine extends StatelessWidget {
     return ConstrainedBox(
       constraints: const BoxConstraints(minHeight: height),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
         child: Row(
           children: [
             Expanded(
@@ -597,6 +601,17 @@ class GlassNewLine extends StatelessWidget {
                         height: 16 / 13,
                       ),
                     ),
+                    if (detail != null && detail!.isNotEmpty)
+                      Text(
+                        detail!,
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppStyle.caption.copyWith(
+                          color: AppColors.ink2,
+                          fontWeight: FontWeight.w600,
+                          height: 16 / 13,
+                        ),
+                      ),
                   ],
                 ),
               ),
@@ -713,7 +728,10 @@ class GlassField extends StatefulWidget {
     this.keyboardMark = false,
     this.active,
     this.enabled = true,
+    this.textCapitalization = TextCapitalization.none,
   });
+
+  final TextCapitalization textCapitalization;
 
   final TextEditingController controller;
   final ValueChanged<String> onChanged;
@@ -811,6 +829,7 @@ class _GlassFieldState extends State<GlassField> {
                   onChanged: widget.onChanged,
                   keyboardType: widget.keyboardType,
                   inputFormatters: widget.inputFormatters,
+                  textCapitalization: widget.textCapitalization,
                   cursorColor: AppColors.brand,
                   style: text,
                   decoration: InputDecoration(
@@ -946,6 +965,9 @@ class _GlassRegionGridState extends State<GlassRegionGrid> {
   final TextEditingController _query = TextEditingController();
   bool _searching = false;
 
+  /// «Ещё N» нажали: видны все районы, панель листается.
+  bool _showAll = false;
+
   /// Сколько плиток районов видно без поиска (вместе с «Без района» — шесть).
   static const _shown = 5;
 
@@ -977,17 +999,22 @@ class _GlassRegionGridState extends State<GlassRegionGrid> {
       if (selected != null && !_regions.any((r) => r.id == selected.id))
         selected,
     ];
+    // Без поиска — пять районов и плитка «Ещё N»; с открытым поиском или
+    // после «Ещё N» — все (панель листается); с запросом — найденные.
     final List<DeliveryRegion> found;
+    var more = 0;
     if (_searching && query.isNotEmpty) {
       found = all.where((r) => r.name.toLowerCase().contains(query)).toList();
+    } else if (_searching || _showAll || all.length <= _shown) {
+      found = all;
     } else {
       found = all.take(_shown).toList();
       if (selected != null && !found.any((r) => r.id == selected.id)) {
-        found
-          ..removeLast()
-          ..add(selected);
+        found.add(selected);
       }
+      more = all.length - found.length;
     }
+    final nothingFound = _searching && query.isNotEmpty && found.isEmpty;
     final columns = GlassLayout.of(context).narrow ? 2 : 3;
     final tiles = <Widget>[
       _tile(
@@ -1006,6 +1033,15 @@ class _GlassRegionGridState extends State<GlassRegionGrid> {
           money: true,
           on: region.id == selected?.id,
           onTap: () => widget.onChanged(region),
+        ),
+      if (more > 0)
+        _tile(
+          key: const ValueKey('region-more'),
+          name: l10n.orderGlassMoreRegions(more),
+          sub: l10n.deliveryRegionSearch,
+          money: false,
+          on: false,
+          onTap: () => setState(() => _showAll = true),
         ),
     ];
 
@@ -1066,9 +1102,10 @@ class _GlassRegionGridState extends State<GlassRegionGrid> {
           ),
         ],
         const SizedBox(height: 8),
-        if (tiles.isEmpty)
+        if (nothingFound)
           Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8),
+            key: const ValueKey('region-not-found'),
+            padding: const EdgeInsets.only(bottom: 8),
             child: Text(
               l10n.deliveryRegionNotFound,
               style: AppStyle.label.copyWith(
@@ -1076,20 +1113,19 @@ class _GlassRegionGridState extends State<GlassRegionGrid> {
                 fontWeight: FontWeight.w600,
               ),
             ),
-          )
-        else
-          LayoutBuilder(
-            builder: (context, box) {
-              final width = (box.maxWidth - 8 * (columns - 1)) / columns;
-              return Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final tile in tiles) SizedBox(width: width, child: tile),
-                ],
-              );
-            },
           ),
+        LayoutBuilder(
+          builder: (context, box) {
+            final width = (box.maxWidth - 8 * (columns - 1)) / columns;
+            return Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final tile in tiles) SizedBox(width: width, child: tile),
+              ],
+            );
+          },
+        ),
       ],
     );
   }
@@ -1334,7 +1370,7 @@ class _GlassDetailsPanelState extends State<GlassDetailsPanel> {
       clip: true,
       child: LayoutBuilder(
         builder: (context, box) {
-          final tight = box.maxHeight < 500;
+          final tight = box.maxHeight < 540;
           if (tight) {
             return SingleChildScrollView(
               padding: EdgeInsets.all(pad),
@@ -1413,7 +1449,10 @@ class _GlassDetailsPanelState extends State<GlassDetailsPanel> {
                                 ],
                               ),
                             ),
-                            if (phone != null && widget.onDigit != null) ...[
+                            // Пока есть знакомые гости, место цифр отдано их списку.
+                            if (phone != null &&
+                                widget.onDigit != null &&
+                                widget.hits.isEmpty) ...[
                               const SizedBox(height: 12),
                               _PhonePad(
                                 keyHeight: keyHeight,

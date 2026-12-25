@@ -598,6 +598,24 @@ class _MenuCartSidebarState extends State<MenuCartSidebar> {
       ],
     );
 
+    return PopScope(
+      // Системная «назад» при открытой панели «Детали» закрывает панель, а
+      // не экран.
+      canPop: !_detailsOpen,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _detailsOpen) setState(() => _detailsOpen = false);
+      },
+      child: _glassRow(g, menu, details, check, actions),
+    );
+  }
+
+  Widget _glassRow(
+    GlassLayout g,
+    Widget? menu,
+    Widget? details,
+    Widget check,
+    Widget actions,
+  ) {
     return FocusScope(
       child: Row(
         mainAxisSize: menu == null ? MainAxisSize.min : MainAxisSize.max,
@@ -810,18 +828,19 @@ class _MenuCartSidebarState extends State<MenuCartSidebar> {
             },
           ),
         ],
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4),
-          child: GlassTotalRow(
-            label: l10n.total,
-            // Цифра сервера, когда он ответил: он знает про акции. Пустому
-            // чеку — ноль: у доставки с районом итог был бы ценой поездки
-            // без единого блюда.
-            value: Money.format(
-              hasItems ? (cart.quote?.total ?? cart.totalAmount) : 0,
+        // Пустому чеку с известной ценой поездки итог не пишем, как и
+        // раньше: он был бы ценой поездки без единого блюда. Без неё — ноль.
+        if (hasItems || fee == null || fee <= 0)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: GlassTotalRow(
+              label: l10n.total,
+              // Цифра сервера, когда он ответил: он знает про акции.
+              value: Money.format(
+                hasItems ? (cart.quote?.total ?? cart.totalAmount) : 0,
+              ),
             ),
           ),
-        ),
         // Пока открыта панель «Детали», красная кнопка на экране — её
         // «Готово»; «На кухню» возвращается вместе с меню.
         if (hasItems && canCreate && !_detailsOpen) ...[

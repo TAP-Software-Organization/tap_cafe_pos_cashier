@@ -509,6 +509,23 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
         context.watch<AuthProvider>().user?.canCreateOrders ?? false;
     final g = GlassLayout.of(context);
 
+    return PopScope(
+      // Системная «назад» при открытой панели «Детали» закрывает панель.
+      canPop: !_detailsOpen,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _detailsOpen) setState(() => _detailsOpen = false);
+      },
+      child: _screen(context, l10n, order, canCreate, g),
+    );
+  }
+
+  Widget _screen(
+    BuildContext context,
+    AppLocalizations l10n,
+    PosOrder order,
+    bool canCreate,
+    GlassLayout g,
+  ) {
     return GlassBackground(
       child: Scaffold(
         key: _scaffoldKey,
@@ -771,35 +788,7 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
                     (type, orderTypeLabel(l10n, type)),
                 ],
               ),
-              // Что будет с деньгами — до «Сохранить», а не после.
-              // Доставка либо уходит из счёта, либо приходит в него, и
-              // напечатанный счёт от этого аннулируется. Бесплатную
-              // поездку не объявляем: «уходит из счёта 0.00» — шум.
-              if (_typeChanged &&
-                  (_type == OrderType.delivery || order.deliveryFee > 0)) ...[
-                const SizedBox(height: AppSpace.s2),
-                _Notice(
-                  text: _type == OrderType.delivery
-                      ? l10n.deliveryFeeWillBeAdded
-                      : l10n.deliveryFeeComesOff(
-                          Money.format(order.deliveryFee),
-                        ),
-                  hint: l10n.billReprintHint,
-                ),
-              ],
-              // Курьеру звонить по этому номеру. Для коробки телефон не
-              // обязателен, но доставка без него — это адрес и ни одной
-              // возможности переспросить.
-              if (isDelivery && _phone.text.trim().isEmpty) ...[
-                const SizedBox(height: AppSpace.s2),
-                Text(
-                  l10n.deliveryHasNoPhoneHint,
-                  style: AppStyle.caption.copyWith(
-                    color: AppColors.tintInk,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
+              ..._typeNotes(context, order),
             ],
           ),
         if (isDelivery)
@@ -849,6 +838,40 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
         ),
       ],
     );
+  }
+
+  /// Что будет с деньгами и кому звонить — до «Сохранить», а не после.
+  /// Стоит и в панели «Детали» под типом заказа, и в чеке над кнопкой.
+  List<Widget> _typeNotes(BuildContext context, PosOrder order) {
+    final l10n = l10nOf(context);
+    return [
+      // Доставка либо уходит из счёта, либо приходит в него, и
+      // напечатанный счёт от этого аннулируется. Бесплатную поездку не
+      // объявляем: «уходит из счёта 0.00» — шум.
+      if (_typeChanged &&
+          (_type == OrderType.delivery || order.deliveryFee > 0)) ...[
+        const SizedBox(height: AppSpace.s2),
+        _Notice(
+          text: _type == OrderType.delivery
+              ? l10n.deliveryFeeWillBeAdded
+              : l10n.deliveryFeeComesOff(Money.format(order.deliveryFee)),
+          hint: l10n.billReprintHint,
+        ),
+      ],
+      // Курьеру звонить по этому номеру. Для коробки телефон не обязателен,
+      // но доставка без него — это адрес и ни одной возможности
+      // переспросить.
+      if (_type == OrderType.delivery && _phone.text.trim().isEmpty) ...[
+        const SizedBox(height: AppSpace.s2),
+        Text(
+          l10n.deliveryHasNoPhoneHint,
+          style: AppStyle.caption.copyWith(
+            color: AppColors.tintInk,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ],
+    ];
   }
 
   /// Что сейчас со строкой заказа — второй строкой под именем.
@@ -989,7 +1012,11 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
                         : address,
                     subtitle: [
                       _region?.name ?? l10n.deliveryRegionNone,
-                      if (order.deliveryFee > 0)
+                      // Цена — только та, что сейчас на коробке: рядом с
+                      // новым районом или типом старая цифра врала бы.
+                      if (!_regionChanged &&
+                          !_typeChanged &&
+                          order.deliveryFee > 0)
                         Money.format(order.deliveryFee),
                     ].join(' · '),
                     onTap: openDetails,
@@ -1028,8 +1055,10 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
                             _added[index].lineTotal / _added[index].quantity,
                           ),
                         ),
-                        ?_addedDetail(_added[index], lang),
+                        if (_added[index].quantity > 1)
+                          Money.format(_added[index].lineTotal),
                       ].join(' · '),
+                      detail: _addedDetail(_added[index], lang),
                       quantity: _added[index].quantity,
                       // У последней порции «−» снимает строку.
                       onDown: _saving ? null : () => _changeAddedAt(index, -1),
@@ -1073,6 +1102,7 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
           // Пока открыта панель «Детали», красная кнопка на экране — её
           // «Готово»; «Сохранить» возвращается вместе с меню.
           if (!_detailsOpen) ...[
+            ..._typeNotes(context, order),
             const SizedBox(height: AppSpace.g4),
             GlassPrimaryButton(
               key: const ValueKey('order-glass-save'),

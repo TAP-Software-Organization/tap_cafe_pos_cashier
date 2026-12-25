@@ -7059,9 +7059,6 @@ class AppLocalizationsTk extends AppLocalizations {
   String get orderGlassEnterPhone => 'Telefony görkeziň';
 
   @override
-  String get orderGlassEnterTable => 'Stol saýlaň';
-
-  @override
   String get orderGlassNoComment => 'Bellik ýok';
 
   @override
@@ -7077,9 +7074,6 @@ class AppLocalizationsTk extends AppLocalizations {
   String get orderGlassLineCancelAsked => 'Ýatyrmak kararyna garaşýar';
 
   @override
-  String get orderGlassOwnRegion => 'Etrapsyz';
-
-  @override
   String orderGlassCookBy(String time) {
     return '$time taýýarlamaly';
   }
@@ -7090,9 +7084,11 @@ class AppLocalizationsTk extends AppLocalizations {
   }
 
   @override
-  String get orderGlassDelivery => 'Eltip bermek';
-
-  @override
   String get orderGlassFeeFromBranch =>
       'Hasaba şahamçanyň eltip bermek bahasy goşular';
+
+  @override
+  String orderGlassMoreRegions(int count) {
+    return 'Ýene $count';
+  }
 }

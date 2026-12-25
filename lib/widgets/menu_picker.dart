@@ -193,7 +193,8 @@ class _MenuPickerState extends State<MenuPicker> {
       );
       pages = MenuProductGrid.glassPages(
         shown,
-        GlassLayout.of(context).dishColumns * MenuProductCard.glassRows,
+        GlassLayout.of(context).dishColumns *
+            MenuProductCard.glassRowsFor(context),
       );
       if (_page >= pages) _page = pages - 1;
     }

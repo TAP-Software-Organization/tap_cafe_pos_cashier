@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tap_console/blocs/cart/cart.dart';
+import 'package:tap_console/models/guest_hit.dart';
 import 'package:tap_console/models/models.dart';
 import 'package:tap_console/screens/order_edit_screen.dart';
 import 'package:tap_console/screens/quick_order_screen.dart';
@@ -491,4 +492,260 @@ void main() {
       expect(find.byKey(const ValueKey('edit-delivery-price')), findsNothing);
     });
   }
+
+  testWidgets('двадцать районов: пять и «Ещё 15», поиск показывает все', (
+    tester,
+  ) async {
+    connectDemoRegions(20);
+    final demo = await pumpGlassOrder(
+      tester,
+      size: glassOrderSizes.first,
+      home: (_) => const QuickOrderScreen(orderType: OrderType.delivery),
+    );
+    Finder region(int id) => find.byKey(ValueKey('region-$id'));
+
+    expect(region(5), findsOneWidget);
+    expect(region(6), findsNothing);
+    expect(find.text('Ещё 15'), findsOneWidget);
+
+    // «Ещё N» открывает полный список; панель листается.
+    await tester.ensureVisible(find.byKey(const ValueKey('region-more')));
+    await tester.tap(find.byKey(const ValueKey('region-more')));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.byKey(const ValueKey('region-more')), findsNothing);
+    expect(region(20), findsOneWidget);
+    await tester.ensureVisible(region(20));
+    await tester.tap(region(20));
+    await tester.pumpAndSettle();
+    expect(demo.cart.state.deliveryRegion?.id, 20);
+  });
+
+  testWidgets('поиск района: пустой запрос — все, незнакомый — «нет»', (
+    tester,
+  ) async {
+    connectDemoRegions(20);
+    await pumpGlassOrder(
+      tester,
+      size: glassOrderSizes.last,
+      home: (_) => const QuickOrderScreen(orderType: OrderType.delivery),
+    );
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('region-search-toggle')),
+    );
+    await tester.tap(find.byKey(const ValueKey('region-search-toggle')));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    for (var id = 1; id <= 20; id++) {
+      expect(find.byKey(ValueKey('region-$id')), findsOneWidget);
+    }
+    expect(find.byKey(const ValueKey('region-not-found')), findsNothing);
+
+    await tester.enterText(
+      find.byKey(const ValueKey('region-search')),
+      'такого нет',
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('region-not-found')), findsOneWidget);
+    expect(find.text('Такого района нет'), findsOneWidget);
+    expect(find.byKey(const ValueKey('region-1')), findsNothing);
+  });
+
+  for (final height in const [768.0, 710.0]) {
+    testWidgets('три знакомых гостя видны под телефоном, высота $height', (
+      tester,
+    ) async {
+      connectDemoGuests(const [
+        GuestHit(phone: '+99365112233', name: 'Мерджен', ordersHere: 4),
+        GuestHit(phone: '+99365112244', name: 'Ораз', address: 'Мир 3'),
+        GuestHit(phone: '+99365112255', name: 'Лейла', ordersHere: 1),
+      ]);
+      await pumpGlassOrder(
+        tester,
+        size: Size(1138, height),
+        home: (_) => const QuickOrderScreen(orderType: OrderType.delivery),
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('header-phone')),
+        '65112',
+      );
+      await tester.pumpAndSettle(const Duration(milliseconds: 400));
+      expect(tester.takeException(), isNull);
+
+      // Цифры уступают место списку; все три подсказки над «Готово».
+      expect(_pad, findsNothing);
+      final done = tester.getRect(
+        find.byKey(const ValueKey('order-glass-details-done')),
+      );
+      expect(find.byType(GlassGuestHit), findsNWidgets(3));
+      for (var i = 0; i < 3; i++) {
+        final hit = tester.getRect(find.byType(GlassGuestHit).at(i));
+        expect(hit.bottom, lessThanOrEqualTo(done.top));
+      }
+
+      await tester.tap(find.textContaining('Лейла'));
+      await tester.pumpAndSettle();
+      expect(find.byType(GlassGuestHit), findsNothing);
+      expect(_pad, findsOneWidget);
+    });
+  }
+
+  for (final size in const [
+    Size(1366, 580),
+    Size(1024, 580),
+    Size(1366, 620),
+  ]) {
+    testWidgets('панель «Детали» на низком окне ${size.height.toInt()} '
+        '(${size.width.toInt()})', (tester) async {
+      connectDemoRegions();
+      await pumpGlassOrder(
+        tester,
+        size: size,
+        home: (_) => const QuickOrderScreen(orderType: OrderType.delivery),
+      );
+      expect(tester.takeException(), isNull);
+      expect(_panel, findsOneWidget);
+      // «Готово» целиком на экране.
+      final done = tester.getRect(
+        find.byKey(const ValueKey('order-glass-details-done')),
+      );
+      expect(done.bottom, lessThanOrEqualTo(size.height));
+      await _details(tester, open: false);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('системная «назад» закрывает панель, потом экран', (
+    tester,
+  ) async {
+    late BuildContext root;
+    final demo = await pumpGlassOrder(
+      tester,
+      size: glassOrderSizes.first,
+      home: (context) {
+        root = context;
+        return const Scaffold(body: SizedBox.shrink());
+      },
+    );
+    Navigator.of(root).push(
+      MaterialPageRoute<void>(
+        builder: (_) => const QuickOrderScreen(orderType: OrderType.delivery),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(_panel, findsOneWidget);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(_panel, findsNothing);
+    expect(find.byType(QuickOrderScreen), findsOneWidget);
+    expect(demo.cart.state.isExpanded, isTrue);
+
+    // Панели нет — «назад» уходит с экрана и складывает корзину.
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(QuickOrderScreen), findsNothing);
+    expect(demo.cart.state.isExpanded, isFalse);
+  });
+
+  testWidgets('правка: системная «назад» закрывает панель, потом экран', (
+    tester,
+  ) async {
+    late BuildContext root;
+    await pumpGlassOrder(
+      tester,
+      size: glassOrderSizes.first,
+      home: (context) {
+        root = context;
+        return const Scaffold(body: SizedBox.shrink());
+      },
+    );
+    Navigator.of(root).push(
+      MaterialPageRoute<void>(
+        builder: (_) => OrderEditScreen(order: demoOrder()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await _details(tester, open: true);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(_panel, findsNothing);
+    expect(find.byType(OrderEditScreen), findsOneWidget);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(OrderEditScreen), findsNothing);
+  });
+
+  testWidgets('правка: что будет со счётом, видно и в чеке над «Сохранить»', (
+    tester,
+  ) async {
+    connectDemoRegions();
+    await pumpGlassOrder(
+      tester,
+      size: glassOrderSizes.first,
+      home: (_) => OrderEditScreen(order: demoOrder(orderType: 'DELIVERY')),
+    );
+    // Цена поездки, какая она на коробке, — под адресом.
+    expect(find.textContaining('Без района · 23.00 m'), findsOneWidget);
+
+    await _details(tester, open: true);
+    await tester.ensureVisible(find.byKey(const ValueKey('region-2')));
+    await tester.tap(find.byKey(const ValueKey('region-2')));
+    await tester.pumpAndSettle();
+    await _details(tester, open: false);
+    // Район новый — старой цены рядом с ним нет.
+    expect(find.text('Беркарар'), findsOneWidget);
+    expect(find.textContaining('Беркарар · 23.00 m'), findsNothing);
+
+    await _details(tester, open: true);
+    await tester.tap(find.text('С собой'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('уходит из счёта'), findsOneWidget);
+    await _details(tester, open: false);
+    expect(tester.takeException(), isNull);
+    expect(find.textContaining('уходит из счёта'), findsOneWidget);
+    expect(find.textContaining('аннулируется'), findsOneWidget);
+    expect(find.byKey(const ValueKey('order-glass-save')), findsOneWidget);
+  });
+
+  testWidgets('строка чека: у двух порций видна и сумма строки', (
+    tester,
+  ) async {
+    final demo = await pumpGlassOrder(
+      tester,
+      size: glassOrderSizes.last,
+      home: (_) => const QuickOrderScreen(orderType: OrderType.takeaway),
+    );
+    demo.cart.add(CartAddProduct(product: demo.dishes.first, quantity: 2));
+    await tester.pumpAndSettle();
+    expect(find.text('95.00 m за порцию · 190.00 m'), findsOneWidget);
+
+    demo.cart.add(CartAddProduct(product: demo.dishes[3]));
+    await tester.pumpAndSettle();
+    expect(find.text('60.00 m за порцию'), findsOneWidget);
+  });
+
+  testWidgets('пустой чек: с тарифом района итог не пишем, без него — ноль', (
+    tester,
+  ) async {
+    connectDemoRegions();
+    final demo = await pumpGlassOrder(
+      tester,
+      size: glassOrderSizes.first,
+      home: (_) => const QuickOrderScreen(orderType: OrderType.delivery),
+    );
+    expect(find.text('Итого'), findsOneWidget);
+    expect(find.text('0.00 m'), findsWidgets);
+
+    await tester.tap(find.byKey(const ValueKey('region-4')));
+    await tester.pumpAndSettle();
+    expect(find.text('Итого'), findsNothing);
+    expect(find.text('23.00 m'), findsOneWidget);
+
+    demo.cart.add(CartAddProduct(product: demo.dishes.first));
+    await tester.pumpAndSettle();
+    expect(find.text('Итого'), findsOneWidget);
+  });
 }

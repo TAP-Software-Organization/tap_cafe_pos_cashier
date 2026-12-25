@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:tap_console/widgets/glass_order_parts.dart';
 import 'package:provider/provider.dart';
 
 import '../l10n/app_l10n.dart';
@@ -207,14 +209,7 @@ class _OrderLineEditorState extends State<OrderLineEditor> {
         const SizedBox(height: AppSpace.s5),
         Row(
           children: [
-            Expanded(
-              child: Text(
-                slot.nameForLang(lang),
-                style: AppStyle.labelXs.copyWith(
-                  color: AppColors.textSecondary,
-                ),
-              ),
-            ),
+            Expanded(child: GlassFieldLabel(slot.nameForLang(lang))),
             DsPill(
               label: '${_slotPicks[slot.id]?.length ?? 0} / ${slot.quantity}',
               tone: (_slotPicks[slot.id]?.length ?? 0) == slot.quantity
@@ -267,18 +262,19 @@ class _OrderLineEditorState extends State<OrderLineEditor> {
       subtitle: l10n.editLineSubtitle,
       footer: Row(
         children: [
-          Expanded(
-            child: DsButton(
-              label: l10n.cancel,
-              expand: true,
-              onPressed: () => Navigator.of(context).pop(),
-            ),
+          GlassPill(
+            label: l10n.cancel,
+            tone: GlassPillTone.strong,
+            height: 56,
+            blur: false,
+            onPressed: () => Navigator.of(context).pop(),
           ),
-          const SizedBox(width: AppSpace.s2),
+          const SizedBox(width: AppSpace.g4),
           Expanded(
-            child: DsButton.primary(
+            child: GlassPrimaryButton(
               label: l10n.save,
-              expand: true,
+              icon: Icons.check,
+              height: 56,
               busy: _saving,
               onPressed: _changed && _slotsComplete ? _save : null,
             ),
@@ -288,34 +284,18 @@ class _OrderLineEditorState extends State<OrderLineEditor> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            l10n.quantity,
-            style: AppStyle.labelXs.copyWith(color: AppColors.textSecondary),
-          ),
+          GlassFieldLabel(l10n.quantity),
           const SizedBox(height: 6),
           Row(
             children: [
-              DsIconButton(
-                icon: Icons.remove,
-                onPressed: _quantity > 1
-                    ? () => setState(() => _quantity--)
-                    : null,
-              ),
-              SizedBox(
-                width: 56,
-                child: Text(
-                  '$_quantity',
-                  textAlign: TextAlign.center,
-                  style: AppStyle.h4Semibold.copyWith(
-                    color: AppColors.textPrimary,
-                  ),
-                ),
-              ),
               // Deliberately capped at what the kitchen already has. More
               // portions are a new line, added from the menu.
-              DsIconButton(
-                icon: Icons.add,
-                onPressed: _quantity < widget.item.quantity
+              GlassQtyStepper(
+                quantity: _quantity,
+                onDown: _quantity > 1
+                    ? () => setState(() => _quantity--)
+                    : null,
+                onUp: _quantity < widget.item.quantity
                     ? () => setState(() => _quantity++)
                     : null,
               ),
@@ -323,72 +303,44 @@ class _OrderLineEditorState extends State<OrderLineEditor> {
               Expanded(
                 child: Text(
                   l10n.morePortionsAsNewLine,
-                  style: AppStyle.paraXs.copyWith(
-                    color: AppColors.textTertiary,
+                  style: AppStyle.caption.copyWith(
+                    color: AppColors.ink3,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
             ],
           ),
           const SizedBox(height: AppSpace.s5),
-          Text(
-            l10n.dishNote,
-            style: AppStyle.labelXs.copyWith(color: AppColors.textSecondary),
-          ),
-          const SizedBox(height: 6),
-          TextField(
+          GlassField(
+            label: l10n.dishNote,
             controller: _note,
-            maxLength: 250,
+            hint: l10n.dishNoteHint,
+            icon: Icons.chat_bubble_outline,
+            keyboardMark: true,
+            inputFormatters: [LengthLimitingTextInputFormatter(250)],
             textCapitalization: TextCapitalization.sentences,
-            style: AppStyle.labelSm.copyWith(color: AppColors.textPrimary),
-            decoration: InputDecoration(
-              hintText: l10n.dishNoteHint,
-              hintStyle: AppStyle.paraSm.copyWith(color: AppColors.textFaint),
-              counterText: '',
-            ),
             onChanged: (_) => setState(() {}),
           ),
           if (available.isNotEmpty) ...[
             const SizedBox(height: AppSpace.s5),
-            Text(
-              l10n.extras,
-              style: AppStyle.labelXs.copyWith(color: AppColors.textSecondary),
-            ),
+            GlassFieldLabel(l10n.extras),
             const SizedBox(height: 6),
             for (final extra in available)
-              Padding(
-                padding: const EdgeInsets.only(bottom: AppSpace.s2),
-                child: DsRow(
-                  minHeight: 52,
-                  onTap: () => setState(() {
-                    if (!_extraIds.remove(extra.id)) _extraIds.add(extra.id);
-                  }),
-                  children: [
-                    GlassGlyph.of(
-                      _extraIds.contains(extra.id)
-                          ? Icons.check_box
-                          : Icons.check_box_outline_blank,
-                      size: 20,
-                      color: _extraIds.contains(extra.id)
-                          ? AppColors.textBrand
-                          : AppColors.textFaint,
-                    ),
-                    const SizedBox(width: AppSpace.s3),
-                    Expanded(
-                      child: Text(
-                        extra.name,
-                        style: AppStyle.labelSm.copyWith(
-                          color: AppColors.textPrimary,
-                        ),
-                      ),
-                    ),
-                    Text(
-                      Money.addition(extra.price),
-                      style: AppStyle.paraSm.copyWith(
-                        color: AppColors.textTertiary,
-                      ),
-                    ),
-                  ],
+              GlassChoiceRow(
+                title: extra.name,
+                selected: _extraIds.contains(extra.id),
+                onTap: () => setState(() {
+                  if (!_extraIds.remove(extra.id)) _extraIds.add(extra.id);
+                }),
+                trailing: Text(
+                  Money.addition(extra.price),
+                  style: AppStyle.label.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: _extraIds.contains(extra.id)
+                        ? AppColors.onSelected
+                        : AppColors.ink2,
+                  ),
                 ),
               ),
           ],
@@ -419,49 +371,40 @@ class _SlotOptionRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return DsRow(
-      minHeight: 52,
-      children: [
-        Expanded(
-          child: Text(
-            label,
-            style: AppStyle.labelSm.copyWith(
-              color: count > 0
-                  ? AppColors.textPrimary
-                  : AppColors.textSecondary,
+    return GlassSurface(
+      level: GlassLevel.soft,
+      radius: AppRadius.inner,
+      blur: false,
+      padding: const EdgeInsets.fromLTRB(14, 4, 4, 4),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              style: AppStyle.body.copyWith(
+                fontWeight: count > 0 ? FontWeight.w700 : FontWeight.w600,
+                color: count > 0 ? AppColors.ink : AppColors.ink2,
+              ),
             ),
           ),
-        ),
-        if (priceDelta > 0) ...[
-          Text(
-            Money.addition(priceDelta),
-            style: AppStyle.paraSm.copyWith(color: AppColors.textTertiary),
+          if (priceDelta > 0) ...[
+            Text(
+              Money.addition(priceDelta),
+              style: AppStyle.label.copyWith(
+                color: AppColors.ink2,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(width: AppSpace.s3),
+          ],
+          GlassQtyStepper(
+            quantity: count,
+            dim: count == 0,
+            onDown: count > 0 ? onRemove : null,
+            onUp: canAdd ? onAdd : null,
           ),
-          const SizedBox(width: AppSpace.s3),
         ],
-        DsIconButton(
-          icon: Icons.remove,
-          size: 36,
-          iconSize: 18,
-          onPressed: count > 0 ? onRemove : null,
-        ),
-        SizedBox(
-          width: 28,
-          child: Text(
-            '$count',
-            textAlign: TextAlign.center,
-            style: AppStyle.labelSm.copyWith(
-              color: count > 0 ? AppColors.textPrimary : AppColors.textFaint,
-            ),
-          ),
-        ),
-        DsIconButton(
-          icon: Icons.add,
-          size: 36,
-          iconSize: 18,
-          onPressed: canAdd ? onAdd : null,
-        ),
-      ],
+      ),
     );
   }
 }

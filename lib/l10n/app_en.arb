@@ -3989,17 +3989,16 @@
   "orderGlassDetailsDeliveryHint": "guest and address first, then dishes",
   "orderGlassEnterAddress": "Add the address",
   "orderGlassEnterPhone": "Add the phone",
-  "orderGlassEnterTable": "Choose a table",
   "orderGlassNoComment": "No comment",
   "orderGlassGuestName": "Guest name",
   "orderGlassDishes": "Dishes",
   "orderGlassLineWaiting": "Not in the kitchen yet",
   "orderGlassLineCancelAsked": "Awaiting cancel decision",
-  "orderGlassOwnRegion": "No district",
   "orderGlassCookBy": "Ready by {time}",
   "@orderGlassCookBy": {"placeholders": {"time": {"type": "String"}}},
   "orderGlassPerUnit": "{price} per portion",
   "@orderGlassPerUnit": {"placeholders": {"price": {"type": "String"}}},
-  "orderGlassDelivery": "Delivery",
-  "orderGlassFeeFromBranch": "The branch delivery price will be added to the bill"
+  "orderGlassFeeFromBranch": "The branch delivery price will be added to the bill",
+  "orderGlassMoreRegions": "{count} more",
+  "@orderGlassMoreRegions": {"placeholders": {"count": {"type": "int"}}}
 }

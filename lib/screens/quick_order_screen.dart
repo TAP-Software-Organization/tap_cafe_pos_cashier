@@ -71,8 +71,17 @@ class _QuickOrderScreenState extends State<QuickOrderScreen> {
   /// Иначе на дашборде, куда кассир возвращается, поверх списка заказов
   /// висела бы раскрытая панель, которую он не открывал.
   void _close() {
-    context.read<CartBloc>().add(CartUpdateIsExpanded(false));
+    _fold();
     Navigator.of(context).pop();
+  }
+
+  bool _folded = false;
+
+  /// Один раз, откуда бы ни уходили: плиткой возврата или системной «назад».
+  void _fold() {
+    if (_folded) return;
+    _folded = true;
+    context.read<CartBloc>().add(CartUpdateIsExpanded(false));
   }
 
   void _showProduct(Product product) {
@@ -93,6 +102,22 @@ class _QuickOrderScreenState extends State<QuickOrderScreen> {
         context.watch<AuthProvider>().user?.canCreateOrders ?? false;
     final g = GlassLayout.of(context);
 
+    return PopScope(
+      // Системная «назад» тоже складывает корзину. Открытую панель «Детали»
+      // она сначала закрывает — это решает чек (`MenuCartSidebar`).
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) _fold();
+      },
+      child: _screen(context, l10n, canCreate, g),
+    );
+  }
+
+  Widget _screen(
+    BuildContext context,
+    AppLocalizations l10n,
+    bool canCreate,
+    GlassLayout g,
+  ) {
     return GlassBackground(
       child: Scaffold(
         key: _scaffoldKey,

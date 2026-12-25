@@ -7143,9 +7143,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get orderGlassEnterPhone => 'Add the phone';
 
   @override
-  String get orderGlassEnterTable => 'Choose a table';
-
-  @override
   String get orderGlassNoComment => 'No comment';
 
   @override
@@ -7161,9 +7158,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get orderGlassLineCancelAsked => 'Awaiting cancel decision';
 
   @override
-  String get orderGlassOwnRegion => 'No district';
-
-  @override
   String orderGlassCookBy(String time) {
     return 'Ready by $time';
   }
@@ -7174,9 +7168,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get orderGlassDelivery => 'Delivery';
-
-  @override
   String get orderGlassFeeFromBranch =>
       'The branch delivery price will be added to the bill';
+
+  @override
+  String orderGlassMoreRegions(int count) {
+    return '$count more';
+  }
 }
