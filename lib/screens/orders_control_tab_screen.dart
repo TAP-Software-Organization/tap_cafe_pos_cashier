@@ -11,6 +11,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../blocs/blocs.dart';
 import '../providers/providers.dart';
 import '../services/orders_api_service.dart';
+import '../services/sync_api_service.dart';
 import '../utils/api_error_message.dart';
 import '../widgets/confirm_dialog.dart';
 import '../widgets/delivery_stage.dart';
@@ -59,6 +60,14 @@ final RegExp _numberSign = RegExp(r'^[#№]\s*(\d+)$');
 /// подпись переносится на вторую строку и столбик начинает прыгать.
 const double _kGamePanelWidth = 320;
 
+/// Сколько верхняя полоса оставляет заголовку с подзаголовком и кнопке
+/// возврата, прежде чем отдать остальное правой части.
+const double _kTopBarTitleRoom = 220;
+const double _kTopBarBackRoom = 130;
+
+/// Уже этого полоса обходится без часов: они есть на самой кассе.
+const double _kTopBarClockFrom = 900;
+
 class OrdersControlTabScreen extends StatefulWidget {
   const OrdersControlTabScreen({
     super.key,
@@ -68,7 +77,18 @@ class OrdersControlTabScreen extends StatefulWidget {
     this.ordersApi,
     this.tableTimeApi,
     this.topBarActions,
+    this.onLanguageChanged,
+    this.syncApi,
   });
+
+  /// Откуда полоса узнаёт, на связи ли бокс. Подменяется в тестах, чтобы
+  /// боевая правая часть полосы не ходила в сеть.
+  final SyncApiService? syncApi;
+
+  /// Кассир сменил язык кнопкой в верхней полосе: снаружи перечитывают то,
+  /// что переведено на сервере (меню). Действует, пока правая часть полосы
+  /// своя, а не подменена через [topBarActions].
+  final VoidCallback? onLanguageChanged;
 
   /// Правая часть верхней полосы. Null — как в кассе: касса, смена, язык,
   /// связь и часы ([ConsoleStatusActions]). Подменяется в тестах: полоса
@@ -219,10 +239,24 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
     });
   }
 
+  /// Список меняется — отложенный поиск прежнего списка больше не нужен.
+  ///
+  /// Набранное уходит в бокс через 400 мс; сменить раздел успевают быстрее,
+  /// и запрос «плов» из доставки падал бы уже на счета стола, у которого
+  /// поле поиска при этом пустое.
+  void _dropPendingSearch() {
+    _searchDebounce?.cancel();
+    _searchDebounce = null;
+  }
+
   void _openTable(RestaurantTable table, RestaurantHall hall) {
+    _dropPendingSearch();
     setState(() {
       _table = table;
       _hall = hall;
+      // План вернётся на зал этого стола: баннер мог привести к столу из
+      // другого зала, чем тот, что был выбран.
+      _floorHall = hall.id;
       _showingType = null;
       _showingAll = false;
       _showingBookings = false;
@@ -329,6 +363,7 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
   /// рабочем списке кассиры путали с живыми. Они — под своими фильтрами.
   void _openOrderType(String orderType) {
     const status = kOrdersLive;
+    _dropPendingSearch();
     setState(() {
       _table = null;
       _hall = null;
@@ -352,6 +387,7 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
   /// Единственный экран, где видно не только сегодняшнее: за октябрьским
   /// счётом приходят сюда, а не на стол, где он мешал бы живым.
   void _openAllOrders() {
+    _dropPendingSearch();
     setState(() {
       _table = null;
       _hall = null;
@@ -365,6 +401,7 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
   }
 
   void _backToTables() {
+    _dropPendingSearch();
     setState(() {
       _table = null;
       _hall = null;
@@ -475,6 +512,7 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
   /// заказ, и возвращаются отсюда всегда через один из остальных разделов,
   /// а каждый из них перечитывает своё сам.
   void _openBookings() {
+    _dropPendingSearch();
     setState(() {
       _table = null;
       _hall = null;
@@ -599,15 +637,58 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          GlassTopBar(
-            // У стола полоса называет стол и ведёт назад, к плану; во всех
-            // остальных разделах это «Заказы» с живой строкой о том, что
-            // сейчас на экране.
-            title: table?.name ?? l10n.orders,
-            subtitle: _subtitle(context),
-            backLabel: table == null ? null : l10n.backToTables,
-            onBack: table == null ? null : _backToTables,
-            actions: widget.topBarActions ?? const [ConsoleStatusActions()],
+          // Правая часть полосы шире, чем кажется: касса, смена, язык,
+          // связь, часы — а на туркменском и с раскрытой шторкой разделов
+          // (264 px) на экране 1024 ей не хватает места. Поэтому она сидит в
+          // коробке с потолком ширины: сначала уходят часы, потом всё, что
+          // осталось, ужимается целиком. Заголовок режется последним — ему
+          // всегда оставлено место.
+          LayoutBuilder(
+            builder: (context, box) {
+              final reserved =
+                  _kTopBarTitleRoom + (table == null ? 0 : _kTopBarBackRoom);
+              final room = (box.maxWidth - reserved).clamp(
+                0.0,
+                double.infinity,
+              );
+              final actions =
+                  widget.topBarActions ??
+                  [
+                    ConsoleStatusActions(
+                      onLanguageChanged: widget.onLanguageChanged,
+                      syncApi: widget.syncApi,
+                      showClock: box.maxWidth >= _kTopBarClockFrom,
+                    ),
+                  ];
+              return GlassTopBar(
+                // У стола полоса называет стол и ведёт назад, к плану; во
+                // всех остальных разделах это «Заказы» с живой строкой о
+                // том, что сейчас на экране.
+                title: table?.name ?? l10n.orders,
+                subtitle: _subtitle(context),
+                backLabel: table == null ? null : l10n.backToTables,
+                onBack: table == null ? null : _backToTables,
+                actions: [
+                  if (actions.isNotEmpty)
+                    ConstrainedBox(
+                      constraints: BoxConstraints(maxWidth: room),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerRight,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            for (final (i, action) in actions.indexed) ...[
+                              if (i > 0) const SizedBox(width: 10),
+                              action,
+                            ],
+                          ],
+                        ),
+                      ),
+                    ),
+                ],
+              );
+            },
           ),
           Expanded(child: content),
         ],

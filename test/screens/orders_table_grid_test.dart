@@ -271,6 +271,15 @@ void main() {
           .count,
       '1 / 1',
     );
+    // И вкладка самого зала в ряду залов говорит то же.
+    expect(
+      tester
+          .widget<GlassTabs<String>>(find.byType(GlassTabs<String>))
+          .tabs
+          .single
+          .count,
+      '1 / 1',
+    );
   });
 
   /// The number is what a cashier looks for, so it is pulled out of a name
@@ -585,6 +594,15 @@ void main() {
           .widget<GlassActionTile>(
             find.byKey(const ValueKey('orders-section-floor')),
           )
+          .count,
+      '1 / 3',
+    );
+    // И вкладка самого зала в ряду залов говорит то же.
+    expect(
+      tester
+          .widget<GlassTabs<String>>(find.byType(GlassTabs<String>))
+          .tabs
+          .single
           .count,
       '1 / 3',
     );

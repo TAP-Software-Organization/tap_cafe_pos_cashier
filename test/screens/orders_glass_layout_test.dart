@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tap_console/providers/language_provider.dart';
 import 'package:tap_console/screens/orders_control_tab_screen.dart';
 import 'package:tap_console/utils/glass_prefs.dart';
+import 'package:tap_console/widgets/console_header.dart';
 import 'package:tap_console/widgets/ds/ds.dart';
 import 'package:tap_console/widgets/join_tables_drawer.dart';
 import 'package:tap_console/widgets/pos_order_card.dart';
@@ -280,6 +281,171 @@ void main() {
     // Снова «Терраса», а не первый зал.
     expect(find.text('268.00 m'), findsOneWidget);
     expect(find.text('160.00 m'), findsNothing);
+    await _close(tester);
+  });
+
+  // Боевая полоса: касса, смена, кнопка языка, связь и часы — как в проде.
+  // Самый тесный случай — 1024 с раскрытой шторкой разделов и туркменскими
+  // подписями.
+  for (final size in _sizes) {
+    for (final lang in ['ru', 'tm']) {
+      for (final expanded in [false, true]) {
+        final tag =
+            '${size.width.toInt()}×${size.height.toInt()}, $lang, '
+            'шторка ${expanded ? 'раскрыта' : 'закрыта'}';
+        testWidgets('верхняя полоса с боевыми действиями помещается: $tag', (
+          tester,
+        ) async {
+          tester.view.physicalSize = size;
+          tester.view.devicePixelRatio = 1;
+          addTearDown(tester.view.reset);
+          addTearDown(() => LanguageProvider.instance.setLanguage('ru'));
+          await tester.pumpWidget(
+            ordersDemoApp(
+              liveTopBar: true,
+              sidebarExpanded: expanded,
+              lang: lang,
+            ),
+          );
+          await tester.pump();
+          await tester.pump();
+          expect(find.byType(ConsoleStatusActions), findsOneWidget);
+          expect(tester.takeException(), isNull, reason: 'зал, $tag');
+
+          for (final section in ['delivery', 'bookings', 'all']) {
+            await openOrdersSection(tester, section);
+            expect(tester.takeException(), isNull, reason: '$section, $tag');
+          }
+
+          // У стола слева ещё и кнопка возврата.
+          await openOrdersSection(tester, 'floor');
+          await tester.tap(find.text('160.00 m'), warnIfMissed: false);
+          await tester.pump();
+          await tester.pump();
+          expect(find.byType(GlassBackButton), findsOneWidget);
+          expect(tester.takeException(), isNull, reason: 'стол, $tag');
+          await _close(tester);
+        });
+      }
+    }
+  }
+
+  testWidgets('смена языка в полосе доходит до того, кто держит экран', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1366, 768);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    addTearDown(() => LanguageProvider.instance.setLanguage('ru'));
+    await tester.pumpWidget(ordersDemoApp(liveTopBar: true));
+    await tester.pump();
+    final screen = tester.widget<OrdersControlTabScreen>(
+      find.byType(OrdersControlTabScreen),
+    );
+    // Параметр есть и доходит до боевой полосы.
+    expect(screen.topBarActions, isNull);
+    expect(
+      tester
+          .widget<ConsoleStatusActions>(find.byType(ConsoleStatusActions))
+          .onLanguageChanged,
+      screen.onLanguageChanged,
+    );
+    await _close(tester);
+  });
+
+  testWidgets('отложенный поиск не догоняет кассира в другом разделе', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1366, 768);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final orders = DemoOrders(demoOrders());
+    await tester.pumpWidget(ordersDemoApp(provider: orders));
+    await tester.pump();
+    await openOrdersSection(tester, 'delivery');
+
+    await tester.enterText(find.byType(TextField), '65 12-34-56');
+    // Сразу, не дожидаясь 400 мс, — в другой список.
+    await openOrdersSection(tester, 'takeaway');
+    await tester.pump(const Duration(milliseconds: 500));
+
+    expect(orders.searches, isEmpty);
+    // И поле в новом списке пустое.
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).controller!.text,
+      '',
+    );
+
+    // А на месте поиск работает как раньше.
+    await tester.enterText(find.byType(TextField), '65 12-34-56');
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(orders.searches, ['65123456']);
+    await _close(tester);
+  });
+
+  testWidgets('план возвращается на зал стола, открытого баннером', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(2200, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final orders = DemoOrders(demoOrders());
+    await tester.pumpWidget(ordersDemoApp(provider: orders));
+    await tester.pump();
+    // Кассир смотрит на «Основной»; баннер зовёт к столу на «Террасе».
+    expect(find.text('160.00 m'), findsOneWidget);
+    orders.focusOrder(orderId: 'x', tableId: 't22');
+    await tester.pump();
+    await tester.pump();
+    await tester.pump();
+    expect(find.byType(GlassBackButton), findsOneWidget);
+
+    await tester.tap(find.byType(GlassBackButton));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('268.00 m'), findsOneWidget);
+    expect(find.text('160.00 m'), findsNothing);
+    await tester.pump(const Duration(seconds: 7));
+    await _close(tester);
+  });
+
+  testWidgets('стол ищут по всем залам, и плитка называет свой зал', (
+    tester,
+  ) async {
+    await _open(tester);
+    // Открыт «Основной»; стол 22 стоит на «Террасе».
+    expect(find.text('268.00 m'), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('floor-tool-search')));
+    await tester.pump();
+    await tester.enterText(find.byType(TextField), 'стол 22');
+    await tester.pump();
+
+    expect(find.text('268.00 m'), findsOneWidget);
+    expect(find.textContaining('Терраса · '), findsOneWidget);
+
+    // Нажатие открывает именно этот стол, в его зале.
+    await tester.tap(find.text('268.00 m'), warnIfMissed: false);
+    await tester.pump();
+    await tester.pump();
+    final bar = tester.widget<GlassTopBar>(find.byType(GlassTopBar));
+    expect(bar.title, 'Стол 22');
+    expect(bar.subtitle, startsWith('Терраса'));
+    expect(bar.onBack, isNotNull);
+    await _close(tester);
+  });
+
+  testWidgets('«Открыть и принять» — только тому, кто может принять', (
+    tester,
+  ) async {
+    await _open(tester, mayCreate: false);
+    await openOrdersSection(tester, 'delivery');
+    expect(find.text('Открыть и принять'), findsNothing);
+    expect(find.text('Открыть'), findsWidgets);
+    await _close(tester);
+
+    await _open(tester);
+    await openOrdersSection(tester, 'delivery');
+    expect(find.text('Открыть и принять'), findsNWidgets(2));
     await _close(tester);
   });
 }

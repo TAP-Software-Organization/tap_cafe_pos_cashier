@@ -112,6 +112,9 @@ class DemoOrders extends OrderProvider {
   String? _tableId;
   bool _everything = false;
 
+  /// Что экран искал, по порядку.
+  final List<String?> searches = <String?>[];
+
   @override
   List<PosOrder> get orders => [
     for (final o in all)
@@ -170,7 +173,9 @@ class DemoOrders extends OrderProvider {
   Future<void> setStatusFilter(String? status) async {}
 
   @override
-  Future<void> setSearch(String? query) async {}
+  Future<void> setSearch(String? query) async {
+    searches.add(query);
+  }
 
   @override
   Future<void> setDateRange(
@@ -636,8 +641,14 @@ Widget ordersDemoApp({
   List<PosOrder>? orders,
   OrdersDemoAsked? asked,
   bool mayCreate = true,
+  DemoOrders? provider,
+  // Боевая правая часть верхней полосы — с кнопкой языка и часами; подменена
+  // только сеть.
+  bool liveTopBar = false,
+  bool sidebarExpanded = false,
+  String lang = 'ru',
 }) {
-  LanguageProvider.instance.setLanguage('ru');
+  LanguageProvider.instance.setLanguage(lang);
   // Провайдеры — над приложением, как в кассе: шторки и диалоги открываются
   // в корневом навигаторе и должны видеть те же блоки, что и экран.
   return MultiProvider(
@@ -649,7 +660,7 @@ Widget ordersDemoApp({
         create: (_) => mayCreate ? DemoAuth() : DemoViewer(),
       ),
       ChangeNotifierProvider<OrderProvider>(
-        create: (_) => DemoOrders(orders ?? demoOrders()),
+        create: (_) => provider ?? DemoOrders(orders ?? demoOrders()),
       ),
       ChangeNotifierProvider<ReservationProvider>(
         create: (_) => DemoBookings(demoBookings()),
@@ -664,7 +675,7 @@ Widget ordersDemoApp({
     child: MaterialApp(
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
-      locale: const Locale('ru'),
+      locale: LanguageProvider.instance.flutterLocale,
       localizationsDelegates: const [
         AppLocalizations.delegate,
         GlobalMaterialLocalizations.delegate,
@@ -676,13 +687,20 @@ Widget ordersDemoApp({
         selected: DashboardTab.orders,
         ordersBadge: 2,
         showHeader: false,
+        expanded: sidebarExpanded,
         body: OrdersControlTabScreen(
           onNewOrder: (type) => asked?.types.add(type),
           onNewTableOrder: (table) => asked?.tables.add(table),
           onNewTableBill: (table) => asked?.bills.add(table),
-          topBarActions: [
-            ConsoleStatusActions(showLanguage: false, syncApi: DemoSync()),
-          ],
+          syncApi: DemoSync(),
+          topBarActions: liveTopBar
+              ? null
+              : [
+                  ConsoleStatusActions(
+                    showLanguage: false,
+                    syncApi: DemoSync(),
+                  ),
+                ],
         ),
       ),
     ),

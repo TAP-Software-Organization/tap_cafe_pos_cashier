@@ -229,7 +229,11 @@ class _OrdersTableGridState extends State<OrdersTableGrid> {
         .toList();
 
     final hall = floorHallOf(state, _selectedHall);
-    final shown = hall == null ? state.halls : [hall];
+    // Стол ищут по всем залам: кассир помнит «седьмой», а не в каком он
+    // зале, и поиск в одном выбранном отвечал бы «не найдено» на стол,
+    // который стоит за соседней вкладкой.
+    final searchingAll = _search.text.trim().isNotEmpty;
+    final shown = hall == null || searchingAll ? state.halls : [hall];
     final visible = {
       for (final h in shown) h: tablesOf(h).where(_matches).toList(),
     }..removeWhere((_, tables) => tables.isEmpty);
@@ -338,12 +342,15 @@ class _OrdersTableGridState extends State<OrdersTableGrid> {
                       ),
                     ],
                   )
+                : searchingAll
+                ? _buildFound(context, visible)
                 : hall == null
                 ? _buildAllHalls(context, visible, tablesOf)
                 : _buildHall(context, hall, visible[hall]!),
           ),
         ),
-        if (hall == null && visible.isNotEmpty) const _Legend(),
+        if (hall == null && !searchingAll && visible.isNotEmpty)
+          const _Legend(),
       ],
     );
   }
@@ -430,6 +437,47 @@ class _OrdersTableGridState extends State<OrdersTableGrid> {
               ),
               const SizedBox(height: _kTileGap),
             ],
+          ],
+        );
+      },
+    );
+  }
+
+  /// Найденные столы из всех залов: крупные плитки, и на каждой сказано, в
+  /// каком она зале, — вкладки в это время скрыты строкой поиска.
+  Widget _buildFound(
+    BuildContext context,
+    Map<RestaurantHall, List<RestaurantTable>> visible,
+  ) {
+    final columns = GlassLayout.of(context).tableColumns;
+    return LayoutBuilder(
+      builder: (context, box) {
+        final width = (box.maxWidth - _kTileGap * (columns - 1)) / columns;
+        return ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: EdgeInsets.zero,
+          children: [
+            Wrap(
+              spacing: _kTileGap,
+              runSpacing: _kTileGap,
+              children: [
+                for (final entry in visible.entries)
+                  for (final table in entry.value)
+                    SizedBox(
+                      width: width,
+                      height: _TableCard.minHeight,
+                      child: _TableCard(
+                        table: table,
+                        hallName: entry.key.name,
+                        now: widget.now,
+                        onTap: () => _open(table, entry.key),
+                        onHold: () =>
+                            showJoinTablesDrawer(context, table: table),
+                      ),
+                    ),
+              ],
+            ),
+            const SizedBox(height: _kTileGap),
           ],
         );
       },
@@ -736,9 +784,14 @@ class _TableCard extends StatefulWidget {
     required this.onHold,
     this.now,
     this.small = false,
+    this.hallName,
   });
 
   final RestaurantTable table;
+
+  /// Зал стола — когда плитка стоит не под своей вкладкой (поиск по всем
+  /// залам). Тогда верхняя строка называет зал.
+  final String? hallName;
 
   /// Для тестов: «сейчас» часов стола.
   final DateTime Function()? now;
@@ -915,6 +968,7 @@ class _TableCardState extends State<_TableCard> {
                           padding: const EdgeInsets.all(AppSpace.s3),
                           child: _TableDetails(
                             table: table,
+                            hallName: widget.hallName,
                             since: _since,
                             now: _now,
                           ),
@@ -1218,11 +1272,13 @@ class _WholeName extends StatelessWidget {
 class _TableDetails extends StatelessWidget {
   const _TableDetails({
     required this.table,
+    this.hallName,
     required this.since,
     required this.now,
   });
 
   final RestaurantTable table;
+  final String? hallName;
 
   /// Когда бокс последний раз сказал, сколько натикало на столе.
   final DateTime since;
@@ -1322,7 +1378,16 @@ class _TableDetails extends StatelessWidget {
             // spills out of the row.
             // У свободного стола без официанта сказать про официанта нечего:
             // остаётся «4 места», как на макете. Иначе — места и официант.
-            if (!busy && table.assignedWaiterIds.isEmpty)
+            if (hallName != null)
+              Expanded(
+                child: Text(
+                  '$hallName · ${l10n.seatsCount(table.seats)}',
+                  style: meta,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              )
+            else if (!busy && table.assignedWaiterIds.isEmpty)
               Expanded(
                 child: Text(
                   l10n.seatsCount(table.seats),

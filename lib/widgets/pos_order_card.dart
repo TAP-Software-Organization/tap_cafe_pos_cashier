@@ -389,6 +389,13 @@ class PosOrderCard extends StatelessWidget {
 
     final stage = _buildStageBadge(context, delivery);
     final narrow = GlassLayout.of(context).narrow;
+    // «Открыть и принять» обещает кнопку «Принять» внутри, а она есть только
+    // у того, кто создаёт заказы. Остальным — обычное «Открыть».
+    final offersAccept =
+        _waiting &&
+        !expanded &&
+        onToggleExpanded != null &&
+        (context.watch<AuthProvider>().user?.canCreateOrders ?? false);
 
     final topRow = Row(
       children: [
@@ -446,13 +453,13 @@ class PosOrderCard extends StatelessWidget {
             // На узком экране подписи нет: её место нужно фактам.
             label: expanded || narrow
                 ? null
-                : _waiting
+                : offersAccept
                 ? l10nOf(context).ordersGlassOpenAndAccept
                 : l10nOf(context).ordersGlassOpen,
             tooltip: expanded
                 ? l10nOf(context).ordersGlassCollapse
                 : l10nOf(context).ordersGlassOpen,
-            strong: !expanded && _waiting,
+            strong: offersAccept,
           ),
         ],
       ],
@@ -949,7 +956,7 @@ class PosOrderCard extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(AppSpace.s4),
         decoration: BoxDecoration(
-          color: AppColors.backgroundBrandSoft,
+          color: AppColors.soft,
           borderRadius: BorderRadius.circular(AppRadius.r12),
         ),
         child: Column(
@@ -1010,7 +1017,7 @@ class PosOrderCard extends StatelessWidget {
               for (final service in order.serviceCharges)
                 _serviceRow(context, service),
               const SizedBox(height: AppSpace.s2),
-              const Divider(height: 1, color: AppColors.primary200),
+              const Divider(height: 1, color: AppColors.hair),
               const SizedBox(height: AppSpace.s2),
             ],
             Row(
@@ -1032,7 +1039,7 @@ class PosOrderCard extends StatelessWidget {
                     child: Text(
                       Money.format(order.total),
                       style: AppStyle.h3Semibold.copyWith(
-                        color: AppColors.textBrand,
+                        color: AppColors.ink,
                         fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),
@@ -1067,13 +1074,13 @@ class PosOrderCard extends StatelessWidget {
               children: [
                 Text(
                   l10n.moneyDialogOpen,
-                  style: AppStyle.b4Medium.copyWith(color: AppColors.textBrand),
+                  style: AppStyle.b4Medium.copyWith(color: AppColors.ink2),
                 ),
                 const SizedBox(width: 2),
                 const Icon(
                   Icons.chevron_right,
                   size: 14,
-                  color: AppColors.textBrand,
+                  color: AppColors.ink2,
                 ),
               ],
             ),
@@ -1277,9 +1284,15 @@ class PosOrderCard extends StatelessWidget {
                 onPressed: () => _requestBill(context),
               ),
               const SizedBox(height: AppSpace.s2),
-              DsButton.primary(
+              // Чёрная, а не красная: красное в карточке — только «Принять»,
+              // то, без чего заказ не начнётся. Условие прежнее.
+              GlassPill(
+                key: const ValueKey('order-pay'),
                 label: l10nOf(context).payOrder,
+                icon: Icons.payments_outlined,
+                tone: GlassPillTone.selected,
                 expand: true,
+                blur: false,
                 onPressed: order.billRequested
                     ? () => _payOrder(context)
                     : null,
@@ -1924,9 +1937,7 @@ class PosOrderCard extends StatelessWidget {
                       showsOffer ? item.discountedTotal : item.totalPrice,
                     ),
                     style: AppStyle.b2Semibold.copyWith(
-                      color: faded
-                          ? AppColors.textTertiary
-                          : AppColors.textBrand,
+                      color: faded ? AppColors.textTertiary : AppColors.ink,
                       decoration: struck ? TextDecoration.lineThrough : null,
                       decorationColor: AppColors.textTertiary,
                       fontFeatures: const [FontFeature.tabularFigures()],
@@ -2055,7 +2066,7 @@ class _ItemThumb extends StatelessWidget {
                 height: 24,
                 width: 24,
                 decoration: BoxDecoration(
-                  color: AppColors.primary,
+                  color: AppColors.selected,
                   borderRadius: BorderRadius.circular(AppRadius.full),
                 ),
                 child: Center(
@@ -2208,7 +2219,16 @@ class _Fact extends StatelessWidget {
       children: [
         Icon(icon, size: 15, color: color),
         const SizedBox(width: 4),
-        Text(label, style: AppStyle.caption.copyWith(color: color)),
+        // Теряет буквы, а не ломает строку: в узком списке факт длиннее
+        // самой строки («Закрыл: …, 19:12 20 / 12 / 2026»).
+        Flexible(
+          child: Text(
+            label,
+            style: AppStyle.caption.copyWith(color: color),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
       ],
     );
   }
@@ -2375,12 +2395,12 @@ class _VariantChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: AppColors.backgroundBrandSoft,
+        color: AppColors.soft2,
         borderRadius: BorderRadius.circular(AppRadius.r6),
       ),
       child: Text(
         label,
-        style: AppStyle.b4Medium.copyWith(color: AppColors.textBrand),
+        style: AppStyle.b4Medium.copyWith(color: AppColors.ink),
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       ),
