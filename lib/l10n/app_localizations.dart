@@ -12491,6 +12491,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'To the count'**
   String get secGlassBackToCount;
+
+  /// No description provided for @secGlassBackToMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'To the menu'**
+  String get secGlassBackToMenu;
 }
 
 class _AppLocalizationsDelegate

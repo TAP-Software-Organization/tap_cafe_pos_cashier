@@ -7114,4 +7114,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get secGlassBackToCount => 'To the count';
+
+  @override
+  String get secGlassBackToMenu => 'To the menu';
 }

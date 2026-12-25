@@ -2695,5 +2695,6 @@
   "secGlassStockCountShort": "Пересчёт",
   "secGlassBackToStock": "К складу",
   "secGlassBackToReceiving": "К приходу",
-  "secGlassBackToCount": "К пересчёту"
+  "secGlassBackToCount": "К пересчёту",
+  "secGlassBackToMenu": "К меню"
 }

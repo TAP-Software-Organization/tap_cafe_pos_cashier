@@ -7042,4 +7042,7 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get secGlassBackToCount => 'Sanawa';
+
+  @override
+  String get secGlassBackToMenu => 'Menýua';
 }

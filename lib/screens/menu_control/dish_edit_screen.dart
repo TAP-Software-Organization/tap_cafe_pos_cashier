@@ -16,6 +16,7 @@ import '../../providers/auth_provider.dart';
 import '../../providers/language_provider.dart';
 import '../../services/menu_control_api_service.dart';
 import '../../utils/colors.dart';
+import '../../utils/glass_layout.dart';
 import '../../utils/menu_id_registry.dart';
 import '../../utils/money.dart';
 import '../../utils/style.dart';
@@ -26,6 +27,7 @@ import '../../models/stock_catalog.dart';
 import '../../services/settings_api_service.dart';
 import '../../services/stock_api_service.dart';
 import '../../widgets/ds/ds.dart';
+import '../../widgets/glass_section_scaffold.dart';
 import '../stock/catalog_sheet.dart';
 import 'categories/add_extra_drawer.dart';
 import '../../utils/photo_decode.dart';
@@ -805,40 +807,65 @@ class _DishEditScreenState extends State<DishEditScreen> {
           // Фон-сияние рисует GlassBackground вокруг экрана.
           backgroundColor: Colors.transparent,
           body: SafeArea(
+            // Раскладка макета GlassDishEdit: полоса с возвратом «Меню»,
+            // панели блюда, а «Сохранить», «Отмена» и «Убрать из категории»
+            // — плитками в правой колонке; возврат — ещё и плиткой внизу.
             child: Column(
               children: [
                 _header(l10n),
                 Expanded(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.all(AppSpace.s5),
-                    child: LayoutBuilder(
-                      builder: (context, constraints) {
-                        final panels = _panels(l10n);
-                        // Two columns on a tablet held the long way, one when
-                        // there is no room for two — the panels are the same.
-                        if (constraints.maxWidth < 900) {
-                          return Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              for (final panel in panels.left + panels.right)
-                                Padding(
-                                  padding: const EdgeInsets.only(
-                                    bottom: AppSpace.s4,
-                                  ),
-                                  child: panel,
-                                ),
-                            ],
-                          );
-                        }
-                        return Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(child: _column(panels.left)),
-                            const SizedBox(width: AppSpace.s4),
-                            Expanded(child: _column(panels.right)),
-                          ],
-                        );
-                      },
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      AppLayout.screenPad,
+                      0,
+                      AppLayout.screenPad,
+                      AppLayout.screenPad,
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Expanded(
+                          child: SingleChildScrollView(
+                            child: LayoutBuilder(
+                              builder: (context, constraints) {
+                                final panels = _panels(l10n);
+                                // Two columns on a tablet held the long way,
+                                // one when there is no room for two — the
+                                // panels are the same.
+                                if (constraints.maxWidth < 900) {
+                                  return Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      for (final panel
+                                          in panels.left + panels.right)
+                                        Padding(
+                                          padding: const EdgeInsets.only(
+                                            bottom: AppSpace.s4,
+                                          ),
+                                          child: panel,
+                                        ),
+                                    ],
+                                  );
+                                }
+                                return Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Expanded(child: _column(panels.left)),
+                                    const SizedBox(width: AppSpace.s4),
+                                    Expanded(child: _column(panels.right)),
+                                  ],
+                                );
+                              },
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: AppLayout.screenPad),
+                        SizedBox(
+                          width: GlassLayout.of(context).actionTileWideWidth,
+                          child: _actions(l10n),
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -847,6 +874,44 @@ class _DishEditScreenState extends State<DishEditScreen> {
           ),
         ),
       ),
+    );
+  }
+
+  /// Правая колонка: всё, что раньше стояло кнопками в шапке, с теми же
+  /// условиями. Пока блюдо сохраняется, ни одна плитка не нажимается.
+  Widget _actions(AppLocalizations l10n) {
+    final canRemoveFromCategory =
+        !widget.isCreating &&
+        _categoryIds.length > 1 &&
+        _categoryIds.contains(widget.categoryId);
+
+    return GlassActionColumn(
+      bottom: GlassSectionAction(
+        label: l10n.secGlassBackToMenu,
+        icon: Icons.arrow_back,
+        onPressed: _saving ? null : _leave,
+      ),
+      children: [
+        // Единственное красное на экране. Без названия сохранять нечего.
+        GlassSectionAction(
+          label: widget.isCreating ? l10n.addDish : l10n.save,
+          icon: Icons.check,
+          tone: GlassTileTone.primary,
+          onPressed: _hasName && !_saving ? _save : null,
+        ),
+        GlassSectionAction(
+          label: l10n.cancel,
+          icon: Icons.close,
+          onPressed: _saving ? null : _leave,
+        ),
+        if (canRemoveFromCategory)
+          GlassSectionAction(
+            label: l10n.removeFromCategory,
+            icon: Icons.delete_outline,
+            tone: GlassTileTone.danger,
+            onPressed: _saving ? null : _removeFromCategory,
+          ),
+      ],
     );
   }
 
@@ -884,66 +949,23 @@ class _DishEditScreenState extends State<DishEditScreen> {
 
   Widget _header(AppLocalizations l10n) {
     final name = widget.product?.getNameForLang(LanguageProvider.instance.lang);
-    final canRemoveFromCategory =
-        !widget.isCreating &&
-        _categoryIds.length > 1 &&
-        _categoryIds.contains(widget.categoryId);
 
-    return Container(
-      height: AppLayout.headerHeight,
-      padding: const EdgeInsets.symmetric(horizontal: AppSpace.s4),
-      decoration: const BoxDecoration(
-        color: AppColors.backgroundTertiary,
-        border: Border(bottom: BorderSide(color: AppColors.borderDefault)),
-      ),
-      child: Row(
-        children: [
-          DsIconButton(
-            icon: Icons.arrow_back,
-            tooltip: l10n.back,
-            onPressed: _saving ? null : _leave,
+    return GlassTopBar(
+      title: widget.isCreating ? l10n.newDish : l10n.editDish,
+      subtitle: name != null && name.isNotEmpty ? name : null,
+      backLabel: l10n.menu,
+      onBack: _saving ? null : _leave,
+      padding: const EdgeInsets.symmetric(horizontal: AppLayout.screenPad),
+      // Пока блюдо уходит на бокс, это видно в полосе: плитка «Сохранить»
+      // крутилки не несёт.
+      actions: [
+        if (_saving)
+          const SizedBox(
+            width: 22,
+            height: 22,
+            child: CircularProgressIndicator(strokeWidth: 2.5),
           ),
-          const SizedBox(width: AppSpace.s2),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  widget.isCreating ? l10n.newDish : l10n.editDish,
-                  style: AppStyle.labelMd.copyWith(
-                    color: AppColors.textPrimary,
-                  ),
-                ),
-                if (name != null && name.isNotEmpty)
-                  Text(
-                    name,
-                    style: AppStyle.paraXs.copyWith(
-                      color: AppColors.textTertiary,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-              ],
-            ),
-          ),
-          if (canRemoveFromCategory) ...[
-            DsButton(
-              label: l10n.removeFromCategory,
-              variant: DsButtonVariant.danger,
-              onPressed: _saving ? null : _removeFromCategory,
-            ),
-            const SizedBox(width: AppSpace.s2),
-          ],
-          DsButton(label: l10n.cancel, onPressed: _saving ? null : _leave),
-          const SizedBox(width: AppSpace.s2),
-          DsButton.primary(
-            label: widget.isCreating ? l10n.addDish : l10n.save,
-            busy: _saving,
-            onPressed: _hasName ? _save : null,
-          ),
-        ],
-      ),
+      ],
     );
   }
 

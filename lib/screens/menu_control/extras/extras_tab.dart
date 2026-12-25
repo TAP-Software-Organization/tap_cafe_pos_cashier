@@ -8,7 +8,8 @@ import '../../../models/models.dart';
 import '../../../providers/language_provider.dart';
 import '../../../utils/colors.dart';
 import '../../../utils/style.dart';
-import '../../../widgets/buttons.dart';
+import '../../../widgets/ds/ds.dart';
+import '../../../widgets/glass_section_scaffold.dart';
 import '../../../widgets/confirm_dialog.dart';
 import '../shared/menu_control_section.dart';
 import '../shared/menu_control_section_switcher.dart';
@@ -86,153 +87,129 @@ class ExtrasTabState extends State<ExtrasTab> {
         final modificators = state.extras;
         final isLoading = state.isLoadingExtras;
         final itemCount = modificators.length + (_isCreatingNew ? 1 : 0);
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Categories/Extras/Combos switcher
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
-              child: Row(
-                children: [
-                  MenuControlSectionSwitcher(
-                    selected: MenuControlSection.extras,
-                    onSelected: widget.onSectionSelected,
-                    visibleSections: widget.visibleSections,
-                  ),
-                ],
-              ),
+        // Раскладка макета GlassMenu: вкладки раздела над списком,
+        // «Добавить» и «Удалить всё» — плитками в правой колонке.
+        return GlassSectionScaffold(
+          tabs: MenuControlSectionSwitcher(
+            selected: MenuControlSection.extras,
+            onSelected: widget.onSectionSelected,
+            visibleSections: widget.visibleSections,
+          ),
+          actions: [
+            GlassSectionAction(
+              label: l10nOf(context).addExtra,
+              icon: Icons.add,
+              tone: GlassTileTone.primary,
+              onPressed: _addNew,
             ),
-            // Extras section header: icon, title, count, Add extra, Delete All, toggle
-            Expanded(
-              child: SingleChildScrollView(
-                child: Column(
-                  children: [
-                    Container(
-                      margin: const EdgeInsets.symmetric(horizontal: 20),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(AppRadius.r14),
-                        color: AppColors.white,
-                      ),
-                      child: Column(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 20,
-                              vertical: 17,
-                            ),
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.only(
-                                topLeft: Radius.circular(24),
-                                topRight: Radius.circular(24),
+            // Опасное — красным текстом, не заливкой. Пока удалять нечего,
+            // плитка не нажимается.
+            GlassSectionAction(
+              label: l10nOf(context).deleteAll,
+              icon: Icons.delete_outline,
+              tone: GlassTileTone.danger,
+              onPressed: modificators.isEmpty ? null : _onDeleteAll,
+            ),
+          ],
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Extras section header: icon, title, count, Add extra, Delete All, toggle
+              Expanded(
+                child: SingleChildScrollView(
+                  child: Column(
+                    children: [
+                      Container(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(AppRadius.card),
+                          color: AppColors.glassFallback,
+                          border: Border.all(color: AppColors.glassEdge),
+                        ),
+                        clipBehavior: Clip.antiAlias,
+                        child: Column(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 20,
+                                vertical: 17,
                               ),
-                              color: AppColors.backgroundSecondary,
-                            ),
-                            child: Row(
-                              children: [
-                                Text(
-                                  l10nOf(context).extras,
-                                  style: AppStyle.h3Semibold,
-                                ),
-                                const SizedBox(width: 20),
-                                Container(
-                                  width: 1,
-                                  height: 24,
-                                  color: AppColors.borderDefault,
-                                ),
-                                const SizedBox(width: 20),
-                                Text(
-                                  l10nOf(context).items(itemCount),
-                                  style: AppStyle.b1Medium,
-                                ),
-                                const SizedBox(width: 20),
-                                Container(
-                                  width: 1,
-                                  height: 24,
-                                  color: AppColors.borderDefault,
-                                ),
-                                const Spacer(),
-                                AppButton.primary(
-                                  onPressed: _addNew,
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 16,
-                                    vertical: 8,
+                              child: Row(
+                                children: [
+                                  Text(
+                                    l10nOf(context).extras,
+                                    style: AppStyle.h3Semibold,
                                   ),
-                                  boxShadow: [],
-                                  text: l10nOf(context).addExtra,
-                                  style: AppStyle.b2Semibold,
-                                ),
-                                const SizedBox(width: 12),
-                                AppButton(
-                                  onPressed: modificators.isEmpty
-                                      ? () {}
-                                      : _onDeleteAll,
-                                  color: modificators.isEmpty
-                                      ? AppColors.backgroundDefault
-                                      : AppColors.backgroundErrorSoft,
-                                  text: l10nOf(context).deleteAll,
-                                  padding: EdgeInsets.symmetric(
-                                    vertical: 8,
-                                    horizontal: 16,
+                                  const SizedBox(width: 20),
+                                  Container(
+                                    width: 1,
+                                    height: 24,
+                                    color: AppColors.borderDefault,
                                   ),
-                                  style: AppStyle.b2Semibold.copyWith(
-                                    color: modificators.isEmpty
-                                        ? AppColors.textTertiary
-                                        : AppColors.textError,
+                                  const SizedBox(width: 20),
+                                  Text(
+                                    l10nOf(context).items(itemCount),
+                                    style: AppStyle.b1Medium,
                                   ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          if (isLoading)
-                            const Center(child: CircularProgressIndicator())
-                          else if (modificators.isEmpty && !_isCreatingNew)
-                            Center(
-                              child: Padding(
-                                padding: const EdgeInsets.all(20),
-                                child: Text(
-                                  l10nOf(context).noModificatorsYet,
-                                  style: AppStyle.h5Regular.copyWith(
-                                    color: AppColors.textTertiary,
+                                  const SizedBox(width: 20),
+                                  Container(
+                                    width: 1,
+                                    height: 24,
+                                    color: AppColors.borderDefault,
                                   ),
-                                ),
+                                ],
                               ),
-                            )
-                          else
-                            ...List.generate(
-                              modificators.length + (_isCreatingNew ? 1 : 0),
-                              (index) => index == 0 && _isCreatingNew
-                                  ? ModificatorRow(
-                                      key: const ValueKey('new'),
-                                      isCreating: true,
-                                      onSaved: _onSaved,
-                                      onCancel: _cancelCreate,
-                                    )
-                                  : ModificatorRow(
-                                      key: ValueKey(
-                                        modificators[index -
-                                                (_isCreatingNew ? 1 : 0)]
-                                            .id,
-                                      ),
-                                      modificator:
-                                          modificators[index -
-                                              (_isCreatingNew ? 1 : 0)],
-                                      onSaved: _onSaved,
-                                      onDelete: () => _onDelete(
-                                        modificators[index -
-                                                (_isCreatingNew ? 1 : 0)]
-                                            .id,
-                                      ),
+                            ),
+                            if (isLoading)
+                              const Center(child: CircularProgressIndicator())
+                            else if (modificators.isEmpty && !_isCreatingNew)
+                              Center(
+                                child: Padding(
+                                  padding: const EdgeInsets.all(20),
+                                  child: Text(
+                                    l10nOf(context).noModificatorsYet,
+                                    style: AppStyle.h5Regular.copyWith(
+                                      color: AppColors.textTertiary,
                                     ),
-                            ),
-                        ],
+                                  ),
+                                ),
+                              )
+                            else
+                              ...List.generate(
+                                modificators.length + (_isCreatingNew ? 1 : 0),
+                                (index) => index == 0 && _isCreatingNew
+                                    ? ModificatorRow(
+                                        key: const ValueKey('new'),
+                                        isCreating: true,
+                                        onSaved: _onSaved,
+                                        onCancel: _cancelCreate,
+                                      )
+                                    : ModificatorRow(
+                                        key: ValueKey(
+                                          modificators[index -
+                                                  (_isCreatingNew ? 1 : 0)]
+                                              .id,
+                                        ),
+                                        modificator:
+                                            modificators[index -
+                                                (_isCreatingNew ? 1 : 0)],
+                                        onSaved: _onSaved,
+                                        onDelete: () => _onDelete(
+                                          modificators[index -
+                                                  (_isCreatingNew ? 1 : 0)]
+                                              .id,
+                                        ),
+                                      ),
+                              ),
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
-            ),
-            // Modificators list
-          ],
+              // Modificators list
+            ],
+          ),
         );
       },
     );

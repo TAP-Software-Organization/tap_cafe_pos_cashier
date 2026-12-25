@@ -199,21 +199,38 @@ class ModificatorRowState extends State<ModificatorRow> {
   Widget _buildCollapsedRow(BuildContext context, String lang) {
     return Row(
       children: [
-        Container(width: 1, height: 24, color: AppColors.borderDefault),
-        SizedBox(width: 16),
-        Text(
-          widget.modificator != null
-              ? widget.modificator!.getNameForLang(lang)
-              : '',
-          style: AppStyle.h5Medium,
+        // Название и цена занимают то, что осталось от кнопок, и длинное
+        // название сокращается многоточием: в разделе «Меню» справа стоит
+        // колонка действий, и строке досталось меньше ширины, чем раньше.
+        Expanded(
+          child: Row(
+            children: [
+              Container(width: 1, height: 24, color: AppColors.borderDefault),
+              const SizedBox(width: 16),
+              Flexible(
+                child: Text(
+                  widget.modificator != null
+                      ? widget.modificator!.getNameForLang(lang)
+                      : '',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppStyle.h5Medium,
+                ),
+              ),
+              const SizedBox(width: 16),
+              Container(width: 1, height: 24, color: AppColors.borderDefault),
+              const SizedBox(width: 16),
+              Text(
+                Money.format(widget.modificator!.price),
+                maxLines: 1,
+                style: AppStyle.h5Medium,
+              ),
+              const SizedBox(width: 16),
+              Container(width: 1, height: 24, color: AppColors.borderDefault),
+            ],
+          ),
         ),
-        SizedBox(width: 16),
-        Container(width: 1, height: 24, color: AppColors.borderDefault),
-        SizedBox(width: 16),
-        Text(Money.format(widget.modificator!.price), style: AppStyle.h5Medium),
-        SizedBox(width: 16),
-        Container(width: 1, height: 24, color: AppColors.borderDefault),
-        Spacer(),
+        const SizedBox(width: 12),
         // Доп — такая же еда, как блюдо: двойной сыр уходит с полки и стоит
         // денег. Техкарту ему заводили только в кабинете, а зовут за неё
         // кассу (Расул, 16 дек 2026).

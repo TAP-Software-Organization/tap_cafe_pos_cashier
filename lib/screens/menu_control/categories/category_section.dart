@@ -341,10 +341,14 @@ class CategorySectionState extends State<CategorySection> {
             // «Добавить продукт». Остальное узнаётся по значку, а что
             // именно делает каждый, говорит подсказка при наведении.
             if (canManageMenu) ...[
+              // Не красная: такая кнопка стоит в шапке каждой категории, а
+              // красное на экране одно — «Добавить категорию» справа.
               AppButton.primary(
                 onPressed: _showAddDishDialog,
                 text: l10nOf(context).addDish,
-                style: AppStyle.b3Semibold,
+                color: AppColors.solid,
+                textColor: AppColors.ink,
+                style: AppStyle.b3Semibold.copyWith(color: AppColors.ink),
                 boxShadow: [],
                 padding: const EdgeInsets.symmetric(
                   horizontal: 10,

@@ -403,13 +403,19 @@ class GlassMasterRow extends StatelessWidget {
                     const SizedBox(width: AppSpace.g3),
                   ],
                   Expanded(
-                    child: Text(
-                      label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppStyle.body.copyWith(
-                        color: fg,
-                        fontWeight: FontWeight.w800,
+                    // Длинное название («Пароль планшетов меню») в узком
+                    // списке встаёт в две строки, а не обрывается.
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      child: Text(
+                        label,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppStyle.body.copyWith(
+                          color: fg,
+                          fontWeight: FontWeight.w800,
+                          height: 1.2,
+                        ),
                       ),
                     ),
                   ),

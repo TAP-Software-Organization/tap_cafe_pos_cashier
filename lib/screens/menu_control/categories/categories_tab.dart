@@ -7,7 +7,8 @@ import '../../../models/models.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../utils/colors.dart';
 import '../../../utils/style.dart';
-import '../../../widgets/buttons.dart';
+import '../../../widgets/ds/ds.dart';
+import '../../../widgets/glass_section_scaffold.dart';
 import '../shared/menu_control_section.dart';
 import '../shared/menu_control_section_switcher.dart';
 import 'add_existing_dishes_drawer.dart';
@@ -98,136 +99,114 @@ class _CategoriesTabState extends State<CategoriesTab> {
       builder: (context, state) {
         return Stack(
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            MenuControlSectionSwitcher(
-                              selected: MenuControlSection.categories,
-                              onSelected: widget.onSectionSelected,
-                              visibleSections: widget.visibleSections,
-                            ),
-                            if (canManageMenu)
-                              AppButton.primary(
-                                onPressed: () {
-                                  context.read<MenuControlBloc>().add(
-                                    const MenuControlAddCategory(),
-                                  );
-                                },
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 16,
-                                  vertical: 8,
-                                ),
-                                boxShadow: [],
-                                text: l10nOf(context).addCategory,
-                                style: AppStyle.b1Semibold,
-                              ),
-                          ],
-                        ),
-                      ),
-                      Expanded(
-                        child: state.isLoading && state.categories.isEmpty
-                            ? const Center(child: CircularProgressIndicator())
-                            : state.categories.isEmpty
-                            ? Center(
-                                child: Text(
-                                  l10nOf(context).noCategoriesYet,
-                                  style: AppStyle.h3Regular.copyWith(
-                                    color: AppColors.textTertiary,
-                                  ),
-                                ),
-                              )
-                            : canManageMenu
-                            ? Builder(
-                                builder: (context) {
-                                  final shown = categoriesInDisplayOrder(
-                                    state.categories,
-                                    collapsed: _collapsed,
-                                  );
-                                  return ReorderableListView(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 20,
-                                    ),
-                                    buildDefaultDragHandles: false,
-                                    onReorder: (oldIndex, newIndex) => _reorder(
-                                      state.categories,
-                                      oldIndex,
-                                      newIndex,
-                                    ),
-                                    children: [
-                                      for (int i = 0; i < shown.length; i++)
-                                        CategorySection(
-                                          key: ValueKey(shown[i].id),
-                                          category: shown[i],
-                                          index: i,
-                                          isChild:
-                                              shown[i].parentCategoryId != null,
-                                          holdsCategories: categoriesHeldBy(
-                                            state.categories,
-                                            shown[i],
-                                          ),
-                                          isExpanded: !_collapsed.contains(
-                                            shown[i].id,
-                                          ),
-                                          onToggleExpanded: () =>
-                                              _toggle(shown[i].id),
-                                          editingCategoryId:
-                                              state.editingCategoryId,
-                                          onAddExisting: () {
-                                            setState(() {
-                                              _addExistingCategory = shown[i];
-                                            });
-                                          },
-                                        ),
-                                    ],
-                                  );
-                                },
-                              )
-                            : Builder(
-                                builder: (context) {
-                                  final shown = categoriesInDisplayOrder(
-                                    state.categories,
-                                    collapsed: _collapsed,
-                                  );
-                                  return ListView.builder(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 20,
-                                    ),
-                                    itemCount: shown.length,
-                                    itemBuilder: (context, i) =>
-                                        CategorySection(
-                                          key: ValueKey(shown[i].id),
-                                          category: shown[i],
-                                          index: i,
-                                          isChild:
-                                              shown[i].parentCategoryId != null,
-                                          holdsCategories: categoriesHeldBy(
-                                            state.categories,
-                                            shown[i],
-                                          ),
-                                          isExpanded: !_collapsed.contains(
-                                            shown[i].id,
-                                          ),
-                                          onToggleExpanded: () =>
-                                              _toggle(shown[i].id),
-                                          editingCategoryId:
-                                              state.editingCategoryId,
-                                        ),
-                                  );
-                                },
-                              ),
-                      ),
-                    ],
+            // Раскладка макета GlassMenu: вкладки раздела над списком,
+            // «Добавить категорию» — плиткой в правой колонке.
+            GlassSectionScaffold(
+              tabs: MenuControlSectionSwitcher(
+                selected: MenuControlSection.categories,
+                onSelected: widget.onSectionSelected,
+                visibleSections: widget.visibleSections,
+              ),
+              actions: [
+                if (canManageMenu)
+                  GlassSectionAction(
+                    label: l10nOf(context).addCategory,
+                    icon: Icons.create_new_folder_outlined,
+                    tone: GlassTileTone.primary,
+                    onPressed: () {
+                      context.read<MenuControlBloc>().add(
+                        const MenuControlAddCategory(),
+                      );
+                    },
                   ),
-                ),
               ],
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: state.isLoading && state.categories.isEmpty
+                        ? const Center(child: CircularProgressIndicator())
+                        : state.categories.isEmpty
+                        ? Center(
+                            child: Text(
+                              l10nOf(context).noCategoriesYet,
+                              style: AppStyle.h3Regular.copyWith(
+                                color: AppColors.textTertiary,
+                              ),
+                            ),
+                          )
+                        : canManageMenu
+                        ? Builder(
+                            builder: (context) {
+                              final shown = categoriesInDisplayOrder(
+                                state.categories,
+                                collapsed: _collapsed,
+                              );
+                              return ReorderableListView(
+                                padding: EdgeInsets.zero,
+                                buildDefaultDragHandles: false,
+                                onReorder: (oldIndex, newIndex) => _reorder(
+                                  state.categories,
+                                  oldIndex,
+                                  newIndex,
+                                ),
+                                children: [
+                                  for (int i = 0; i < shown.length; i++)
+                                    CategorySection(
+                                      key: ValueKey(shown[i].id),
+                                      category: shown[i],
+                                      index: i,
+                                      isChild:
+                                          shown[i].parentCategoryId != null,
+                                      holdsCategories: categoriesHeldBy(
+                                        state.categories,
+                                        shown[i],
+                                      ),
+                                      isExpanded: !_collapsed.contains(
+                                        shown[i].id,
+                                      ),
+                                      onToggleExpanded: () =>
+                                          _toggle(shown[i].id),
+                                      editingCategoryId:
+                                          state.editingCategoryId,
+                                      onAddExisting: () {
+                                        setState(() {
+                                          _addExistingCategory = shown[i];
+                                        });
+                                      },
+                                    ),
+                                ],
+                              );
+                            },
+                          )
+                        : Builder(
+                            builder: (context) {
+                              final shown = categoriesInDisplayOrder(
+                                state.categories,
+                                collapsed: _collapsed,
+                              );
+                              return ListView.builder(
+                                padding: EdgeInsets.zero,
+                                itemCount: shown.length,
+                                itemBuilder: (context, i) => CategorySection(
+                                  key: ValueKey(shown[i].id),
+                                  category: shown[i],
+                                  index: i,
+                                  isChild: shown[i].parentCategoryId != null,
+                                  holdsCategories: categoriesHeldBy(
+                                    state.categories,
+                                    shown[i],
+                                  ),
+                                  isExpanded: !_collapsed.contains(shown[i].id),
+                                  onToggleExpanded: () => _toggle(shown[i].id),
+                                  editingCategoryId: state.editingCategoryId,
+                                ),
+                              );
+                            },
+                          ),
+                  ),
+                ],
+              ),
             ),
             if (_addExistingCategory != null)
               Positioned.fill(

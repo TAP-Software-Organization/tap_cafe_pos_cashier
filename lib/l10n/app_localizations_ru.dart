@@ -7179,4 +7179,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get secGlassBackToCount => 'К пересчёту';
+
+  @override
+  String get secGlassBackToMenu => 'К меню';
 }

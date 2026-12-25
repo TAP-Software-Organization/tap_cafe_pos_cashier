@@ -85,6 +85,9 @@ Widget sectionApp({
   List<String> permissions = ownerPermissions,
   List<SingleChildWidget> providers = const [],
 }) => MultiProvider(
+  // Новый ключ на каждый вызов: второй pump в том же тесте должен завести
+  // провайдеры заново, иначе «кто вошёл» остался бы от первого.
+  key: UniqueKey(),
   providers: [
     ChangeNotifierProvider<LanguageProvider>.value(
       value: LanguageProvider.instance,

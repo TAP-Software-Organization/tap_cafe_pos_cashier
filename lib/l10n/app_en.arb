@@ -3983,5 +3983,6 @@
   "secGlassStockCountShort": "Stocktake",
   "secGlassBackToStock": "To stock",
   "secGlassBackToReceiving": "To receiving",
-  "secGlassBackToCount": "To the count"
+  "secGlassBackToCount": "To the count",
+  "secGlassBackToMenu": "To the menu"
 }
