@@ -235,7 +235,7 @@ void main() {
 
     await tester.enterText(find.byType(TextField).first, '65938967');
     await tester.enterText(find.byType(TextField).last, 'LoungebarPass26!');
-    await tester.tap(find.byType(Checkbox));
+    await tester.tap(find.byKey(const ValueKey('setup-understood')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Привязать к филиалу'));
     await tester.pumpAndSettle();
@@ -251,7 +251,7 @@ void main() {
 
     await tester.enterText(find.byType(TextField).first, '659');
     await tester.enterText(find.byType(TextField).last, 'LoungebarPass26!');
-    await tester.tap(find.byType(Checkbox));
+    await tester.tap(find.byKey(const ValueKey('setup-understood')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Привязать к филиалу'));
     await tester.pumpAndSettle();

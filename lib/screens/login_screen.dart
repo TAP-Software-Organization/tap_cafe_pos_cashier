@@ -328,7 +328,7 @@ class _LoginScreenState extends State<LoginScreen> {
           alignment: Alignment.centerLeft,
           child: GlassPill(
             label: isPinLogin ? l10n.usePasswordInstead : l10n.usePinInstead,
-            icon: isPinLogin ? Icons.lock_outline : Icons.dialpad,
+            icon: isPinLogin ? Icons.lock_outline : Icons.keyboard_outlined,
             tone: GlassPillTone.strong,
             onPressed: () => _switchLoginMethod(
               isPinLogin ? LoginMethod.password : LoginMethod.pin,

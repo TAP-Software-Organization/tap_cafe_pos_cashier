@@ -5,6 +5,7 @@ import 'package:tap_console/models/setup_status.dart';
 import 'package:tap_console/providers/auth_provider.dart';
 import 'package:tap_console/providers/language_provider.dart';
 import 'package:tap_console/providers/setup_provider.dart';
+import 'package:tap_console/screens/first_run_screen.dart';
 import 'package:tap_console/screens/login_screen.dart';
 import 'package:tap_console/services/setup_api_service.dart';
 
@@ -69,4 +70,30 @@ Future<RecordingAuth> pumpLogin(
   );
   await tester.pumpAndSettle();
   return auth;
+}
+
+/// Первый запуск (бокс ещё ничей) — для снимка и теста раскладки.
+Future<void> pumpFirstRun(
+  WidgetTester tester,
+  Size size, {
+  bool softShadows = false,
+}) async {
+  await setGlassSize(tester, size, softShadows: softShadows);
+  final setup = SetupProvider(
+    api: _SetupApi(const SetupStatus(provisioned: false, pendingOutbox: 12)),
+  );
+  await setup.check();
+  await tester.pumpWidget(
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider<AuthProvider>.value(value: RecordingAuth()),
+        ChangeNotifierProvider<LanguageProvider>.value(
+          value: LanguageProvider.instance,
+        ),
+        ChangeNotifierProvider<SetupProvider>.value(value: setup),
+      ],
+      child: glassApp(home: const FirstRunScreen()),
+    ),
+  );
+  await tester.pumpAndSettle();
 }

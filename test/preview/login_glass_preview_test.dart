@@ -28,6 +28,17 @@ void main() {
   for (final size in const [glassWide, glassNarrow]) {
     final tag = sizeTag(size);
 
+    testWidgets('первый запуск, $tag', (tester) async {
+      await pumpFirstRun(tester, size, softShadows: true);
+      await tester.enterText(find.byType(TextField).first, '65123456');
+      await tester.enterText(find.byType(TextField).last, 'hunter2');
+      await tester.tap(find.byKey(const ValueKey('setup-understood')));
+      await tester.pumpAndSettle();
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+      await glassSnap(tester, 'login_glass_first_run_$tag.png');
+    });
+
     testWidgets('вход по PIN, $tag', (tester) async {
       await pumpLogin(tester, size, softShadows: true);
       for (final d in '651234561234'.split('')) {

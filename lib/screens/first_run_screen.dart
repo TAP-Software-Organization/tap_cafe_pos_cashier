@@ -14,6 +14,8 @@ import '../utils/style.dart';
 import '../utils/tokens.dart';
 import '../widgets/ds/ds.dart';
 import '../widgets/glass_text_field.dart';
+import '../widgets/pay_glass_kit.dart';
+import '../widgets/zakazet_brand.dart';
 
 /// The screen a box shows before it belongs to anybody.
 ///
@@ -92,17 +94,21 @@ class _FirstRunScreenState extends State<FirstRunScreen> {
         ),
         body: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(AppSpace.s6),
+            padding: const EdgeInsets.all(AppLayout.screenPad),
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 520),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                mainAxisSize: MainAxisSize.min,
-                children: switch (setup.stage) {
-                  SetupStage.needsBranch => _branchStep(context, setup),
-                  SetupStage.done => _doneStep(context, setup),
-                  _ => _ownerStep(context, setup, l10n),
-                },
+              constraints: const BoxConstraints(maxWidth: 580),
+              // Та же стеклянная карточка, что у входа.
+              child: GlassCard(
+                padding: const EdgeInsets.all(36),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  mainAxisSize: MainAxisSize.min,
+                  children: switch (setup.stage) {
+                    SetupStage.needsBranch => _branchStep(context, setup),
+                    SetupStage.done => _doneStep(context, setup),
+                    _ => _ownerStep(context, setup, l10n),
+                  },
+                ),
               ),
             ),
           ),
@@ -123,51 +129,53 @@ class _FirstRunScreenState extends State<FirstRunScreen> {
     // and it is the arrival where being wrong about that matters most.
     final handover = setup.canCancel;
     return [
-      Text(
-        handover ? l10n.setupHandoverTitle : l10n.setupTitle,
-        style: AppStyle.h3Semibold.copyWith(color: AppColors.textPrimary),
+      const Align(
+        alignment: Alignment.centerLeft,
+        child: ZakazetLogo(height: 44),
       ),
-      const SizedBox(height: AppSpace.s2),
-      Text(
-        handover ? l10n.setupHandoverSubtitle : l10n.setupSubtitle,
-        style: AppStyle.paraMd.copyWith(color: AppColors.textTertiary),
+      const SizedBox(height: AppSpace.g6),
+      PayGlassHeading(
+        title: handover ? l10n.setupHandoverTitle : l10n.setupTitle,
+        subtitle: handover ? l10n.setupHandoverSubtitle : l10n.setupSubtitle,
       ),
-      const SizedBox(height: AppSpace.s5),
+      const SizedBox(height: AppSpace.g7),
 
       // The warning comes before the fields, not after them: by the time
       // somebody has typed a password they have decided, and a caution read
       // after the decision is decoration.
       Container(
-        padding: const EdgeInsets.all(AppSpace.s4),
+        padding: const EdgeInsets.all(AppSpace.g6),
         decoration: BoxDecoration(
-          color: AppColors.backgroundWarningSoft,
-          borderRadius: BorderRadius.circular(AppRadius.r12),
-          border: Border.all(color: AppColors.borderWarning),
+          color: AppColors.waitSoft,
+          borderRadius: BorderRadius.circular(AppRadius.inner),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const GlassGlyph.of(
-              Icons.warning_amber_rounded,
-              color: AppColors.textWarning,
+            const GlassGlyph(
+              GlassIcons.alert,
+              size: 20,
+              color: AppColors.waitInk,
             ),
-            const SizedBox(width: AppSpace.s3),
+            const SizedBox(width: AppSpace.g5),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     l10n.setupWipeWarning,
-                    style: AppStyle.paraSm.copyWith(
-                      color: AppColors.textWarning,
+                    style: AppStyle.label.copyWith(
+                      color: AppColors.waitInk,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                   if ((setup.pendingOutbox ?? 0) > 0) ...[
                     const SizedBox(height: AppSpace.s2),
                     Text(
                       l10n.setupUnsentCount(setup.pendingOutbox!),
-                      style: AppStyle.labelSm.copyWith(
-                        color: AppColors.textWarning,
+                      style: AppStyle.label.copyWith(
+                        color: AppColors.waitInk,
+                        fontWeight: FontWeight.w800,
                       ),
                     ),
                   ],
@@ -177,7 +185,7 @@ class _FirstRunScreenState extends State<FirstRunScreen> {
           ],
         ),
       ),
-      const SizedBox(height: AppSpace.s4),
+      const SizedBox(height: AppSpace.g6),
 
       // Оба поля — со своей экранной клавиатурой: телефон набирают цифровой
       // панелью, пароль — буквенной.
@@ -209,7 +217,9 @@ class _FirstRunScreenState extends State<FirstRunScreen> {
         onSubmitted: (_) => _canSubmit && !busy ? _submit(context) : null,
         suffixIcon: IconButton(
           icon: GlassGlyph.of(
-            _obscure ? Icons.visibility_off : Icons.visibility,
+            _obscure
+                ? Icons.visibility_off_outlined
+                : Icons.visibility_outlined,
             color: AppColors.ink3,
           ),
           onPressed: () => setState(() => _obscure = !_obscure),
@@ -217,23 +227,52 @@ class _FirstRunScreenState extends State<FirstRunScreen> {
       ),
       const SizedBox(height: AppSpace.s3),
 
-      InkWell(
-        onTap: busy ? null : () => setState(() => _understood = !_understood),
-        child: Row(
-          children: [
-            Checkbox(
-              value: _understood,
-              onChanged: busy
-                  ? null
-                  : (value) => setState(() => _understood = value ?? false),
-            ),
-            Expanded(
-              child: Text(
-                l10n.setupWipeConfirm,
-                style: AppStyle.paraSm.copyWith(color: AppColors.textSecondary),
+      // «Понимаю»: квадрат-галочка, нажимается вся строка.
+      Semantics(
+        checked: _understood,
+        button: true,
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            key: const ValueKey('setup-understood'),
+            onTap: busy
+                ? null
+                : () => setState(() => _understood = !_understood),
+            borderRadius: BorderRadius.circular(AppRadius.inner),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: AppLayout.control),
+              child: Row(
+                children: [
+                  Container(
+                    width: 26,
+                    height: 26,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: _understood ? AppColors.selected : AppColors.soft2,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: _understood
+                        ? const GlassGlyph(
+                            GlassIcons.check,
+                            size: 16,
+                            color: AppColors.onSelected,
+                          )
+                        : null,
+                  ),
+                  const SizedBox(width: AppSpace.g5),
+                  Expanded(
+                    child: Text(
+                      l10n.setupWipeConfirm,
+                      style: AppStyle.label.copyWith(
+                        color: AppColors.ink2,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
-          ],
+          ),
         ),
       ),
 
@@ -267,20 +306,21 @@ class _FirstRunScreenState extends State<FirstRunScreen> {
         ),
       ],
 
-      const SizedBox(height: AppSpace.s5),
-      DsButton.primary(
+      const SizedBox(height: AppSpace.g7),
+      GlassPrimaryButton(
         label: l10n.setupBind,
-        expand: true,
+        icon: Icons.check,
         busy: busy,
         onPressed: _canSubmit && !busy ? () => _submit(context) : null,
       ),
       // Only when there is somewhere to go back to. A box that belongs to
       // nobody has no login behind this screen.
       if (setup.canCancel && !busy) ...[
-        const SizedBox(height: AppSpace.s2),
-        DsButton(
+        const SizedBox(height: AppSpace.g3),
+        GlassPill(
           label: l10n.setupCancel,
-          variant: DsButtonVariant.ghost,
+          icon: Icons.arrow_back,
+          tone: GlassPillTone.strong,
           expand: true,
           onPressed: () => context.read<SetupProvider>().finish(),
         ),
@@ -290,7 +330,10 @@ class _FirstRunScreenState extends State<FirstRunScreen> {
         Text(
           l10n.setupWorking,
           textAlign: TextAlign.center,
-          style: AppStyle.paraSm.copyWith(color: AppColors.textTertiary),
+          style: AppStyle.caption.copyWith(
+            color: AppColors.ink3,
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ],
     ];
@@ -299,59 +342,82 @@ class _FirstRunScreenState extends State<FirstRunScreen> {
   List<Widget> _branchStep(BuildContext context, SetupProvider setup) {
     final l10n = l10nOf(context);
     return [
-      Text(
-        l10n.setupPickBranch,
-        style: AppStyle.h4Semibold.copyWith(color: AppColors.textPrimary),
+      PayGlassHeading(
+        title: l10n.setupPickBranch,
+        subtitle: l10n.setupPickBranchHint,
       ),
-      const SizedBox(height: AppSpace.s2),
-      Text(
-        l10n.setupPickBranchHint,
-        style: AppStyle.paraSm.copyWith(color: AppColors.textTertiary),
-      ),
-      const SizedBox(height: AppSpace.s4),
+      const SizedBox(height: AppSpace.g7),
       for (final branch in setup.branches)
         Padding(
-          padding: const EdgeInsets.only(bottom: AppSpace.s2),
-          child: DsRow(
-            onTap: () =>
-                context.read<SetupProvider>().provision(branchId: branch.id),
-            children: [
-              const GlassGlyph.of(
-                Icons.storefront_outlined,
-                color: AppColors.textSecondary,
-              ),
-              const SizedBox(width: AppSpace.s3),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
+          padding: const EdgeInsets.only(bottom: AppSpace.g3),
+          child: Material(
+            color: AppColors.soft,
+            borderRadius: BorderRadius.circular(AppRadius.inner),
+            child: InkWell(
+              onTap: () =>
+                  context.read<SetupProvider>().provision(branchId: branch.id),
+              borderRadius: BorderRadius.circular(AppRadius.inner),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
+                child: Row(
                   children: [
-                    Text(
-                      branch.name,
-                      style: AppStyle.labelMd.copyWith(
-                        color: AppColors.textPrimary,
+                    Container(
+                      width: 44,
+                      height: 44,
+                      alignment: Alignment.center,
+                      decoration: const BoxDecoration(
+                        color: AppColors.soft2,
+                        shape: BoxShape.circle,
+                      ),
+                      child: const GlassGlyph(
+                        GlassIcons.home,
+                        size: 20,
+                        color: AppColors.ink2,
                       ),
                     ),
-                    if ((branch.tenantName ?? '').isNotEmpty)
-                      Text(
-                        branch.tenantName!,
-                        style: AppStyle.paraSm.copyWith(
-                          color: AppColors.textTertiary,
-                        ),
+                    const SizedBox(width: AppSpace.g5),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            branch.name,
+                            style: AppStyle.body.copyWith(
+                              color: AppColors.ink,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          if ((branch.tenantName ?? '').isNotEmpty)
+                            Text(
+                              branch.tenantName!,
+                              style: AppStyle.caption.copyWith(
+                                color: AppColors.ink3,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                        ],
                       ),
+                    ),
+                    const GlassGlyph(
+                      GlassIcons.chevR,
+                      size: 20,
+                      color: AppColors.ink3,
+                    ),
                   ],
                 ),
               ),
-              const GlassGlyph.of(
-                Icons.chevron_right,
-                color: AppColors.textTertiary,
-              ),
-            ],
+            ),
           ),
         ),
-      const SizedBox(height: AppSpace.s3),
-      DsButton(
+      const SizedBox(height: AppSpace.g5),
+      GlassPill(
         label: l10n.setupBackToOwner,
+        icon: Icons.arrow_back,
+        tone: GlassPillTone.strong,
         expand: true,
         onPressed: () => context.read<SetupProvider>().backToOwner(),
       ),
@@ -361,27 +427,44 @@ class _FirstRunScreenState extends State<FirstRunScreen> {
   List<Widget> _doneStep(BuildContext context, SetupProvider setup) {
     final l10n = l10nOf(context);
     return [
-      const GlassGlyph.of(
-        Icons.check_circle_outline,
-        size: 56,
-        color: AppColors.textSuccess,
+      Center(
+        child: Container(
+          width: 72,
+          height: 72,
+          alignment: Alignment.center,
+          decoration: const BoxDecoration(
+            color: AppColors.okSoft,
+            shape: BoxShape.circle,
+          ),
+          child: const GlassGlyph(
+            GlassIcons.check,
+            size: 34,
+            color: AppColors.ok,
+          ),
+        ),
       ),
-      const SizedBox(height: AppSpace.s4),
+      const SizedBox(height: AppSpace.g7),
       Text(
         l10n.setupBound(setup.branchName ?? ''),
         textAlign: TextAlign.center,
-        style: AppStyle.h4Semibold.copyWith(color: AppColors.textPrimary),
+        style: AppStyle.title.copyWith(
+          color: AppColors.ink,
+          fontWeight: FontWeight.w800,
+        ),
       ),
-      const SizedBox(height: AppSpace.s2),
+      const SizedBox(height: AppSpace.g3),
       Text(
         l10n.setupBoundHint,
         textAlign: TextAlign.center,
-        style: AppStyle.paraSm.copyWith(color: AppColors.textTertiary),
+        style: AppStyle.label.copyWith(
+          color: AppColors.ink2,
+          fontWeight: FontWeight.w600,
+        ),
       ),
-      const SizedBox(height: AppSpace.s5),
-      DsButton.primary(
+      const SizedBox(height: AppSpace.g8),
+      GlassPrimaryButton(
         label: l10n.setupContinue,
-        expand: true,
+        icon: Icons.check,
         // Binding ended every session on the box, this one included. Signed
         // out here, or the dashboard comes back holding a dead token.
         onPressed: () async {

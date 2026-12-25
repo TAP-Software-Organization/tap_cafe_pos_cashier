@@ -23,6 +23,20 @@ String _phoneText(WidgetTester tester) =>
 
 void main() {
   for (final size in glassSizes) {
+    testWidgets('первый запуск помещается в ${sizeTag(size)}', (tester) async {
+      await pumpFirstRun(tester, size);
+      expect(tester.takeException(), isNull);
+      // Та же стеклянная карточка, что у входа; красная кнопка одна.
+      expect(find.byType(GlassCard), findsOneWidget);
+      expect(find.byType(GlassPrimaryButton), findsOneWidget);
+      expect(find.textContaining('записей: 12'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('setup-understood')));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  for (final size in glassSizes) {
     testWidgets('помещается в ${sizeTag(size)}: PIN, пароль, стоп-плашка', (
       tester,
     ) async {
