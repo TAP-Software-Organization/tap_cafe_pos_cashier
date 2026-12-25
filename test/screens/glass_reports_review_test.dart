@@ -61,8 +61,6 @@ class _ByShiftBox extends GlassReportsBox {
 /// Бокс, который может придержать ответ: тест ловит экран, пока на нём
 /// прежние цифры, и отпускает ответ сам.
 class _SlowBox extends GlassReportsBox {
-  _SlowBox({super.answers});
-
   bool hold = false;
   final held = <Completer<void>>[];
 
