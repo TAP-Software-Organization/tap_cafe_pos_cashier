@@ -6,7 +6,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tap_console/providers/language_provider.dart';
 import 'package:tap_console/screens/accounting/accounting_tab_screen.dart';
-import 'package:tap_console/screens/summary_tab_screen.dart';
 import 'package:tap_console/utils/glass_prefs.dart';
 
 import '../support/glass_summary_acc_fixture.dart';

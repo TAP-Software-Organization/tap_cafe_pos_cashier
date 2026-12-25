@@ -6,7 +6,6 @@ import 'package:tap_console/printing/paper.dart';
 import 'package:tap_console/printing/report_paper.dart';
 import 'package:tap_console/providers/language_provider.dart';
 import 'package:tap_console/screens/reports/complex_report.dart';
-import 'package:tap_console/screens/reports/report_kit.dart';
 import 'package:tap_console/screens/reports/reports_tab_screen.dart';
 import 'package:tap_console/screens/reports/sales_report.dart';
 import 'package:tap_console/utils/glass_prefs.dart';

@@ -26,7 +26,7 @@ Map<String, Object> _copy(Map<String, Object> a) =>
 /// Бокс, который на один и тот же отчёт отвечает по-разному — смотря за
 /// какую смену спросили.
 class _ByShiftBox extends GlassReportsBox {
-  _ByShiftBox({super.answers, required this.other, this.fails = const {}});
+  _ByShiftBox({required this.other, this.fails = const {}});
 
   /// Ответы на вопрос про смену `s-24` (прошлую).
   final Map<String, Object> other;

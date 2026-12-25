@@ -3,7 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tap_console/providers/language_provider.dart';
 import 'package:tap_console/screens/accounting/accounting_tab_screen.dart';
-import 'package:tap_console/screens/summary_tab_screen.dart';
 import 'package:tap_console/models/report_json.dart';
 import 'package:tap_console/screens/accounting/accounting_form.dart';
 import 'package:tap_console/screens/accounting/accounting_kit.dart';
