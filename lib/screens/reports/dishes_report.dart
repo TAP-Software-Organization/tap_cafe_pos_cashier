@@ -6,9 +6,10 @@ import '../../models/report_period.dart';
 import '../../providers/language_provider.dart';
 import '../../services/reports_api_service.dart';
 import '../../utils/colors.dart';
-import '../../utils/style.dart';
+import '../../utils/tokens.dart';
 import '../../widgets/ds/ds.dart';
 import 'category_dishes_screen.dart';
+import 'report_glass.dart';
 import 'report_kit.dart';
 
 /// «Блюда» — the cabinet's DishesReport: what sold, by category, with an ABC
@@ -74,6 +75,18 @@ class _Folder {
 
   double get revenue => rows.fold(0, (s, c) => s + c.n('revenue'));
   int get qty => rows.fold(0, (s, c) => s + c.i('qty'));
+}
+
+class _OpenCategory {
+  const _OpenCategory({
+    required this.name,
+    required this.folder,
+    required this.items,
+  });
+
+  final String name;
+  final String? folder;
+  final List<ReportJson> items;
 }
 
 class _DishesBodyState extends State<_DishesBody> {
@@ -165,19 +178,24 @@ class _DishesBodyState extends State<_DishesBody> {
         )
         .toList();
     final lang = LanguageProvider.instance.lang;
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => CategoryDishesScreen(
-          category: name == null
-              ? l10nOf(context).rpNoCategory
-              : c.name(lang, base: 'category'),
-          folder: folder,
-          items: items,
-          periodLabel: widget.period.label,
-        ),
+    // Категория открывается на месте отчёта, в той же рамке: список
+    // отчётов, период и печать остаются под рукой (макет
+    // GlassRepDishesCategory).
+    setState(
+      () => _opened = _OpenCategory(
+        name: name == null
+            ? l10nOf(context).rpNoCategory
+            : c.name(lang, base: 'category'),
+        folder: folder,
+        items: items,
       ),
     );
   }
+
+  _OpenCategory? _opened;
+
+  /// Какие папки в «По категориям» развёрнуты, по названию.
+  final _unfolded = <String>{};
 
   @override
   Widget build(BuildContext context) {
@@ -196,120 +214,544 @@ class _DishesBodyState extends State<_DishesBody> {
         ? all
         : all.where((r) => (r.s('category') ?? '') == _category).toList();
 
-    return RpBody(
+    final opened = _opened;
+    if (opened != null) {
+      return CategoryDishesView(
+        category: opened.name,
+        folder: opened.folder,
+        items: opened.items,
+        periodLabel: widget.period.label,
+        onBack: () => setState(() => _opened = null),
+      );
+    }
+
+    final picked = _category == null
+        ? null
+        : cats.where((c) => (c.s('category') ?? '') == _category).firstOrNull;
+    final bars = _categoryRows(context, cats, all);
+    final top = bars.fold<double>(0, (m, r) => r.value > m ? r.value : m);
+    final abcMax = [
+      for (final k in const ['A', 'B', 'C']) rpSum(abc(k), 'revenue'),
+    ].fold<double>(0, (m, v) => v > m ? v : m);
+
+    Widget catRow(RpBar r, double max, {bool inner = false}) {
+      final folder = r.children.isNotEmpty;
+      final open = _unfolded.contains(r.label);
+      return InkWell(
+        onTap: folder
+            ? () => setState(
+                () => open ? _unfolded.remove(r.label) : _unfolded.add(r.label),
+              )
+            : r.onOpen,
+        borderRadius: BorderRadius.circular(AppRadius.chip),
+        child: SizedBox(
+          height: 30,
+          child: Row(
+            children: [
+              if (inner) const SizedBox(width: 14),
+              Expanded(
+                flex: 118,
+                child: RgText(r.label, size: 14, weight: folder ? rgW8 : rgW7),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                flex: 150,
+                child: RgBar(share: max <= 0 ? 0 : r.value / max),
+              ),
+              const SizedBox(width: 10),
+              SizedBox(
+                width: 54,
+                child: RgNum(
+                  r.sub ?? '',
+                  size: 13,
+                  weight: rgW6,
+                  color: AppColors.ink3,
+                ),
+              ),
+              const SizedBox(width: 10),
+              SizedBox(
+                width: 84,
+                child: RgNum(rpMoney(r.value), size: 14, weight: rgW8),
+              ),
+              const SizedBox(width: 10),
+              GlassGlyph.of(
+                folder
+                    ? (open ? Icons.expand_less : Icons.expand_more)
+                    : Icons.chevron_right,
+                size: 16,
+                color: AppColors.ink3,
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    final catCard = RgCard(
+      key: const ValueKey('dishes-categories'),
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          RgHead(
+            title: l10n.rpByCategory,
+            sub: l10n.repGlassTapOpensCategory,
+            subRight: true,
+          ),
+          const SizedBox(height: AppSpace.g3),
+          if (bars.isEmpty)
+            RgText(
+              l10n.rpNoData,
+              size: 14,
+              weight: rgW6,
+              color: AppColors.ink3,
+            ),
+          for (final r in bars) ...[
+            catRow(r, top),
+            if (r.children.isNotEmpty && _unfolded.contains(r.label))
+              for (final c in r.children)
+                catRow(
+                  c,
+                  r.children.fold<double>(
+                    0,
+                    (m, x) => x.value > m ? x.value : m,
+                  ),
+                  inner: true,
+                ),
+          ],
+        ],
+      ),
+    );
+
+    Widget abcRow(String k) => SizedBox(
+      height: 30,
+      child: Row(
+        children: [
+          SizedBox(
+            width: 34,
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: DishAbcChip(k),
+            ),
+          ),
+          const SizedBox(width: 10),
+          SizedBox(
+            width: 70,
+            child: RgText(
+              l10n.rpDishesCount(abc(k).length),
+              size: 14,
+              color: AppColors.ink2,
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: RgBar(
+              share: abcMax <= 0 ? 0 : rpSum(abc(k), 'revenue') / abcMax,
+              color: switch (k) {
+                'A' => AppColors.ok,
+                'B' => AppColors.warning500,
+                _ => AppColors.ink3,
+              },
+            ),
+          ),
+          const SizedBox(width: 10),
+          SizedBox(
+            width: 88,
+            child: RgNum(rpMoney(rpSum(abc(k), 'revenue')), weight: rgW8),
+          ),
+        ],
+      ),
+    );
+
+    final abcCard = RgCard(
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          RgHead(title: l10n.rpAbcTitle),
+          const SizedBox(height: AppSpace.g3),
+          for (final k in const ['A', 'B', 'C']) abcRow(k),
+          const SizedBox(height: AppSpace.g3),
+          RgText(
+            l10n.rpAbcHint,
+            size: 13,
+            weight: rgW6,
+            color: AppColors.ink3,
+            lh: 17,
+            maxLines: 5,
+          ),
+        ],
+      ),
+    );
+
+    return RgFill(
       children: [
-        RpKpiGrid(
+        // Прежний экран — листу: цифры, «По категориям», ABC и таблица.
+        RpPaperOnly(
+          child: RpBody(
+            children: [
+              RpKpiGrid(
+                children: [
+                  RpKpi(
+                    label: l10n.rpDishRevenue,
+                    value: rpMoney(totals.n('revenue')),
+                    hint: l10n.rpAfterLineDiscounts,
+                  ),
+                  RpKpi(
+                    label: l10n.rpPortionsSold,
+                    value: '${totals.i('qty')}',
+                  ),
+                  RpKpi(
+                    label: l10n.rpDishesSold,
+                    value: '${totals.i('dishes')}',
+                    hint:
+                        'A ${abc('A').length} · B ${abc('B').length} · C ${abc('C').length}',
+                  ),
+                  RpKpi(
+                    label: l10n.rpLineDiscounts,
+                    value: rpMoney(totals.n('discount')),
+                  ),
+                ],
+              ),
+              RpTwo(
+                left: RpPanel(
+                  title: l10n.rpByCategory,
+                  child: RpBarList(rows: _categoryRows(context, cats, all)),
+                ),
+                right: RpPanel(
+                  title: l10n.rpAbcTitle,
+                  subtitle: l10n.rpAbcHint,
+                  child: RpBarList(
+                    rows: [
+                      for (final k in const ['A', 'B', 'C'])
+                        RpBar(
+                          label: '$k · ${l10n.rpDishesCount(abc(k).length)}',
+                          value: rpSum(abc(k), 'revenue'),
+                          color: _abcTone(k).foreground,
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+              RpPanel(
+                title: l10n.rpDishes,
+                trailing: cats.isEmpty
+                    ? null
+                    : SizedBox(
+                        width: 260,
+                        child: DsPickerField<String>(
+                          label: l10n.rpCategory,
+                          hint: l10n.rpAllCategories,
+                          selected: _category ?? '*',
+                          options: [
+                            DsPickerOption(
+                              value: '*',
+                              label: l10n.rpAllCategories,
+                            ),
+                            for (final c in cats)
+                              DsPickerOption(
+                                value: c.s('category') ?? '',
+                                label: catName(c),
+                              ),
+                          ],
+                          onSelected: (v) =>
+                              setState(() => _category = v == '*' ? null : v),
+                        ),
+                      ),
+                child: RpTable(
+                  empty: l10n.rpNoSales,
+                  columns: [
+                    const RpCol('ABC', flex: 1, width: 64),
+                    RpCol(l10n.rpDish, flex: 4),
+                    RpCol(l10n.rpCategory, flex: 3),
+                    RpCol(l10n.rpQty, numeric: true),
+                    RpCol(l10n.rpOrders, numeric: true),
+                    RpCol(l10n.rpAvgPrice, numeric: true),
+                    RpCol(l10n.reportDiscounts, numeric: true),
+                    RpCol(l10n.reportTurnover, numeric: true),
+                    RpCol(l10n.rpShare, numeric: true),
+                  ],
+                  rows: [
+                    for (final r in items)
+                      [
+                        DsBadge(
+                          label: r.s('abc') ?? '—',
+                          tone: _abcTone(r.s('abc')),
+                        ),
+                        RpTwoLine(
+                          r.name(lang),
+                          r.s('kind') == 'COMBO' ? l10n.rpCombo : null,
+                          bold: true,
+                        ),
+                        Text(catName(r)),
+                        '${r.i('qty')}',
+                        '${r.i('orders')}',
+                        rpMoney(r.n('avgPrice')),
+                        r.n('discount') > 0 ? rpMoney(r.n('discount')) : '—',
+                        RpStrong(rpMoney(r.n('revenue'))),
+                        '${(r.n('share') * 100).toStringAsFixed(1)}%',
+                      ],
+                  ],
+                  totals: [
+                    null,
+                    l10n.rpTotal,
+                    null,
+                    '${rpSum(items, 'qty').round()}',
+                    null,
+                    null,
+                    rpMoney(rpSum(items, 'discount')),
+                    rpMoney(rpSum(items, 'revenue')),
+                    null,
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        DishKpis(
+          revenue: rpMoney(totals.n('revenue')),
+          hint: l10n.rpAfterLineDiscounts,
+          portions: '${totals.i('qty')}',
+          dishes: '${totals.i('dishes')}',
+          discount: rpMoney(totals.n('discount')),
+        ),
+        LayoutBuilder(
+          builder: (context, box) => box.maxWidth < 700
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    catCard,
+                    const SizedBox(height: AppSpace.g4),
+                    abcCard,
+                  ],
+                )
+              : Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(flex: 125, child: catCard),
+                    const SizedBox(width: AppSpace.g4),
+                    Expanded(flex: 100, child: abcCard),
+                  ],
+                ),
+        ),
+        DishTable(
+          items: items,
+          count: l10n.rpDishesCount(items.length),
+          category: (r) => catName(r),
+          share: (r) => '${(r.n('share') * 100).toStringAsFixed(1)}%',
+          picker: cats.isEmpty
+              ? null
+              : RgPick<String>(
+                  key: const ValueKey('dishes-category'),
+                  value: picked == null
+                      ? l10n.repGlassCategoryAll
+                      : l10n.repGlassCategoryIs(catName(picked)),
+                  selected: _category ?? '*',
+                  options: [
+                    RgPickOption('*', l10n.rpAllCategories),
+                    for (final c in cats)
+                      RgPickOption(c.s('category') ?? '', catName(c)),
+                  ],
+                  onSelected: (v) =>
+                      setState(() => _category = v == '*' ? null : v),
+                ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Буква класса ABC в кружке: A зелёная, B жёлтая, C серая.
+class DishAbcChip extends StatelessWidget {
+  const DishAbcChip(this.abc, {super.key});
+
+  final String? abc;
+
+  @override
+  Widget build(BuildContext context) {
+    return GlassChip(
+      label: abc ?? '—',
+      kind: switch (abc) {
+        'A' => GlassChipKind.ok,
+        'B' => GlassChipKind.wait,
+        _ => GlassChipKind.soft,
+      },
+    );
+  }
+}
+
+/// Четыре числа блюд одной строкой: выручка крупнее, остальные рядом.
+class DishKpis extends StatelessWidget {
+  const DishKpis({
+    super.key,
+    required this.revenue,
+    required this.hint,
+    required this.portions,
+    required this.dishes,
+    required this.discount,
+  });
+
+  final String revenue;
+  final String hint;
+  final String portions;
+  final String dishes;
+  final String discount;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = l10nOf(context);
+    Widget k(String label, String value, {String? hint, bool big = false}) =>
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
           children: [
-            RpKpi(
-              label: l10n.rpDishRevenue,
-              value: rpMoney(totals.n('revenue')),
-              hint: l10n.rpAfterLineDiscounts,
+            RgText(
+              hint == null ? label : '$label · $hint',
+              size: 13,
+              weight: rgW6,
+              color: AppColors.ink3,
+              lh: 17,
             ),
-            RpKpi(label: l10n.rpPortionsSold, value: '${totals.i('qty')}'),
-            RpKpi(
-              label: l10n.rpDishesSold,
-              value: '${totals.i('dishes')}',
-              hint:
-                  'A ${abc('A').length} · B ${abc('B').length} · C ${abc('C').length}',
-            ),
-            RpKpi(
-              label: l10n.rpLineDiscounts,
-              value: rpMoney(totals.n('discount')),
+            const SizedBox(height: 2),
+            RgNum(
+              value,
+              size: big ? 26 : 20,
+              weight: rgW8,
+              lh: big ? 30 : 26,
+              right: false,
             ),
           ],
-        ),
-        RpTwo(
-          left: RpPanel(
-            title: l10n.rpByCategory,
-            child: RpBarList(rows: _categoryRows(context, cats, all)),
+        );
+    return RgCard(
+      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Expanded(
+            flex: 220,
+            child: k(l10n.rpDishRevenue, revenue, hint: hint, big: true),
           ),
-          right: RpPanel(
-            title: l10n.rpAbcTitle,
-            subtitle: l10n.rpAbcHint,
-            child: RpBarList(
+          const SizedBox(width: AppSpace.g6),
+          Expanded(flex: 100, child: k(l10n.rpPortionsSold, portions)),
+          const SizedBox(width: AppSpace.g6),
+          Expanded(flex: 100, child: k(l10n.rpDishesSold, dishes)),
+          const SizedBox(width: AppSpace.g6),
+          Expanded(flex: 110, child: k(l10n.rpLineDiscounts, discount)),
+        ],
+      ),
+    );
+  }
+}
+
+/// Таблица блюд макета: класс ABC, блюдо, (категория), количество, заказы,
+/// средняя цена, скидки, выручка, доля. Карточка тянется до низа экрана.
+class DishTable extends StatelessWidget {
+  const DishTable({
+    super.key,
+    required this.items,
+    required this.count,
+    required this.share,
+    this.category,
+    this.picker,
+  });
+
+  final List<ReportJson> items;
+
+  /// «47 блюд» рядом с заголовком.
+  final String count;
+
+  /// Доля строки — от всего отчёта или от категории.
+  final String Function(ReportJson) share;
+
+  /// Название категории строки; null — столбца нет (экран одной категории).
+  final String Function(ReportJson)? category;
+  final Widget? picker;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = l10nOf(context);
+    final lang = LanguageProvider.instance.lang;
+    final cat = category;
+    return RgCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            height: 40,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              child: RgHead(title: l10n.rpDishes, sub: count, trailing: picker),
+            ),
+          ),
+          const SizedBox(height: 4),
+          Expanded(
+            child: RgTable(
+              empty: l10n.rpNoSales,
+              rowHeight: 46,
+              headHeight: 22,
+              columns: [
+                const RgCol('ABC', width: 34),
+                RgCol(l10n.rpDish, flex: 2),
+                if (cat != null) RgCol(l10n.rpCategory, width: 128),
+                RgCol(l10n.rpQty, width: 58, right: true),
+                RgCol(l10n.rpOrders, width: 62, right: true),
+                RgCol(l10n.rpAvgPrice, width: 72, right: true),
+                RgCol(l10n.reportDiscounts, width: 72, right: true),
+                RgCol(l10n.reportTurnover, width: 100, right: true),
+                RgCol(l10n.rpShare, width: 58, right: true),
+              ],
               rows: [
-                for (final k in const ['A', 'B', 'C'])
-                  RpBar(
-                    label: '$k · ${l10n.rpDishesCount(abc(k).length)}',
-                    value: rpSum(abc(k), 'revenue'),
-                    color: _abcTone(k).foreground,
-                  ),
+                for (final r in items)
+                  RgRow([
+                    DishAbcChip(r.s('abc')),
+                    Row(
+                      children: [
+                        Flexible(child: RgText(r.name(lang))),
+                        if (r.s('kind') == 'COMBO') ...[
+                          const SizedBox(width: 8),
+                          GlassChip(label: l10n.rpCombo),
+                        ],
+                      ],
+                    ),
+                    if (cat != null)
+                      RgText(
+                        cat(r),
+                        size: 14,
+                        weight: rgW6,
+                        color: AppColors.ink2,
+                      ),
+                    RgNum('${r.i('qty')}'),
+                    RgNum('${r.i('orders')}', color: AppColors.ink2),
+                    RgNum(rpMoney(r.n('avgPrice')), color: AppColors.ink2),
+                    r.n('discount') > 0
+                        ? RgNum(rpMoney(r.n('discount')), color: AppColors.ink2)
+                        : const RgDash(),
+                    RgNum(rpMoney(r.n('revenue')), size: 16, weight: rgW8),
+                    RgNum(share(r), color: AppColors.ink2),
+                  ]),
+              ],
+              total: [
+                null,
+                RgText(l10n.rpTotal, weight: rgW8),
+                if (cat != null) null,
+                RgNum('${rpSum(items, 'qty').round()}', weight: rgW8),
+                null,
+                null,
+                RgNum(
+                  rpMoney(rpSum(items, 'discount')),
+                  weight: rgW8,
+                  color: AppColors.ink2,
+                ),
+                RgNum(rpMoney(rpSum(items, 'revenue')), size: 16, weight: rgW8),
+                null,
               ],
             ),
           ),
-        ),
-        RpPanel(
-          title: l10n.rpDishes,
-          trailing: cats.isEmpty
-              ? null
-              : SizedBox(
-                  width: 260,
-                  child: DsPickerField<String>(
-                    label: l10n.rpCategory,
-                    hint: l10n.rpAllCategories,
-                    selected: _category ?? '*',
-                    options: [
-                      DsPickerOption(value: '*', label: l10n.rpAllCategories),
-                      for (final c in cats)
-                        DsPickerOption(
-                          value: c.s('category') ?? '',
-                          label: catName(c),
-                        ),
-                    ],
-                    onSelected: (v) =>
-                        setState(() => _category = v == '*' ? null : v),
-                  ),
-                ),
-          child: RpTable(
-            empty: l10n.rpNoSales,
-            columns: [
-              const RpCol('ABC', flex: 1, width: 64),
-              RpCol(l10n.rpDish, flex: 4),
-              RpCol(l10n.rpCategory, flex: 3),
-              RpCol(l10n.rpQty, numeric: true),
-              RpCol(l10n.rpOrders, numeric: true),
-              RpCol(l10n.rpAvgPrice, numeric: true),
-              RpCol(l10n.reportDiscounts, numeric: true),
-              RpCol(l10n.reportTurnover, numeric: true),
-              RpCol(l10n.rpShare, numeric: true),
-            ],
-            rows: [
-              for (final r in items)
-                [
-                  DsBadge(label: r.s('abc') ?? '—', tone: _abcTone(r.s('abc'))),
-                  RpTwoLine(
-                    r.name(lang),
-                    r.s('kind') == 'COMBO' ? l10n.rpCombo : null,
-                    bold: true,
-                  ),
-                  Text(
-                    catName(r),
-                    style: AppStyle.paraSm.copyWith(
-                      color: AppColors.textTertiary,
-                    ),
-                  ),
-                  '${r.i('qty')}',
-                  '${r.i('orders')}',
-                  rpMoney(r.n('avgPrice')),
-                  r.n('discount') > 0 ? rpMoney(r.n('discount')) : '—',
-                  RpStrong(rpMoney(r.n('revenue'))),
-                  '${(r.n('share') * 100).toStringAsFixed(1)}%',
-                ],
-            ],
-            totals: [
-              null,
-              l10n.rpTotal,
-              null,
-              '${rpSum(items, 'qty').round()}',
-              null,
-              null,
-              rpMoney(rpSum(items, 'discount')),
-              rpMoney(rpSum(items, 'revenue')),
-              null,
-            ],
-          ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
