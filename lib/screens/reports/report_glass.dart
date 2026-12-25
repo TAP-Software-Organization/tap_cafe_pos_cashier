@@ -35,6 +35,9 @@ const FontWeight rgW7 = FontWeight.w700;
 const FontWeight rgW8 = FontWeight.w800;
 
 /// Одна строка с многоточием: название, подпись.
+///
+/// Дата и время («24.12 21:05», «09:00 – 18:30») многоточием не режутся:
+/// «24.12 21…» — это уже не время. Им тесно — ужимаются целиком, как числа.
 class RgText extends StatelessWidget {
   const RgText(
     this.text, {
@@ -57,19 +60,40 @@ class RgText extends StatelessWidget {
   final TextAlign? align;
   final bool strike;
 
+  /// Только цифры с точками и двоеточиями (и тире между двумя такими):
+  /// дата, время или их промежуток.
+  static final _when = RegExp(
+    r'^\d{1,2}[.:]\d{2}([.: ]\d{1,4})*( [–—-] (…|\d{1,2}[.:]\d{2}([.: ]\d{1,4})*))?$',
+  );
+
+  /// Дата или время — то, что нельзя обрезать.
+  static bool isWhen(String text) => _when.hasMatch(text.trim());
+
   @override
   Widget build(BuildContext context) {
+    final style = rgStyle(
+      size,
+      weight,
+      color: color,
+      lh: lh,
+    ).copyWith(decoration: strike ? TextDecoration.lineThrough : null);
+    if (maxLines == 1 && isWhen(text)) {
+      return FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: switch (align) {
+          TextAlign.right || TextAlign.end => Alignment.centerRight,
+          TextAlign.center => Alignment.center,
+          _ => Alignment.centerLeft,
+        },
+        child: Text(text, maxLines: 1, softWrap: false, style: style),
+      );
+    }
     return Text(
       text,
       maxLines: maxLines,
       overflow: TextOverflow.ellipsis,
       textAlign: align,
-      style: rgStyle(
-        size,
-        weight,
-        color: color,
-        lh: lh,
-      ).copyWith(decoration: strike ? TextDecoration.lineThrough : null),
+      style: style,
     );
   }
 }
@@ -1511,16 +1535,41 @@ class _RgTableState extends State<RgTable> {
             ),
           );
 
-    Widget table(double? height) {
+    // [sideways] — ширина, на которую таблица листается вбок; null — она
+    // входит целиком. Вбок едут шапка, строки и итог; подвал со стрелками
+    // стоит под ними на месте, чтобы его было видно при любой прокрутке.
+    Widget table(double? height, {double? sideways}) {
+      Widget wide(Widget grid) {
+        if (sideways == null) return grid;
+        return Scrollbar(
+          key: const ValueKey('rg-table-sidebar'),
+          controller: _side,
+          // Полоса видна всегда: по ней понятно, что справа есть ещё столбцы.
+          thumbVisibility: true,
+          thickness: 6,
+          radius: const Radius.circular(3),
+          child: SingleChildScrollView(
+            key: const ValueKey('rg-table-sideways'),
+            controller: _side,
+            scrollDirection: Axis.horizontal,
+            // Место под полосу, чтобы она не лежала на последней строке.
+            padding: const EdgeInsets.only(bottom: 10),
+            child: SizedBox(width: sideways, child: grid),
+          ),
+        );
+      }
+
       if (!widget.fill || height == null) {
-        return Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            head(),
-            for (var i = 0; i < widget.rows.length; i++) _row(i),
-            ?total(),
-          ],
+        return wide(
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              head(),
+              for (var i = 0; i < widget.rows.length; i++) _row(i),
+              ?total(),
+            ],
+          ),
         );
       }
       return SizedBox(
@@ -1528,17 +1577,26 @@ class _RgTableState extends State<RgTable> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            head(),
             Expanded(
-              child: ListView.builder(
-                controller: _scroll,
-                padding: EdgeInsets.zero,
-                itemExtent: widget.rowHeight,
-                itemCount: widget.rows.length,
-                itemBuilder: (context, i) => _row(i),
+              child: wide(
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    head(),
+                    Expanded(
+                      child: ListView.builder(
+                        controller: _scroll,
+                        padding: EdgeInsets.zero,
+                        itemExtent: widget.rowHeight,
+                        itemCount: widget.rows.length,
+                        itemBuilder: (context, i) => _row(i),
+                      ),
+                    ),
+                    ?total(),
+                  ],
+                ),
               ),
             ),
-            ?total(),
             RgMore(
               controller: _scroll,
               total: widget.rows.length,
@@ -1572,15 +1630,7 @@ class _RgTableState extends State<RgTable> {
           }
           _pin = widget.columns.first.width == null;
           // Столбцам тесно: таблица листается вбок, суммы не ужимаются.
-          return Scrollbar(
-            controller: _side,
-            child: SingleChildScrollView(
-              key: const ValueKey('rg-table-sideways'),
-              controller: _side,
-              scrollDirection: Axis.horizontal,
-              child: SizedBox(width: need, child: table(h)),
-            ),
-          );
+          return table(h, sideways: need);
         }
         return table(h);
       },
@@ -1734,7 +1784,22 @@ class RgBarRow extends StatelessWidget {
             children: [
               SizedBox(
                 width: tight ? 104 : 120,
-                child: RgText(label, color: AppColors.ink2),
+                // Название в две строки: «Говядина вырезка» и «Говядина
+                // лопатка» в одну строку этой ширины неразличимы. Что не
+                // вошло и в две — целиком в подсказке: по касанию, а где
+                // строка сама нажимается — по долгому.
+                child: Tooltip(
+                  message: label,
+                  triggerMode: onTap == null
+                      ? TooltipTriggerMode.tap
+                      : TooltipTriggerMode.longPress,
+                  child: RgText(
+                    label,
+                    color: AppColors.ink2,
+                    maxLines: height >= 40 ? 2 : 1,
+                    lh: 18,
+                  ),
+                ),
               ),
               const SizedBox(width: 14),
               Expanded(
