@@ -11,28 +11,54 @@ import '../l10n/app_l10n.dart';
 import '../l10n/app_localizations.dart';
 import '../models/models.dart';
 import '../utils/colors.dart';
+import '../utils/glass_layout.dart';
 import '../utils/money.dart';
 import '../utils/style.dart';
 import '../providers/order_provider.dart';
-import '../providers/reservation_provider.dart';
 import '../utils/tokens.dart';
 import '../widgets/ds/ds.dart';
 import '../widgets/join_tables_drawer.dart';
+import '../widgets/orders_type_column.dart';
 import '../widgets/reservations_drawer.dart';
 import '../widgets/table_status.dart';
 import '../utils/table_time_format.dart' show formatClock;
+
+/// Вкладка «Все залы» в ряду залов: не зал, а все они разом, мелкой плиткой.
+const String kOrdersAllHalls = '*';
+
+/// Какой зал показан на плане.
+///
+/// [selected] — что выбрал кассир: id зала, [kOrdersAllHalls] или null, пока
+/// он ничего не выбирал. Возвращает зал, а null — когда показаны все залы
+/// (или залов нет вовсе). Невыбранное и выбор, которого больше нет (зал
+/// удалили), — это первый зал: план открывается на крупных плитках, как на
+/// макете. «Все залы» при единственном зале — он сам.
+RestaurantHall? floorHallOf(TablesControlState state, String? selected) {
+  if (state.halls.isEmpty) return null;
+  if (selected == kOrdersAllHalls && state.halls.length > 1) return null;
+  return state.halls.where((h) => h.id == selected).firstOrNull ??
+      state.halls.first;
+}
 
 /// The floor, as the first level of the Orders tab.
 ///
 /// A cashier works by table, not by a flat list of order numbers — they are
 /// asked for "the bill on table 4", never for "order #37". Picking a table
 /// opens its orders.
+///
+/// Слева план: ряд залов крупными вкладками со счётчиком, три инструмента
+/// (поиск стола, только занятые, соединить) и плитки столов. Справа — колонка
+/// типов заказа. Верхней полосы здесь нет: её рисует экран раздела.
 class OrdersTableGrid extends StatefulWidget {
   const OrdersTableGrid({
     super.key,
     required this.onTableSelected,
     required this.onOrderTypeSelected,
     required this.onShowAllOrders,
+    this.onShowBookings,
+    this.onNewOrder,
+    this.hallId,
+    this.onHallChanged,
     this.now,
   });
 
@@ -47,6 +73,19 @@ class OrdersTableGrid extends StatefulWidget {
   /// is that order" when nobody remembers which table it was on.
   final VoidCallback onShowAllOrders;
 
+  /// Брони открываются разделом у того, кто держит экран. Null — шторкой,
+  /// как раньше.
+  final VoidCallback? onShowBookings;
+
+  /// Красная «Новый заказ» внизу колонки. Null — плитки нет.
+  final VoidCallback? onNewOrder;
+
+  /// Выбранный зал, если его держат снаружи (см. [floorHallOf]): план
+  /// пересоздаётся каждый раз, когда кассир возвращается от стола, и забыл
+  /// бы, на каком зале его оставили. Без [onHallChanged] выбор живёт здесь.
+  final String? hallId;
+  final ValueChanged<String>? onHallChanged;
+
   final DateTime Function()? now;
 
   final void Function(RestaurantTable table, RestaurantHall hall)
@@ -57,6 +96,15 @@ class OrdersTableGrid extends StatefulWidget {
 }
 
 class _OrdersTableGridState extends State<OrdersTableGrid> {
+  String? _ownHall;
+
+  /// Три инструмента над планом. Это взгляд на зал, а не его состояние:
+  /// ничего никуда не отправляется, и с уходом с плана всё сбрасывается.
+  bool _onlyBusy = false;
+  bool _joining = false;
+  bool _searching = false;
+  final TextEditingController _search = TextEditingController();
+
   @override
   void initState() {
     super.initState();
@@ -65,6 +113,23 @@ class _OrdersTableGridState extends State<OrdersTableGrid> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) context.read<OrderProvider>().loadTableLessCounts();
     });
+  }
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  String? get _selectedHall =>
+      widget.onHallChanged != null ? widget.hallId : _ownHall;
+
+  void _pickHall(String id) {
+    if (widget.onHallChanged != null) {
+      widget.onHallChanged!(id);
+    } else {
+      setState(() => _ownHall = id);
+    }
   }
 
   /// Reloads the floor and the counts on the table-less cards.
@@ -83,175 +148,529 @@ class _OrdersTableGridState extends State<OrdersTableGrid> {
   /// Стол открывает свой счёт — всегда, и бильярдный тоже. Игра и счёт одно:
   /// старт открывает счёт стола, стоп кладёт в него строку «Время», — и
   /// панель между планом зала и счётом была лишней дверью на этом пути.
+  ///
+  /// Пока включено «Соединить», нажатие делает то же, что долгое: открывает
+  /// шторку соединения для этого стола, и режим на этом кончается.
   void _open(RestaurantTable table, RestaurantHall hall) {
+    if (_joining) {
+      setState(() => _joining = false);
+      showJoinTablesDrawer(context, table: table);
+      return;
+    }
     widget.onTableSelected(table, hall);
   }
 
-  /// Зал показывается целиком.
+  /// Что из зала показано: всё, пока кассир не попросил иначе.
   ///
-  /// Фильтр «Все / Занятые / Свободные» и поиск по столу стояли в панели над
-  /// планом; панель убрана (Расул, 19 дек 2026). Занятый стол и так красный,
-  /// а зал кассир читает глазами — в бильярдной столов два десятка, и прятать
-  /// половину от человека, который стоит перед этим залом, нечего.
-  bool _matches(RestaurantTable table) => true;
+  /// «Только занятые» и поиск по названию стола — два инструмента над
+  /// планом. Оба выключены, пока их не нажали: зал открывается целиком.
+  bool _matches(RestaurantTable table) {
+    if (_onlyBusy && !_taken(table)) return false;
+    final query = _search.text.trim().toLowerCase();
+    if (query.isEmpty) return true;
+    return table.name.toLowerCase().contains(query);
+  }
+
+  void _section(OrdersSection section) {
+    switch (section) {
+      case OrdersSection.floor:
+        break;
+      case OrdersSection.bookings:
+        final open = widget.onShowBookings;
+        if (open != null) {
+          open();
+        } else {
+          showReservationsDrawer(context);
+        }
+      case OrdersSection.all:
+        widget.onShowAllOrders();
+      default:
+        widget.onOrderTypeSelected(orderTypeOfSection(section)!);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final column = OrdersTypeColumn(
+      selected: OrdersSection.floor,
+      onSelected: _section,
+      onNewOrder: widget.onNewOrder,
+    );
+
+    return BlocBuilder<TablesControlBloc, TablesControlState>(
+      builder: (context, state) {
+        final Widget floor;
+        if (state.isLoading && state.halls.isEmpty) {
+          floor = const Center(child: CircularProgressIndicator());
+        } else {
+          floor = _buildFloor(context, state);
+        }
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(child: floor),
+            const SizedBox(width: AppSpace.g5),
+            column,
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _buildFloor(BuildContext context, TablesControlState state) {
+    final l10n = l10nOf(context);
+    final layout = GlassLayout.of(context);
+
+    // Merged child tables are served through their parent, so they are not
+    // somewhere a bill can be opened.
+    List<RestaurantTable> tablesOf(RestaurantHall hall) => state
+        .tablesForHall(hall.id)
+        .where((t) => t.parentTableId == null)
+        .toList();
+
+    final hall = floorHallOf(state, _selectedHall);
+    // Стол ищут по всем залам: кассир помнит «седьмой», а не в каком он
+    // зале, и поиск в одном выбранном отвечал бы «не найдено» на стол,
+    // который стоит за соседней вкладкой.
+    final searchingAll = _search.text.trim().isNotEmpty;
+    final shown = hall == null || searchingAll ? state.halls : [hall];
+    final visible = {
+      for (final h in shown) h: tablesOf(h).where(_matches).toList(),
+    }..removeWhere((_, tables) => tables.isEmpty);
+
+    final all = floorLoad(state);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SizedBox(
+          height: _kToolbarHeight,
+          child: Row(
+            children: [
+              Expanded(
+                child: _searching
+                    ? _buildSearch(l10n)
+                    // Залов ещё нет (новое кафе, пустой ответ бокса) — и
+                    // вкладок нет; инструменты остаются на своём месте.
+                    : state.halls.isEmpty
+                    ? const SizedBox.shrink()
+                    : GlassTabs<String>(
+                        height: _kToolbarHeight,
+                        moreLabel: l10n.glassMore,
+                        value: hall?.id ?? kOrdersAllHalls,
+                        onChanged: _pickHall,
+                        tabs: [
+                          if (state.halls.length > 1)
+                            GlassTab(
+                              value: kOrdersAllHalls,
+                              label: l10n.ordersGlassAllHalls,
+                              count: '${all.busy} / ${all.total}',
+                            ),
+                          for (final h in state.halls)
+                            GlassTab(
+                              value: h.id,
+                              label: h.name,
+                              count: _load(tablesOf(h)),
+                            ),
+                        ],
+                      ),
+              ),
+              const SizedBox(width: AppSpace.g3),
+              if (!_searching) ...[
+                GlassPill(
+                  key: const ValueKey('floor-tool-search'),
+                  icon: Icons.search,
+                  tooltip: l10n.searchTable,
+                  height: _kToolbarHeight,
+                  onPressed: () => setState(() => _searching = true),
+                ),
+                const SizedBox(width: AppSpace.g2),
+              ],
+              GlassPill(
+                key: const ValueKey('floor-tool-busy'),
+                icon: Icons.check,
+                // Подпись — только там, где ей есть место: на узком экране и
+                // во «Всех залах» ряд залов длиннее, и инструменты остаются
+                // значками с подсказкой.
+                label: layout.narrow || hall == null ? null : l10n.filterBusy,
+                tooltip: l10n.filterBusy,
+                height: _kToolbarHeight,
+                selected: _onlyBusy,
+                onPressed: () => setState(() => _onlyBusy = !_onlyBusy),
+              ),
+              const SizedBox(width: AppSpace.g2),
+              GlassPill(
+                key: const ValueKey('floor-tool-join'),
+                icon: Icons.swap_horiz,
+                label: layout.narrow || hall == null
+                    ? null
+                    : l10n.ordersGlassJoin,
+                tooltip: l10n.joinTables,
+                height: _kToolbarHeight,
+                selected: _joining,
+                onPressed: () => setState(() => _joining = !_joining),
+              ),
+            ],
+          ),
+        ),
+        if (_joining)
+          Padding(
+            padding: const EdgeInsets.only(top: AppSpace.g3),
+            child: _JoinHint(onCancel: () => setState(() => _joining = false)),
+          ),
+        const SizedBox(height: AppSpace.g4),
+        Expanded(
+          // Pull to refresh. The floor moves without this screen being
+          // told — a table freed at another till, an order taken on a
+          // phone — and the counts on the delivery cards are fetched
+          // once, so there has to be a way to ask again by hand.
+          child: RefreshIndicator(
+            onRefresh: _refresh,
+            child: visible.isEmpty
+                ? ListView(
+                    // Scrollable even when empty, or the gesture has
+                    // nothing to pull on.
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    children: [
+                      SizedBox(
+                        height: 320,
+                        child: DsEmptyState(
+                          icon: Icons.search_off,
+                          title: l10n.noTablesMatch,
+                          message: l10n.noTablesMatchHint,
+                        ),
+                      ),
+                    ],
+                  )
+                : searchingAll
+                ? _buildFound(context, visible)
+                : hall == null
+                ? _buildAllHalls(context, visible, tablesOf)
+                : _buildHall(context, hall, visible[hall]!),
+          ),
+        ),
+        if (hall == null && !searchingAll && visible.isNotEmpty)
+          const _Legend(),
+      ],
+    );
+  }
+
+  static String _load(List<RestaurantTable> tables) =>
+      '${tables.where(_taken).length} / ${tables.length}';
+
+  Widget _buildSearch(AppLocalizations l10n) {
+    return Row(
+      children: [
+        Expanded(
+          child: LayoutBuilder(
+            builder: (context, box) => DsSearchField(
+              controller: _search,
+              hintText: l10n.searchTable,
+              width: box.maxWidth.clamp(120, 420),
+              onChanged: (_) => setState(() {}),
+            ),
+          ),
+        ),
+        const SizedBox(width: AppSpace.g2),
+        GlassIconButton(
+          icon: Icons.close,
+          tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+          onPressed: () => setState(() {
+            _searching = false;
+            _search.clear();
+          }),
+        ),
+      ],
+    );
+  }
+
+  /// Один зал: крупные плитки, столбцов — сколько велит [GlassLayout].
+  Widget _buildHall(
+    BuildContext context,
+    RestaurantHall hall,
+    List<RestaurantTable> tables,
+  ) {
+    final columns = GlassLayout.of(context).tableColumns;
+    return LayoutBuilder(
+      builder: (context, box) {
+        // Пять рядов на экран, как на макете; на низком окне плитка
+        // ужимается до своего предела, и план листается.
+        final height = ((box.maxHeight - _kTileGap * 4) / 5).clamp(
+          _TableCard.minHeight,
+          _TableCard.maxHeight,
+        );
+        final width = (box.maxWidth - _kTileGap * (columns - 1)) / columns;
+        return ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: EdgeInsets.zero,
+          children: [
+            // Бильярд и обычные столы — две разные работы.
+            // На столе, который продаётся только часами, еды
+            // не бывает: открывают игру, а счёт за еду идёт
+            // на соседний столик. Вперемешку кассир ищет
+            // глазами, какой из них какой; группами — нет.
+            for (final group in _groups(tables)) ...[
+              if (group.label != null) ...[
+                _GroupHeader(label: group.label!),
+                const SizedBox(height: AppSpace.g3),
+              ],
+              Wrap(
+                spacing: _kTileGap,
+                runSpacing: _kTileGap,
+                children: [
+                  for (final table in group.tables)
+                    SizedBox(
+                      width: width,
+                      height: height,
+                      child: _TableCard(
+                        table: table,
+                        now: widget.now,
+                        onTap: () => _open(table, hall),
+                        // Held rather than tapped: a tap opens the bill,
+                        // which is what this screen is for a hundred times
+                        // an evening. Pushing tables together happens once.
+                        onHold: () =>
+                            showJoinTablesDrawer(context, table: table),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: _kTileGap),
+            ],
+          ],
+        );
+      },
+    );
+  }
+
+  /// Найденные столы из всех залов: крупные плитки, и на каждой сказано, в
+  /// каком она зале, — вкладки в это время скрыты строкой поиска.
+  Widget _buildFound(
+    BuildContext context,
+    Map<RestaurantHall, List<RestaurantTable>> visible,
+  ) {
+    final columns = GlassLayout.of(context).tableColumns;
+    return LayoutBuilder(
+      builder: (context, box) {
+        final width = (box.maxWidth - _kTileGap * (columns - 1)) / columns;
+        return ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: EdgeInsets.zero,
+          children: [
+            Wrap(
+              spacing: _kTileGap,
+              runSpacing: _kTileGap,
+              children: [
+                for (final entry in visible.entries)
+                  for (final table in entry.value)
+                    SizedBox(
+                      width: width,
+                      height: _TableCard.minHeight,
+                      child: _TableCard(
+                        table: table,
+                        hallName: entry.key.name,
+                        now: widget.now,
+                        onTap: () => _open(table, entry.key),
+                        onHold: () =>
+                            showJoinTablesDrawer(context, table: table),
+                      ),
+                    ),
+              ],
+            ),
+            const SizedBox(height: _kTileGap),
+          ],
+        );
+      },
+    );
+  }
+
+  /// Все залы разом: мелкая плитка — номер и одна строка под ним, название
+  /// зала стоит в том же потоке перед его столами.
+  Widget _buildAllHalls(
+    BuildContext context,
+    Map<RestaurantHall, List<RestaurantTable>> visible,
+    List<RestaurantTable> Function(RestaurantHall) tablesOf,
+  ) {
+    return LayoutBuilder(
+      builder: (context, box) {
+        const min = 84.0;
+        final columns = ((box.maxWidth + _kSmallGap) / (min + _kSmallGap))
+            .floor()
+            .clamp(3, 16);
+        final width = (box.maxWidth - _kSmallGap * (columns - 1)) / columns;
+        return ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: EdgeInsets.zero,
+          children: [
+            Wrap(
+              spacing: _kSmallGap,
+              runSpacing: _kSmallGap,
+              children: [
+                for (final entry in visible.entries) ...[
+                  SizedBox(
+                    width: width,
+                    height: _TableCard.smallHeight,
+                    child: _HallCell(
+                      name: entry.key.name,
+                      load: _load(tablesOf(entry.key)),
+                      onTap: () => _pickHall(entry.key.id),
+                    ),
+                  ),
+                  for (final table in entry.value)
+                    SizedBox(
+                      width: width,
+                      height: _TableCard.smallHeight,
+                      child: _TableCard(
+                        table: table,
+                        small: true,
+                        now: widget.now,
+                        onTap: () => _open(table, entry.key),
+                        onHold: () =>
+                            showJoinTablesDrawer(context, table: table),
+                      ),
+                    ),
+                ],
+              ],
+            ),
+            const SizedBox(height: _kSmallGap),
+          ],
+        );
+      },
+    );
+  }
+}
+
+const double _kToolbarHeight = 56;
+const double _kTileGap = 10;
+const double _kSmallGap = 6;
+
+/// Подсказка режима «Соединить»: что нажать дальше и как передумать.
+class _JoinHint extends StatelessWidget {
+  const _JoinHint({required this.onCancel});
+
+  final VoidCallback onCancel;
 
   @override
   Widget build(BuildContext context) {
     final l10n = l10nOf(context);
+    return GlassSurface(
+      level: GlassLevel.strong,
+      radius: AppRadius.tile,
+      height: AppLayout.touchMin,
+      padding: const EdgeInsets.only(left: AppSpace.g6, right: AppSpace.g1),
+      child: Row(
+        children: [
+          const Icon(Icons.swap_horiz, size: 20, color: AppColors.ink),
+          const SizedBox(width: AppSpace.g3),
+          Expanded(
+            child: Text(
+              l10n.ordersGlassJoinHint,
+              style: AppStyle.label.copyWith(color: AppColors.ink),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          GlassPill(
+            label: l10n.cancel,
+            tone: GlassPillTone.flat,
+            height: 36,
+            onPressed: onCancel,
+          ),
+        ],
+      ),
+    );
+  }
+}
 
-    // The server counts these and sends the numbers with every staff event,
-    // so the cards follow the floor without this screen asking.
-    final counts = context.watch<OrderProvider>().tableLessCounts;
-    final bookings = context.watch<ReservationProvider>().counts;
+/// Название зала в потоке мелких плиток: перед столами этого зала.
+/// Нажатие открывает сам зал — крупными плитками.
+class _HallCell extends StatelessWidget {
+  const _HallCell({
+    required this.name,
+    required this.load,
+    required this.onTap,
+  });
 
-    return BlocBuilder<TablesControlBloc, TablesControlState>(
-      builder: (context, state) {
-        if (state.isLoading && state.halls.isEmpty) {
-          return const Center(child: CircularProgressIndicator());
-        }
+  final String name;
+  final String load;
+  final VoidCallback onTap;
 
-        // Merged child tables are served through their parent, so they are not
-        // somewhere a bill can be opened.
-        List<RestaurantTable> tablesOf(RestaurantHall hall) => state
-            .tablesForHall(hall.id)
-            .where((t) => t.parentTableId == null)
-            .toList();
-
-        final allTables = [for (final h in state.halls) ...tablesOf(h)];
-        final busy = allTables.where(_taken).length;
-        final visible = {
-          for (final hall in state.halls)
-            hall: tablesOf(hall).where(_matches).toList(),
-        }..removeWhere((_, tables) => tables.isEmpty);
-
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(AppRadius.inner),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: AppSpace.g1),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Expanded(
-              // Pull to refresh. The floor moves without this screen being
-              // told — a table freed at another till, an order taken on a
-              // phone — and the counts on the delivery cards are fetched
-              // once, so there has to be a way to ask again by hand.
-              child: RefreshIndicator(
-                onRefresh: _refresh,
-                child: visible.isEmpty
-                    ? ListView(
-                        // Scrollable even when empty, or the gesture has
-                        // nothing to pull on.
-                        physics: const AlwaysScrollableScrollPhysics(),
-                        children: [
-                          SizedBox(
-                            height: 320,
-                            child: DsEmptyState(
-                              icon: Icons.search_off,
-                              title: l10n.noTablesMatch,
-                              message: l10n.noTablesMatchHint,
-                            ),
-                          ),
-                        ],
-                      )
-                    : ListView(
-                        physics: const AlwaysScrollableScrollPhysics(),
-                        padding: const EdgeInsets.all(AppSpace.s5),
-                        children: [
-                          Row(
-                            children: [
-                              for (final entry in _kNoTableTypes.entries) ...[
-                                if (entry.key != _kNoTableTypes.keys.first)
-                                  const SizedBox(width: AppSpace.s3),
-                                Expanded(
-                                  child: _NoTableCard(
-                                    icon: entry.value,
-                                    label: _noTableLabel(context, entry.key),
-                                    summary: l10n.deliveryOrdersSummary(
-                                      counts[entry.key]?.active ?? 0,
-                                    ),
-                                    count: counts[entry.key],
-                                    onTap: () =>
-                                        widget.onOrderTypeSelected(entry.key),
-                                  ),
-                                ),
-                              ],
-                              const SizedBox(width: AppSpace.s3),
-                              // Bookings sit on no table either — until the
-                              // floor gives them one.
-                              Expanded(
-                                child: _NoTableCard(
-                                  icon: Icons.event_available_outlined,
-                                  label: l10n.reservations,
-                                  summary: l10n.reservationsSummary(
-                                    bookings.today,
-                                  ),
-                                  count: (
-                                    active: bookings.today,
-                                    pending: bookings.pending,
-                                  ),
-                                  onTap: () => showReservationsDrawer(context),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: AppSpace.s6),
-                          for (final entry in visible.entries) ...[
-                            _HallHeader(
-                              name: entry.key.name,
-                              summary: l10n.hallBusySummary(
-                                tablesOf(entry.key).where(_taken).length,
-                                tablesOf(entry.key).length,
-                              ),
-                            ),
-                            const SizedBox(height: AppSpace.s3),
-                            // Бильярд и обычные столы — две разные работы.
-                            // На столе, который продаётся только часами, еды
-                            // не бывает: открывают игру, а счёт за еду идёт
-                            // на соседний столик. Вперемешку кассир ищет
-                            // глазами, какой из них какой; группами — нет.
-                            for (final group in _groups(entry.value)) ...[
-                              if (group.label != null) ...[
-                                _GroupHeader(label: group.label!),
-                                const SizedBox(height: AppSpace.s2),
-                              ],
-                              _TableCards(
-                                now: widget.now,
-                                tables: group.tables,
-                                onTap: (table) => _open(table, entry.key),
-                                // Held rather than tapped: a tap opens the bill,
-                                // which is what this screen is for a hundred times
-                                // an evening. Pushing tables together happens once.
-                                onHold: (table) =>
-                                    showJoinTablesDrawer(context, table: table),
-                              ),
-                              const SizedBox(height: AppSpace.s4),
-                            ],
-                            const SizedBox(height: AppSpace.s3),
-                          ],
-                          // Выход из плана зала: счёт, снятый со стола, и
-                          // заказ, за которым никто не помнит столика, живут
-                          // только здесь.
-                          //
-                          // Кнопка стояла в панели сверху — панель убрали, —
-                          // а внизу она не спорит со столами за первый взгляд
-                          // и стоит там, куда кассир доходит, не найдя стола
-                          // глазами (Расул, 19 дек 2026).
-                          _NoTableCard(
-                            icon: Icons.receipt_long_outlined,
-                            label: l10n.allOrders,
-                            summary: l10n.tablesBusySummary(
-                              busy,
-                              allTables.length,
-                            ),
-                            // Счёт столов известен сразу, с самого плана
-                            // зала: прочерк «счёт ещё едет» здесь не нужен.
-                            count: (active: busy, pending: 0),
-                            onTap: widget.onShowAllOrders,
-                          ),
-                        ],
-                      ),
+            Text(
+              name,
+              style: AppStyle.label.copyWith(
+                color: AppColors.ink,
+                fontWeight: FontWeight.w800,
               ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            Text(
+              load,
+              style: AppStyle.caption.copyWith(color: AppColors.ink2),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
           ],
-        );
-      },
+        ),
+      ),
+    );
+  }
+}
+
+/// Что значат цвета мелких плиток: на них нет слова, только цвет и число.
+class _Legend extends StatelessWidget {
+  const _Legend();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = l10nOf(context);
+    Widget item(Color color, String label) => Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 14,
+          height: 14,
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(5),
+          ),
+        ),
+        const SizedBox(width: AppSpace.g2),
+        Text(label, style: AppStyle.caption.copyWith(color: AppColors.ink2)),
+      ],
+    );
+
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpace.g3),
+      child: SizedBox(
+        height: 24,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Row(
+            children: [
+              item(AppColors.stateFree, l10n.tableFree),
+              const SizedBox(width: AppSpace.g6),
+              item(AppColors.stateBusy, l10n.tableOccupied),
+              const SizedBox(width: AppSpace.g6),
+              item(AppColors.stateGame, l10n.ordersGlassLegendGame),
+              const SizedBox(width: AppSpace.g6),
+              item(AppColors.stateBooked, l10n.tableReserved),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
@@ -309,107 +728,21 @@ class _GroupHeader extends StatelessWidget {
           label == _kTimedGroup
               ? Icons.timer_outlined
               : Icons.table_restaurant_outlined,
-          size: 14,
-          color: AppColors.textTertiary,
+          size: 16,
+          color: AppColors.ink2,
         ),
-        const SizedBox(width: AppSpace.s2),
+        const SizedBox(width: AppSpace.g3),
         Text(
           text,
-          style: AppStyle.sub2xs.copyWith(color: AppColors.textTertiary),
+          style: AppStyle.caption.copyWith(
+            color: AppColors.ink2,
+            fontWeight: FontWeight.w800,
+          ),
         ),
       ],
     );
   }
 }
-
-class _HallHeader extends StatelessWidget {
-  const _HallHeader({required this.name, required this.summary});
-
-  final String name;
-  final String summary;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Text(
-          name.toUpperCase(),
-          style: AppStyle.sub2xs.copyWith(color: AppColors.textTertiary),
-        ),
-        const SizedBox(width: AppSpace.s2),
-        Text(
-          summary,
-          style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
-        ),
-        const SizedBox(width: AppSpace.s3),
-        const Expanded(
-          child: Divider(height: 1, color: AppColors.borderDefault),
-        ),
-      ],
-    );
-  }
-}
-
-class _TableCards extends StatelessWidget {
-  const _TableCards({
-    this.now,
-    required this.tables,
-    required this.onTap,
-    required this.onHold,
-  });
-
-  /// Для тестов, насквозь до карточки.
-  final DateTime Function()? now;
-  final List<RestaurantTable> tables;
-  final ValueChanged<RestaurantTable> onTap;
-  final ValueChanged<RestaurantTable> onHold;
-
-  @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        // Cards keep a readable width and the row takes as many as fit,
-        // rather than stretching four across a wide floor.
-        const min = 200.0;
-        const gap = AppSpace.s3;
-        final columns = ((constraints.maxWidth + gap) / (min + gap))
-            .floor()
-            .clamp(1, 8);
-        final width = (constraints.maxWidth - gap * (columns - 1)) / columns;
-
-        return Wrap(
-          spacing: gap,
-          runSpacing: gap,
-          children: [
-            for (final table in tables)
-              SizedBox(
-                width: width,
-                child: _TableCard(
-                  table: table,
-                  now: now,
-                  onTap: () => onTap(table),
-                  onHold: () => onHold(table),
-                ),
-              ),
-          ],
-        );
-      },
-    );
-  }
-}
-
-/// The kinds of order that sit on no table, and the icon each is known by.
-///
-/// «Персонал» — между «С собой» и бронями (8 дек 2026): еда сотрудникам и
-/// знакомым, которую в конце дня смотрят отдельно.
-const Map<String, IconData> _kNoTableTypes = {
-  'DELIVERY': Icons.delivery_dining_outlined,
-  'TAKEAWAY': Icons.shopping_bag_outlined,
-  'STAFF': Icons.badge_outlined,
-};
-
-String _noTableLabel(BuildContext context, String orderType) =>
-    tableLessTypeLabel(l10nOf(context), orderType);
 
 /// Как зовут раздел заказов без стола: «Доставка», «С собой», «Персонал».
 String tableLessTypeLabel(AppLocalizations l10n, String orderType) =>
@@ -418,96 +751,6 @@ String tableLessTypeLabel(AppLocalizations l10n, String orderType) =>
       'STAFF' => l10n.orderTypeStaff,
       _ => l10n.orderTypeTakeaway,
     };
-
-/// The way into orders that sit on no table. It keeps the shape of a table
-/// card so the eye reads it as one more place an order can live, and the
-/// brand edge marks work in progress the same way a busy table does.
-class _NoTableCard extends StatelessWidget {
-  const _NoTableCard({
-    required this.icon,
-    required this.label,
-    required this.summary,
-    required this.count,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String label;
-
-  /// What the number under the label means — orders in progress for the two
-  /// order kinds, guests expected today for the bookings.
-  final String summary;
-  final ({int active, int pending})? count;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final active = count?.active ?? 0;
-    final pending = count?.pending ?? 0;
-    final busy = active > 0;
-
-    return Material(
-      color: Colors.transparent,
-      surfaceTintColor: Colors.transparent,
-      borderRadius: BorderRadius.circular(AppRadius.r12),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(AppRadius.r12),
-        child: Ink(
-          decoration: BoxDecoration(
-            color: AppColors.white,
-            borderRadius: BorderRadius.circular(AppRadius.r12),
-            border: Border.all(
-              color: busy ? AppColors.accentBrand : AppColors.borderDefault,
-              width: busy ? 1.5 : 1,
-            ),
-            boxShadow: AppShadow.xs,
-          ),
-          padding: const EdgeInsets.all(AppSpace.s4),
-          child: Row(
-            children: [
-              DsIconTile(
-                icon: icon,
-                tone: busy ? DsTone.brand : DsTone.neutral,
-              ),
-              const SizedBox(width: AppSpace.s3),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      label,
-                      style: AppStyle.labelSm.copyWith(
-                        color: AppColors.textPrimary,
-                      ),
-                    ),
-                    Text(
-                      // A dash while the count is still on its way — better
-                      // than a number that might be wrong.
-                      // A dash while the count is still on its way.
-                      count == null ? '—' : summary,
-                      style: AppStyle.paraXs.copyWith(
-                        color: AppColors.textTertiary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              // Orders nobody has taken yet, beside the arrow: the number a
-              // cashier is deciding whether to go in on.
-              if (pending > 0) ...[
-                DsPill(label: '$pending', tone: DsTone.warning),
-                const SizedBox(width: AppSpace.s2),
-              ],
-              const Icon(Icons.chevron_right, color: AppColors.textTertiary),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
 
 /// A table's name split into the word on it and the number it is called by:
 /// "Table 12" is ("Table", "12"), "VIP-3" is ("VIP", "3"), "12" is ("", "12").
@@ -540,18 +783,30 @@ class _TableCard extends StatefulWidget {
     required this.onTap,
     required this.onHold,
     this.now,
+    this.small = false,
+    this.hallName,
   });
 
   final RestaurantTable table;
+
+  /// Зал стола — когда плитка стоит не под своей вкладкой (поиск по всем
+  /// залам). Тогда верхняя строка называет зал.
+  final String? hallName;
 
   /// Для тестов: «сейчас» часов стола.
   final DateTime Function()? now;
   final VoidCallback onTap;
   final VoidCallback onHold;
 
+  /// Мелкая плитка «Всех залов»: номер и одна строка под ним.
+  final bool small;
+
   /// One height for every card, so the rows of the grid line up whatever a
-  /// card has to say.
-  static const double height = 104;
+  /// card has to say. Высоту задаёт сетка: пять рядов на экран, в этих
+  /// пределах.
+  static const double minHeight = 104;
+  static const double maxHeight = 132;
+  static const double smallHeight = 52;
 
   @override
   State<_TableCard> createState() => _TableCardState();
@@ -626,7 +881,10 @@ class _TableCardState extends State<_TableCard> {
     final table = widget.table;
     final status = table.floorStatus;
     final name = table.name.trim();
-    final radius = BorderRadius.circular(AppRadius.r12);
+    final radius = BorderRadius.circular(
+      widget.small ? AppRadius.inner : AppRadius.tile,
+    );
+    final colors = tableTileColors(table);
 
     // The height is fixed, so the system font size cannot be allowed to grow
     // without limit — a tablet set to large text would overflow every card.
@@ -644,43 +902,63 @@ class _TableCardState extends State<_TableCard> {
         onTap: widget.onTap,
         onLongPress: _hold,
         excludeSemantics: true,
-        child: SizedBox(
-          height: _TableCard.height,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
+        child: DecoratedBox(
+          // Тень отдельной коробкой снаружи: в украшении самой плитки она
+          // легла бы поверх заливки и посерила белое.
+          decoration: BoxDecoration(
+            borderRadius: radius,
+            boxShadow: widget.small ? null : AppShadow.inset,
+          ),
+          child: Material(
+            // Плотное стекло без размытия: плиток на экране десятки, и
+            // размытие под каждой — это кадры, которых у кассы нет.
+            color: widget.small ? colors.tint : AppColors.glassFallback,
+            // Material 3 tints a surface by its elevation, which quietly
+            // pulled the white card toward the page grey.
+            surfaceTintColor: Colors.transparent,
+            // The card's own rounding clips the status block, so the block
+            // needs no radius of its own.
+            clipBehavior: Clip.antiAlias,
+            // A hairline for every status: the block carries the colour,
+            // and a red edge round a red block was too loud.
+            shape: RoundedRectangleBorder(
               borderRadius: radius,
-              boxShadow: AppShadow.xs,
+              side: _focused
+                  ? const BorderSide(color: AppColors.borderFocus, width: 2)
+                  : widget.small
+                  ? BorderSide.none
+                  : const BorderSide(color: AppColors.glassEdge),
             ),
-            child: Material(
-              color: AppColors.white,
-              // Material 3 tints a surface by its elevation, which quietly
-              // pulled the white card toward the page grey.
-              surfaceTintColor: Colors.transparent,
-              // The card's own rounding clips the status block, so the block
-              // needs no radius of its own.
-              clipBehavior: Clip.antiAlias,
-              // A hairline for every status: the block carries the colour,
-              // and a red edge round a red block was too loud.
-              shape: RoundedRectangleBorder(
-                borderRadius: radius,
-                side: _focused
-                    ? const BorderSide(color: AppColors.borderFocus, width: 2)
-                    : const BorderSide(color: AppColors.borderDefault),
-              ),
-              child: Stack(
-                children: [
+            child: Stack(
+              children: [
+                if (widget.small)
+                  Positioned.fill(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpace.g3,
+                        vertical: AppSpace.g1,
+                      ),
+                      child: _SmallTable(
+                        table: table,
+                        colors: colors,
+                        since: _since,
+                        now: _now,
+                      ),
+                    ),
+                  )
+                else
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Expanded(
                         child: ColoredBox(
-                          color: tableStatusColors(status).tint,
+                          color: colors.tint,
                           child: Padding(
                             padding: const EdgeInsets.symmetric(
                               horizontal: AppSpace.s2,
                               vertical: AppSpace.s3,
                             ),
-                            child: _TableNumber(table: table),
+                            child: _TableNumber(table: table, colors: colors),
                           ),
                         ),
                       ),
@@ -690,6 +968,7 @@ class _TableCardState extends State<_TableCard> {
                           padding: const EdgeInsets.all(AppSpace.s3),
                           child: _TableDetails(
                             table: table,
+                            hallName: widget.hallName,
                             since: _since,
                             now: _now,
                           ),
@@ -697,24 +976,23 @@ class _TableCardState extends State<_TableCard> {
                       ),
                     ],
                   ),
-                  // Over the content, not under it: a coloured box paints
-                  // over an ink splash beneath it, and the press would not
-                  // show on the tinted third.
-                  Positioned.fill(
-                    child: Material(
-                      type: MaterialType.transparency,
-                      child: InkWell(
-                        onTap: widget.onTap,
-                        onLongPress: _hold,
-                        onFocusChange: (focused) =>
-                            setState(() => _focused = focused),
-                        highlightColor: const Color(0x14000000),
-                        borderRadius: radius,
-                      ),
+                // Over the content, not under it: a coloured box paints
+                // over an ink splash beneath it, and the press would not
+                // show on the tinted third.
+                Positioned.fill(
+                  child: Material(
+                    type: MaterialType.transparency,
+                    child: InkWell(
+                      onTap: widget.onTap,
+                      onLongPress: _hold,
+                      onFocusChange: (focused) =>
+                          setState(() => _focused = focused),
+                      highlightColor: const Color(0x14000000),
+                      borderRadius: radius,
                     ),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),
@@ -723,17 +1001,121 @@ class _TableCardState extends State<_TableCard> {
   }
 }
 
-/// The left third of a table card: the number, the word above it, and the
-/// tables a banquet swallowed below it.
-class _TableNumber extends StatelessWidget {
-  const _TableNumber({required this.table});
+/// Цвета плитки стола. Стол, на котором идёт время, — бирюзовый, какого бы
+/// статуса он ни был: игру кассир ищет глазами чаще, чем счёт. Остальные —
+/// по статусу, как их красит [tableStatusColors].
+TableStatusColors tableTileColors(RestaurantTable table) => table.timer != null
+    ? (
+        tint: AppColors.stateGame,
+        strong: AppColors.stateGameInk,
+        label: AppColors.stateGameInk,
+      )
+    : tableStatusColors(table.floorStatus);
+
+/// Мелкая плитка «Всех залов»: номер стола и одна строка под ним — сумма у
+/// занятого, часы у играющего, час брони у записанного. У свободного стола
+/// строки нет: зелёный цвет уже всё сказал.
+class _SmallTable extends StatelessWidget {
+  const _SmallTable({
+    required this.table,
+    required this.colors,
+    required this.since,
+    required this.now,
+  });
 
   final RestaurantTable table;
+  final TableStatusColors colors;
+  final DateTime since;
+  final DateTime Function() now;
 
   @override
   Widget build(BuildContext context) {
-    final colors = tableStatusColors(table.floorStatus);
+    final l10n = l10nOf(context);
+    final name = table.name.trim();
+    final timer = table.timer;
+    final booking = table.booking;
+    // Пауза — значком, а не словом: в плитку 84 px «1:15:00 · Пауза»
+    // помещалось только мелким, нечитаемым шрифтом.
+    final paused = timer != null && !timer.prepaidOver && !timer.running;
+    final String? line = timer != null
+        ? timer.prepaidOver
+              ? l10n.ttPrepaidOver
+              : formatClock(timer.secondsAt(since, now()))
+        : table.floorStatus == TableFloorStatus.occupied && table.isBusy
+        ? Money.amount(table.dueTotal)
+        : table.floorStatus == TableFloorStatus.reserved && booking != null
+        ? DateFormat('HH:mm').format(booking.reservedFor)
+        : null;
+
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(
+            splitTableName(name)?.number ?? (name.isEmpty ? '—' : name),
+            style: AppStyle.sum.copyWith(
+              color: colors.strong,
+              fontWeight: FontWeight.w900,
+              height: 1.1,
+            ),
+            maxLines: 1,
+          ),
+        ),
+        if (line != null)
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (paused)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 2),
+                    child: Icon(
+                      Icons.pause,
+                      size: 14,
+                      color: colors.label,
+                      semanticLabel: l10n.ttPaused,
+                    ),
+                  ),
+                Text(
+                  line,
+                  style: AppStyle.caption.copyWith(
+                    color: colors.label,
+                    fontWeight: FontWeight.w700,
+                    height: 1.15,
+                  ),
+                  maxLines: 1,
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// The left third of a table card: the number, the word above it, and the
+/// tables a banquet swallowed below it.
+class _TableNumber extends StatelessWidget {
+  const _TableNumber({required this.table, required this.colors});
+
+  final RestaurantTable table;
+  final TableStatusColors colors;
+
+  @override
+  Widget build(BuildContext context) {
     final parts = splitTableName(table.name);
+    // «СТОЛ» над номером — слово из названия, а у стола, названного одним
+    // числом, общее: на макете оно стоит над каждым номером.
+    final word = parts == null
+        ? null
+        : parts.label.isNotEmpty
+        ? parts.label
+        : l10nOf(context).ordersGlassTable;
     // A banquet is drawn once, on the head table, with the tables it took
     // in named under its number — by their own numbers where they have one.
     final joined = table.hasJoinedTables
@@ -755,14 +1137,15 @@ class _TableNumber extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                if (parts != null && parts.label.isNotEmpty) ...[
+                if (word != null) ...[
                   // The darker tone: the status colour itself is under 4.5:1
                   // on its tint, which small text needs.
                   Text(
-                    parts.label.toUpperCase(),
-                    style: AppStyle.subXs.copyWith(
+                    word.toUpperCase(),
+                    style: AppStyle.tag.copyWith(
                       color: colors.label,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.6,
                     ),
                     textAlign: TextAlign.center,
                     maxLines: 1,
@@ -776,10 +1159,9 @@ class _TableNumber extends StatelessWidget {
                     fit: BoxFit.scaleDown,
                     child: Text(
                       parts.number,
-                      style: AppStyle.h1Bold.copyWith(
+                      style: AppStyle.tableNumber.copyWith(
                         color: colors.strong,
                         height: 1.0,
-                        fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                       maxLines: 1,
                     ),
@@ -890,11 +1272,13 @@ class _WholeName extends StatelessWidget {
 class _TableDetails extends StatelessWidget {
   const _TableDetails({
     required this.table,
+    this.hallName,
     required this.since,
     required this.now,
   });
 
   final RestaurantTable table;
+  final String? hallName;
 
   /// Когда бокс последний раз сказал, сколько натикало на столе.
   final DateTime since;
@@ -940,22 +1324,24 @@ class _TableDetails extends StatelessWidget {
     final status = table.floorStatus;
     final busy = status == TableFloorStatus.occupied;
     final booked = status == TableFloorStatus.reserved;
-    final meta = AppStyle.paraXs.copyWith(color: AppColors.textTertiary);
+    final meta = AppStyle.caption.copyWith(color: AppColors.textTertiary);
 
     // Orders nobody has accepted yet outrank the count of open ones — one
     // pill, never both.
     // A party sat down from a booking is busy before its first order: no
     // count to show yet, and the word stands where the money will be.
-    final Widget? badge = !busy
-        ? null
-        : table.pendingOrdersCount > 0
-        ? DsPill(
-            label: l10n.tableNewOrders(table.pendingOrdersCount),
-            tone: DsTone.info,
-            icon: Icons.notifications_active_outlined,
+    //
+    // «N новых» — красной фишкой под суммой, как на макете: это то, что ждёт
+    // человека прямо сейчас. Число открытых счетов — тихой, в строке сверху.
+    final pending = busy && table.pendingOrdersCount > 0;
+    // Один счёт у занятого стола подразумевается сам — о нём говорит сумма;
+    // фишка появляется, когда счетов несколько.
+    final Widget? badge = busy && !pending && table.openOrdersCount > 1
+        ? GlassChip(
+            label: '${table.openOrdersCount}',
+            kind: GlassChipKind.soft,
+            icon: Icons.receipt_long_outlined,
           )
-        : table.openOrdersCount > 0
-        ? DsPill(label: '${table.openOrdersCount}', tone: DsTone.brand)
         : null;
 
     // A booking's line: in its violet while it is a hold, in the grey of the
@@ -990,62 +1376,83 @@ class _TableDetails extends StatelessWidget {
             // One line of text with the icons inside it, so that when the
             // card is narrow the waiter's name gives way first and nothing
             // spills out of the row.
-            Expanded(
-              child: BlocBuilder<StaffControlBloc, StaffControlState>(
-                builder: (context, staff) => Text.rich(
-                  TextSpan(
-                    children: [
-                      const WidgetSpan(
-                        alignment: PlaceholderAlignment.middle,
-                        child: Padding(
-                          padding: EdgeInsets.only(right: 4),
-                          child: Icon(
-                            Icons.event_seat_outlined,
-                            size: 14,
-                            color: AppColors.textTertiary,
-                          ),
-                        ),
-                      ),
-                      TextSpan(text: '${table.seats}'),
-                      const WidgetSpan(
-                        alignment: PlaceholderAlignment.middle,
-                        child: Padding(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: AppSpace.s2,
-                          ),
-                          child: SizedBox(
-                            width: 1,
-                            height: 12,
-                            child: ColoredBox(color: AppColors.borderDefault),
-                          ),
-                        ),
-                      ),
-                      const WidgetSpan(
-                        alignment: PlaceholderAlignment.middle,
-                        child: Padding(
-                          padding: EdgeInsets.only(right: 4),
-                          child: Icon(
-                            Icons.person_outline,
-                            size: 14,
-                            color: AppColors.textTertiary,
-                          ),
-                        ),
-                      ),
-                      TextSpan(text: _waiterLabel(l10n, staff)),
-                    ],
-                  ),
+            // У свободного стола без официанта сказать про официанта нечего:
+            // остаётся «4 места», как на макете. Иначе — места и официант.
+            if (hallName != null)
+              Expanded(
+                child: Text(
+                  '$hallName · ${l10n.seatsCount(table.seats)}',
                   style: meta,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
+              )
+            else if (!busy && table.assignedWaiterIds.isEmpty)
+              Expanded(
+                child: Text(
+                  l10n.seatsCount(table.seats),
+                  style: meta,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              )
+            else
+              Expanded(
+                child: BlocBuilder<StaffControlBloc, StaffControlState>(
+                  builder: (context, staff) => Text.rich(
+                    TextSpan(
+                      children: [
+                        const WidgetSpan(
+                          alignment: PlaceholderAlignment.middle,
+                          child: Padding(
+                            padding: EdgeInsets.only(right: 4),
+                            child: Icon(
+                              Icons.event_seat_outlined,
+                              size: 14,
+                              color: AppColors.textTertiary,
+                            ),
+                          ),
+                        ),
+                        TextSpan(text: '${table.seats}'),
+                        const WidgetSpan(
+                          alignment: PlaceholderAlignment.middle,
+                          child: Padding(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: AppSpace.s2,
+                            ),
+                            child: SizedBox(
+                              width: 1,
+                              height: 12,
+                              child: ColoredBox(color: AppColors.borderDefault),
+                            ),
+                          ),
+                        ),
+                        const WidgetSpan(
+                          alignment: PlaceholderAlignment.middle,
+                          child: Padding(
+                            padding: EdgeInsets.only(right: 4),
+                            child: Icon(
+                              Icons.person_outline,
+                              size: 14,
+                              color: AppColors.textTertiary,
+                            ),
+                          ),
+                        ),
+                        TextSpan(text: _waiterLabel(l10n, staff)),
+                      ],
+                    ),
+                    style: meta,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
               ),
-            ),
             // Capped, so a long "N new" ellipsizes inside the pill instead
             // of taking the row from the seats and the waiter.
             if (badge != null) ...[
               const SizedBox(width: AppSpace.s2),
               ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 88),
+                constraints: const BoxConstraints(maxWidth: 64),
                 child: badge,
               ),
             ],
@@ -1059,10 +1466,7 @@ class _TableDetails extends StatelessWidget {
             alignment: Alignment.centerLeft,
             child: Text(
               Money.format(table.dueTotal),
-              style: AppStyle.labelLg.copyWith(
-                color: AppColors.textPrimary,
-                fontFeatures: const [FontFeature.tabularFigures()],
-              ),
+              style: AppStyle.sum.copyWith(color: AppColors.ink, fontSize: 20),
               maxLines: 1,
             ),
           )
@@ -1075,7 +1479,8 @@ class _TableDetails extends StatelessWidget {
               TableFloorStatus.reserved => l10n.tableReserved,
               TableFloorStatus.free => l10n.tableFree,
             },
-            style: AppStyle.labelSm.copyWith(
+            style: AppStyle.body.copyWith(
+              fontWeight: FontWeight.w800,
               color: switch (status) {
                 TableFloorStatus.occupied => AppColors.tableBusyText,
                 TableFloorStatus.reserved => AppColors.tableBookedText,
@@ -1085,12 +1490,52 @@ class _TableDetails extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
-        if (subline != null)
-          Text(
-            subline,
-            style: meta.copyWith(color: sublineColor),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+        // Фишка и строка под суммой делят один ряд: высота плитки общая, и
+        // вторая строка в ней не поместилась бы на низком окне.
+        if (subline != null || pending)
+          Row(
+            children: [
+              if (pending)
+                Flexible(
+                  // Ужимается целиком, а не теряет буквы: «12 новых» в узкой
+                  // плитке должно остаться числом.
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: GlassChip(
+                      label: l10n.tableNewOrders(table.pendingOrdersCount),
+                      kind: GlassChipKind.brand,
+                    ),
+                  ),
+                ),
+              if (pending && subline != null)
+                const SizedBox(width: AppSpace.g2),
+              if (subline != null && timer != null)
+                // Часы стола — бирюзовой фишкой, как на макете; кончилось
+                // оплаченное время — красной.
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: GlassChip(
+                      label: subline,
+                      kind: timer.prepaidOver
+                          ? GlassChipKind.tint
+                          : GlassChipKind.time,
+                      icon: Icons.timer_outlined,
+                    ),
+                  ),
+                )
+              else if (subline != null)
+                Flexible(
+                  child: Text(
+                    subline,
+                    style: meta.copyWith(color: sublineColor),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+            ],
           ),
       ],
     );

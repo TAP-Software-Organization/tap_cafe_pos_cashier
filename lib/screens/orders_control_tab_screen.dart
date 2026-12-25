@@ -11,6 +11,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../blocs/blocs.dart';
 import '../providers/providers.dart';
 import '../services/orders_api_service.dart';
+import '../services/sync_api_service.dart';
 import '../utils/api_error_message.dart';
 import '../widgets/confirm_dialog.dart';
 import '../widgets/delivery_stage.dart';
@@ -18,7 +19,10 @@ import '../widgets/pos_order_card.dart';
 import '../utils/money.dart';
 import '../utils/tokens.dart';
 import '../widgets/ds/ds.dart';
-import '../widgets/side_scroll.dart';
+import '../utils/glass_layout.dart';
+import '../widgets/console_header.dart';
+import '../widgets/orders_type_column.dart';
+import '../widgets/reservations_drawer.dart';
 import 'orders_table_grid.dart';
 import 'table_time/order_games_panel.dart';
 import 'table_time/table_game_strip.dart';
@@ -56,6 +60,14 @@ final RegExp _numberSign = RegExp(r'^[#№]\s*(\d+)$');
 /// подпись переносится на вторую строку и столбик начинает прыгать.
 const double _kGamePanelWidth = 320;
 
+/// Сколько верхняя полоса оставляет заголовку с подзаголовком и кнопке
+/// возврата, прежде чем отдать остальное правой части.
+const double _kTopBarTitleRoom = 220;
+const double _kTopBarBackRoom = 130;
+
+/// Уже этого полоса обходится без часов: они есть на самой кассе.
+const double _kTopBarClockFrom = 900;
+
 class OrdersControlTabScreen extends StatefulWidget {
   const OrdersControlTabScreen({
     super.key,
@@ -64,7 +76,24 @@ class OrdersControlTabScreen extends StatefulWidget {
     this.onNewTableBill,
     this.ordersApi,
     this.tableTimeApi,
+    this.topBarActions,
+    this.onLanguageChanged,
+    this.syncApi,
   });
+
+  /// Откуда полоса узнаёт, на связи ли бокс. Подменяется в тестах, чтобы
+  /// боевая правая часть полосы не ходила в сеть.
+  final SyncApiService? syncApi;
+
+  /// Кассир сменил язык кнопкой в верхней полосе: снаружи перечитывают то,
+  /// что переведено на сервере (меню). Действует, пока правая часть полосы
+  /// своя, а не подменена через [topBarActions].
+  final VoidCallback? onLanguageChanged;
+
+  /// Правая часть верхней полосы. Null — как в кассе: касса, смена, язык,
+  /// связь и часы ([ConsoleStatusActions]). Подменяется в тестах: полоса
+  /// ходит в сеть за состоянием связи и ждёт блок смены.
+  final List<Widget>? topBarActions;
 
   /// Кассир просит новый заказ без стола: `DELIVERY`, `TAKEAWAY` или `STAFF`.
   ///
@@ -116,6 +145,15 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
   /// narrowing it. The floor answers "what is on table 4"; this answers
   /// "where is that order" when nobody remembers which table it was on.
   bool _showingAll = false;
+
+  /// Открыта книга броней — разделом на месте списка, а не шторкой поверх
+  /// зала. Не стол, не вид заказа и не «Все заказы»: четвёртое, чем этот
+  /// экран умеет быть.
+  bool _showingBookings = false;
+
+  /// Какой зал выбран на плане (см. [floorHallOf]). Живёт здесь, а не в
+  /// плане: план пересоздаётся при каждом возврате от стола.
+  String? _floorHall;
 
   /// Which status chip is picked in that list. Null is every order;
   /// [kOrdersLive] is the ones still going, which is not one status.
@@ -201,12 +239,27 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
     });
   }
 
+  /// Список меняется — отложенный поиск прежнего списка больше не нужен.
+  ///
+  /// Набранное уходит в бокс через 400 мс; сменить раздел успевают быстрее,
+  /// и запрос «плов» из доставки падал бы уже на счета стола, у которого
+  /// поле поиска при этом пустое.
+  void _dropPendingSearch() {
+    _searchDebounce?.cancel();
+    _searchDebounce = null;
+  }
+
   void _openTable(RestaurantTable table, RestaurantHall hall) {
+    _dropPendingSearch();
     setState(() {
       _table = table;
       _hall = hall;
+      // План вернётся на зал этого стола: баннер мог привести к столу из
+      // другого зала, чем тот, что был выбран.
+      _floorHall = hall.id;
       _showingType = null;
       _showingAll = false;
+      _showingBookings = false;
       // Стол открывается на живых: закрытый счёт рядом с живым кассиры
       // путали (Расул, 8 дек 2026). Старые — через даты или «Все заказы».
       _status = kOrdersLive;
@@ -310,11 +363,13 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
   /// рабочем списке кассиры путали с живыми. Они — под своими фильтрами.
   void _openOrderType(String orderType) {
     const status = kOrdersLive;
+    _dropPendingSearch();
     setState(() {
       _table = null;
       _hall = null;
       _showingType = orderType;
       _showingAll = false;
+      _showingBookings = false;
       _status = status;
       _onlyFailed = false;
       _onlyCourierPaid = false;
@@ -332,11 +387,13 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
   /// Единственный экран, где видно не только сегодняшнее: за октябрьским
   /// счётом приходят сюда, а не на стол, где он мешал бы живым.
   void _openAllOrders() {
+    _dropPendingSearch();
     setState(() {
       _table = null;
       _hall = null;
       _showingType = null;
       _showingAll = true;
+      _showingBookings = false;
       _status = null;
       _searchController.clear();
     });
@@ -344,11 +401,13 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
   }
 
   void _backToTables() {
+    _dropPendingSearch();
     setState(() {
       _table = null;
       _hall = null;
       _showingType = null;
       _showingAll = false;
+      _showingBookings = false;
       _status = null;
       _searchController.clear();
     });
@@ -449,19 +508,276 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
     return tables.halls.any((h) => h.id == table.hallId);
   }
 
+  /// Книга броней — разделом. Список заказов под ней не трогаем: бронь не
+  /// заказ, и возвращаются отсюда всегда через один из остальных разделов,
+  /// а каждый из них перечитывает своё сам.
+  void _openBookings() {
+    _dropPendingSearch();
+    setState(() {
+      _table = null;
+      _hall = null;
+      _showingType = null;
+      _showingAll = false;
+      _showingBookings = true;
+      _status = null;
+      _searchController.clear();
+    });
+  }
+
+  /// Что сейчас выбрано в правой колонке. Счёт стола — это всё ещё зал.
+  OrdersSection get _section => _showingBookings
+      ? OrdersSection.bookings
+      : _showingAll
+      ? OrdersSection.all
+      : _showingType != null
+      ? sectionOfOrderType(_showingType!)
+      : OrdersSection.floor;
+
+  bool get _onFloor =>
+      _table == null &&
+      _showingType == null &&
+      !_showingAll &&
+      !_showingBookings;
+
+  /// Нажали плитку в правой колонке.
+  void _go(OrdersSection section) {
+    switch (section) {
+      case OrdersSection.floor:
+        // С плана на план идти некуда; со счёта стола «Зал» — это возврат.
+        if (!_onFloor) _backToTables();
+      case OrdersSection.bookings:
+        if (!_showingBookings) _openBookings();
+      case OrdersSection.all:
+        if (!_showingAll) _openAllOrders();
+      default:
+        final type = orderTypeOfSection(section)!;
+        if (_showingType != type) _openOrderType(type);
+    }
+  }
+
+  /// Красная «Новый заказ» внизу колонки — что она начинает там, где стоит.
+  ///
+  /// В списке доставки, «с собой» и персонала — заказ этого вида; у стола —
+  /// заказ за этот стол (не на бильярде: там еды не бывает); в зале и во
+  /// «Всех заказах» вид не выбран, и кассира спрашивают. Null — кнопки нет:
+  /// тому, кому заказы создавать не разрешено, и там, где начинать нечего.
+  VoidCallback? _newOrderAction(BuildContext context) {
+    final canCreate =
+        context.watch<AuthProvider>().user?.canCreateOrders ?? false;
+    if (!canCreate) return null;
+
+    final table = _table;
+    if (table != null) {
+      final onNewTableOrder = widget.onNewTableOrder;
+      // На бильярдном столе еды не бывает: он продаётся часами, а гости
+      // едят за соседним столиком — своим счётом и своим чеком (Расул,
+      // 16 дек 2026). Бокс такой заказ всё равно откажется принять, и
+      // кнопка, отвечающая отказом, хуже кнопки, которой нет.
+      if (onNewTableOrder == null || table.timeOnly) return null;
+      return () => onNewTableOrder(table);
+    }
+
+    final onNewOrder = widget.onNewOrder;
+    if (onNewOrder == null) return null;
+    final type = _showingType;
+    if (type != null) return () => onNewOrder(type);
+    return () async {
+      final picked = await showNewOrderTypeChooser(context);
+      if (picked != null) onNewOrder(picked);
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
     _noticeFocusRequest(context.watch<OrderProvider>());
 
-    if (_table == null && _showingType == null && !_showingAll) {
-      return OrdersTableGrid(
+    final l10n = l10nOf(context);
+    final table = _table;
+    final Widget content;
+
+    if (_onFloor) {
+      content = OrdersTableGrid(
         onTableSelected: _openTable,
         onOrderTypeSelected: _openOrderType,
         onShowAllOrders: _openAllOrders,
+        onShowBookings: _openBookings,
+        onNewOrder: _newOrderAction(context),
+        hallId: _floorHall,
+        onHallChanged: (id) => setState(() => _floorHall = id),
+      );
+    } else {
+      content = Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: _showingBookings
+                ? const ReservationsPanel()
+                : _buildOrdersSection(),
+          ),
+          const SizedBox(width: AppSpace.g5),
+          _showingBookings
+              ? OrdersTypeColumn(
+                  selected: _section,
+                  onSelected: _go,
+                  newOrderLabel: l10n.bookingNew,
+                  onNewOrder: () => takeNewBooking(context),
+                )
+              : OrdersTypeColumn(
+                  selected: _section,
+                  onSelected: _go,
+                  onNewOrder: _newOrderAction(context),
+                ),
+        ],
       );
     }
 
-    final body = Column(
+    final pad = GlassLayout.of(context).screenPad;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(pad, 0, pad, pad),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Правая часть полосы шире, чем кажется: касса, смена, язык,
+          // связь, часы — а на туркменском и с раскрытой шторкой разделов
+          // (264 px) на экране 1024 ей не хватает места. Поэтому она сидит в
+          // коробке с потолком ширины: сначала уходят часы, потом всё, что
+          // осталось, ужимается целиком. Заголовок режется последним — ему
+          // всегда оставлено место.
+          LayoutBuilder(
+            builder: (context, box) {
+              final reserved =
+                  _kTopBarTitleRoom + (table == null ? 0 : _kTopBarBackRoom);
+              final room = (box.maxWidth - reserved).clamp(
+                0.0,
+                double.infinity,
+              );
+              final actions =
+                  widget.topBarActions ??
+                  [
+                    ConsoleStatusActions(
+                      onLanguageChanged: widget.onLanguageChanged,
+                      syncApi: widget.syncApi,
+                      showClock: box.maxWidth >= _kTopBarClockFrom,
+                    ),
+                  ];
+              return GlassTopBar(
+                // У стола полоса называет стол и ведёт назад, к плану; во
+                // всех остальных разделах это «Заказы» с живой строкой о
+                // том, что сейчас на экране.
+                title: table?.name ?? l10n.orders,
+                subtitle: _subtitle(context),
+                backLabel: table == null ? null : l10n.backToTables,
+                onBack: table == null ? null : _backToTables,
+                actions: [
+                  if (actions.isNotEmpty)
+                    ConstrainedBox(
+                      constraints: BoxConstraints(maxWidth: room),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerRight,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            for (final (i, action) in actions.indexed) ...[
+                              if (i > 0) const SizedBox(width: 10),
+                              action,
+                            ],
+                          ],
+                        ),
+                      ),
+                    ),
+                ],
+              );
+            },
+          ),
+          Expanded(child: content),
+        ],
+      ),
+    );
+  }
+
+  /// Живая строка верхней полосы: что открыто и сколько там работы.
+  String _subtitle(BuildContext context) {
+    final l10n = l10nOf(context);
+    final table = _table;
+
+    if (table != null) {
+      return [
+        if (_hall != null) _hall!.name,
+        l10n.seatsCount(table.maxPeople),
+        if (table.isBusy)
+          l10n.openOrdersDue(
+            table.openOrdersCount,
+            Money.format(table.dueTotal),
+          )
+        else
+          l10n.noOpenTicket,
+      ].join(' · ');
+    }
+
+    if (_showingBookings) {
+      final counts = context.watch<ReservationProvider>().counts;
+      return [
+        l10n.reservations,
+        l10n.reservationsSummary(counts.today),
+        if (counts.pending > 0) l10n.ordersGlassBookingsPending(counts.pending),
+      ].join(' · ');
+    }
+
+    final provider = context.watch<OrderProvider>();
+    if (_showingAll) {
+      // How many the current filter found, across every page. Counting the
+      // live ones instead read as "none open" under the Closed chip — true,
+      // and no answer to the question that was just asked.
+      return '${l10n.allOrders} · ${l10n.ordersFound(provider.totalOrders)}';
+    }
+
+    final type = _showingType;
+    if (type != null) {
+      final orders = provider.orders;
+      final int active;
+      if (type == 'DELIVERY') {
+        // Доставленный заказ уже не в работе, даже пока бокс его не закрыл —
+        // об этом говорит его стадия.
+        final runs = context.watch<CouriersBloc>().state;
+        active = orders.where((o) {
+          final stage = deliveryStage(o, runs.deliveryFor(o.id));
+          return stage?.isActive ?? _isLiveLegacy(o);
+        }).length;
+      } else {
+        active = orders.where(_isLiveLegacy).length;
+      }
+      final pending = provider.tableLessCounts[type]?.pending ?? 0;
+      return [
+        tableLessTypeLabel(l10n, type),
+        l10n.deliveryOrdersSummary(active),
+        if (pending > 0) l10n.ordersGlassWaiting(pending),
+      ].join(' · ');
+    }
+
+    final floor = context.watch<TablesControlBloc>().state;
+    final hall = floorHallOf(floor, _floorHall);
+    final load = floorLoad(floor, hallId: hall?.id);
+    final due = floor.tables
+        .where(
+          (t) =>
+              t.parentTableId == null &&
+              (hall == null
+                  ? floor.halls.any((h) => h.id == t.hallId)
+                  : t.hallId == hall.id),
+        )
+        .fold<double>(0, (sum, t) => sum + t.dueTotal);
+    return [
+      hall?.name ?? l10n.ordersGlassAllHalls,
+      l10n.hallBusySummary(load.busy, load.total),
+      if (due > 0.005) l10n.ordersGlassDue(Money.format(due)),
+    ].join(' · ');
+  }
+
+  /// Список заказов: счета стола, один вид без стола или все заказы.
+  Widget _buildOrdersSection() {
+    final table = _table;
+    return Column(
       // Шапку растягиваем по ширине: без этого строка меряется по своему
       // содержимому, и всё, что в ней гибкое — фильтры, поиск, — получает
       // не остаток экрана, а крохи, а кнопка справа встаёт посреди пустоты.
@@ -480,9 +796,9 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
           //
           // На столе, который продаётся только часами, она же уходит вбок —
           // см. _gameAside ниже.
-          if ((_table!.sellsTime || _table!.timer != null) && !_gameAside)
+          if ((table!.sellsTime || table.timer != null) && !_gameAside)
             TableGameStrip(
-              tableId: _table!.id,
+              tableId: table.id,
               api: widget.tableTimeApi,
               orders: widget.ordersApi,
               refreshKey: (_gamesSeq, _stripKey()),
@@ -490,52 +806,47 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
             ),
           _buildBillsStrip(),
         ],
+        const SizedBox(height: AppSpace.g4),
         Expanded(
           child: _withGameAside(
-            Consumer<OrderProvider>(
-              builder: (context, provider, _) {
-                if (provider.isLoading && provider.orders.isEmpty) {
-                  return const Center(child: CircularProgressIndicator());
-                }
+            // Один лист на экран: карточки заказов строками в общей
+            // стеклянной карточке, как на макете списка.
+            GlassCard(
+              padding: EdgeInsets.zero,
+              clip: true,
+              child: Consumer<OrderProvider>(
+                builder: (context, provider, _) {
+                  if (provider.isLoading && provider.orders.isEmpty) {
+                    return const Center(child: CircularProgressIndicator());
+                  }
 
-                if (provider.error != null && provider.orders.isEmpty) {
-                  return Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(
-                          Icons.error_outline,
-                          size: 64,
-                          color: Colors.red,
-                        ),
-                        const SizedBox(height: 16),
-                        Text(l10nOf(context).errorLabel(provider.error ?? '')),
-                        const SizedBox(height: 16),
-                        ElevatedButton.icon(
-                          onPressed: () => provider.refreshOrders(),
-                          icon: const Icon(Icons.refresh),
-                          label: Text(l10nOf(context).retry),
-                        ),
-                      ],
-                    ),
-                  );
-                }
+                  if (provider.error != null && provider.orders.isEmpty) {
+                    return DsEmptyState(
+                      icon: Icons.error_outline,
+                      title: l10nOf(context).errorLabel(provider.error ?? ''),
+                      action: GlassPill(
+                        label: l10nOf(context).retry,
+                        icon: Icons.refresh,
+                        tone: GlassPillTone.strong,
+                        onPressed: () => provider.refreshOrders(),
+                      ),
+                    );
+                  }
 
-                if (_showingType == 'DELIVERY') {
-                  return BlocBuilder<CouriersBloc, CouriersState>(
-                    builder: (context, couriers) =>
-                        _buildOrderList(provider, couriers),
-                  );
-                }
-                return _buildOrderList(provider, null);
-              },
+                  if (_showingType == 'DELIVERY') {
+                    return BlocBuilder<CouriersBloc, CouriersState>(
+                      builder: (context, couriers) =>
+                          _buildOrderList(provider, couriers),
+                    );
+                  }
+                  return _buildOrderList(provider, null);
+                },
+              ),
             ),
           ),
         ),
       ],
     );
-
-    return body;
   }
 
   /// Бильярдный стол: игра сбоку от карточек счёта.
@@ -555,6 +866,7 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Expanded(child: bills),
+        const SizedBox(width: AppSpace.g4),
         SizedBox(
           width: _kGamePanelWidth,
           // Кнопок на играющем столе набирается на полэкрана, а планшет
@@ -663,11 +975,19 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
         Expanded(
           child: RefreshIndicator(
             onRefresh: () => provider.refreshOrders(),
-            child: ListView.builder(
+            child: ListView.separated(
               controller: _scrollController,
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.all(24),
+              padding: const EdgeInsets.all(AppSpace.g3),
               itemCount: orders.length,
+              // Волосок между свёрнутыми строками; раскрытая карточка сама
+              // себе рамка, и черта рядом с ней — лишняя.
+              separatorBuilder: (context, index) {
+                bool open(PosOrder o) => _expanded.contains(o.id);
+                return open(orders[index]) || open(orders[index + 1])
+                    ? const SizedBox(height: AppSpace.g3)
+                    : const GlassHair(indent: AppSpace.g3);
+              },
               itemBuilder: (context, index) {
                 final order = orders[index];
                 final focused = order.id == _focusedOrderId;
@@ -675,18 +995,15 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
                 final card = PosOrderCard(
                   order: order,
                   game: _gameFor(order),
-                  expanded: id == null || _expanded.contains(id),
-                  onToggleExpanded: id == null
-                      ? null
-                      : () => setState(
-                          () => _expanded.contains(id)
-                              ? _expanded.remove(id)
-                              : _expanded.add(id),
-                        ),
+                  expanded: _expanded.contains(id),
+                  onToggleExpanded: () => setState(
+                    () => _expanded.contains(id)
+                        ? _expanded.remove(id)
+                        : _expanded.add(id),
+                  ),
                 );
-                return Padding(
+                return KeyedSubtree(
                   key: focused ? _focusedCardKey : null,
-                  padding: const EdgeInsets.only(bottom: 16),
                   child: focused
                       // A ring rather than a different card: the
                       // cashier is looking for one bill among
@@ -695,7 +1012,7 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
                       ? DecoratedBox(
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(
-                              AppRadius.r14 + 3,
+                              AppRadius.tile + 3,
                             ),
                             border: Border.all(
                               color: AppColors.accentBrand,
@@ -729,100 +1046,72 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
   /// them would be answering a question nobody asked.
   Widget _buildAllHeader() {
     final l10n = l10nOf(context);
-    final provider = context.watch<OrderProvider>();
-    final hasRange = _dateFrom != null && _dateTo != null;
-
-    return Container(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpace.s6,
-        AppSpace.s4,
-        AppSpace.s6,
-        AppSpace.s3,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              DsButton(
-                label: l10n.backToTables,
-                icon: Icons.arrow_back,
-                onPressed: _backToTables,
-              ),
-              const SizedBox(width: AppSpace.s4),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      l10n.allOrders,
-                      style: AppStyle.labelMd.copyWith(
-                        color: AppColors.textPrimary,
-                      ),
-                    ),
-                    Text(
-                      // How many the current filter found, across every
-                      // page. Counting the live ones instead read as "none
-                      // open" under the Closed chip — true, and no answer to
-                      // the question that was just asked.
-                      l10n.ordersFound(provider.totalOrders),
-                      style: AppStyle.paraXs.copyWith(
-                        color: AppColors.textTertiary,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: AppSpace.s4),
-              DsSearchField(
-                controller: _searchController,
-                hintText: l10n.searchTableOrOrder,
-                width: 240,
-                onChanged: _onSearchChanged,
-              ),
-              const SizedBox(width: AppSpace.s2),
-              DsButton(
-                label: hasRange ? _rangeLabel() : l10n.dateRange,
-                icon: Icons.calendar_today_outlined,
-                trailingIcon: hasRange ? Icons.close : null,
-                onPressed: hasRange ? _clearDateRange : _pickDateRange,
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpace.s3),
-          // On a row of their own: five of them next to a search box and a
-          // date button do not fit the width the till gives this screen.
-          // They scroll sideways rather than wrap, so the row keeps its
-          // height whatever language the console is in.
-          SideScroll(
-            builder: (context, controller) => SingleChildScrollView(
-              controller: controller,
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  for (final (value, label) in <(String?, String)>[
-                    (null, l10n.all),
-                    (kOrdersLive, l10n.ordersFilterLive),
-                    ('PENDING', l10n.orderStatusPending),
-                    ('CLOSED', l10n.orderStatusClosed),
-                    ('CANCELLED', l10n.orderStatusCancelled),
-                  ]) ...[
-                    DsChoiceChip(
-                      label: label,
-                      selected: _status == value,
-                      onTap: () => _pickStatus(value),
-                    ),
-                    const SizedBox(width: AppSpace.s2),
-                  ],
-                ],
-              ),
-            ),
-          ),
+    return _toolbar(
+      // Вкладки, которые не вошли в ширину, уходят в «Ещё»: ряд держит
+      // высоту, на каком бы языке ни была касса.
+      filters: GlassTabs<String>(
+        moreLabel: l10n.glassMore,
+        value: _status ?? _kAnyStatus,
+        onChanged: (value) => _pickStatus(value == _kAnyStatus ? null : value),
+        tabs: [
+          GlassTab(value: _kAnyStatus, label: l10n.all),
+          GlassTab(value: kOrdersLive, label: l10n.ordersFilterLive),
+          GlassTab(value: 'PENDING', label: l10n.orderStatusPending),
+          GlassTab(value: 'CLOSED', label: l10n.orderStatusClosed),
+          GlassTab(value: 'CANCELLED', label: l10n.orderStatusCancelled),
         ],
       ),
+      searchHint: l10n.searchTableOrOrder,
+      trailing: [_dateRangePill()],
+    );
+  }
+
+  /// Ряд над списком: фильтры слева, поиск и то, что экран добавил, справа.
+  Widget _toolbar({
+    required Widget filters,
+    required String searchHint,
+    List<Widget> trailing = const [],
+  }) {
+    final narrow = GlassLayout.of(context).narrow;
+    return SizedBox(
+      height: AppLayout.control,
+      child: Row(
+        children: [
+          Expanded(child: filters),
+          const SizedBox(width: AppSpace.g3),
+          DsSearchField(
+            controller: _searchController,
+            hintText: searchHint,
+            width: narrow ? 190 : 240,
+            onChanged: _onSearchChanged,
+          ),
+          for (final item in trailing) ...[
+            const SizedBox(width: AppSpace.g3),
+            item,
+          ],
+        ],
+      ),
+    );
+  }
+
+  /// «Период»: выбрать даты, а когда они выбраны — показать их и снять.
+  Widget _dateRangePill() {
+    final l10n = l10nOf(context);
+    final hasRange = _dateFrom != null && _dateTo != null;
+    final narrow = GlassLayout.of(context).narrow;
+    return GlassPill(
+      key: const ValueKey('orders-date-range'),
+      // На узком экране без диапазона — один значок: подпись «Период»
+      // отнимала бы место у фильтров.
+      label: hasRange
+          ? _rangeLabel()
+          : narrow
+          ? null
+          : l10n.dateRange,
+      tooltip: l10n.dateRange,
+      icon: hasRange ? Icons.close : Icons.calendar_today_outlined,
+      selected: hasRange,
+      onPressed: hasRange ? _clearDateRange : _pickDateRange,
     );
   }
 
@@ -834,190 +1123,78 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
 
   Widget _buildTypeHeader() {
     final l10n = l10nOf(context);
-    final orders = context.watch<OrderProvider>().orders;
     final isDelivery = _showingType == 'DELIVERY';
 
-    // Новый заказ начинают отсюда, а не из меню.
+    // Всё в одну строку: фильтры и поиск. Название раздела и счёт — в
+    // верхней полосе, «Новый заказ» — красной плиткой внизу правой колонки.
     //
-    // Телефон звонит, когда кассир смотрит на доставки, и до этой кнопки
-    // дорога была такая: уйти в меню, положить блюдо, открыть корзину,
-    // переключить в ней тип. Четыре шага, из которых три — не про заказ.
-    final canCreate =
-        context.watch<AuthProvider>().user?.canCreateOrders ?? false;
-    final onNewOrder = widget.onNewOrder;
-
-    Widget summary(int active) => Text(
-      l10n.deliveryOrdersSummary(active),
-      style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-    );
-
-    // Всё в одну строку: кнопки, название, фильтры.
-    //
-    // Фильтры стояли под шапкой второй полосой и съедали высоту у самих
-    // заказов, а «К столам» и «Новый заказ» носили подписи, которые кассир
-    // прочитал один раз в жизни. Стрелка и плюс говорят то же самое и
-    // оставляют место под список.
-    return Container(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpace.s5,
-        AppSpace.s3,
-        AppSpace.s5,
-        AppSpace.s3,
-      ),
-      child: Row(
-        children: [
-          DsIconButton(
-            icon: Icons.arrow_back,
-            tooltip: l10n.backToTables,
-            onPressed: _backToTables,
+    // Новый заказ начинают отсюда, а не из меню: телефон звонит, когда
+    // кассир смотрит на доставки.
+    if (isDelivery) {
+      // Слева направо, как читают: выбранный фильтр по умолчанию —
+      // «Открытые», он первый.
+      //
+      // «Все» убран (8 дек 2026): рабочий список доделанных не показывает,
+      // а для них есть «Доставлены» и «Отменённые».
+      const chips = <_DeliveryChip>[
+        _DeliveryChip.live,
+        _DeliveryChip.courierPaid,
+        _DeliveryChip.failed,
+        _DeliveryChip.delivered,
+        _DeliveryChip.cancelled,
+      ];
+      final current = chips
+          .where(
+            (c) =>
+                _status == c.status &&
+                _onlyFailed == c.onlyFailed &&
+                _onlyCourierPaid == c.onlyCourierPaid,
+          )
+          .firstOrNull;
+      return _toolbar(
+        filters: GlassTabs<_DeliveryChip>(
+          moreLabel: l10n.glassMore,
+          value: current ?? _DeliveryChip.live,
+          onChanged: (chip) => _pickDeliveryChip(
+            chip.status,
+            chip.onlyFailed,
+            courierPaid: chip.onlyCourierPaid,
           ),
-          const SizedBox(width: AppSpace.s2),
-          // Ширина с потолком, а не Flexible: Flexible тоже гибкий, и
-          // свободное место он делит с фильтрами пополам — половина строки
-          // уходила в пустоту за названием, а фильтры жались и обрезались.
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 240),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  tableLessTypeLabel(l10n, _showingType ?? 'TAKEAWAY'),
-                  style: AppStyle.labelMd.copyWith(
-                    color: AppColors.textPrimary,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                // Доставленный заказ уже не в работе, даже пока бокс его не
-                // закрыл — об этом говорит его стадия.
-                if (isDelivery)
-                  BlocBuilder<CouriersBloc, CouriersState>(
-                    builder: (context, runs) => summary(
-                      orders.where((o) {
-                        final stage = deliveryStage(o, runs.deliveryFor(o.id));
-                        return stage?.isActive ?? _isLiveLegacy(o);
-                      }).length,
-                    ),
-                  )
-                else
-                  summary(orders.where(_isLiveLegacy).length),
-              ],
-            ),
-          ),
-          const SizedBox(width: AppSpace.s4),
-          if (isDelivery)
-            Expanded(
-              // Слева направо, как читают: выбранный фильтр по умолчанию —
-              // «Открытые», он первый, и прокрутка к концу прятала именно
-              // его.
-              child: SideScroll(
-                builder: (context, controller) => SingleChildScrollView(
-                  controller: controller,
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: [
-                      for (final (status, failed, paid, label)
-                          in <(String?, bool, bool, String)>[
-                            (kOrdersLive, false, false, l10n.ordersFilterLive),
-                            (
-                              kOrdersLive,
-                              false,
-                              true,
-                              l10n.deliveryFilterCourierPaid,
-                            ),
-                            (
-                              kOrdersLive,
-                              true,
-                              false,
-                              l10n.deliveryFilterFailed,
-                            ),
-                            (
-                              'CLOSED',
-                              false,
-                              false,
-                              l10n.deliveryFilterDelivered,
-                            ),
-                            (
-                              'CANCELLED',
-                              false,
-                              false,
-                              l10n.orderStatusCancelled,
-                            ),
-                            // «Все» убран (8 дек 2026): рабочий список
-                            // доделанных не показывает, а для них есть
-                            // «Доставлены» и «Отменённые».
-                          ]) ...[
-                        DsChoiceChip(
-                          key: paid
-                              ? const ValueKey('delivery-chip-courier-paid')
-                              : null,
-                          label: label,
-                          compact: true,
-                          selected:
-                              _status == status &&
-                              _onlyFailed == failed &&
-                              _onlyCourierPaid == paid,
-                          onTap: () => _pickDeliveryChip(
-                            status,
-                            failed,
-                            courierPaid: paid,
-                          ),
-                        ),
-                        const SizedBox(width: AppSpace.s2),
-                      ],
-                    ],
-                  ),
-                ),
+          tabs: [
+            for (final chip in chips)
+              GlassTab(
+                value: chip,
+                label: switch (chip) {
+                  _DeliveryChip.live => l10n.ordersFilterLive,
+                  _DeliveryChip.courierPaid => l10n.deliveryFilterCourierPaid,
+                  _DeliveryChip.failed => l10n.deliveryFilterFailed,
+                  _DeliveryChip.delivered => l10n.deliveryFilterDelivered,
+                  _DeliveryChip.cancelled => l10n.orderStatusCancelled,
+                },
               ),
-            )
-          else
-            // «С собой» и «Персонал»: открытые по умолчанию, закрытые и
-            // отменённые — сегодняшние, под своим фильтром.
-            Expanded(
-              child: SideScroll(
-                builder: (context, controller) => SingleChildScrollView(
-                  controller: controller,
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: [
-                      for (final (status, label) in <(String, String)>[
-                        (kOrdersLive, l10n.ordersFilterLive),
-                        ('CLOSED', l10n.orderStatusClosed),
-                        ('CANCELLED', l10n.orderStatusCancelled),
-                      ]) ...[
-                        DsChoiceChip(
-                          key: ValueKey('type-chip-$status'),
-                          label: label,
-                          compact: true,
-                          selected: _status == status,
-                          onTap: () => _pickStatus(status),
-                        ),
-                        const SizedBox(width: AppSpace.s2),
-                      ],
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          // Поиск по телефону. У доставки и «с собой» стола нет, и найти
-          // заказ можно было только глазами по списку: гость звонит и
-          // называет свой номер, а не номер заказа.
-          const SizedBox(width: AppSpace.s2),
-          DsSearchField(
-            controller: _searchController,
-            hintText: l10n.searchPhoneOrOrder,
-            width: 220,
-            onChanged: _onSearchChanged,
-          ),
-          if (canCreate && onNewOrder != null) ...[
-            const SizedBox(width: AppSpace.s2),
-            _NewOrderButton(onPressed: () => onNewOrder(_showingType!)),
           ],
+        ),
+        // Поиск по телефону. У доставки и «с собой» стола нет, и найти
+        // заказ можно было только глазами по списку: гость звонит и
+        // называет свой номер, а не номер заказа.
+        searchHint: l10n.searchPhoneOrOrder,
+      );
+    }
+
+    // «С собой» и «Персонал»: открытые по умолчанию, закрытые и
+    // отменённые — сегодняшние, под своим фильтром.
+    return _toolbar(
+      filters: GlassTabs<String>(
+        moreLabel: l10n.glassMore,
+        value: _status ?? kOrdersLive,
+        onChanged: _pickStatus,
+        tabs: [
+          GlassTab(value: kOrdersLive, label: l10n.ordersFilterLive),
+          GlassTab(value: 'CLOSED', label: l10n.orderStatusClosed),
+          GlassTab(value: 'CANCELLED', label: l10n.orderStatusCancelled),
         ],
       ),
+      searchHint: l10n.searchPhoneOrOrder,
     );
   }
 
@@ -1034,12 +1211,12 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
       0,
       (s, o) => s + DeliveryMoney.of(o).paidByCourier,
     );
-    return Container(
+    return Padding(
       key: const ValueKey('courier-paid-header'),
       padding: const EdgeInsets.fromLTRB(
-        AppSpace.s6,
-        AppSpace.s3,
-        AppSpace.s6,
+        AppSpace.g7,
+        AppSpace.g4,
+        AppSpace.g4,
         0,
       ),
       child: Row(
@@ -1047,17 +1224,18 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
           Expanded(
             child: Text(
               l10n.courierPaidListSummary(paid.length, Money.format(sum)),
-              style: AppStyle.labelSm.copyWith(color: AppColors.textPrimary),
+              style: AppStyle.body.copyWith(color: AppColors.ink),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
           ),
           const SizedBox(width: AppSpace.s3),
-          DsButton.primary(
+          // Чёрная, а не красная: красная на экране одна — «Новый заказ».
+          GlassPill(
             key: const ValueKey('courier-paid-close-all'),
             label: l10n.closeAllOrders,
-            size: DsButtonSize.sm,
-            busy: _closingAll,
+            icon: _closingAll ? Icons.hourglass_top : Icons.done_all,
+            tone: GlassPillTone.selected,
             onPressed: allowed && !_closingAll
                 ? () => _closeAllCourierPaid(paid, sum)
                 : null,
@@ -1163,117 +1341,38 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
 
   Widget _buildTableHeader() {
     final l10n = l10nOf(context);
-    final table = _table!;
-    final canCreate =
-        context.watch<AuthProvider>().user?.canCreateOrders ?? false;
-    final onNewTableOrder = widget.onNewTableOrder;
-
     final hasRange = _dateFrom != null && _dateTo != null;
 
-    return Container(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpace.s6,
-        AppSpace.s4,
-        AppSpace.s6,
-        AppSpace.s4,
-      ),
-      child: Row(
+    // Название стола, зал, места и долг — в верхней полосе; «Новый заказ» —
+    // красной плиткой внизу правой колонки. Здесь остались фильтры, поиск
+    // и даты.
+    return _toolbar(
+      // Живые счета стола и то, что он заказывал сегодня.
+      //
+      // Открывается стол по-прежнему на живых: закрытый счёт рядом с
+      // живым кассиры путали (Расул, 8 дек 2026). Но «что за этим столом
+      // брали сегодня» спрашивают каждый день, а ответ лежал за кнопкой
+      // дат — то есть нигде. Теперь это один тап, и он никуда не уводит:
+      // тот же список, тот же стол, просто с доделанными счетами.
+      filters: Row(
         children: [
-          DsButton(
-            label: l10n.backToTables,
-            icon: Icons.arrow_back,
-            onPressed: _backToTables,
-          ),
-          const SizedBox(width: AppSpace.s4),
-          // Expanded, not Flexible with a Spacer: sharing the slack with a
-          // spacer left the title half the room it could have had, and on a
-          // narrow console there is no slack to share at all.
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  table.name,
-                  style: AppStyle.labelMd.copyWith(
-                    color: AppColors.textPrimary,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                Text(
-                  [
-                    if (_hall != null) _hall!.name,
-                    l10n.seatsCount(table.maxPeople),
-                    if (table.isBusy)
-                      l10n.openOrdersDue(
-                        table.openOrdersCount,
-                        Money.format(table.dueTotal),
-                      )
-                    else
-                      l10n.noOpenTicket,
-                  ].join(' · '),
-                  style: AppStyle.paraXs.copyWith(
-                    color: AppColors.textTertiary,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: AppSpace.s4),
-          // Живые счета стола и то, что он заказывал сегодня.
-          //
-          // Открывается стол по-прежнему на живых: закрытый счёт рядом с
-          // живым кассиры путали (Расул, 8 дек 2026). Но «что за этим столом
-          // брали сегодня» спрашивают каждый день, а ответ лежал за кнопкой
-          // дат — то есть нигде. Теперь это один тап, и он никуда не уводит:
-          // тот же список, тот же стол, просто с доделанными счетами.
-          DsChoiceChip(
+          GlassPill(
+            key: const ValueKey('table-filter-live'),
             label: l10n.ordersFilterLive,
-            compact: true,
             selected: _status == kOrdersLive && !hasRange,
-            onTap: _clearDateRange,
+            onPressed: _clearDateRange,
           ),
-          const SizedBox(width: AppSpace.s2),
-          DsChoiceChip(
+          const SizedBox(width: AppSpace.g2),
+          GlassPill(
+            key: const ValueKey('table-filter-today'),
             label: l10n.periodToday,
-            compact: true,
             selected: _isTodayAtTable,
-            onTap: _showTodayAtTable,
+            onPressed: _showTodayAtTable,
           ),
-          const SizedBox(width: AppSpace.s4),
-          // Up here with the table rather than on a strip of their own: one
-          // table's bills are few enough that a whole toolbar under the title
-          // was a band of empty space above the first order.
-          DsSearchField(
-            controller: _searchController,
-            hintText: l10n.searchTableOrOrder,
-            width: 240,
-            onChanged: _onSearchChanged,
-          ),
-          const SizedBox(width: AppSpace.s2),
-          DsButton(
-            label: hasRange ? _rangeLabel() : l10n.dateRange,
-            icon: Icons.calendar_today_outlined,
-            trailingIcon: hasRange ? Icons.close : null,
-            onPressed: hasRange ? _clearDateRange : _pickDateRange,
-          ),
-          // Тот же плюс, что у доставки и «с собой», и по той же причине:
-          // кассир стоит там, где начинается заказ. У занятого стола он не
-          // заводит второй счёт — бокс кладёт блюда на открытый, отдельным
-          // кругом, как и бывает со вторым подходом к столу.
-          // На бильярдном столе еды не бывает: он продаётся часами, а гости
-          // едят за соседним столиком — своим счётом и своим чеком (Расул,
-          // 16 дек 2026). Бокс такой заказ всё равно откажется принять, и
-          // кнопка, отвечающая отказом, хуже кнопки, которой нет.
-          if (canCreate && onNewTableOrder != null && !table.timeOnly) ...[
-            const SizedBox(width: AppSpace.s2),
-            _NewOrderButton(onPressed: () => onNewTableOrder(table)),
-          ],
         ],
       ),
+      searchHint: l10n.searchTableOrOrder,
+      trailing: [_dateRangePill()],
     );
   }
 
@@ -1297,24 +1396,23 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
 
     return Padding(
       key: const ValueKey('table-bills-strip'),
-      padding: const EdgeInsets.fromLTRB(
-        AppSpace.s6,
-        0,
-        AppSpace.s6,
-        AppSpace.s2,
-      ),
+      padding: const EdgeInsets.only(top: AppSpace.g3),
       child: Wrap(
-        spacing: AppSpace.s2,
-        runSpacing: AppSpace.s2,
+        spacing: AppSpace.g2,
+        runSpacing: AppSpace.g2,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          Text(
-            l10n.tableBills,
-            style: AppStyle.b2Medium.copyWith(color: AppColors.textSecondary),
+          Padding(
+            padding: const EdgeInsets.only(right: AppSpace.g2),
+            child: Text(
+              l10n.tableBills,
+              style: AppStyle.label.copyWith(color: AppColors.ink2),
+            ),
           ),
           for (final bill in bills)
-            DsButton(
+            GlassPill(
               key: ValueKey('table-bill-${bill.id}'),
+              height: AppLayout.touchMin,
               label: [
                 l10n.ttBill(bill.publicNumber),
                 Money.format(bill.amountDue),
@@ -1329,10 +1427,12 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
               ),
             ),
           if (canCreate && onNewBill != null)
-            DsButton.primary(
+            GlassPill(
               key: const ValueKey('table-new-bill'),
+              height: AppLayout.touchMin,
               label: l10n.billChoiceNew,
               icon: Icons.add,
+              tone: GlassPillTone.strong,
               onPressed: () => onNewBill(table),
             ),
         ],
@@ -1591,35 +1691,53 @@ class _PaginationBar extends StatelessWidget {
 
     final first = (provider.currentPage - 1) * provider.pageLimit + 1;
     final last = first + provider.orders.length - 1;
+    final material = MaterialLocalizations.of(context);
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-      decoration: const BoxDecoration(
-        color: AppColors.backgroundTertiary,
-        border: Border(top: BorderSide(color: AppColors.borderDefault)),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpace.g7,
+        AppSpace.g2,
+        AppSpace.g4,
+        AppSpace.g4,
       ),
       child: Row(
         children: [
-          Text(
-            '$first–$last / ${provider.totalOrders}',
-            style: AppStyle.b2Medium.copyWith(color: AppColors.textSecondary),
+          Expanded(
+            child: Text(
+              '$first–$last / ${provider.totalOrders}',
+              style: AppStyle.label.copyWith(
+                color: AppColors.ink2,
+                fontWeight: FontWeight.w600,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
           ),
-          const Spacer(),
-          IconButton(
+          GlassIconButton(
+            icon: Icons.chevron_left_rounded,
+            tooltip: material.previousPageTooltip,
+            level: GlassLevel.solid,
             onPressed: provider.hasPreviousPage && !provider.isLoading
                 ? () => provider.loadPreviousPage()
                 : null,
-            icon: const Icon(Icons.chevron_left_rounded),
           ),
-          Text(
-            '${provider.currentPage} / ${provider.totalPages}',
-            style: AppStyle.b2Semibold,
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpace.g5),
+            child: Text(
+              '${provider.currentPage} / ${provider.totalPages}',
+              style: AppStyle.body.copyWith(
+                color: AppColors.ink,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
           ),
-          IconButton(
+          GlassIconButton(
+            icon: Icons.chevron_right_rounded,
+            tooltip: material.nextPageTooltip,
+            level: GlassLevel.solid,
             onPressed: provider.hasNextPage && !provider.isLoading
                 ? () => provider.loadNextPage()
                 : null,
-            icon: const Icon(Icons.chevron_right_rounded),
           ),
         ],
       ),
@@ -1627,33 +1745,25 @@ class _PaginationBar extends StatelessWidget {
   }
 }
 
-/// «Новый заказ» — плюсом в красном квадрате.
-///
-/// Подпись тут не нужна: кнопка стоит в шапке списка заказов, и плюс в ней
-/// значит ровно одно. Место, которое занимала подпись, ушло фильтрам,
-/// переехавшим в ту же строку.
-class _NewOrderButton extends StatelessWidget {
-  const _NewOrderButton({required this.onPressed});
+/// «Все» в ряду статусов: у фильтра это null, а вкладке нужно значение.
+const String _kAnyStatus = '*';
 
-  final VoidCallback onPressed;
+/// Фильтры списка доставки. Три первых спрашивают у бокса одно и то же —
+/// живые заказы — и различаются тем, что из них показано.
+enum _DeliveryChip {
+  live(kOrdersLive),
+  courierPaid(kOrdersLive, onlyCourierPaid: true),
+  failed(kOrdersLive, onlyFailed: true),
+  delivered('CLOSED'),
+  cancelled('CANCELLED');
 
-  @override
-  Widget build(BuildContext context) {
-    return Tooltip(
-      message: l10nOf(context).newOrder,
-      child: AppPressable(
-        onPressed: onPressed,
-        borderRadius: BorderRadius.circular(AppRadius.r10),
-        child: Container(
-          height: AppLayout.touchTarget,
-          width: AppLayout.touchTarget,
-          decoration: BoxDecoration(
-            color: AppColors.backgroundBrand,
-            borderRadius: BorderRadius.circular(AppRadius.r10),
-          ),
-          child: const Icon(Icons.add, size: 22, color: AppColors.textOnBrand),
-        ),
-      ),
-    );
-  }
+  const _DeliveryChip(
+    this.status, {
+    this.onlyFailed = false,
+    this.onlyCourierPaid = false,
+  });
+
+  final String status;
+  final bool onlyFailed;
+  final bool onlyCourierPaid;
 }

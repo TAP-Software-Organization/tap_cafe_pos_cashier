@@ -7149,4 +7149,93 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get glassMore => 'Ещё';
+
+  @override
+  String get ordersGlassAllHalls => 'Все залы';
+
+  @override
+  String get ordersGlassHall => 'Зал';
+
+  @override
+  String get ordersGlassTable => 'Стол';
+
+  @override
+  String get ordersGlassJoin => 'Соединить';
+
+  @override
+  String get ordersGlassJoinHint =>
+      'Нажмите стол, к которому присоединяют остальные';
+
+  @override
+  String get ordersGlassOpen => 'Открыть';
+
+  @override
+  String get ordersGlassCollapse => 'Свернуть';
+
+  @override
+  String get ordersGlassOpenAndAccept => 'Открыть и принять';
+
+  @override
+  String get ordersGlassNewOrderTitle => 'Какой заказ начать?';
+
+  @override
+  String get ordersGlassNewOrderHint =>
+      'Заказ за стол начинают со стола: нажмите его в зале.';
+
+  @override
+  String get ordersGlassLegendGame => 'Идёт время';
+
+  @override
+  String ordersGlassDue(String amount) {
+    return 'к оплате $amount';
+  }
+
+  @override
+  String ordersGlassWaiting(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ждут приёма',
+      one: '$count ждёт приёма',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ordersGlassBookingsPending(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count без ответа',
+      one: '$count без ответа',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ordersGlassBills(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count счетов',
+      few: '$count счёта',
+      one: '$count счёт',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ordersGlassDishes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count блюд',
+      few: '$count блюда',
+      one: '$count блюдо',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get ordersGlassToday => 'Сегодня';
 }

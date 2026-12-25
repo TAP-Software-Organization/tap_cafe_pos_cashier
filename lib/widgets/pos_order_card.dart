@@ -14,6 +14,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../utils/money.dart';
+import '../utils/glass_layout.dart';
 import '../utils/tokens.dart';
 import 'ds/ds.dart';
 import 'bill_picker_drawer.dart';
@@ -128,39 +129,6 @@ class PosOrderCard extends StatelessWidget {
     };
   }
 
-  DsTone _statusTone(String status) {
-    // Waiting to be taken is the cashier's business whatever the status says.
-    if (order.awaitingAcceptance) return DsTone.warning;
-    switch (status.toUpperCase()) {
-      case 'PENDING':
-        return DsTone.warning;
-      case 'OPEN':
-      case 'SENT_TO_KITCHEN':
-      case 'COOKING':
-      case 'READY':
-      // Handed over but not paid for: still a live order on this floor, so
-      // it reads the same as the rest of them.
-      case 'SERVED':
-        return DsTone.success;
-      case 'CANCELLED':
-        return DsTone.error;
-      default:
-        return DsTone.neutral;
-    }
-  }
-
-  IconData _statusIcon(String status) {
-    if (order.awaitingAcceptance) return Icons.schedule;
-    switch (status.toUpperCase()) {
-      case 'PENDING':
-        return Icons.schedule;
-      case 'CANCELLED':
-        return Icons.block;
-      default:
-        return Icons.check_circle_outline;
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     if (isCourierPrepayDelivery(order)) {
@@ -174,19 +142,24 @@ class PosOrderCard extends StatelessWidget {
   }
 
   Widget _buildCard(BuildContext context, _DeliveryView? delivery) {
+    // Свёрнутая карточка — строка общего листа: своей заливки и рамки у неё
+    // нет, строки делит волосок списка. Раскрытая — белая карточка поверх
+    // листа: в ней блюда, деньги и кнопки, и ей нужен свой край.
     return Container(
-      decoration: BoxDecoration(
-        color: AppColors.backgroundTertiary,
-        borderRadius: BorderRadius.circular(AppRadius.r14),
-        border: Border.all(color: AppColors.borderDefault),
-        boxShadow: AppShadow.xs,
-      ),
+      decoration: expanded
+          ? BoxDecoration(
+              color: AppColors.solid,
+              borderRadius: BorderRadius.circular(AppRadius.tile),
+              border: Border.all(color: AppColors.hair),
+              boxShadow: AppShadow.inset,
+            )
+          : BoxDecoration(borderRadius: BorderRadius.circular(AppRadius.tile)),
       clipBehavior: Clip.antiAlias,
       child: Column(
         children: [
           _buildHeader(context, delivery),
           if (expanded) ...[
-            const Divider(height: 1, color: AppColors.borderDefault),
+            const Divider(height: 1, color: AppColors.hair),
             // Вместе с блюдами: свёрнутая карточка отвечает, чей это счёт и
             // на сколько он, а разбор времени нужен, когда её раскрыли.
             ?game,
@@ -198,65 +171,142 @@ class PosOrderCard extends StatelessWidget {
     );
   }
 
+  /// Ждёт человека: заказ никто не принял — или принял, но этот зал ещё нет.
+  bool get _waiting =>
+      order.orderStatus.toUpperCase() == 'PENDING' || order.awaitingAcceptance;
+
+  /// Цвета блока состояния слева: заливка и текст на ней.
+  ///
+  /// Красный — только то, что ждёт человека прямо сейчас; готовится —
+  /// бирюзовый, готов и подан — зелёный, в пути — фиолетовый, закрытый —
+  /// серый, отменённый — бледно-красный с красным текстом.
+  (Color, Color) get _stateColors {
+    if (_waiting) return (AppColors.stateBusy, AppColors.stateBusyInk);
+    return switch (order.orderStatus.toUpperCase()) {
+      'OPEN' ||
+      'SENT_TO_KITCHEN' ||
+      'COOKING' => (AppColors.stateGame, AppColors.stateGameInk),
+      'READY' || 'SERVED' => (AppColors.stateFree, AppColors.stateFreeInk),
+      'OUT_FOR_DELIVERY' ||
+      'DELIVERED' => (AppColors.stateBooked, AppColors.stateBookedInk),
+      'CANCELLED' => (AppColors.tint, AppColors.tintInk),
+      _ => (AppColors.soft2, AppColors.ink2),
+    };
+  }
+
+  /// Блок состояния: номер заказа крупно и слово о том, что с ним сейчас.
+  ///
+  /// Per-shift sequence, not the id — this is the number the kitchen and the
+  /// receipt call the order by, so it stays even though the table now says
+  /// which order this is.
+  Widget _buildStateBlock(BuildContext context) {
+    final (fill, ink) = _stateColors;
+    return Container(
+      width: GlassLayout.of(context).narrow ? 100 : 116,
+      height: 58,
+      padding: const EdgeInsets.symmetric(horizontal: AppSpace.g2),
+      decoration: BoxDecoration(
+        color: fill,
+        borderRadius: BorderRadius.circular(AppRadius.inner),
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              '№ ${order.publicNumber}',
+              style: AppStyle.sum.copyWith(
+                color: ink,
+                fontWeight: FontWeight.w900,
+                height: 1.1,
+              ),
+              maxLines: 1,
+            ),
+          ),
+          const SizedBox(height: 2),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              _statusLabel(context),
+              style: AppStyle.tag.copyWith(color: ink),
+              maxLines: 1,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildHeader(BuildContext context, _DeliveryView? delivery) {
+    final strong = AppStyle.body.copyWith(
+      color: AppColors.ink,
+      fontWeight: FontWeight.w800,
+    );
+    final quiet = AppStyle.label.copyWith(
+      color: AppColors.ink2,
+      fontWeight: FontWeight.w600,
+    );
+
     // The leading facts, joined by dividers rather than each carrying one, so
     // a takeaway order — which has no table — does not leave a dangling
-    // separator behind.
+    // separator behind. Каждый может потерять буквы, но не сломать строку:
+    // ширину делят блок состояния, сумма и кнопка.
     final facts = <Widget>[
-      // Per-shift sequence, not the id — this is the number the kitchen and the
-      // receipt call the order by, so it stays even though the table now says
-      // which order this is.
-      Text(
-        '#${order.publicNumber}',
-        style: AppStyle.labelMd.copyWith(color: AppColors.textPrimary),
-      ),
       if (order.tableName != null)
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(
-              Icons.table_restaurant_outlined,
-              size: 18,
-              color: AppColors.textTertiary,
-            ),
-            const SizedBox(width: 6),
-            Text(
-              order.tableName!,
-              style: AppStyle.labelSm.copyWith(color: AppColors.textPrimary),
-            ),
-          ],
+        Flexible(
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.table_restaurant_outlined,
+                size: 18,
+                color: AppColors.ink2,
+              ),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  order.tableName!,
+                  style: strong,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ),
         ),
       // Имя — рядом со столом, потому что отвечает на тот же вопрос: чей это
       // счёт. В шапке, а не только в раскрытой карточке: зал ищет «заказ
       // Мяхри» среди свёрнутых, и ради имени пришлось бы открывать каждый
       // (Расул, 19 дек 2026).
       if (_guestName != null)
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(
-              Icons.person_outline,
-              size: 16,
-              color: AppColors.textTertiary,
-            ),
-            const SizedBox(width: 4),
-            // Длинное имя теряет буквы, а не ломает строку: ширину здесь
-            // делят номер, стол и тип, и каждый из них без своих букв
-            // бессмыслен.
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 140),
-              child: Text(
-                _guestName!,
-                style: AppStyle.labelSm.copyWith(color: AppColors.textPrimary),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+        Flexible(
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.person_outline, size: 18, color: AppColors.ink2),
+              const SizedBox(width: 4),
+              // Длинное имя теряет буквы, а не ломает строку.
+              Flexible(
+                child: Text(
+                  _guestName!,
+                  style: strong,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
-      Text(
-        _orderTypeLabel(context),
-        style: AppStyle.paraSm.copyWith(color: AppColors.textTertiary),
+      Flexible(
+        child: Text(
+          _orderTypeLabel(context),
+          // Без стола и без имени вид заказа — единственное, что его
+          // называет: тогда он стоит первым и крупно.
+          style: order.tableName == null && _guestName == null ? strong : quiet,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
       ),
       // Приготовить к: «к 18:30» — к какому часу заказ должен быть готов.
       if (order.scheduledFor != null)
@@ -267,53 +317,41 @@ class PosOrderCard extends StatelessWidget {
             const SizedBox(width: 4),
             Text(
               scheduledLabel(l10nOf(context), order.scheduledFor!),
-              style: AppStyle.labelSm.copyWith(color: AppColors.accentBrand),
+              style: AppStyle.label.copyWith(color: AppColors.accentBrand),
             ),
           ],
         ),
-      if (order.fullAddress != null)
-        // Flexible, and the only fact that is: when the row runs out of width
-        // the address is the one thing that can lose letters without losing
-        // its meaning. A number, a table or a phone cannot.
-        // Без потолка в 260 пикселей: он стоял, когда в этой строке жили ещё
-        // телефон, часы и дата, и обрывал «Ашхабад, Олимпийский дом, подъезд
-        // 4» на полуслове даже на пустой строке. Теперь строка короче, места
-        // хватает, и адрес теряет буквы, только если их правда некуда деть.
-        Flexible(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(
-                  Icons.location_on_outlined,
-                  size: 16,
-                  color: AppColors.textTertiary,
-                ),
-                const SizedBox(width: 4),
-                Flexible(
-                  child: Text(
-                    order.fullAddress!,
-                    style: AppStyle.paraSm.copyWith(
-                      color: AppColors.textSecondary,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
     ];
 
-    // Вторая строка: кому звонить, когда заказ завели и сколько он висит.
-    //
-    // Раньше всё это делило верхнюю строку с номером, столом, типом и
-    // адресом, и строке не хватало ширины — часы упирались в адрес. Это и
-    // факты другого рода: верхняя строка говорит, что это за заказ, вторая —
-    // как у него дела.
+    // Вторая строка: куда везти, кому звонить, когда заказ завели и сколько
+    // он висит. Это факты другого рода: верхняя строка говорит, что это за
+    // заказ, вторая — как у него дела. Не помещаются — переносятся, а не
+    // обрезаются: номер телефона без цифр бессмыслен.
     final whenFacts = <Widget>[
+      if (order.fullAddress != null)
+        // The one fact that can lose letters without losing its meaning.
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 360),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.location_on_outlined,
+                size: 15,
+                color: AppColors.ink2,
+              ),
+              const SizedBox(width: 4),
+              Flexible(
+                child: Text(
+                  order.fullAddress!,
+                  style: AppStyle.caption.copyWith(color: AppColors.ink2),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ),
+        ),
       // A dine-in order is a table you walk up to; a delivery or a bag over
       // the counter is a person on the phone, and the number lived only
       // inside the opened card — so chasing one order meant opening every
@@ -331,7 +369,7 @@ class PosOrderCard extends StatelessWidget {
       // А у закрытого — когда он закрылся. Время приёма без него говорит
       // половину: по карточке не понять, счёт вели десять минут или весь
       // вечер. Отменённый считается закрытым так же: чем именно он кончился,
-      // уже сказано плашкой справа.
+      // уже сказано блоком слева.
       // Кто закрыл — рядом со временем, одной подписью: «Закрыл: Miyassar,
       // 19:12». У заказов, закрытых до этой записи, имени нет — тогда, как
       // и раньше, одно время.
@@ -349,21 +387,79 @@ class PosOrderCard extends StatelessWidget {
         ),
     ];
 
+    final stage = _buildStageBadge(context, delivery);
+    final narrow = GlassLayout.of(context).narrow;
+    // «Открыть и принять» обещает кнопку «Принять» внутри, а она есть только
+    // у того, кто создаёт заказы. Остальным — обычное «Открыть».
+    final offersAccept =
+        _waiting &&
+        !expanded &&
+        onToggleExpanded != null &&
+        (context.watch<AuthProvider>().user?.canCreateOrders ?? false);
+
     final topRow = Row(
       children: [
-        // The facts take what is left after the badge and the chevron,
-        // instead of sharing the row with a Spacer. A Spacer is a flex child:
-        // once the facts filled the row there was no free space left to give
-        // it, and the address ran straight into what came after it.
-        Expanded(child: Row(children: _withDividers(facts))),
-        const SizedBox(width: AppSpace.s3),
-        _buildStatusBadge(context, delivery),
+        _buildStateBlock(context),
+        const SizedBox(width: AppSpace.g5),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                children: [
+                  // The facts take what is left after the badge and the
+                  // chevron, instead of sharing the row with a Spacer.
+                  Expanded(child: Row(children: _withDividers(facts))),
+                  if (stage != null) ...[
+                    const SizedBox(width: AppSpace.g3),
+                    Flexible(child: stage),
+                  ],
+                ],
+              ),
+              if (whenFacts.isNotEmpty) ...[
+                const SizedBox(height: 4),
+                Wrap(
+                  spacing: AppSpace.g5,
+                  runSpacing: 2,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: whenFacts,
+                ),
+              ],
+            ],
+          ),
+        ),
+        // Сумма — пока карточка закрыта: в раскрытой она стоит крупно над
+        // кнопками, и повторять её в шапке — второй счёт на той же карточке.
+        if (!expanded) ...[
+          const SizedBox(width: AppSpace.g5),
+          Text(
+            Money.format(order.total),
+            style: AppStyle.sum.copyWith(
+              color: order.orderStatus.toUpperCase() == 'CANCELLED'
+                  ? AppColors.ink3
+                  : AppColors.ink,
+              decoration: order.orderStatus.toUpperCase() == 'CANCELLED'
+                  ? TextDecoration.lineThrough
+                  : null,
+            ),
+            maxLines: 1,
+          ),
+        ],
         if (onToggleExpanded != null) ...[
-          const SizedBox(width: AppSpace.s2),
-          Icon(
-            expanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
-            size: 22,
-            color: AppColors.textSecondary,
+          const SizedBox(width: AppSpace.g5),
+          _OpenHint(
+            expanded: expanded,
+            // На узком экране подписи нет: её место нужно фактам.
+            label: expanded || narrow
+                ? null
+                : offersAccept
+                ? l10nOf(context).ordersGlassOpenAndAccept
+                : l10nOf(context).ordersGlassOpen,
+            tooltip: expanded
+                ? l10nOf(context).ordersGlassCollapse
+                : l10nOf(context).ordersGlassOpen,
+            strong: offersAccept,
           ),
         ],
       ],
@@ -379,18 +475,11 @@ class PosOrderCard extends StatelessWidget {
     final dishes = _collapsedDishes(context);
 
     final header = Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpace.s4,
-        vertical: AppSpace.s3,
-      ),
+      padding: const EdgeInsets.all(AppSpace.g4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           topRow,
-          if (whenFacts.isNotEmpty) ...[
-            const SizedBox(height: 6),
-            Row(children: _withDividers(whenFacts)),
-          ],
           // Комментарий — на свёрнутой карточке, а не только в развёрнутой.
           //
           // «Без лука», «позвонить за десять минут», «аллергия на орехи» —
@@ -400,7 +489,10 @@ class PosOrderCard extends StatelessWidget {
             const SizedBox(height: 6),
             Text(
               '«${_orderNote!}»',
-              style: AppStyle.b3Medium.copyWith(color: AppColors.textBrand),
+              style: AppStyle.caption.copyWith(
+                color: AppColors.textBrand,
+                fontWeight: FontWeight.w700,
+              ),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
             ),
@@ -499,9 +591,9 @@ class PosOrderCard extends StatelessWidget {
   List<Widget> _withDividers(List<Widget> facts) => [
     for (var i = 0; i < facts.length; i++) ...[
       if (i > 0) ...[
-        const SizedBox(width: AppSpace.s3),
+        const SizedBox(width: AppSpace.g3),
         _headerDivider(),
-        const SizedBox(width: AppSpace.s3),
+        const SizedBox(width: AppSpace.g3),
       ],
       facts[i],
     ],
@@ -582,31 +674,26 @@ class PosOrderCard extends StatelessWidget {
   /// the order status alone no longer tells a paid order from an unpaid one.
   /// An order nobody has taken yet still says so first, and the stages where
   /// nothing has happened to the money keep the order's own status.
-  Widget _buildStatusBadge(BuildContext context, _DeliveryView? delivery) {
-    final waiting =
-        order.orderStatus.toUpperCase() == 'PENDING' ||
-        order.awaitingAcceptance;
-    final stageBadge = delivery == null || waiting
+  ///
+  /// Само состояние заказа теперь в блоке слева; здесь остаётся только
+  /// стадия доставки — то, чего в слове «Готов» нет. Null, когда сказать
+  /// сверх состояния нечего.
+  Widget? _buildStageBadge(BuildContext context, _DeliveryView? delivery) {
+    final stageBadge = delivery == null || _waiting
         ? null
         : deliveryStageBadge(
             l10nOf(context),
             delivery.stage,
             delivery.couriers.deliveryFor(order.id),
           );
-    if (stageBadge != null) {
-      return DsBadge(
-        key: const ValueKey('delivery-stage-badge'),
-        label: stageBadge.label,
-        tone: stageBadge.tone,
-        icon: stageBadge.icon,
-        // The fail reason is what gets cut first; the panel has it in full.
-        maxWidth: 300,
-      );
-    }
+    if (stageBadge == null) return null;
     return DsBadge(
-      label: _statusLabel(context),
-      tone: _statusTone(order.orderStatus),
-      icon: _statusIcon(order.orderStatus),
+      key: const ValueKey('delivery-stage-badge'),
+      label: stageBadge.label,
+      tone: stageBadge.tone,
+      icon: stageBadge.icon,
+      // The fail reason is what gets cut first; the panel has it in full.
+      maxWidth: 300,
     );
   }
 
@@ -647,8 +734,14 @@ class PosOrderCard extends StatelessWidget {
     );
   }
 
-  Widget _headerDivider() =>
-      Container(height: 20, width: 1, color: AppColors.borderDefault);
+  Widget _headerDivider() => const Text(
+    '·',
+    style: TextStyle(
+      color: AppColors.ink3,
+      fontWeight: FontWeight.w800,
+      fontSize: 15,
+    ),
+  );
 
   Widget _buildContent(BuildContext context, _DeliveryView? delivery) {
     return Container(
@@ -863,7 +956,7 @@ class PosOrderCard extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(AppSpace.s4),
         decoration: BoxDecoration(
-          color: AppColors.backgroundBrandSoft,
+          color: AppColors.soft,
           borderRadius: BorderRadius.circular(AppRadius.r12),
         ),
         child: Column(
@@ -924,7 +1017,7 @@ class PosOrderCard extends StatelessWidget {
               for (final service in order.serviceCharges)
                 _serviceRow(context, service),
               const SizedBox(height: AppSpace.s2),
-              const Divider(height: 1, color: AppColors.primary200),
+              const Divider(height: 1, color: AppColors.hair),
               const SizedBox(height: AppSpace.s2),
             ],
             Row(
@@ -946,7 +1039,7 @@ class PosOrderCard extends StatelessWidget {
                     child: Text(
                       Money.format(order.total),
                       style: AppStyle.h3Semibold.copyWith(
-                        color: AppColors.textBrand,
+                        color: AppColors.ink,
                         fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),
@@ -981,13 +1074,13 @@ class PosOrderCard extends StatelessWidget {
               children: [
                 Text(
                   l10n.moneyDialogOpen,
-                  style: AppStyle.b4Medium.copyWith(color: AppColors.textBrand),
+                  style: AppStyle.b4Medium.copyWith(color: AppColors.ink2),
                 ),
                 const SizedBox(width: 2),
                 const Icon(
                   Icons.chevron_right,
                   size: 14,
-                  color: AppColors.textBrand,
+                  color: AppColors.ink2,
                 ),
               ],
             ),
@@ -1191,9 +1284,15 @@ class PosOrderCard extends StatelessWidget {
                 onPressed: () => _requestBill(context),
               ),
               const SizedBox(height: AppSpace.s2),
-              DsButton.primary(
+              // Чёрная, а не красная: красное в карточке — только «Принять»,
+              // то, без чего заказ не начнётся. Условие прежнее.
+              GlassPill(
+                key: const ValueKey('order-pay'),
                 label: l10nOf(context).payOrder,
+                icon: Icons.payments_outlined,
+                tone: GlassPillTone.selected,
                 expand: true,
+                blur: false,
                 onPressed: order.billRequested
                     ? () => _payOrder(context)
                     : null,
@@ -1838,9 +1937,7 @@ class PosOrderCard extends StatelessWidget {
                       showsOffer ? item.discountedTotal : item.totalPrice,
                     ),
                     style: AppStyle.b2Semibold.copyWith(
-                      color: faded
-                          ? AppColors.textTertiary
-                          : AppColors.textBrand,
+                      color: faded ? AppColors.textTertiary : AppColors.ink,
                       decoration: struck ? TextDecoration.lineThrough : null,
                       decorationColor: AppColors.textTertiary,
                       fontFeatures: const [FontFeature.tabularFigures()],
@@ -1969,7 +2066,7 @@ class _ItemThumb extends StatelessWidget {
                 height: 24,
                 width: 24,
                 decoration: BoxDecoration(
-                  color: AppColors.primary,
+                  color: AppColors.selected,
                   borderRadius: BorderRadius.circular(AppRadius.full),
                 ),
                 child: Center(
@@ -2122,7 +2219,16 @@ class _Fact extends StatelessWidget {
       children: [
         Icon(icon, size: 15, color: color),
         const SizedBox(width: 4),
-        Text(label, style: AppStyle.paraXs.copyWith(color: color)),
+        // Теряет буквы, а не ломает строку: в узком списке факт длиннее
+        // самой строки («Закрыл: …, 19:12 20 / 12 / 2026»).
+        Flexible(
+          child: Text(
+            label,
+            style: AppStyle.caption.copyWith(color: color),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
       ],
     );
   }
@@ -2227,8 +2333,8 @@ class _DishChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(3, 3, 8, 3),
       decoration: BoxDecoration(
-        color: AppColors.backgroundSecondary,
-        borderRadius: BorderRadius.circular(AppRadius.r8),
+        color: AppColors.soft,
+        borderRadius: BorderRadius.circular(AppRadius.chip),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -2289,12 +2395,12 @@ class _VariantChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: AppColors.backgroundBrandSoft,
+        color: AppColors.soft2,
         borderRadius: BorderRadius.circular(AppRadius.r6),
       ),
       child: Text(
         label,
-        style: AppStyle.b4Medium.copyWith(color: AppColors.textBrand),
+        style: AppStyle.b4Medium.copyWith(color: AppColors.ink),
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       ),
@@ -2763,6 +2869,65 @@ class _GuestNameDialogState extends State<_GuestNameDialog> {
           onPressed: () => Navigator.pop(context, _name.text.trim()),
         ),
       ],
+    );
+  }
+}
+
+/// Правый край шапки карточки в списке: что будет, если нажать строку.
+///
+/// Не кнопка — нажимается вся шапка, — а подсказка в форме кнопки: «Открыть»
+/// у свёрнутой, стрелка вверх у раскрытой. У заказа, который ждёт приёма,
+/// она чёрная и говорит «Открыть и принять»: принимают его внутри.
+class _OpenHint extends StatelessWidget {
+  const _OpenHint({
+    required this.expanded,
+    required this.tooltip,
+    this.label,
+    this.strong = false,
+  });
+
+  final bool expanded;
+  final String tooltip;
+  final String? label;
+  final bool strong;
+
+  @override
+  Widget build(BuildContext context) {
+    final fg = strong ? AppColors.onSelected : AppColors.ink;
+    return Semantics(
+      label: label == null ? tooltip : null,
+      child: Container(
+        height: AppLayout.touchMin,
+        constraints: const BoxConstraints(minWidth: AppLayout.touchMin),
+        padding: EdgeInsets.symmetric(horizontal: label == null ? 0 : 14),
+        decoration: BoxDecoration(
+          color: strong ? AppColors.selected : AppColors.solid,
+          borderRadius: BorderRadius.circular(AppRadius.pill),
+          border: strong ? null : Border.all(color: AppColors.hair),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            if (label != null) ...[
+              Text(
+                label!,
+                style: AppStyle.label.copyWith(
+                  color: fg,
+                  fontWeight: FontWeight.w800,
+                ),
+                maxLines: 1,
+              ),
+              const SizedBox(width: 4),
+            ],
+            Icon(
+              expanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
+              size: 22,
+              color: fg,
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

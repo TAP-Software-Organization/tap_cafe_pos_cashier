@@ -343,21 +343,21 @@ class _TableGameStripState extends State<TableGameStrip> {
     final session = tile.session;
     final playing = session != null && !session.closed;
 
+    // Поля вокруг даёт экран стола: полоса стоит в его колонке вровень со
+    // списком счетов. Идущая игра — бирюзовая, как плитка такого стола в
+    // зале; без игры — плотное стекло.
     return Container(
-      margin: const EdgeInsets.fromLTRB(
-        AppSpace.s6,
-        0,
-        AppSpace.s6,
-        AppSpace.s3,
-      ),
+      margin: const EdgeInsets.only(top: AppSpace.g3),
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpace.s4,
         vertical: AppSpace.s3,
       ),
       decoration: BoxDecoration(
-        color: playing ? AppColors.tableBusyTint : AppColors.cardBackground,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.borderDefault),
+        color: playing ? AppColors.timeSoft : AppColors.glassStrong,
+        borderRadius: BorderRadius.circular(AppRadius.tile),
+        border: Border.all(
+          color: playing ? AppColors.stateGame : AppColors.glassEdge,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

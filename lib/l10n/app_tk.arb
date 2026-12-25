@@ -2696,5 +2696,22 @@
   "kbCursorRight": "Kursor saga",
   "navShortSystem": "Sazlamalar",
   "expandMenu": "Menýuny açmak",
-  "glassMore": "Ýene"
+  "glassMore": "Ýene",
+  "ordersGlassAllHalls": "Ähli zallar",
+  "ordersGlassHall": "Zal",
+  "ordersGlassTable": "Stol",
+  "ordersGlassJoin": "Birleşdir",
+  "ordersGlassJoinHint": "Beýlekiler birleşdirilýän stoly basyň",
+  "ordersGlassOpen": "Aç",
+  "ordersGlassCollapse": "Ýygna",
+  "ordersGlassOpenAndAccept": "Aç we kabul et",
+  "ordersGlassNewOrderTitle": "Haýsy sargydy başlamaly?",
+  "ordersGlassNewOrderHint": "Stol üçin sargyt stoldan başlanýar: zalda stoly basyň.",
+  "ordersGlassLegendGame": "Wagt gidýär",
+  "ordersGlassDue": "tölemeli {amount}",
+  "ordersGlassWaiting": "{count} kabul edilmegine garaşýar",
+  "ordersGlassBookingsPending": "{count} jogapsyz",
+  "ordersGlassBills": "{count} hasap",
+  "ordersGlassDishes": "{count} nahar",
+  "ordersGlassToday": "Şu gün"
 }

@@ -2685,5 +2685,22 @@
   "kbCursorRight": "Курсор вправо",
   "navShortSystem": "Настройки",
   "expandMenu": "Раскрыть меню",
-  "glassMore": "Ещё"
+  "glassMore": "Ещё",
+  "ordersGlassAllHalls": "Все залы",
+  "ordersGlassHall": "Зал",
+  "ordersGlassTable": "Стол",
+  "ordersGlassJoin": "Соединить",
+  "ordersGlassJoinHint": "Нажмите стол, к которому присоединяют остальные",
+  "ordersGlassOpen": "Открыть",
+  "ordersGlassCollapse": "Свернуть",
+  "ordersGlassOpenAndAccept": "Открыть и принять",
+  "ordersGlassNewOrderTitle": "Какой заказ начать?",
+  "ordersGlassNewOrderHint": "Заказ за стол начинают со стола: нажмите его в зале.",
+  "ordersGlassLegendGame": "Идёт время",
+  "ordersGlassDue": "к оплате {amount}",
+  "ordersGlassWaiting": "{count, plural, one{{count} ждёт приёма} other{{count} ждут приёма}}",
+  "ordersGlassBookingsPending": "{count, plural, one{{count} без ответа} other{{count} без ответа}}",
+  "ordersGlassBills": "{count, plural, one{{count} счёт} few{{count} счёта} other{{count} счетов}}",
+  "ordersGlassDishes": "{count, plural, one{{count} блюдо} few{{count} блюда} other{{count} блюд}}",
+  "ordersGlassToday": "Сегодня"
 }

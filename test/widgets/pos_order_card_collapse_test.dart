@@ -114,8 +114,12 @@ void main() {
   ) async {
     await _pump(tester, expanded: false, onToggle: () {});
 
-    // Деньги и строки заказа уходят — ради этого карточку и сворачивают.
-    expect(find.text('24.00 m'), findsNothing);
+    // Строки заказа, разбор денег и кнопки уходят — ради этого карточку и
+    // сворачивают. Остаётся одна сумма в шапке: в списке «Стекло» строка
+    // заказа называет, на сколько он (макет GlassDelivery).
+    expect(find.text('24.00 m'), findsOneWidget);
+    expect(find.text('Итого'), findsNothing);
+    expect(find.text('Комментарий'), findsNothing);
     // А названия блюд остаются полоской под шапкой: кассир ищет заказ по
     // тому, что в нём, и раньше для этого приходилось раскрывать каждый.
     expect(find.text('Scrambled Eggs'), findsOneWidget);
@@ -144,7 +148,7 @@ void main() {
     // The whole point: a folded card is still readable at a glance.
     await _pump(tester, expanded: false, onToggle: () {});
 
-    expect(find.text('#3'), findsOneWidget);
+    expect(find.text('№ 3'), findsOneWidget);
     expect(find.byIcon(Icons.keyboard_arrow_down), findsOneWidget);
   });
 
@@ -156,7 +160,7 @@ void main() {
     var taps = 0;
     await _pump(tester, expanded: true, onToggle: () => taps++);
 
-    await tester.tap(find.text('#3'));
+    await tester.tap(find.text('№ 3'));
     await tester.pump();
 
     expect(taps, 1);
