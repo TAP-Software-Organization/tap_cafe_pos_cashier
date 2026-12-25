@@ -356,7 +356,8 @@ class _TransferTile extends StatelessWidget {
     final l10n = l10nOf(context);
     final t = transfer;
     final route =
-        '${t.fromName ?? l10n.cashDrawer} → ${t.toName ?? l10n.cashDrawer}';
+        // Тире, а не «→»: стрелки нет в шрифте кассы (рисовался бы квадрат).
+        '${t.fromName ?? l10n.cashDrawer} – ${t.toName ?? l10n.cashDrawer}';
     final status = switch (t.status) {
       'ACCEPTED' => l10n.cashTransferAccepted,
       'REJECTED' => l10n.cashTransferRejected,
@@ -366,16 +367,23 @@ class _TransferTile extends StatelessWidget {
     final who = [
       t.createdByName,
       t.decidedByName,
-    ].whereType<String>().join(' → ');
-    GlassPill pill(String label, VoidCallback? onTap, {bool main = false}) =>
-        GlassPill(
-          label: label,
-          // «Принять» — чёрная: красная в листе одна, «Передать деньги».
-          tone: main ? GlassPillTone.selected : GlassPillTone.strong,
-          height: AppLayout.touchMin,
-          blur: false,
-          onPressed: busy ? null : onTap,
-        );
+    ].whereType<String>().join(' – ');
+    Widget pill(String label, VoidCallback? onTap, {bool main = false}) {
+      final button = GlassPill(
+        label: label,
+        // «Принять» — чёрная: красная в листе одна, «Передать деньги».
+        tone: main ? GlassPillTone.selected : GlassPillTone.strong,
+        height: AppLayout.touchMin,
+        blur: false,
+        onPressed: busy ? null : onTap,
+      );
+      // Пока бокс отвечает, на «Принять» — крутилка, а не просто серая
+      // кнопка: видно, что нажатие принято.
+      return main
+          ? PayGlassBusy(busy: busy, dark: true, child: button)
+          : button;
+    }
+
     final actions = [
       if (onAccept != null) pill(l10n.cashTransferAccept, onAccept, main: true),
       if (onReject != null) pill(l10n.cashTransferReject, onReject),
