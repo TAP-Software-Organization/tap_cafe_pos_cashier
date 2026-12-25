@@ -407,13 +407,18 @@ class _ReviewRow extends StatelessWidget {
           const SizedBox(width: AppSpace.g5),
           // «Проверено» — чёрная, пока пункт ждёт проверки; уже проверенный
           // второй раз не отмечают.
-          GlassPill(
-            key: ValueKey('review-check-${item.key}'),
-            label: l10n.rvMarkChecked,
-            icon: Icons.check,
-            tone: checked ? GlassPillTone.strong : GlassPillTone.selected,
-            blur: false,
-            onPressed: busy || checked ? null : onChecked,
+          // Пока бокс отвечает — крутилка на месте подписи.
+          PayGlassBusy(
+            busy: busy,
+            dark: !checked,
+            child: GlassPill(
+              key: ValueKey('review-check-${item.key}'),
+              label: l10n.rvMarkChecked,
+              icon: Icons.check,
+              tone: checked ? GlassPillTone.strong : GlassPillTone.selected,
+              blur: false,
+              onPressed: busy || checked ? null : onChecked,
+            ),
           ),
           const SizedBox(width: AppSpace.g3),
           GlassPill(

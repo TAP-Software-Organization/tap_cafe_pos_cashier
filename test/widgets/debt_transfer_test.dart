@@ -181,14 +181,14 @@ void main() {
       });
       expect(
         debtHistoryLine(row, l10n),
-        'Перенесён: Waiter → Мерген · его заказ · Rasul',
+        'Перенесён: Waiter – Мерген · его заказ · Rasul',
       );
       final unlinked = DebtHistoryRow.fromJson({
         'action': 'debt.unlinked',
         'from': {'kind': 'STAFF', 'id': 'u9', 'name': 'Waiter'},
         'to': null,
       });
-      expect(debtHistoryLine(unlinked, l10n), 'Отвязан: Waiter → Без привязки');
+      expect(debtHistoryLine(unlinked, l10n), 'Отвязан: Waiter – Без привязки');
     });
   });
 
@@ -205,7 +205,12 @@ void main() {
         ]);
         await tester.pumpWidget(_app(DebtsTabScreen(api: api, canMove: true)));
         await tester.pumpAndSettle();
-        // Действия — плитками справа, над выбранным долгом (сначала первый).
+        // Сам собой долг не выбирается: плиток нет, пока не коснулись строки.
+        expect(find.text('Перенести'), findsNothing);
+        expect(find.text('Отвязать'), findsNothing);
+        await tester.tap(find.byKey(const ValueKey('debt-row-d1')));
+        await tester.pumpAndSettle();
+        // Действия — плитками справа, над выбранным долгом.
         expect(find.text('Перенести'), findsOneWidget);
         expect(find.text('Отвязать'), findsOneWidget);
         expect(find.text('Привязать'), findsNothing);
@@ -226,6 +231,10 @@ void main() {
       final api = _FakeApi([Debt.fromJson(_json())]);
       await tester.pumpWidget(_app(DebtsTabScreen(api: api, canMove: false)));
       await tester.pumpAndSettle();
+      // Пока долг не выбран, принимать нечего.
+      expect(find.textContaining('Принять'), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('debt-row-d1')));
+      await tester.pumpAndSettle();
       expect(find.text('Перенести'), findsNothing);
       expect(find.text('Отвязать'), findsNothing);
       // Оплата — панелью справа: «Принять 15.00 m».
@@ -238,6 +247,8 @@ void main() {
         _bigScreen(tester);
         final api = _FakeApi([Debt.fromJson(_json())]);
         await tester.pumpWidget(_app(DebtsTabScreen(api: api, canMove: true)));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('debt-row-d1')));
         await tester.pumpAndSettle();
         await tester.tap(find.text('Отвязать'));
         await tester.pumpAndSettle();

@@ -81,19 +81,47 @@ class _GuestsTabScreenState extends State<GuestsTabScreen> {
   Guest? _editing;
   bool _adding = false;
 
-  void _edit(Guest? guest) => setState(() {
+  /// Состояние открытой панели: идёт ли запись и есть ли несохранённое.
+  /// Новый ключ на каждое открытие — панель начинается с чистого листа.
+  GlobalKey<_GuestPanelState> _panelKey = GlobalKey<_GuestPanelState>();
+
+  /// Сколько раз пытались уйти от несохранённой правки: панель в ответ
+  /// подсвечивает «Сохранить».
+  int _nudge = 0;
+
+  void _edit(Guest? guest) {
+    final panel = _panelKey.currentState;
+    // Пока гость записывается, выбор не меняется: ответ бокса (и его
+    // ошибка) должен вернуться в ту же панель.
+    if (panel != null && panel.busy) return;
+    final same = guest == null ? _adding : guest.id == _editing?.id;
+    if (same) return;
+    // Несохранённые правки молча не выбрасываем: остаёмся на месте и
+    // показываем, что с ними делать — сохранить или закрыть «×».
+    if (panel != null && panel.dirty) {
+      setState(() => _nudge++);
+      return;
+    }
+    _open(guest, adding: guest == null);
+  }
+
+  void _open(Guest? guest, {required bool adding}) => setState(() {
     _editing = guest;
-    _adding = guest == null;
+    _adding = adding;
+    _nudge = 0;
+    _panelKey = GlobalKey<_GuestPanelState>();
   });
 
-  void _closePanel() => setState(() {
-    _editing = null;
-    _adding = false;
-  });
+  /// «×»: закрыть панель, правки отброшены. Пока идёт запись — ждёт.
+  void _closePanel() {
+    if (_panelKey.currentState?.busy ?? false) return;
+    _open(null, adding: false);
+  }
 
   /// Гость записан: панель закрывается, список перечитывается.
   Future<void> _saved() async {
-    _closePanel();
+    if (!mounted) return;
+    _open(null, adding: false);
     await _load();
   }
 
@@ -177,9 +205,10 @@ class _GuestsTabScreenState extends State<GuestsTabScreen> {
           SizedBox(
             width: g.narrow ? g.checkWidth : 500,
             child: _GuestPanel(
-              key: ValueKey(_adding ? '__new__' : _editing?.id ?? '__none__'),
+              key: _panelKey,
               guest: _editing,
               adding: _adding,
+              nudge: _nudge,
               api: _api,
               onSaved: _saved,
               onClose: _closePanel,
@@ -319,7 +348,11 @@ class _GuestPanel extends StatefulWidget {
     required this.api,
     required this.onSaved,
     required this.onClose,
+    this.nudge = 0,
   });
+
+  /// Растёт, когда от несохранённой правки пытались уйти.
+  final int nudge;
 
   /// Кого правим; null вместе с [adding] — заводим нового.
   final Guest? guest;
@@ -351,6 +384,35 @@ class _GuestPanelState extends State<_GuestPanel> {
   bool _busy = false;
   String? _error;
 
+  /// Идёт запись гостя.
+  bool get busy => _busy;
+
+  /// Что стояло в полях при открытии — с чем сравнивать.
+  late final List<String> _initial;
+
+  List<String> get _texts => [
+    _name.text,
+    _phone.text,
+    _address.text,
+    _birthday.text,
+    _notes.text,
+  ];
+
+  /// В полях не то, что было при открытии.
+  bool get dirty {
+    final now = _texts;
+    for (var i = 0; i < now.length; i++) {
+      if (now[i] != _initial[i]) return true;
+    }
+    return false;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _initial = _texts;
+  }
+
   @override
   void dispose() {
     _name.dispose();
@@ -368,10 +430,10 @@ class _GuestPanelState extends State<_GuestPanel> {
   bool get _ok => !_busy && _name.text.trim().isNotEmpty && _birthdayOk;
 
   Future<void> _save() async {
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
+    // Флаг — до первого await: два касания одного кадра записали бы дважды.
+    if (!_ok) return;
+    _busy = true;
+    setState(() => _error = null);
     try {
       final guest = widget.guest;
       if (guest == null) {
@@ -392,7 +454,8 @@ class _GuestPanelState extends State<_GuestPanel> {
           notes: _notes.text,
         );
       }
-      if (!mounted) return;
+      // До проверки mounted: гость записан, список надо перечитать, что бы
+      // ни стало с панелью.
       await widget.onSaved();
     } catch (error) {
       if (!mounted) return;
@@ -427,6 +490,7 @@ class _GuestPanelState extends State<_GuestPanel> {
       );
     }
 
+    final nudged = widget.nudge > 0 && dirty;
     final name = guest?.fullName.trim() ?? '';
     final under = guest == null
         ? l10n.guestSheetSubtitle
@@ -582,13 +646,40 @@ class _GuestPanelState extends State<_GuestPanel> {
             const SizedBox(height: AppSpace.g4),
           ],
           // Чёрная, а не красная: красная на этом экране — «Новый гость».
-          GlassPill(
-            label: l10n.save,
-            icon: Icons.check,
-            tone: GlassPillTone.selected,
-            height: 56,
-            expand: true,
-            onPressed: _ok ? _save : null,
+          // От несохранённой правки пытались уйти к другому гостю: говорим,
+          // что делать, и обводим «Сохранить».
+          if (nudged) ...[
+            PayGlassNote(
+              key: const ValueKey('guest-unsaved'),
+              message: l10n.payGlassGuestUnsaved,
+              danger: false,
+              maxLines: 2,
+            ),
+            const SizedBox(height: AppSpace.g4),
+          ],
+          DecoratedBox(
+            decoration: ShapeDecoration(
+              shape: StadiumBorder(
+                side: nudged
+                    ? const BorderSide(color: AppColors.waitInk, width: 3)
+                    : BorderSide.none,
+              ),
+            ),
+            child: Padding(
+              padding: EdgeInsets.all(nudged ? 4 : 0),
+              child: PayGlassBusy(
+                busy: _busy,
+                dark: true,
+                child: GlassPill(
+                  label: l10n.save,
+                  icon: Icons.check,
+                  tone: GlassPillTone.selected,
+                  height: 56,
+                  expand: true,
+                  onPressed: _ok ? _save : null,
+                ),
+              ),
+            ),
           ),
         ],
       ),

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tap_console/models/dashboard_tab.dart';
@@ -34,6 +36,21 @@ class GuestBook implements CustomersApiService {
     return GuestPage(items: found, total: q.isEmpty ? 214 : found.length);
   }
 
+  /// Что записали: (id или null для нового, имя).
+  final saved = <(String?, String)>[];
+
+  /// Если задан, запись ждёт его — «бокс ещё отвечает».
+  Completer<void>? gate;
+
+  /// Если задано, запись кончается этой ошибкой.
+  Object? failure;
+
+  Future<void> _write(String? id, String fullName) async {
+    saved.add((id, fullName));
+    await gate?.future;
+    if (failure != null) throw failure!;
+  }
+
   @override
   Future<void> create({
     required String fullName,
@@ -41,7 +58,7 @@ class GuestBook implements CustomersApiService {
     String? address,
     String? birthday,
     String? notes,
-  }) async {}
+  }) => _write(null, fullName);
 
   @override
   Future<void> update(
@@ -51,7 +68,7 @@ class GuestBook implements CustomersApiService {
     String? address,
     String? birthday,
     String? notes,
-  }) async {}
+  }) => _write(id, fullName);
 
   @override
   Future<List<GuestHit>> lookup(String phone) async => const [];
@@ -142,7 +159,11 @@ class ReviewBox extends ReviewApiService {
     String? note,
   }) async {
     marks.add((item.key, status, note));
+    await gate?.future;
   }
+
+  /// Если задан, отметка ждёт его — «бокс ещё отвечает».
+  Completer<void>? gate;
 }
 
 Map<String, dynamic> _review(
@@ -355,12 +376,27 @@ class DebtBox extends DebtsApiService {
   final List<Debt> debts;
   final repaid = <(String, String, double)>[];
 
+  /// Погашенные целиком: из списка «не погашены» они уходят.
+  final _gone = <String>{};
+
+  /// Если задан, запрос погашения ждёт его — «бокс ещё отвечает».
+  Completer<void>? gate;
+
+  /// Если задано, запрос погашения кончается этой ошибкой.
+  Object? failure;
+
   @override
   Future<({double totalOwed, List<Debt> debts})> list({
     String status = 'open',
     String? debtorKind,
     String? query,
-  }) async => (totalOwed: 1850.0, debts: debts);
+  }) async => (
+    totalOwed: 1850.0,
+    debts: [
+      for (final d in debts)
+        if (!_gone.contains(d.id)) d,
+    ],
+  );
 
   @override
   Future<Debt> repay({
@@ -369,7 +405,11 @@ class DebtBox extends DebtsApiService {
     required double amount,
   }) async {
     repaid.add((debtId, type, amount));
-    return debts.first;
+    await gate?.future;
+    if (failure != null) throw failure!;
+    final debt = debts.firstWhere((d) => d.id == debtId);
+    if (amount >= debt.remaining - 0.001) _gone.add(debtId);
+    return debt;
   }
 }
 

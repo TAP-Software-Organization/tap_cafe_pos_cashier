@@ -46,6 +46,9 @@ void main() {
         body: DebtsTabScreen(api: DebtBox(previewDebts), canMove: true),
         softShadows: true,
       );
+      // Как на макете: долг выбран касанием строки (сам он не выбирается).
+      await tester.tap(find.byKey(const ValueKey('debt-row-1')));
+      await tester.pumpAndSettle();
       await glassSnap(tester, 'debts_glass_$tag.png');
     });
 

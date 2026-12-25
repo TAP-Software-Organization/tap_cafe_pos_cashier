@@ -143,16 +143,64 @@ class _DebtsTabScreenState extends State<DebtsTabScreen> {
     if (changed ?? false) await _load();
   }
 
-  /// Долг, с которым работают панель справа и плитки. Касание строки
-  /// выбирает; пока не выбирали (или выбранный ушёл из списка) — первый.
+  /// Долг, с которым работают панель справа и плитки. Выбирает только
+  /// касание строки: сам собой долг не выбирается никогда — иначе после
+  /// платежа панель оказалась бы заряжена чужим долгом, и одно лишнее
+  /// касание провело бы настоящий платёж.
   String? _selectedId;
 
   Debt? _selected(List<Debt> debts) {
-    if (debts.isEmpty) return null;
     for (final d in debts) {
       if (d.id == _selectedId) return d;
     }
-    return debts.first;
+    return null;
+  }
+
+  /// Идёт запрос погашения: выбор строки, фильтры и плитки ждут ответа.
+  bool _paying = false;
+
+  /// Что только что приняли — подтверждение в пустой панели.
+  String? _taken;
+
+  /// Чем кончился последний запрос погашения, если не удался.
+  String? _payError;
+
+  void _select(Debt debt) {
+    if (_paying) return;
+    setState(() {
+      _selectedId = debt.id;
+      _taken = null;
+      _payError = null;
+    });
+  }
+
+  /// Принимает деньги за [debt]. Запрос живёт здесь, а не в панели: ответ
+  /// (и ошибка) не теряются, что бы ни стало с панелью за это время.
+  Future<void> _repay(Debt debt, String type, double amount) async {
+    if (_paying) return;
+    setState(() {
+      _paying = true;
+      _payError = null;
+      _taken = null;
+    });
+    try {
+      await _api.repay(debtId: debt.id, type: type, amount: amount);
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _paying = false;
+        _payError = apiErrorMessage(error);
+      });
+      return;
+    }
+    if (!mounted) return;
+    // Деньги приняты: выбор сброшен, панель снова пустая.
+    setState(() {
+      _paying = false;
+      _selectedId = null;
+      _taken = Money.format(amount);
+    });
+    await _load();
   }
 
   void _onSearch(String _) {
@@ -169,7 +217,7 @@ class _DebtsTabScreenState extends State<DebtsTabScreen> {
     final canMove =
         widget.canMove ??
         (context.watch<AuthProvider>().user?.canPutOnTab ?? false);
-    final selected = _loading ? null : _selected(shown.debts);
+    final selected = _selected(shown.debts);
     final open = selected != null && selected.isOpen;
 
     final Widget list;
@@ -190,9 +238,10 @@ class _DebtsTabScreenState extends State<DebtsTabScreen> {
           itemCount: shown.debts.length,
           separatorBuilder: (_, _) => const GlassHair(),
           itemBuilder: (_, i) => _DebtRow(
+            key: ValueKey('debt-row-${shown.debts[i].id}'),
             debt: shown.debts[i],
             selected: shown.debts[i].id == selected?.id,
-            onTap: () => setState(() => _selectedId = shown.debts[i].id),
+            onTap: () => _select(shown.debts[i]),
           ),
         ),
       );
@@ -232,59 +281,63 @@ class _DebtsTabScreenState extends State<DebtsTabScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Row(
-                  children: [
-                    Flexible(
-                      flex: g.narrow ? 3 : 5,
-                      child: GlassTabs<String>(
-                        tabs: [
-                          GlassTab(value: 'open', label: l10n.debtsOpen),
-                          GlassTab(value: 'closed', label: l10n.debtsClosed),
-                          GlassTab(value: 'all', label: l10n.debtsAll),
-                        ],
-                        value: _status,
-                        moreLabel: l10n.glassMore,
-                        onChanged: (v) {
-                          setState(() => _status = v);
-                          _load();
-                        },
-                      ),
-                    ),
-                    SizedBox(width: pad),
-                    Flexible(
-                      flex: g.narrow ? 4 : 7,
-                      child: GlassTabs<String>(
-                        tabs: [
-                          GlassTab(value: '', label: l10n.debtsAll),
-                          GlassTab(
-                            value: 'CUSTOMER',
-                            label: l10n.debtorCustomers,
-                          ),
-                          GlassTab(value: 'STAFF', label: l10n.debtorStaff),
-                          GlassTab(value: 'NONE', label: l10n.debtUnlinked),
-                        ],
-                        value: _kind ?? '',
-                        moreLabel: l10n.glassMore,
-                        onChanged: (v) {
-                          setState(() => _kind = v.isEmpty ? null : v);
-                          _load();
-                        },
-                      ),
-                    ),
-                    // На узком экране поиску в этом ряду места нет (вкладки
-                    // ушли бы в «Ещё») — он стоит в карточке списка.
-                    if (!g.narrow) ...[
-                      SizedBox(width: pad),
-                      Expanded(
-                        flex: 5,
-                        child: GlassTextField.search(
-                          controller: _search,
-                          hintText: l10n.debtorSearch,
-                          onChanged: _onSearch,
+                // Пока идёт запрос погашения, фильтры и поиск ждут.
+                AbsorbPointer(
+                  absorbing: _paying,
+                  child: Row(
+                    children: [
+                      Flexible(
+                        flex: g.narrow ? 3 : 5,
+                        child: GlassTabs<String>(
+                          tabs: [
+                            GlassTab(value: 'open', label: l10n.debtsOpen),
+                            GlassTab(value: 'closed', label: l10n.debtsClosed),
+                            GlassTab(value: 'all', label: l10n.debtsAll),
+                          ],
+                          value: _status,
+                          moreLabel: l10n.glassMore,
+                          onChanged: (v) {
+                            setState(() => _status = v);
+                            _load();
+                          },
                         ),
                       ),
+                      SizedBox(width: pad),
+                      Flexible(
+                        flex: g.narrow ? 4 : 7,
+                        child: GlassTabs<String>(
+                          tabs: [
+                            GlassTab(value: '', label: l10n.debtsAll),
+                            GlassTab(
+                              value: 'CUSTOMER',
+                              label: l10n.debtorCustomers,
+                            ),
+                            GlassTab(value: 'STAFF', label: l10n.debtorStaff),
+                            GlassTab(value: 'NONE', label: l10n.debtUnlinked),
+                          ],
+                          value: _kind ?? '',
+                          moreLabel: l10n.glassMore,
+                          onChanged: (v) {
+                            setState(() => _kind = v.isEmpty ? null : v);
+                            _load();
+                          },
+                        ),
+                      ),
+                      // На узком экране поиску в этом ряду места нет (вкладки
+                      // ушли бы в «Ещё») — он стоит в карточке списка.
+                      if (!g.narrow) ...[
+                        SizedBox(width: pad),
+                        Expanded(
+                          flex: 5,
+                          child: GlassTextField.search(
+                            controller: _search,
+                            hintText: l10n.debtorSearch,
+                            onChanged: _onSearch,
+                          ),
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
                 SizedBox(height: pad),
                 Expanded(
@@ -373,8 +426,11 @@ class _DebtsTabScreenState extends State<DebtsTabScreen> {
                                 : '${selected.id}:${selected.remaining}:${selected.isOpen}',
                           ),
                           debt: selected,
-                          api: _api,
-                          onDone: _load,
+                          paying: _paying,
+                          error: _payError,
+                          taken: _taken,
+                          onPay: (type, amount) =>
+                              _repay(selected!, type, amount),
                         ),
                       ),
                     ],
@@ -387,7 +443,10 @@ class _DebtsTabScreenState extends State<DebtsTabScreen> {
             SizedBox(width: pad),
             SizedBox(
               width: g.actionTileWideWidth,
-              child: GlassActionColumn(children: tiles),
+              child: AbsorbPointer(
+                absorbing: _paying,
+                child: GlassActionColumn(children: tiles),
+              ),
             ),
           ],
         ],
@@ -398,6 +457,7 @@ class _DebtsTabScreenState extends State<DebtsTabScreen> {
 
 class _DebtRow extends StatelessWidget {
   const _DebtRow({
+    super.key,
     required this.debt,
     required this.selected,
     required this.onTap,
@@ -536,16 +596,26 @@ class _RepayPanel extends StatefulWidget {
   const _RepayPanel({
     super.key,
     required this.debt,
-    required this.api,
-    required this.onDone,
+    required this.paying,
+    required this.onPay,
+    this.error,
+    this.taken,
   });
 
-  /// Null — выбирать не из чего.
+  /// Null — долг не выбран.
   final Debt? debt;
-  final DebtsApiService api;
 
-  /// Деньги приняты: список перечитывается.
-  final Future<void> Function() onDone;
+  /// Запрос погашения идёт (его ведёт экран).
+  final bool paying;
+
+  /// Принять деньги: способ и сумма.
+  final Future<void> Function(String type, double amount) onPay;
+
+  /// Чем кончился последний запрос, если не удался.
+  final String? error;
+
+  /// Сумма только что принятого платежа — для подтверждения в пустой панели.
+  final String? taken;
 
   @override
   State<_RepayPanel> createState() => _RepayPanelState();
@@ -557,8 +627,10 @@ class _RepayPanelState extends State<_RepayPanel> {
     text: widget.debt == null ? '' : widget.debt!.remaining.toStringAsFixed(2),
   );
   String _type = 'CASH';
-  bool _busy = false;
-  String? _error;
+
+  /// Нажатие принято и запрос уходит. Ставится до первого await: два касания
+  /// одного кадра оба застают кнопку живой.
+  bool _sent = false;
 
   /// В поле стоит остаток, подставленный кассой: первая цифра панели
   /// начинает сумму заново.
@@ -570,40 +642,30 @@ class _RepayPanelState extends State<_RepayPanel> {
     super.dispose();
   }
 
+  bool get _busy => _sent || widget.paying;
+
   double get _value => double.tryParse(_amount.text.replaceAll(',', '.')) ?? 0;
 
   bool get _ok =>
       !_busy && _value > 0 && _value <= widget.debt!.remaining + 0.001;
 
   Future<void> _take() async {
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    try {
-      await widget.api.repay(
-        debtId: widget.debt!.id,
-        type: _type,
-        amount: double.parse(_value.toStringAsFixed(2)),
-      );
-      if (!mounted) return;
-      setState(() => _busy = false);
-      await widget.onDone();
-    } catch (error) {
-      if (!mounted) return;
-      setState(() {
-        _busy = false;
-        _error = apiErrorMessage(error);
-      });
-    }
+    if (!_ok || _busy) return;
+    _sent = true;
+    setState(() {});
+    await widget.onPay(_type, double.parse(_value.toStringAsFixed(2)));
+    // Удалось — панели уже нет (выбор сброшен); нет — можно повторить.
+    if (mounted) setState(() => _sent = false);
   }
 
   void _key(String key) {
+    if (_busy) return;
     _amount.text = amountAfterKey(_amount.text, key, fresh: _fresh);
     setState(() => _fresh = false);
   }
 
   void _backspace() {
+    if (_busy) return;
     _amount.text = amountAfterBackspace(_amount.text);
     setState(() => _fresh = false);
   }
@@ -614,13 +676,51 @@ class _RepayPanelState extends State<_RepayPanel> {
     final debt = widget.debt;
 
     if (debt == null) {
+      final taken = widget.taken;
       return GlassCard(
+        key: const ValueKey('debt-panel-empty'),
         padding: const EdgeInsets.all(18),
         child: Center(
-          child: Text(
-            l10n.payGlassDebtPick,
-            textAlign: TextAlign.center,
-            style: AppStyle.body.copyWith(color: AppColors.ink3),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Подтверждение принятого: деньги записаны, панель пустая.
+              if (taken != null) ...[
+                Container(
+                  width: 56,
+                  height: 56,
+                  alignment: Alignment.center,
+                  decoration: const BoxDecoration(
+                    color: AppColors.okSoft,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const GlassGlyph(
+                    GlassIcons.check,
+                    size: 26,
+                    color: AppColors.ok,
+                  ),
+                ),
+                const SizedBox(height: AppSpace.g5),
+                Text(
+                  l10n.payGlassDebtTaken(taken),
+                  textAlign: TextAlign.center,
+                  style: AppStyle.sum.copyWith(
+                    color: AppColors.ok,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: AppSpace.g3),
+              ],
+              if (widget.error != null) ...[
+                PayGlassNote(message: widget.error!),
+                const SizedBox(height: AppSpace.g3),
+              ],
+              Text(
+                l10n.payGlassDebtPick,
+                textAlign: TextAlign.center,
+                style: AppStyle.body.copyWith(color: AppColors.ink3),
+              ),
+            ],
           ),
         ),
       );
@@ -703,7 +803,7 @@ class _RepayPanelState extends State<_RepayPanel> {
             level: on ? GlassLevel.selected : GlassLevel.strong,
             radius: AppRadius.tile,
             height: 64,
-            onTap: () => setState(() => _type = type),
+            onTap: _busy ? null : () => setState(() => _type = type),
             padding: const EdgeInsets.symmetric(horizontal: 8),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -761,10 +861,15 @@ class _RepayPanelState extends State<_RepayPanel> {
                     fontSize: 26,
                     height: 62,
                     onChanged: (_) => setState(() => _fresh = false),
+                    onInlineKey: (ch) {
+                      final key = amountKeyOf(ch);
+                      if (key != null) _key(key);
+                    },
+                    onInlineBackspace: _backspace,
                   ),
                   const SizedBox(height: AppSpace.g2),
-                  if (_error != null)
-                    PayGlassNote(message: _error!, maxLines: 2)
+                  if (widget.error != null)
+                    PayGlassNote(message: widget.error!, maxLines: 2)
                   else
                     Text(
                       l10n.payGlassDebtPartHint,
@@ -785,6 +890,7 @@ class _RepayPanelState extends State<_RepayPanel> {
                     onKey: _key,
                     onBackspace: _backspace,
                     onClear: () {
+                      if (_busy) return;
                       _amount.clear();
                       setState(() => _fresh = false);
                     },
@@ -816,7 +922,9 @@ String debtHistoryLine(DebtHistoryRow h, AppLocalizations l10n) {
     _ => l10n.debtHistoryMoved,
   };
   return [
-    '$what: ${who(h.from)} → ${who(h.to)}',
+    // Не «→»: стрелки нет в шрифте кассы, вместо неё рисовался бы пустой
+    // квадрат. На печать эта строка не идёт.
+    '$what: ${who(h.from)} – ${who(h.to)}',
     if (h.reason != null && h.reason!.isNotEmpty) h.reason!,
     if (h.actorName != null && h.actorName!.isNotEmpty) h.actorName!,
   ].join(' · ');
