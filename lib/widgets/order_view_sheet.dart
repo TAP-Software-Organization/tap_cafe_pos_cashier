@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 import '../l10n/app_l10n.dart';
 import '../models/pos_order.dart';
 import '../providers/language_provider.dart';
 import '../services/orders_api_service.dart';
 import '../utils/colors.dart';
+import '../utils/date_locale.dart';
 import '../utils/money.dart';
 import '../utils/style.dart';
 import '../utils/tokens.dart';
@@ -72,8 +72,9 @@ class _OrderViewSheetState extends State<OrderViewSheet> {
     }
   }
 
-  String _when(DateTime? at) =>
-      at == null ? '' : DateFormat('dd.MM.yyyy HH:mm').format(at.toLocal());
+  String _when(DateTime? at) => at == null
+      ? ''
+      : cashierDateFormat('dd.MM.yyyy HH:mm').format(at.toLocal());
 
   @override
   Widget build(BuildContext context) {

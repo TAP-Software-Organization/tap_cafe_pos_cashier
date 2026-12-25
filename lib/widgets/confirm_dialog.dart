@@ -1,12 +1,20 @@
 import 'package:flutter/material.dart';
+
 import '../utils/colors.dart';
 import '../utils/style.dart';
-import 'buttons.dart';
 import '../utils/tokens.dart';
 
-/// A confirm dialog styled like the order-created dialog:
-/// fixed width, rounded container, icon, title, message, two buttons.
-/// Returns true when confirmed, false when cancelled.
+/// Общее окно подтверждения в облике «Стекло»: карточка со скруглением 30,
+/// заголовок 21/800, текст 15/600 и две кнопки-таблетки по 48 px.
+///
+/// Отмена — светлая, главное действие — чёрная таблетка. Опасное
+/// (`confirmIsDestructive`: удаление, отмена заказа) — красный текст на
+/// светлом: красной заливки нет, красная кнопка на кассе одна — главная.
+///
+/// Текст многострочный и не обрезается: в него пишут номер заказа, гостя,
+/// адрес и курьера. Если он выше окна — листается, кнопки остаются на виду.
+///
+/// Returns true when confirmed, false when cancelled, null when dismissed.
 Future<bool?> showConfirmDialog({
   required BuildContext context,
   required String title,
@@ -18,91 +26,151 @@ Future<bool?> showConfirmDialog({
 }) async {
   return showDialog<bool>(
     context: context,
-    // Material, а не голый Container: без него текст внутри рисуется
-    // аварийным шрифтом — красным с жёлтым подчёркиванием. Так выглядел
-    // каждый диалог подтверждения в кассе.
-    builder: (ctx) => Center(
-      child: Material(
-        color: AppColors.white,
-        borderRadius: BorderRadius.circular(AppRadius.r16),
-        clipBehavior: Clip.antiAlias,
-        child: Container(
-          width: 423,
+    builder: (ctx) => SafeArea(
+      child: Center(
+        child: Padding(
           padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const SizedBox(height: 8),
-              Container(
-                height: 88,
-                width: 88,
-                decoration: BoxDecoration(
-                  color: confirmIsDestructive
-                      ? AppColors.backgroundErrorSoft
-                      : AppColors.backgroundSuccess,
-                  borderRadius: BorderRadius.circular(100),
-                ),
-                child: Icon(
-                  confirmIsDestructive ? Icons.delete_outline : Icons.check,
-                  color: AppColors.textError,
-                  size: 44,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 520),
+            // Material, а не голый Container: без него текст внутри рисуется
+            // аварийным шрифтом — красным с жёлтым подчёркиванием.
+            child: Material(
+              key: const ValueKey('confirm-dialog-card'),
+              color: AppColors.solid,
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppRadius.card),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Flexible(
+                      child: SingleChildScrollView(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Text(
+                              title,
+                              style: AppStyle.title.copyWith(
+                                fontSize: 21,
+                                height: 1.2,
+                                fontWeight: FontWeight.w800,
+                                color: AppColors.ink,
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            Text(
+                              message,
+                              style: AppStyle.body.copyWith(
+                                fontSize: 15,
+                                height: 1.4,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.ink2,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 22),
+                    // В один ряд справа; длинные подписи, которым в ряд
+                    // тесно, встают друг под другом, а не обрезаются.
+                    Wrap(
+                      alignment: WrapAlignment.end,
+                      spacing: 10,
+                      runSpacing: 10,
+                      children: [
+                        _ConfirmPill(
+                          key: const ValueKey('confirm-dialog-cancel'),
+                          label: cancelLabel ?? 'Cancel',
+                          fill: AppColors.soft,
+                          ink: AppColors.ink,
+                          onPressed: () => Navigator.of(ctx).pop(false),
+                        ),
+                        // Предлагается всегда; флаг выбирает только цвет.
+                        _ConfirmPill(
+                          key: const ValueKey('confirm-dialog-confirm'),
+                          label: confirmLabel ?? 'Delete',
+                          fill: confirmIsDestructive
+                              ? AppColors.soft
+                              : AppColors.selected,
+                          ink: confirmIsDestructive
+                              ? AppColors.tintInk
+                              : AppColors.onSelected,
+                          strong: !confirmIsDestructive,
+                          onPressed: () {
+                            Navigator.of(ctx).pop(true);
+                            onConfirm?.call();
+                          },
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: 32),
-              Text(
-                title,
-                style: AppStyle.h3Semibold,
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 8),
-              Text(
-                message,
-                style: AppStyle.h5Regular.copyWith(
-                  color: AppColors.textPrimary,
-                ),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 32),
-              // Always offered. It used to be drawn only for a destructive
-              // action, so a plain "are you sure" had one button — Cancel —
-              // and could not be answered yes at all. Every caller happened
-              // to be a deletion, so nobody had met it. The flag now picks
-              // the colour and nothing else.
-              AppButton.primary(
-                padding: const EdgeInsets.symmetric(
-                  vertical: 10,
-                  horizontal: 16,
-                ),
-                textColor: AppColors.white,
-                onPressed: () {
-                  Navigator.of(ctx).pop(true);
-                  onConfirm?.call();
-                },
-                text: confirmLabel ?? 'Delete',
-                style: AppStyle.b1Semibold,
-              ),
-              const SizedBox(height: 12),
-              AppButton.secondary(
-                padding: const EdgeInsets.symmetric(
-                  vertical: 10,
-                  horizontal: 16,
-                ),
-                color: AppColors.backgroundSecondary,
-                onPressed: () => Navigator.of(ctx).pop(false),
-                text: cancelLabel ?? 'Cancel',
-                style: AppStyle.b1Semibold,
-                boxShadow: const [
-                  BoxShadow(
-                    color: AppColors.backgroundDefault,
-                    blurRadius: 0,
-                    offset: Offset(0, 3),
-                  ),
-                ],
-              ),
-            ],
+            ),
           ),
         ),
       ),
     ),
   );
+}
+
+/// Кнопка-таблетка окна: 48 px, по ширине подписи, не уже 112.
+class _ConfirmPill extends StatelessWidget {
+  const _ConfirmPill({
+    super.key,
+    required this.label,
+    required this.fill,
+    required this.ink,
+    required this.onPressed,
+    this.strong = false,
+  });
+
+  final String label;
+  final Color fill;
+  final Color ink;
+  final VoidCallback onPressed;
+  final bool strong;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      child: Material(
+        color: fill,
+        shape: const StadiumBorder(),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onPressed,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              minWidth: 112,
+              minHeight: AppLayout.control,
+              maxHeight: AppLayout.control,
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 22),
+              child: Center(
+                widthFactor: 1,
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppStyle.body.copyWith(
+                    color: ink,
+                    fontWeight: strong ? FontWeight.w800 : FontWeight.w700,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }

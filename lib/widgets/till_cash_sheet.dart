@@ -16,7 +16,6 @@ import '../utils/style.dart';
 import '../utils/tokens.dart';
 import 'cash_desks_sheet.dart';
 import 'ds/ds.dart';
-import 'glass_text_field.dart';
 import 'pay_glass_kit.dart';
 
 /// «Касса» в шапке: расход из кассы и аванс сотруднику («Бухгалтерия»,

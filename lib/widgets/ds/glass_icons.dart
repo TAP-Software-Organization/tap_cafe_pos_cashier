@@ -1,5 +1,7 @@
-// Сгенерировано из zakazet-design-glass/src/kit.py — контурные значки «Стекла».
-// Не правьте руками: контуры берутся из макета, чтобы касса и макет совпадали.
+// Контурные значки «Стекла»: контуры из макета (zakazet-design-glass/src/kit.py)
+// + дополнения. Дополнения — значки, которых в макете нет, а на кассе они
+// нужны (глаз пароля, камера, ручка порядка, стрелка вправо); нарисованы в
+// том же стиле: рамка 24, линия 2, скруглённые концы, без заливки.
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
@@ -61,6 +63,13 @@ enum GlassIcons {
   swap,
   tag,
   home,
+
+  // Дополнения — в макете их нет.
+  eye,
+  eyeOff,
+  camera,
+  grip,
+  forward,
 }
 
 const Map<GlassIcons, String> _paths = <GlassIcons, String>{
@@ -157,6 +166,15 @@ const Map<GlassIcons, String> _paths = <GlassIcons, String>{
   GlassIcons.tag: '<path d="M3 12V4h8l10 10-8 8L3 12Z"/><path d="M7.5 8h.01"/>',
   GlassIcons.home:
       '<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9Z"/>',
+  GlassIcons.eye:
+      '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8Z"/><circle cx="12" cy="12" r="3"/>',
+  GlassIcons.eyeOff:
+      '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19M14.12 14.12a3 3 0 1 1-4.24-4.24"/><path d="M2 2l20 20"/>',
+  GlassIcons.camera:
+      '<path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h3.5l2-3h5l2 3H20a2 2 0 0 1 2 2v11Z"/><circle cx="12" cy="13" r="4"/>',
+  GlassIcons.grip:
+      '<circle cx="9" cy="5" r="1.4"/><circle cx="9" cy="12" r="1.4"/><circle cx="9" cy="19" r="1.4"/><circle cx="15" cy="5" r="1.4"/><circle cx="15" cy="12" r="1.4"/><circle cx="15" cy="19" r="1.4"/>',
+  GlassIcons.forward: '<path d="M5 12h14M12 5l7 7-7 7"/>',
 };
 
 /// Какой значок макета заменяет значок Material. Чего здесь нет — рисуется
@@ -420,6 +438,26 @@ final Map<IconData, GlassIcons> _fromMaterial = <IconData, GlassIcons>{
   Icons.label_outlined: GlassIcons.tag,
   Icons.home: GlassIcons.home,
   Icons.home_outlined: GlassIcons.home,
+  Icons.visibility: GlassIcons.eye,
+  Icons.visibility_outlined: GlassIcons.eye,
+  Icons.remove_red_eye: GlassIcons.eye,
+  Icons.remove_red_eye_outlined: GlassIcons.eye,
+  Icons.visibility_off: GlassIcons.eyeOff,
+  Icons.visibility_off_outlined: GlassIcons.eyeOff,
+  Icons.photo_camera: GlassIcons.camera,
+  Icons.photo_camera_outlined: GlassIcons.camera,
+  Icons.camera_alt: GlassIcons.camera,
+  Icons.camera_alt_outlined: GlassIcons.camera,
+  Icons.add_a_photo: GlassIcons.camera,
+  Icons.add_a_photo_outlined: GlassIcons.camera,
+  Icons.drag_indicator: GlassIcons.grip,
+  Icons.drag_indicator_outlined: GlassIcons.grip,
+  Icons.drag_handle: GlassIcons.grip,
+  Icons.drag_handle_outlined: GlassIcons.grip,
+  Icons.arrow_forward: GlassIcons.forward,
+  Icons.arrow_forward_outlined: GlassIcons.forward,
+  Icons.east: GlassIcons.forward,
+  Icons.east_outlined: GlassIcons.forward,
 };
 
 /// Контурный значок «Стекла».

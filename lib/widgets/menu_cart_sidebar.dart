@@ -152,6 +152,11 @@ class _MenuCartSidebarState extends State<MenuCartSidebar> {
   final FocusNode _addressFieldFocus = FocusNode();
   final FocusNode _priceFieldFocus = FocusNode();
 
+  /// Правят ли поле прямо сейчас. Настоящая клавиатура ставит в поле фокус;
+  /// своя клавиатура кассы фокуса не даёт — про неё знает её контроллер.
+  bool _editing(FocusNode focus, TextEditingController controller) =>
+      focus.hasFocus || GlassKeyboardController.instance.isEditing(controller);
+
   /// Подхватить чужую правку — но не под курсором: иначе обновление увело бы
   /// каретку посреди набора.
   void _syncDetailFields(CartState cart) {
@@ -159,23 +164,28 @@ class _MenuCartSidebarState extends State<MenuCartSidebar> {
     // и до сих пор он синхронизировался только в одну сторону: поле в
     // дравере не знало о том, что набрали наверху.
     final note = cart.orderNote ?? '';
-    if (!_noteFieldFocus.hasFocus && textController.text != note) {
+    if (!_editing(_noteFieldFocus, textController) &&
+        textController.text != note) {
       textController.text = note;
     }
     final phone = turkmenPhoneDisplay(cart.customerPhone ?? '');
-    if (!_phoneFieldFocus.hasFocus && _phoneController.text != phone) {
+    if (!_editing(_phoneFieldFocus, _phoneController) &&
+        _phoneController.text != phone) {
       _phoneController.text = phone;
     }
     final name = cart.customerName ?? '';
-    if (!_nameFieldFocus.hasFocus && _nameController.text != name) {
+    if (!_editing(_nameFieldFocus, _nameController) &&
+        _nameController.text != name) {
       _nameController.text = name;
     }
     final address = cart.deliveryAddress ?? '';
-    if (!_addressFieldFocus.hasFocus && _addressController.text != address) {
+    if (!_editing(_addressFieldFocus, _addressController) &&
+        _addressController.text != address) {
       _addressController.text = address;
     }
     final price = deliveryPriceText(cart.deliveryPrice);
-    if (!_priceFieldFocus.hasFocus && _priceController.text != price) {
+    if (!_editing(_priceFieldFocus, _priceController) &&
+        _priceController.text != price) {
       _priceController.text = price;
     }
   }
@@ -1759,6 +1769,8 @@ class _OrderDetailsSheetState extends State<_OrderDetailsSheet> {
               height: 60,
               big: true,
               active: true,
+              // Цифры — на панели под полем: свою клавиатуру не выдвигаем.
+              inline: true,
               keyboardType: TextInputType.phone,
               inputFormatters: [
                 FilteringTextInputFormatter.digitsOnly,

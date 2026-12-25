@@ -9,7 +9,6 @@ import '../../utils/colors.dart';
 import '../../utils/style.dart';
 import '../../utils/tokens.dart';
 import '../../widgets/ds/ds.dart';
-import '../../widgets/glass_text_field.dart';
 import '../../widgets/pay_glass_kit.dart';
 import 'promotion_pick_entity.dart';
 import 'promotion_target_picker.dart';

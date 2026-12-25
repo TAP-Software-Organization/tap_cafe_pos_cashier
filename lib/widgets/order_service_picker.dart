@@ -197,50 +197,21 @@ class _OrderServicePickerState extends State<OrderServicePicker> {
                         const SizedBox(height: 16),
                         // Заметка внизу, под птичками: её пишут после того,
                         // как сняли, а не до.
-                        GlassWindowLabel(
-                          l10n.orderServiceWaiveNote,
-                          color: AppColors.ink2,
-                        ),
-                        const SizedBox(height: 6),
-                        TextField(
+                        // Своя клавиатура кассы — по касанию.
+                        GlassWindowField(
+                          key: const ValueKey('order-services-note'),
+                          label: l10n.orderServiceWaiveNote,
                           controller: _note,
                           maxLength: 400,
                           maxLines: 2,
                           minLines: 2,
                           textInputAction: TextInputAction.done,
-                          style: const TextStyle(
-                            fontFamily: AppStyle.fontFamily,
-                            fontSize: 16,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.ink,
-                          ),
-                          decoration: InputDecoration(
-                            hintText: l10n.orderServiceWaiveNoteHint,
-                            hintStyle: const TextStyle(
-                              fontFamily: AppStyle.fontFamily,
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.ink3,
-                            ),
-                            counterText: '',
-                            filled: true,
-                            fillColor: AppColors.soft,
-                            contentPadding: const EdgeInsets.all(16),
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(
-                                AppRadius.r14,
-                              ),
-                              borderSide: BorderSide.none,
-                            ),
-                            focusedBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(
-                                AppRadius.r14,
-                              ),
-                              borderSide: const BorderSide(
-                                color: AppColors.ink,
-                                width: 2,
-                              ),
-                            ),
+                          hintText: l10n.orderServiceWaiveNoteHint,
+                          contentPadding: const EdgeInsets.fromLTRB(
+                            20,
+                            16,
+                            20,
+                            16,
                           ),
                           onChanged: (_) => setState(() {}),
                         ),

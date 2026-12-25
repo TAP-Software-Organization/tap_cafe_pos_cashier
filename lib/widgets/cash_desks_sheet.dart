@@ -11,7 +11,6 @@ import '../utils/money.dart';
 import '../utils/style.dart';
 import '../utils/tokens.dart';
 import 'ds/ds.dart';
-import 'glass_text_field.dart';
 import 'pay_glass_kit.dart';
 
 /// «Кассы и переводы» (Rasul, 11 Dec 2026): ящик смены и остальные кассы

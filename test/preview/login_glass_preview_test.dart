@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:tap_console/widgets/ds/ds.dart';
-import 'package:tap_console/widgets/glass_text_field.dart';
 
 import '../support/login_glass_support.dart';
 import '../support/pay_glass_support.dart';
@@ -39,6 +38,16 @@ void main() {
       FocusManager.instance.primaryFocus?.unfocus();
       await tester.pumpAndSettle();
       await glassSnap(tester, 'login_glass_first_run_$tag.png');
+    });
+
+    testWidgets('первый запуск: телефон цифровой панелью, $tag', (
+      tester,
+    ) async {
+      addTearDown(GlassKeyboardController.instance.hide);
+      await pumpFirstRun(tester, size, softShadows: true);
+      await tester.tap(find.byType(GlassTextField).first);
+      await tester.pumpAndSettle();
+      await glassSnap(tester, 'login_glass_first_run_numpad_$tag.png');
     });
 
     testWidgets('вход по PIN, $tag', (tester) async {

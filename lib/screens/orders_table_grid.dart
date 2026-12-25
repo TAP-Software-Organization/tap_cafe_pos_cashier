@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:intl/intl.dart';
 
 import '../blocs/staff_control/staff_control.dart';
 import '../blocs/tables_control/tables_control.dart';
@@ -11,6 +10,7 @@ import '../l10n/app_l10n.dart';
 import '../l10n/app_localizations.dart';
 import '../models/models.dart';
 import '../utils/colors.dart';
+import '../utils/date_locale.dart';
 import '../utils/glass_layout.dart';
 import '../utils/money.dart';
 import '../utils/style.dart';
@@ -1044,7 +1044,7 @@ class _SmallTable extends StatelessWidget {
         : table.floorStatus == TableFloorStatus.occupied && table.isBusy
         ? Money.amount(table.dueTotal)
         : table.floorStatus == TableFloorStatus.reserved && booking != null
-        ? DateFormat('HH:mm').format(booking.reservedFor)
+        ? cashierDateFormat('HH:mm').format(booking.reservedFor)
         : null;
 
     return Column(
@@ -1320,7 +1320,7 @@ class _TableDetails extends StatelessWidget {
       return l10n.tableReservedSeated(booking.guestName);
     }
     return l10n.tableReservedAt(
-      DateFormat('HH:mm').format(booking.reservedFor),
+      cashierDateFormat('HH:mm').format(booking.reservedFor),
     );
   }
 

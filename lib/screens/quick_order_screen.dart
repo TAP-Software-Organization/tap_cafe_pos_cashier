@@ -108,7 +108,9 @@ class _QuickOrderScreenState extends State<QuickOrderScreen> {
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) _fold();
       },
-      child: _screen(context, l10n, canCreate, g),
+      // Своя клавиатура кассы: панель «Детали» уступает ей место так же,
+      // как уступала системной.
+      child: GlassKeyboardAvoider(child: _screen(context, l10n, canCreate, g)),
     );
   }
 

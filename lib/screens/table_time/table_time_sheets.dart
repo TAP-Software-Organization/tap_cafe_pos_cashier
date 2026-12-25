@@ -234,11 +234,26 @@ class _TableTariffsSheetState extends State<TableTariffsSheet> {
     final l10n = l10nOf(context);
     final body = _body(l10n);
     if (!widget.inDrawer) return body;
-    return DsDrawerSheet(
-      title: l10n.ttTariffs,
-      subtitle: l10n.ttTariffsHint,
-      onClose: () => Navigator.of(context).pop(_changed),
-      child: body,
+    // Окно общего каркаса, как у редактора правила и остальных окон
+    // заказа: прежней боковой шторки в «Стекле» нет.
+    return GlassOrderWindow(
+      title: l10n.ttTariffsSection,
+      backTileLabel: l10n.back,
+      onBack: () => Navigator.of(context).pop(_changed),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          GlassWindowHead(title: l10n.ttTariffs, subtitle: l10n.ttTariffsHint),
+          const SizedBox(height: 16),
+          Expanded(
+            child: SingleChildScrollView(
+              // Низ — под тень чёрной таблетки «Добавить правило».
+              padding: const EdgeInsets.only(bottom: 30),
+              child: body,
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -607,7 +622,10 @@ class _TariffSheetState extends State<TableTariffEditor> {
               label: l10n.ttPrice,
               controller: _price,
               enabled: !_busy,
-              keyboardType: TextInputType.number,
+              // Цена — с копейками: на цифровой панели нужна точка.
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
               hintText: '60',
             ),
           ),
@@ -618,6 +636,8 @@ class _TariffSheetState extends State<TableTariffEditor> {
               label: l10n.ttFrom,
               controller: _from,
               enabled: !_busy,
+              // «1800» разбирается так же, как «18:00»: хватает цифр.
+              keyboardType: TextInputType.number,
               hintText: '18:00',
             ),
             GlassWindowField(
@@ -625,6 +645,8 @@ class _TariffSheetState extends State<TableTariffEditor> {
               label: l10n.ttTo,
               controller: _to,
               enabled: !_busy,
+              // «1800» разбирается так же, как «18:00»: хватает цифр.
+              keyboardType: TextInputType.number,
               hintText: '24:00',
             ),
           ),
@@ -712,13 +734,15 @@ class _TariffSheetState extends State<TableTariffEditor> {
                       Expanded(flex: 12, child: fields),
                       const SizedBox(width: 20),
                       Container(width: 1, color: AppColors.hair),
-                      const SizedBox(width: 20),
                       Expanded(
                         flex: 10,
-                        // Поля вокруг — под тень выбранной таблетки: край
-                        // прокрутки её иначе срезает.
+                        // Поля вокруг — под тень выбранной таблетки (размытие
+                        // 20, сдвиг 8): край прокрутки её иначе срезает, и
+                        // под «Весь зал» у правого края оставался бледный
+                        // прямоугольник. Левое поле — прежний зазор 20 px,
+                        // теперь внутри прокрутки.
                         child: SingleChildScrollView(
-                          padding: const EdgeInsets.fromLTRB(0, 0, 14, 14),
+                          padding: const EdgeInsets.fromLTRB(20, 0, 28, 30),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: scope,

@@ -26,6 +26,25 @@ class AppTheme {
     );
     final buttonText = AppStyle.body;
 
+    // Кнопки системных окон выбора даты и времени — те же таблетки, что у
+    // окна подтверждения: отмена светлая, «ОК» чёрная.
+    final pickerCancel = TextButton.styleFrom(
+      foregroundColor: ink,
+      backgroundColor: AppColors.soft,
+      minimumSize: const Size(96, AppLayout.control),
+      padding: const EdgeInsets.symmetric(horizontal: 22),
+      shape: pill,
+      textStyle: buttonText.copyWith(fontWeight: FontWeight.w700),
+    );
+    final pickerConfirm = TextButton.styleFrom(
+      foregroundColor: AppColors.onSelected,
+      backgroundColor: AppColors.selected,
+      minimumSize: const Size(96, AppLayout.control),
+      padding: const EdgeInsets.symmetric(horizontal: 22),
+      shape: pill,
+      textStyle: buttonText.copyWith(fontWeight: FontWeight.w800),
+    );
+
     OutlineInputBorder field(Color color, [double width = 1]) =>
         OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadius.inner),
@@ -36,6 +55,8 @@ class AppTheme {
       useMaterial3: true,
       brightness: Brightness.light,
       fontFamily: AppStyle.fontFamily,
+      // Знаки, которых в Nunito нет (стрелка «→»), — из InterDisplay.
+      fontFamilyFallback: AppStyle.fontFamilyFallback,
       colorScheme: const ColorScheme.light(
         primary: brand,
         onPrimary: AppColors.onBrand,
@@ -297,18 +318,141 @@ class AppTheme {
         radius: const Radius.circular(AppRadius.pill),
         thickness: const WidgetStatePropertyAll(6),
       ),
+      // Системные выбор даты и времени: белая карточка 30, выбранное —
+      // чёрное (красного в них нет вовсе), кнопки — таблетки: отмена светлая,
+      // «ОК» чёрная.
       datePickerTheme: DatePickerThemeData(
         backgroundColor: AppColors.solid,
         surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        shadowColor: const Color(0x33282C50),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.card),
         ),
+        headerBackgroundColor: AppColors.solid,
+        headerForegroundColor: ink,
+        headerHelpStyle: AppStyle.label.copyWith(
+          color: ink2,
+          fontWeight: FontWeight.w600,
+        ),
+        headerHeadlineStyle: AppStyle.title.copyWith(
+          fontSize: 24,
+          fontWeight: FontWeight.w800,
+        ),
+        dividerColor: AppColors.hair,
+        weekdayStyle: AppStyle.caption.copyWith(
+          color: ink3,
+          fontWeight: FontWeight.w600,
+        ),
+        dayStyle: AppStyle.label.copyWith(fontWeight: FontWeight.w700),
+        dayForegroundColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? AppColors.onSelected
+              : (states.contains(WidgetState.disabled)
+                    ? AppColors.textDisabled
+                    : ink),
+        ),
+        dayBackgroundColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? ink
+              : Colors.transparent,
+        ),
+        dayOverlayColor: const WidgetStatePropertyAll(AppColors.soft2),
+        todayForegroundColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? AppColors.onSelected
+              : ink,
+        ),
+        todayBackgroundColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? ink
+              : Colors.transparent,
+        ),
+        todayBorder: const BorderSide(color: ink, width: 1.5),
+        yearStyle: AppStyle.body.copyWith(fontWeight: FontWeight.w700),
+        yearForegroundColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? AppColors.onSelected
+              : (states.contains(WidgetState.disabled)
+                    ? AppColors.textDisabled
+                    : ink),
+        ),
+        yearBackgroundColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? ink
+              : Colors.transparent,
+        ),
+        yearOverlayColor: const WidgetStatePropertyAll(AppColors.soft2),
+        // Выбор периода (отчёты) открывается во весь экран.
+        rangePickerBackgroundColor: AppColors.solid,
+        rangePickerSurfaceTintColor: Colors.transparent,
+        rangePickerElevation: 0,
+        rangePickerHeaderBackgroundColor: AppColors.solid,
+        rangePickerHeaderForegroundColor: ink,
+        rangePickerHeaderHelpStyle: AppStyle.label.copyWith(
+          color: ink2,
+          fontWeight: FontWeight.w600,
+        ),
+        rangePickerHeaderHeadlineStyle: AppStyle.title.copyWith(
+          fontSize: 24,
+          fontWeight: FontWeight.w800,
+        ),
+        rangeSelectionBackgroundColor: AppColors.soft2,
+        rangeSelectionOverlayColor: const WidgetStatePropertyAll(
+          AppColors.soft2,
+        ),
+        cancelButtonStyle: pickerCancel,
+        confirmButtonStyle: pickerConfirm,
       ),
       timePickerTheme: TimePickerThemeData(
         backgroundColor: AppColors.solid,
+        elevation: 0,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.card),
         ),
+        helpTextStyle: AppStyle.label.copyWith(
+          color: ink2,
+          fontWeight: FontWeight.w600,
+        ),
+        // Часы и минуты: то, что правят, — чёрное.
+        hourMinuteShape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.inner),
+        ),
+        hourMinuteColor: WidgetStateColor.resolveWith(
+          (states) =>
+              states.contains(WidgetState.selected) ? ink : AppColors.soft,
+        ),
+        hourMinuteTextColor: WidgetStateColor.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? AppColors.onSelected
+              : ink,
+        ),
+        timeSelectorSeparatorColor: const WidgetStatePropertyAll(ink),
+        dayPeriodShape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.inner),
+        ),
+        dayPeriodBorderSide: const BorderSide(color: AppColors.hair),
+        dayPeriodColor: WidgetStateColor.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? ink
+              : Colors.transparent,
+        ),
+        dayPeriodTextColor: WidgetStateColor.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? AppColors.onSelected
+              : ink,
+        ),
+        dialBackgroundColor: AppColors.soft,
+        dialHandColor: ink,
+        dialTextColor: WidgetStateColor.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? AppColors.onSelected
+              : ink,
+        ),
+        dialTextStyle: AppStyle.body.copyWith(fontWeight: FontWeight.w700),
+        entryModeIconColor: ink2,
+        cancelButtonStyle: pickerCancel,
+        confirmButtonStyle: pickerConfirm,
       ),
       // Чип Material: выбранный — чёрный, а не красный.
       chipTheme: ChipThemeData(

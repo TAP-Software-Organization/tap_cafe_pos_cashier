@@ -2764,14 +2764,6 @@
   },
   "orderWinGlassSplitInto": "Täze hasaba",
   "orderWinGlassVoidHint": "Ýatyrylan töleg sargytdan aýrylýar — sargyt ýene tölenmedik bolýar",
-  "orderWinGlassBillNo": "Hasap №{number}",
-  "@orderWinGlassBillNo": {
-    "placeholders": {
-      "number": {
-        "type": "int"
-      }
-    }
-  },
   "orderWinGlassCourierNow": "Häzir sargytda",
   "orderWinGlassAssignedAt": "{time} bellenildi",
   "@orderWinGlassAssignedAt": {

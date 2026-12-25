@@ -12732,12 +12732,6 @@ abstract class AppLocalizations {
   /// **'A voided payment comes off the order; the order becomes unpaid again'**
   String get orderWinGlassVoidHint;
 
-  /// No description provided for @orderWinGlassBillNo.
-  ///
-  /// In en, this message translates to:
-  /// **'Bill №{number}'**
-  String orderWinGlassBillNo(int number);
-
   /// No description provided for @orderWinGlassCourierNow.
   ///
   /// In en, this message translates to:

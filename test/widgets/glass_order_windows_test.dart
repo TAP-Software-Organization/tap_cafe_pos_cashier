@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tap_console/models/models.dart';
 import 'package:tap_console/models/table_time.dart';
 import 'package:tap_console/screens/table_time/table_time_sheets.dart';
+import 'package:tap_console/utils/glass_layout.dart';
 import 'package:tap_console/widgets/courier_drawers.dart';
 import 'package:tap_console/widgets/ds/ds.dart';
 import 'package:tap_console/widgets/glass_order_window_parts.dart';
@@ -51,6 +52,64 @@ void main() {
       );
       expect(confirm.onPressed, isNotNull);
       expect(find.byType(GlassPrimaryButton), findsOneWidget);
+    });
+
+    testWidgets('«Счёт»: заходы по одному в ряд на узком окне и по два на '
+        'широком, $at', (tester) async {
+      await pumpGlassWindow(tester, size: size, name: 'bill');
+      final sheet = tester.getRect(
+        find.byKey(const ValueKey('order-window-sheet')),
+      );
+      final first = tester.getRect(find.textContaining('Заказ 1 ·').first);
+      final second = tester.getRect(find.textContaining('Заказ 2 ·').first);
+      if (GlassLayout.forWidth(size.width).narrow) {
+        expect(second.top, greaterThan(first.bottom));
+        expect(second.left, first.left);
+      } else {
+        expect(second.top, first.top);
+        expect(second.left, greaterThan(first.right));
+      }
+      // Повторная печать — на виду и внутри рабочей карточки.
+      final reprint = tester.getRect(find.text('Напечатать повторно'));
+      expect(reprint.left, greaterThan(sheet.left));
+      expect(reprint.right, lessThan(sheet.right));
+    });
+
+    testWidgets('«Разделить»: названию блюда — две строки, $at', (
+      tester,
+    ) async {
+      await pumpGlassWindow(tester, size: size, name: 'split');
+      final name = tester.widget<Text>(
+        find.descendant(
+          of: find.byKey(const ValueKey('order-window-sheet')),
+          matching: find.text('Салат «Цезарь» с курицей'),
+        ),
+      );
+      expect(name.maxLines, 2);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('список правил цены окном: общий каркас, правило открывает '
+        'редактор, возврат отдаёт «менялось ли», $at', (tester) async {
+      await pumpGlassWindow(tester, size: size, name: 'tariffs');
+      expect(find.byType(GlassOrderWindow), findsOneWidget);
+      expect(find.byType(DsDrawerSheet), findsNothing);
+      expect(find.text('Тарифы'), findsOneWidget);
+      expect(find.text('Выходные в бильярдной, вечер и ночь'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(find.text('Вечер'));
+      await tester.pumpAndSettle();
+      expect(find.byType(TableTariffEditor), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.byKey(const ValueKey('order-window-back')).last);
+      await tester.pumpAndSettle();
+      expect(find.byType(TableTariffEditor), findsNothing);
+      expect(find.byType(TableTariffsSheet), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('order-window-back')));
+      await tester.pumpAndSettle();
+      expect(find.byType(TableTariffsSheet), findsNothing);
     });
 
     for (final name in const ['split', 'bill']) {

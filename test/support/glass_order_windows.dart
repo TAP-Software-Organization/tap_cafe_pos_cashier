@@ -76,6 +76,12 @@ final glassOrderWindows = <String, Future<void> Function(BuildContext)>{
     ),
     places: demoTariffPlaces,
   ),
+  // Список правил цены окном (режим `inDrawer`): тем же каркасом, что и
+  // редактор правила.
+  'tariffs': (context) => showGlassOrderWindow<bool>(
+    context: context,
+    builder: (_) => TableTariffsSheet(api: DemoTariffs()),
+  ),
   'move': (context) => showMoveOrderDrawer(context, order: demoOrder()),
   // Четыре зала и двадцать столов, как на макете `GlassMove.png`.
   'move_hall': (context) {
@@ -525,4 +531,37 @@ class DemoTariffs extends TableTimeApiService {
 
   @override
   Future<void> deleteTariff(String id) async => deleted.add(id);
+
+  @override
+  Future<List<TableTariff>> tariffs() async => const [
+    TableTariff(
+      id: 'r0',
+      name: 'День',
+      fromMinute: 10 * 60,
+      toMinute: 18 * 60,
+      pricePerHour: 40,
+    ),
+    TableTariff(
+      id: 'r1',
+      name: 'Вечер',
+      hallId: 'h2',
+      daysMask: 31,
+      fromMinute: 18 * 60,
+      toMinute: 1440,
+      pricePerHour: 60,
+      minMinutes: 30,
+      roundingMinutes: 15,
+    ),
+    TableTariff(
+      id: 'r2',
+      name: 'Выходные в бильярдной, вечер и ночь',
+      hallId: 'h3',
+      daysMask: 96,
+      pricePerHour: 80,
+      minMinutes: 60,
+    ),
+  ];
+
+  @override
+  Future<List<TableTimeTile>> board() async => demoTariffPlaces;
 }

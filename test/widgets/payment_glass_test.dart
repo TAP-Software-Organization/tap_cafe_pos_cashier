@@ -9,7 +9,6 @@ import 'package:tap_console/providers/auth_provider.dart';
 import 'package:tap_console/providers/language_provider.dart';
 import 'package:tap_console/providers/order_provider.dart';
 import 'package:tap_console/widgets/ds/ds.dart';
-import 'package:tap_console/widgets/glass_text_field.dart';
 import 'package:tap_console/widgets/payment_drawer.dart';
 
 import '../support/pay_glass_support.dart';

@@ -4,7 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tap_console/models/setup_status.dart';
 import 'package:tap_console/providers/auth_provider.dart';
 import 'package:tap_console/widgets/ds/ds.dart';
-import 'package:tap_console/widgets/glass_text_field.dart';
 
 import '../support/login_glass_support.dart';
 import '../support/pay_glass_support.dart';
@@ -201,6 +200,40 @@ void main() {
       // Здесь карточка ещё и листается — на место после клавиатуры она
       // возвращаться не обязана.
       await expectPasswordVisible(tester, returns: false);
+    });
+  }
+
+  for (final size in glassSizes) {
+    testWidgets('первый запуск: цифровая панель не накрывает поле телефона, '
+        '${sizeTag(size)}', (tester) async {
+      addTearDown(GlassKeyboardController.instance.hide);
+      await pumpFirstRun(tester, size);
+      final field = find.byType(GlassTextField).first;
+      await tester.tap(field);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(GlassKeyboardController.instance.isShown, isTrue);
+
+      // Панель с её карточкой: угол экрана шириной 372 плюс поля.
+      final pad = tester.getRect(find.byType(GlassNumpad));
+      final panel = Rect.fromLTRB(
+        pad.left - 12,
+        size.height - GlassKeyboardController.instance.height,
+        pad.right + 12,
+        size.height,
+      );
+      final shown = tester.getRect(field);
+      expect(shown.overlaps(panel), isFalse, reason: '$shown под $panel');
+      expect(shown.top, greaterThanOrEqualTo(0));
+
+      await tester.tap(
+        find.descendant(of: find.byType(GlassNumpad), matching: find.text('6')),
+      );
+      await tester.pump();
+      expect(
+        tester.widget<TextField>(find.byType(TextField).first).controller!.text,
+        '6',
+      );
     });
   }
 

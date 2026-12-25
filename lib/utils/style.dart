@@ -22,6 +22,11 @@ class AppStyle {
   /// Семейство шрифта всей кассы.
   static const String fontFamily = 'Nunito';
 
+  /// Откуда брать знаки, которых в [fontFamily] нет. В Nunito нет стрелок
+  /// («→» в текстах кассы) — они берутся из InterDisplay, который и так лежит
+  /// в сборке ради печати чеков.
+  static const List<String> fontFamilyFallback = <String>['InterDisplay'];
+
   static const FontWeight _regular = FontWeight.w600;
   static const FontWeight _medium = FontWeight.w600;
   static const FontWeight _semibold = FontWeight.w700;
@@ -34,6 +39,7 @@ class AppStyle {
     double trackingPercent = 0,
   }) => TextStyle(
     fontFamily: fontFamily,
+    fontFamilyFallback: fontFamilyFallback,
     fontWeight: weight,
     fontSize: size,
     height: lineHeight / size,
