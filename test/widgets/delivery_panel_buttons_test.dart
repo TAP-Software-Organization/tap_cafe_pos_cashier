@@ -347,7 +347,10 @@ void main() {
 
       await tester.tap(find.byKey(const ValueKey('failed-reassign')));
       await tester.pumpAndSettle();
+      // Окно курьера: отметить строку, потом «Назначить».
       await tester.tap(find.text('Aman'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('courier-pick-confirm')));
       await tester.pumpAndSettle();
 
       expect(
@@ -374,6 +377,8 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('failed-reassign')));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Merdan').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('courier-pick-confirm')));
       await tester.pumpAndSettle();
 
       expect(harness.ordersApi.returns, isEmpty);

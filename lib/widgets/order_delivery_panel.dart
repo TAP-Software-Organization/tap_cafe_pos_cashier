@@ -162,7 +162,7 @@ class _OrderDeliveryPanelState extends State<OrderDeliveryPanel> {
       return _box(null, [
         Text(
           l10n.courierLoadFailed,
-          style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
+          style: AppStyle.caption.copyWith(color: AppColors.ink3),
         ),
         const SizedBox(height: AppSpace.s2),
         DsButton(
@@ -197,9 +197,8 @@ class _OrderDeliveryPanelState extends State<OrderDeliveryPanel> {
       key: const ValueKey('delivery-panel'),
       padding: const EdgeInsets.all(AppSpace.s3),
       decoration: BoxDecoration(
-        color: tone?.fill ?? AppColors.backgroundSecondary,
-        borderRadius: BorderRadius.circular(AppRadius.r10),
-        border: Border.all(color: AppColors.borderDefault),
+        color: tone?.fill ?? AppColors.soft,
+        borderRadius: BorderRadius.circular(AppRadius.inner),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -213,19 +212,20 @@ class _OrderDeliveryPanelState extends State<OrderDeliveryPanel> {
     final status = delivery.status;
     return Row(
       children: [
-        const Icon(
-          Icons.delivery_dining_outlined,
+        const GlassGlyph.of(
+          Icons.local_shipping_outlined,
           size: 18,
-          color: AppColors.textTertiary,
+          color: AppColors.ink2,
         ),
-        const SizedBox(width: AppSpace.s2),
+        const SizedBox(width: 10),
         Expanded(
           child: Text(
             delivery.courier?.name ?? l10n.waitingForCourier,
-            style: AppStyle.labelSm.copyWith(
-              color: delivery.hasCourier
-                  ? AppColors.textPrimary
-                  : AppColors.textSecondary,
+            style: AppStyle.label.copyWith(
+              color: delivery.hasCourier ? AppColors.ink : AppColors.ink2,
+              fontWeight: delivery.hasCourier
+                  ? FontWeight.w800
+                  : FontWeight.w700,
             ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -235,10 +235,12 @@ class _OrderDeliveryPanelState extends State<OrderDeliveryPanel> {
           const SizedBox(width: AppSpace.s2),
           // Gives way before the name does: "Ждёт ответа" beside a long name
           // overflowed the 280px column.
-          DsBadge(
-            label: deliveryStatusLabel(context, status),
-            tone: deliveryStatusTone(status),
-            maxWidth: 120,
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 120),
+            child: GlassChip(
+              label: deliveryStatusLabel(context, status),
+              kind: deliveryStatusChipKind(status),
+            ),
           ),
         ],
       ],
@@ -274,7 +276,7 @@ class _OrderDeliveryPanelState extends State<OrderDeliveryPanel> {
         final since = delivery.pickedUpAt;
         return _stageLine(
           DsTone.success,
-          Icons.check_circle,
+          Icons.check,
           l10n.stagePaidOnTheWay,
           since == null
               ? Money.format(money.due)
@@ -286,7 +288,7 @@ class _OrderDeliveryPanelState extends State<OrderDeliveryPanel> {
       case DeliveryStage.paidWaiting:
         return _stageLine(
           DsTone.success,
-          Icons.check_circle,
+          Icons.check,
           l10n.stagePaidWaiting,
           l10n.stagePaidWaitingSub(Money.format(money.due)),
         );
@@ -302,7 +304,7 @@ class _OrderDeliveryPanelState extends State<OrderDeliveryPanel> {
         final at = delivery.failedAt;
         return _stageLine(
           DsTone.error,
-          Icons.report_gmailerrorred,
+          Icons.error_outline,
           reason == null ? l10n.statusFailed : l10n.stageNotDelivered(reason),
           at == null ? null : DateFormat('HH:mm').format(at.toLocal()),
         );
@@ -325,8 +327,8 @@ class _OrderDeliveryPanelState extends State<OrderDeliveryPanel> {
     Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, size: 16, color: tone.foreground),
-        const SizedBox(width: AppSpace.s2),
+        GlassGlyph.of(icon, size: 18, color: tone.foreground),
+        const SizedBox(width: 10),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -334,16 +336,15 @@ class _OrderDeliveryPanelState extends State<OrderDeliveryPanel> {
             children: [
               Text(
                 title,
-                style: AppStyle.labelSm.copyWith(color: tone.foreground),
+                style: AppStyle.label.copyWith(color: tone.foreground),
               ),
               if (subtitle != null)
                 Text(
                   subtitle,
-                  style: AppStyle.paraXs.copyWith(
+                  style: AppStyle.caption.copyWith(
                     color: tone == DsTone.error
-                        ? AppColors.textError
-                        : AppColors.textSecondary,
-                    fontFeatures: const [FontFeature.tabularFigures()],
+                        ? AppColors.tintInk
+                        : AppColors.ink2,
                   ),
                 ),
             ],
@@ -502,7 +503,7 @@ class _OrderDeliveryPanelState extends State<OrderDeliveryPanel> {
         button: DsButton(
           key: const ValueKey('delivery-delivered'),
           label: l10n.markDeliveredAction,
-          icon: Icons.check_circle_outline,
+          icon: Icons.check,
           expand: true,
           busy: _busy == _Busy.delivered,
           onPressed: allowed && _busy == null ? _markDelivered : null,
@@ -540,7 +541,7 @@ class _OrderDeliveryPanelState extends State<OrderDeliveryPanel> {
       const SizedBox(height: AppSpace.s1),
       _caption(
         l10n.cardPaymentAmountCaption(Money.format(amount)),
-        color: AppColors.textSecondary,
+        color: AppColors.ink2,
       ),
     ];
   }
@@ -569,13 +570,13 @@ class _OrderDeliveryPanelState extends State<OrderDeliveryPanel> {
         button: DecoratedBox(
           position: DecorationPosition.foreground,
           decoration: BoxDecoration(
-            border: Border.all(color: AppColors.error400),
+            border: Border.all(color: AppColors.tintInk),
             borderRadius: BorderRadius.circular(AppRadius.r10),
           ),
           child: DsButton(
             key: const ValueKey('food-returned'),
             label: l10n.foodReturned,
-            icon: Icons.undo,
+            icon: Icons.arrow_back,
             variant: DsButtonVariant.danger,
             expand: true,
             busy: _busy == _Busy.foodBack,
@@ -588,7 +589,7 @@ class _OrderDeliveryPanelState extends State<OrderDeliveryPanel> {
         paid
             ? l10n.foodReturnedCaption(Money.format(money.paidByCourier))
             : l10n.foodReturnedCaptionNoMoney,
-        color: AppColors.textSecondary,
+        color: AppColors.ink2,
       ),
       const SizedBox(height: AppSpace.s2),
       _gated(
@@ -626,18 +627,16 @@ class _OrderDeliveryPanelState extends State<OrderDeliveryPanel> {
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(
+              const GlassGlyph.of(
                 Icons.lock_outline,
-                size: 12,
-                color: AppColors.textTertiary,
+                size: 14,
+                color: AppColors.ink3,
               ),
               const SizedBox(width: 4),
               Flexible(
                 child: Text(
                   hint,
-                  style: AppStyle.paraXs.copyWith(
-                    color: AppColors.textTertiary,
-                  ),
+                  style: AppStyle.caption.copyWith(color: AppColors.ink3),
                   textAlign: TextAlign.center,
                 ),
               ),
@@ -648,25 +647,29 @@ class _OrderDeliveryPanelState extends State<OrderDeliveryPanel> {
     );
   }
 
-  Widget _caption(String text, {Color color = AppColors.textTertiary}) => Text(
+  Widget _caption(String text, {Color color = AppColors.ink3}) => Text(
     text,
     textAlign: TextAlign.center,
-    style: AppStyle.paraXs.copyWith(
-      color: color,
-      fontFeatures: const [FontFeature.tabularFigures()],
-    ),
+    style: AppStyle.caption.copyWith(color: color),
   );
 
   Widget _errorLine(String text) => Row(
     key: const ValueKey('delivery-error'),
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      const Icon(Icons.error_outline, size: 14, color: AppColors.textError),
-      const SizedBox(width: 4),
+      const GlassGlyph.of(
+        Icons.error_outline,
+        size: 16,
+        color: AppColors.tintInk,
+      ),
+      const SizedBox(width: 6),
       Expanded(
         child: Text(
           text,
-          style: AppStyle.paraXs.copyWith(color: AppColors.textError),
+          style: AppStyle.caption.copyWith(
+            color: AppColors.tintInk,
+            fontWeight: FontWeight.w700,
+          ),
         ),
       ),
     ],
@@ -688,16 +691,12 @@ class _OrderDeliveryPanelState extends State<OrderDeliveryPanel> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(
-            Icons.check_circle_outline,
-            size: 16,
-            color: AppColors.textTertiary,
-          ),
+          const GlassGlyph.of(Icons.check, size: 16, color: AppColors.ink3),
           const SizedBox(width: AppSpace.s2),
           Expanded(
             child: Text(
               text,
-              style: AppStyle.paraXs.copyWith(color: AppColors.textSecondary),
+              style: AppStyle.caption.copyWith(color: AppColors.ink2),
             ),
           ),
         ],
@@ -884,3 +883,13 @@ class _OrderDeliveryPanelState extends State<OrderDeliveryPanel> {
     bloc.add(CouriersAssign(orderId: _order.id, courierId: courierId));
   }
 }
+
+/// Чип состояния поездки в красках «Стекла».
+GlassChipKind deliveryStatusChipKind(DeliveryRunStatus status) =>
+    switch (deliveryStatusTone(status)) {
+      DsTone.success => GlassChipKind.ok,
+      DsTone.warning => GlassChipKind.wait,
+      DsTone.error => GlassChipKind.tint,
+      DsTone.info => GlassChipKind.book,
+      _ => GlassChipKind.soft,
+    };

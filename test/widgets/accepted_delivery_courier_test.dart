@@ -57,6 +57,9 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Merdan'));
       await tester.pumpAndSettle();
+      // Окно курьера: отметить строку, потом «Назначить».
+      await tester.tap(find.byKey(const ValueKey('courier-pick-confirm')));
+      await tester.pumpAndSettle();
 
       expect(harness.couriersApi.assigned.single.courierId, merdan.id);
     });
