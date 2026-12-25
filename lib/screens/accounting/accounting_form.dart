@@ -303,23 +303,33 @@ class _AccFormScaffoldState extends State<AccFormScaffold> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Flexible(
-                              flex: widget.below == null ? 1 : 3,
-                              child: RgCard(
-                                padding: EdgeInsets.all(g.narrow ? 16 : 24),
-                                child: SingleChildScrollView(
-                                  child: widget.sheet,
-                                ),
-                              ),
-                            ),
-                            if (widget.below != null) ...[
-                              const SizedBox(height: AppSpace.g4),
-                              Expanded(flex: 2, child: widget.below!),
-                            ],
-                          ],
+                        child: LayoutBuilder(
+                          builder: (context, box) {
+                            final sheetCard = RgCard(
+                              padding: EdgeInsets.all(g.narrow ? 16 : 24),
+                              child: SingleChildScrollView(child: widget.sheet),
+                            );
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                // Карточка формы — своей высоты (не больше 62 %
+                                // экрана, дальше листается внутри), список под
+                                // ней — до низа экрана, как на макете.
+                                if (widget.below == null)
+                                  Flexible(child: sheetCard)
+                                else ...[
+                                  ConstrainedBox(
+                                    constraints: BoxConstraints(
+                                      maxHeight: box.maxHeight * 0.62,
+                                    ),
+                                    child: sheetCard,
+                                  ),
+                                  const SizedBox(height: AppSpace.g4),
+                                  Expanded(child: widget.below!),
+                                ],
+                              ],
+                            );
+                          },
                         ),
                       ),
                       const SizedBox(width: AppSpace.g4),

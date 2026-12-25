@@ -615,6 +615,206 @@ class RgBridge extends StatelessWidget {
   }
 }
 
+/// Числа в ряд, как полоса «Касса» и строка «из чего сложилась прибыль»:
+/// подпись 13/600 серым, число 18/800; у равенства перед числом знак, а
+/// число, которое в равенство не входит, стоит за чертой ([tail]).
+///
+/// Ячейки стоят своей шириной, ряд растянут на всю ширину. Не входит в одну
+/// строку — становится в две ([twoRows]; null — решает сама по ширине).
+class RgFlow extends StatelessWidget {
+  const RgFlow({
+    super.key,
+    required this.steps,
+    this.title,
+    this.tail,
+    this.twoRows,
+    this.split,
+    this.numberSize = 18,
+    this.gap = AppSpace.g6,
+    this.dividerKey,
+  });
+
+  final List<RgStep> steps;
+  final String? title;
+  final RgStep? tail;
+  final bool? twoRows;
+
+  /// Сколько шагов в первой строке, когда строк две; null — половина.
+  final int? split;
+  final double numberSize;
+
+  /// Просвет между числом и знаком.
+  final double gap;
+  final Key? dividerKey;
+
+  /// Поля карточки, в которой обычно стоит ряд.
+  static const cardPad = 20.0;
+
+  static double _width(BuildContext context, String text, TextStyle style) {
+    final p = TextPainter(
+      text: TextSpan(text: text, style: style),
+      textDirection: TextDirection.ltr,
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
+    )..layout();
+    final w = p.width;
+    p.dispose();
+    return w;
+  }
+
+  static double _cellWidth(BuildContext context, RgStep s, double size) {
+    final label = _width(context, s.label, rgStyle(13, rgW6, lh: 17));
+    final value = _width(context, s.value, rgStyle(size, rgW8, lh: size + 4));
+    return label > value ? label : value;
+  }
+
+  /// Входит ли ряд в одну строку шириной [width] без обрезанных подписей.
+  static bool fits(
+    BuildContext context,
+    double width, {
+    String? title,
+    required List<RgStep> steps,
+    RgStep? tail,
+    double numberSize = 18,
+    double gap = AppSpace.g6,
+  }) {
+    var need = title == null ? -gap : _width(context, title, rgStyle(15, rgW8));
+    for (final s in steps) {
+      need += gap + _cellWidth(context, s, numberSize);
+      if (s.op != null) {
+        need += gap + _width(context, s.op!, rgStyle(20, rgW6, lh: 24));
+      }
+    }
+    if (tail != null)
+      need += 1 + 2 * gap + _cellWidth(context, tail, numberSize);
+    return need <= width;
+  }
+
+  /// Ячейка шириной по своему тексту; тесно — ужимаются все в равной доле,
+  /// а не длинная подпись одна.
+  Widget _cell(BuildContext context, RgStep s) {
+    return Flexible(
+      flex: _cellWidth(context, s, numberSize).ceil().clamp(1, 100000),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          RgText(
+            s.label,
+            size: 13,
+            weight: rgW6,
+            color: AppColors.ink3,
+            lh: 17,
+          ),
+          const SizedBox(height: 1),
+          RgNum(
+            s.value,
+            size: numberSize,
+            weight: rgW8,
+            color: s.color,
+            lh: numberSize + 4,
+            right: false,
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Шаги одной строки: знак, затем подпись с числом.
+  List<Widget> _line(
+    BuildContext context,
+    Iterable<RgStep> part, {
+    required bool lead,
+  }) {
+    final out = <Widget>[];
+    for (final s in part) {
+      if (out.isNotEmpty || lead) out.add(SizedBox(width: gap));
+      if (s.op != null) {
+        out
+          ..add(
+            Text(
+              s.op!,
+              style: rgStyle(20, rgW6, color: AppColors.ink3, lh: 24),
+            ),
+          )
+          ..add(SizedBox(width: gap));
+      }
+      out.add(_cell(context, s));
+    }
+    return out;
+  }
+
+  List<Widget> _tail(BuildContext context) {
+    final t = tail;
+    if (t == null) return const [];
+    return [
+      Container(
+        key: dividerKey,
+        width: 1,
+        height: 36,
+        margin: EdgeInsets.symmetric(horizontal: gap),
+        color: AppColors.hair,
+      ),
+      _cell(context, t),
+    ];
+  }
+
+  Widget _build(BuildContext context, bool two) {
+    final name = title == null ? null : RgText(title!, weight: rgW8);
+    if (!two) {
+      return Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          ?name,
+          ..._line(context, steps, lead: name != null),
+          ..._tail(context),
+        ],
+      );
+    }
+    final first = (split ?? (steps.length + 1) ~/ 2).clamp(1, steps.length);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            ?name,
+            ..._line(context, steps.take(first), lead: name != null),
+          ],
+        ),
+        const SizedBox(height: AppSpace.g3),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            ..._line(context, steps.skip(first), lead: false),
+            ..._tail(context),
+          ],
+        ),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final two = twoRows;
+    if (two != null) return _build(context, two);
+    return LayoutBuilder(
+      builder: (context, box) => _build(
+        context,
+        !fits(
+          context,
+          box.maxWidth,
+          title: title,
+          steps: steps,
+          tail: tail,
+          numberSize: numberSize,
+          gap: gap,
+        ),
+      ),
+    );
+  }
+}
+
 /// Полоса доли.
 class RgBar extends StatelessWidget {
   const RgBar({
@@ -1025,11 +1225,15 @@ class RgCol {
 
 /// Строка [RgTable]: ячейки по столбцам и то, что бывает у строки.
 class RgRow {
-  const RgRow(this.cells, {this.onTap, this.key});
+  const RgRow(this.cells, {this.onTap, this.key, this.selected = false});
 
   final List<Widget?> cells;
   final VoidCallback? onTap;
   final Key? key;
+
+  /// Выбранная строка: мягкая подложка в чёрной рамке, как на макете
+  /// «Зарплаты».
+  final bool selected;
 }
 
 /// Таблица отчёта, как на макете: подписи столбцов 13/700 серым, строки
@@ -1054,6 +1258,7 @@ class RgTable extends StatefulWidget {
     this.totalHeight = 46,
     this.rowPad = 6,
     this.softTotal = false,
+    this.headLines = 2,
   });
 
   final List<RgCol> columns;
@@ -1072,6 +1277,9 @@ class RgTable extends StatefulWidget {
 
   /// Итог плашкой (как у «Сотрудников»), а не под чертой.
   final bool softTotal;
+
+  /// Во сколько строк может стоять подпись столбца.
+  final int headLines;
 
   @override
   State<RgTable> createState() => _RgTableState();
@@ -1192,11 +1400,23 @@ class _RgTableState extends State<RgTable> {
       key: r.key,
       height: widget.rowHeight,
       padding: EdgeInsets.symmetric(horizontal: widget.rowPad),
-      decoration: BoxDecoration(
-        border: last
-            ? null
-            : const Border(bottom: BorderSide(color: AppColors.hair)),
-      ),
+      decoration: r.selected
+          ? BoxDecoration(
+              color: AppColors.soft,
+              borderRadius: BorderRadius.circular(AppRadius.inner),
+            )
+          : BoxDecoration(
+              border: last
+                  ? null
+                  : const Border(bottom: BorderSide(color: AppColors.hair)),
+            ),
+      // Рамка — поверх строки, чтобы не сдвигать ячейки.
+      foregroundDecoration: r.selected
+          ? BoxDecoration(
+              borderRadius: BorderRadius.circular(AppRadius.inner),
+              border: Border.all(color: AppColors.selected, width: 2),
+            )
+          : null,
       child: _line(r.cells),
     );
     if (r.onTap != null) {
@@ -1245,7 +1465,7 @@ class _RgTableState extends State<RgTable> {
         for (final c in widget.columns)
           Text(
             c.label,
-            maxLines: 2,
+            maxLines: widget.headLines,
             overflow: TextOverflow.ellipsis,
             textAlign: c.right ? TextAlign.right : TextAlign.left,
             style: c.strong

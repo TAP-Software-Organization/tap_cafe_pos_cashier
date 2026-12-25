@@ -4036,5 +4036,8 @@
   "repGlassAccrualExplain": "The expense belongs to the whole month: in profit by day its amount is spread over every day of the month.",
   "repGlassArchivedExplain": "Such a category cannot be picked for a new expense. Earlier expenses keep it.",
   "repGlassAtOpening": "At opening",
-  "repGlassGuestsCount": "Guests"
+  "repGlassGuestsCount": "Guests",
+  "repGlassAddRecurring": "Add\nrecurring",
+  "repGlassProfitNote": "after cost of goods, write-offs, stocktake and expenses",
+  "repGlassAccrualSpread": "An expense of a “Spread over the month's days” category is spread by day"
 }

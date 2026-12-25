@@ -7194,4 +7194,15 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get repGlassGuestsCount => 'Myhmanlar';
+
+  @override
+  String get repGlassAddRecurring => 'Yzygiderli\ngoş';
+
+  @override
+  String get repGlassProfitNote =>
+      'özüne düşýän gymmatdan, hasapdan çykarmalardan, inwentarizasiýadan we çykdajylardan soň';
+
+  @override
+  String get repGlassAccrualSpread =>
+      '«Aýyň günlerine bölünýär» maddasynyň çykdajysy günlere paýlanan';
 }

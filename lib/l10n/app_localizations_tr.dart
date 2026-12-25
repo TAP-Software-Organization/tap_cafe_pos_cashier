@@ -7267,4 +7267,15 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get repGlassGuestsCount => 'Guests';
+
+  @override
+  String get repGlassAddRecurring => 'Add\nrecurring';
+
+  @override
+  String get repGlassProfitNote =>
+      'after cost of goods, write-offs, stocktake and expenses';
+
+  @override
+  String get repGlassAccrualSpread =>
+      'An expense of a “Spread over the month\'s days” category is spread by day';
 }

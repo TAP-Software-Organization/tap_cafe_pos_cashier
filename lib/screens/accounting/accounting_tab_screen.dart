@@ -55,8 +55,12 @@ class _AccountingTabScreenState extends State<AccountingTabScreen> {
   /// Красная «Добавить» правой колонки: раздел слушает и открывает форму.
   final _add = AccAddSignal();
 
+  /// Плитки, которые ставит раздел («Зарплата»: действия над выбранным).
+  final _tiles = AccTileSlot();
+
   @override
   void dispose() {
+    _tiles.dispose();
     _add.dispose();
     super.dispose();
   }
@@ -119,6 +123,7 @@ class _AccountingTabScreenState extends State<AccountingTabScreen> {
         canManage: widget.canManage,
         now: now,
         onChanged: changed,
+        tiles: _tiles,
       ),
     };
 
@@ -149,7 +154,10 @@ class _AccountingTabScreenState extends State<AccountingTabScreen> {
                         child: RgSegment<AccSection>(
                           key: const ValueKey('acc-sections'),
                           value: _section,
-                          onChanged: (s) => setState(() => _section = s),
+                          onChanged: (s) => setState(() {
+                            _section = s;
+                            _tiles.value = const [];
+                          }),
                           items: [
                             for (final s in AccSection.values)
                               RgPill(s, _label(l10n, s)),
@@ -212,29 +220,43 @@ class _AccountingTabScreenState extends State<AccountingTabScreen> {
           const SizedBox(width: AppSpace.g4),
           SizedBox(
             width: g.actionTileWideWidth,
-            child: GlassActionColumn(
-              children: [
-                if (widget.canManage && addKey != null)
-                  // Раздел не загрузился — добавлять некуда: плитка стоит
-                  // выключенной.
-                  ValueListenableBuilder<bool>(
-                    valueListenable: _add.ready,
-                    builder: (context, ready, _) => AccAddTile(
-                      key: ValueKey(addKey),
-                      // «Добавить расход» в две строки, как на макете; у
-                      // регулярных — то же действие своим словом.
-                      label: _section == AccSection.expenses
-                          ? l10n.accAddExpense.replaceFirst(' ', '\n')
-                          : l10n.repGlassAdd,
-                      onPressed: ready ? _add.fire : null,
+            child: ValueListenableBuilder<List<AccTile>>(
+              valueListenable: _tiles,
+              builder: (context, tiles, _) => GlassActionColumn(
+                children: [
+                  if (_section == AccSection.payroll)
+                    for (final t in tiles)
+                      GlassActionTile.wide(
+                        key: ValueKey('acc-tile-${t.id}'),
+                        label: t.label,
+                        icon: t.icon,
+                        tone: t.primary
+                            ? GlassTileTone.primary
+                            : GlassTileTone.glass,
+                        onPressed: t.onPressed,
+                      ),
+                  if (widget.canManage && addKey != null)
+                    // Раздел не загрузился — добавлять некуда: плитка стоит
+                    // выключенной.
+                    ValueListenableBuilder<bool>(
+                      valueListenable: _add.ready,
+                      builder: (context, ready, _) => AccAddTile(
+                        key: ValueKey(addKey),
+                        // «Добавить расход» в две строки, как на макете; у
+                        // регулярных — то же действие своим словом.
+                        label: _section == AccSection.expenses
+                            ? l10n.accAddExpense.replaceFirst(' ', '\n')
+                            : l10n.repGlassAddRecurring,
+                        onPressed: ready ? _add.fire : null,
+                      ),
                     ),
+                  GlassActionTile.wide(
+                    label: l10n.reportRefresh,
+                    icon: Icons.swap_vert,
+                    onPressed: changed,
                   ),
-                GlassActionTile.wide(
-                  label: l10n.reportRefresh,
-                  icon: Icons.swap_vert,
-                  onPressed: changed,
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ],
@@ -473,7 +495,17 @@ class CashSection extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  RgHead(title: l10n.accCash, sub: l10n.accCashNote),
+                  RgText(l10n.accCash, size: 16, weight: rgW8, lh: 20),
+                  const SizedBox(height: 2),
+                  // Под названием, а не за ним: на 1024 пояснение в одну
+                  // строку с названием не входит.
+                  RgText(
+                    l10n.accCashNote,
+                    size: 13,
+                    weight: rgW6,
+                    color: AppColors.ink3,
+                    maxLines: 2,
+                  ),
                   const SizedBox(height: 8),
                   Expanded(
                     child: RgTable(

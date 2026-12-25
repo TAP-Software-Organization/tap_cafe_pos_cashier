@@ -246,6 +246,31 @@ class AccAddSignal extends ChangeNotifier {
   }
 }
 
+/// Плитка правой колонки, которую ставит сам раздел: действие над тем, что
+/// в нём выбрано («Выплатить» выбранному сотруднику).
+class AccTile {
+  const AccTile({
+    required this.id,
+    required this.label,
+    required this.icon,
+    this.onPressed,
+    this.primary = false,
+  });
+
+  /// Имя для ключа плитки: `acc-tile-<id>`.
+  final String id;
+  final String label;
+  final IconData icon;
+  final VoidCallback? onPressed;
+  final bool primary;
+}
+
+/// Плитки раздела для правой колонки вкладки. Раздел кладёт их после
+/// кадра; вкладка очищает, когда раздел сменился.
+class AccTileSlot extends ValueNotifier<List<AccTile>> {
+  AccTileSlot() : super(const []);
+}
+
 /// Слушает [AccAddSignal] для раздела и зовёт [onAdd].
 class AccAddListener extends StatefulWidget {
   const AccAddListener({

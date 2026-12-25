@@ -2750,5 +2750,8 @@
   "repGlassAccrualExplain": "Çykdajy tutuş aýa degişli: günler boýunça girdejide onuň möçberi aýyň ähli günlerine bölünýär.",
   "repGlassArchivedExplain": "Täze çykdajyda beýle maddany saýlap bolmaýar. Öňki çykdajylar galýar.",
   "repGlassAtOpening": "Açylanda",
-  "repGlassGuestsCount": "Myhmanlar"
+  "repGlassGuestsCount": "Myhmanlar",
+  "repGlassAddRecurring": "Yzygiderli\ngoş",
+  "repGlassProfitNote": "özüne düşýän gymmatdan, hasapdan çykarmalardan, inwentarizasiýadan we çykdajylardan soň",
+  "repGlassAccrualSpread": "«Aýyň günlerine bölünýär» maddasynyň çykdajysy günlere paýlanan"
 }

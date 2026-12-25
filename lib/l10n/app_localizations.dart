@@ -12755,6 +12755,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Guests'**
   String get repGlassGuestsCount;
+
+  /// No description provided for @repGlassAddRecurring.
+  ///
+  /// In en, this message translates to:
+  /// **'Add\nrecurring'**
+  String get repGlassAddRecurring;
+
+  /// No description provided for @repGlassProfitNote.
+  ///
+  /// In en, this message translates to:
+  /// **'after cost of goods, write-offs, stocktake and expenses'**
+  String get repGlassProfitNote;
+
+  /// No description provided for @repGlassAccrualSpread.
+  ///
+  /// In en, this message translates to:
+  /// **'An expense of a “Spread over the month\'s days” category is spread by day'**
+  String get repGlassAccrualSpread;
 }
 
 class _AppLocalizationsDelegate

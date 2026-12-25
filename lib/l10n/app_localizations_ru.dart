@@ -7332,4 +7332,15 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get repGlassGuestsCount => 'Гостей';
+
+  @override
+  String get repGlassAddRecurring => 'Добавить\nрегулярный';
+
+  @override
+  String get repGlassProfitNote =>
+      'после себестоимости, списаний, инвентаризации и расходов';
+
+  @override
+  String get repGlassAccrualSpread =>
+      'Расход статьи «Делится на дни месяца» разложен по дням';
 }

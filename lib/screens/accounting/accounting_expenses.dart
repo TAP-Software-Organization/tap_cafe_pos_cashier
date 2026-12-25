@@ -7,6 +7,7 @@ import '../../services/accounting_api_service.dart';
 import '../../services/cash_movements_api_service.dart' show newMovementId;
 import '../../utils/api_error_message.dart';
 import '../../utils/colors.dart';
+import '../../utils/glass_layout.dart';
 import '../../utils/tokens.dart';
 import '../../widgets/ds/ds.dart';
 import '../reports/report_kit.dart';
@@ -728,58 +729,71 @@ class RecurringSection extends StatelessWidget {
       reloadKey: reloadKey,
       builder: (context, data) {
         final rows = data.l('items');
-        return RpBody(
+        final narrow = GlassLayout.of(context).narrow;
+        // Макет GlassAccRecurring: одна карточка до низа экрана — название,
+        // пояснение и список; остановленный расход серый, с меткой.
+        return RgFill(
+          minFill: 320,
           children: [
-            Row(
-              children: [
-                Expanded(child: AccNote(l10n.accRecurringNote)),
-                if (canManage && addSignal == null)
-                  DsButton.primary(
-                    key: const ValueKey('acc-add-recurring'),
-                    label: l10n.accAddRecurring,
-                    icon: Icons.add,
-                    onPressed: () => _add(context),
-                  ),
-              ],
-            ),
-            RpPanel(
-              title: l10n.accRecurring,
-              child: RpTable(
-                empty: l10n.accNoTemplates,
-                columns: [
-                  RpCol(l10n.accCategory, flex: 3),
-                  RpCol(l10n.accMonth, flex: 4),
-                  RpCol(l10n.accComment, flex: 3),
-                  RpCol(l10n.accAmount, numeric: true),
-                  if (canManage) const RpCol('', flex: 2),
-                ],
-                rows: [
-                  for (final t in rows)
-                    [
-                      accName(t.o('category')),
-                      RpTwoLine(
-                        l10n.accEveryMonth(t.i('dayOfMonth')),
-                        t.has('endMonth')
-                            ? l10n.accFromTo(
-                                accMonthLabel(t.s('startMonth')),
-                                accMonthLabel(t.s('endMonth')),
-                              )
-                            : l10n.accFromOn(accMonthLabel(t.s('startMonth'))),
+            RgCard(
+              key: const ValueKey('acc-recurring-list'),
+              padding: const EdgeInsets.all(18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            RgText(
+                              l10n.accRecurring,
+                              size: 20,
+                              weight: rgW8,
+                              lh: 26,
+                            ),
+                            const SizedBox(height: 2),
+                            RgText(
+                              l10n.accRecurringNote,
+                              size: 13,
+                              weight: rgW6,
+                              color: AppColors.ink3,
+                              maxLines: 2,
+                            ),
+                          ],
+                        ),
                       ),
-                      t['stopped'] == true
-                          ? DsPill(label: l10n.accStopped, tone: DsTone.warning)
-                          : (t.s('comment') ?? ''),
-                      RpStrong(rpMoney(t.n('amount'))),
-                      if (canManage)
-                        t['stopped'] == true
-                            ? const SizedBox.shrink()
-                            : DsButton(
-                                size: DsButtonSize.sm,
-                                label: l10n.accStop,
-                                icon: Icons.stop_circle_outlined,
-                                onPressed: () => _stop(context, t),
-                              ),
+                      if (canManage && addSignal == null) ...[
+                        const SizedBox(width: AppSpace.g5),
+                        DsButton.primary(
+                          key: const ValueKey('acc-add-recurring'),
+                          label: l10n.accAddRecurring,
+                          icon: Icons.add,
+                          onPressed: () => _add(context),
+                        ),
+                      ],
                     ],
+                  ),
+                  const SizedBox(height: 8),
+                  Expanded(
+                    child: RgTable(
+                      empty: l10n.accNoTemplates,
+                      rowHeight: 60,
+                      rowPad: 8,
+                      gap: 14,
+                      minFlexWidth: 120,
+                      columns: [
+                        RgCol(l10n.accCategory, width: narrow ? 130 : 180),
+                        RgCol(l10n.accMonth, width: narrow ? 230 : 290),
+                        RgCol(l10n.accComment),
+                        RgCol(l10n.accAmount, width: 110, right: true),
+                        if (canManage) const RgCol('', width: 148, right: true),
+                      ],
+                      rows: [for (final t in rows) _row(context, l10n, t)],
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -787,6 +801,46 @@ class RecurringSection extends StatelessWidget {
         );
       },
     );
+  }
+
+  RgRow _row(BuildContext context, AppLocalizations l10n, ReportJson t) {
+    final stopped = t['stopped'] == true;
+    final ink = stopped ? AppColors.ink3 : AppColors.ink;
+    return RgRow(key: ValueKey('acc-template-${t.s('id')}'), [
+      RgText(accName(t.o('category')), color: ink),
+      RgTwo(
+        l10n.accEveryMonth(t.i('dayOfMonth')),
+        t.has('endMonth')
+            ? l10n.accFromTo(
+                accMonthLabel(t.s('startMonth')),
+                accMonthLabel(t.s('endMonth')),
+              )
+            : l10n.accFromOn(accMonthLabel(t.s('startMonth'))),
+        weight: rgW6,
+        color: ink,
+      ),
+      stopped
+          ? GlassChip(label: l10n.accStopped, kind: GlassChipKind.wait)
+          : RgText(
+              t.s('comment') ?? '',
+              size: 14,
+              weight: rgW6,
+              color: AppColors.ink2,
+              maxLines: 2,
+            ),
+      RgNum(rpMoney(t.n('amount')), size: 17, weight: rgW8, color: ink),
+      if (canManage)
+        stopped
+            ? null
+            : GlassPill(
+                label: l10n.accStop,
+                icon: Icons.stop_circle_outlined,
+                height: 44,
+                horizontalPadding: 14,
+                blur: false,
+                onPressed: () => _stop(context, t),
+              ),
+    ]);
   }
 }
 
