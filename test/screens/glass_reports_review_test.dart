@@ -8,6 +8,7 @@ import 'package:tap_console/models/dashboard_tab.dart';
 import 'package:tap_console/models/report_json.dart';
 import 'package:tap_console/printing/report_paper.dart';
 import 'package:tap_console/providers/language_provider.dart';
+import 'package:tap_console/screens/reports/report_glass.dart';
 import 'package:tap_console/screens/reports/reports_tab_screen.dart';
 import 'package:tap_console/utils/glass_prefs.dart';
 import 'package:tap_console/widgets/ds/ds.dart';
@@ -590,6 +591,46 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Итого'), findsOneWidget);
+  });
+
+  testWidgets('«Отмены»: старый бокс без итогов — счётчики по длине списка', (
+    tester,
+  ) async {
+    final a = glassReportAnswers();
+    final c = a['cancellations']! as Map<String, dynamic>;
+    // Счётчиков в итогах нет вовсе; списки — как были: 3 позиции, 2 заказа,
+    // 1 списание за счёт заведения.
+    final totals = c['totals'] as Map<String, dynamic>;
+    for (final k in ['lines', 'orders', 'writeOffs']) {
+      totals.remove(k);
+    }
+    final lines = (c['items'] as List).length;
+    final orders = (c['orders'] as List).length;
+    final writeOffs = (c['writeOffs'] as List).length;
+    expect([lines, orders, writeOffs], everyElement(greaterThan(0)));
+    await _pump(tester, GlassReportsBox(answers: a));
+    await openGlassReport(tester, ReportSection.cancellations);
+    final pills = tester.widget<RgPills<int>>(
+      find.byKey(const ValueKey('cancel-kinds')),
+    );
+    expect(
+      [for (final p in pills.pills) p.count],
+      ['${lines + orders + writeOffs}', '$lines', '$orders', '$writeOffs'],
+    );
+  });
+
+  testWidgets('«Отмены»: бокс прислал ноль — стоит ноль, а не длина списка', (
+    tester,
+  ) async {
+    final a = glassReportAnswers();
+    final c = a['cancellations']! as Map<String, dynamic>;
+    (c['totals'] as Map<String, dynamic>)['orders'] = 0;
+    await _pump(tester, GlassReportsBox(answers: a));
+    await openGlassReport(tester, ReportSection.cancellations);
+    final pills = tester.widget<RgPills<int>>(
+      find.byKey(const ValueKey('cancel-kinds')),
+    );
+    expect(pills.pills[2].count, '0');
   });
 
   testWidgets('«Журнал»: роль словом, а не кодом', (tester) async {

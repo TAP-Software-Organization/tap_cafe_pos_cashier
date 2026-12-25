@@ -96,6 +96,11 @@ class _CancellationsBodyState extends State<_CancellationsBody> {
     final orders = d.l('orders');
     final items = d.l('items');
     final writeOffs = d.l('writeOffs');
+    int counted(String key, List<ReportJson> list) =>
+        t.has(key) ? t.i(key) : list.length;
+    final nLines = counted('lines', items);
+    final nOrders = counted('orders', orders);
+    final nWriteOffs = counted('writeOffs', writeOffs);
 
     String no(ReportJson r) =>
         r.s('publicNumber') ?? r.s('number') ?? r.s('orderNumber') ?? '';
@@ -459,14 +464,16 @@ class _CancellationsBodyState extends State<_CancellationsBody> {
                 pills: [
                   // Счётчики — из итогов бокса, как и главное число: список
                   // бокс может прислать не весь, а итог считает по всем.
+                  // Старый бокс итога не присылает — тогда длина списка, а
+                  // не ноль над непустым списком.
                   RgPill(
                     -1,
                     l10n.repGlassAll,
-                    count: '${t.i('lines') + t.i('orders') + t.i('writeOffs')}',
+                    count: '${nLines + nOrders + nWriteOffs}',
                   ),
-                  RgPill(0, l10n.rpLinesOff, count: '${t.i('lines')}'),
-                  RgPill(1, l10n.rpCancelledOrders, count: '${t.i('orders')}'),
-                  RgPill(2, l10n.rpOnTheHouse, count: '${t.i('writeOffs')}'),
+                  RgPill(0, l10n.rpLinesOff, count: '$nLines'),
+                  RgPill(1, l10n.rpCancelledOrders, count: '$nOrders'),
+                  RgPill(2, l10n.rpOnTheHouse, count: '$nWriteOffs'),
                 ],
               ),
               const SizedBox(height: AppSpace.g3),
