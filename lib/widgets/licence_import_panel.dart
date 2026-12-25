@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../l10n/app_l10n.dart';
+import '../screens/system_settings/shared/settings_card.dart';
 import '../l10n/app_localizations.dart';
 import '../services/licence_api_service.dart';
 import '../utils/tokens.dart';
-import 'ds/ds.dart';
 
 /// Loads a licence by hand, for a cafe that has been offline too long for the
 /// box to fetch one. Zakazet sends the text, the manager pastes it here, and
@@ -106,13 +106,13 @@ class _LicenceImportPanelState extends State<LicenceImportPanel> {
 
     return Padding(
       padding: const EdgeInsets.only(top: AppSpace.s5),
-      child: DsPanel(
+      child: SettingsPanel(
         title: l10n.licenceImportTitle,
         subtitle: l10n.licenceImportSubtitle,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            DsField(
+            SettingsTextField(
               label: l10n.licenceImportField,
               controller: _text,
               errorText: _error,
@@ -123,13 +123,15 @@ class _LicenceImportPanelState extends State<LicenceImportPanel> {
             Row(
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
-                DsButton(
+                SettingsButton(
                   label: l10n.licenceImportPaste,
                   onPressed: _busy ? null : _paste,
                 ),
                 const SizedBox(width: AppSpace.s2),
-                DsButton.primary(
+                // Чёрная, не красная: красное на экране — одно.
+                SettingsButton(
                   label: l10n.licenceImportAction,
+                  primary: true,
                   onPressed: _busy ? null : _load,
                 ),
               ],

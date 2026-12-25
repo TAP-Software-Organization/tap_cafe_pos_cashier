@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../config/api_config.dart';
 import '../dev/dev_server_panel.dart' show normalizeBaseUrl;
 import '../l10n/app_l10n.dart';
+import '../screens/system_settings/shared/settings_card.dart';
 import '../utils/colors.dart';
 import '../utils/style.dart';
 import '../utils/tokens.dart';
@@ -42,43 +43,23 @@ class _ServerAddressPanelState extends State<ServerAddressPanel> {
   Widget build(BuildContext context) {
     final l10n = l10nOf(context);
 
-    return DsPanel(
+    // Без белой панели: строка стоит в карточке раздела, как на остальных
+    // вкладках настроек.
+    return SettingsPanel(
       title: l10n.serverAddress,
       subtitle: l10n.serverAddressSub,
       child: ValueListenableBuilder<String>(
         valueListenable: ApiConfig.changes,
-        builder: (context, address, _) => DsRow(
-          children: [
-            const DsIconTile(icon: Icons.dns_outlined),
-            const SizedBox(width: AppSpace.s3),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    address,
-                    style: AppStyle.labelSm.copyWith(
-                      color: AppColors.textPrimary,
-                    ),
-                  ),
-                  Text(
-                    ApiConfig.source,
-                    style: AppStyle.paraXs.copyWith(
-                      color: AppColors.textTertiary,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            if (widget.canManage) ...[
-              const SizedBox(width: AppSpace.s3),
-              DsButton(
-                label: l10n.serverAddressChange,
-                onPressed: () => _edit(context, address),
-              ),
-            ],
-          ],
+        builder: (context, address, _) => SettingsInfoRow(
+          icon: Icons.dns_outlined,
+          title: address,
+          subtitle: ApiConfig.source,
+          trailing: widget.canManage
+              ? SettingsButton(
+                  label: l10n.serverAddressChange,
+                  onPressed: () => _edit(context, address),
+                )
+              : null,
         ),
       ),
     );

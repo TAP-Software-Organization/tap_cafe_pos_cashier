@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../l10n/app_l10n.dart';
+import '../screens/system_settings/shared/settings_card.dart';
 import '../services/settings_api_service.dart';
 import '../utils/colors.dart';
 import '../utils/style.dart';
@@ -75,7 +76,9 @@ class _MenuPasswordPanelState extends State<MenuPasswordPanel> {
   Widget build(BuildContext context) {
     final l10n = l10nOf(context);
 
-    return DsPanel(
+    // Без белой панели: строка стоит в карточке раздела, как на остальных
+    // вкладках настроек.
+    return SettingsPanel(
       title: l10n.menuPassword,
       subtitle: l10n.menuPasswordSub,
       child: _loading
@@ -86,30 +89,16 @@ class _MenuPasswordPanelState extends State<MenuPasswordPanel> {
           : Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                DsRow(
-                  children: [
-                    DsIconTile(
-                      icon: _isSet ? Icons.lock_outline : Icons.lock_open,
-                    ),
-                    const SizedBox(width: AppSpace.s3),
-                    Expanded(
-                      child: Text(
-                        _isSet ? l10n.menuPasswordSet : l10n.menuPasswordUnset,
-                        style: AppStyle.labelSm.copyWith(
-                          color: _isSet
-                              ? AppColors.textPrimary
-                              : AppColors.textError,
-                        ),
-                      ),
-                    ),
-                    if (widget.canManage) ...[
-                      const SizedBox(width: AppSpace.s3),
-                      DsButton(
-                        label: l10n.menuPasswordChange,
-                        onPressed: _edit,
-                      ),
-                    ],
-                  ],
+                SettingsInfoRow(
+                  icon: _isSet ? Icons.lock_outline : Icons.lock_open,
+                  title: _isSet ? l10n.menuPasswordSet : l10n.menuPasswordUnset,
+                  titleColor: _isSet ? AppColors.ink : AppColors.tintInk,
+                  trailing: widget.canManage
+                      ? SettingsButton(
+                          label: l10n.menuPasswordChange,
+                          onPressed: _edit,
+                        )
+                      : null,
                 ),
                 if (_error != null) ...[
                   const SizedBox(height: AppSpace.s2),

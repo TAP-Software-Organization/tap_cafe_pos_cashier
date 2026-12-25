@@ -165,6 +165,122 @@ class SettingsCard extends StatelessWidget {
   }
 }
 
+/// Панель вкладки без белой коробки: шапка части (название и серая
+/// подпись), справа от неё — действие, ниже содержимое. Параметры как у
+/// прежней `DsPanel`, замена — переименование.
+class SettingsPanel extends StatelessWidget {
+  const SettingsPanel({
+    super.key,
+    required this.child,
+    this.title,
+    this.subtitle,
+    this.trailing,
+  });
+
+  final String? title;
+  final String? subtitle;
+  final Widget? trailing;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final head = title == null
+        ? null
+        : SettingsGroupHead(title: title!, hint: subtitle);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (head != null && trailing == null) head,
+          if (trailing != null)
+            Row(
+              children: [
+                Expanded(child: head ?? const SizedBox.shrink()),
+                const SizedBox(width: 12),
+                trailing!,
+              ],
+            ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            child: child,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Строка со значением: значок в мягкой плашке, название и серая вторая
+/// строка, справа — действие. 64 px на волоске, как строка принтера.
+class SettingsInfoRow extends StatelessWidget {
+  const SettingsInfoRow({
+    super.key,
+    required this.icon,
+    required this.title,
+    this.subtitle,
+    this.titleColor = AppColors.ink,
+    this.trailing,
+  });
+
+  final IconData icon;
+  final String title;
+  final String? subtitle;
+  final Color titleColor;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      constraints: const BoxConstraints(minHeight: 64),
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: AppColors.hair)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: AppColors.soft2,
+              borderRadius: BorderRadius.circular(AppRadius.inner),
+            ),
+            child: GlassGlyph.of(icon, size: 22, color: AppColors.ink),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  title,
+                  style: AppStyle.body.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: titleColor,
+                  ),
+                ),
+                if (subtitle != null && subtitle!.isNotEmpty)
+                  Text(
+                    subtitle!,
+                    style: AppStyle.caption.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.ink3,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          if (trailing != null) ...[const SizedBox(width: 12), trailing!],
+        ],
+      ),
+    );
+  }
+}
+
 /// Серое поле набора: подпись 14/700 сверху, значение 16/700 в мягкой
 /// коробке 56 px; то, в которое пишут, обведено чёрным.
 class _SettingsInput extends StatelessWidget {

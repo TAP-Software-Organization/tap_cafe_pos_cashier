@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../l10n/app_l10n.dart';
+import '../screens/system_settings/shared/settings_card.dart';
 import '../services/receipt_logo_api_service.dart';
 import '../utils/api_error_message.dart';
 import '../utils/colors.dart';
@@ -101,7 +102,8 @@ class _ReceiptLogoCardState extends State<ReceiptLogoCard> {
   Widget build(BuildContext context) {
     final l10n = l10nOf(context);
 
-    return DsPanel(
+    // Содержимое — набором настроек, без белой панели.
+    return SettingsPanel(
       title: l10n.receiptLogoTitle,
       subtitle: l10n.receiptLogoSubtitle,
       child: Column(
@@ -165,18 +167,19 @@ class _ReceiptLogoCardState extends State<ReceiptLogoCard> {
                 spacing: AppSpace.s2,
                 runSpacing: AppSpace.s2,
                 children: [
-                  DsButton.primary(
+                  // Чёрная, не красная: красное на экране — одно.
+                  SettingsButton(
                     label: _logo == null
                         ? l10n.receiptLogoChoose
                         : l10n.receiptLogoReplace,
                     icon: Icons.upload_outlined,
-                    busy: _busy,
+                    primary: true,
                     onPressed: _busy ? null : _pick,
                   ),
                   if (_logo != null)
-                    DsButton(
+                    SettingsButton(
                       label: l10n.receiptLogoRemove,
-                      variant: DsButtonVariant.danger,
+                      danger: true,
                       onPressed: _busy ? null : _clear,
                     ),
                 ],
