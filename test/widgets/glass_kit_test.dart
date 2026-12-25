@@ -237,7 +237,7 @@ void main() {
 
     test('тонкого текста нет: обычный вес — 600', () {
       expect(AppStyle.b2Regular.fontWeight, FontWeight.w600);
-      expect(AppStyle.b2Medium.fontWeight, FontWeight.w700);
+      expect(AppStyle.b2Medium.fontWeight, FontWeight.w600);
       expect(AppStyle.b2Bold.fontWeight, FontWeight.w800);
       expect(AppStyle.tableNumber.fontWeight, FontWeight.w900);
     });

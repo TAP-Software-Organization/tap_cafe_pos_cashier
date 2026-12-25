@@ -16,3 +16,4 @@ export 'glass_keyboard.dart';
 export 'glass_numpad.dart';
 export 'glass_surface.dart';
 export 'glass_topbar.dart';
+export 'glass_icons.dart';
