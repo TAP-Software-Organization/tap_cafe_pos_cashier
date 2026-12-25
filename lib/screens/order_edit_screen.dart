@@ -207,7 +207,121 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
   void _showRead(PosOrder fresh) {
     _lastSeen = fresh;
     _readIsNewer = true;
-    _readOver = context.read<OrderProvider>().orderById(widget.order.id);
+    _readOver = _orders.orderById(widget.order.id);
+    _unconfirmed = false;
+    _missedDrop = false;
+    // Вид заказа мог смениться не здесь (пересадили с другой кассы): полоса
+    // и плитки — про заказ, какой он на боксе. Выбор кассира в «Деталях»,
+    // если он есть, остаётся несохранённой правкой.
+    final kind = OrderType.fromString(fresh.orderType);
+    if (!_typeChanged) _type = kind;
+    _typeWas = kind;
+  }
+
+  // ─── заказ выпал из списка ──────────────────────────────────────────────
+  //
+  // Список в провайдере — отфильтрованная страница живых заказов. Заказ,
+  // оплаченный с другой кассы, отменённый или сменивший вид, из неё
+  // пропадает, и экран без этого остался бы на последнем снимке с живыми
+  // «Оплатить», «Счёт», «Отменить».
+
+  late final OrderProvider _orders = context.read<OrderProvider>();
+
+  /// Заказ хоть раз был в списке: только тогда его пропажа что-то значит.
+  bool _wasListed = false;
+
+  /// Заказ читается у бокса, потому что из списка он пропал. Пока так, экран
+  /// занят.
+  bool _reading = false;
+
+  /// Пока читали, список обновился ещё раз — прочитать снова.
+  bool _readAgain = false;
+
+  /// Заказа в списке нет, а у бокса он после этого ещё не прочитан: на
+  /// экране снимок, которому верить нельзя.
+  bool _unconfirmed = false;
+
+  /// Список обновился без заказа, пока экран сохранял или делал действие;
+  /// разобраться с этим надо, когда он освободится.
+  bool _missedDrop = false;
+
+  /// Экран уже закрывается: второй раз не закрывать.
+  bool _closed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _wasListed = _orders.orderById(widget.order.id) != null;
+    _orders.addListener(_onOrders);
+  }
+
+  void _onOrders() {
+    if (!mounted || _closed) return;
+    // Идущее или неудавшееся обновление о заказе ничего не говорит.
+    if (_orders.isLoading || _orders.error != null) return;
+    if (_orders.orderById(widget.order.id) != null) {
+      _wasListed = true;
+      _unconfirmed = false;
+      _missedDrop = false;
+      return;
+    }
+    if (!_wasListed) return;
+    _unconfirmed = true;
+    // Сохранение и действие читают заказ сами и сами решают, закрыть ли
+    // экран; вмешаться сейчас — закрыть его дважды.
+    if (_saving || _acting) {
+      _missedDrop = true;
+      return;
+    }
+    _followBox();
+  }
+
+  /// Заказа в списке больше нет — узнать у бокса, что с ним. Закрыт или
+  /// отменён — экран закрывается; жив (ушёл из фильтра) — показывается
+  /// таким, каким его отдал бокс. Не прочитали — остаётся снимок, и любое
+  /// действие сначала дочитает заказ само (см. [_actOnce]).
+  Future<void> _followBox() async {
+    if (_reading) {
+      _readAgain = true;
+      return;
+    }
+    setState(() => _reading = true);
+    PosOrder? fresh;
+    do {
+      _readAgain = false;
+      fresh = await _readOrder();
+    } while (_readAgain && mounted);
+    if (!mounted) return;
+    setState(() => _reading = false);
+    if (_closed || fresh == null) return;
+    // Пока читали, заказ вернулся в список — верим списку.
+    if (_orders.orderById(widget.order.id) != null) return;
+    if (fresh.isSettled) {
+      _close(l10nOfRead(context).orderTilesOrderClosed);
+      return;
+    }
+    final read = fresh;
+    setState(() => _showRead(read));
+  }
+
+  /// Закрыть экран туда, откуда открыт, — один раз. Окна, открытые поверх
+  /// него, закрываются вместе с ним как отменённые.
+  void _close([String? message]) {
+    if (_closed) return;
+    _closed = true;
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+    final route = ModalRoute.of(context);
+    // Экран уже ушёл сам (кассир нажал «назад») — закрывать нечего, а pop
+    // снял бы то, что под ним.
+    if (route != null && !route.isActive) return;
+    if (route != null && !route.isCurrent) {
+      navigator.popUntil((other) => other == route);
+    }
+    navigator.pop();
+    if (message != null) {
+      messenger.showSnackBar(SnackBar(content: Text(message)));
+    }
   }
 
   /// Заказ у бокса напрямую, мимо списка. Null — прочитать не удалось.
@@ -232,15 +346,17 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
   /// ушло бы в бокс вторым запросом.
   bool _acting = false;
 
-  /// Экран занят: сохраняет, ведёт ход с деньгами или делает действие.
+  /// Экран занят: сохраняет, ведёт ход с деньгами, делает действие или
+  /// дочитывает заказ, выпавший из списка.
   /// Пока так, не нажимается ничего, что ходит в бокс.
-  bool get _busy => _saving || _moveBusy || _acting;
+  bool get _busy => _saving || _moveBusy || _acting || _reading;
 
   /// У бокса уже спросили, кто везёт этот заказ.
   bool _askedCourier = false;
 
   @override
   void dispose() {
+    _orders.removeListener(_onOrders);
     _phone.dispose();
     _address.dispose();
     _price.dispose();
@@ -476,7 +592,8 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
     final l10n = l10nOfRead(context);
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
-    if (!await _persist() || !mounted) return;
+    if (!await _persist() || !mounted || _closed) return;
+    _closed = true;
     navigator.pop();
     messenger.showSnackBar(SnackBar(content: Text(l10n.orderSaved)));
   }
@@ -789,12 +906,20 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
     bool Function(OrderActions actions) can,
     Future<void> Function(OrderActions actions) go,
   ) async {
-    if (_busy) return;
+    if (_busy || _closed) return;
     setState(() => _acting = true);
     try {
       await _actOnce(can, go);
     } finally {
-      if (mounted) setState(() => _acting = false);
+      if (mounted) {
+        setState(() => _acting = false);
+        // Пока действие шло, заказ пропал из списка, а само действие его
+        // у бокса не читало.
+        if (_missedDrop) {
+          _missedDrop = false;
+          _onOrders();
+        }
+      }
     }
   }
 
@@ -856,12 +981,32 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
         ).showSnackBar(SnackBar(content: Text(l10n.orderViewFailed)));
         return;
       }
+    } else if (_orders.orderById(widget.order.id) == null) {
+      // Заказа в списке нет: на экране снимок, и что с заказом сейчас,
+      // знает только бокс. Не прочитали — действие не делается.
+      final messenger = ScaffoldMessenger.of(context);
+      final l10n = l10nOfRead(context);
+      fresh = await _readOrder();
+      if (!mounted || _closed) return;
+      if (fresh == null) {
+        messenger.showSnackBar(SnackBar(content: Text(l10n.orderViewFailed)));
+        return;
+      }
+      // Был в списке, пропал и у бокса закрыт или отменён — то же, что
+      // узнал бы экран сам, успей он дочитать: закрыться и сказать почему.
+      if (fresh.isSettled && _wasListed) {
+        _close(l10n.orderTilesOrderClosed);
+        return;
+      }
+      final read = fresh;
+      setState(() => _showRead(read));
     }
 
-    final provider = context.read<OrderProvider>();
+    final provider = _orders;
     final id = widget.order.id;
-    final before = fresh ?? provider.orderById(id);
-    final actions = _actionsFor(fresh ?? _orderNow);
+    final before = fresh ?? _orderNow;
+    final listedBefore = provider.orderById(id) != null;
+    final actions = _actionsFor(before);
     if (!can(actions)) {
       // Молча не отказываем: кассир нажал плитку и ждёт её окна. Заказ за
       // это время закрыли, или сохранённые правки сняли само действие.
@@ -879,13 +1024,27 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
       return;
     }
     await go(actions);
-    if (!mounted) return;
+    if (!mounted || _closed) return;
 
-    final now = provider.orderById(id);
-    final gone = before != null && now == null;
-    final split = before != null && now != null && _units(now) < _units(before);
-    if (gone || split || (now?.isSettled ?? false)) {
-      Navigator.of(context).pop();
+    var now = provider.orderById(id);
+    if (now == null) {
+      // Был в списке и ушёл из него — как карточка в списке: экран
+      // закрывается туда, откуда открыт.
+      if (listedBefore) {
+        _close();
+        return;
+      }
+      // В списке его и не было: чем кончилось действие, знает только бокс.
+      now = await _readOrder();
+      if (!mounted || _closed) return;
+      if (now == null) {
+        setState(() => _unconfirmed = true);
+        return;
+      }
+      _showRead(now);
+    }
+    if (_units(now) < _units(before) || now.isSettled) {
+      _close();
       return;
     }
     setState(() {});
@@ -1612,7 +1771,8 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
                 // та же панель, что в карточке заказа. При несохранённых
                 // правках она сначала просит сохранить; пока экран занят
                 // (сохраняет, делает действие) — закрыта вовсе: её кнопки
-                // ходят в бокс сами, мимо общего «занято».
+                // ходят в бокс сами, мимо общего «занято». Заказ выпал из
+                // списка и у бокса не прочитан — касание сначала дочитает.
                 if (stage == DeliveryStage.failed &&
                     actions.couriers != null) ...[
                   Stack(
@@ -1623,7 +1783,7 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
                         couriers: actions.couriers!,
                         backLabel: l10n.payGlassToOrder,
                       ),
-                      if (_changed || busy)
+                      if (_changed || busy || _unconfirmed)
                         Positioned.fill(
                           child: GestureDetector(
                             key: const ValueKey('order-failed-guard'),

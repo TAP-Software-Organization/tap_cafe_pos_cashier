@@ -1202,6 +1202,238 @@ void main() {
     });
   });
 
+  group('заказ выпал из списка', () {
+    /// Список кассы — страница живых заказов этого вида: заказа в ней
+    /// больше нет, хотя у бокса он читается.
+    Future<void> dropFromList(
+      WidgetTester tester,
+      TileScreen screen,
+      PosOrder onTheBox,
+    ) async {
+      screen.box
+        ..order = onTheBox
+        ..listAs = (_) => null;
+      // Событие сокета: тихое обновление списка.
+      await screen.orders.softRefresh();
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('оплатили с другой кассы — экран закрывается и говорит '
+        'почему', (tester) async {
+      final screen = await openOrderTiles(tester, tileOrder(billed: true));
+      expect(_enabled(tester, 'order-tile-bill'), isTrue);
+
+      await dropFromList(
+        tester,
+        screen,
+        tileOrder(billed: true, paid: 40, cancelled: 'CLOSED'),
+      );
+
+      expect(screen.box.reads, 1);
+      expect(_screen, findsNothing);
+      expect(find.text('Заказ уже закрыт'), findsOneWidget);
+      expect(find.text('открыть'), findsOneWidget);
+      expect(screen.box.said, isEmpty);
+    });
+
+    testWidgets('отменили с другой кассы — экран закрывается', (tester) async {
+      final screen = await openOrderTiles(tester, tileOrder());
+      await dropFromList(tester, screen, tileOrder(cancelled: 'CANCELLED'));
+      expect(_screen, findsNothing);
+      expect(find.text('Заказ уже закрыт'), findsOneWidget);
+    });
+
+    testWidgets('сменил вид и ушёл из фильтра — экран показывает заказ, '
+        'каким его отдал бокс', (tester) async {
+      final screen = await openOrderTiles(tester, tileOrder(billed: true));
+      expect(_key('order-tile-hand-over'), findsNothing);
+
+      await dropFromList(
+        tester,
+        screen,
+        tileOrder(type: 'TAKEAWAY', billed: true),
+      );
+
+      expect(_screen, findsOneWidget);
+      expect(find.text('Заказ уже закрыт'), findsNothing);
+      // Плитки и полоса — уже заказа «с собой».
+      expect(_key('order-tile-hand-over'), findsOneWidget);
+      expect(_tile(tester, 'order-glass-move').label, 'Тип заказа');
+      expect(
+        find.textContaining('С собой № 12', findRichText: true),
+        findsOneWidget,
+      );
+
+      // Следующее событие — снова чтение у бокса: заказ тем временем
+      // оплатили.
+      await dropFromList(
+        tester,
+        screen,
+        tileOrder(type: 'TAKEAWAY', paid: 40, cancelled: 'CLOSED'),
+      );
+      expect(screen.box.reads, 2);
+      expect(_screen, findsNothing);
+    });
+
+    testWidgets('пока заказ дочитывается, плитки и главная кнопка выключены', (
+      tester,
+    ) async {
+      final screen = await openOrderTiles(tester, tileOrder(billed: true));
+      final answer = Completer<void>();
+      screen.box
+        ..holdRead = answer
+        ..listAs = (_) => null;
+      await screen.orders.softRefresh();
+      await tester.pump();
+
+      for (final key in ['order-tile-bill', 'order-tile-cancel']) {
+        expect(_enabled(tester, key), isFalse, reason: key);
+      }
+      expect(
+        tester.widget<GlassPrimaryButton>(_key('order-glass-pay')).onPressed,
+        isNull,
+      );
+      // Касание в это время не делает ничего.
+      await tester.tap(_key('order-glass-pay'), warnIfMissed: false);
+      await tester.pump();
+      expect(find.byType(PaymentDrawer), findsNothing);
+
+      screen.box.holdRead = null;
+      answer.complete();
+      await tester.pumpAndSettle();
+      expect(_screen, findsOneWidget);
+      expect(_enabled(tester, 'order-tile-bill'), isTrue);
+      expect(
+        tester.widget<GlassPrimaryButton>(_key('order-glass-pay')).onPressed,
+        isNotNull,
+      );
+    });
+
+    testWidgets('прочитать не удалось — действие сначала дочитывает заказ и '
+        'без него не делается', (tester) async {
+      final screen = await openOrderTiles(tester, tileOrder(billed: true));
+      screen.box
+        ..refuseRead = true
+        ..listAs = (_) => null;
+      await screen.orders.softRefresh();
+      await tester.pumpAndSettle();
+      // Снимок остался на экране.
+      expect(_screen, findsOneWidget);
+
+      await _tap(tester, 'order-glass-pay');
+      expect(find.byType(PaymentDrawer), findsNothing);
+      expect(find.text('Не удалось загрузить заказ'), findsOneWidget);
+
+      // Бокс снова отвечает: заказ тем временем оплатили — оплаты нет.
+      screen.box
+        ..refuseRead = false
+        ..order = tileOrder(billed: true, paid: 40, cancelled: 'CLOSED');
+      await _tap(tester, 'order-glass-pay');
+      expect(find.byType(PaymentDrawer), findsNothing);
+      expect(screen.box.said, isEmpty);
+      // И экран закрылся: заказа больше нет. (Почему — сказано следом за
+      // прежним сообщением: они идут по очереди.)
+      expect(_screen, findsNothing);
+    });
+
+    testWidgets('заказа в списке нет, снимок устарел — действие идёт по '
+        'заказу, прочитанному у бокса', (tester) async {
+      final screen = await openOrderTiles(tester, tileOrder(billed: true));
+      screen.box
+        ..refuseRead = true
+        ..listAs = (_) => null;
+      await screen.orders.softRefresh();
+      await tester.pumpAndSettle();
+      screen.box
+        ..refuseRead = false
+        ..order = tileOrder(billed: true, paid: 10);
+      final reads = screen.box.reads;
+
+      await _tap(tester, 'order-glass-pay');
+
+      expect(screen.box.reads, greaterThan(reads));
+      expect(find.byType(PaymentDrawer), findsOneWidget);
+      // Окно оплаты — по заказу с бокса: десять уже внесено.
+      expect(
+        tester
+            .widget<PaymentDrawer>(find.byType(PaymentDrawer))
+            .order
+            .amountPaid,
+        10.0,
+      );
+    });
+
+    testWidgets('доставку сделали «с собой» при открытом списке доставки — '
+        '«Курьер оплатил» не проходит', (tester) async {
+      final screen = await openOrderTiles(
+        tester,
+        deliveryOrder(),
+        delivery: run(DeliveryRunStatus.assigned),
+      );
+      // Список кассы — доставки: заказ другого вида в него не попадает.
+      screen.box
+        ..listAs = ((order) =>
+            order != null && order.orderType == 'DELIVERY' ? order : null)
+        ..onCall = (method, _) {
+          if (method == 'changeOrderType') {
+            screen.box.order = tileOrder(type: 'TAKEAWAY');
+          }
+        };
+
+      await _tap(tester, 'order-glass-row-phone');
+      await tester.tap(
+        find.descendant(
+          of: find.byType(GlassSegments<OrderType>),
+          matching: find.text('С собой'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await _tap(tester, 'order-tile-courier-paid');
+      await _tap(tester, 'order-unsaved-save');
+
+      // Тип уехал; денег курьера никто не спросил и не записал.
+      expect(screen.box.said, ['changeOrderType']);
+      expect(find.textContaining('Принять'), findsNothing);
+      expect(
+        find.text('Это действие для заказа сейчас недоступно'),
+        findsOneWidget,
+      );
+      // Экран остался и показывает заказ «с собой»: плиток доставки нет.
+      expect(_screen, findsOneWidget);
+      expect(_key('order-tile-courier-paid'), findsNothing);
+      expect(_key('order-tile-courier'), findsNothing);
+      expect(_key('order-tile-hand-over'), findsOneWidget);
+    });
+
+    testWidgets('«Еда вернулась» — заказ отменён, экран закрывается, второй '
+        'раз не нажать', (tester) async {
+      final screen = await openOrderTiles(
+        tester,
+        deliveryOrder(paid: 120),
+        delivery: run(DeliveryRunStatus.failed, failReason: 'NO_ANSWER'),
+      );
+      // Бокс вернул курьеру деньги и отменил заказ; из живых он ушёл.
+      screen.box
+        ..listAs = ((order) => order != null && !order.isSettled ? order : null)
+        ..onCall = (method, _) {
+          if (method == 'courierReturned') {
+            screen.box.order = deliveryOrder(status: 'CANCELLED');
+          }
+        };
+
+      await tester.ensureVisible(_key('food-returned'));
+      await tester.tap(_key('food-returned'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Вернуть 120.00 m'));
+      await tester.pumpAndSettle();
+
+      expect(screen.box.said, ['courierReturned']);
+      expect(_screen, findsNothing);
+      expect(_key('food-returned'), findsNothing);
+      expect(find.text('Заказ уже закрыт'), findsOneWidget);
+    });
+  });
+
   group('сорванная доставка под «занято»', () {
     testWidgets('пока идёт действие, панель с деньгами закрыта заслоном', (
       tester,

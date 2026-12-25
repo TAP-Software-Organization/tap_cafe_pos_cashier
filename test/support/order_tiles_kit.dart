@@ -48,6 +48,9 @@ class TileBox implements OrdersApiService {
   /// Сколько раз заказ читали у бокса напрямую.
   int reads = 0;
 
+  /// Прямое чтение ждёт, пока тест его отпустит.
+  Completer<void>? holdRead;
+
   /// Бокс думает: пока задано, ответ на вызов приходит, только когда тест
   /// его отпустит.
   Completer<void>? hold;
@@ -65,10 +68,14 @@ class TileBox implements OrdersApiService {
     ).firstMatch('${invocation.memberName}')!.group(1)!;
     if (name == 'fetchOrder') {
       reads++;
-      final order = this.order;
-      return refuseRead || order == null
-          ? Future<PosOrder>.error(Exception('Failed to load order'))
-          : Future.value(order);
+      Future<PosOrder> answer() {
+        final order = this.order;
+        return refuseRead || order == null
+            ? Future<PosOrder>.error(Exception('Failed to load order'))
+            : Future.value(order);
+      }
+
+      return holdRead?.future.then((_) => answer()) ?? answer();
     }
     if (name == 'fetchOrders') {
       final listAs = this.listAs;
