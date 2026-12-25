@@ -187,7 +187,11 @@ class _OrderMoneyDialogState extends State<OrderMoneyDialog> {
       // decision rather than arithmetic.
       if (order.writeOffReason != null) ...[
         const SizedBox(height: 12),
-        GlassWindowNote(text: order.writeOffReason!, warning: true),
+        GlassWindowNote(
+          text: order.writeOffReason!,
+          warning: true,
+          maxLines: null,
+        ),
       ],
     ];
 

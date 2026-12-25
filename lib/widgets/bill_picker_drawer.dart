@@ -477,7 +477,7 @@ class _BillPickerDrawerState extends State<BillPickerDrawer> {
           ),
           if (_error != null) ...[
             const SizedBox(height: 10),
-            GlassWindowNote(text: _error!),
+            GlassWindowNote(text: _error!, maxLines: 6),
           ],
           const SizedBox(height: 12),
           const GlassHair(),

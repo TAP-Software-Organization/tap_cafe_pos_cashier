@@ -516,9 +516,14 @@ class GlassWindowNote extends StatelessWidget {
     required this.text,
     this.warning = false,
     this.onDismissed,
+    this.maxLines = 3,
   });
 
   final String text;
+
+  /// Сколько строк показать; null — текст целиком (причина списания, по
+  /// которой потом разбирают деньги, резаться не должна).
+  final int? maxLines;
 
   /// Жёлтая (предупреждение) вместо красной (ошибка).
   final bool warning;
@@ -540,8 +545,8 @@ class GlassWindowNote extends StatelessWidget {
           Expanded(
             child: Text(
               text,
-              maxLines: 3,
-              overflow: TextOverflow.ellipsis,
+              maxLines: maxLines,
+              overflow: maxLines == null ? null : TextOverflow.ellipsis,
               style: AppStyle.label.copyWith(color: fg),
             ),
           ),

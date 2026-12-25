@@ -541,6 +541,7 @@ class _MoveOrderDrawerState extends State<MoveOrderDrawer> {
                 const SizedBox(height: 10),
                 GlassWindowNote(
                   text: _error!,
+                  maxLines: 6,
                   onDismissed: () => setState(() => _error = null),
                 ),
               ],
