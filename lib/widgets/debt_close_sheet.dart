@@ -12,6 +12,7 @@ import '../utils/style.dart';
 import '../utils/tokens.dart';
 import 'ds/ds.dart';
 import 'glass_text_field.dart';
+import 'pay_glass_kit.dart';
 import 'staff_name.dart';
 
 enum _Kind { customer, staff }
@@ -211,22 +212,25 @@ class _DebtCloseSheetState extends State<DebtCloseSheet> {
           : l10n.debtLinkTitle,
       subtitle: widget.orderLabel,
       onClose: () => Navigator.of(context).pop(false),
-      footer: DsButton.primary(
+      footer: GlassPrimaryButton(
         label: moving == null
             ? l10n.debtConfirm(Money.format(widget.amount))
             : l10n.debtMoveConfirm(Money.format(widget.amount)),
-        expand: true,
+        icon: Icons.check,
         busy: _busy,
         onPressed: _ready ? _confirm : null,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          DsSegment<_Kind>(
-            items: [
-              DsSegmentItem(value: _Kind.customer, label: l10n.debtorCustomers),
-              DsSegmentItem(value: _Kind.staff, label: l10n.debtorStaff),
+          GlassTabs<_Kind>(
+            tabs: [
+              GlassTab(value: _Kind.customer, label: l10n.debtorCustomers),
+              GlassTab(value: _Kind.staff, label: l10n.debtorStaff),
             ],
+            fill: true,
+            blur: false,
+            moreLabel: l10n.glassMore,
             value: _kind,
             onChanged: (k) => setState(() {
               _kind = k;
@@ -254,9 +258,11 @@ class _DebtCloseSheetState extends State<DebtCloseSheet> {
             const SizedBox(height: AppSpace.s2),
             Align(
               alignment: Alignment.centerLeft,
-              child: DsButton(
+              child: GlassPill(
                 label: l10n.back,
-                size: DsButtonSize.sm,
+                tone: GlassPillTone.strong,
+                height: AppLayout.touchMin,
+                blur: false,
                 icon: Icons.arrow_back,
                 onPressed: () => setState(() => _creating = false),
               ),
@@ -276,8 +282,9 @@ class _DebtCloseSheetState extends State<DebtCloseSheet> {
             else if (list.isEmpty)
               Text(
                 l10n.debtorNone,
-                style: AppStyle.b2Regular.copyWith(
-                  color: AppColors.textTertiary,
+                style: AppStyle.label.copyWith(
+                  color: AppColors.ink3,
+                  fontWeight: FontWeight.w600,
                 ),
               )
             else
@@ -286,10 +293,12 @@ class _DebtCloseSheetState extends State<DebtCloseSheet> {
               const SizedBox(height: AppSpace.s2),
               Align(
                 alignment: Alignment.centerLeft,
-                child: DsButton(
+                child: GlassPill(
                   label: l10n.debtNewCustomer,
-                  size: DsButtonSize.sm,
-                  icon: Icons.person_add_alt,
+                  tone: GlassPillTone.strong,
+                  height: AppLayout.touchMin,
+                  blur: false,
+                  icon: Icons.add,
                   onPressed: () => setState(() {
                     _creating = true;
                     _chosen = null;
@@ -303,7 +312,10 @@ class _DebtCloseSheetState extends State<DebtCloseSheet> {
           if (moving != null) ...[
             Text(
               l10n.debtMoveHint,
-              style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
+              style: AppStyle.caption.copyWith(
+                color: AppColors.ink3,
+                fontWeight: FontWeight.w600,
+              ),
             ),
             const SizedBox(height: AppSpace.s3),
           ],
@@ -314,11 +326,8 @@ class _DebtCloseSheetState extends State<DebtCloseSheet> {
             onChanged: moving == null ? null : (_) => setState(() {}),
           ),
           if (_error != null) ...[
-            const SizedBox(height: AppSpace.s3),
-            Text(
-              _error!,
-              style: AppStyle.b2Regular.copyWith(color: AppColors.textError),
-            ),
+            const SizedBox(height: AppSpace.g5),
+            PayGlassNote(message: _error!),
           ],
         ],
       ),
@@ -328,43 +337,70 @@ class _DebtCloseSheetState extends State<DebtCloseSheet> {
   Widget _row(Debtor d) {
     final chosen = _chosen?.id == d.id;
     return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpace.s2),
-      child: InkWell(
-        onTap: _busy ? null : () => setState(() => _chosen = d),
-        borderRadius: BorderRadius.circular(AppRadius.r12),
-        child: Container(
-          padding: const EdgeInsets.all(AppSpace.s3),
-          decoration: BoxDecoration(
-            color: AppColors.backgroundSecondary,
-            borderRadius: BorderRadius.circular(AppRadius.r12),
-            border: Border.all(
-              color: chosen ? AppColors.borderBrand : Colors.transparent,
+      padding: const EdgeInsets.only(bottom: AppSpace.g3),
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          onTap: _busy ? null : () => setState(() => _chosen = d),
+          borderRadius: BorderRadius.circular(AppRadius.inner),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            decoration: BoxDecoration(
+              color: AppColors.soft,
+              borderRadius: BorderRadius.circular(AppRadius.inner),
             ),
-          ),
-          child: Row(
-            children: [
-              GlassGlyph.of(
-                chosen ? Icons.radio_button_checked : Icons.radio_button_off,
-                size: 20,
-                color: chosen ? AppColors.textBrand : AppColors.textTertiary,
-              ),
-              const SizedBox(width: AppSpace.s3),
-              Expanded(
-                child: StaffNameText(
-                  name: d.name,
-                  roles: d.roles,
-                  style: AppStyle.b1Medium,
-                  twoLines: true,
-                ),
-              ),
-              if (d.phone != null)
-                Text(
-                  d.phone!,
-                  style: AppStyle.b2Regular.copyWith(
-                    color: AppColors.textSecondary,
+            // Выбранный обведён чёрным, как строка в «Долгах».
+            foregroundDecoration: chosen
+                ? BoxDecoration(
+                    borderRadius: BorderRadius.circular(AppRadius.inner),
+                    border: Border.all(color: AppColors.selected, width: 2),
+                  )
+                : null,
+            child: Row(
+              children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: chosen ? AppColors.selected : AppColors.soft2,
+                    shape: BoxShape.circle,
+                  ),
+                  child: GlassGlyph(
+                    chosen
+                        ? GlassIcons.check
+                        : (_kind == _Kind.staff
+                              ? GlassIcons.users
+                              : GlassIcons.user),
+                    size: 20,
+                    color: chosen ? AppColors.onSelected : AppColors.ink2,
                   ),
                 ),
-            ],
+                const SizedBox(width: AppSpace.g5),
+                Expanded(
+                  child: StaffNameText(
+                    name: d.name,
+                    roles: d.roles,
+                    style: AppStyle.body.copyWith(
+                      color: AppColors.ink,
+                      fontWeight: FontWeight.w700,
+                    ),
+                    twoLines: true,
+                  ),
+                ),
+                if (d.phone != null) ...[
+                  const SizedBox(width: AppSpace.g3),
+                  Text(
+                    d.phone!,
+                    maxLines: 1,
+                    style: AppStyle.caption.copyWith(
+                      color: AppColors.ink2,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ],
+            ),
           ),
         ),
       ),

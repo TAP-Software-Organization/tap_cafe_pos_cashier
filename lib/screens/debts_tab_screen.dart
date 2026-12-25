@@ -235,7 +235,7 @@ class _DebtsTabScreenState extends State<DebtsTabScreen> {
                 Row(
                   children: [
                     Flexible(
-                      flex: 5,
+                      flex: g.narrow ? 3 : 5,
                       child: GlassTabs<String>(
                         tabs: [
                           GlassTab(value: 'open', label: l10n.debtsOpen),
@@ -252,7 +252,7 @@ class _DebtsTabScreenState extends State<DebtsTabScreen> {
                     ),
                     SizedBox(width: pad),
                     Flexible(
-                      flex: 7,
+                      flex: g.narrow ? 4 : 7,
                       child: GlassTabs<String>(
                         tabs: [
                           GlassTab(value: '', label: l10n.debtsAll),
@@ -271,15 +271,19 @@ class _DebtsTabScreenState extends State<DebtsTabScreen> {
                         },
                       ),
                     ),
-                    SizedBox(width: pad),
-                    Expanded(
-                      flex: 5,
-                      child: GlassTextField.search(
-                        controller: _search,
-                        hintText: l10n.debtorSearch,
-                        onChanged: _onSearch,
+                    // На узком экране поиску в этом ряду места нет (вкладки
+                    // ушли бы в «Ещё») — он стоит в карточке списка.
+                    if (!g.narrow) ...[
+                      SizedBox(width: pad),
+                      Expanded(
+                        flex: 5,
+                        child: GlassTextField.search(
+                          controller: _search,
+                          hintText: l10n.debtorSearch,
+                          onChanged: _onSearch,
+                        ),
                       ),
-                    ),
+                    ],
                   ],
                 ),
                 SizedBox(height: pad),
@@ -294,6 +298,15 @@ class _DebtsTabScreenState extends State<DebtsTabScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
+                              if (g.narrow)
+                                Padding(
+                                  padding: const EdgeInsets.only(bottom: 6),
+                                  child: GlassTextField.search(
+                                    controller: _search,
+                                    hintText: l10n.debtorSearch,
+                                    onChanged: _onSearch,
+                                  ),
+                                ),
                               Padding(
                                 padding: const EdgeInsets.fromLTRB(
                                   10,
@@ -310,7 +323,8 @@ class _DebtsTabScreenState extends State<DebtsTabScreen> {
                                         ),
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
-                                        style: AppStyle.sum.copyWith(
+                                        style: AppStyle.title.copyWith(
+                                          fontSize: 20,
                                           color: AppColors.ink,
                                           fontWeight: FontWeight.w800,
                                         ),
@@ -859,9 +873,9 @@ class _UnlinkSheetState extends State<_UnlinkSheet> {
       title: l10n.debtUnlinkTitle,
       subtitle: widget.debt.debtorName,
       onClose: () => Navigator.of(context).pop(false),
-      footer: DsButton.primary(
+      footer: GlassPrimaryButton(
         label: l10n.debtUnlink,
-        expand: true,
+        icon: Icons.block,
         busy: _busy,
         onPressed: !_busy && _reason.text.trim().isNotEmpty ? _go : null,
       ),
@@ -870,12 +884,18 @@ class _UnlinkSheetState extends State<_UnlinkSheet> {
         children: [
           Text(
             l10n.debtRemaining(Money.format(widget.debt.remaining)),
-            style: AppStyle.b1Semibold,
+            style: AppStyle.sum.copyWith(
+              color: AppColors.ink,
+              fontWeight: FontWeight.w800,
+            ),
           ),
-          const SizedBox(height: AppSpace.s2),
+          const SizedBox(height: AppSpace.g3),
           Text(
             l10n.debtUnlinkHint,
-            style: AppStyle.b2Regular.copyWith(color: AppColors.textSecondary),
+            style: AppStyle.label.copyWith(
+              color: AppColors.ink2,
+              fontWeight: FontWeight.w600,
+            ),
           ),
           const SizedBox(height: AppSpace.s4),
           GlassTextField(
@@ -885,11 +905,8 @@ class _UnlinkSheetState extends State<_UnlinkSheet> {
             onChanged: (_) => setState(() {}),
           ),
           if (_error != null) ...[
-            const SizedBox(height: AppSpace.s3),
-            Text(
-              _error!,
-              style: AppStyle.b2Regular.copyWith(color: AppColors.textError),
-            ),
+            const SizedBox(height: AppSpace.g5),
+            PayGlassNote(message: _error!),
           ],
         ],
       ),
