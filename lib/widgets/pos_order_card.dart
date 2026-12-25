@@ -234,6 +234,13 @@ class PosOrderCard extends StatelessWidget {
   /// везёт или как платит гость; у остальных — сколько осталось.
   String _sumNote(BuildContext context, _DeliveryView? delivery) {
     final l10n = l10nOf(context);
+    final courier = delivery?.couriers.deliveryFor(order.id)?.courier?.name;
+    final named = courier != null && courier.trim().isNotEmpty;
+    // «Готов · ждёт оплаты курьера» уже сказано блоком слева и чёрной
+    // кнопкой; под суммой, как на макете, — кто везёт.
+    if (named && delivery?.stage == DeliveryStage.courierToPay) {
+      return l10n.ordersGlassCourierIs(courier.trim());
+    }
     final stage = _stageLabel(context, delivery);
     if (stage != null) return stage;
     final status = order.orderStatus.toUpperCase();
@@ -243,10 +250,7 @@ class PosOrderCard extends StatelessWidget {
       return '${l10n.paymentDue} ${Money.format(order.amountDue)}';
     }
     if (order.orderType.toUpperCase() == 'DELIVERY') {
-      final courier = delivery?.couriers.deliveryFor(order.id)?.courier?.name;
-      if (courier != null && courier.trim().isNotEmpty) {
-        return l10n.ordersGlassCourierIs(courier.trim());
-      }
+      if (named) return l10n.ordersGlassCourierIs(courier.trim());
       return order.isCardPayment
           ? l10n.ordersGlassGuestPaysCard
           : l10n.ordersGlassGuestPaysCourier;

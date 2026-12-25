@@ -217,10 +217,16 @@ class _ReservationsDrawerState extends State<ReservationsDrawer> {
       String count(_BookingsTab tab) =>
           '${bookings.where((b) => _onTab(b, tab, now)).length}';
       String? alert(_BookingsTab tab) {
+        // Кружок — про то, чего на открытой вкладке не видно.
         final n = bookings
-            .where((b) => b.isUnanswered && _onTab(b, tab, now))
+            .where(
+              (b) =>
+                  b.isUnanswered &&
+                  _onTab(b, tab, now) &&
+                  !_onTab(b, _tab, now),
+            )
             .length;
-        return n > 0 && tab != _tab ? '$n' : null;
+        return n > 0 ? '$n' : null;
       }
 
       return Column(
@@ -429,7 +435,6 @@ enum _BookingMove { table, preorder, noShow, decline }
 /// «Изменить», за которой остальные действия.
 class _BookingRow extends StatelessWidget {
   const _BookingRow({
-    super.key,
     required this.booking,
     required this.onConfirm,
     required this.onDecline,
@@ -754,7 +759,7 @@ class _BookingRow extends StatelessWidget {
               // тесной строке ужимаются целиком, а не выпадают за край.
               if (beside) ...[
                 const SizedBox(width: 16),
-                Flexible(
+                Expanded(
                   flex: 3,
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
@@ -1024,52 +1029,42 @@ class _NewBookingDialogState extends State<_NewBookingDialog> {
             ],
           ),
           gap,
-          // Два времени в строку: кассир читает бронь одним движением —
-          // «с 14:00 до 20:00», — а не собирает её из поля и настройки.
-          Row(
-            children: [
-              Expanded(
-                flex: 3,
-                child: GlassInfoRow(
-                  key: const ValueKey('booking-when'),
-                  icon: Icons.event_outlined,
-                  title: DateFormat('d MMM, HH:mm').format(_when),
-                  subtitle: l10n.bookingWhen,
-                  onTap: _pickWhen,
-                ),
-              ),
-              const SizedBox(width: AppSpace.g3),
-              Expanded(
-                flex: 2,
-                child: GlassInfoRow(
-                  key: const ValueKey('booking-until'),
-                  icon: Icons.schedule,
-                  title: _until == null
-                      ? l10n.bookingUntilAny
-                      : DateFormat('HH:mm').format(_until!),
-                  subtitle: l10n.bookingUntil,
-                  onTap: _pickUntil,
-                  // Крестик только когда есть что снимать: иначе он
-                  // обещает действие, которого нет.
-                  trailing: _until == null
-                      ? null
-                      : IconButton(
-                          tooltip: l10n.bookingClearEnd,
-                          constraints: const BoxConstraints.tightFor(
-                            width: AppLayout.touchMin,
-                            height: AppLayout.touchMin,
-                          ),
-                          padding: EdgeInsets.zero,
-                          icon: const GlassGlyph.of(
-                            Icons.close,
-                            size: 18,
-                            color: AppColors.ink2,
-                          ),
-                          onPressed: () => setState(() => _until = null),
-                        ),
-                ),
-              ),
-            ],
+          // Начало и конец друг под другом: кассир читает бронь одним
+          // движением — «с 14:00 до 20:00».
+          GlassInfoRow(
+            key: const ValueKey('booking-when'),
+            icon: Icons.event_outlined,
+            title: DateFormat('d MMM, HH:mm').format(_when),
+            subtitle: l10n.bookingWhen,
+            onTap: _pickWhen,
+          ),
+          const SizedBox(height: AppSpace.g2),
+          GlassInfoRow(
+            key: const ValueKey('booking-until'),
+            icon: Icons.schedule,
+            title: _until == null
+                ? l10n.bookingUntilAny
+                : DateFormat('HH:mm').format(_until!),
+            subtitle: l10n.bookingUntil,
+            onTap: _pickUntil,
+            // Крестик только когда есть что снимать: иначе он обещает
+            // действие, которого нет.
+            trailing: _until == null
+                ? null
+                : IconButton(
+                    tooltip: l10n.bookingClearEnd,
+                    constraints: const BoxConstraints.tightFor(
+                      width: AppLayout.touchMin,
+                      height: AppLayout.touchMin,
+                    ),
+                    padding: EdgeInsets.zero,
+                    icon: const GlassGlyph.of(
+                      Icons.close,
+                      size: 18,
+                      color: AppColors.ink2,
+                    ),
+                    onPressed: () => setState(() => _until = null),
+                  ),
           ),
           const SizedBox(height: AppSpace.g2),
           Text(
