@@ -8,6 +8,7 @@ import 'package:tap_console/screens/system_settings/delivery_tab.dart';
 import 'package:tap_console/screens/system_settings/opening_hours_tab.dart';
 import 'package:tap_console/screens/system_settings/ordering_tab.dart';
 import 'package:tap_console/screens/system_settings/shared/system_settings_section.dart';
+import 'package:tap_console/screens/system_settings/shared/system_settings_section_switcher.dart';
 import 'package:tap_console/services/settings_api_service.dart';
 
 /// The settings a cafe keeps about itself, as the console edits them.
@@ -448,6 +449,94 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(api.lastUpdate['kitchenCancelMinutes'], 10);
+    });
+  });
+
+  // Раздел «Настройки системы» в облике «Стекло»: разделы выбирают в списке
+  // слева, и вкладке остаётся карточка справа — на экране 1024×768 она
+  // шириной 708 px, заметно у́же, чем вкладка была раньше.
+  group('внутри раздела, в карточке шириной как на экране 1024', () {
+    Future<void> pumpInCard(WidgetTester tester, Widget tab) => _pump(
+      tester,
+      Align(
+        alignment: Alignment.topLeft,
+        child: SizedBox(
+          width: 708,
+          height: 696,
+          child: SystemSettingsMasterScope(child: tab),
+        ),
+      ),
+    );
+
+    final full = _FakeSettings(
+      deliveryFee: 12.5,
+      freeDeliveryFrom: 100,
+      kitchenCancelMinutes: 5,
+      ordersPausedUntil: DateTime(2027, 1, 1, 12),
+      specialDays: const [
+        SpecialDay(date: '2027-01-01', closed: true, note: 'Новый год'),
+      ],
+    );
+
+    testWidgets('доставка входит и своего переключателя не рисует', (
+      tester,
+    ) async {
+      await pumpInCard(
+        tester,
+        DeliveryTab(
+          onSectionSelected: (_) {},
+          visibleSections: _sections,
+          api: full,
+        ),
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(find.byType(SystemSettingsSectionSwitcher), findsNothing);
+      expect(find.text('12.50'), findsOneWidget);
+    });
+
+    testWidgets('часы работы входят', (tester) async {
+      await pumpInCard(
+        tester,
+        OpeningHoursTab(
+          onSectionSelected: (_) {},
+          visibleSections: _sections,
+          api: full,
+        ),
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(find.byType(SystemSettingsSectionSwitcher), findsNothing);
+    });
+
+    testWidgets('приём заказов входит', (tester) async {
+      await pumpInCard(
+        tester,
+        OrderingTab(
+          onSectionSelected: (_) {},
+          visibleSections: _sections,
+          api: full,
+        ),
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(find.byType(SystemSettingsSectionSwitcher), findsNothing);
+      expect(find.text('Новый год'), findsOneWidget);
+    });
+
+    testWidgets('сама по себе вкладка по-прежнему несёт переключатель', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        DeliveryTab(
+          onSectionSelected: (_) {},
+          visibleSections: _sections,
+          api: full,
+        ),
+      );
+
+      expect(find.byType(SystemSettingsSectionSwitcher), findsOneWidget);
     });
   });
 }
