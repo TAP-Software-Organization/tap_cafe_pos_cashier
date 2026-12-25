@@ -506,28 +506,29 @@ class _CategoriesTabState extends State<CategoriesTab> {
                 }),
               ),
             ),
-            // «Порядок»: стрелки и ручка. На сенсорной кассе стрелка
-            // надёжнее перетаскивания; обе шлют одно и то же (`_reorder`).
-            if (reorder) ...[
-              _OrderArrow(
-                key: ValueKey('tree_up_${c.id}'),
-                up: true,
-                tooltip: l10n.secGlassMoveUp,
-                onPressed: i == 0
-                    ? null
-                    : () => _reorder(state.categories, i, i - 1),
-              ),
-              _OrderArrow(
-                key: ValueKey('tree_down_${c.id}'),
-                up: false,
-                tooltip: l10n.secGlassMoveDown,
-                // Как у перетаскивания: «встать после следующей» — это
-                // место через одно.
-                onPressed: i == shown.length - 1
-                    ? null
-                    : () => _reorder(state.categories, i, i + 2),
-              ),
-            ],
+            // «Порядок»: стрелки и ручка. Стрелка двигает среди соседей
+            // того же уровня и папку не меняет (`categoryArrowTargets`);
+            // в папку и из папки — ручкой или пунктом «в папку».
+            if (reorder)
+              for (final up in const [true, false])
+                _OrderArrow(
+                  key: ValueKey('tree_${up ? 'up' : 'down'}_${c.id}'),
+                  up: up,
+                  tooltip: up ? l10n.secGlassMoveUp : l10n.secGlassMoveDown,
+                  onPressed: switch (categoryArrowTargets(
+                    state.categories,
+                    c.id,
+                    up: up,
+                  )) {
+                    null => null,
+                    final move => () => context.read<MenuControlBloc>().add(
+                      MenuControlReorderCategories(
+                        oldIndex: move.from,
+                        newIndex: move.to,
+                      ),
+                    ),
+                  },
+                ),
             if (reorder)
               ReorderableDragStartListener(
                 index: i,

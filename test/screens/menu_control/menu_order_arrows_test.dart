@@ -96,21 +96,119 @@ void main() {
     expect(rig.control.events, isEmpty);
   });
 
-  testWidgets('категория в папку: стрелка шлёт MenuControlSetCategoryParent, '
-      'как и перетаскивание', (tester) async {
-    final rig = await _pump(tester, seed: _folders());
+  group('стрелки и папки: порядок среди соседей своего уровня', () {
+    // Плоский список: 0 «Напитки» (папка), 1 «Чай», 2 «Кофе» (в папке),
+    // 3 «Супы», 4 «Салаты». На экране: Напитки, Чай, Кофе, Супы, Салаты.
+    MenuControlState seed() => menuSeed().copyWith(
+      categories: [
+        menuCategory(1, 'Напитки', const []),
+        menuCategory(2, 'Чай', const [('Зелёный', 10)], parent: 1),
+        menuCategory(4, 'Кофе', const [('Эспрессо', 12)], parent: 1),
+        menuCategory(3, 'Супы', const [('Шурпа', 40)]),
+        menuCategory(5, 'Салаты', const [('Ачичук', 20)]),
+      ],
+    );
 
-    // «Супы» на шаг вверх — между папкой и её «Чаем», то есть в папку.
-    await tester.tap(find.byKey(const ValueKey('tree_up_3')));
-    await tester.pump();
-    final byArrow = List.of(rig.control.events);
-    rig.control.events.clear();
-    _drag(tester, 0, 2, 1);
+    bool enabled(WidgetTester tester, String key) =>
+        tester
+            .widget<InkResponse>(
+              find.descendant(
+                of: find.byKey(ValueKey(key)),
+                matching: find.byType(InkResponse),
+              ),
+            )
+            .onTap !=
+        null;
 
-    expect(byArrow, [
-      const MenuControlSetCategoryParent(categoryId: 3, parentCategoryId: 1),
-    ]);
-    expect(byArrow, rig.control.events);
+    testWidgets('раскрытая папка вниз — через весь свой блок, без снэкбара', (
+      tester,
+    ) async {
+      final rig = await _pump(tester, seed: seed());
+      await tester.tap(find.byKey(const ValueKey('tree_down_1')));
+      await tester.pump();
+      // «Напитки» встают после «Супов»; дети в плоском списке не тронуты.
+      expect(rig.control.events, [
+        const MenuControlReorderCategories(oldIndex: 0, newIndex: 3),
+      ]);
+      expect(find.byType(SnackBar), findsNothing);
+    });
+
+    testWidgets('категория под папкой вверх перепрыгивает папку целиком и в '
+        'папку не попадает', (tester) async {
+      final rig = await _pump(tester, seed: seed());
+      await tester.tap(find.byKey(const ValueKey('tree_up_3')));
+      await tester.pump();
+      expect(rig.control.events, [
+        const MenuControlReorderCategories(oldIndex: 3, newIndex: 0),
+      ]);
+      expect(
+        rig.control.events.whereType<MenuControlSetCategoryParent>(),
+        isEmpty,
+      );
+    });
+
+    testWidgets('папка вверх — через соседа своего уровня', (tester) async {
+      final rig = await _pump(
+        tester,
+        seed: menuSeed().copyWith(
+          categories: [
+            menuCategory(3, 'Супы', const [('Шурпа', 40)]),
+            menuCategory(1, 'Напитки', const []),
+            menuCategory(2, 'Чай', const [('Зелёный', 10)], parent: 1),
+          ],
+        ),
+      );
+      await tester.tap(find.byKey(const ValueKey('tree_up_1')));
+      await tester.pump();
+      expect(rig.control.events, [
+        const MenuControlReorderCategories(oldIndex: 1, newIndex: 0),
+      ]);
+    });
+
+    testWidgets('ребёнок двигается только внутри своей папки; на краях папки '
+        'стрелка выключена', (tester) async {
+      final rig = await _pump(tester, seed: seed());
+      // «Чай» — первый в папке, «Кофе» — последний.
+      expect(enabled(tester, 'tree_up_2'), isFalse);
+      expect(enabled(tester, 'tree_down_4'), isFalse);
+      await tester.tap(find.byKey(const ValueKey('tree_up_2')));
+      await tester.tap(find.byKey(const ValueKey('tree_down_4')));
+      await tester.pump();
+      expect(rig.control.events, isEmpty);
+
+      await tester.tap(find.byKey(const ValueKey('tree_down_2')));
+      await tester.pump();
+      expect(rig.control.events, [
+        const MenuControlReorderCategories(oldIndex: 1, newIndex: 2),
+      ]);
+    });
+
+    testWidgets('края верхнего уровня выключены; ни одна стрелка не шлёт '
+        'MenuControlSetCategoryParent', (tester) async {
+      final rig = await _pump(tester, seed: seed());
+      expect(enabled(tester, 'tree_up_1'), isFalse);
+      expect(enabled(tester, 'tree_down_5'), isFalse);
+      for (final id in [1, 2, 4, 3, 5]) {
+        for (final dir in ['up', 'down']) {
+          await tester.tap(find.byKey(ValueKey('tree_${dir}_$id')));
+          await tester.pump();
+        }
+      }
+      expect(rig.control.events, isNotEmpty);
+      expect(
+        rig.control.events.every((e) => e is MenuControlReorderCategories),
+        isTrue,
+      );
+    });
+
+    testWidgets('перетаскивание в папку по-прежнему шлёт '
+        'MenuControlSetCategoryParent', (tester) async {
+      final rig = await _pump(tester, seed: _folders());
+      _drag(tester, 0, 2, 1);
+      expect(rig.control.events, [
+        const MenuControlSetCategoryParent(categoryId: 3, parentCategoryId: 1),
+      ]);
+    });
   });
 
   testWidgets('блюда: стрелки шлют MenuControlReorderProducts, как и '
