@@ -556,10 +556,10 @@ class _Tick extends StatelessWidget {
       width: 24,
       height: 24,
       decoration: BoxDecoration(
-        color: on ? AppColors.accentBrand : AppColors.white,
+        color: on ? AppColors.ink : AppColors.white,
         borderRadius: BorderRadius.circular(7),
         border: Border.all(
-          color: on ? AppColors.accentBrand : AppColors.borderStrong,
+          color: on ? AppColors.ink : AppColors.borderStrong,
           width: 1.5,
         ),
       ),
@@ -592,10 +592,10 @@ class _AllRoundsRow extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: on ? AppColors.primary50 : AppColors.backgroundDefault,
+          color: on ? AppColors.soft : AppColors.backgroundDefault,
           borderRadius: BorderRadius.circular(AppRadius.r12),
           border: Border.all(
-            color: on ? AppColors.accentBrand : Colors.transparent,
+            color: on ? AppColors.ink : Colors.transparent,
             width: 1.5,
           ),
         ),
@@ -659,10 +659,10 @@ class _RoundCard extends StatelessWidget {
       opacity: dimmed ? 0.6 : 1,
       child: Container(
         decoration: BoxDecoration(
-          color: picked ? AppColors.primary50 : AppColors.white,
+          color: picked ? AppColors.soft : AppColors.white,
           borderRadius: BorderRadius.circular(AppRadius.r14),
           border: Border.all(
-            color: picked ? AppColors.accentBrand : AppColors.borderDefault,
+            color: picked ? AppColors.ink : AppColors.borderDefault,
             width: picked ? 1.5 : 1,
           ),
         ),

@@ -237,7 +237,7 @@ class OrderSentDialog extends StatelessWidget {
                       Text(
                         Money.format(total),
                         style: AppStyle.h3Semibold.copyWith(
-                          color: AppColors.accentBrand,
+                          color: AppColors.ink,
                         ),
                       ),
                     ],

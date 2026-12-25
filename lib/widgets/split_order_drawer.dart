@@ -184,12 +184,12 @@ class _SplitOrderDrawerState extends State<SplitOrderDrawer> {
             Container(
               decoration: BoxDecoration(
                 color: _roundPicked(entry.value)
-                    ? AppColors.primary50
+                    ? AppColors.soft
                     : AppColors.white,
                 borderRadius: BorderRadius.circular(AppRadius.r14),
                 border: Border.all(
                   color: _roundPicked(entry.value)
-                      ? AppColors.accentBrand
+                      ? AppColors.ink
                       : AppColors.borderDefault,
                 ),
               ),
@@ -213,7 +213,7 @@ class _SplitOrderDrawerState extends State<SplitOrderDrawer> {
                                 : Icons.check_box_outline_blank,
                             size: 22,
                             color: _roundPicked(entry.value)
-                                ? AppColors.accentBrand
+                                ? AppColors.ink
                                 : AppColors.textTertiary,
                           ),
                           const SizedBox(width: AppSpace.s3),

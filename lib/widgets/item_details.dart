@@ -837,9 +837,7 @@ class _ExtraRow extends StatelessWidget {
         decoration: BoxDecoration(
           // Tinting an indented row would fight the group it belongs to, and
           // the tick is enough that close to its dish.
-          color: isSelected && !indented
-              ? AppColors.primary50
-              : Colors.transparent,
+          color: isSelected && !indented ? AppColors.soft : Colors.transparent,
           border: indented
               ? null
               : const Border(top: BorderSide(color: AppColors.borderDefault)),
@@ -894,7 +892,7 @@ class _SwapRow extends StatelessWidget {
       child: Container(
         height: 52,
         padding: EdgeInsets.only(left: indented ? 80 : 20, right: 20),
-        color: isSelected ? AppColors.primary50 : Colors.transparent,
+        color: isSelected ? AppColors.soft : Colors.transparent,
         child: Row(
           children: [
             Expanded(
@@ -920,9 +918,7 @@ class _SwapRow extends StatelessWidget {
                   ? Icons.radio_button_checked
                   : Icons.radio_button_unchecked,
               size: 22,
-              color: isSelected
-                  ? AppColors.accentBrand
-                  : AppColors.borderStrong,
+              color: isSelected ? AppColors.ink : AppColors.borderStrong,
             ),
           ],
         ),

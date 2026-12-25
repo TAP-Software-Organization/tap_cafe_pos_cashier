@@ -88,8 +88,58 @@ Future<void> _edit(
   await _snap(file);
 }
 
+/// Окно поверх экрана правки: «Пересадить» или «Услуга».
+Future<void> _window(
+  WidgetTester tester,
+  Size size,
+  String tileKey,
+  String file,
+) async {
+  debugDisableShadows = false;
+  try {
+    await pumpGlassOrder(
+      tester,
+      size: size,
+      home: (_) => OrderEditScreen(order: demoOrder()),
+    );
+    await tester.tap(find.byKey(ValueKey(tileKey)));
+    await tester.pumpAndSettle();
+  } catch (_) {
+    debugDisableShadows = true;
+    rethrow;
+  }
+  await _snap(file);
+}
+
 void main() {
   setUpAll(loadPreviewFonts);
+
+  testWidgets('окно «Пересадить», 1366', (tester) async {
+    await _window(
+      tester,
+      _wide,
+      'order-glass-move',
+      'glass_order_move_1366.png',
+    );
+  });
+
+  testWidgets('окно «Пересадить», 1024', (tester) async {
+    await _window(
+      tester,
+      _narrow,
+      'order-glass-move',
+      'glass_order_move_1024.png',
+    );
+  });
+
+  testWidgets('окно «Услуга», 1366', (tester) async {
+    await _window(
+      tester,
+      _wide,
+      'order-glass-service',
+      'glass_order_service_1366.png',
+    );
+  });
 
   testWidgets('правка заказа стола, 1366', (tester) async {
     await _edit(tester, _wide, 'DINE_IN', 'glass_order_edit_1366.png');

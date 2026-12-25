@@ -186,7 +186,7 @@ class _Choice extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(AppRadius.r12),
             border: Border.all(
-              color: selected ? AppColors.accentBrand : AppColors.borderDefault,
+              color: selected ? AppColors.ink : AppColors.borderDefault,
             ),
           ),
           child: Row(
@@ -196,9 +196,7 @@ class _Choice extends StatelessWidget {
                     ? Icons.radio_button_checked
                     : Icons.radio_button_unchecked,
                 size: 20,
-                color: selected
-                    ? AppColors.accentBrand
-                    : AppColors.textTertiary,
+                color: selected ? AppColors.ink : AppColors.textTertiary,
               ),
               const SizedBox(width: AppSpace.s2),
               Expanded(

@@ -272,7 +272,7 @@ class _MoveOrderDrawerState extends State<MoveOrderDrawer> {
           contentPadding: EdgeInsets.zero,
           leading: Icon(
             selected ? Icons.radio_button_checked : Icons.radio_button_off,
-            color: selected ? AppColors.accentBrand : AppColors.textTertiary,
+            color: selected ? AppColors.ink : AppColors.textTertiary,
           ),
           title: Text(
             title,
