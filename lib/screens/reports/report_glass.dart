@@ -421,11 +421,19 @@ class RgStat extends StatelessWidget {
     this.tail,
     this.lead,
     this.size = 19,
+    this.labelLines = 1,
+    this.stackLead = false,
   });
 
   final String label;
   final String value;
   final Color color;
+
+  /// Сколько строк можно занять подписи.
+  final int labelLines;
+
+  /// Значок изменения — под числом, а не за ним: узкая ячейка.
+  final bool stackLead;
 
   /// Тихое слово после числа: «2 заказа».
   final String? tail;
@@ -436,39 +444,49 @@ class RgStat extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final number = RgNum(
+      value,
+      size: size,
+      weight: rgW8,
+      color: color,
+      lh: size + 5,
+      right: false,
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        RgText(label, size: 13, weight: rgW6, color: AppColors.ink3, lh: 17),
-        const SizedBox(height: 2),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Flexible(
-              child: RgNum(
-                value,
-                size: size,
-                weight: rgW8,
-                color: color,
-                lh: size + 5,
-                right: false,
-              ),
-            ),
-            if (tail != null) ...[
-              const SizedBox(width: 8),
-              Flexible(
-                child: RgText(
-                  tail!,
-                  size: 13,
-                  weight: rgW6,
-                  color: AppColors.ink3,
-                ),
-              ),
-            ],
-            if (lead != null) ...[const SizedBox(width: 6), lead!],
-          ],
+        RgText(
+          label,
+          size: 13,
+          weight: rgW6,
+          color: AppColors.ink3,
+          lh: 17,
+          maxLines: labelLines,
         ),
+        const SizedBox(height: 2),
+        if (stackLead && lead != null) ...[
+          number,
+          lead!,
+        ] else
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Flexible(child: number),
+              if (tail != null) ...[
+                const SizedBox(width: 8),
+                Flexible(
+                  child: RgText(
+                    tail!,
+                    size: 13,
+                    weight: rgW6,
+                    color: AppColors.ink3,
+                  ),
+                ),
+              ],
+              if (lead != null) ...[const SizedBox(width: 6), lead!],
+            ],
+          ),
       ],
     );
   }
@@ -516,10 +534,21 @@ class RgBridge extends StatelessWidget {
     super.key,
     required this.steps,
     this.title,
+    this.tail,
+    this.tailFlex = 100,
+    this.fit = false,
     this.padding = const EdgeInsets.symmetric(horizontal: 22, vertical: 16),
   });
 
+  /// Ширина шага — по длине его подписи, подпись при нехватке места в две
+  /// строки: на макете шаги стоят своей шириной, а не поровну.
+  final bool fit;
+  final int tailFlex;
+
   final List<RgStep> steps;
+
+  /// Число рядом с равенством, но не его часть: стоит за волоском.
+  final Widget? tail;
 
   /// Слово перед равенством: «Касса».
   final String? title;
@@ -545,9 +574,37 @@ class RgBridge extends StatelessWidget {
                 ),
               ),
             Expanded(
+              flex: fit
+                  ? [
+                          s.label.length,
+                          s.value.length + 2,
+                          13,
+                        ].reduce((a, b) => a > b ? a : b) *
+                        10
+                  : 100,
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 6),
-                child: RgStat(label: s.label, value: s.value, color: s.color),
+                child: RgStat(
+                  label: s.label,
+                  value: s.value,
+                  color: s.color,
+                  labelLines: fit ? 2 : 1,
+                ),
+              ),
+            ),
+          ],
+          if (tail != null) ...[
+            Container(
+              width: 1,
+              height: 40,
+              margin: const EdgeInsets.symmetric(horizontal: 10),
+              color: AppColors.hair,
+            ),
+            Expanded(
+              flex: tailFlex,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                child: tail!,
               ),
             ),
           ],
@@ -1395,6 +1452,244 @@ class _RgMoreState extends State<RgMore> {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Строка полосы доли, как на макете «Продаж»: название 15/700 серым,
+/// полоса 22 px, тихое число (сколько заказов), сумма 16/800 и доля.
+class RgBarRow extends StatelessWidget {
+  const RgBarRow({
+    super.key,
+    required this.label,
+    required this.share,
+    required this.value,
+    this.color = AppColors.time,
+    this.sub,
+    this.pct,
+    this.height = 48,
+    this.onTap,
+  });
+
+  final String label;
+
+  /// Длина полосы, 0…1 — от самой длинной в списке.
+  final double share;
+  final String value;
+  final Color color;
+  final String? sub;
+  final String? pct;
+  final double height;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final row = LayoutBuilder(
+      builder: (context, box) {
+        // На узкой карточке подпись и числа теснее, полоса остаётся.
+        final tight = box.maxWidth < 620;
+        return SizedBox(
+          height: height,
+          child: Row(
+            children: [
+              SizedBox(
+                width: tight ? 104 : 120,
+                child: RgText(label, color: AppColors.ink2),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: RgBar(share: share, color: color, height: 22),
+              ),
+              if (sub != null) ...[
+                SizedBox(width: tight ? 8 : 14),
+                SizedBox(
+                  width: tight ? 76 : 96,
+                  child: RgNum(sub!, size: 13, weight: rgW6, color: AppColors.ink3),
+                ),
+              ],
+              SizedBox(width: tight ? 8 : 14),
+              SizedBox(
+                width: tight ? 92 : 104,
+                child: RgNum(value, size: 16, weight: rgW8),
+              ),
+              if (pct != null) ...[
+                SizedBox(width: tight ? 6 : 14),
+                SizedBox(
+                  width: tight ? 36 : 44,
+                  child: RgNum(pct!, size: 13, weight: rgW6, color: AppColors.ink3),
+                ),
+              ],
+            ],
+          ),
+        );
+      },
+    );
+    if (onTap == null) return row;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(AppRadius.chip),
+      child: row,
+    );
+  }
+}
+
+/// Один столбик [RgColumns].
+class RgColumn {
+  const RgColumn(this.label, this.value, {this.text});
+
+  final String label;
+  final double value;
+
+  /// Число над столбиком.
+  final String? text;
+}
+
+/// Столбики во всю высоту карточки, как на макете «Продажи · по часам»:
+/// число над столбиком, самый высокий — чёрный, под волоском подписи.
+class RgColumns extends StatelessWidget {
+  const RgColumns({super.key, required this.data, this.empty});
+
+  final List<RgColumn> data;
+  final String? empty;
+
+  @override
+  Widget build(BuildContext context) {
+    if (data.isEmpty || data.every((c) => c.value <= 0)) {
+      return Align(
+        alignment: Alignment.topLeft,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
+          child: RgText(
+            empty ?? l10nOf(context).rpNoData,
+            size: 14,
+            weight: rgW6,
+            color: AppColors.ink3,
+            maxLines: 3,
+          ),
+        ),
+      );
+    }
+    var peakAt = 0;
+    for (var i = 1; i < data.length; i++) {
+      if (data[i].value > data[peakAt].value) peakAt = i;
+    }
+    final peak = data[peakAt].value;
+    return LayoutBuilder(
+      builder: (context, box) {
+        final cell = box.maxWidth / data.length;
+        final barW = (cell * 0.56).clamp(6.0, 40.0);
+        // Числа над всеми столбиками, пока им хватает ширины; теснее —
+        // только над самым высоким. Подписи тогда через одну или реже.
+        final allValues = cell >= 64;
+        final lines = data.any((c) => c.label.contains('\n')) ? 2 : 1;
+        final every = (44 / cell).ceil().clamp(1, 1000);
+        Widget over(Widget child) => SizedBox(
+          width: cell,
+          child: OverflowBox(
+            maxWidth: double.infinity,
+            minHeight: 0,
+            maxHeight: double.infinity,
+            child: child,
+          ),
+        );
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: LayoutBuilder(
+                builder: (context, area) {
+                  const labelH = 23.0;
+                  final room = (area.maxHeight - labelH).clamp(4.0, 4000.0);
+                  return Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      for (var i = 0; i < data.length; i++)
+                        SizedBox(
+                          width: cell,
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.end,
+                            children: [
+                              SizedBox(
+                                height: labelH,
+                                child: (allValues || i == peakAt) &&
+                                        data[i].text != null &&
+                                        data[i].value > 0
+                                    ? over(
+                                        Text(
+                                          data[i].text!,
+                                          maxLines: 1,
+                                          softWrap: false,
+                                          style: rgStyle(
+                                            14,
+                                            i == peakAt ? rgW8 : rgW7,
+                                            color: i == peakAt
+                                                ? AppColors.ink
+                                                : AppColors.ink2,
+                                            lh: 18,
+                                          ),
+                                        ),
+                                      )
+                                    : null,
+                              ),
+                              Container(
+                                width: barW,
+                                height: data[i].value <= 0
+                                    ? 0
+                                    : (room * data[i].value / peak).clamp(
+                                        4.0,
+                                        room,
+                                      ),
+                                decoration: BoxDecoration(
+                                  color: i == peakAt
+                                      ? AppColors.selected
+                                      : AppColors.time.withValues(alpha: 0.85),
+                                  borderRadius: BorderRadius.vertical(
+                                    top: Radius.circular(barW < 20 ? 4 : 10),
+                                    bottom: const Radius.circular(4),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                    ],
+                  );
+                },
+              ),
+            ),
+            const SizedBox(height: 8),
+            Container(height: 1, color: AppColors.hair),
+            const SizedBox(height: 8),
+            SizedBox(
+              height: 17.0 * lines,
+              child: Row(
+                children: [
+                  for (var i = 0; i < data.length; i++)
+                    SizedBox(
+                      width: cell,
+                      child: i % every == 0
+                          ? over(
+                              Text(
+                                data[i].label,
+                                maxLines: lines,
+                                softWrap: false,
+                                textAlign: TextAlign.center,
+                                style: rgStyle(
+                                  13,
+                                  rgW6,
+                                  color: AppColors.ink3,
+                                  lh: 17,
+                                ),
+                              ),
+                            )
+                          : null,
+                    ),
+                ],
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }

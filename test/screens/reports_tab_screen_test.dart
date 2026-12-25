@@ -308,9 +308,10 @@ void main() {
       expect(find.text('1134.00 m'), findsNWidgets(2));
       expect(find.text('Оплачено на кассе'), findsOneWidget);
       expect(find.text('1100.00 m'), findsOneWidget);
-      expect(find.text('В долг'), findsOneWidget);
+      // «В долг» — рядом с равенством, за чертой, вместе с числом заказов.
+      expect(find.textContaining('В долг · '), findsOneWidget);
       expect(find.text('140.50 m'), findsOneWidget);
-      expect(find.text('Погашено долгов'), findsOneWidget);
+      expect(find.textContaining('Погашено долгов'), findsOneWidget);
       expect(find.text('54.00 m'), findsOneWidget);
       expect(find.text('Возвраты'), findsOneWidget);
       expect(find.text('20.00 m'), findsOneWidget);

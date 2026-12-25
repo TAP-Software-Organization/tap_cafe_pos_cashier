@@ -49,19 +49,14 @@ void main() {
         'По дням',
       ]) {
         // В тестовом шрифте карточки выше, и вкладки уезжают под экран.
-        await tester.ensureVisible(find.byType(GlassTabs<String>));
+        final tabs = find.byKey(const ValueKey('sales-tabs'));
+        await tester.ensureVisible(tabs);
         await tester.pumpAndSettle();
-        final tab = find.descendant(
-          of: find.byType(RpTabs),
-          matching: find.text(label),
-        );
+        final tab = find.descendant(of: tabs, matching: find.text(label));
         if (tab.hitTestable().evaluate().isEmpty) {
           // Не вошла в ряд — лежит в списке под последней таблеткой.
           await tester.tap(
-            find.descendant(
-              of: find.byType(RpTabs),
-              matching: find.byIcon(Icons.expand_more),
-            ),
+            find.descendant(of: tabs, matching: find.byType(GlassPill)).last,
           );
           await tester.pumpAndSettle();
           expect(find.text(label), findsWidgets, reason: label);
