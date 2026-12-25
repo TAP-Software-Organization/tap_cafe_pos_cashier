@@ -6,7 +6,7 @@ import '../../models/report_json.dart';
 import '../../models/report_period.dart';
 import '../../services/reports_api_service.dart';
 import '../../utils/colors.dart';
-import '../../utils/style.dart';
+import 'report_glass.dart';
 import 'report_kit.dart';
 
 /// «Сотрудники» — the cabinet's StaffReport: the money each cashier took,
@@ -53,99 +53,221 @@ class _StaffBody extends StatelessWidget {
     final cashiers = d.l('cashiers');
     String dash(double v) => v == 0 ? '—' : rpMoney(v);
 
-    return RpBody(
+    Widget v(String text, {bool strong = false, bool bad = false}) =>
+        text == '—'
+        ? const RgDash()
+        : RgNum(
+            text,
+            size: strong ? 16 : 15,
+            weight: strong || bad ? rgW8 : rgW6,
+            color: bad ? AppColors.tintInk : AppColors.ink,
+          );
+    Widget sum(String text, {bool strong = false}) =>
+        RgNum(text, size: strong ? 16 : 15, weight: rgW8);
+
+    final cashierTable = RgTable(
+      fill: false,
+      empty: l10n.rpNoTillPayments,
+      rowHeight: 44,
+      headHeight: 36,
+      totalHeight: 44,
+      gap: 12,
+      rowPad: 10,
+      softTotal: true,
+      minFlexWidth: 100,
+      columns: [
+        RgCol(l10n.repGlassCashiers, strong: true),
+        RgCol(l10n.rpPayments, width: 56, right: true),
+        RgCol(l10n.rpMethodCash, width: 96, right: true),
+        RgCol(l10n.rpMethodCard, width: 96, right: true),
+        RgCol(l10n.rpMethodGiftCard, width: 92, right: true),
+        RgCol(l10n.rpDebtsRepaid, width: 92, right: true),
+        RgCol(l10n.rpRefunds, width: 84, right: true),
+        RgCol(l10n.rpMoneyReceived, width: 108, right: true),
+      ],
+      rows: [
+        for (final r in cashiers)
+          RgRow([
+            RgText(_who(l10n, r)),
+            v('${r.i('payments')}'),
+            v(rpMoney(r.n('cash'))),
+            v(rpMoney(r.n('card'))),
+            v(dash(r.n('giftCard'))),
+            v(dash(r.n('debtsRepaid'))),
+            v(dash(r.n('refunds'))),
+            v(rpMoney(_received(r)), strong: true),
+          ]),
+      ],
+      total: [
+        RgText(l10n.rpTotal, weight: rgW8),
+        sum('${rpSum(cashiers, 'payments').round()}'),
+        sum(rpMoney(rpSum(cashiers, 'cash'))),
+        sum(rpMoney(rpSum(cashiers, 'card'))),
+        sum(rpMoney(rpSum(cashiers, 'giftCard'))),
+        sum(rpMoney(rpSum(cashiers, 'debtsRepaid'))),
+        sum(rpMoney(rpSum(cashiers, 'refunds'))),
+        sum(
+          rpMoney(cashiers.fold<double>(0, (t, r) => t + _received(r))),
+          strong: true,
+        ),
+      ],
+    );
+    final waiterTable = RgTable(
+      empty: l10n.rpNoOrders,
+      rowHeight: 44,
+      headHeight: 30,
+      totalHeight: 44,
+      gap: 12,
+      rowPad: 10,
+      softTotal: true,
+      minFlexWidth: 120,
+      columns: [
+        RgCol(l10n.waiters, strong: true),
+        RgCol(l10n.rpOrders, width: 70, right: true),
+        RgCol(l10n.rpGuests, width: 70, right: true),
+        RgCol(l10n.reportAverageCheck, width: 104, right: true),
+        RgCol(l10n.reportDiscounts, width: 92, right: true),
+        RgCol(l10n.rpCancellations, width: 80, right: true),
+        RgCol(l10n.rpOrdersSum, width: 120, right: true),
+      ],
+      rows: [
+        for (final r in waiters)
+          RgRow([
+            RgText(
+              _who(l10n, r),
+              color: r.s('userId') == null ? AppColors.ink3 : AppColors.ink,
+            ),
+            v('${r.i('orders')}'),
+            v('${r.i('guests')}'),
+            v(rpMoney(r.n('avgCheck'))),
+            v(dash(r.n('discounts'))),
+            r.i('cancelled') == 0
+                ? const RgDash()
+                : v('${r.i('cancelled')}', bad: true),
+            v(rpMoney(r.n('revenue')), strong: true),
+          ]),
+      ],
+      total: [
+        RgText(l10n.rpTotal, weight: rgW8),
+        sum('${rpSum(waiters, 'orders').round()}'),
+        sum('${rpSum(waiters, 'guests').round()}'),
+        null,
+        sum(rpMoney(rpSum(waiters, 'discounts'))),
+        sum('${rpSum(waiters, 'cancelled').round()}'),
+        sum(rpMoney(rpSum(waiters, 'revenue')), strong: true),
+      ],
+    );
+
+    return RgFill(
+      minFill: 280,
       children: [
-        RpPanel(
-          title: l10n.rpCashiersTitle,
-          subtitle: l10n.rpCashiersHint,
-          child: RpTable(
-            empty: l10n.rpNoTillPayments,
-            columns: [
-              RpCol(l10n.rpEmployee, flex: 4),
-              RpCol(l10n.rpPayments, numeric: true),
-              RpCol(l10n.rpMethodCash, numeric: true),
-              RpCol(l10n.rpMethodCard, numeric: true),
-              RpCol(l10n.rpMethodGiftCard, numeric: true),
-              RpCol(l10n.rpDebtsRepaid, numeric: true),
-              RpCol(l10n.rpRefunds, numeric: true),
-              RpCol(l10n.rpMoneyReceived, numeric: true),
-            ],
-            rows: [
-              for (final r in cashiers)
-                [
-                  Text(
-                    _who(l10n, r),
-                    style: AppStyle.labelSm.copyWith(
-                      color: AppColors.textPrimary,
+        // Прежние две панели — листу.
+        RpPaperOnly(
+          child: RpBody(
+            children: [
+              RpPanel(
+                title: l10n.rpCashiersTitle,
+                subtitle: l10n.rpCashiersHint,
+                child: RpTable(
+                  empty: l10n.rpNoTillPayments,
+                  columns: [
+                    RpCol(l10n.rpEmployee, flex: 4),
+                    RpCol(l10n.rpPayments, numeric: true),
+                    RpCol(l10n.rpMethodCash, numeric: true),
+                    RpCol(l10n.rpMethodCard, numeric: true),
+                    RpCol(l10n.rpMethodGiftCard, numeric: true),
+                    RpCol(l10n.rpDebtsRepaid, numeric: true),
+                    RpCol(l10n.rpRefunds, numeric: true),
+                    RpCol(l10n.rpMoneyReceived, numeric: true),
+                  ],
+                  rows: [
+                    for (final r in cashiers)
+                      [
+                        Text(_who(l10n, r)),
+                        '${r.i('payments')}',
+                        rpMoney(r.n('cash')),
+                        rpMoney(r.n('card')),
+                        dash(r.n('giftCard')),
+                        dash(r.n('debtsRepaid')),
+                        dash(r.n('refunds')),
+                        RpStrong(rpMoney(_received(r))),
+                      ],
+                  ],
+                  totals: [
+                    l10n.rpTotal,
+                    '${rpSum(cashiers, 'payments').round()}',
+                    rpMoney(rpSum(cashiers, 'cash')),
+                    rpMoney(rpSum(cashiers, 'card')),
+                    rpMoney(rpSum(cashiers, 'giftCard')),
+                    rpMoney(rpSum(cashiers, 'debtsRepaid')),
+                    rpMoney(rpSum(cashiers, 'refunds')),
+                    rpMoney(
+                      cashiers.fold<double>(0, (t, r) => t + _received(r)),
                     ),
-                  ),
-                  '${r.i('payments')}',
-                  rpMoney(r.n('cash')),
-                  rpMoney(r.n('card')),
-                  dash(r.n('giftCard')),
-                  dash(r.n('debtsRepaid')),
-                  dash(r.n('refunds')),
-                  RpStrong(rpMoney(_received(r))),
-                ],
-            ],
-            totals: [
-              l10n.rpTotal,
-              '${rpSum(cashiers, 'payments').round()}',
-              rpMoney(rpSum(cashiers, 'cash')),
-              rpMoney(rpSum(cashiers, 'card')),
-              rpMoney(rpSum(cashiers, 'giftCard')),
-              rpMoney(rpSum(cashiers, 'debtsRepaid')),
-              rpMoney(rpSum(cashiers, 'refunds')),
-              rpMoney(cashiers.fold<double>(0, (t, r) => t + _received(r))),
+                  ],
+                ),
+              ),
+              RpPanel(
+                title: l10n.rpWaitersTitle,
+                subtitle: l10n.rpWaitersHint,
+                child: RpTable(
+                  empty: l10n.rpNoOrders,
+                  columns: [
+                    RpCol(l10n.rpEmployee, flex: 4),
+                    RpCol(l10n.rpOrders, numeric: true),
+                    RpCol(l10n.rpGuests, numeric: true),
+                    RpCol(l10n.reportAverageCheck, numeric: true),
+                    RpCol(l10n.reportDiscounts, numeric: true),
+                    RpCol(l10n.rpCancellations, numeric: true),
+                    RpCol(l10n.rpOrdersSum, numeric: true),
+                  ],
+                  rows: [
+                    for (final r in waiters)
+                      [
+                        Text(_who(l10n, r)),
+                        '${r.i('orders')}',
+                        '${r.i('guests')}',
+                        rpMoney(r.n('avgCheck')),
+                        dash(r.n('discounts')),
+                        r.i('cancelled') == 0
+                            ? '—'
+                            : RpStrong('${r.i('cancelled')}', error: true),
+                        rpMoney(r.n('revenue')),
+                      ],
+                  ],
+                  totals: [
+                    l10n.rpTotal,
+                    '${rpSum(waiters, 'orders').round()}',
+                    '${rpSum(waiters, 'guests').round()}',
+                    null,
+                    rpMoney(rpSum(waiters, 'discounts')),
+                    '${rpSum(waiters, 'cancelled').round()}',
+                    rpMoney(rpSum(waiters, 'revenue')),
+                  ],
+                ),
+              ),
             ],
           ),
         ),
-        RpPanel(
-          title: l10n.rpWaitersTitle,
-          subtitle: l10n.rpWaitersHint,
-          child: RpTable(
-            empty: l10n.rpNoOrders,
-            columns: [
-              RpCol(l10n.rpEmployee, flex: 4),
-              RpCol(l10n.rpOrders, numeric: true),
-              RpCol(l10n.rpGuests, numeric: true),
-              RpCol(l10n.reportAverageCheck, numeric: true),
-              RpCol(l10n.reportDiscounts, numeric: true),
-              RpCol(l10n.rpCancellations, numeric: true),
-              RpCol(l10n.rpOrdersSum, numeric: true),
-            ],
-            rows: [
-              for (final r in waiters)
-                [
-                  Text(
-                    _who(l10n, r),
-                    style: AppStyle.labelSm.copyWith(
-                      color: r.s('userId') == null
-                          ? AppColors.textTertiary
-                          : AppColors.textPrimary,
-                    ),
-                  ),
-                  '${r.i('orders')}',
-                  '${r.i('guests')}',
-                  rpMoney(r.n('avgCheck')),
-                  dash(r.n('discounts')),
-                  r.i('cancelled') == 0
-                      ? '—'
-                      : RpStrong('${r.i('cancelled')}', error: true),
-                  rpMoney(r.n('revenue')),
-                ],
-            ],
-            totals: [
-              l10n.rpTotal,
-              '${rpSum(waiters, 'orders').round()}',
-              '${rpSum(waiters, 'guests').round()}',
-              null,
-              rpMoney(rpSum(waiters, 'discounts')),
-              '${rpSum(waiters, 'cancelled').round()}',
-              rpMoney(rpSum(waiters, 'revenue')),
-            ],
-          ),
+        RgHeroes(
+          children: [
+            RgHero(
+              label: l10n.rpCashiersTitle,
+              value: rpMoney(
+                cashiers.fold<double>(0, (t, r) => t + _received(r)),
+              ),
+              color: AppColors.ok,
+              note: TextSpan(text: l10n.rpCashiersHint),
+            ),
+            RgHero(
+              label: l10n.rpWaitersTitle,
+              value: rpMoney(rpSum(waiters, 'revenue')),
+              note: TextSpan(text: l10n.rpWaitersHint),
+            ),
+          ],
         ),
+        RgCard(child: cashierTable),
+        RgCard(child: waiterTable),
       ],
     );
   }
