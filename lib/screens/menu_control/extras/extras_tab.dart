@@ -31,6 +31,36 @@ class ExtrasTabState extends State<ExtrasTab> {
   /// Категория, по которой отобраны дополнения. Null — все.
   int? _categoryId;
 
+  /// У каких строк открыта правка. Смена отбора слева убрала бы такую
+  /// строку из списка вместе с набранным.
+  final Set<Object> _editing = {};
+
+  void _onEditing(Object id, bool editing) {
+    // Строка сообщает из своего setState — во время кадра вкладку не
+    // перестраиваем, набор читается только при касании списка слева.
+    editing ? _editing.add(id) : _editing.remove(id);
+  }
+
+  /// Смена отбора слева. При открытой правке сперва спрашивает — тем же
+  /// окном, что и правка блюда при выходе.
+  Future<void> _pickCategory(int? id) async {
+    if (id == _categoryId) return;
+    if (_editing.isNotEmpty) {
+      final l10n = l10nOfRead(context);
+      final leave = await showConfirmDialog(
+        context: context,
+        title: l10n.discardChangesTitle,
+        message: l10n.discardChangesMessage,
+        cancelLabel: l10n.cancel,
+        confirmLabel: l10n.discardChanges,
+        confirmIsDestructive: true,
+      );
+      if (leave != true || !mounted) return;
+      _editing.clear();
+    }
+    setState(() => _categoryId = id);
+  }
+
   void _loadModificators() {
     context.read<MenuControlBloc>().add(const MenuControlFetchExtras());
   }
@@ -101,6 +131,7 @@ class ExtrasTabState extends State<ExtrasTab> {
             if (_extrasOf(category).isNotEmpty) (category, _extrasOf(category)),
         ];
         final picked = groups.where((g) => g.$1.id == _categoryId).firstOrNull;
+        _editing.removeWhere((id) => !modificators.any((m) => m.id == id));
         final shown = picked == null
             ? modificators
             : modificators.where((m) => picked.$2.contains(m.id)).toList();
@@ -127,7 +158,13 @@ class ExtrasTabState extends State<ExtrasTab> {
                 ModificatorRow(
                   key: const ValueKey('new'),
                   isCreating: true,
-                  onSaved: _onSaved,
+                  // Новое дополнение ещё не стоит ни в одном блюде и в
+                  // отбор по категории не попало бы — отбор сбрасывается
+                  // на «Все», чтобы запись была видна.
+                  onSaved: () {
+                    _onSaved();
+                    setState(() => _categoryId = null);
+                  },
                   onCancel: _cancelCreate,
                 ),
               for (final extra in shown)
@@ -137,6 +174,7 @@ class ExtrasTabState extends State<ExtrasTab> {
                   dishCount: dishesWith(extra.id),
                   onSaved: _onSaved,
                   onDelete: () => _onDelete(extra.id),
+                  onEditingChanged: (on) => _onEditing(extra.id, on),
                 ),
             ],
           );
@@ -176,7 +214,7 @@ class ExtrasTabState extends State<ExtrasTab> {
                     label: l10n.secGlassMenuAllExtras,
                     selected: picked == null,
                     count: '${modificators.length}',
-                    onTap: () => setState(() => _categoryId = null),
+                    onTap: () => _pickCategory(null),
                   ),
                 ),
                 for (final (category, ids) in groups)
@@ -186,7 +224,7 @@ class ExtrasTabState extends State<ExtrasTab> {
                       label: category.getNameForLang(lang),
                       selected: picked?.$1.id == category.id,
                       count: '${ids.length}',
-                      onTap: () => setState(() => _categoryId = category.id),
+                      onTap: () => _pickCategory(category.id),
                     ),
                   ),
               ],

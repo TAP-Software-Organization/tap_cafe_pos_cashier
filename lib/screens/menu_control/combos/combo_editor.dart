@@ -32,6 +32,7 @@ class ComboEditor extends StatefulWidget {
     required this.dishes,
     this.onCancel,
     this.onSaved,
+    this.onEditingChanged,
   });
 
   final MenuCombo? combo;
@@ -41,18 +42,42 @@ class ComboEditor extends StatefulWidget {
   final VoidCallback? onCancel;
   final VoidCallback? onSaved;
 
+  /// Правка открылась или закрылась — вкладка по этому знает, что смена
+  /// отбора слева унесла бы несохранённое.
+  final ValueChanged<bool>? onEditingChanged;
+
   @override
   State<ComboEditor> createState() => ComboEditorState();
 }
 
-class ComboEditorState extends State<ComboEditor> {
+class ComboEditorState extends State<ComboEditor>
+    with AutomaticKeepAliveClientMixin {
+  /// Открытая правка переживает прокрутку списка: строку, ушедшую за край,
+  /// список иначе разобрал бы вместе с набранным.
+  @override
+  bool get wantKeepAlive => _isEditing;
+
+  bool get isEditing => _isEditing;
+  bool _reportedEditing = false;
+
+  @override
+  void setState(VoidCallback fn) {
+    super.setState(fn);
+    updateKeepAlive();
+    if (_isEditing != _reportedEditing && !widget.isCreating) {
+      _reportedEditing = _isEditing;
+      widget.onEditingChanged?.call(_isEditing);
+    }
+  }
+
   late final TextEditingController _nameTmController;
   late final TextEditingController _nameRuController;
   late final TextEditingController _nameEnController;
   late final TextEditingController _priceController;
   late Set<String> _selectedCategoryIds;
   late bool _isActive;
-  late bool _isEditing;
+  // Читается ещё до своего initState: примесь спрашивает wantKeepAlive.
+  late bool _isEditing = widget.isCreating;
   bool _isSaving = false;
 
   /// A photo picked in this session, waiting to be saved with the combo.
@@ -383,6 +408,7 @@ class ComboEditorState extends State<ComboEditor> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     return Container(
       constraints: const BoxConstraints(minHeight: 66),
       padding: EdgeInsets.symmetric(

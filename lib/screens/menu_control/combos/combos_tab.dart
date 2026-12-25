@@ -10,6 +10,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:provider/provider.dart';
 
 import '../../../l10n/app_l10n.dart';
+import '../../../widgets/confirm_dialog.dart';
 import '../shared/menu_control_section.dart';
 import '../shared/menu_control_section_switcher.dart';
 import 'combo_editor.dart';
@@ -33,6 +34,36 @@ class _MenuControlCombosTabState extends State<MenuControlCombosTab> {
 
   /// Категория, по которой отобраны комбо. Null — все.
   int? _categoryId;
+
+  /// У каких строк открыта правка. Смена отбора слева убрала бы такую
+  /// строку из списка вместе с набранным.
+  final Set<Object> _editing = {};
+
+  void _onEditing(Object id, bool editing) {
+    // Строка сообщает из своего setState — во время кадра вкладку не
+    // перестраиваем, набор читается только при касании списка слева.
+    editing ? _editing.add(id) : _editing.remove(id);
+  }
+
+  /// Смена отбора слева. При открытой правке сперва спрашивает — тем же
+  /// окном, что и правка блюда при выходе.
+  Future<void> _pickCategory(int? id) async {
+    if (id == _categoryId) return;
+    if (_editing.isNotEmpty) {
+      final l10n = l10nOfRead(context);
+      final leave = await showConfirmDialog(
+        context: context,
+        title: l10n.discardChangesTitle,
+        message: l10n.discardChangesMessage,
+        cancelLabel: l10n.cancel,
+        confirmLabel: l10n.discardChanges,
+        confirmIsDestructive: true,
+      );
+      if (leave != true || !mounted) return;
+      _editing.clear();
+    }
+    setState(() => _categoryId = id);
+  }
 
   @override
   void initState() {
@@ -66,6 +97,7 @@ class _MenuControlCombosTabState extends State<MenuControlCombosTab> {
         }
         final picked = groups.where((g) => g.$1.id == _categoryId).firstOrNull;
         final shown = picked?.$2 ?? combos;
+        _editing.removeWhere((id) => !combos.any((c) => c.id == id));
         final creating = _isCreating && canManageMenu;
 
         final Widget rows;
@@ -84,7 +116,12 @@ class _MenuControlCombosTabState extends State<MenuControlCombosTab> {
                   categories: state.categories,
                   dishes: state.dishes,
                   onCancel: () => setState(() => _isCreating = false),
-                  onSaved: () => setState(() => _isCreating = false),
+                  // Новое комбо может не входить в отбор слева — отбор
+                  // сбрасывается на «Все», чтобы запись была видна.
+                  onSaved: () => setState(() {
+                    _isCreating = false;
+                    _categoryId = null;
+                  }),
                 ),
               for (final combo in shown)
                 ComboEditor(
@@ -92,6 +129,7 @@ class _MenuControlCombosTabState extends State<MenuControlCombosTab> {
                   combo: combo,
                   categories: state.categories,
                   dishes: state.dishes,
+                  onEditingChanged: (on) => _onEditing(combo.id, on),
                 ),
             ],
           );
@@ -124,7 +162,7 @@ class _MenuControlCombosTabState extends State<MenuControlCombosTab> {
                     label: l10n.secGlassMenuAllCombos,
                     selected: picked == null,
                     count: '${combos.length}',
-                    onTap: () => setState(() => _categoryId = null),
+                    onTap: () => _pickCategory(null),
                   ),
                 ),
                 for (final (category, inside) in groups)
@@ -134,7 +172,7 @@ class _MenuControlCombosTabState extends State<MenuControlCombosTab> {
                       label: category.getNameForLang(lang),
                       selected: picked?.$1.id == category.id,
                       count: '${inside.length}',
-                      onTap: () => setState(() => _categoryId = category.id),
+                      onTap: () => _pickCategory(category.id),
                     ),
                   ),
               ],

@@ -29,6 +29,10 @@ class ModificatorRow extends StatefulWidget {
   /// В скольких блюдах стоит дополнение. Null — не считали.
   final int? dishCount;
 
+  /// Правка открылась или закрылась — вкладка по этому знает, что смена
+  /// отбора слева унесла бы несохранённое.
+  final ValueChanged<bool>? onEditingChanged;
+
   const ModificatorRow({
     super.key,
     this.modificator,
@@ -37,14 +41,36 @@ class ModificatorRow extends StatefulWidget {
     this.onCancel,
     this.onDelete,
     this.dishCount,
+    this.onEditingChanged,
   });
 
   @override
   State<ModificatorRow> createState() => ModificatorRowState();
 }
 
-class ModificatorRowState extends State<ModificatorRow> {
-  bool _isEditing = false;
+class ModificatorRowState extends State<ModificatorRow>
+    with AutomaticKeepAliveClientMixin {
+  // Читается ещё до своего initState: примесь спрашивает wantKeepAlive.
+  late bool _isEditing = widget.isCreating;
+
+  /// Открытая правка переживает прокрутку списка: строку, ушедшую за край,
+  /// список иначе разобрал бы вместе с набранным.
+  @override
+  bool get wantKeepAlive => _isEditing;
+
+  bool get isEditing => _isEditing;
+  bool _reportedEditing = false;
+
+  @override
+  void setState(VoidCallback fn) {
+    super.setState(fn);
+    updateKeepAlive();
+    if (_isEditing != _reportedEditing && !widget.isCreating) {
+      _reportedEditing = _isEditing;
+      widget.onEditingChanged?.call(_isEditing);
+    }
+  }
+
   bool _isSaving = false;
   late TextEditingController _nameTmController;
   late TextEditingController _nameRuController;
@@ -188,6 +214,7 @@ class ModificatorRowState extends State<ModificatorRow> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final lang = LanguageProvider.instance.lang;
     return Container(
       constraints: const BoxConstraints(minHeight: 66),
