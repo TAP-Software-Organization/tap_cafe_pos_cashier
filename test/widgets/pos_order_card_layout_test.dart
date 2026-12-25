@@ -306,6 +306,12 @@ void main() {
         const Size(1138, 710),
         auth: _FullCashierAuth(),
       );
+      // В «Стекле» кнопки выросли до 48 px, и карточка стала выше окна в
+      // 710 px: «Отмена» теперь у самого края списка. Кассир до неё
+      // долистывает, как и до любой строки, — тест делает то же. Проверяется
+      // здесь не карточка, а то, что диалог помещается по высоте.
+      await tester.ensureVisible(find.text('Отмена'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Отмена'));
       await tester.pumpAndSettle();
 

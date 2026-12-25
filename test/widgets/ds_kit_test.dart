@@ -253,38 +253,37 @@ void main() {
         expect(_contrast(fg, bg), greaterThanOrEqualTo(4.5), reason: entry.key);
       }
 
-      // Booked is violet, chosen so it cannot be taken for the brick of a
-      // busy table; the ratios the spec quotes, held to the token values.
+      // Booked is violet, chosen so it cannot be taken for the red of a
+      // busy table; the ratios the «Стекло» design system quotes for
+      // `state-booked` (6,8 : 1), held to the token values.
       expect(
         _contrast(AppColors.tableBooked, AppColors.tableBookedTint),
-        closeTo(4.75, 0.01),
+        closeTo(6.84, 0.01),
       );
       expect(
         _contrast(AppColors.tableBookedLabel, AppColors.tableBookedTint),
-        closeTo(5.89, 0.01),
+        closeTo(6.84, 0.01),
       );
       expect(
         _contrast(AppColors.tableBookedText, AppColors.backgroundTertiary),
-        closeTo(6.96, 0.01),
+        closeTo(9.88, 0.01),
       );
     });
 
-    test('white on the brand fill clears the large-text bar, not AA', () {
-      // Stated rather than hidden. The brand fill is #FF352B, the red the
-      // app icon is painted in, and white sits on it for large, bold labels
-      // on solid buttons. It measures 3.62:1 — over the 3:1 bar for large
-      // text and UI components, still under AA's 4.5:1 for body text.
+    test('white on the brand fill clears AA', () {
+      // The fill of the one red button on a screen is `brand`, #E5231A — a
+      // step deeper than the red the app icon is painted in (#FF352B), and
+      // chosen for exactly this: white on it measures 4.58:1, over AA's
+      // 4.5:1 for body text. On #FF352B it was 3.62:1, large text only.
       //
-      // It used to be the orange #FA7319 at 2.79:1, which cleared neither.
-      // The trade is bounded: everything else above has to clear AA, and
-      // small brand-coloured text on white uses `textBrand` (#BB150C,
-      // 6.51:1), which the pair above keeps guarded.
+      // Small brand-coloured text on white still uses `textBrand`
+      // (#BB150C), which the pair above keeps guarded.
       final measured = _contrast(
         AppColors.textOnBrand,
         AppColors.backgroundBrand,
       );
-      expect(measured, closeTo(3.62, 0.01));
-      expect(measured, greaterThanOrEqualTo(3.0));
+      expect(measured, closeTo(4.58, 0.01));
+      expect(measured, greaterThanOrEqualTo(4.5));
     });
   });
 
