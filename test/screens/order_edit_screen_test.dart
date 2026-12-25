@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import 'package:tap_console/blocs/cart/cart.dart';
 import 'package:tap_console/blocs/menu/menu_bloc.dart';
 import 'package:tap_console/blocs/menu/menu_event.dart';
+import 'package:tap_console/blocs/shift/shift_bloc.dart';
 import 'package:tap_console/l10n/app_localizations.dart';
 import 'package:tap_console/models/menu_catalog.dart';
 import 'package:tap_console/models/menu_category.dart';
@@ -262,6 +263,8 @@ Future<({_SilentOrders orders, List<String> seen, List<Object?> bodies})> _pump(
         ChangeNotifierProvider<AuthProvider>(create: (_) => auth ?? _Cashier()),
         ChangeNotifierProvider<OrderProvider>.value(value: orders),
         BlocProvider<MenuBloc>.value(value: menu),
+        // Верхняя полоса показывает состояние смены, как и вся касса.
+        BlocProvider<ShiftBloc>(create: (_) => ShiftBloc()),
         BlocProvider<CartBloc>(
           create: (_) => CartBloc(quoteDebounce: Duration.zero),
         ),

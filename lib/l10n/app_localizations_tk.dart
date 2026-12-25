@@ -7022,9 +7022,6 @@ class AppLocalizationsTk extends AppLocalizations {
   String get orderGlassClear => 'Arassala';
 
   @override
-  String get orderGlassSentLines => 'Sargytda';
-
-  @override
   String get orderGlassNewLines => 'Täze · entek saklanmadyk';
 
   @override

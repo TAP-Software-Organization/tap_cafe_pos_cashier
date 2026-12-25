@@ -13,6 +13,8 @@ import '../models/models.dart';
 import '../providers/auth_provider.dart';
 import '../services/customers_api_service.dart';
 import '../services/delivery_regions_service.dart';
+import '../services/sync_api_service.dart';
+import '../widgets/console_header.dart';
 import '../utils/colors.dart';
 import '../utils/delivery_price_input.dart';
 import '../utils/phone_input_formatter.dart';
@@ -42,7 +44,11 @@ class QuickOrderScreen extends StatefulWidget {
     super.key,
     required this.orderType,
     this.onTrackOrder,
+    this.syncApi,
   });
+
+  /// Чем спрашивать связь бокса с сервером. Своё — только в тестах.
+  final SyncApiService? syncApi;
 
   /// Какой заказ набирают. Выставлен до открытия экрана, здесь не меняется —
   /// сменить его можно в деталях заказа, в самой корзине.
@@ -171,7 +177,14 @@ class _QuickOrderScreenState extends State<QuickOrderScreen> {
                     subtitle: orderTypeLabel(l10n, cart.orderType),
                     backLabel: l10n.back,
                     onBack: _close,
-                    actions: const [GlassClock()],
+                    // Касса, смена, связь, часы; язык — только на широком
+                    // экране, на 1024 он вытеснил бы подзаголовок.
+                    actions: [
+                      ConsoleStatusActions(
+                        showLanguage: !g.narrow,
+                        syncApi: widget.syncApi,
+                      ),
+                    ],
                   ),
                 ),
                 const _Header(),

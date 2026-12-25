@@ -9,6 +9,8 @@ import '../providers/auth_provider.dart';
 import '../providers/language_provider.dart';
 import '../providers/order_provider.dart';
 import '../services/orders_api_service.dart';
+import '../services/sync_api_service.dart';
+import '../widgets/console_header.dart';
 import '../utils/api_error_message.dart';
 import '../utils/cancel_reasons.dart';
 import '../utils/colors.dart';
@@ -70,7 +72,15 @@ class LineCancel {
 /// ничего не менялось. Кухне бумага об отмене уйдёт с сохранением, а не с
 /// нажатием крестика, которое кассир ещё может отменить.
 class OrderEditScreen extends StatefulWidget {
-  const OrderEditScreen({super.key, required this.order, this.api});
+  const OrderEditScreen({
+    super.key,
+    required this.order,
+    this.api,
+    this.syncApi,
+  });
+
+  /// Чем спрашивать связь бокса с сервером. Своё — только в тестах.
+  final SyncApiService? syncApi;
 
   final PosOrder order;
 
@@ -559,7 +569,14 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
                   ].join(' · '),
                   backLabel: l10n.back,
                   onBack: () => Navigator.of(context).pop(),
-                  actions: const [GlassClock()],
+                  // Касса, смена, связь, часы; язык — только на широком
+                  // экране, на 1024 он вытеснил бы подзаголовок.
+                  actions: [
+                    ConsoleStatusActions(
+                      showLanguage: !g.narrow,
+                      syncApi: widget.syncApi,
+                    ),
+                  ],
                 ),
                 _EditHeader(
                   isDelivery: _type == OrderType.delivery,

@@ -7095,9 +7095,6 @@ class AppLocalizationsTr extends AppLocalizations {
   String get orderGlassClear => 'Clear';
 
   @override
-  String get orderGlassSentLines => 'In the order';
-
-  @override
   String get orderGlassNewLines => 'New · not saved yet';
 
   @override

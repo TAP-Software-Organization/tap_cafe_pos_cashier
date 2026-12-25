@@ -7160,9 +7160,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get orderGlassClear => 'Очистить';
 
   @override
-  String get orderGlassSentLines => 'В заказе';
-
-  @override
   String get orderGlassNewLines => 'Новое · ещё не сохранено';
 
   @override

@@ -3977,7 +3977,6 @@
   "orderGlassSend": "To kitchen",
   "orderGlassDetails": "Details",
   "orderGlassClear": "Clear",
-  "orderGlassSentLines": "In the order",
   "orderGlassNewLines": "New · not saved yet",
   "orderGlassCartLines": "New · not sent yet",
   "orderGlassStop": "Stop"

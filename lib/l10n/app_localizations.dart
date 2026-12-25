@@ -12450,12 +12450,6 @@ abstract class AppLocalizations {
   /// **'Clear'**
   String get orderGlassClear;
 
-  /// No description provided for @orderGlassSentLines.
-  ///
-  /// In en, this message translates to:
-  /// **'In the order'**
-  String get orderGlassSentLines;
-
   /// No description provided for @orderGlassNewLines.
   ///
   /// In en, this message translates to:
