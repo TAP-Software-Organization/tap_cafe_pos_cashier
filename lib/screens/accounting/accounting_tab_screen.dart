@@ -9,6 +9,7 @@ import '../../utils/glass_layout.dart';
 import '../../utils/style.dart';
 import '../../utils/tokens.dart';
 import '../../widgets/ds/ds.dart';
+import '../reports/report_glass.dart';
 import '../reports/report_kit.dart';
 import 'accounting_expenses.dart';
 import 'accounting_kit.dart';
@@ -186,9 +187,17 @@ class _AccountingTabScreenState extends State<AccountingTabScreen> {
                 ),
                 const SizedBox(height: AppSpace.g4),
                 Expanded(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.only(bottom: AppSpace.g3),
-                    child: KeyedSubtree(key: ValueKey(_section), child: body),
+                  // Высота под раздел: по ней список тянется до низа экрана.
+                  child: LayoutBuilder(
+                    builder: (context, box) => RgViewport(
+                      height: box.maxHeight,
+                      child: SingleChildScrollView(
+                        child: KeyedSubtree(
+                          key: ValueKey(_section),
+                          child: body,
+                        ),
+                      ),
+                    ),
                   ),
                 ),
               ],

@@ -145,6 +145,7 @@ class _AccLoaderState extends State<AccLoader> {
       );
     }
     return Stack(
+      fit: StackFit.passthrough,
       children: [
         widget.builder(context, data),
         if (_loading)

@@ -7,7 +7,6 @@ import '../../services/accounting_api_service.dart';
 import '../../services/cash_movements_api_service.dart' show newMovementId;
 import '../../utils/api_error_message.dart';
 import '../../utils/colors.dart';
-import '../../utils/style.dart';
 import '../../utils/tokens.dart';
 import '../../widgets/ds/ds.dart';
 import '../reports/report_kit.dart';
@@ -15,7 +14,6 @@ import '../../widgets/glass_text_field.dart';
 import '../reports/report_glass.dart';
 import 'accounting_form.dart';
 import 'accounting_kit.dart';
-import 'accounting_tab_screen.dart' show accBadges;
 
 /// «Расходы»: the branch's expenses of one month, the till's way of keeping
 /// them — add, change, delete, take back.
@@ -122,36 +120,63 @@ class _ExpensesSectionState extends State<ExpensesSection> {
       builder: (context, data) {
         final rows = data.l('expenses');
         _loaded = data;
-        return RpBody(
+        return RgFill(
           children: [
-            GlassSurface(
-              blur: false,
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpace.g3,
-                vertical: AppSpace.g2,
-              ),
+            // Макет GlassAccounting: итог месяца крупно, справа «Расходы /
+            // Удалённые»; ниже список до низа экрана.
+            RgCard(
+              padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
               child: Row(
                 children: [
                   Expanded(
-                    child: RpKpi(
-                      label: l10n.accTotal,
-                      value: rpMoney(data.n('total')),
-                      hint: '× ${data.i('count')}',
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        RgText(
+                          l10n.accTotal,
+                          size: 16,
+                          color: AppColors.ink2,
+                          lh: 20,
+                        ),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Flexible(
+                              child: RgNum(
+                                rpMoney(data.n('total')),
+                                size: 40,
+                                weight: rgW8,
+                                lh: 46,
+                                right: false,
+                              ),
+                            ),
+                            const SizedBox(width: AppSpace.g6),
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 8),
+                              child: RgText(
+                                '× ${data.i('count')}',
+                                size: 14,
+                                color: AppColors.ink3,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
                   ),
-                  GlassTabs<bool>(
-                    height: AppLayout.touchMin,
-                    blur: false,
+                  const SizedBox(width: AppSpace.g5),
+                  RgPills<bool>(
+                    flat: true,
                     value: _deleted,
                     onChanged: (v) => setState(() => _deleted = v),
-                    tabs: [
-                      GlassTab(value: false, label: l10n.accExpenses),
-                      GlassTab(value: true, label: l10n.accShowDeleted),
+                    pills: [
+                      RgPill(false, l10n.accExpenses),
+                      RgPill(true, l10n.accShowDeleted),
                     ],
                   ),
-                  const SizedBox(width: AppSpace.g3),
                   if (widget.canManage && widget.addSignal == null) ...[
-                    const SizedBox(width: AppSpace.s3),
+                    const SizedBox(width: AppSpace.g5),
                     DsButton.primary(
                       key: const ValueKey('acc-add-expense'),
                       label: l10n.accAddExpense,
@@ -162,48 +187,71 @@ class _ExpensesSectionState extends State<ExpensesSection> {
                 ],
               ),
             ),
-            RpPanel(
-              title: l10n.accExpenses,
-              child: RpTable(
+            RgCard(
+              padding: const EdgeInsets.all(16),
+              child: RgTable(
                 empty: l10n.accNoExpenses,
+                rowHeight: 60,
+                headHeight: 28,
+                gap: 12,
+                minFlexWidth: 150,
                 columns: [
-                  RpCol(l10n.accPaidOn.split(' (').first),
-                  RpCol(l10n.accCategory, flex: 3),
-                  RpCol(l10n.accComment, flex: 4),
-                  RpCol(l10n.accAmount, numeric: true),
-                  if (widget.canManage) const RpCol('', flex: 2),
+                  RgCol(l10n.accPaidOn.split(' (').first, width: 102),
+                  RgCol(l10n.accCategory, width: 200),
+                  RgCol(l10n.accComment),
+                  RgCol(l10n.accAmount, width: 112, right: true),
+                  if (widget.canManage)
+                    const RgCol('', width: 100, right: true),
                 ],
                 rows: [
                   for (final e in rows)
-                    [
-                      accDayLabel(e.s('paidOn')),
-                      RpTwoLine(
+                    RgRow([
+                      RgText(accDayLabel(e.s('paidOn')), color: AppColors.ink2),
+                      RgTwo(
                         accName(e.o('category')),
                         e.s('periodMonth') != null &&
                                 e
                                         .s('paidOn')
                                         ?.startsWith(e.s('periodMonth')!) !=
                                     true
-                            ? '→ ${accMonthLabel(e.s('periodMonth'))}'
+                            ? '– ${accMonthLabel(e.s('periodMonth'))}'
                             : null,
+                        weight: rgW8,
                       ),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
+                      Row(
                         children: [
                           if (e.s('comment') != null)
-                            Text(
-                              e.s('comment')!,
-                              style: AppStyle.caption.copyWith(
-                                color: AppColors.ink,
+                            Flexible(
+                              child: RgText(
+                                e.s('comment')!,
+                                size: 14,
+                                weight: rgW6,
+                                color: AppColors.ink2,
                               ),
                             ),
-                          accBadges(l10n, e),
+                          if (e.has('templateId')) ...[
+                            const SizedBox(width: 10),
+                            GlassChip(label: l10n.accFromRecurring),
+                          ],
+                          if (e.has('salaryEntryId')) ...[
+                            const SizedBox(width: 10),
+                            GlassChip(
+                              label: l10n.accPayroll,
+                              kind: GlassChipKind.time,
+                            ),
+                          ],
+                          if (e.has('deletedAt')) ...[
+                            const SizedBox(width: 10),
+                            GlassChip(
+                              label: l10n.accDeletedBadge,
+                              kind: GlassChipKind.tint,
+                            ),
+                          ],
                         ],
                       ),
-                      RpStrong(rpMoney(e.n('amount'))),
+                      RgNum(rpMoney(e.n('amount')), size: 16, weight: rgW8),
                       if (widget.canManage) _actions(e),
-                    ],
+                    ]),
                 ],
               ),
             ),
@@ -219,28 +267,42 @@ class _ExpensesSectionState extends State<ExpensesSection> {
     if (e.has('salaryEntryId')) {
       return Tooltip(
         message: l10n.accSalaryRow,
-        child: const GlassGlyph.of(Icons.lock_outline, size: 18),
+        child: const Padding(
+          padding: EdgeInsets.only(right: 38),
+          child: GlassGlyph.of(
+            Icons.lock_outline,
+            size: 18,
+            color: AppColors.ink3,
+          ),
+        ),
       );
     }
     if (e.has('deletedAt')) {
-      return DsButton(
-        size: DsButtonSize.sm,
+      return GlassPill(
         label: l10n.accRestore,
-        icon: Icons.undo,
+        height: 44,
+        horizontalPadding: 12,
+        blur: false,
         onPressed: () => _restore(e),
       );
     }
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        DsIconButton(
+        GlassIconButton(
           icon: Icons.edit_outlined,
           tooltip: l10n.accEditExpense,
+          size: 44,
+          blur: false,
           onPressed: () => _edit(e),
         ),
-        DsIconButton(
+        const SizedBox(width: 6),
+        GlassIconButton(
           icon: Icons.delete_outline,
           tooltip: l10n.accDelete,
+          size: 44,
+          blur: false,
+          color: AppColors.tintInk,
           onPressed: () => _delete(e),
         ),
       ],
