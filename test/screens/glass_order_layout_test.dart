@@ -18,16 +18,37 @@ import '../support/glass_order_demo.dart';
 final _panel = find.byKey(const ValueKey('order-glass-details-panel'));
 final _pad = find.byKey(const ValueKey('order-glass-phone-pad'));
 
-/// Открыть или закрыть панель «Детали» плиткой правой колонки.
+/// Открыть или закрыть панель «Детали»: плиткой правой колонки, а где её
+/// нет (правка доставки и «с собой») — строкой телефона в чеке и «Готово».
 Future<void> _details(WidgetTester tester, {required bool open}) async {
   if (_panel.evaluate().isNotEmpty == open) return;
-  await tester.tap(find.byKey(const ValueKey('order-glass-details')));
+  final tile = find.byKey(const ValueKey('order-glass-details'));
+  if (tile.evaluate().isNotEmpty) {
+    await tester.tap(tile);
+  } else if (open) {
+    // Строка телефона — первая в чеке; если чек листали, она за краем.
+    final row = find.byKey(const ValueKey('order-glass-row-phone'));
+    await tester.dragUntilVisible(
+      row,
+      find.byKey(const ValueKey('order-glass-check-list')),
+      const Offset(0, 200),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(row);
+  } else {
+    await tester.tap(find.byKey(const ValueKey('order-glass-details-done')));
+  }
   await tester.pumpAndSettle();
 }
 
 /// Раскрыть строку заказа и нажать её «Снять».
 Future<void> _removeLine(WidgetTester tester, String id) async {
+  // Над строками в чеке стоят сведения о заказе: на низком окне строка и
+  // её действия уезжают под край списка.
+  await tester.ensureVisible(find.byKey(ValueKey('edit-line-$id')));
   await tester.tap(find.byKey(ValueKey('edit-line-$id')));
+  await tester.pumpAndSettle();
+  await tester.ensureVisible(find.byTooltip('Снять'));
   await tester.pumpAndSettle();
   await tester.tap(find.byTooltip('Снять'));
   await tester.pumpAndSettle();
@@ -177,14 +198,13 @@ void main() {
       home: (_) => OrderEditScreen(order: demoOrder()),
     );
     expect(find.byKey(const ValueKey('order-glass-move')), findsOneWidget);
-    // Пока ничего не меняли, сохранять нечего.
+    // Пока ничего не меняли, сохранять нечего: «Сохранить» на экране нет,
+    // главная кнопка чека — следующий шаг заказа (тут — принять лаваш,
+    // которого кухня ещё не видела).
+    expect(find.byKey(const ValueKey('order-glass-save')), findsNothing);
     expect(
-      tester
-          .widget<GlassPrimaryButton>(
-            find.byKey(const ValueKey('order-glass-save')),
-          )
-          .onPressed,
-      isNull,
+      find.byKey(const ValueKey('order-glass-accept-items')),
+      findsOneWidget,
     );
   });
 
@@ -386,7 +406,12 @@ void main() {
     expect(find.text('Зелень, тарелка'), findsOneWidget);
     expect(find.text('Шашлык из баранины'), findsNothing);
 
-    // Другой раздел — снова с первой страницы.
+    // Другой раздел — снова с первой страницы. На узком окне рядом с
+    // разделами стоит лупа, и «Горячее» ушло в «Ещё».
+    if (find.text('Горячее').evaluate().isEmpty) {
+      await tester.tap(find.text('Ещё'));
+      await tester.pumpAndSettle();
+    }
     await tester.tap(find.text('Горячее'));
     await tester.pumpAndSettle();
     expect(find.text('1 / 1'), findsOneWidget);

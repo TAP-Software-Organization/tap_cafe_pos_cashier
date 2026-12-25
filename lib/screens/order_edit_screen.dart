@@ -1410,6 +1410,7 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
         children: [
           Expanded(
             child: ListView(
+              key: const ValueKey('order-glass-check-list'),
               padding: EdgeInsets.zero,
               children: [
                 GlassInfoRow(

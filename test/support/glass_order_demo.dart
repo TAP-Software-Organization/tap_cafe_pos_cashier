@@ -4,16 +4,20 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:tap_console/blocs/cart/cart.dart';
+import 'package:tap_console/blocs/couriers/couriers_bloc.dart';
 import 'package:tap_console/blocs/menu/menu_bloc.dart';
 import 'package:tap_console/blocs/menu/menu_event.dart';
 import 'package:tap_console/blocs/shift/shift_bloc.dart';
 import 'package:tap_console/blocs/tables_control/tables_control.dart';
 import 'package:tap_console/l10n/app_localizations.dart';
+import 'package:tap_console/models/courier.dart';
+import 'package:tap_console/models/courier_delivery.dart';
 import 'package:tap_console/models/guest_hit.dart';
 import 'package:tap_console/models/models.dart';
 import 'package:tap_console/providers/auth_provider.dart';
 import 'package:tap_console/providers/language_provider.dart';
 import 'package:tap_console/providers/order_provider.dart';
+import 'package:tap_console/services/couriers_api_service.dart';
 import 'package:tap_console/services/customers_api_service.dart';
 import 'package:tap_console/services/delivery_regions_service.dart';
 import 'package:tap_console/services/menu_api_service.dart';
@@ -107,10 +111,25 @@ class DemoMenu extends MenuApiService {
   );
 }
 
+/// Бокс, у которого курьеров нет и доставку никто не везёт: экрану правки
+/// доставки нужен блок курьеров, даже когда тест не про них.
+class DemoNoCouriers extends CouriersApiService {
+  @override
+  Future<List<Courier>> fetchCouriers({bool includeInactive = false}) async =>
+      const [];
+
+  @override
+  Future<CourierDelivery> fetchForOrder(String orderId) async =>
+      CourierDelivery(orderId: orderId);
+}
+
 class DemoCashier extends AuthProvider {
-  DemoCashier({this.canCancel = true});
+  DemoCashier({this.canCancel = true, this.extra = const []});
 
   final bool canCancel;
+
+  /// Права сверх обычных: оплата, назначение курьера.
+  final List<String> extra;
 
   @override
   AuthUser? get user => AuthUser(
@@ -125,6 +144,7 @@ class DemoCashier extends AuthProvider {
       AppPermissions.ordersView,
       AppPermissions.ordersCreate,
       if (canCancel) AppPermissions.ordersCancel,
+      ...extra,
     ],
   );
 }
@@ -148,6 +168,8 @@ Future<GlassOrderDemo> pumpGlassOrder(
   OrderProvider? orders,
   bool canCancel = true,
   bool withTables = false,
+  List<String> permissions = const [],
+  CouriersBloc? couriers,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
@@ -166,6 +188,8 @@ Future<GlassOrderDemo> pumpGlassOrder(
   addTearDown(cart.close);
 
   final provider = orders ?? OrderProvider();
+  final runs = couriers ?? CouriersBloc(apiService: DemoNoCouriers());
+  if (couriers == null) addTearDown(runs.close);
   final prefs = GlassPrefs();
   prefs.setBlur(false);
 
@@ -176,11 +200,13 @@ Future<GlassOrderDemo> pumpGlassOrder(
           value: LanguageProvider.instance,
         ),
         ChangeNotifierProvider<AuthProvider>(
-          create: (_) => DemoCashier(canCancel: canCancel),
+          create: (_) =>
+              DemoCashier(canCancel: canCancel, extra: permissions),
         ),
         ChangeNotifierProvider<OrderProvider>.value(value: provider),
         BlocProvider<MenuBloc>.value(value: menu),
         BlocProvider<CartBloc>.value(value: cart),
+        BlocProvider<CouriersBloc>.value(value: runs),
         BlocProvider<ShiftBloc>(create: (_) => ShiftBloc()),
         BlocProvider<TablesControlBloc>(
           create: (_) {
