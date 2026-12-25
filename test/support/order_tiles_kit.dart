@@ -36,6 +36,18 @@ class TileBox implements OrdersApiService {
   /// Метод, на который бокс отвечает отказом.
   String? refuse;
 
+  /// Что бокс отдаёт списком, когда список расходится с заказом на боксе:
+  /// отстал (обновление списка обогнал другой запрос — вернуть прежний
+  /// заказ) или заказа в нём нет (ушёл из фильтра — вернуть null), хотя
+  /// сам заказ у бокса прочитать можно.
+  PosOrder? Function(PosOrder? order)? listAs;
+
+  /// Прямое чтение заказа (`fetchOrder`) не удаётся.
+  bool refuseRead = false;
+
+  /// Сколько раз заказ читали у бокса напрямую.
+  int reads = 0;
+
   /// Бокс думает: пока задано, ответ на вызов приходит, только когда тест
   /// его отпустит.
   Completer<void>? hold;
@@ -51,8 +63,16 @@ class TileBox implements OrdersApiService {
     final name = RegExp(
       r'"(.+)"',
     ).firstMatch('${invocation.memberName}')!.group(1)!;
-    if (name == 'fetchOrders') {
+    if (name == 'fetchOrder') {
+      reads++;
       final order = this.order;
+      return refuseRead || order == null
+          ? Future<PosOrder>.error(Exception('Failed to load order'))
+          : Future.value(order);
+    }
+    if (name == 'fetchOrders') {
+      final listAs = this.listAs;
+      final order = listAs == null ? this.order : listAs(this.order);
       return Future.value(
         PaginatedOrders(
           items: [?order],

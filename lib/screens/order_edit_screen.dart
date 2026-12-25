@@ -142,6 +142,10 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
   Product? _selectedProduct;
   bool _saving = false;
 
+  /// Заказ, каким бокс отдал его сразу после последнего «Сохранить и
+  /// продолжить». Null — не читали или прочитать не удалось.
+  PosOrder? _savedAs;
+
   /// Панель «Детали» открыта на месте меню.
   bool _detailsOpen = false;
 
@@ -170,19 +174,50 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
       _feeToCafe != null &&
       _feeToCafe != _feeToCafeWas;
 
-  /// Заказ, каким его видели в списке последний раз. Сначала — снимок, с
-  /// которым экран открыли.
+  /// Заказ, каким его видели последний раз — в списке или прямым чтением у
+  /// бокса. Сначала — снимок, с которым экран открыли.
   late PosOrder _lastSeen = widget.order;
+
+  /// [_lastSeen] прочитан у бокса напрямую и новее списка: пока в списке
+  /// лежит тот же заказ, что лежал при чтении ([_readOver]), экран
+  /// показывает прочитанное. Список может отставать: его обновление после
+  /// сохранения молча отбрасывается, если его обогнал запрос по событию.
+  bool _readIsNewer = false;
+  PosOrder? _readOver;
 
   /// Заказ, какой он сейчас на коробке: услуга и пересадка уезжают своими
   /// панелями сразу, и экран должен показывать их, а не снимок, с которым
   /// его открыли.
-  PosOrder get _order => _lastSeen =
-      context.watch<OrderProvider>().orderById(widget.order.id) ?? _lastSeen;
+  PosOrder get _order => _current(context.watch<OrderProvider>());
 
   /// То же из обработчика нажатия — без подписки.
-  PosOrder get _orderNow => _lastSeen =
-      context.read<OrderProvider>().orderById(widget.order.id) ?? _lastSeen;
+  PosOrder get _orderNow => _current(context.read<OrderProvider>());
+
+  PosOrder _current(OrderProvider provider) {
+    final listed = provider.orderById(widget.order.id);
+    if (listed == null) return _lastSeen;
+    if (_readIsNewer && identical(listed, _readOver)) return _lastSeen;
+    // Список обновился после прямого чтения — дальше верим ему.
+    _readIsNewer = false;
+    _readOver = null;
+    return _lastSeen = listed;
+  }
+
+  /// Показывать заказ, только что прочитанный у бокса.
+  void _showRead(PosOrder fresh) {
+    _lastSeen = fresh;
+    _readIsNewer = true;
+    _readOver = context.read<OrderProvider>().orderById(widget.order.id);
+  }
+
+  /// Заказ у бокса напрямую, мимо списка. Null — прочитать не удалось.
+  Future<PosOrder?> _readOrder() async {
+    try {
+      return await _api.fetchOrder(widget.order.id);
+    } catch (_) {
+      return null;
+    }
+  }
 
   /// Идёт ход доставки с деньгами (оплата курьера, «Доставлен»): пока бокс
   /// не ответил, второй ход не начинается.
@@ -421,7 +456,13 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
   /// Отправить правки на коробку. true — уехало всё, и экран с этой минуты
   /// сравнивает правки с тем, что уехало; false — отказ сказан кассиру,
   /// несделанное осталось на экране.
-  Future<bool> _persist() async {
+  ///
+  /// [reread] — экран остаётся открытым, и дальше пойдёт действие: после
+  /// записи заказ читается у бокса напрямую и кладётся в [_savedAs]. Списку
+  /// здесь верить нельзя: `fetchOrders` молча выходит, если его обогнал
+  /// запрос по событию сокета, и глотает сбой сети.
+  Future<bool> _persist({bool reread = false}) async {
+    _savedAs = null;
     final l10n = l10nOfRead(context);
     final messenger = ScaffoldMessenger.of(context);
     final provider = context.read<OrderProvider>();
@@ -530,9 +571,12 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
       }
 
       await provider.fetchOrders();
+      final fresh = reread ? await _readOrder() : null;
       if (!mounted) return true;
       setState(() {
         _saving = false;
+        _savedAs = fresh;
+        if (fresh != null) _showRead(fresh);
         // Уехало всё: дальше правки считаются от этого.
         _typeWas = _type;
         _phoneWas = turkmenPhoneOrPartial(_phone.text);
@@ -643,9 +687,8 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
           );
   }
 
-  /// То же для обработчика нажатия: по заказу, какой он на коробке сейчас.
-  OrderActions _actionsNow() {
-    final order = _orderNow;
+  /// То же для обработчика нажатия: по заказу, с которым пойдёт действие.
+  OrderActions _actionsFor(PosOrder order) {
     return _actionsOf(
       order,
       _isDelivery(order) ? context.read<CouriersBloc>().state : null,
@@ -726,6 +769,7 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
     bool Function(OrderActions actions) can,
     Future<void> Function(OrderActions actions) go,
   ) async {
+    PosOrder? fresh;
     if (_changed) {
       final l10n = l10nOfRead(context);
       final save = await showDialog<bool>(
@@ -768,13 +812,23 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
         ).showSnackBar(SnackBar(content: Text(l10n.orderGlassEnterAddress)));
         return;
       }
-      if (!await _persist() || !mounted) return;
+      if (!await _persist(reread: true) || !mounted) return;
+      // Действие идёт по заказу, каким его только что отдал бокс, а не по
+      // списку: тот мог остаться прежним, и деньги спросили бы со старой
+      // суммы. Не прочитали — правки уже сохранены, а действие не делается.
+      fresh = _savedAs;
+      if (fresh == null) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(l10n.orderViewFailed)));
+        return;
+      }
     }
 
     final provider = context.read<OrderProvider>();
     final id = widget.order.id;
-    final before = provider.orderById(id);
-    final actions = _actionsNow();
+    final before = fresh ?? provider.orderById(id);
+    final actions = _actionsFor(fresh ?? _orderNow);
     if (!can(actions)) {
       setState(() {});
       return;

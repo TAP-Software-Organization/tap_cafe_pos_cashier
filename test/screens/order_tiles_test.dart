@@ -950,6 +950,62 @@ void main() {
       expect(screen.box.calls.last.$2['amount'], 215.0);
     });
 
+    testWidgets('список отстал от бокса — деньги спрашивают с заказа, '
+        'прочитанного у бокса', (tester) async {
+      final screen = await openOrderTiles(
+        tester,
+        deliveryOrder(),
+        delivery: run(DeliveryRunStatus.assigned),
+      );
+      await _addDish(tester);
+      // Бокс пересчитал заказ, но обновление списка обогнал запрос по
+      // событию: в списке кассы остался заказ до сохранения.
+      final old = deliveryOrder();
+      screen.box
+        ..listAs = ((_) => old)
+        ..onCall = (method, _) {
+          if (method == 'addItems') {
+            screen.box.order = deliveryOrder(total: 230);
+          }
+        };
+
+      await _tap(tester, 'order-tile-courier-paid');
+      await _tap(tester, 'order-unsaved-save');
+
+      expect(screen.box.said, ['addItems']);
+      expect(screen.orders.orderById('o1')!.total, 135.0);
+      expect(screen.box.reads, 1);
+      // Окно денег — с новой суммой, а не с той, что в списке.
+      expect(find.text('Принять 120.00 m'), findsNothing);
+      await tester.tap(find.text('Принять 215.00 m'));
+      await tester.pumpAndSettle();
+
+      expect(screen.box.said, ['addItems', 'payOrder']);
+      expect(screen.box.calls.last.$2['amount'], 215.0);
+    });
+
+    testWidgets('заказ после сохранения прочитать не удалось — действие не '
+        'делается, правки сохранены', (tester) async {
+      final screen = await openOrderTiles(
+        tester,
+        deliveryOrder(),
+        delivery: run(DeliveryRunStatus.assigned),
+      );
+      await _addDish(tester);
+      screen.box.refuseRead = true;
+
+      await _tap(tester, 'order-tile-courier-paid');
+      await _tap(tester, 'order-unsaved-save');
+
+      expect(screen.box.said, ['addItems']);
+      expect(find.textContaining('Принять'), findsNothing);
+      expect(find.text('Не удалось загрузить заказ'), findsOneWidget);
+      // Правки уехали и на экране их больше нет; экран на месте.
+      expect(find.text('Новое · ещё не сохранено'), findsNothing);
+      expect(_screen, findsOneWidget);
+      expect(_enabled(tester, 'order-tile-courier-paid'), isTrue);
+    });
+
     testWidgets('действие, которого после сохранения уже нет, не делается', (
       tester,
     ) async {
