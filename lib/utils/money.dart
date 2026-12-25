@@ -22,13 +22,35 @@ class Money {
   /// обрез.
   static const String currency = 'm';
 
-  /// `12.00 m`.
-  static String format(num amount) => '${amount.toStringAsFixed(2)} $currency';
+  /// Сумма для показа на экране: `12 m`, `12.50 m`.
+  ///
+  /// Решение владельца (25.12.2026): если копейки нулевые — показываем целое
+  /// число, если нет — два знака. Одного знака не бывает: `12.5` → `12.50`.
+  /// Это только показ. Расчёты, хранение, обмен с боксом и печать чеков и
+  /// отчётов сюда не ходят и остаются с двумя знаками.
+  static String format(num amount) => '${Money.amount(amount)} $currency';
 
-  /// `12.00` — for places that render the currency separately, or none at
-  /// all, such as the value inside a text field.
-  static String amount(num value) => value.toStringAsFixed(2);
+  /// `12` или `12.50` — сумма без знака валюты, для мест, где он стоит
+  /// отдельно или не нужен.
+  static String amount(num value) {
+    final String fixed = value.toStringAsFixed(2);
+    if (!fixed.endsWith('.00')) return fixed;
+    final String whole = fixed.substring(0, fixed.length - 3);
+    // −0.001 округляется до «-0.00»; минус перед нулём на экране не нужен.
+    return whole == '-0' ? '0' : whole;
+  }
 
-  /// `+3.00 m`, for an extra or a combo option that adds to the line.
+  /// `12.00` — всегда два знака: начальное значение поля ввода суммы и всё,
+  /// что потом разбирается обратно в число.
+  static String input(num value) => value.toStringAsFixed(2);
+
+  /// Приводит к виду показа сумму, пришедшую строкой (`"12.00"` → `12`).
+  /// Что не разбирается как число, возвращается как есть.
+  static String amountOf(String raw) {
+    final num? parsed = num.tryParse(raw.trim());
+    return parsed == null ? raw : amount(parsed);
+  }
+
+  /// `+3 m`, for an extra or a combo option that adds to the line.
   static String addition(num value) => '+${format(value)}';
 }
