@@ -80,7 +80,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Принять 120.00 m от курьера?'), findsOneWidget);
       expect(
-        find.text(
+        find.textContaining(
           'Наличными, в текущую смену. Merdan возьмёт с гостя 135.00 m.',
         ),
         findsOneWidget,

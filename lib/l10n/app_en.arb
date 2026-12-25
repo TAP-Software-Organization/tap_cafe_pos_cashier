@@ -4019,5 +4019,7 @@
   "ordersGlassJoinWhich": "Join to {table}",
   "@ordersGlassJoinWhich": {"placeholders": {"table": {"type": "String"}}},
   "ordersGlassJoinPicked": "{count, plural, =0{No tables picked} one{{count} table picked} other{{count} tables picked}}",
-  "@ordersGlassJoinPicked": {"placeholders": {"count": {"type": "int"}}}
+  "@ordersGlassJoinPicked": {"placeholders": {"count": {"type": "int"}}},
+  "ordersGlassOrderNo": "Order № {number}",
+  "@ordersGlassOrderNo": {"placeholders": {"number": {"type": "String"}}}
 }

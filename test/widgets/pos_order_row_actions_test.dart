@@ -117,6 +117,69 @@ void main() {
     expect(payment.given, 120);
   });
 
+  // Список пересортировывается сам, и строка может уехать из-под пальца:
+  // окно обязано назвать заказ, о деньгах которого спрашивает.
+  testWidgets(
+    'окно про деньги курьера называет заказ, гостя, адрес и курьера',
+    (tester) async {
+      await _pump(
+        tester,
+        deliveryOrder(),
+        delivery: run(DeliveryRunStatus.assigned),
+      );
+      await tester.tap(_courierPaid);
+      await tester.pumpAndSettle();
+
+      expect(
+        find.textContaining('Заказ № 7 · Aýna · Oguzhan 12, kw. 4'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('kw. 4\nКурьер: Merdan'), findsOneWidget);
+      // Прежние слова окна остались.
+      expect(find.text('Принять 120.00 m от курьера?'), findsOneWidget);
+      expect(
+        find.textContaining('Merdan возьмёт с гостя 135.00 m'),
+        findsOneWidget,
+      );
+    },
+  );
+
+  testWidgets('окно «Оплата картой получена» называет заказ и адрес', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      deliveryOrder(paymentMethod: 'CARD', status: 'DELIVERED'),
+      delivery: run(DeliveryRunStatus.delivered),
+    );
+    await tester.tap(_cardReceived);
+    await tester.pumpAndSettle();
+
+    expect(
+      find.textContaining('Заказ № 7 · Aýna · Oguzhan 12, kw. 4'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('kw. 4\nКурьер: Merdan'), findsOneWidget);
+    expect(find.textContaining('Гость оплатил картой у двери'), findsOneWidget);
+  });
+
+  testWidgets('окно «Заказ доставлен?» называет заказ и адрес', (tester) async {
+    await _pump(
+      tester,
+      deliveryOrder(status: 'OUT_FOR_DELIVERY', paid: 120),
+      delivery: run(DeliveryRunStatus.onTheRoad),
+    );
+    await tester.tap(_delivered);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Заказ доставлен?'), findsOneWidget);
+    expect(
+      find.textContaining('Заказ № 7 · Aýna · Oguzhan 12, kw. 4'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('kw. 4\nКурьер: Merdan'), findsOneWidget);
+  });
+
   testWidgets('передумали в вопросе — денег не взяли', (tester) async {
     final harness = await _pump(
       tester,

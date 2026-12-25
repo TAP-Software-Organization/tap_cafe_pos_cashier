@@ -7146,4 +7146,9 @@ class AppLocalizationsTk extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String ordersGlassOrderNo(String number) {
+    return 'Sargyt № $number';
+  }
 }

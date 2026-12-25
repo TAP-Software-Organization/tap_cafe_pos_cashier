@@ -2721,5 +2721,6 @@
   "ordersGlassPreorderFor": "Предзаказ на {amount}",
   "ordersGlassBookingsNone": "Здесь броней нет",
   "ordersGlassJoinWhich": "Соединить со столом {table}",
-  "ordersGlassJoinPicked": "{count, plural, =0{Столы не выбраны} one{Выбран {count} стол} few{Выбрано {count} стола} other{Выбрано {count} столов}}"
+  "ordersGlassJoinPicked": "{count, plural, =0{Столы не выбраны} one{Выбран {count} стол} few{Выбрано {count} стола} other{Выбрано {count} столов}}",
+  "ordersGlassOrderNo": "Заказ № {number}"
 }

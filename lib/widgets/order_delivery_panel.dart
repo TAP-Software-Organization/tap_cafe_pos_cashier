@@ -133,6 +133,34 @@ abstract final class DeliveryMoves {
     }
   }
 
+  /// О каком заказе спрашивает окно: номер, гость и адрес, курьер — и уже
+  /// потом [body], то, что окно говорило всегда.
+  ///
+  /// Список пересортировывается сам, и строка может уехать из-под пальца:
+  /// без этих слов кассир подтверждал бы деньги, не видя, чьи они.
+  static String confirmBody(
+    AppLocalizations l10n,
+    PosOrder order,
+    String? courier,
+    String body,
+  ) {
+    String? said(String? text) {
+      final trimmed = text?.trim() ?? '';
+      return trimmed.isEmpty ? null : trimmed;
+    }
+
+    final courierName = said(courier);
+    return [
+      [
+        l10n.ordersGlassOrderNo('${order.publicNumber}'),
+        ?said(order.customerName),
+        ?said(order.fullAddress),
+      ].join(' · '),
+      if (courierName != null) l10n.ordersGlassCourierIs(courierName),
+      body,
+    ].join('\n');
+  }
+
   /// Выбрать курьера из шторки и назначить его на заказ.
   static Future<void> pickCourier(BuildContext context, String orderId) async {
     final bloc = context.read<CouriersBloc>();
@@ -161,9 +189,11 @@ abstract final class DeliveryMoves {
     final ok = await showConfirmDialog(
       context: context,
       title: l10n.courierPaidConfirmTitle(Money.format(amount)),
-      message: l10n.courierPaidConfirmBody(
+      message: confirmBody(
+        l10n,
+        order,
         courier,
-        Money.format(money.fromGuest),
+        l10n.courierPaidConfirmBody(courier, Money.format(money.fromGuest)),
       ),
       cancelLabel: l10n.cancel,
       confirmLabel: l10n.paymentTake(Money.format(amount)),
@@ -186,11 +216,17 @@ abstract final class DeliveryMoves {
     final l10n = l10nOfRead(context);
     final orders = context.read<OrderProvider>();
     final amount = order.amountDue;
+    final courier = context
+        .read<CouriersBloc>()
+        .state
+        .deliveryFor(order.id)
+        ?.courier
+        ?.name;
 
     final ok = await showConfirmDialog(
       context: context,
       title: l10n.cardPaymentConfirmTitle(Money.format(amount)),
-      message: l10n.cardPaymentConfirmBody,
+      message: confirmBody(l10n, order, courier, l10n.cardPaymentConfirmBody),
       cancelLabel: l10n.cancel,
       confirmLabel: l10n.paymentTake(Money.format(amount)),
     );
@@ -212,7 +248,12 @@ abstract final class DeliveryMoves {
     final ok = await showConfirmDialog(
       context: context,
       title: l10n.markDeliveredConfirmTitle,
-      message: l10n.markDeliveredConfirmBody,
+      message: confirmBody(
+        l10n,
+        order,
+        couriers.state.deliveryFor(order.id)?.courier?.name,
+        l10n.markDeliveredConfirmBody,
+      ),
       cancelLabel: l10n.cancel,
       confirmLabel: l10n.markDeliveredAction,
     );

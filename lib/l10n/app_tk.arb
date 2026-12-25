@@ -2732,5 +2732,6 @@
   "ordersGlassPreorderFor": "Öňünden sargyt: {amount}",
   "ordersGlassBookingsNone": "Bu ýerde bron ýok",
   "ordersGlassJoinWhich": "{table} bilen birleşdirmek",
-  "ordersGlassJoinPicked": "{count, plural, =0{Stol saýlanmady} other{{count} stol saýlandy}}"
+  "ordersGlassJoinPicked": "{count, plural, =0{Stol saýlanmady} other{{count} stol saýlandy}}",
+  "ordersGlassOrderNo": "Sargyt № {number}"
 }

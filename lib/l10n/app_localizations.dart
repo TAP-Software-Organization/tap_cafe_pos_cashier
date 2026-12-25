@@ -12647,6 +12647,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =0{No tables picked} one{{count} table picked} other{{count} tables picked}}'**
   String ordersGlassJoinPicked(int count);
+
+  /// No description provided for @ordersGlassOrderNo.
+  ///
+  /// In en, this message translates to:
+  /// **'Order № {number}'**
+  String ordersGlassOrderNo(String number);
 }
 
 class _AppLocalizationsDelegate
