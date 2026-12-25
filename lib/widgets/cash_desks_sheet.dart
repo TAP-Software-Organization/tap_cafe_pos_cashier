@@ -12,6 +12,7 @@ import '../utils/style.dart';
 import '../utils/tokens.dart';
 import 'ds/ds.dart';
 import 'glass_text_field.dart';
+import 'pay_glass_kit.dart';
 
 /// «Кассы и переводы» (Rasul, 11 Dec 2026): ящик смены и остальные кассы
 /// филиала с балансом, «Передать деньги» и переводы, которые ждут решения.
@@ -107,10 +108,9 @@ class _CashDesksSheetState extends State<CashDesksSheet> {
       onClose: () => Navigator.of(context).pop(),
       footer: _desks.desks.isEmpty
           ? null
-          : DsButton.primary(
+          : GlassPrimaryButton(
               label: l10n.cashTransferSend,
-              icon: Icons.swap_horiz_rounded,
-              expand: true,
+              icon: Icons.swap_horiz,
               onPressed: () => _send(),
             ),
       child: _loading
@@ -123,13 +123,8 @@ class _CashDesksSheetState extends State<CashDesksSheet> {
               children: [
                 if (_error != null)
                   Padding(
-                    padding: const EdgeInsets.only(bottom: AppSpace.s3),
-                    child: Text(
-                      _error!,
-                      style: AppStyle.b2Regular.copyWith(
-                        color: AppColors.textError,
-                      ),
-                    ),
+                    padding: const EdgeInsets.only(bottom: AppSpace.g5),
+                    child: PayGlassNote(message: _error!),
                   ),
                 _DeskTile(
                   icon: Icons.point_of_sale_outlined,
@@ -141,9 +136,7 @@ class _CashDesksSheetState extends State<CashDesksSheet> {
                 ),
                 for (final d in _desks.desks)
                   _DeskTile(
-                    icon: d.isBank
-                        ? Icons.account_balance_outlined
-                        : Icons.lock_outline_rounded,
+                    icon: d.isBank ? Icons.credit_card : Icons.lock_outline,
                     name: d.name,
                     caption: d.holderName == null
                         ? l10n.cashDeskNoHolder
@@ -157,18 +150,18 @@ class _CashDesksSheetState extends State<CashDesksSheet> {
                   ),
                 if (_desks.desks.isEmpty)
                   Padding(
-                    padding: const EdgeInsets.only(top: AppSpace.s2),
+                    padding: const EdgeInsets.only(top: AppSpace.g3),
                     child: Text(
                       l10n.cashDesksNone,
-                      style: AppStyle.b2Regular.copyWith(
-                        color: AppColors.textTertiary,
+                      style: AppStyle.label.copyWith(
+                        color: AppColors.ink3,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
                 if (pending.isNotEmpty) ...[
-                  const SizedBox(height: AppSpace.s5),
-                  Text(l10n.cashTransfersPending, style: AppStyle.b1Semibold),
-                  const SizedBox(height: AppSpace.s2),
+                  const SizedBox(height: AppSpace.g7),
+                  _SectionTitle(l10n.cashTransfersPending),
                   for (final t in pending)
                     _TransferTile(
                       transfer: t,
@@ -179,9 +172,8 @@ class _CashDesksSheetState extends State<CashDesksSheet> {
                     ),
                 ],
                 if (done.isNotEmpty) ...[
-                  const SizedBox(height: AppSpace.s5),
-                  Text(l10n.cashTransfersRecent, style: AppStyle.b1Semibold),
-                  const SizedBox(height: AppSpace.s2),
+                  const SizedBox(height: AppSpace.g7),
+                  _SectionTitle(l10n.cashTransfersRecent),
                   for (final t in done) _TransferTile(transfer: t),
                 ],
               ],
@@ -189,6 +181,33 @@ class _CashDesksSheetState extends State<CashDesksSheet> {
     );
   }
 }
+
+/// Заголовок группы в листе: «Ждут решения», «Недавние».
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(left: 4, bottom: AppSpace.g3),
+    child: Text(
+      text,
+      style: AppStyle.body.copyWith(
+        color: AppColors.ink,
+        fontWeight: FontWeight.w800,
+      ),
+    ),
+  );
+}
+
+const TextStyle _quiet = TextStyle(
+  fontFamily: AppStyle.fontFamily,
+  fontSize: 13,
+  height: 17 / 13,
+  fontWeight: FontWeight.w600,
+  color: AppColors.ink3,
+);
 
 class _DeskTile extends StatelessWidget {
   const _DeskTile({
@@ -218,64 +237,94 @@ class _DeskTile extends StatelessWidget {
     final l10n = l10nOf(context);
     final low = (balance ?? 0) < 0;
     return Container(
-      margin: const EdgeInsets.only(bottom: AppSpace.s2),
-      padding: const EdgeInsets.all(AppSpace.s3),
+      margin: const EdgeInsets.only(bottom: AppSpace.g3),
+      padding: const EdgeInsets.all(AppSpace.g6),
       decoration: BoxDecoration(
-        border: Border.all(
-          color: mine ? AppColors.success500 : AppColors.borderDefault,
-        ),
-        borderRadius: BorderRadius.circular(AppRadius.r12),
+        color: AppColors.soft,
+        // Своя касса обведена чёрным, как выбранное.
+        border: mine ? Border.all(color: AppColors.selected, width: 2) : null,
+        borderRadius: BorderRadius.circular(AppRadius.tile),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
-              GlassGlyph.of(icon, size: 20, color: AppColors.textSecondary),
-              const SizedBox(width: AppSpace.s2),
+              Container(
+                width: 44,
+                height: 44,
+                alignment: Alignment.center,
+                decoration: const BoxDecoration(
+                  color: AppColors.soft2,
+                  shape: BoxShape.circle,
+                ),
+                child: GlassGlyph.of(icon, size: 20, color: AppColors.ink2),
+              ),
+              const SizedBox(width: AppSpace.g5),
               Expanded(
-                child: Text(
-                  name,
-                  style: AppStyle.b1Semibold,
-                  overflow: TextOverflow.ellipsis,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppStyle.body.copyWith(
+                        color: AppColors.ink,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    Text(
+                      caption,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: _quiet,
+                    ),
+                  ],
                 ),
               ),
+              const SizedBox(width: AppSpace.g3),
               Text(
                 balance == null ? '—' : Money.format(balance!),
-                style: AppStyle.b1Bold.copyWith(
-                  color: low ? AppColors.textError : AppColors.textPrimary,
+                maxLines: 1,
+                softWrap: false,
+                style: AppStyle.sum.copyWith(
+                  color: low ? AppColors.tintInk : AppColors.ink,
+                  fontWeight: FontWeight.w800,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: AppSpace.s1),
-          Text(
-            caption,
-            style: AppStyle.b3Regular.copyWith(color: AppColors.textTertiary),
-          ),
           if (pendingCount > 0) ...[
-            const SizedBox(height: AppSpace.s1),
-            Text(
-              l10n.cashOnTheWay(Money.format(pendingIn), pendingCount),
-              style: AppStyle.b3Medium.copyWith(color: AppColors.warning700),
+            const SizedBox(height: AppSpace.g3),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: GlassChip(
+                label: l10n.cashOnTheWay(Money.format(pendingIn), pendingCount),
+                kind: GlassChipKind.wait,
+              ),
             ),
           ],
           if (onSendFrom != null || onSendTo != null) ...[
-            const SizedBox(height: AppSpace.s2),
+            const SizedBox(height: AppSpace.g4),
             Wrap(
-              spacing: AppSpace.s2,
-              runSpacing: AppSpace.s2,
+              spacing: AppSpace.g3,
+              runSpacing: AppSpace.g3,
               children: [
                 if (onSendFrom != null)
-                  DsButton(
+                  GlassPill(
                     label: l10n.cashSendFrom,
-                    size: DsButtonSize.sm,
+                    tone: GlassPillTone.strong,
+                    height: AppLayout.touchMin,
+                    blur: false,
                     onPressed: onSendFrom,
                   ),
                 if (onSendTo != null)
-                  DsButton(
+                  GlassPill(
                     label: l10n.cashSendTo,
-                    size: DsButtonSize.sm,
+                    tone: GlassPillTone.strong,
+                    height: AppLayout.touchMin,
+                    blur: false,
                     onPressed: onSendTo,
                   ),
               ],
@@ -318,34 +367,26 @@ class _TransferTile extends StatelessWidget {
       t.createdByName,
       t.decidedByName,
     ].whereType<String>().join(' → ');
+    GlassPill pill(String label, VoidCallback? onTap, {bool main = false}) =>
+        GlassPill(
+          label: label,
+          // «Принять» — чёрная: красная в листе одна, «Передать деньги».
+          tone: main ? GlassPillTone.selected : GlassPillTone.strong,
+          height: AppLayout.touchMin,
+          blur: false,
+          onPressed: busy ? null : onTap,
+        );
     final actions = [
-      if (onAccept != null)
-        DsButton.primary(
-          label: l10n.cashTransferAccept,
-          size: DsButtonSize.sm,
-          busy: busy,
-          onPressed: busy ? null : onAccept,
-        ),
-      if (onReject != null)
-        DsButton(
-          label: l10n.cashTransferReject,
-          size: DsButtonSize.sm,
-          onPressed: busy ? null : onReject,
-        ),
-      if (onCancel != null)
-        DsButton(
-          label: l10n.cashTransferCancel,
-          size: DsButtonSize.sm,
-          onPressed: busy ? null : onCancel,
-        ),
+      if (onAccept != null) pill(l10n.cashTransferAccept, onAccept, main: true),
+      if (onReject != null) pill(l10n.cashTransferReject, onReject),
+      if (onCancel != null) pill(l10n.cashTransferCancel, onCancel),
     ];
     return Container(
-      margin: const EdgeInsets.only(bottom: AppSpace.s2),
-      padding: const EdgeInsets.all(AppSpace.s3),
+      margin: const EdgeInsets.only(bottom: AppSpace.g3),
+      padding: const EdgeInsets.all(AppSpace.g6),
       decoration: BoxDecoration(
-        color: t.pending ? AppColors.warning600.withValues(alpha: 0.06) : null,
-        border: Border.all(color: AppColors.borderDefault),
-        borderRadius: BorderRadius.circular(AppRadius.r12),
+        color: t.pending ? AppColors.waitSoft : AppColors.soft,
+        borderRadius: BorderRadius.circular(AppRadius.tile),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -355,27 +396,42 @@ class _TransferTile extends StatelessWidget {
               Expanded(
                 child: Text(
                   route,
-                  style: AppStyle.b2Medium,
+                  maxLines: 1,
                   overflow: TextOverflow.ellipsis,
+                  style: AppStyle.body.copyWith(
+                    color: AppColors.ink,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
-              Text(Money.format(t.amount), style: AppStyle.b1Bold),
+              const SizedBox(width: AppSpace.g3),
+              Text(
+                Money.format(t.amount),
+                maxLines: 1,
+                softWrap: false,
+                style: AppStyle.sum.copyWith(
+                  color: AppColors.ink,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
             ],
           ),
-          const SizedBox(height: AppSpace.s1),
+          const SizedBox(height: 2),
           Text(
             [
               status,
               if (who.isNotEmpty) who,
               if (t.comment != null) t.comment!,
             ].join(' · '),
-            style: AppStyle.b3Regular.copyWith(color: AppColors.textTertiary),
+            style: _quiet.copyWith(
+              color: t.pending ? AppColors.waitInk : AppColors.ink3,
+            ),
           ),
           if (actions.isNotEmpty) ...[
-            const SizedBox(height: AppSpace.s2),
+            const SizedBox(height: AppSpace.g4),
             Wrap(
-              spacing: AppSpace.s2,
-              runSpacing: AppSpace.s2,
+              spacing: AppSpace.g3,
+              runSpacing: AppSpace.g3,
               children: actions,
             ),
           ],
@@ -482,9 +538,9 @@ class _CashTransferSheetState extends State<CashTransferSheet> {
     return DsDrawerSheet(
       title: l10n.cashTransferSend,
       onClose: () => Navigator.of(context).pop(),
-      footer: DsButton.primary(
+      footer: GlassPrimaryButton(
         label: l10n.cashTransferSendAmount(Money.format(_value)),
-        expand: true,
+        icon: Icons.swap_horiz,
         busy: _busy,
         onPressed: _ready ? _save : null,
       ),
@@ -521,10 +577,10 @@ class _CashTransferSheetState extends State<CashTransferSheet> {
             onChanged: (_) => setState(() {}),
           ),
           if (_tooMuch) ...[
-            const SizedBox(height: AppSpace.s1),
+            const SizedBox(height: AppSpace.g1),
             Text(
               l10n.cashTransferTooMuch(Money.format(_fromDesk!.balance)),
-              style: AppStyle.b3Regular.copyWith(color: AppColors.textError),
+              style: _quiet.copyWith(color: AppColors.tintInk),
             ),
           ],
           const SizedBox(height: AppSpace.s3),
@@ -536,16 +592,10 @@ class _CashTransferSheetState extends State<CashTransferSheet> {
             maxLines: 3,
           ),
           const SizedBox(height: AppSpace.s2),
-          Text(
-            l10n.cashTransferHint,
-            style: AppStyle.b3Regular.copyWith(color: AppColors.textTertiary),
-          ),
+          Text(l10n.cashTransferHint, style: _quiet),
           if (_error != null) ...[
-            const SizedBox(height: AppSpace.s3),
-            Text(
-              _error!,
-              style: AppStyle.b2Regular.copyWith(color: AppColors.textError),
-            ),
+            const SizedBox(height: AppSpace.g5),
+            PayGlassNote(message: _error!),
           ],
         ],
       ),

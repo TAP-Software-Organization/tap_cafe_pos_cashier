@@ -17,6 +17,7 @@ import '../utils/tokens.dart';
 import 'cash_desks_sheet.dart';
 import 'ds/ds.dart';
 import 'glass_text_field.dart';
+import 'pay_glass_kit.dart';
 
 /// «Касса» в шапке: расход из кассы и аванс сотруднику («Бухгалтерия»,
 /// фаза 2, Rasul, 8 Dec 2026).
@@ -37,15 +38,17 @@ class TillCashButton extends StatelessWidget {
         if (!state.isOpen) return const SizedBox.shrink();
         final l10n = l10nOf(context);
         final button = Builder(
-          builder: (anchor) => DsButton(
+          // Та же стеклянная таблетка 44 px, что и «Смена» рядом.
+          builder: (anchor) => GlassPill(
             label: l10n.tillCashMenu,
-            icon: Icons.point_of_sale_outlined,
-            size: DsButtonSize.sm,
+            icon: Icons.account_balance_wallet_outlined,
+            height: AppLayout.touchMin,
+            horizontalPadding: 14,
             onPressed: () => _openMenu(anchor),
           ),
         );
         return Padding(
-          padding: const EdgeInsets.only(right: AppSpace.s3),
+          padding: const EdgeInsets.only(right: AppSpace.g3),
           child: button,
         );
       },
@@ -78,7 +81,7 @@ class TillCashButton extends StatelessWidget {
         ),
         PopupMenuItem(
           value: 'DESKS',
-          child: _MenuRow(Icons.swap_horiz_rounded, l10n.cashDesksMenu),
+          child: _MenuRow(Icons.swap_horiz, l10n.cashDesksMenu),
         ),
       ],
     );
@@ -100,12 +103,15 @@ class _MenuRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Row(
     children: [
-      GlassGlyph.of(icon, size: 20, color: AppColors.textSecondary),
-      const SizedBox(width: AppSpace.s3),
+      GlassGlyph.of(icon, size: 20, color: AppColors.ink2),
+      const SizedBox(width: AppSpace.g5),
       Flexible(
         child: Text(
           label,
-          style: AppStyle.b1Medium,
+          style: AppStyle.body.copyWith(
+            color: AppColors.ink,
+            fontWeight: FontWeight.w700,
+          ),
           overflow: TextOverflow.ellipsis,
         ),
       ),
@@ -239,9 +245,9 @@ class _TillCashSheetState extends State<TillCashSheet> {
     return DsDrawerSheet(
       title: _isAdvance ? l10n.cashAdvance : l10n.cashExpense,
       onClose: () => Navigator.of(context).pop(),
-      footer: DsButton.primary(
+      footer: GlassPrimaryButton(
         label: l10n.cashTakeOut(Money.format(_value)),
-        expand: true,
+        icon: Icons.check,
         busy: _busy,
         onPressed: _ready ? _save : null,
       ),
@@ -271,8 +277,9 @@ class _TillCashSheetState extends State<TillCashSheet> {
             _staff.isEmpty
                 ? Text(
                     l10n.cashStaffNone,
-                    style: AppStyle.b2Regular.copyWith(
-                      color: AppColors.textTertiary,
+                    style: AppStyle.label.copyWith(
+                      color: AppColors.ink3,
+                      fontWeight: FontWeight.w600,
                     ),
                   )
                 : DsPickerField<String>(
@@ -331,11 +338,8 @@ class _TillCashSheetState extends State<TillCashSheet> {
             onChanged: (_) => setState(() {}),
           ),
           if (_error != null) ...[
-            const SizedBox(height: AppSpace.s3),
-            Text(
-              _error!,
-              style: AppStyle.b2Regular.copyWith(color: AppColors.textError),
-            ),
+            const SizedBox(height: AppSpace.g5),
+            PayGlassNote(message: _error!),
           ],
         ],
       ),
