@@ -7272,4 +7272,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get repGlassArchivedExplain =>
       'Such a category cannot be picked for a new expense. Earlier expenses keep it.';
+
+  @override
+  String get repGlassAtOpening => 'At opening';
+
+  @override
+  String get repGlassGuestsCount => 'Guests';
 }

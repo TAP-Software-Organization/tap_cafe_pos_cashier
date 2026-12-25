@@ -289,7 +289,92 @@ void main() {
       expect(paper(tester), isNot(contains('Касса')));
     });
 
-    testWidgets('одна смена: открытие и «должно быть» — её, со знаками', (
+    // Знак равенства — отдельный текст в полосе «Касса».
+    Finder op(String sign) => find.descendant(
+      of: find.byKey(const ValueKey('complex-till')),
+      matching: find.text(sign),
+    );
+
+    testWidgets('одна смена, деньги сходятся: равенство со знаками', (
+      tester,
+    ) async {
+      await pumpGlassReports(
+        tester,
+        size: _sizes.first,
+        answers: glassReportAnswersOneShift(),
+      );
+      await openGlassReport(tester, ReportSection.complex);
+      final strip = find.byKey(const ValueKey('complex-till'));
+      Finder inStrip(String text) =>
+          find.descendant(of: strip, matching: find.text(text));
+      // 1380 + 7200 − 300 = 8280: числа смены, без своих знаков.
+      expect(inStrip('На открытие'), findsOneWidget);
+      expect(inStrip('1380.00 m'), findsOneWidget);
+      expect(inStrip('Наличные'), findsOneWidget);
+      expect(inStrip('7200.00 m'), findsOneWidget);
+      expect(inStrip('Расходы из кассы'), findsOneWidget);
+      expect(inStrip('300.00 m'), findsOneWidget);
+      expect(inStrip('Должно быть в кассе'), findsOneWidget);
+      expect(inStrip('8280.00 m'), findsOneWidget);
+      expect(op('+'), findsOneWidget);
+      expect(op('−'), findsOneWidget);
+      expect(op('='), findsOneWidget);
+      // Чего в смене не было, того в равенстве нет.
+      expect(inStrip('Внесения'), findsNothing);
+      expect(inStrip('Изъятия'), findsNothing);
+      // Лист — прежними строками.
+      expect(paper(tester), contains('Должно быть в кассе | 8280.00 m'));
+      // Те же числа у этой смены в отчёте «Касса и смены».
+      await openGlassReport(tester, ReportSection.cash);
+      expect(find.text('+1380.00 m'), findsOneWidget);
+      expect(find.text('−300.00 m'), findsOneWidget);
+      expect(find.text('8280.00 m'), findsWidgets);
+    });
+
+    testWidgets('одна смена с внесением и изъятием: они встают в равенство', (
+      tester,
+    ) async {
+      // 1380 + 7200 + 500 − 300 − 2000 = 6780.
+      await pumpGlassReports(
+        tester,
+        size: _sizes.last,
+        answers: glassReportAnswersOneShift(
+          cashIn: '500.00',
+          cashOut: '2000.00',
+          expected: '6780.00',
+        ),
+      );
+      await openGlassReport(tester, ReportSection.complex);
+      final strip = find.byKey(const ValueKey('complex-till'));
+      for (final text in ['Внесения', '500.00 m', 'Изъятия', '2000.00 m']) {
+        expect(
+          find.descendant(of: strip, matching: find.text(text)),
+          findsOneWidget,
+          reason: text,
+        );
+      }
+      expect(op('+'), findsNWidgets(2));
+      expect(op('−'), findsNWidgets(2));
+      expect(op('='), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('одна смена, числа не сходятся: знаков нет', (tester) async {
+      // «Должно быть» закрытой смены записано при закрытии и может не
+      // равняться сумме строк: равенство было бы неправдой.
+      await pumpGlassReports(
+        tester,
+        size: _sizes.first,
+        answers: glassReportAnswersOneShift(expected: '8300.00'),
+      );
+      await openGlassReport(tester, ReportSection.complex);
+      expect(find.text('8300.00 m'), findsOneWidget);
+      for (final sign in ['+', '−', '=']) {
+        expect(op(sign), findsNothing, reason: sign);
+      }
+    });
+
+    testWidgets('одна смена без равенства: открытие и «должно быть» — её', (
       tester,
     ) async {
       await pumpGlassReports(
@@ -307,6 +392,9 @@ void main() {
       expect(find.text('8280.00 m'), findsOneWidget);
       expect(find.text('13660.00 m'), findsNothing);
       expect(paper(tester), contains('Должно быть в кассе | 8280.00 m'));
+      // Внесения и изъятия этой смены в «должно быть» не сходятся — знаков
+      // между числами нет.
+      expect(op('='), findsNothing);
     });
 
     testWidgets('три смены: «должно быть в кассе» и «на открытие» не пишем', (
@@ -323,6 +411,8 @@ void main() {
       expect(find.text('В кассе на открытие'), findsNothing);
       expect(find.text('13660.00 m'), findsNothing);
       expect(paper(tester).join('\n'), isNot(contains('Должно быть')));
+      expect(op('+'), findsNothing);
+      expect(op('='), findsNothing);
     });
 
     testWidgets('отчёт не загрузился — блок говорит об этом, и лист тоже', (

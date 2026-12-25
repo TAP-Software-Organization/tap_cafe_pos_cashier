@@ -7188,4 +7188,10 @@ class AppLocalizationsTk extends AppLocalizations {
   @override
   String get repGlassArchivedExplain =>
       'Täze çykdajyda beýle maddany saýlap bolmaýar. Öňki çykdajylar galýar.';
+
+  @override
+  String get repGlassAtOpening => 'Açylanda';
+
+  @override
+  String get repGlassGuestsCount => 'Myhmanlar';
 }

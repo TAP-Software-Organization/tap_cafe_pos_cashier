@@ -40,7 +40,14 @@ void main() {
     for (final s in ReportSection.values) {
       testWidgets('отчёт ${s.name}, $tag', (tester) async {
         debugDisableShadows = false;
-        await pumpGlassReports(tester, size: size);
+        await pumpGlassReports(
+          tester,
+          size: size,
+          // «Общий отчёт» открыт за текущую смену: бокс отдаёт её одну.
+          answers: s == ReportSection.complex
+              ? glassReportAnswersOneShift()
+              : null,
+        );
         if (s != ReportSection.sales) await openGlassReport(tester, s);
         await _snap('glass_rep_${s.name}_$tag.png');
       });

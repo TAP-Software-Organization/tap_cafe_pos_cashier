@@ -7326,4 +7326,10 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get repGlassArchivedExplain =>
       'В новом расходе такую статью выбрать нельзя. Прежние расходы по ней остаются.';
+
+  @override
+  String get repGlassAtOpening => 'На открытие';
+
+  @override
+  String get repGlassGuestsCount => 'Гостей';
 }

@@ -2737,5 +2737,7 @@
   "repGlassCategoriesSub": "Статей: {count} · делятся на дни месяца: {accrual} · в архиве: {archived}",
   "repGlassReadOnly": "Только просмотр",
   "repGlassAccrualExplain": "Расход относится к месяцу целиком: в прибыли по дням его сумма делится на все дни месяца.",
-  "repGlassArchivedExplain": "В новом расходе такую статью выбрать нельзя. Прежние расходы по ней остаются."
+  "repGlassArchivedExplain": "В новом расходе такую статью выбрать нельзя. Прежние расходы по ней остаются.",
+  "repGlassAtOpening": "На открытие",
+  "repGlassGuestsCount": "Гостей"
 }

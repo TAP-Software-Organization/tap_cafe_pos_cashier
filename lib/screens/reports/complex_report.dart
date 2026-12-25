@@ -9,9 +9,9 @@ import '../../services/reports_api_service.dart';
 import '../../utils/api_error_message.dart';
 import '../../utils/colors.dart';
 import '../../utils/glass_layout.dart';
-import '../../utils/style.dart';
 import '../../utils/tokens.dart';
 import '../../widgets/ds/ds.dart';
+import 'report_glass.dart';
 import 'report_kit.dart';
 import 'sales_report.dart';
 import 'shift_cash_report.dart' show rpSigned;
@@ -129,11 +129,18 @@ class _Row {
     this.sub,
     this.color,
     this.strong = false,
+    this.screenLabel,
+    this.screenSub,
   });
 
   final String label;
   final String value;
   final String? sub;
+
+  /// Подпись и тихое число на экране, когда макет называет их иначе, чем
+  /// лист: лист печатается прежними словами.
+  final String? screenLabel;
+  final String? screenSub;
   final Color? color;
   final bool strong;
 }
@@ -176,6 +183,8 @@ class ComplexBody extends StatelessWidget {
           l10n.rpOnTab,
           rpMoney(s.n('onTab')),
           sub: '${s.i('onTabOrders')}',
+          // Карточка без единицы в заголовке: число подписано словом.
+          screenSub: l10n.rpOrdersCount(s.i('onTabOrders')),
           color: s.n('onTab') > 0 ? AppColors.tintInk : null,
         ),
         _Row(
@@ -211,7 +220,11 @@ class ComplexBody extends StatelessWidget {
     final charges = d.sales.o('sources').l('charges');
     cards.add(
       _Card(l10n.repGlassOrdersGuests, [
-        _Row(l10n.rpGuests, '${s.i('guests')}'),
+        _Row(
+          l10n.rpGuests,
+          '${s.i('guests')}',
+          screenLabel: l10n.repGlassGuestsCount,
+        ),
         _Row(l10n.reportAverageCheck, rpMoney(s.n('avgCheck'))),
         if (charges.isNotEmpty)
           _Row(l10n.rpSourceCharges, rpMoney(rpSum(charges, 'amount'))),
@@ -351,84 +364,254 @@ class ComplexBody extends StatelessWidget {
     ];
   }
 
+  /// Равенство кассы одной смены: «на открытие + наличные − расходы = должно
+  /// быть». Числа — те, что отчёт «Касса» показывает у этой смены, и сложены
+  /// они так же, как их складывает бокс. Внесения, авансы и изъятия встают в
+  /// ряд, когда они были. Знаки рисуются, только если числа и правда
+  /// сходятся: у закрытой смены «должно быть» записано при закрытии и может
+  /// отличаться — тогда равенства нет, и полоса остаётся числами без знаков.
+  List<RgStep>? _equation(AppLocalizations l10n) {
+    final shifts = d.cash.data?.l('shifts') ?? const <ReportJson>[];
+    if (shifts.length != 1) return null;
+    final one = shifts.single;
+    final sys = one.o('system');
+    final till = one.o('till');
+    final exp = one.o('expected');
+    if (!one.has('openingCash') ||
+        !sys.has('cash') ||
+        !till.has('expenses') ||
+        !exp.has('cash')) {
+      return null;
+    }
+    final opening = one.n('openingCash');
+    final cash = sys.n('cash');
+    final cashIn = till.n('cashIn');
+    final expenses = till.n('expenses');
+    final advances = till.n('advances');
+    final cashOut = till.n('cashOut');
+    final expected = exp.n('cash');
+    // Отрицательное слагаемое со знаком перед ним читалось бы как «+ −50».
+    if ([
+      opening,
+      cash,
+      cashIn,
+      expenses,
+      advances,
+      cashOut,
+    ].any((v) => v < 0)) {
+      return null;
+    }
+    final sum = opening + cash + cashIn - expenses - advances - cashOut;
+    if ((sum - expected).abs() >= 0.005) return null;
+    return [
+      RgStep(l10n.repGlassAtOpening, rpMoney(opening)),
+      RgStep(l10n.paymentCash, rpMoney(cash), op: '+'),
+      if (cashIn != 0) RgStep(l10n.drawerCashIn, rpMoney(cashIn), op: '+'),
+      RgStep(l10n.drawerExpenses, rpMoney(expenses), op: '−'),
+      if (advances != 0)
+        RgStep(l10n.drawerAdvances, rpMoney(advances), op: '−'),
+      if (cashOut != 0) RgStep(l10n.drawerCashOut, rpMoney(cashOut), op: '−'),
+      RgStep(
+        l10n.repGlassExpectedCash,
+        rpMoney(expected),
+        op: '=',
+        color: AppColors.ok,
+      ),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = l10nOf(context);
     final s = d.sales.o('summary');
     final cards = _cards(l10n);
     final till = _till(l10n);
-
-    return RpBody(
-      children: [
-        // Лист: те же цифры простыми строками, по порядку экрана.
-        RpPaperOnly(
-          child: Column(
-            children: [
-              RpKpiGrid(
-                children: [
-                  RpKpi(
-                    label: l10n.reportTurnover,
-                    value: rpMoney(s.n('revenue')),
-                  ),
-                  RpKpi(label: l10n.rpOrders, value: '${s.i('orders')}'),
-                  RpKpi(
-                    label: l10n.rpMoneyReceived,
-                    value: rpMoney(s.n('moneyIn')),
-                  ),
-                ],
-              ),
-              for (final c in cards)
-                RpPanel(
-                  title: c.title,
-                  child: Column(
-                    children: [
-                      for (final r in c.rows)
-                        RpLine(
-                          r.sub == null ? r.label : '${r.label} · ${r.sub}',
-                          r.value,
-                          strong: r.strong,
-                        ),
-                    ],
-                  ),
-                ),
-              if (till.isNotEmpty)
-                RpPanel(
-                  title: l10n.repGlassTill,
-                  child: Column(
-                    children: [for (final c in till) RpLine(c.label, c.value)],
-                  ),
-                ),
+    final equation = _equation(l10n);
+    // Полоса кассы: равенство одной смены, а когда его нет — те же числа,
+    // что на листе, без знаков между ними.
+    final strip = equation != null
+        ? _TillStrip(title: l10n.repGlassTill, steps: equation)
+        : till.isEmpty
+        ? null
+        : _TillStrip(
+            title: l10n.repGlassTill,
+            steps: [
+              for (final c in till) RgStep(c.label, c.value, color: c.color),
             ],
-          ),
+          );
+
+    final top = <Widget>[
+      // Лист: те же цифры простыми строками, по порядку экрана.
+      RpPaperOnly(
+        child: Column(
+          children: [
+            RpKpiGrid(
+              children: [
+                RpKpi(
+                  label: l10n.reportTurnover,
+                  value: rpMoney(s.n('revenue')),
+                ),
+                RpKpi(label: l10n.rpOrders, value: '${s.i('orders')}'),
+                RpKpi(
+                  label: l10n.rpMoneyReceived,
+                  value: rpMoney(s.n('moneyIn')),
+                ),
+              ],
+            ),
+            for (final c in cards)
+              RpPanel(
+                title: c.title,
+                child: Column(
+                  children: [
+                    for (final r in c.rows)
+                      RpLine(
+                        r.sub == null ? r.label : '${r.label} · ${r.sub}',
+                        r.value,
+                        strong: r.strong,
+                      ),
+                  ],
+                ),
+              ),
+            if (till.isNotEmpty)
+              RpPanel(
+                title: l10n.repGlassTill,
+                child: Column(
+                  children: [for (final c in till) RpLine(c.label, c.value)],
+                ),
+              ),
+          ],
         ),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
+      ),
+      SizedBox(
+        height: 96,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Expanded(
-              child: RpHero(
-                compact: true,
+              child: _Hero(
                 label: l10n.reportTurnover,
                 value: rpMoney(s.n('revenue')),
-                hint:
+                note:
                     '${l10n.salesRevenueHint} · '
                     '${l10n.rpOrdersCount(s.i('orders'))}',
               ),
             ),
             const SizedBox(width: AppSpace.g4),
             Expanded(
-              child: RpHero(
-                compact: true,
+              child: _Hero(
                 label: l10n.rpMoneyReceived,
                 value: rpMoney(s.n('moneyIn')),
-                hint: l10n.rpMoneyReceivedHint,
+                note: l10n.rpMoneyReceivedHint,
                 color: AppColors.ok,
               ),
             ),
           ],
         ),
-        _CardGrid(cards),
-        if (till.isNotEmpty) RpStrip(title: l10n.repGlassTill, cells: till),
-      ],
+      ),
+      _CardGrid(cards),
+    ];
+    // Полоса кассы занимает остаток экрана, как на макете; без неё лист —
+    // просто колонка карточек.
+    if (strip == null) return RpBody(children: top);
+    return RgFill(minFill: 66, children: [...top, strip]);
+  }
+}
+
+/// Главное число листа: подпись 14/700, число 38/800, пояснение 13/600.
+class _Hero extends StatelessWidget {
+  const _Hero({
+    required this.label,
+    required this.value,
+    required this.note,
+    this.color = AppColors.ink,
+  });
+
+  final String label;
+  final String value;
+  final String note;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return RgCard(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          RgText(label, size: 14, color: AppColors.ink2, lh: 18),
+          const SizedBox(height: 2),
+          RgNum(
+            value,
+            size: 38,
+            weight: rgW8,
+            color: color,
+            lh: 42,
+            right: false,
+          ),
+          const SizedBox(height: 2),
+          RgText(note, size: 13, weight: rgW6, color: AppColors.ink3, lh: 17),
+        ],
+      ),
+    );
+  }
+}
+
+/// Полоса «Касса»: слово, затем числа в ряд; у равенства перед числом знак.
+class _TillStrip extends StatelessWidget {
+  const _TillStrip({required this.title, required this.steps});
+
+  final String title;
+  final List<RgStep> steps;
+
+  @override
+  Widget build(BuildContext context) {
+    return RgCard(
+      key: const ValueKey('complex-till'),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            RgText(title, weight: rgW8),
+            for (final s in steps) ...[
+              const SizedBox(width: AppSpace.g6),
+              if (s.op != null) ...[
+                Text(
+                  s.op!,
+                  style: rgStyle(20, rgW6, color: AppColors.ink3, lh: 24),
+                ),
+                const SizedBox(width: AppSpace.g6),
+              ],
+              Flexible(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    RgText(
+                      s.label,
+                      size: 13,
+                      weight: rgW6,
+                      color: AppColors.ink3,
+                      lh: 17,
+                    ),
+                    const SizedBox(height: 1),
+                    RgNum(
+                      s.value,
+                      size: 18,
+                      weight: rgW8,
+                      color: s.color,
+                      lh: 22,
+                      right: false,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
     );
   }
 }
@@ -482,35 +665,27 @@ class _CardView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final narrow = GlassLayout.of(context).narrow;
-    return GlassSurface(
-      blur: false,
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+    return RgCard(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  card.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppStyle.body.copyWith(
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.ink,
+          SizedBox(
+            height: 24,
+            child: Row(
+              children: [
+                Expanded(child: RgText(card.title, weight: rgW8, lh: 19)),
+                if (card.unit != null)
+                  RgText(
+                    card.unit!,
+                    size: 13,
+                    weight: rgW6,
+                    color: AppColors.ink3,
                   ),
-                ),
-              ),
-              if (card.unit != null)
-                Text(
-                  card.unit!,
-                  maxLines: 1,
-                  style: AppStyle.caption.copyWith(color: AppColors.ink3),
-                ),
-            ],
+              ],
+            ),
           ),
-          const SizedBox(height: AppSpace.g1),
           for (var i = 0; i < card.rows.length; i++) ...[
             if (i > 0) const GlassHair(),
             _line(card.rows[i], narrow: narrow),
@@ -520,55 +695,50 @@ class _CardView extends StatelessWidget {
     );
   }
 
+  /// Строка макета: подпись 14/600 серым (итог — 800 чёрным), тихое число
+  /// 13/600, значение 15/800.
   Widget _line(_Row r, {required bool narrow}) {
-    final weight = r.strong ? FontWeight.w800 : FontWeight.w700;
-    // Ширины значения и тихого числа ограничены: карточка на экране 1024
-    // около 200 px, и подпись должна остаться хотя бы началом.
+    final sub = r.screenSub ?? r.sub;
+    // Ширина значения ограничена: карточка на экране 1024 около 200 px, и
+    // подпись должна остаться хотя бы началом.
     return SizedBox(
-      height: 30,
+      height: 31,
       child: Row(
         children: [
           Expanded(
             child: Row(
               children: [
                 Flexible(
-                  child: Text(
-                    r.label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppStyle.label.copyWith(
-                      color: r.strong ? AppColors.ink : AppColors.ink2,
-                      fontWeight: weight,
-                    ),
+                  child: RgText(
+                    r.screenLabel ?? r.label,
+                    size: 14,
+                    weight: r.strong ? rgW8 : rgW6,
+                    color: r.strong
+                        ? AppColors.ink
+                        : (r.value.isEmpty ? r.color : null) ?? AppColors.ink2,
                   ),
                 ),
-                if (r.sub != null)
+                if (sub != null)
                   Padding(
-                    padding: const EdgeInsets.only(left: AppSpace.g2),
+                    padding: const EdgeInsets.only(left: AppSpace.g3),
                     // Число без уменьшения: мельче 13 px текста на кассе нет.
                     child: Text(
-                      r.sub!,
+                      sub,
                       maxLines: 1,
                       softWrap: false,
-                      style: AppStyle.caption.copyWith(color: AppColors.ink3),
+                      style: rgStyle(13, rgW6, color: AppColors.ink3),
                     ),
                   ),
               ],
             ),
           ),
-          const SizedBox(width: AppSpace.g2),
+          const SizedBox(width: AppSpace.g4),
           ConstrainedBox(
             constraints: BoxConstraints(maxWidth: narrow ? 96 : 130),
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                r.value,
-                maxLines: 1,
-                style: AppStyle.body.copyWith(
-                  fontWeight: FontWeight.w800,
-                  color: r.color ?? AppColors.ink,
-                ),
-              ),
+            child: RgNum(
+              r.value,
+              weight: rgW8,
+              color: r.color ?? AppColors.ink,
             ),
           ),
         ],

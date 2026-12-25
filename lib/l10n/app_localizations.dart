@@ -12743,6 +12743,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Such a category cannot be picked for a new expense. Earlier expenses keep it.'**
   String get repGlassArchivedExplain;
+
+  /// No description provided for @repGlassAtOpening.
+  ///
+  /// In en, this message translates to:
+  /// **'At opening'**
+  String get repGlassAtOpening;
+
+  /// No description provided for @repGlassGuestsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Guests'**
+  String get repGlassGuestsCount;
 }
 
 class _AppLocalizationsDelegate

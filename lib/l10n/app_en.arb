@@ -4034,5 +4034,7 @@
   "@repGlassCategoriesSub": {"placeholders": {"count": {"type": "int"}, "accrual": {"type": "int"}, "archived": {"type": "int"}}},
   "repGlassReadOnly": "View only",
   "repGlassAccrualExplain": "The expense belongs to the whole month: in profit by day its amount is spread over every day of the month.",
-  "repGlassArchivedExplain": "Such a category cannot be picked for a new expense. Earlier expenses keep it."
+  "repGlassArchivedExplain": "Such a category cannot be picked for a new expense. Earlier expenses keep it.",
+  "repGlassAtOpening": "At opening",
+  "repGlassGuestsCount": "Guests"
 }

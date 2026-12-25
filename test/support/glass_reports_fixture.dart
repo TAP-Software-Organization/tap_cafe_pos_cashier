@@ -818,6 +818,53 @@ Map<String, Object> glassReportAnswers() {
   };
 }
 
+/// Ответы бокса за одну идущую смену — так он отвечает на «Текущую смену».
+///
+/// В общих ответах отчёт «Касса» отдаёт обе смены на любой запрос, а у
+/// сегодняшней внесения и изъятия не входят в «должно быть». Здесь смена
+/// одна и её деньги сходятся так, как их складывает бокс:
+/// открытие + наличные + внесения − расходы − авансы − изъятия.
+Map<String, Object> glassReportAnswersOneShift({
+  String cashIn = '0.00',
+  String cashOut = '0.00',
+  String? expected,
+}) {
+  final answers = glassReportAnswers();
+  final cash = answers['shift-cash']! as Map<String, dynamic>;
+  final shift = Map<String, dynamic>.of(
+    (cash['shifts'] as List).first as Map<String, dynamic>,
+  );
+  shift['till'] = {
+    ...shift['till'] as Map<String, dynamic>,
+    'cashIn': cashIn,
+    'cashOut': cashOut,
+  };
+  if (expected != null) {
+    shift['expected'] = {
+      ...shift['expected'] as Map<String, dynamic>,
+      'cash': expected,
+    };
+  }
+  cash['shifts'] = [shift];
+  cash['days'] = [(cash['days'] as List).first];
+  cash['totals'] = {
+    'shifts': 1,
+    for (final k in const [
+      'openingCash',
+      'system',
+      'till',
+      'expected',
+      'counted',
+      'difference',
+      'explained',
+      'unexplained',
+      'realMoney',
+    ])
+      k: shift[k],
+  };
+  return answers;
+}
+
 /// Вкладка «Отчёты» в оболочке кассы на подставном боксе.
 Future<GlassReportsBox> pumpGlassReports(
   WidgetTester tester, {
