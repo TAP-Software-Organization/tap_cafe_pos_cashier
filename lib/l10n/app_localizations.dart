@@ -12719,6 +12719,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Revenue by weekday'**
   String get repGlassRevenueByWeekday;
+
+  /// No description provided for @repGlassCategoriesSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Categories: {count} · spread over the month: {accrual} · archived: {archived}'**
+  String repGlassCategoriesSub(int count, int accrual, int archived);
+
+  /// No description provided for @repGlassReadOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'View only'**
+  String get repGlassReadOnly;
+
+  /// No description provided for @repGlassAccrualExplain.
+  ///
+  /// In en, this message translates to:
+  /// **'The expense belongs to the whole month: in profit by day its amount is spread over every day of the month.'**
+  String get repGlassAccrualExplain;
+
+  /// No description provided for @repGlassArchivedExplain.
+  ///
+  /// In en, this message translates to:
+  /// **'Such a category cannot be picked for a new expense. Earlier expenses keep it.'**
+  String get repGlassArchivedExplain;
 }
 
 class _AppLocalizationsDelegate

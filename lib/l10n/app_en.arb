@@ -4029,5 +4029,10 @@
   "repGlassDebtPaymentOn": "payment {when}",
   "@repGlassDebtPaymentOn": {"placeholders": {"when": {"type": "String"}}},
   "repGlassRevenueByHour": "Revenue by hour",
-  "repGlassRevenueByWeekday": "Revenue by weekday"
+  "repGlassRevenueByWeekday": "Revenue by weekday",
+  "repGlassCategoriesSub": "Categories: {count} · spread over the month: {accrual} · archived: {archived}",
+  "@repGlassCategoriesSub": {"placeholders": {"count": {"type": "int"}, "accrual": {"type": "int"}, "archived": {"type": "int"}}},
+  "repGlassReadOnly": "View only",
+  "repGlassAccrualExplain": "The expense belongs to the whole month: in profit by day its amount is spread over every day of the month.",
+  "repGlassArchivedExplain": "Such a category cannot be picked for a new expense. Earlier expenses keep it."
 }

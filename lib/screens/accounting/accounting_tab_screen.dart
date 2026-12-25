@@ -6,7 +6,6 @@ import '../../models/report_json.dart';
 import '../../services/accounting_api_service.dart';
 import '../../utils/colors.dart';
 import '../../utils/glass_layout.dart';
-import '../../utils/style.dart';
 import '../../utils/tokens.dart';
 import '../../widgets/ds/ds.dart';
 import '../reports/report_glass.dart';
@@ -143,15 +142,19 @@ class _AccountingTabScreenState extends State<AccountingTabScreen> {
               children: [
                 Row(
                   children: [
+                    // Вкладки — сегментом, как на макете GlassAccounting.
                     Expanded(
-                      child: GlassTabs<AccSection>(
-                        value: _section,
-                        onChanged: (s) => setState(() => _section = s),
-                        moreLabel: l10n.glassMore,
-                        tabs: [
-                          for (final s in AccSection.values)
-                            GlassTab(value: s, label: _label(l10n, s)),
-                        ],
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: RgSegment<AccSection>(
+                          key: const ValueKey('acc-sections'),
+                          value: _section,
+                          onChanged: (s) => setState(() => _section = s),
+                          items: [
+                            for (final s in AccSection.values)
+                              RgPill(s, _label(l10n, s)),
+                          ],
+                        ),
                       ),
                     ),
                     if (_usesMonth) ...[
@@ -165,13 +168,16 @@ class _AccountingTabScreenState extends State<AccountingTabScreen> {
                         onPressed: () => _shift(-1),
                       ),
                       Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppSpace.g5,
-                        ),
-                        child: Text(
-                          accMonthLabel(month),
-                          key: const ValueKey('acc-month'),
-                          style: AppStyle.sum.copyWith(color: AppColors.ink),
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        child: SizedBox(
+                          width: 84,
+                          child: Text(
+                            accMonthLabel(month),
+                            key: const ValueKey('acc-month'),
+                            textAlign: TextAlign.center,
+                            maxLines: 1,
+                            style: rgStyle(17, rgW8, lh: 22),
+                          ),
                         ),
                       ),
                       GlassIconButton(
@@ -213,11 +219,13 @@ class _AccountingTabScreenState extends State<AccountingTabScreen> {
                   // выключенной.
                   ValueListenableBuilder<bool>(
                     valueListenable: _add.ready,
-                    builder: (context, ready, _) => GlassActionTile.wide(
+                    builder: (context, ready, _) => AccAddTile(
                       key: ValueKey(addKey),
-                      label: l10n.repGlassAdd,
-                      icon: Icons.add,
-                      tone: GlassTileTone.primary,
+                      // «Добавить расход» в две строки, как на макете; у
+                      // регулярных — то же действие своим словом.
+                      label: _section == AccSection.expenses
+                          ? l10n.accAddExpense.replaceFirst(' ', '\n')
+                          : l10n.repGlassAdd,
                       onPressed: ready ? _add.fire : null,
                     ),
                   ),
@@ -254,37 +262,153 @@ class CategoriesSection extends StatelessWidget {
       reloadKey: reloadKey,
       builder: (context, data) {
         final rows = data.l('items');
-        return RpBody(
+        final narrow = GlassLayout.of(context).narrow;
+        Widget explain(Widget mark, String text) => Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
           children: [
-            AccNote(l10n.accCategoriesNote),
-            RpPanel(
-              title: l10n.accCategories,
-              child: rows.isEmpty
-                  ? RpEmpty(l10n.accNoCategories)
-                  : RpTable(
-                      columns: [
-                        RpCol(l10n.accCategory, flex: 4),
-                        RpCol('', flex: 3),
-                      ],
-                      rows: [
-                        for (final c in rows)
-                          [
-                            accName(c),
-                            Wrap(
-                              spacing: AppSpace.s2,
-                              children: [
-                                if (c['accrual'] == true)
-                                  DsPill(label: l10n.accAccrual),
-                                if (c['archived'] == true)
-                                  DsPill(
-                                    label: l10n.accArchived,
-                                    tone: DsTone.warning,
-                                  ),
-                              ],
-                            ),
+            mark,
+            const SizedBox(height: 8),
+            RgText(
+              text,
+              size: 14,
+              weight: rgW6,
+              color: AppColors.ink2,
+              lh: 20,
+              maxLines: 6,
+            ),
+          ],
+        );
+        // Макет GlassAccCategories: список слева до низа экрана, справа —
+        // почему его нельзя править и что значат метки.
+        final list = RgCard(
+          key: const ValueKey('acc-categories-list'),
+          padding: const EdgeInsets.all(18),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              RgText(l10n.accCategories, size: 20, weight: rgW8, lh: 26),
+              const SizedBox(height: 2),
+              RgText(
+                l10n.repGlassCategoriesSub(
+                  rows.length,
+                  rows.where((c) => c['accrual'] == true).length,
+                  rows.where((c) => c['archived'] == true).length,
+                ),
+                size: 13,
+                weight: rgW6,
+                color: AppColors.ink3,
+              ),
+              const SizedBox(height: 8),
+              Expanded(
+                child: RgTable(
+                  empty: l10n.accNoCategories,
+                  rowHeight: 46,
+                  rowPad: 8,
+                  gap: 12,
+                  minFlexWidth: 100,
+                  columns: [
+                    RgCol(l10n.accCategory),
+                    RgCol('', width: narrow ? 190 : 300, right: true),
+                  ],
+                  rows: [
+                    for (final c in rows)
+                      RgRow([
+                        RgText(
+                          accName(c),
+                          size: 16,
+                          color: c['archived'] == true
+                              ? AppColors.ink3
+                              : AppColors.ink,
+                        ),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 2,
+                          alignment: WrapAlignment.end,
+                          children: [
+                            if (c['accrual'] == true)
+                              GlassChip(
+                                label: l10n.accAccrual,
+                                kind: GlassChipKind.soft,
+                              ),
+                            if (c['archived'] == true)
+                              GlassChip(
+                                label: l10n.accArchived,
+                                kind: GlassChipKind.wait,
+                              ),
                           ],
-                      ],
+                        ),
+                      ]),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+        final legend = RgCard(
+          key: const ValueKey('acc-categories-legend'),
+          padding: const EdgeInsets.all(22),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                children: [
+                  const GlassGlyph.of(
+                    Icons.lock_outline,
+                    size: 20,
+                    color: AppColors.ink2,
+                  ),
+                  const SizedBox(width: 10),
+                  Flexible(
+                    child: RgText(
+                      l10n.repGlassReadOnly,
+                      size: 16,
+                      weight: rgW8,
+                      lh: 20,
                     ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              RgText(
+                l10n.accCategoriesNote,
+                weight: rgW6,
+                color: AppColors.ink2,
+                lh: 21,
+                maxLines: 8,
+              ),
+              const SizedBox(height: 16),
+              Container(height: 1, color: AppColors.hair),
+              const SizedBox(height: 16),
+              explain(
+                GlassChip(label: l10n.accAccrual, kind: GlassChipKind.soft),
+                l10n.repGlassAccrualExplain,
+              ),
+              const SizedBox(height: 16),
+              explain(
+                GlassChip(label: l10n.accArchived, kind: GlassChipKind.wait),
+                l10n.repGlassArchivedExplain,
+              ),
+            ],
+          ),
+        );
+        return RgFill(
+          minFill: 420,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(child: list),
+                const SizedBox(width: AppSpace.g4),
+                SizedBox(
+                  width: narrow ? 260 : 380,
+                  child: Align(
+                    alignment: Alignment.topCenter,
+                    child: SingleChildScrollView(child: legend),
+                  ),
+                ),
+              ],
             ),
           ],
         );
@@ -325,10 +449,12 @@ class CashSection extends StatelessWidget {
       builder: (context, data) {
         final rows = data.l('movements');
         final totals = data.o('totals');
-        return RpBody(
+        // Макет GlassAccCash, правая часть: четыре итога строкой и список
+        // движений до низа экрана.
+        return RgFill(
           children: [
-            AccNote(l10n.accCashNote),
-            RpKpiGrid(
+            RgStats(
+              key: const ValueKey('acc-cash-totals'),
               children: [
                 for (final t in const [
                   'EXPENSE',
@@ -336,37 +462,63 @@ class CashSection extends StatelessWidget {
                   'CASH_IN',
                   'CASH_OUT',
                 ])
-                  RpKpi(
-                    label: type(t),
+                  RgStat(
+                    label: '${type(t)} · × ${totals.o(t).i('count')}',
                     value: rpMoney(totals.o(t).n('amount')),
-                    hint: '× ${totals.o(t).i('count')}',
                   ),
               ],
             ),
-            RpPanel(
-              title: l10n.accCash,
-              child: RpTable(
-                empty: l10n.accNoMovements,
-                columns: [
-                  RpCol(l10n.accTime),
-                  RpCol(l10n.accType),
-                  RpCol(l10n.accComment, flex: 4),
-                  RpCol(l10n.accAmount, numeric: true),
-                ],
-                rows: [
-                  for (final m in rows)
-                    [
-                      rpWhen(m.at('createdAt')),
-                      RpTwoLine(
-                        type(m.s('type')),
-                        m.has('reversalOf') ? l10n.accReversal : null,
-                      ),
-                      m.s('comment') ?? '',
-                      RpStrong(
-                        rpMoney(m.n('amount')),
-                        error: m.n('amount') < 0,
-                      ),
-                    ],
+            RgCard(
+              padding: const EdgeInsets.all(18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  RgHead(title: l10n.accCash, sub: l10n.accCashNote),
+                  const SizedBox(height: 8),
+                  Expanded(
+                    child: RgTable(
+                      key: const ValueKey('acc-cash-table'),
+                      empty: l10n.accNoMovements,
+                      rowHeight: 52,
+                      rowPad: 8,
+                      gap: 12,
+                      minFlexWidth: 140,
+                      columns: [
+                        RgCol(l10n.accTime, width: 96),
+                        RgCol(l10n.accType, width: 150),
+                        RgCol(l10n.accComment),
+                        RgCol(l10n.accAmount, width: 104, right: true),
+                      ],
+                      rows: [
+                        for (final m in rows)
+                          RgRow([
+                            RgText(
+                              rpWhen(m.at('createdAt')),
+                              color: AppColors.ink2,
+                            ),
+                            RgTwo(
+                              type(m.s('type')),
+                              m.has('reversalOf') ? l10n.accReversal : null,
+                            ),
+                            RgText(
+                              m.s('comment') ?? '',
+                              size: 14,
+                              weight: rgW6,
+                              color: AppColors.ink2,
+                              maxLines: 2,
+                            ),
+                            RgNum(
+                              rpMoney(m.n('amount')),
+                              size: 16,
+                              weight: rgW8,
+                              color: m.n('amount') < 0
+                                  ? AppColors.tintInk
+                                  : AppColors.ink,
+                            ),
+                          ]),
+                      ],
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -389,3 +541,81 @@ Widget accBadges(AppLocalizations l10n, ReportJson e) => Wrap(
       DsPill(label: l10n.accDeletedBadge, tone: DsTone.error),
   ],
 );
+
+/// Красная плитка «Добавить расход» с подписью в две строки (макет
+/// GlassAccounting). Общая плитка действия пишет подпись одной строкой и
+/// ужимает её; здесь подпись переносится и мельче 13 px не становится.
+class AccAddTile extends StatelessWidget {
+  const AccAddTile({super.key, required this.label, this.onPressed});
+
+  final String label;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final g = GlassLayout.of(context);
+    final enabled = onPressed != null;
+    final fg = enabled ? AppColors.onBrand : AppColors.textFaint;
+    final twoLines = label.contains('\n');
+    final content = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 5),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          GlassGlyph.of(Icons.add, size: twoLines ? 24 : 26, color: fg),
+          SizedBox(height: twoLines ? 4 : 8),
+          Text(
+            label,
+            maxLines: 2,
+            textAlign: TextAlign.center,
+            overflow: TextOverflow.ellipsis,
+            style: rgStyle(
+              g.narrow ? 13 : 14,
+              enabled ? rgW8 : rgW7,
+              color: fg,
+              lh: twoLines ? 17 : 18,
+            ),
+          ),
+        ],
+      ),
+    );
+    final height = twoLines && g.actionTileHeight < 86
+        ? 86.0
+        : g.actionTileHeight;
+    if (!enabled) {
+      return GlassSurface(
+        radius: AppRadius.tile,
+        width: g.actionTileWideWidth,
+        height: height,
+        child: content,
+      );
+    }
+    final radius = BorderRadius.circular(AppRadius.tile);
+    return Semantics(
+      button: true,
+      child: Container(
+        width: g.actionTileWideWidth,
+        height: height,
+        decoration: BoxDecoration(
+          borderRadius: radius,
+          gradient: const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [AppColors.brandTop, AppColors.brandBottom],
+          ),
+          boxShadow: AppShadow.primary,
+        ),
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            onTap: onPressed,
+            borderRadius: radius,
+            splashColor: const Color(0x33FFFFFF),
+            highlightColor: const Color(0x1AFFFFFF),
+            child: content,
+          ),
+        ),
+      ),
+    );
+  }
+}

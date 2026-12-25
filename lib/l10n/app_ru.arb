@@ -2733,5 +2733,9 @@
   "repGlassDebtClosedOn": "погашен {when}",
   "repGlassDebtPaymentOn": "платёж {when}",
   "repGlassRevenueByHour": "Выручка по часам",
-  "repGlassRevenueByWeekday": "Выручка по дням недели"
+  "repGlassRevenueByWeekday": "Выручка по дням недели",
+  "repGlassCategoriesSub": "Статей: {count} · делятся на дни месяца: {accrual} · в архиве: {archived}",
+  "repGlassReadOnly": "Только просмотр",
+  "repGlassAccrualExplain": "Расход относится к месяцу целиком: в прибыли по дням его сумма делится на все дни месяца.",
+  "repGlassArchivedExplain": "В новом расходе такую статью выбрать нельзя. Прежние расходы по ней остаются."
 }

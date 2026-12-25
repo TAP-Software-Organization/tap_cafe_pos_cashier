@@ -7310,4 +7310,20 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get repGlassRevenueByWeekday => 'Выручка по дням недели';
+
+  @override
+  String repGlassCategoriesSub(int count, int accrual, int archived) {
+    return 'Статей: $count · делятся на дни месяца: $accrual · в архиве: $archived';
+  }
+
+  @override
+  String get repGlassReadOnly => 'Только просмотр';
+
+  @override
+  String get repGlassAccrualExplain =>
+      'Расход относится к месяцу целиком: в прибыли по дням его сумма делится на все дни месяца.';
+
+  @override
+  String get repGlassArchivedExplain =>
+      'В новом расходе такую статью выбрать нельзя. Прежние расходы по ней остаются.';
 }

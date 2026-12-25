@@ -7256,4 +7256,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get repGlassRevenueByWeekday => 'Revenue by weekday';
+
+  @override
+  String repGlassCategoriesSub(int count, int accrual, int archived) {
+    return 'Categories: $count · spread over the month: $accrual · archived: $archived';
+  }
+
+  @override
+  String get repGlassReadOnly => 'View only';
+
+  @override
+  String get repGlassAccrualExplain =>
+      'The expense belongs to the whole month: in profit by day its amount is spread over every day of the month.';
+
+  @override
+  String get repGlassArchivedExplain =>
+      'Such a category cannot be picked for a new expense. Earlier expenses keep it.';
 }

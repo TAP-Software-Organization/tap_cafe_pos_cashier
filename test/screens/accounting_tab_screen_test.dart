@@ -159,7 +159,15 @@ void main() {
     ) async {
       await pumpAccounting(tester, section: AccSection.categories);
       expect(find.textContaining('ведёт владелец в кабинете'), findsOneWidget);
-      expect(find.text('Делится на дни месяца'), findsOneWidget);
+      // Метка стоит у статьи в списке и ещё раз — в пояснении справа.
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('acc-categories-list')),
+          matching: find.text('Делится на дни месяца'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Только просмотр'), findsOneWidget);
       expect(find.byIcon(Icons.add), findsNothing);
     });
   });

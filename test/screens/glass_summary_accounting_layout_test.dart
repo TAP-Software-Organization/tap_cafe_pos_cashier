@@ -236,7 +236,7 @@ void main() {
         box: box,
       );
       expect(find.byType(AccProblem), findsOneWidget, reason: key);
-      final tile = tester.widget<GlassActionTile>(find.byKey(ValueKey(key)));
+      final tile = tester.widget<AccAddTile>(find.byKey(ValueKey(key)));
       expect(tile.onPressed, isNull, reason: key);
       final asked = box.calls.length;
       await tester.tap(find.byKey(ValueKey(key)), warnIfMissed: false);
@@ -247,10 +247,27 @@ void main() {
 
   testWidgets('раздел загрузился — «Добавить» включена', (tester) async {
     await pumpGlassAccounting(tester, size: _sizes.first);
-    final tile = tester.widget<GlassActionTile>(
+    final tile = tester.widget<AccAddTile>(
       find.byKey(const ValueKey('acc-add-expense')),
     );
     expect(tile.onPressed, isNotNull);
+    // Подпись плитки — в две строки, не мельче 13 px.
+    final label = tester.widget<Text>(
+      find.descendant(
+        of: find.byKey(const ValueKey('acc-add-expense')),
+        matching: find.byType(Text),
+      ),
+    );
+    expect(label.data, 'Добавить\nрасход');
+    expect(label.style!.fontSize, greaterThanOrEqualTo(13));
+  });
+
+  testWidgets('вкладки бухгалтерии — сегментом', (tester) async {
+    for (final size in _sizes) {
+      await pumpGlassAccounting(tester, size: size);
+      expect(find.byKey(const ValueKey('acc-sections')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    }
   });
 
   testWidgets('регулярные: «Добавить» открывает форму шаблона', (tester) async {

@@ -7172,4 +7172,20 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get repGlassRevenueByWeekday => 'Hepde günleri boýunça girdeji';
+
+  @override
+  String repGlassCategoriesSub(int count, int accrual, int archived) {
+    return 'Maddalar: $count · aýyň günlerine bölünýär: $accrual · arhiwde: $archived';
+  }
+
+  @override
+  String get repGlassReadOnly => 'Diňe görmek';
+
+  @override
+  String get repGlassAccrualExplain =>
+      'Çykdajy tutuş aýa degişli: günler boýunça girdejide onuň möçberi aýyň ähli günlerine bölünýär.';
+
+  @override
+  String get repGlassArchivedExplain =>
+      'Täze çykdajyda beýle maddany saýlap bolmaýar. Öňki çykdajylar galýar.';
 }

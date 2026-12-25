@@ -2744,5 +2744,9 @@
   "repGlassDebtClosedOn": "{when} üzüldi",
   "repGlassDebtPaymentOn": "töleg {when}",
   "repGlassRevenueByHour": "Sagatlar boýunça girdeji",
-  "repGlassRevenueByWeekday": "Hepde günleri boýunça girdeji"
+  "repGlassRevenueByWeekday": "Hepde günleri boýunça girdeji",
+  "repGlassCategoriesSub": "Maddalar: {count} · aýyň günlerine bölünýär: {accrual} · arhiwde: {archived}",
+  "repGlassReadOnly": "Diňe görmek",
+  "repGlassAccrualExplain": "Çykdajy tutuş aýa degişli: günler boýunça girdejide onuň möçberi aýyň ähli günlerine bölünýär.",
+  "repGlassArchivedExplain": "Täze çykdajyda beýle maddany saýlap bolmaýar. Öňki çykdajylar galýar."
 }
