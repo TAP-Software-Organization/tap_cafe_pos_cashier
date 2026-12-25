@@ -7045,4 +7045,24 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get secGlassBackToMenu => 'Menýua';
+
+  @override
+  String secGlassMenuOnSale(int count) {
+    return 'satuwda $count';
+  }
+
+  @override
+  String get secGlassMenuNewDish => 'Täze tagam';
+
+  @override
+  String get secGlassMenuCategory => 'Kategoriýa';
+
+  @override
+  String get secGlassMenuOrder => 'Tertip';
+
+  @override
+  String get secGlassMenuOrderDone => 'Taýýar';
+
+  @override
+  String get secGlassMenuNoCategory => 'Çepden kategoriýa saýlaň';
 }

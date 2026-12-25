@@ -67,7 +67,8 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(_tabs(tester), ['Категории', 'Дополнения', 'Комбо', 'Витрина']);
       // Открывается на настройках меню, не на витрине.
-      expect(find.text('Шашлыки'), findsOneWidget);
+      // В дереве слева и в шапке карточки справа.
+      expect(find.text('Шашлыки'), findsNWidgets(2));
       expect(find.byType(MenuTabScreen), findsNothing);
     });
 
@@ -89,7 +90,8 @@ void main() {
       expect(find.text('Дополнения'), findsNothing);
       // Прежнее условие: «Добавить категорию» — только при menu.manage.
       expect(_tiles(tester), isEmpty);
-      expect(find.text('Добавить продукт'), findsNothing);
+      expect(find.text('Новое блюдо'), findsNothing);
+      expect(find.byTooltip('Удалить'), findsNothing);
 
       await tester.tap(find.text('Комбо'));
       await tester.pumpAndSettle();
@@ -132,7 +134,8 @@ void main() {
       );
 
       expect(find.byType(MenuTabScreen), findsNothing);
-      expect(find.text('Шашлыки'), findsOneWidget);
+      // В дереве слева и в шапке карточки справа.
+      expect(find.text('Шашлыки'), findsNWidgets(2));
     });
 
     testWidgets('нет menu.manage — на «Витрине», как раньше открывалась '
@@ -152,7 +155,8 @@ void main() {
       // Настройки меню рядом, в одно касание.
       await tester.tap(find.text('Категории'));
       await tester.pumpAndSettle();
-      expect(find.text('Шашлыки'), findsOneWidget);
+      // В дереве слева и в шапке карточки справа.
+      expect(find.text('Шашлыки'), findsNWidgets(2));
     });
 
     testWidgets('выбранная вкладка помнится до конца сеанса', (tester) async {
@@ -200,28 +204,129 @@ void main() {
       await tester.tap(find.text('Категории'));
       await tester.pumpAndSettle();
       expect(find.byType(MenuTabScreen), findsNothing);
-      expect(find.text('Шашлыки'), findsOneWidget);
+      // В дереве слева и в шапке карточки справа.
+      expect(find.text('Шашлыки'), findsNWidgets(2));
     });
   });
 
   group('действия — плитками справа', () {
-    testWidgets('категории: «Добавить категорию» — красная и одна', (
+    testWidgets('категории: плитки макета, красная одна — «Новое блюдо»', (
       tester,
     ) async {
       final rig = await _pump(tester, permissions: ownerPermissions);
 
-      expect(_tiles(tester), ['Добавить категорию']);
-      final tile = tester.widget<GlassSectionAction>(
-        find.byType(GlassSectionAction),
+      expect(_tiles(tester), [
+        'Новое блюдо',
+        'Категория',
+        'Порядок',
+        'Изменить',
+        'Ещё',
+      ]);
+      final tiles = tester
+          .widgetList<GlassSectionAction>(find.byType(GlassSectionAction))
+          .toList();
+      expect(tiles.first.tone, GlassTileTone.primary);
+      expect(tiles.where((t) => t.tone == GlassTileTone.primary), hasLength(1));
+
+      // «Категория» заводит новую категорию — тем же событием, что прежняя
+      // кнопка «Добавить категорию».
+      rig.control.events.clear();
+      await tester.tap(find.text('Категория'));
+      await tester.pump();
+      expect(rig.control.events, [isA<MenuControlAddCategory>()]);
+    });
+
+    testWidgets('категории: дерево слева, выбранная чёрная, справа её блюда', (
+      tester,
+    ) async {
+      await _pump(tester, permissions: ownerPermissions);
+
+      List<GlassMasterRow> rows() => tester
+          .widgetList<GlassMasterRow>(find.byType(GlassMasterRow))
+          .toList();
+      expect(rows().map((r) => r.label), ['Шашлыки', 'Супы', 'Салаты']);
+      expect(rows().map((r) => r.count), ['4', '2', '1']);
+      expect(rows().first.selected, isTrue);
+      expect(find.text('Шашлык из баранины'), findsOneWidget);
+      expect(find.text('Шурпа'), findsNothing);
+      // Подпись под названием: сколько блюд и сколько в продаже.
+      expect(find.textContaining('в продаже 4'), findsOneWidget);
+
+      await tester.tap(find.text('Супы'));
+      await tester.pumpAndSettle();
+      expect(rows()[1].selected, isTrue);
+      expect(find.text('Шурпа'), findsOneWidget);
+      expect(find.text('Шашлык из баранины'), findsNothing);
+
+      // Дерево левее карточки блюд.
+      expect(
+        tester.getRect(find.byType(GlassMasterRow).first).right,
+        lessThan(tester.getRect(find.text('Шурпа')).left),
       );
-      expect(tile.tone, GlassTileTone.primary);
+    });
+
+    testWidgets('категории: «Изменить» и «Ещё» действуют на выбранную', (
+      tester,
+    ) async {
+      final rig = await _pump(tester, permissions: ownerPermissions);
+      await tester.tap(find.text('Супы'));
+      await tester.pumpAndSettle();
 
       rig.control.events.clear();
-      await tester.tap(find.text('Добавить категорию'));
+      await tester.tap(
+        find.descendant(
+          of: find.byType(GlassActionColumn),
+          matching: find.text('Изменить'),
+        ),
+      );
       await tester.pump();
-      expect(rig.control.events.whereType<MenuControlAddCategory>(), [
-        isA<MenuControlAddCategory>(),
+      expect(rig.control.events, [
+        isA<MenuControlStartEditingCategory>().having(
+          (e) => e.categoryId,
+          'categoryId',
+          2,
+        ),
       ]);
+
+      // Удаление — под «Ещё», с прежним подтверждением.
+      rig.control.events.clear();
+      await tester.tap(find.text('Ещё'));
+      await tester.pumpAndSettle();
+      expect(find.text('Добавить готовое'), findsOneWidget);
+      await tester.tap(find.text('Удалить').last);
+      await tester.pumpAndSettle();
+      expect(rig.control.events, isEmpty, reason: 'сначала спрашивает');
+      expect(find.text('Отмена'), findsOneWidget);
+    });
+
+    testWidgets('категории: ручки для перетаскивания — только в режиме '
+        '«Порядок»', (tester) async {
+      await _pump(tester, permissions: ownerPermissions);
+
+      expect(find.byIcon(Icons.drag_handle), findsNothing);
+      await tester.tap(find.text('Порядок'));
+      await tester.pumpAndSettle();
+      // Три категории в дереве и четыре блюда выбранной.
+      expect(find.byIcon(Icons.drag_handle), findsNWidgets(7));
+      expect(find.byType(ReorderableListView), findsNWidgets(2));
+
+      await tester.tap(find.text('Готово'));
+      await tester.pumpAndSettle();
+      expect(find.byIcon(Icons.drag_handle), findsNothing);
+    });
+
+    testWidgets('категории: блюдо удаляют из «⋯» строки, с подтверждением', (
+      tester,
+    ) async {
+      final rig = await _pump(tester, permissions: ownerPermissions);
+      rig.control.events.clear();
+
+      await tester.tap(find.byTooltip('Удалить').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Удалить').last);
+      await tester.pumpAndSettle();
+      expect(rig.control.events, isEmpty, reason: 'сначала спрашивает');
+      expect(find.text('Отмена'), findsOneWidget);
     });
 
     testWidgets('дополнения: «Добавить» и «Удалить всё» красным текстом', (

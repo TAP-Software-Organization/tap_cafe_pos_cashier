@@ -51,7 +51,16 @@ class CategorySection extends StatefulWidget {
     this.holdsCategories = 0,
     this.editingCategoryId,
     this.onAddExisting,
+    this.reorderMode = false,
+    this.scrollRows = false,
   });
+
+  /// Режим «Порядок»: у блюд появляются ручки, за которые их тянут.
+  final bool reorderMode;
+
+  /// Строки листаются сами, а шапка стоит на месте — так категория стоит в
+  /// карточке экрана. Иначе категория занимает столько, сколько в ней строк.
+  final bool scrollRows;
 
   @override
   State<CategorySection> createState() => CategorySectionState();
@@ -255,157 +264,60 @@ class CategorySectionState extends State<CategorySection> {
     );
   }
 
+  /// Шапка карточки категории, как на макете `GlassMenu`: название и под
+  /// ним серым — сколько блюд и сколько из них в продаже. Справа —
+  /// выключатель самой категории.
+  ///
+  /// Действий в шапке больше нет: «Новое блюдо», «Изменить», папка и
+  /// удаление стоят плитками в правой колонке экрана и зовут
+  /// [showAddDishDialog], [startEditing], [pickFolder], [confirmDelete].
   Widget _buildNormalHeader(BuildContext context, int itemCount) {
     final user = context.watch<AuthProvider>().user;
-    final canManageMenu = user?.canManageMenu ?? false;
     final canSetActive = user?.canSetActive ?? false;
+    final l10n = l10nOf(context);
+    final onSale = widget.category.products.where((p) => p.isAvailable).length;
 
     return GestureDetector(
+      behavior: HitTestBehavior.opaque,
       onTap: widget.onToggleExpanded,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(18, 14, 14, 10),
         child: Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            if (canManageMenu)
-              ReorderableDragStartListener(
-                index: widget.index,
-                child: Container(
-                  padding: const EdgeInsets.all(8),
-                  child: Icon(Icons.drag_handle, color: AppColors.textTertiary),
-                ),
-              )
-            else
-              const SizedBox(width: 8),
-            if (canManageMenu) const SizedBox(width: 14),
-            // Название со счётчиком занимает всё, что остаётся, — и тем
-            // прижимает действия к правому краю.
-            //
-            // Раньше название было Flexible, а перед действиями стоял
-            // Spacer. Два гибких ребёнка в одной строке делят свободное
-            // место пополам, и половину названия, которую оно не заняло,
-            // Spacer обратно не получал: действия вставали не у края, а
-            // каждый ряд по-своему — чем длиннее название, тем правее.
             Expanded(
-              child: Row(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Flexible(
-                    child: Text(
-                      widget.category.getNameForLang(
-                        LanguageProvider.instance.lang,
-                      ),
-                      style: AppStyle.b1Semibold,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                  Text(
+                    widget.category.getNameForLang(
+                      LanguageProvider.instance.lang,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppStyle.sum.copyWith(
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.ink,
                     ),
                   ),
-                  const SizedBox(width: 12),
-                  Container(
-                    height: 18,
-                    width: 1,
-                    color: AppColors.borderDefault,
-                  ),
-                  const SizedBox(width: 12),
-                  // У папки счёт идёт категориям, а не блюдам: блюд она
-                  // не держит, и «0 шт.» рядом с папкой на три раздела —
-                  // не сведение, а шум.
+                  // У папки счёт идёт категориям, а не блюдам: блюд она не
+                  // держит, и «0 шт.» рядом с папкой на три раздела — не
+                  // сведение, а шум.
                   Text(
                     widget.holdsCategories > 0
-                        ? l10nOf(context).folderHolds(widget.holdsCategories)
-                        : l10nOf(context).items(itemCount),
-                    style: AppStyle.b2Medium,
-                  ),
-                  const SizedBox(width: 4),
-                  Icon(
-                    _isExpanded
-                        ? Icons.keyboard_arrow_up
-                        : Icons.keyboard_arrow_down,
-                    color: AppColors.textSecondary,
-                  ),
-                  const SizedBox(width: 12),
-                  Container(
-                    height: 18,
-                    width: 1,
-                    color: AppColors.borderDefault,
+                        ? l10n.folderHolds(widget.holdsCategories)
+                        : '${l10n.items(itemCount)} · '
+                              '${l10n.secGlassMenuOnSale(onSale)}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppStyle.caption.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.ink2,
+                    ),
                   ),
                 ],
               ),
             ),
-            // Четыре действия иконками, одно подписью.
-            //
-            // Подписями были все пять. По-английски они помещались в строку,
-            // по-русски шапка вылезала за край и срезала «Удалить» — кнопку,
-            // до которой иначе не добраться. Переносить их на вторую строку
-            // значило растить шапку втрое там, где категорий два десятка.
-            //
-            // Подпись остаётся у того, ради чего в этот экран заходят, —
-            // «Добавить продукт». Остальное узнаётся по значку, а что
-            // именно делает каждый, говорит подсказка при наведении.
-            if (canManageMenu) ...[
-              // Не красная: такая кнопка стоит в шапке каждой категории, а
-              // красное на экране одно — «Добавить категорию» справа.
-              GlassPill(
-                label: l10nOf(context).addDish,
-                tone: GlassPillTone.strong,
-                height: AppLayout.touchMin,
-                horizontalPadding: AppSpace.g6,
-                blur: false,
-                onPressed: _showAddDishDialog,
-              ),
-              const SizedBox(width: 4),
-              if (widget.onAddExisting != null)
-                DsIconButton(
-                  icon: Icons.playlist_add,
-                  tooltip: l10nOf(context).addExistingDish,
-                  onPressed: widget.onAddExisting!,
-                ),
-              if (widget.category.id != kNewCategoryId)
-                DsIconButton(
-                  icon: Icons.drive_file_move_outline,
-                  tooltip: _folderLabel(context),
-                  onPressed: _pickFolder,
-                ),
-              DsIconButton(
-                icon: Icons.edit_outlined,
-                tooltip: l10nOf(context).edit,
-                onPressed: () {
-                  context.read<MenuControlBloc>().add(
-                    MenuControlStartEditingCategory(widget.category.id),
-                  );
-                },
-              ),
-              DsIconButton(
-                icon: Icons.delete_outline,
-                tooltip: l10nOf(context).delete,
-                color: AppColors.textError,
-                onPressed: () {
-                  if (widget.category.id == kNewCategoryId) {
-                    context.read<MenuControlBloc>().add(
-                      MenuControlDeleteCategory(widget.category.id),
-                    );
-                    return;
-                  }
-                  showConfirmDialog(
-                    context: context,
-                    title: l10nOfRead(context).deleteCategory,
-                    message: l10nOfRead(context).deleteCategoryConfirm(
-                      widget.category.getNameForLang(
-                        LanguageProvider.instance.lang,
-                      ),
-                    ),
-                    cancelLabel: l10nOfRead(context).cancel,
-                    confirmLabel: l10nOfRead(context).delete,
-                    confirmIsDestructive: true,
-                    onConfirm: () {
-                      context.read<MenuControlBloc>().add(
-                        MenuControlDeleteCategory(widget.category.id),
-                      );
-                    },
-                  );
-                },
-              ),
-              const SizedBox(width: 4),
-            ],
             if (canSetActive)
               DsSwitch(
                 value: widget.category.isAvailable,
@@ -426,91 +338,116 @@ class CategorySectionState extends State<CategorySection> {
     );
   }
 
+  /// «Изменить» категорию: шапка превращается в поля названий.
+  void startEditing() {
+    context.read<MenuControlBloc>().add(
+      MenuControlStartEditingCategory(widget.category.id),
+    );
+  }
+
+  /// В какую папку положить категорию — подпись действия.
+  String folderLabel(BuildContext context) => _folderLabel(context);
+
+  /// Переложить категорию в папку.
+  Future<void> pickFolder() => _pickFolder();
+
+  /// Удалить категорию. Только что заведённую и ещё не сохранённую —
+  /// сразу, существующую — после подтверждения.
+  void confirmDelete() {
+    if (widget.category.id == kNewCategoryId) {
+      context.read<MenuControlBloc>().add(
+        MenuControlDeleteCategory(widget.category.id),
+      );
+      return;
+    }
+    showConfirmDialog(
+      context: context,
+      title: l10nOfRead(context).deleteCategory,
+      message: l10nOfRead(context).deleteCategoryConfirm(
+        widget.category.getNameForLang(LanguageProvider.instance.lang),
+      ),
+      cancelLabel: l10nOfRead(context).cancel,
+      confirmLabel: l10nOfRead(context).delete,
+      confirmIsDestructive: true,
+      onConfirm: () {
+        context.read<MenuControlBloc>().add(
+          MenuControlDeleteCategory(widget.category.id),
+        );
+      },
+    );
+  }
+
+  List<Widget> _rows() => [
+    for (final entry in widget.category.products.asMap().entries)
+      DishRow(
+        key: ValueKey('product_${entry.value.id}'),
+        product: entry.value,
+        categoryId: widget.category.id,
+        index: entry.key,
+        reorderMode: widget.reorderMode,
+      ),
+  ];
+
+  void _reorderProducts(int oldIndex, int newIndex) {
+    if (oldIndex < newIndex) {
+      newIndex -= 1;
+    }
+    context.read<MenuControlBloc>().add(
+      MenuControlReorderProducts(
+        categoryId: widget.category.id,
+        oldIndex: oldIndex,
+        newIndex: newIndex,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final itemCount = widget.category.products.length;
     final canManageMenu =
         context.watch<AuthProvider>().user?.canManageMenu ?? false;
+    // Тянуть блюда можно в режиме «Порядок» и только с правом на меню.
+    final draggable = canManageMenu && widget.reorderMode;
+    final scroll = widget.scrollRows;
+    const pad = EdgeInsets.fromLTRB(12, 0, 12, 12);
 
-    return Container(
-      // Вложенная — со сдвигом вправо: это единственное, по чему на списке
-      // видно, что категория лежит в папке.
-      margin: EdgeInsets.only(bottom: 16, left: widget.isChild ? 32 : 0),
-      // Карточка группы в облике «Стекло»: светлое стекло, скругление 22,
-      // строки внутри — на волосяной линии.
-      decoration: BoxDecoration(
-        color: AppColors.glassFallback,
-        borderRadius: BorderRadius.circular(AppRadius.tile),
-        border: Border.all(color: AppColors.glassEdge, width: 1),
-        boxShadow: AppShadow.inset,
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(AppRadius.tile),
-        child: Column(
-          children: [
-            _isEditing
-                ? _buildEditableHeader()
-                : _buildNormalHeader(context, itemCount),
-            if (_isExpanded && !_isEditing)
-              Column(
-                children: [
-                  if (canManageMenu)
-                    ReorderableListView(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      buildDefaultDragHandles: false,
-                      onReorder: (oldIndex, newIndex) {
-                        if (oldIndex < newIndex) {
-                          newIndex -= 1;
-                        }
-                        context.read<MenuControlBloc>().add(
-                          MenuControlReorderProducts(
-                            categoryId: widget.category.id,
-                            oldIndex: oldIndex,
-                            newIndex: newIndex,
-                          ),
-                        );
-                      },
-                      children: [
-                        ...widget.category.products.asMap().entries.map((
-                          entry,
-                        ) {
-                          final index = entry.key;
-                          final product = entry.value;
-                          return DishRow(
-                            key: ValueKey('product_${product.id}'),
-                            product: product,
-                            categoryId: widget.category.id,
-                            index: index,
-                          );
-                        }),
-                      ],
-                    )
-                  else
-                    Column(
-                      children: [
-                        for (final entry
-                            in widget.category.products.asMap().entries)
-                          DishRow(
-                            key: ValueKey('product_${entry.value.id}'),
-                            product: entry.value,
-                            categoryId: widget.category.id,
-                            index: entry.key,
-                          ),
-                      ],
-                    ),
-                ],
-              ),
-          ],
-        ),
-      ),
+    Widget? rows;
+    if (_isExpanded && !_isEditing) {
+      rows = draggable
+          ? ReorderableListView(
+              shrinkWrap: !scroll,
+              physics: scroll ? null : const NeverScrollableScrollPhysics(),
+              padding: pad,
+              buildDefaultDragHandles: false,
+              onReorder: _reorderProducts,
+              children: _rows(),
+            )
+          : scroll
+          ? ListView(padding: pad, children: _rows())
+          : Padding(
+              padding: pad,
+              child: Column(children: _rows()),
+            );
+    }
+
+    // Без своей карточки: стекло даёт экран, в котором категория стоит.
+    return Column(
+      mainAxisSize: scroll ? MainAxisSize.max : MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _isEditing
+            ? _buildEditableHeader()
+            : _buildNormalHeader(context, itemCount),
+        if (rows != null) scroll ? Expanded(child: rows) : rows,
+      ],
     );
   }
 
   /// Открывает отдельный экран, а не форму внутри списка: раньше поля
   /// разворачивались прямо в строке категории, и в меню на тридцать категорий
-  /// одна стена чипов занимала весь экран. Экран ещё и работает у свёрнутой
-  /// категории — разворачивать её для этого больше не нужно.
+  /// одна стена чипов занимала весь экран.
+  void showAddDishDialog() => _showAddDishDialog();
+
   void _showAddDishDialog() {
     openDishEditor(context, categoryId: widget.category.id);
   }

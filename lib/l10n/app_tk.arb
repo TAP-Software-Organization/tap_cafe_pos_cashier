@@ -2707,5 +2707,11 @@
   "secGlassBackToStock": "Ammara",
   "secGlassBackToReceiving": "Kabul edişe",
   "secGlassBackToCount": "Sanawa",
-  "secGlassBackToMenu": "Menýua"
+  "secGlassBackToMenu": "Menýua",
+  "secGlassMenuOnSale": "satuwda {count}",
+  "secGlassMenuNewDish": "Täze tagam",
+  "secGlassMenuCategory": "Kategoriýa",
+  "secGlassMenuOrder": "Tertip",
+  "secGlassMenuOrderDone": "Taýýar",
+  "secGlassMenuNoCategory": "Çepden kategoriýa saýlaň"
 }

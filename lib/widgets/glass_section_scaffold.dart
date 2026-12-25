@@ -199,7 +199,8 @@ class GlassSectionAction extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(icon, size: 24, color: fg),
+          // Контурный значок макета, если у значка Material есть пара.
+          GlassGlyph.of(icon, size: 24, color: fg),
           const SizedBox(height: 4),
           if (squeeze)
             FittedBox(

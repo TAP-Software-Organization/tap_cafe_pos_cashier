@@ -2696,5 +2696,11 @@
   "secGlassBackToStock": "К складу",
   "secGlassBackToReceiving": "К приходу",
   "secGlassBackToCount": "К пересчёту",
-  "secGlassBackToMenu": "К меню"
+  "secGlassBackToMenu": "К меню",
+  "secGlassMenuOnSale": "в продаже {count}",
+  "secGlassMenuNewDish": "Новое блюдо",
+  "secGlassMenuCategory": "Категория",
+  "secGlassMenuOrder": "Порядок",
+  "secGlassMenuOrderDone": "Готово",
+  "secGlassMenuNoCategory": "Выберите категорию слева"
 }

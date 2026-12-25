@@ -12497,6 +12497,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'To the menu'**
   String get secGlassBackToMenu;
+
+  /// No description provided for @secGlassMenuOnSale.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} on sale'**
+  String secGlassMenuOnSale(int count);
+
+  /// No description provided for @secGlassMenuNewDish.
+  ///
+  /// In en, this message translates to:
+  /// **'New dish'**
+  String get secGlassMenuNewDish;
+
+  /// No description provided for @secGlassMenuCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Category'**
+  String get secGlassMenuCategory;
+
+  /// No description provided for @secGlassMenuOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Order'**
+  String get secGlassMenuOrder;
+
+  /// No description provided for @secGlassMenuOrderDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get secGlassMenuOrderDone;
+
+  /// No description provided for @secGlassMenuNoCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a category on the left'**
+  String get secGlassMenuNoCategory;
 }
 
 class _AppLocalizationsDelegate

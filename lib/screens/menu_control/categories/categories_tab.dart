@@ -5,6 +5,9 @@ import '../../../blocs/blocs.dart';
 import '../../../l10n/app_l10n.dart';
 import '../../../models/models.dart';
 import '../../../providers/auth_provider.dart';
+import '../../../providers/language_provider.dart';
+import '../../../utils/glass_layout.dart';
+import '../../../utils/tokens.dart';
 import '../../../utils/colors.dart';
 import '../../../utils/style.dart';
 import '../../../widgets/ds/ds.dart';
@@ -31,16 +34,25 @@ class CategoriesTab extends StatefulWidget {
 class _CategoriesTabState extends State<CategoriesTab> {
   Category? _addExistingCategory;
 
-  /// Категории, которые свернули руками.
+  /// Категория, открытая в карточке справа. Null — первая в списке.
+  int? _selectedId;
+
+  /// Режим «Порядок»: в дереве и у блюд появляются ручки, за которые
+  /// строки тянут. В обычном виде ручек нет.
+  bool _reorderMode = false;
+
+  /// Папки, которые свернули руками.
   ///
-  /// Хранится здесь, а не в самом разделе: список строит разделы по мере
-  /// показа и уничтожает ушедшие с экрана, вместе с их состоянием. Пока
-  /// память жила там, свёрнутые категории раскрывались сами, стоило
-  /// прокрутить вниз и вернуться.
-  ///
-  /// Свёрнутые, а не раскрытые: по умолчанию категория раскрыта, и пустое
+  /// Свёрнутые, а не раскрытые: по умолчанию папка раскрыта, и пустое
   /// множество — это ровно то, что видит человек, открывший экран впервые.
   final _collapsed = <int>{};
+
+  /// Карточка каждой категории держит своё состояние (поля названий при
+  /// правке), а плитки справа зовут её действия — по ключу.
+  final _sections = <int, GlobalKey<CategorySectionState>>{};
+
+  GlobalKey<CategorySectionState> _sectionKey(int id) =>
+      _sections.putIfAbsent(id, GlobalKey<CategorySectionState>.new);
 
   void _toggle(int categoryId) => setState(() {
     if (!_collapsed.remove(categoryId)) _collapsed.add(categoryId);
@@ -83,10 +95,26 @@ class _CategoriesTabState extends State<CategoriesTab> {
     );
   }
 
+  /// Что открыто справа: категория, которую сейчас правят (новая встаёт
+  /// сюда сама), иначе выбранная, иначе первая, в которой бывают блюда.
+  Category? _selected(MenuControlState state, List<Category> shown) {
+    Category? byId(int? id) => id == null
+        ? null
+        : state.categories.where((c) => c.id == id).firstOrNull;
+    return byId(state.editingCategoryId) ??
+        byId(_selectedId) ??
+        shown
+            .where((c) => categoriesHeldBy(state.categories, c) == 0)
+            .firstOrNull ??
+        shown.firstOrNull;
+  }
+
   @override
   Widget build(BuildContext context) {
     final user = context.watch<AuthProvider>().user;
     final canManageMenu = user?.canManageMenu ?? false;
+    final l10n = l10nOf(context);
+    final g = GlassLayout.of(context);
 
     return BlocConsumer<MenuControlBloc, MenuControlState>(
       listenWhen: (previous, current) =>
@@ -97,10 +125,77 @@ class _CategoriesTabState extends State<CategoriesTab> {
         context.read<MenuBloc>().add(MenuLoadCategories());
       },
       builder: (context, state) {
+        final shown = categoriesInDisplayOrder(
+          state.categories,
+          collapsed: _collapsed,
+        );
+        final selected = _selected(state, shown);
+        final section = selected == null ? null : _sectionKey(selected.id);
+        final reorder = _reorderMode && canManageMenu;
+
+        final Widget body;
+        if (state.isLoading && state.categories.isEmpty) {
+          body = const Center(child: CircularProgressIndicator());
+        } else if (state.categories.isEmpty) {
+          body = Center(
+            child: Text(
+              l10n.noCategoriesYet,
+              style: AppStyle.body.copyWith(
+                fontWeight: FontWeight.w600,
+                color: AppColors.ink3,
+              ),
+            ),
+          );
+        } else {
+          // Макет GlassMenu: слева дерево папок и категорий, справа —
+          // карточка выбранной категории с её блюдами.
+          body = Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SizedBox(
+                // 312 px по макету; на экране уже 1200 — 232, чтобы строке
+                // блюда хватило места.
+                width: g.narrow ? 232 : 312,
+                child: GlassCard(
+                  padding: const EdgeInsets.all(AppSpace.g4),
+                  child: _tree(state, shown, selected, reorder),
+                ),
+              ),
+              SizedBox(width: g.screenPad),
+              Expanded(
+                child: GlassCard(
+                  padding: EdgeInsets.zero,
+                  clip: true,
+                  child: selected == null
+                      ? const SizedBox.shrink()
+                      : CategorySection(
+                          key: section,
+                          category: selected,
+                          index: shown.indexOf(selected),
+                          isChild: selected.parentCategoryId != null,
+                          holdsCategories: categoriesHeldBy(
+                            state.categories,
+                            selected,
+                          ),
+                          isExpanded: true,
+                          onToggleExpanded: () {},
+                          editingCategoryId: state.editingCategoryId,
+                          reorderMode: reorder,
+                          scrollRows: true,
+                          onAddExisting: canManageMenu
+                              ? () => setState(
+                                  () => _addExistingCategory = selected,
+                                )
+                              : null,
+                        ),
+                ),
+              ),
+            ],
+          );
+        }
+
         return Stack(
           children: [
-            // Раскладка макета GlassMenu: вкладки раздела над списком,
-            // «Добавить категорию» — плиткой в правой колонке.
             GlassSectionScaffold(
               tabs: MenuControlSectionSwitcher(
                 selected: MenuControlSection.categories,
@@ -108,105 +203,88 @@ class _CategoriesTabState extends State<CategoriesTab> {
                 visibleSections: widget.visibleSections,
               ),
               actions: [
-                if (canManageMenu)
+                if (canManageMenu) ...[
+                  // Единственное красное на экране.
                   GlassSectionAction(
-                    label: l10nOf(context).addCategory,
-                    icon: Icons.create_new_folder_outlined,
+                    label: l10n.secGlassMenuNewDish,
+                    icon: Icons.add,
                     tone: GlassTileTone.primary,
+                    onPressed: selected == null
+                        ? null
+                        : () => section!.currentState?.showAddDishDialog(),
+                  ),
+                  GlassSectionAction(
+                    label: l10n.secGlassMenuCategory,
+                    icon: Icons.folder_outlined,
+                    tooltip: l10n.addCategory,
                     onPressed: () {
                       context.read<MenuControlBloc>().add(
                         const MenuControlAddCategory(),
                       );
                     },
                   ),
-              ],
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: state.isLoading && state.categories.isEmpty
-                        ? const Center(child: CircularProgressIndicator())
-                        : state.categories.isEmpty
-                        ? Center(
-                            child: Text(
-                              l10nOf(context).noCategoriesYet,
-                              style: AppStyle.h3Regular.copyWith(
-                                color: AppColors.textTertiary,
+                  GlassSectionAction(
+                    label: _reorderMode
+                        ? l10n.secGlassMenuOrderDone
+                        : l10n.secGlassMenuOrder,
+                    icon: Icons.swap_vert,
+                    tone: _reorderMode
+                        ? GlassTileTone.selected
+                        : GlassTileTone.glass,
+                    onPressed: () =>
+                        setState(() => _reorderMode = !_reorderMode),
+                  ),
+                  GlassSectionAction(
+                    label: l10n.edit,
+                    icon: Icons.edit_outlined,
+                    onPressed: selected == null
+                        ? null
+                        : () => section!.currentState?.startEditing(),
+                  ),
+                  // Остальные действия категории, которым на макете нет
+                  // своей плитки: добавить существующее блюдо, переложить
+                  // в папку, удалить.
+                  MenuAnchor(
+                    menuChildren: [
+                      MenuItemButton(
+                        onPressed: selected == null
+                            ? null
+                            : () => setState(
+                                () => _addExistingCategory = selected,
                               ),
-                            ),
-                          )
-                        : canManageMenu
-                        ? Builder(
-                            builder: (context) {
-                              final shown = categoriesInDisplayOrder(
-                                state.categories,
-                                collapsed: _collapsed,
-                              );
-                              return ReorderableListView(
-                                padding: EdgeInsets.zero,
-                                buildDefaultDragHandles: false,
-                                onReorder: (oldIndex, newIndex) => _reorder(
-                                  state.categories,
-                                  oldIndex,
-                                  newIndex,
-                                ),
-                                children: [
-                                  for (int i = 0; i < shown.length; i++)
-                                    CategorySection(
-                                      key: ValueKey(shown[i].id),
-                                      category: shown[i],
-                                      index: i,
-                                      isChild:
-                                          shown[i].parentCategoryId != null,
-                                      holdsCategories: categoriesHeldBy(
-                                        state.categories,
-                                        shown[i],
-                                      ),
-                                      isExpanded: !_collapsed.contains(
-                                        shown[i].id,
-                                      ),
-                                      onToggleExpanded: () =>
-                                          _toggle(shown[i].id),
-                                      editingCategoryId:
-                                          state.editingCategoryId,
-                                      onAddExisting: () {
-                                        setState(() {
-                                          _addExistingCategory = shown[i];
-                                        });
-                                      },
-                                    ),
-                                ],
-                              );
-                            },
-                          )
-                        : Builder(
-                            builder: (context) {
-                              final shown = categoriesInDisplayOrder(
-                                state.categories,
-                                collapsed: _collapsed,
-                              );
-                              return ListView.builder(
-                                padding: EdgeInsets.zero,
-                                itemCount: shown.length,
-                                itemBuilder: (context, i) => CategorySection(
-                                  key: ValueKey(shown[i].id),
-                                  category: shown[i],
-                                  index: i,
-                                  isChild: shown[i].parentCategoryId != null,
-                                  holdsCategories: categoriesHeldBy(
-                                    state.categories,
-                                    shown[i],
-                                  ),
-                                  isExpanded: !_collapsed.contains(shown[i].id),
-                                  onToggleExpanded: () => _toggle(shown[i].id),
-                                  editingCategoryId: state.editingCategoryId,
-                                ),
-                              );
-                            },
+                        child: Text(l10n.addExistingDish),
+                      ),
+                      if (selected != null && selected.id != kNewCategoryId)
+                        MenuItemButton(
+                          onPressed: () => _sectionKey(
+                            selected.id,
+                          ).currentState?.pickFolder(),
+                          child: Text(
+                            _sectionKey(
+                                  selected.id,
+                                ).currentState?.folderLabel(context) ??
+                                l10n.secGlassMenuCategory,
                           ),
+                        ),
+                      MenuItemButton(
+                        onPressed: selected == null
+                            ? null
+                            : () => section!.currentState?.confirmDelete(),
+                        child: Text(
+                          l10n.delete,
+                          style: const TextStyle(color: AppColors.tintInk),
+                        ),
+                      ),
+                    ],
+                    builder: (context, menu, _) => GlassSectionAction(
+                      label: l10n.glassMore,
+                      icon: Icons.more_horiz,
+                      onPressed: () => menu.isOpen ? menu.close() : menu.open(),
+                    ),
                   ),
                 ],
-              ),
+              ],
+              child: body,
             ),
             if (_addExistingCategory != null)
               Positioned.fill(
@@ -230,6 +308,86 @@ class _CategoriesTabState extends State<CategoriesTab> {
           ],
         );
       },
+    );
+  }
+
+  /// Дерево слева: папки со стрелкой и числом категорий внутри, категории с
+  /// числом блюд; выбранная — чёрная. В режиме «Порядок» строки тянут за
+  /// ручку — тем же правилом, каким раньше тянули карточки категорий.
+  Widget _tree(
+    MenuControlState state,
+    List<Category> shown,
+    Category? selected,
+    bool reorder,
+  ) {
+    final l10n = l10nOf(context);
+    Widget row(int i) {
+      final c = shown[i];
+      final holds = categoriesHeldBy(state.categories, c);
+      final folder = holds > 0;
+      return Padding(
+        key: ValueKey('tree_${c.id}'),
+        padding: const EdgeInsets.only(bottom: 3),
+        child: Row(
+          children: [
+            Expanded(
+              child: GlassMasterRow(
+                label: c.getNameForLang(LanguageProvider.instance.lang),
+                selected: c.id == selected?.id,
+                indent: c.parentCategoryId != null ? 20 : 0,
+                count: '${folder ? holds : c.products.length}',
+                leading: folder
+                    ? InkResponse(
+                        radius: 22,
+                        onTap: () => _toggle(c.id),
+                        child: Tooltip(
+                          message: _collapsed.contains(c.id)
+                              ? l10n.expandMenu
+                              : l10n.collapseMenu,
+                          child: GlassGlyph(
+                            _collapsed.contains(c.id)
+                                ? GlassIcons.chevR
+                                : GlassIcons.chevD,
+                            size: 18,
+                          ),
+                        ),
+                      )
+                    : null,
+                onTap: () => setState(() => _selectedId = c.id),
+              ),
+            ),
+            if (reorder)
+              ReorderableDragStartListener(
+                index: i,
+                child: const SizedBox(
+                  width: AppLayout.touchMin,
+                  height: AppLayout.touchMin,
+                  child: Center(
+                    child: GlassGlyph.of(
+                      Icons.drag_handle,
+                      color: AppColors.ink3,
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      );
+    }
+
+    if (reorder) {
+      return ReorderableListView(
+        padding: EdgeInsets.zero,
+        buildDefaultDragHandles: false,
+        onReorder: (oldIndex, newIndex) =>
+            _reorder(state.categories, oldIndex, newIndex),
+        children: [for (var i = 0; i < shown.length; i++) row(i)],
+      );
+    }
+    return ListView.builder(
+      padding: EdgeInsets.zero,
+      itemCount: shown.length,
+      itemBuilder: (_, i) => row(i),
     );
   }
 }

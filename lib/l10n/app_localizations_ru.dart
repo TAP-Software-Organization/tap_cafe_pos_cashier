@@ -7182,4 +7182,24 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get secGlassBackToMenu => 'К меню';
+
+  @override
+  String secGlassMenuOnSale(int count) {
+    return 'в продаже $count';
+  }
+
+  @override
+  String get secGlassMenuNewDish => 'Новое блюдо';
+
+  @override
+  String get secGlassMenuCategory => 'Категория';
+
+  @override
+  String get secGlassMenuOrder => 'Порядок';
+
+  @override
+  String get secGlassMenuOrderDone => 'Готово';
+
+  @override
+  String get secGlassMenuNoCategory => 'Выберите категорию слева';
 }

@@ -33,11 +33,16 @@ class DishRow extends StatelessWidget {
   final int categoryId;
   final int index;
 
+  /// Режим «Порядок»: у строки появляется ручка, за которую её тянут.
+  /// В обычном виде ручки нет — так на макете `GlassMenu`.
+  final bool reorderMode;
+
   const DishRow({
     super.key,
     this.product,
     required this.categoryId,
     required this.index,
+    this.reorderMode = false,
   });
 
   @override
@@ -60,49 +65,55 @@ class DishRow extends StatelessWidget {
           );
     final showCost = cost != null && cost.percent != null;
 
+    final available = product?.isAvailable ?? true;
+    // Подпись читаем здесь: список «⋯» строится уже после сборки строки.
+    final deleteLabel = l10nOf(context).delete;
+    final extras = product?.modificators ?? const <Modificator>[];
+    // Вторая строка, серым: фудкост, а если его нет — что у блюда нет
+    // техкарты; следом — добавки, которые идут с блюдом.
+    //
+    // A dish nobody has described yet sells and deducts nothing, so the
+    // shelf drifts from the day it appeared — the list says so where the
+    // dish is.
+    final String? costLine = showCost
+        ? '${l10nOf(context).foodCost} '
+              '${cost.percent!.toStringAsFixed(1)}%'
+              '${cost.cost == null ? '' : ' · ${cost.cost!.toStringAsFixed(2)} ${Money.currency}'}'
+        : null;
+    final noTechCard = product?.hasTechCard == false;
+
+    // Строка макета GlassMenu: фото, название и серая вторая строка, цена,
+    // выключатель «в продаже», таблетка «Изменить». Удаление — под «⋯».
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      // Строка лежит прямо на стекле карточки, от соседней её отделяет
-      // волосяная линия.
+      constraints: const BoxConstraints(minHeight: 66),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
       decoration: const BoxDecoration(
         border: Border(top: BorderSide(color: AppColors.hair, width: 1)),
       ),
       child: Row(
         children: [
-          if (canManageMenu)
+          if (canManageMenu && reorderMode) ...[
             index >= 0
                 ? ReorderableDragStartListener(
                     index: index,
-                    child: Container(
-                      padding: const EdgeInsets.all(8),
-                      child: Icon(
-                        Icons.drag_handle,
-                        color: AppColors.textTertiary,
+                    child: const SizedBox(
+                      width: AppLayout.touchMin,
+                      height: AppLayout.touchMin,
+                      child: Center(
+                        child: Icon(Icons.drag_handle, color: AppColors.ink3),
                       ),
                     ),
                   )
-                : Container(
-                    padding: const EdgeInsets.all(8),
-                    child: Icon(
-                      Icons.drag_handle,
-                      color: AppColors.textTertiary.withValues(alpha: 0.3),
-                    ),
-                  )
-          else
-            const SizedBox(width: 8),
-          const SizedBox(width: 8),
-          // Снимок заполняет плитку, а не лежит в ней квадратиком.
-          //
-          // Внутри была ещё рамка в шесть точек, а снимок вписывался целиком:
-          // широкая фотография превращалась в полоску посреди пустого
-          // квадрата, и список блюд читался как список пустых плиток. Гость
+                : const SizedBox(width: AppLayout.touchMin),
+          ],
+          // Снимок заполняет плитку, а не лежит в ней квадратиком: гость
           // видит тот же снимок обрезанным по карточке — здесь он такой же.
           ClipRRect(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(AppRadius.chip),
             child: Container(
               width: 48,
               height: 48,
-              color: AppColors.backgroundDefault,
+              color: AppColors.soft,
               child: product?.imageUrl != null
                   ? CachedNetworkImage(
                       imageUrl: '${ApiConfig.baseUrl}${product!.imageUrl!}',
@@ -122,151 +133,122 @@ class DishRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Row(
-                  children: [
-                    Flexible(
-                      child: Text(
-                        product?.getNameForLang(lang) ?? '',
-                        style: AppStyle.b1Semibold,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Container(
-                      height: 16,
-                      width: 1,
-                      color: AppColors.borderDefault,
-                    ),
-                    const SizedBox(width: 10),
-                    Text(
-                      '${product?.price.toStringAsFixed(2) ?? ''} ${Money.currency}',
-                      style: AppStyle.b1Semibold,
-                    ),
-                  ],
+                Text(
+                  product?.getNameForLang(lang) ?? '',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppStyle.body.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: available ? AppColors.ink : AppColors.ink2,
+                  ),
                 ),
-                if (showCost) ...[
-                  const SizedBox(height: 4),
+                if (costLine != null)
                   Text(
-                    '${l10nOf(context).foodCost} '
-                    '${cost.percent!.toStringAsFixed(1)}%'
-                    '${cost.cost == null ? '' : ' · ${cost.cost!.toStringAsFixed(2)} ${Money.currency}'}',
-                    style: AppStyle.b3Medium.copyWith(
+                    costLine,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppStyle.caption.copyWith(
+                      fontWeight: FontWeight.w600,
                       // Дороже обычного — тем же порогом, что в кабинете и в
-                      // таблице «Склад → Фудкост»: одно блюдо не может быть
-                      // дорогим на одной странице и нормальным на другой.
-                      color: cost.isHot
-                          ? AppColors.textWarning
-                          : AppColors.textTertiary,
+                      // таблице «Склад → Фудкост».
+                      color: cost!.isHot ? AppColors.waitInk : AppColors.ink2,
                     ),
                   ),
-                ],
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 6,
-                  children: [
-                    // A dish nobody has described yet. It sells and deducts
-                    // nothing, so the shelf drifts from the day it appeared
-                    // — and a cafe only finds that out at a stocktake
-                    // unless the list says so where the dish is.
-                    if (product?.hasTechCard == false)
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.backgroundErrorSoft,
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: Text(
-                          l10nOf(context).dishNoTechCard,
-                          style: AppStyle.b3Semibold.copyWith(
-                            color: AppColors.textError,
-                          ),
-                        ),
-                      ),
-                    // Тип обязателен: getNameForLang — extension-метод, а на
-                    // dynamic расширения не ищутся, и строка падала на первом
-                    // же блюде с добавкой.
-                    for (final Modificator extra
-                        in product?.modificators ?? const <Modificator>[])
-                      Container(
-                        padding: const EdgeInsets.fromLTRB(8, 4, 6, 4),
-                        decoration: BoxDecoration(
-                          color: AppColors.backgroundDefault,
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              extra.getNameForLang(lang),
-                              style: AppStyle.b3Semibold,
-                            ),
-                            const SizedBox(width: 6),
-                            Container(
-                              width: 1,
-                              height: 12,
-                              color: AppColors.borderStrong,
-                            ),
-                            const SizedBox(width: 6),
-                            Text(
-                              '${extra.price.toStringAsFixed(2)}m',
-                              style: AppStyle.b3Medium.copyWith(
-                                color: AppColors.textTertiary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                  ],
-                ),
+                if (noTechCard)
+                  Text(
+                    l10nOf(context).dishNoTechCard,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppStyle.caption.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: costLine == null ? AppColors.ink2 : AppColors.ink3,
+                    ),
+                  ),
+                // Что идёт с блюдом: добавки, одной серой строкой.
+                //
+                // Тип обязателен: getNameForLang — extension-метод, а на
+                // dynamic расширения не ищутся.
+                if (extras.isNotEmpty)
+                  Text(
+                    [
+                      for (final Modificator extra in extras)
+                        '${extra.getNameForLang(lang)} '
+                            '${extra.price.toStringAsFixed(2)}m',
+                    ].join(' · '),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppStyle.caption.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.ink3,
+                    ),
+                  ),
               ],
             ),
           ),
-          Row(
-            children: [
-              if (canManageMenu) ...[
-                GlassPill(
-                  label: l10nOf(context).edit,
-                  tone: GlassPillTone.strong,
-                  height: AppLayout.touchMin,
-                  horizontalPadding: AppSpace.g6,
-                  blur: false,
-                  onPressed: () => openDishEditor(
-                    context,
-                    product: product,
-                    categoryId: categoryId,
+          const SizedBox(width: 10),
+          Text(
+            '${product?.price.toStringAsFixed(2) ?? ''} ${Money.currency}',
+            maxLines: 1,
+            softWrap: false,
+            style: AppStyle.sum.copyWith(
+              fontSize: 17,
+              fontWeight: FontWeight.w800,
+              color: available ? AppColors.ink : AppColors.ink2,
+            ),
+          ),
+          if (canSetActive) ...[
+            const SizedBox(width: 14),
+            DsSwitch(
+              value: available,
+              onChanged: product == null
+                  ? null
+                  : (value) {
+                      context.read<MenuControlBloc>().add(
+                        MenuControlToggleAvailability(
+                          productId: product!.id,
+                          isAvailable: value,
+                        ),
+                      );
+                    },
+            ),
+          ],
+          if (canManageMenu) ...[
+            const SizedBox(width: 12),
+            GlassPill(
+              label: l10nOf(context).edit,
+              icon: Icons.edit_outlined,
+              tone: GlassPillTone.strong,
+              height: AppLayout.touchMin,
+              horizontalPadding: AppSpace.g6,
+              blur: false,
+              onPressed: () => openDishEditor(
+                context,
+                product: product,
+                categoryId: categoryId,
+              ),
+            ),
+            const SizedBox(width: 6),
+            // Удаление на макете в строке не стоит — оно под «⋯», с тем же
+            // подтверждением.
+            PopupMenuButton<int>(
+              tooltip: l10nOf(context).delete,
+              icon: const GlassGlyph(GlassIcons.more, size: 20),
+              onSelected: (_) => _handleDelete(context),
+              itemBuilder: (_) => [
+                PopupMenuItem<int>(
+                  value: 0,
+                  height: AppLayout.control,
+                  child: Text(
+                    deleteLabel,
+                    style: AppStyle.body.copyWith(
+                      color: AppColors.tintInk,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
-                const SizedBox(width: 8),
-                GlassPill(
-                  label: l10nOf(context).delete,
-                  tone: GlassPillTone.danger,
-                  height: AppLayout.touchMin,
-                  horizontalPadding: AppSpace.g6,
-                  blur: false,
-                  onPressed: () => _handleDelete(context),
-                ),
-                const SizedBox(width: 8),
               ],
-              if (canSetActive)
-                DsSwitch(
-                  value: product?.isAvailable ?? true,
-                  onChanged: product == null
-                      ? null
-                      : (value) {
-                          context.read<MenuControlBloc>().add(
-                            MenuControlToggleAvailability(
-                              productId: product!.id,
-                              isAvailable: value,
-                            ),
-                          );
-                        },
-                ),
-            ],
-          ),
+            ),
+          ],
         ],
       ),
     );

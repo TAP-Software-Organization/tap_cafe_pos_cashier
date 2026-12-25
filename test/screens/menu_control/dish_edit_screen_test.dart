@@ -165,7 +165,10 @@ void main() {
     await _pump(tester);
     expect(find.byType(DishEditScreen), findsNothing);
 
-    await tester.tap(find.text(_ru.addDish));
+    // «Новое блюдо» — плитка экрана «Меню»; она зовёт это действие карточки.
+    tester
+        .state<CategorySectionState>(find.byType(CategorySection))
+        .showAddDishDialog();
     await tester.pumpAndSettle();
 
     expect(find.byType(DishEditScreen), findsOneWidget);
@@ -184,7 +187,10 @@ void main() {
 
     // Кнопка живёт в шапке и видна даже у свёрнутой категории; экран
     // открывается без того, чтобы разворачивать её.
-    await tester.tap(find.text(_ru.addDish));
+    // «Новое блюдо» — плитка экрана «Меню»; она зовёт это действие карточки.
+    tester
+        .state<CategorySectionState>(find.byType(CategorySection))
+        .showAddDishDialog();
     await tester.pumpAndSettle();
     expect(find.byType(DishEditScreen), findsOneWidget);
   });

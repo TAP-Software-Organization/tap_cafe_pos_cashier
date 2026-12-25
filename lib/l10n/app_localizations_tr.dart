@@ -7117,4 +7117,24 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get secGlassBackToMenu => 'To the menu';
+
+  @override
+  String secGlassMenuOnSale(int count) {
+    return '$count on sale';
+  }
+
+  @override
+  String get secGlassMenuNewDish => 'New dish';
+
+  @override
+  String get secGlassMenuCategory => 'Category';
+
+  @override
+  String get secGlassMenuOrder => 'Order';
+
+  @override
+  String get secGlassMenuOrderDone => 'Done';
+
+  @override
+  String get secGlassMenuNoCategory => 'Pick a category on the left';
 }
