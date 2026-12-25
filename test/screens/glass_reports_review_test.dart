@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -5,9 +6,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tap_console/models/dashboard_tab.dart';
 import 'package:tap_console/models/report_json.dart';
+import 'package:tap_console/printing/report_paper.dart';
 import 'package:tap_console/providers/language_provider.dart';
 import 'package:tap_console/screens/reports/reports_tab_screen.dart';
 import 'package:tap_console/utils/glass_prefs.dart';
+import 'package:tap_console/widgets/ds/ds.dart';
 
 import '../support/glass_reports_fixture.dart';
 import '../support/glass_shell.dart';
@@ -51,6 +54,35 @@ class _ByShiftBox extends GlassReportsBox {
       }
     }
     return super.fetchReport(report, query: query);
+  }
+}
+
+/// Бокс, который может придержать ответ: тест ловит экран, пока на нём
+/// прежние цифры, и отпускает ответ сам.
+class _SlowBox extends GlassReportsBox {
+  _SlowBox({super.answers});
+
+  bool hold = false;
+  final held = <Completer<void>>[];
+
+  @override
+  Future<ReportJson> fetchReport(
+    String report, {
+    Map<String, String> query = const {},
+  }) async {
+    if (hold && report != 'shifts') {
+      final gate = Completer<void>();
+      held.add(gate);
+      await gate.future;
+    }
+    return super.fetchReport(report, query: query);
+  }
+
+  void release() {
+    hold = false;
+    for (final g in held) {
+      if (!g.isCompleted) g.complete();
+    }
   }
 }
 
@@ -424,6 +456,111 @@ void main() {
     await openGlassReport(tester, ReportSection.debts);
     expect(find.text('погашен 24.12 21:14'), findsOneWidget);
     expect(find.text('платёж 23.12 · Карта'), findsOneWidget);
+  });
+
+  group('пока отчёт перезагружается', () {
+    GlassActionTile tile(WidgetTester tester, String key) =>
+        tester.widget<GlassActionTile>(find.byKey(ValueKey(key)));
+
+    /// Несколько коротких кадров: запрос ушёл, ответа нет.
+    Future<void> wait(WidgetTester tester) async {
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+    }
+
+    testWidgets('«Печать» выключена: старые цифры под новым периодом на '
+        'лист не идут', (tester) async {
+      final other = _copy(glassReportAnswers());
+      ((other['sales']! as Map<String, dynamic>)['summary']
+              as Map<String, dynamic>)['revenue'] =
+          7777;
+      final box = _SlowBox();
+      await _pump(tester, box);
+      expect(tile(tester, 'report-print').onPressed, isNotNull);
+      final before = await printedPaper(tester);
+      expect(before, isNot(contains('7777')));
+
+      // Сменили период; бокс за него ещё не ответил.
+      box.hold = true;
+      box.answers['sales'] = other['sales']!;
+      await tester.tap(
+        find.descendant(
+          of: find.byKey(const ValueKey('report-period')),
+          matching: find.text('Прошлая'),
+        ),
+      );
+      await wait(tester);
+      expect(box.held, isNotEmpty);
+      // На экране прежние цифры, подпись периода уже новая — печати нет.
+      expect(find.textContaining('24.12'), findsWidgets);
+      expect(tile(tester, 'report-print').onPressed, isNull);
+      var printed = 0;
+      debugPaperTap = (title, period, blocks) => printed++;
+      addTearDown(() => debugPaperTap = null);
+      await tester.tap(
+        find.byKey(const ValueKey('report-print')),
+        warnIfMissed: false,
+      );
+      await wait(tester);
+      expect(printed, 0);
+      debugPaperTap = null;
+
+      // Бокс ответил — печать вернулась и печатает новое.
+      box.release();
+      await tester.pumpAndSettle();
+      expect(tile(tester, 'report-print').onPressed, isNotNull);
+      expect(await printedPaper(tester), contains('7777'));
+    });
+
+    testWidgets('«Обновить» — то же: печать ждёт ответа', (tester) async {
+      final box = _SlowBox();
+      await _pump(tester, box);
+      box.hold = true;
+      await tester.tap(find.byKey(const ValueKey('report-refresh')));
+      await wait(tester);
+      expect(tile(tester, 'report-print').onPressed, isNull);
+      box.release();
+      await tester.pumpAndSettle();
+      expect(tile(tester, 'report-print').onPressed, isNotNull);
+    });
+
+    testWidgets('«Часы» выключены вместе с печатью', (tester) async {
+      final box = _SlowBox();
+      await _pump(tester, box);
+      await _period(tester, 'Сегодня, календарный день');
+      expect(tile(tester, 'report-hours').onPressed, isNotNull);
+      box.hold = true;
+      await tester.tap(find.byKey(const ValueKey('report-refresh')));
+      await wait(tester);
+      expect(tile(tester, 'report-hours').onPressed, isNull);
+      expect(tile(tester, 'report-print').onPressed, isNull);
+      await tester.tap(
+        find.byKey(const ValueKey('report-hours')),
+        warnIfMissed: false,
+      );
+      await wait(tester);
+      expect(find.byKey(const ValueKey('report-hours-apply')), findsNothing);
+      box.release();
+      await tester.pumpAndSettle();
+      expect(tile(tester, 'report-hours').onPressed, isNotNull);
+    });
+
+    testWidgets('сменили раздел, не дождавшись, — печать нового раздела '
+        'включается по его ответу', (tester) async {
+      final box = _SlowBox();
+      await _pump(tester, box);
+      box.hold = true;
+      await tester.tap(find.byKey(const ValueKey('report-refresh')));
+      await wait(tester);
+      // Прежний раздел ушёл с экрана, так и не дождавшись ответа.
+      await openGlassReport(tester, ReportSection.staff, settle: false);
+      expect(tile(tester, 'report-print').onPressed, isNull);
+      box.release();
+      await tester.pumpAndSettle();
+      expect(tile(tester, 'report-print').onPressed, isNotNull);
+      expect(await printedPaper(tester), contains('Сотрудники'));
+    });
   });
 
   testWidgets('«Отмены»: счётчики вкладок и «Итого» — из итогов бокса', (

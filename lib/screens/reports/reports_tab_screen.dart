@@ -188,6 +188,7 @@ class _ReportsTabScreenState extends State<ReportsTabScreen> {
     _api.hoursSupported.removeListener(_onHoursSupport);
     _cashShift.dispose();
     _debtsSearch.dispose();
+    _busy.dispose();
     super.dispose();
   }
 
@@ -205,6 +206,10 @@ class _ReportsTabScreenState extends State<ReportsTabScreen> {
   /// Смена, открытая в «Кассе и сменах»: плитка «Отчёты за смену» справа
   /// ведёт к её продажам.
   final _cashShift = _ShiftSlot();
+
+  /// Отчёт на экране ещё ждёт бокс. На это время «Печать» и «Часы»
+  /// выключены: цифры на экране прежние, а период в подписи уже новый.
+  final _busy = ReportBusy();
 
   /// «Найти» у долгов: поле поиска в ряду фильтра.
   final _debtsSearch = ValueNotifier<bool>(false);
@@ -830,16 +835,19 @@ class _ReportsTabScreenState extends State<ReportsTabScreen> {
                   child: LayoutBuilder(
                     builder: (context, box) => RgViewport(
                       height: box.maxHeight,
-                      child: SingleChildScrollView(
-                        // Ключ — чтобы печать нашла именно отчёт, а не всю
-                        // вкладку с кнопками и выбором периода.
-                        child: KeyedSubtree(
-                          key: ValueKey(section),
-                          child: Builder(
-                            builder: (context) {
-                              _bodyContext = context;
-                              return body;
-                            },
+                      child: ReportBusyScope(
+                        busy: _busy,
+                        child: SingleChildScrollView(
+                          // Ключ — чтобы печать нашла именно отчёт, а не всю
+                          // вкладку с кнопками и выбором периода.
+                          child: KeyedSubtree(
+                            key: ValueKey(section),
+                            child: Builder(
+                              builder: (context) {
+                                _bodyContext = context;
+                                return body;
+                              },
+                            ),
                           ),
                         ),
                       ),
@@ -858,14 +866,21 @@ class _ReportsTabScreenState extends State<ReportsTabScreen> {
                 // экране, и оба нужны, когда отчёт уже посмотрели. Красная
                 // она только у общего отчёта — его и открывают, чтобы
                 // распечатать; на остальных экранах главного действия нет.
-                GlassActionTile.wide(
-                  key: const ValueKey('report-print'),
-                  label: l10n.reportPrint,
-                  icon: Icons.print_outlined,
-                  tone: section == ReportSection.complex
-                      ? GlassTileTone.primary
-                      : GlassTileTone.glass,
-                  onPressed: () => _print(_label(l10n, section), usesPeriod),
+                // Пока отчёт ждёт бокс, печатать нечего: на экране прежние
+                // цифры (или ещё никаких), а период в подписи уже новый.
+                ValueListenableBuilder<bool>(
+                  valueListenable: _busy,
+                  builder: (context, busy, _) => GlassActionTile.wide(
+                    key: const ValueKey('report-print'),
+                    label: l10n.reportPrint,
+                    icon: Icons.print_outlined,
+                    tone: section == ReportSection.complex
+                        ? GlassTileTone.primary
+                        : GlassTileTone.glass,
+                    onPressed: busy
+                        ? null
+                        : () => _print(_label(l10n, section), usesPeriod),
+                  ),
                 ),
                 GlassActionTile.wide(
                   key: const ValueKey('report-refresh'),
@@ -874,18 +889,25 @@ class _ReportsTabScreenState extends State<ReportsTabScreen> {
                   onPressed: () => setState(() => _refresh++),
                 ),
                 if (offersHours)
-                  ValueListenableBuilder<bool?>(
-                    valueListenable: _api.hoursSupported,
-                    builder: (context, supported, _) => GlassActionTile.wide(
-                      key: const ValueKey('report-hours'),
-                      label: l10n.rpHours,
-                      icon: Icons.schedule,
-                      count: supported == false ? null : _period.hours?.label,
-                      tone: _period.hours != null && supported != false
-                          ? GlassTileTone.selected
-                          : GlassTileTone.glass,
-                      onPressed: supported == false ? null : _pickHours,
-                    ),
+                  ListenableBuilder(
+                    listenable: Listenable.merge([_api.hoursSupported, _busy]),
+                    builder: (context, _) {
+                      final supported = _api.hoursSupported.value;
+                      return GlassActionTile.wide(
+                        key: const ValueKey('report-hours'),
+                        label: l10n.rpHours,
+                        icon: Icons.schedule,
+                        count: supported == false ? null : _period.hours?.label,
+                        tone: _period.hours != null && supported != false
+                            ? GlassTileTone.selected
+                            : GlassTileTone.glass,
+                        // Часы меняют период: пока прежний отчёт не пришёл,
+                        // новый не заказываем.
+                        onPressed: supported == false || _busy.value
+                            ? null
+                            : _pickHours,
+                      );
+                    },
                   ),
                 if (section == ReportSection.debts)
                   ValueListenableBuilder<bool>(

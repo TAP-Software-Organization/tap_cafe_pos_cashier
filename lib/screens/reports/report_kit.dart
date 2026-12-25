@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../l10n/app_l10n.dart';
@@ -50,6 +53,51 @@ String rpWeekdayShort(BuildContext context, int weekday) {
   return weekday >= 1 && weekday <= 7 ? names[weekday - 1] : '$weekday';
 }
 
+/// «Идёт загрузка» отчёта — наружу, для плиток вкладки. Пока бокс отвечает
+/// заново, на экране стоят прежние цифры, а подпись периода уже новая:
+/// «Печать» в эти секунды положила бы на лист старые цифры под новым
+/// периодом, поэтому вкладка её на это время выключает.
+///
+/// Считает загрузчики, которые сейчас ждут бокс; слушателей зовёт после
+/// кадра — загрузчик сообщает о себе из initState и didUpdateWidget.
+class ReportBusy extends ChangeNotifier implements ValueListenable<bool> {
+  int _waiting = 0;
+  bool _gone = false;
+
+  /// Хотя бы один отчёт на экране ещё ждёт ответа.
+  @override
+  bool get value => _waiting > 0;
+
+  void _add(int by) {
+    final was = value;
+    _waiting += by;
+    if (_waiting < 0) _waiting = 0;
+    if (was == value) return;
+    scheduleMicrotask(() {
+      if (!_gone) notifyListeners();
+    });
+  }
+
+  @override
+  void dispose() {
+    _gone = true;
+    super.dispose();
+  }
+}
+
+/// Кладёт [ReportBusy] над отчётом: загрузчики под ним сообщают о себе.
+class ReportBusyScope extends InheritedWidget {
+  const ReportBusyScope({super.key, required this.busy, required super.child});
+
+  final ReportBusy busy;
+
+  static ReportBusy? maybeOf(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<ReportBusyScope>()?.busy;
+
+  @override
+  bool updateShouldNotify(ReportBusyScope old) => old.busy != busy;
+}
+
 /// Fetches one report and draws it, and says what went wrong in words when it
 /// cannot: "update the box" for a box older than 1.1.13 (it answers 404 to
 /// every `/reports/*` route but the summary), the box's own reason for a
@@ -81,6 +129,21 @@ class _ReportLoaderState<T> extends State<ReportLoader<T>> {
   bool _loading = true;
   int _ask = 0;
 
+  /// Кому сказано, что этот загрузчик ждёт бокс; null — никому.
+  ReportBusy? _told;
+
+  /// «Жду бокс» / «дождался» — вкладке, если она слушает. Один раз на
+  /// каждое состояние, сколько бы запросов ни перекрылось.
+  void _tell(bool waiting) {
+    if (waiting == (_told != null)) return;
+    if (waiting) {
+      _told = ReportBusyScope.maybeOf(context)?.._add(1);
+    } else {
+      _told?._add(-1);
+      _told = null;
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -93,8 +156,15 @@ class _ReportLoaderState<T> extends State<ReportLoader<T>> {
     if (old.reloadKey != widget.reloadKey) _fetch();
   }
 
+  @override
+  void dispose() {
+    _tell(false);
+    super.dispose();
+  }
+
   Future<void> _fetch() async {
     final ask = ++_ask;
+    _tell(true);
     setState(() {
       _loading = true;
       _error = null;
@@ -102,12 +172,14 @@ class _ReportLoaderState<T> extends State<ReportLoader<T>> {
     try {
       final data = await widget.load();
       if (!mounted || ask != _ask) return;
+      _tell(false);
       setState(() {
         _data = data;
         _loading = false;
       });
     } catch (e) {
       if (!mounted || ask != _ask) return;
+      _tell(false);
       setState(() {
         _error = e;
         _loading = false;
