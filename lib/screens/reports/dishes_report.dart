@@ -190,6 +190,18 @@ class _DishesBodyState extends State<_DishesBody> {
 
   _OpenCategory? _opened;
 
+  /// Высота ряда «По категориям / ABC-анализ» на широком экране: заголовок
+  /// и три строки категорий по 44 px.
+  static const _topHeight = 200.0;
+
+  final _catScroll = ScrollController();
+
+  @override
+  void dispose() {
+    _catScroll.dispose();
+    super.dispose();
+  }
+
   /// Какие папки в «По категориям» развёрнуты, по названию.
   final _unfolded = <String>{};
 
@@ -239,15 +251,17 @@ class _DishesBodyState extends State<_DishesBody> {
     // Доля строки: категории и папки — от всей выручки списка, категории
     // внутри папки — от папки (как на прежнем экране и на листе).
     final catTotal = bars.fold<double>(0, (a, r) => a + r.value.abs());
-    Widget catRow(RpBar r, double max, double total, {bool inner = false}) {
+    Widget catCell(RpBar r, double max, double total, {bool inner = false}) {
       final folder = r.children.isNotEmpty;
       final open = _unfolded.contains(r.label);
       final share = total == 0
           ? ''
           : '${(r.value / total * 100).toStringAsFixed(0)}%';
-      // На макете строка 30 px, но по ней попадают пальцем: высота — зона
-      // касания кассы, 44.
+      // Ячейка — зона касания кассы, 44 px: название и сумма строкой, под
+      // ними полоса, штуки и доля. Соседние ячейки друг друга не
+      // перекрывают: между ними просвет.
       return _TouchRow(
+        key: ValueKey('dishes-cat-${r.label}'),
         height: AppLayout.touchMin,
         tooltip: share.isEmpty ? null : '${r.label} · $share',
         onTap: folder
@@ -256,49 +270,70 @@ class _DishesBodyState extends State<_DishesBody> {
               )
             : r.onOpen,
         borderRadius: BorderRadius.circular(AppRadius.chip),
-        child: LayoutBuilder(
-          builder: (context, box) => Row(
+        child: Padding(
+          padding: EdgeInsets.only(left: inner ? 14 : 4, right: 2),
+          child: Row(
             children: [
-              if (inner) const SizedBox(width: 14),
               Expanded(
-                flex: 118,
-                child: RgText(r.label, size: 14, weight: folder ? rgW8 : rgW7),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                flex: 150,
-                child: RgBar(share: max <= 0 ? 0 : r.value / max),
-              ),
-              const SizedBox(width: 10),
-              SizedBox(
-                width: 54,
-                child: RgNum(
-                  r.sub ?? '',
-                  size: 13,
-                  weight: rgW6,
-                  color: AppColors.ink3,
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: RgText(
+                            r.label,
+                            size: 14,
+                            weight: folder ? rgW8 : rgW7,
+                            lh: 18,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        RgText(
+                          rpMoney(r.value),
+                          size: 14,
+                          weight: rgW8,
+                          lh: 18,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 3),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: RgBar(
+                            share: max <= 0 ? 0 : r.value / max,
+                            height: 6,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        RgText(
+                          r.sub ?? '',
+                          size: 13,
+                          weight: rgW6,
+                          color: AppColors.ink3,
+                          lh: 16,
+                        ),
+                        if (share.isNotEmpty) ...[
+                          const SizedBox(width: 8),
+                          SizedBox(
+                            width: 34,
+                            child: RgNum(
+                              share,
+                              size: 13,
+                              weight: rgW6,
+                              color: AppColors.ink3,
+                              lh: 16,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(width: 10),
-              SizedBox(
-                width: 84,
-                child: RgNum(rpMoney(r.value), size: 14, weight: rgW8),
-              ),
-              // Доля — где ей хватает места (1366); на узком экране она в
-              // подсказке строки.
-              if (box.maxWidth >= 400) ...[
-                const SizedBox(width: 6),
-                SizedBox(
-                  width: 36,
-                  child: RgNum(
-                    share,
-                    size: 13,
-                    weight: rgW6,
-                    color: AppColors.ink3,
-                  ),
-                ),
-              ],
-              const SizedBox(width: 10),
+              const SizedBox(width: 6),
               GlassGlyph.of(
                 folder
                     ? (open ? Icons.expand_less : Icons.expand_more)
@@ -312,46 +347,87 @@ class _DishesBodyState extends State<_DishesBody> {
       );
     }
 
-    final catCard = RgCard(
-      key: const ValueKey('dishes-categories'),
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+    // Категории — в две колонки, по порядку денег слева направо и вниз;
+    // развёрнутая папка ставит свои категории следом за собой.
+    final cells = <Widget>[
+      for (final r in bars) ...[
+        catCell(r, top, catTotal),
+        if (r.children.isNotEmpty && _unfolded.contains(r.label))
+          for (final c in r.children)
+            catCell(
+              c,
+              r.children.fold<double>(0, (m, x) => x.value > m ? x.value : m),
+              r.value.abs(),
+              inner: true,
+            ),
+      ],
+    ];
+    Widget catGrid(double width) {
+      final perRow = width >= 380 ? 2 : 1;
+      return Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          RgHead(
-            title: l10n.rpByCategory,
-            sub: l10n.repGlassTapOpensCategory,
-            subRight: true,
-          ),
-          const SizedBox(height: AppSpace.g3),
-          if (bars.isEmpty)
-            RgText(
-              l10n.rpNoData,
-              size: 14,
-              weight: rgW6,
-              color: AppColors.ink3,
-            ),
-          for (final r in bars) ...[
-            catRow(r, top, catTotal),
-            if (r.children.isNotEmpty && _unfolded.contains(r.label))
-              for (final c in r.children)
-                catRow(
-                  c,
-                  r.children.fold<double>(
-                    0,
-                    (m, x) => x.value > m ? x.value : m,
+          for (var from = 0; from < cells.length; from += perRow)
+            Row(
+              children: [
+                for (var i = from; i < from + perRow; i++) ...[
+                  if (i > from) const SizedBox(width: 16),
+                  Expanded(
+                    child: i < cells.length
+                        ? cells[i]
+                        : const SizedBox.shrink(),
                   ),
-                  r.value.abs(),
-                  inner: true,
-                ),
-          ],
+                ],
+              ],
+            ),
         ],
-      ),
-    );
+      );
+    }
+
+    /// [bounded] — карточка заданной высоты: список листается внутри.
+    Widget catCard({required bool bounded}) {
+      final grid = bars.isEmpty
+          ? Align(
+              alignment: Alignment.topLeft,
+              child: RgText(
+                l10n.rpNoData,
+                size: 14,
+                weight: rgW6,
+                color: AppColors.ink3,
+              ),
+            )
+          : LayoutBuilder(
+              builder: (context, box) => bounded
+                  ? Scrollbar(
+                      controller: _catScroll,
+                      child: SingleChildScrollView(
+                        controller: _catScroll,
+                        child: catGrid(box.maxWidth),
+                      ),
+                    )
+                  : catGrid(box.maxWidth),
+            );
+      return RgCard(
+        key: const ValueKey('dishes-categories'),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: bounded ? MainAxisSize.max : MainAxisSize.min,
+          children: [
+            RgHead(
+              title: l10n.rpByCategory,
+              sub: l10n.repGlassTapOpensCategory,
+              subRight: true,
+            ),
+            const SizedBox(height: 6),
+            if (bounded) Expanded(child: grid) else grid,
+          ],
+        ),
+      );
+    }
 
     Widget abcRow(String k) => SizedBox(
-      height: 30,
+      height: 26,
       child: Row(
         children: [
           SizedBox(
@@ -390,29 +466,35 @@ class _DishesBodyState extends State<_DishesBody> {
       ),
     );
 
-    final abcCard = RgCard(
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          RgHead(title: l10n.rpAbcTitle),
-          const SizedBox(height: AppSpace.g3),
-          for (final k in const ['A', 'B', 'C']) abcRow(k),
-          const SizedBox(height: AppSpace.g3),
-          RgText(
-            l10n.rpAbcHint,
-            size: 13,
-            weight: rgW6,
-            color: AppColors.ink3,
-            lh: 17,
-            maxLines: 5,
-          ),
-        ],
-      ),
-    );
+    Widget abcCard({required bool bounded}) {
+      final hint = RgText(
+        l10n.rpAbcHint,
+        size: 13,
+        weight: rgW6,
+        color: AppColors.ink3,
+        lh: 16,
+        maxLines: bounded ? 4 : 6,
+      );
+      return RgCard(
+        key: const ValueKey('dishes-abc'),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: bounded ? MainAxisSize.max : MainAxisSize.min,
+          children: [
+            RgHead(title: l10n.rpAbcTitle),
+            const SizedBox(height: 6),
+            for (final k in const ['A', 'B', 'C']) abcRow(k),
+            const SizedBox(height: 6),
+            if (bounded) Expanded(child: hint) else hint,
+          ],
+        ),
+      );
+    }
 
     return RgFill(
+      // Заголовок, пять строк, итог и подвал таблицы блюд.
+      minFill: DishTable.minHeight,
       children: [
         // Прежний экран — листу: цифры, «По категориям», ABC и таблица.
         RpPaperOnly(
@@ -543,24 +625,29 @@ class _DishesBodyState extends State<_DishesBody> {
           dishes: '${totals.i('dishes')}',
           discount: rpMoney(totals.n('discount')),
         ),
+        // Верх — одной высоты, сколько бы категорий ни было: под ним
+        // таблице блюд на экране 1366×768 остаётся место на пять строк.
         LayoutBuilder(
           builder: (context, box) => box.maxWidth < 700
               ? Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    catCard,
+                    catCard(bounded: false),
                     const SizedBox(height: AppSpace.g4),
-                    abcCard,
+                    abcCard(bounded: false),
                   ],
                 )
-              : Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(flex: 125, child: catCard),
-                    const SizedBox(width: AppSpace.g4),
-                    Expanded(flex: 100, child: abcCard),
-                  ],
+              : SizedBox(
+                  height: _topHeight,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(flex: 125, child: catCard(bounded: true)),
+                      const SizedBox(width: AppSpace.g4),
+                      Expanded(flex: 100, child: abcCard(bounded: true)),
+                    ],
+                  ),
                 ),
         ),
         DishTable(
@@ -640,6 +727,8 @@ class DishKpis extends StatelessWidget {
               weight: rgW6,
               color: AppColors.ink3,
               lh: 17,
+              // На узком экране подпись в две строки, а не обрезанная.
+              maxLines: 2,
             ),
             const SizedBox(height: 2),
             RgNum(
@@ -696,6 +785,10 @@ class DishTable extends StatelessWidget {
   final String Function(ReportJson)? category;
   final Widget? picker;
 
+  /// Наименьшая высота карточки: заголовок, подписи столбцов, пять строк,
+  /// итог и подвал со стрелками.
+  static const minHeight = 14.0 + 44 + 22 + 5 * 46 + 46 + 50 + 14;
+
   @override
   Widget build(BuildContext context) {
     final l10n = l10nOf(context);
@@ -730,8 +823,8 @@ class DishTable extends StatelessWidget {
                 RgCol(l10n.rpShare, width: 58, right: true),
               ],
               rows: [
-                for (final r in items)
-                  RgRow([
+                for (final (i, r) in items.indexed)
+                  RgRow(key: ValueKey('dish-row-$i'), [
                     DishAbcChip(r.s('abc')),
                     Row(
                       children: [
@@ -785,6 +878,7 @@ class DishTable extends StatelessWidget {
 /// Строка-кнопка списка категорий: высотой в зону касания, с подсказкой.
 class _TouchRow extends StatelessWidget {
   const _TouchRow({
+    super.key,
     required this.height,
     required this.child,
     required this.borderRadius,
