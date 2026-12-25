@@ -559,10 +559,14 @@ class ComboEditorState extends State<ComboEditor>
         width: 64,
         height: 64,
         clipBehavior: Clip.antiAlias,
+        // Пустое фото — серый градиент, как у блюд: без рамки и белого поля.
         decoration: BoxDecoration(
-          color: AppColors.backgroundDefault,
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [AppColors.photoTop, AppColors.photoBottom],
+          ),
           borderRadius: BorderRadius.circular(AppRadius.r12),
-          border: Border.all(color: AppColors.borderDefault),
         ),
         child: _isUploadingImage
             ? const Center(

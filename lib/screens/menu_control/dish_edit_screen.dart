@@ -1170,7 +1170,7 @@ class _DishEditScreenState extends State<DishEditScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Expanded(
-            child: DsField(
+            child: DishNumberField(
               label: '${l10n.price}, ${Money.currency}',
               controller: _price,
               hintText: '0.00',
@@ -1187,7 +1187,7 @@ class _DishEditScreenState extends State<DishEditScreen> {
             // Сколько минут готовится. Пустое поле — «не замеряли», и это не
             // то же самое, что ноль: на витрине у такого блюда времени нет
             // вообще, а не «~0 мин».
-            child: DsField(
+            child: DishNumberField(
               label: '${l10n.prepTimeHint}, ${l10n.minutesShort}',
               controller: _prepMinutes,
               hintText: '15',
@@ -1476,8 +1476,10 @@ class _DishEditScreenState extends State<DishEditScreen> {
     final draft = _variants[i];
     return Container(
       padding: const EdgeInsets.all(AppSpace.s3),
+      // Порция обведена волоском, а не залита серым: серое поле набора на
+      // серой плашке не читалось бы.
       decoration: BoxDecoration(
-        color: AppColors.soft,
+        border: Border.all(color: AppColors.hair),
         borderRadius: BorderRadius.circular(AppRadius.inner),
       ),
       child: Column(
@@ -1495,10 +1497,14 @@ class _DishEditScreenState extends State<DishEditScreen> {
                   ),
                 ),
               ),
-              DsIconButton(
+              // Зона нажатия 44 px, сам крестик — обычный значок строки.
+              GlassIconButton(
+                key: ValueKey('portion_delete_$i'),
                 icon: Icons.close,
-                size: 28,
-                iconSize: 16,
+                size: AppLayout.touchMin,
+                iconSize: 18,
+                level: GlassLevel.strong,
+                blur: false,
                 tooltip: l10n.delete,
                 onPressed: () => setState(() {
                   _variants.removeAt(i).dispose();
@@ -1545,7 +1551,7 @@ class _DishEditScreenState extends State<DishEditScreen> {
               ),
               const SizedBox(width: AppSpace.s2),
               Expanded(
-                child: DsField(
+                child: DishNumberField(
                   label: '${l10n.portionDeltaHint}, ${Money.currency}',
                   controller: draft.priceDelta,
                   hintText: '0.00',
@@ -1638,6 +1644,86 @@ class DishEditPanel extends StatelessWidget {
         ),
         const SizedBox(height: AppSpace.g6),
         child,
+      ],
+    );
+  }
+}
+
+/// Серое поле набора числа — цена, минуты, надбавка порции: подпись сверху,
+/// значение 16/700 в мягкой коробке 56 px без рамки; то, в которое пишут,
+/// обведено чёрным. Тот же вид, что у полей набора в «Настройках» и
+/// «Приходе».
+class DishNumberField extends StatelessWidget {
+  const DishNumberField({
+    super.key,
+    required this.label,
+    required this.controller,
+    this.hintText,
+    this.keyboardType,
+    this.inputFormatters,
+    this.onChanged,
+  });
+
+  final String label;
+  final TextEditingController controller;
+  final String? hintText;
+  final TextInputType? keyboardType;
+  final List<TextInputFormatter>? inputFormatters;
+  final ValueChanged<String>? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    OutlineInputBorder edge(Color color, double width) => OutlineInputBorder(
+      borderRadius: BorderRadius.circular(AppRadius.inner),
+      borderSide: BorderSide(color: color, width: width),
+    );
+    final idle = edge(Colors.transparent, 0);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: AppStyle.label.copyWith(
+            fontWeight: FontWeight.w700,
+            color: AppColors.ink2,
+          ),
+        ),
+        const SizedBox(height: 8),
+        SizedBox(
+          height: 56,
+          child: TextField(
+            controller: controller,
+            keyboardType: keyboardType,
+            inputFormatters: inputFormatters,
+            onChanged: onChanged,
+            cursorColor: AppColors.brand,
+            style: const TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+              color: AppColors.ink,
+            ),
+            decoration: InputDecoration(
+              hintText: hintText,
+              hintStyle: AppStyle.body.copyWith(
+                fontWeight: FontWeight.w600,
+                color: AppColors.ink3,
+              ),
+              filled: true,
+              fillColor: AppColors.soft,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 17,
+              ),
+              border: idle,
+              enabledBorder: idle,
+              disabledBorder: idle,
+              focusedBorder: edge(AppColors.selected, 2),
+            ),
+          ),
+        ),
       ],
     );
   }
