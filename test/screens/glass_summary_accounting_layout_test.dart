@@ -5,6 +5,7 @@ import 'package:tap_console/providers/language_provider.dart';
 import 'package:tap_console/screens/accounting/accounting_tab_screen.dart';
 import 'package:tap_console/screens/summary_tab_screen.dart';
 import 'package:tap_console/models/report_json.dart';
+import 'package:tap_console/screens/accounting/accounting_form.dart';
 import 'package:tap_console/screens/accounting/accounting_kit.dart';
 import 'package:tap_console/utils/glass_prefs.dart';
 import 'package:tap_console/widgets/ds/ds.dart';
@@ -82,6 +83,100 @@ void main() {
     }
   }
 
+  for (final size in _sizes) {
+    final tag = '${size.width.round()}×${size.height.round()}';
+
+    testWidgets('форма расхода: плитки статей и своя панель, $tag', (
+      tester,
+    ) async {
+      await pumpGlassAccounting(tester, size: size);
+      await tester.tap(find.byKey(const ValueKey('acc-add-expense')));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.byType(GlassNumpad), findsOneWidget);
+      GlassActionTile save() => tester.widget<GlassActionTile>(
+        find.byKey(const ValueKey('acc-expense-save')),
+      );
+      // Ни статьи, ни суммы — сохранять нечего.
+      expect(save().onPressed, isNull);
+      await tester.tap(
+        find
+            .descendant(
+              of: find.byType(AccChoiceGrid<String>),
+              matching: find.byType(GlassSurface),
+            )
+            .first,
+      );
+      await tester.pumpAndSettle();
+      for (final k in ['6', '4', '0', ',', '5']) {
+        await tester.tap(
+          find.descendant(of: find.byType(GlassNumpad), matching: find.text(k)),
+        );
+        await tester.pump();
+      }
+      final amount = tester.widget<EditableText>(
+        find.descendant(
+          of: find.byKey(const ValueKey('acc-expense-amount')),
+          matching: find.byType(EditableText),
+        ),
+      );
+      expect(amount.controller.text, '640,5');
+      expect(save().onPressed, isNotNull);
+      expect(tester.takeException(), isNull);
+      // Назад — без записи.
+      await tester.tap(find.byKey(const ValueKey('acc-form-back')));
+      await tester.pumpAndSettle();
+      expect(find.byType(GlassNumpad), findsNothing);
+    });
+
+    testWidgets('формы регулярного расхода и выплаты помещаются, $tag', (
+      tester,
+    ) async {
+      await pumpGlassAccounting(
+        tester,
+        size: size,
+        section: AccSection.recurring,
+      );
+      await tester.tap(find.byKey(const ValueKey('acc-add-recurring')));
+      await tester.pumpAndSettle();
+      expect(find.byType(GlassNumpad), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.byKey(const ValueKey('acc-form-back')));
+      await tester.pumpAndSettle();
+
+      await pumpGlassAccounting(
+        tester,
+        size: size,
+        section: AccSection.payroll,
+      );
+      await tester.tap(find.text('Выплатить').first);
+      await tester.pumpAndSettle();
+      expect(find.byType(GlassNumpad), findsOneWidget);
+      expect(find.byKey(const ValueKey('acc-entry-save')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  test('панель формы: день и месяц набираются с точками сами', () {
+    var t = '';
+    for (final k in '25122026'.split('')) {
+      t = accPadAfterKey(AccPadKind.day, t, k);
+    }
+    expect(t, '25.12.2026');
+    expect(accPadAfterBackspace(AccPadKind.day, t), '25.12.202');
+    t = '';
+    for (final k in '122026'.split('')) {
+      t = accPadAfterKey(AccPadKind.month, t, k);
+    }
+    expect(t, '12.2026');
+    // Сумма: одна запятая и два знака после неё.
+    t = '';
+    for (final k in ['1', ',', ',', '2', '5', '9']) {
+      t = accPadAfterKey(AccPadKind.amount, t, k);
+    }
+    expect(t, '1,25');
+  });
+
   testWidgets('«Добавить» — в правой колонке, у расходов и регулярных', (
     tester,
   ) async {
@@ -152,7 +247,8 @@ void main() {
     expect(find.byKey(const ValueKey('acc-add-expense')), findsNothing);
     await tester.tap(find.byKey(const ValueKey('acc-add-recurring')));
     await tester.pumpAndSettle();
-    expect(find.text('Добавить регулярный расход'), findsWidgets);
+    // Форма во весь экран: заголовок — в верхней полосе, рядом «Сохранить».
+    expect(find.byKey(const ValueKey('acc-template-save')), findsOneWidget);
   });
 
   testWidgets('без права вести бухгалтерию «Добавить» нет нигде', (

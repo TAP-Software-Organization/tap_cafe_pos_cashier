@@ -14,10 +14,12 @@ import '../../services/cash_movements_api_service.dart'
 import '../../widgets/till_cash_sheet.dart';
 import '../../utils/api_error_message.dart';
 import '../../utils/colors.dart';
-import '../../utils/style.dart';
 import '../../utils/tokens.dart';
 import '../../widgets/ds/ds.dart';
 import '../reports/report_kit.dart';
+import '../../widgets/glass_text_field.dart';
+import '../reports/report_glass.dart';
+import 'accounting_form.dart';
 import 'accounting_kit.dart';
 
 /// «Зарплата» of the month: accrued by the rates (set in the cabinet) and the
@@ -58,14 +60,15 @@ class PayrollSection extends StatelessWidget {
     ReportJson person,
     String kind,
   ) async {
-    final saved = await showDsDrawer<bool>(
-      context: context,
-      builder: (_) => PayrollEntryForm(
-        api: api,
-        person: person,
-        kind: kind,
-        month: month,
-        now: now,
+    final saved = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => PayrollEntryForm(
+          api: api,
+          person: person,
+          kind: kind,
+          month: month,
+          now: now,
+        ),
       ),
     );
     if (saved == true) onChanged();
@@ -352,58 +355,81 @@ class _PayrollEntryFormState extends State<PayrollEntryForm> {
       'BONUS' => l10n.accBonus,
       _ => l10n.accDeduction,
     };
-    return DsDrawerSheet(
-      title: l10n.accEntryFor(
-        kind,
-        staffLabel(
-          context,
-          widget.person.s('name') ?? '',
-          rolesFromJson(widget.person['roles']),
+    final who = staffLabel(
+      context,
+      widget.person.s('name') ?? '',
+      rolesFromJson(widget.person['roles']),
+    );
+    return AccFormScaffold(
+      title: l10n.accEntryFor(kind, who),
+      subtitle:
+          '${l10n.accTab} · ${l10n.accPayroll.toLowerCase()} · '
+          '${accMonthLabel(widget.month)}',
+      saveKey: const ValueKey('acc-entry-save'),
+      busy: _busy,
+      error: _error,
+      onSave: _ok ? _save : null,
+      onChanged: () => setState(() {}),
+      fields: [
+        AccPadField(
+          fieldKey: const ValueKey('acc-entry-amount'),
+          label: l10n.accAmount,
+          controller: _amount,
+          kind: AccPadKind.amount,
         ),
-      ),
-      subtitle: accMonthLabel(widget.month),
-      onClose: () => Navigator.of(context).pop(false),
-      footer: DsButton.primary(
-        key: const ValueKey('acc-entry-save'),
-        label: l10n.save,
-        expand: true,
-        busy: _busy,
-        onPressed: _ok ? _save : null,
-      ),
-      child: Column(
+        AccPadField(
+          label: l10n.accDate,
+          controller: _date,
+          kind: AccPadKind.day,
+          error: accParseDay(_date.text) == null ? l10n.accBadDate : null,
+        ),
+      ],
+      sheet: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          DsField(
-            key: const ValueKey('acc-entry-amount'),
-            label: l10n.accAmount,
-            controller: _amount,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            onChanged: (_) => setState(() {}),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    RgText(kind, size: 14, color: AppColors.ink2),
+                    RgText(who, size: 20, weight: rgW8, lh: 26, maxLines: 2),
+                  ],
+                ),
+              ),
+              const SizedBox(width: AppSpace.g6),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 200),
+                child: RgStat(
+                  label: l10n.accLeft,
+                  value: rpMoney(widget.person.n('left')),
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: AppSpace.s4),
-          DsField(
-            label: l10n.accDate,
-            controller: _date,
-            onChanged: (_) => setState(() {}),
-            errorText: accParseDay(_date.text) == null ? l10n.accBadDate : null,
+          const SizedBox(height: 18),
+          AccFormLabel(
+            l10n.accComment,
+            note: '${_comment.text.characters.length} / 500',
           ),
-          const SizedBox(height: AppSpace.s4),
-          DsField(
+          const SizedBox(height: AppSpace.g3),
+          GlassTextField(
             key: const ValueKey('acc-entry-comment'),
-            label: l10n.accComment,
-            hintText: _needsWhy ? l10n.accSayWhy : null,
             controller: _comment,
+            keyboardLabel: l10n.accComment,
+            hintText: _needsWhy ? l10n.accSayWhy : null,
             maxLength: 500,
-            maxLines: 2,
+            radius: AppRadius.tile,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 20,
+            ),
             onChanged: (_) => setState(() {}),
           ),
-          if (_error != null) ...[
-            const SizedBox(height: AppSpace.s3),
-            Text(
-              _error!,
-              style: AppStyle.b2Regular.copyWith(color: AppColors.textError),
-            ),
-          ],
         ],
       ),
     );

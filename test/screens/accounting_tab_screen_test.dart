@@ -53,9 +53,8 @@ void main() {
         final box = await pumpAccounting(tester);
         await tester.tap(find.byKey(const ValueKey('acc-add-expense')));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Выберите статью'));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('Прочее').last);
+        // Форма — во весь экран: статья выбирается плиткой.
+        await tester.tap(find.byKey(const ValueKey('acc-choice-$catOther')));
         await tester.pumpAndSettle();
         await tester.enterText(
           find.descendant(
