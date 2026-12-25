@@ -124,6 +124,42 @@ void main() {
     });
   }
 
+  for (final size in _sizes) {
+    final tag = '${size.width.round()}×${size.height.round()}';
+    testWidgets('доставка: три вкладки одной карточки, $tag', (tester) async {
+      await pumpGlassReports(tester, size: size);
+      await openGlassReport(tester, ReportSection.delivery);
+      for (final (tab, key) in const [
+        ('По дням', 'delivery-days'),
+        ('По цене доставки', 'delivery-prices'),
+        ('По курьерам', 'delivery-couriers'),
+      ]) {
+        await tester.tap(
+          find.descendant(
+            of: find.byKey(const ValueKey('delivery-tabs')),
+            matching: find.text(tab),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.byKey(ValueKey(key)), findsOneWidget, reason: tab);
+        expect(tester.takeException(), isNull, reason: tab);
+      }
+    });
+
+    testWidgets('долги: «Найти» ставит поле поиска в ряд фильтра, $tag', (
+      tester,
+    ) async {
+      await pumpGlassReports(tester, size: size);
+      await openGlassReport(tester, ReportSection.debts);
+      expect(find.byKey(const ValueKey('debts-search')), findsNothing);
+      expect(find.textContaining('Период здесь не действует'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('report-find')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('debts-search')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   testWidgets('«Время столов» — отчёт среди отчётов, на своих данных', (
     tester,
   ) async {

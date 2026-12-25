@@ -1090,6 +1090,9 @@ void main() {
 
     await open('Доставка');
     expect(find.text('Batyr'), findsOneWidget);
+    // Цены доставки — на своей вкладке той же карточки.
+    await tester.tap(find.text('По цене доставки'));
+    await tester.pumpAndSettle();
     expect(find.text('Бесплатно'), findsOneWidget);
 
     await open('Склад');
