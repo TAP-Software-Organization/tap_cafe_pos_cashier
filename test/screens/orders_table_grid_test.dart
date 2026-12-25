@@ -96,19 +96,35 @@ Future<int> pump(
 }
 
 void main() {
-  testWidgets('панели с фильтрами и поиском над залом нет', (tester) async {
-    // Расул, 19 дек 2026: на плане зала она занимала строку ради того, что
-    // кассир и так видит — занятый стол красный, — а столов в бильярдной
-    // два десятка, и прятать половину от человека, который стоит перед этим
-    // залом, нечего.
+  testWidgets('над залом три инструмента, а зал открыт целиком', (
+    tester,
+  ) async {
+    // Расул, 19 дек 2026, убрал панель с фильтрами «Все / Занятые /
+    // Свободные» и строкой поиска: она прятала половину зала. В облике
+    // «Стекло» (решение от 25 дек 2026) над залом снова стоят три
+    // инструмента — поиск стола, «только занятые», «соединить», — но все
+    // три выключены, пока их не нажали: зал открывается целиком.
     tester.view.physicalSize = const Size(1600, 1000);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
     await pump(tester);
 
-    expect(find.text('Занятые'), findsNothing);
+    expect(find.byKey(const ValueKey('floor-tool-search')), findsOneWidget);
+    expect(find.byKey(const ValueKey('floor-tool-busy')), findsOneWidget);
+    expect(find.byKey(const ValueKey('floor-tool-join')), findsOneWidget);
+    expect(
+      tester
+          .widget<GlassPill>(find.byKey(const ValueKey('floor-tool-busy')))
+          .selected,
+      isFalse,
+    );
+    // Трёхпозиционного фильтра и раскрытой строки поиска по-прежнему нет.
     expect(find.text('Свободные'), findsNothing);
     expect(find.byType(DsSearchField), findsNothing);
+    // Свободный, занятый и записанный столы — все на месте.
+    expect(find.text('Свободен'), findsOneWidget);
+    expect(find.text('Забронирован'), findsOneWidget);
+    expect(find.text('0.00 m'), findsOneWidget);
   });
 
   /// The floor answers "what is on table 4". It cannot answer "where is that
@@ -245,9 +261,16 @@ void main() {
     final seated = tester.widget<Text>(find.text('Сидят Aýna'));
     expect(seated.style!.color, AppColors.textTertiary);
 
-    // And the "Busy" filter and the hall's count agree with the card.
-    expect(find.text('1 из 1 столов заняты'), findsOneWidget);
-    expect(find.text('1 из 1 заняты'), findsOneWidget);
+    // And the hall's count agrees with the card: the «Зал» tile of the
+    // right column counts the table as taken.
+    expect(
+      tester
+          .widget<GlassActionTile>(
+            find.byKey(const ValueKey('orders-section-floor')),
+          )
+          .count,
+      '1 / 1',
+    );
   });
 
   /// The number is what a cashier looks for, so it is pulled out of a name
@@ -557,7 +580,14 @@ void main() {
     expect(find.text('8'), findsOneWidget);
     expect(find.text('7'), findsOneWidget);
     // Счёт зала считает играющий стол занятым.
-    expect(find.text('1 из 3 заняты'), findsOneWidget);
+    expect(
+      tester
+          .widget<GlassActionTile>(
+            find.byKey(const ValueKey('orders-section-floor')),
+          )
+          .count,
+      '1 / 3',
+    );
   });
 
   testWidgets('столы, которые продаются часами, стоят своей группой', (
