@@ -2698,5 +2698,6 @@
   "expandMenu": "Menýuny açmak",
   "glassMore": "Ýene",
   "payGlassToOrder": "Sargyda",
-  "payGlassBillCaption": "Sargyt #{number} · pozisiýa: {count}"
+  "payGlassBillCaption": "Sargyt #{number} · pozisiýa: {count}",
+  "payGlassPin": "PIN-kod"
 }

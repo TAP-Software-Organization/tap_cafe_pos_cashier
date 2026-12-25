@@ -232,6 +232,8 @@ class GlassTextField extends StatefulWidget {
     this.contentPadding,
     this.radius = AppRadius.inner,
     this.fillColor,
+    this.prefixText,
+    this.textInputAction,
   }) : _search = false;
 
   /// Поле поиска: лупа слева, крестик «стереть» справа, высота 48.
@@ -267,7 +269,9 @@ class GlassTextField extends StatefulWidget {
        highlighted = null,
        contentPadding = null,
        radius = AppRadius.inner,
-       fillColor = null;
+       fillColor = null,
+       prefixText = null,
+       textInputAction = null;
 
   final TextEditingController controller;
 
@@ -328,6 +332,10 @@ class GlassTextField extends StatefulWidget {
   final EdgeInsetsGeometry? contentPadding;
   final double radius;
   final Color? fillColor;
+
+  /// Неизменяемое начало поля: «+993 ».
+  final String? prefixText;
+  final TextInputAction? textInputAction;
 
   final bool _search;
 
@@ -592,6 +600,7 @@ class _GlassTextFieldState extends State<GlassTextField> {
       focusNode: _focus,
       autofocus: widget.autofocus,
       keyboardType: widget.keyboardType,
+      textInputAction: widget.textInputAction,
       onChanged: widget.onChanged,
       onSubmitted: widget.onSubmitted,
       enabled: enabled,
@@ -611,6 +620,8 @@ class _GlassTextFieldState extends State<GlassTextField> {
             widget.fillColor ?? (enabled ? AppColors.solid : AppColors.soft),
         hintText: widget.hintText,
         hintStyle: textStyle.copyWith(color: AppColors.textFaint),
+        prefixText: widget.prefixText,
+        prefixStyle: textStyle.copyWith(color: AppColors.ink3),
         errorText: widget.errorText,
         errorStyle: AppStyle.caption.copyWith(color: AppColors.textError),
         errorMaxLines: 2,

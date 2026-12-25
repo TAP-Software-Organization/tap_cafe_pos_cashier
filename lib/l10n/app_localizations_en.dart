@@ -7103,4 +7103,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String payGlassBillCaption(int number, int count) {
     return 'Order #$number · items: $count';
   }
+
+  @override
+  String get payGlassPin => 'PIN';
 }

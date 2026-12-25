@@ -13,6 +13,7 @@ import '../utils/phone_input_formatter.dart';
 import '../utils/style.dart';
 import '../utils/tokens.dart';
 import '../widgets/ds/ds.dart';
+import '../widgets/glass_text_field.dart';
 
 /// The screen a box shows before it belongs to anybody.
 ///
@@ -178,11 +179,13 @@ class _FirstRunScreenState extends State<FirstRunScreen> {
       ),
       const SizedBox(height: AppSpace.s4),
 
-      TextField(
+      // Оба поля — со своей экранной клавиатурой: телефон набирают цифровой
+      // панелью, пароль — буквенной.
+      GlassTextField(
         controller: _username,
         enabled: !busy,
+        label: l10n.setupOwnerLogin,
         keyboardType: TextInputType.phone,
-        autocorrect: false,
         // Это номер телефона, а не произвольный логин: бокс отправляет
         // набранное на сервер полем `phone`. Маска та же, что на экране
         // входа и в листе доставки, — номер всюду выглядит одинаково, и
@@ -192,25 +195,24 @@ class _FirstRunScreenState extends State<FirstRunScreen> {
           TurkmenLocalPhoneFormatter(),
         ],
         onChanged: (_) => setState(() {}),
-        decoration: InputDecoration(
-          labelText: l10n.setupOwnerLogin,
-          prefixText: '+993 ',
-          hintText: '## ######',
-        ),
+        prefixText: '+993 ',
+        hintText: '## ######',
       ),
       const SizedBox(height: AppSpace.s3),
-      TextField(
+      GlassTextField(
         controller: _password,
         enabled: !busy,
+        label: l10n.setupOwnerPassword,
+        keyboard: GlassFieldKeyboard.text,
         obscureText: _obscure,
         onChanged: (_) => setState(() {}),
         onSubmitted: (_) => _canSubmit && !busy ? _submit(context) : null,
-        decoration: InputDecoration(
-          labelText: l10n.setupOwnerPassword,
-          suffixIcon: IconButton(
-            icon: Icon(_obscure ? Icons.visibility_off : Icons.visibility),
-            onPressed: () => setState(() => _obscure = !_obscure),
+        suffixIcon: IconButton(
+          icon: Icon(
+            _obscure ? Icons.visibility_off : Icons.visibility,
+            color: AppColors.ink3,
           ),
+          onPressed: () => setState(() => _obscure = !_obscure),
         ),
       ),
       const SizedBox(height: AppSpace.s3),

@@ -2687,5 +2687,6 @@
   "expandMenu": "Раскрыть меню",
   "glassMore": "Ещё",
   "payGlassToOrder": "К заказу",
-  "payGlassBillCaption": "Заказ #{number} · позиций: {count}"
+  "payGlassBillCaption": "Заказ #{number} · позиций: {count}",
+  "payGlassPin": "PIN-код"
 }

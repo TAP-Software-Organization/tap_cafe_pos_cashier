@@ -9,10 +9,13 @@ import '../l10n/app_l10n.dart';
 import '../providers/auth_provider.dart';
 import '../providers/setup_provider.dart';
 import '../utils/colors.dart';
+import '../utils/glass_layout.dart';
 import '../utils/phone_input_formatter.dart';
 import '../utils/style.dart';
 import '../utils/tokens.dart';
 import '../widgets/ds/ds.dart';
+import '../widgets/glass_text_field.dart';
+import '../widgets/pay_glass_kit.dart';
 import '../widgets/zakazet_brand.dart';
 
 /// Shortest PIN the server accepts, and the number of dots the keypad shows
@@ -55,7 +58,24 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   void initState() {
     super.initState();
+    _phoneController.addListener(_onPhoneChanged);
     _readVersion();
+  }
+
+  bool _phoneWasComplete = false;
+
+  /// Номер набран целиком (панелью или с клавиатуры) — дальше набирают PIN,
+  /// и панель переходит на него сама.
+  void _onPhoneChanged() {
+    final complete = _phoneComplete;
+    if (complete &&
+        !_phoneWasComplete &&
+        _typingPhone &&
+        _loginMethod == LoginMethod.pin &&
+        mounted) {
+      setState(() => _typingPhone = false);
+    }
+    _phoneWasComplete = complete;
   }
 
   /// The version belongs on this screen because it is the only one everybody
@@ -157,6 +177,48 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  // ------------------------------------------------- цифровая панель экрана
+
+  /// Панель пишет в телефон (иначе — в PIN). При входе по паролю она пишет
+  /// только в телефон: пароль набирают буквенной клавиатурой.
+  bool _typingPhone = true;
+
+  String get _phoneDigits =>
+      _phoneController.text.replaceAll(RegExp(r'\D'), '');
+
+  bool get _phoneComplete =>
+      _phoneDigits.length == TurkmenLocalPhoneFormatter.localDigitsLength;
+
+  void _setPhoneDigits(String digits) {
+    final text = TurkmenLocalPhoneFormatter.format(digits);
+    _phoneController.value = TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
+  }
+
+  /// Клавиша панели: в телефон или в PIN — куда смотрит обводка.
+  void _pressPad(String key) {
+    final toPhone = _typingPhone || _loginMethod != LoginMethod.pin;
+    if (!toPhone) {
+      _pressKey(key);
+      return;
+    }
+    final digits = _phoneDigits;
+    switch (key) {
+      case 'clear':
+        _setPhoneDigits('');
+      case 'back':
+        if (digits.isNotEmpty) {
+          _setPhoneDigits(digits.substring(0, digits.length - 1));
+        }
+      default:
+        _setPhoneDigits(digits + key);
+    }
+    setState(() {});
+    context.read<AuthProvider>().clearError();
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = l10nOf(context);
@@ -165,6 +227,171 @@ class _LoginScreenState extends State<LoginScreen> {
     final setup = context.watch<SetupProvider>();
     final stoppedBecause = setup.suspended;
     final handoverNeedsManager = setup.handoverNeedsManager;
+    final g = GlassLayout.of(context);
+    final phoneActive = _typingPhone || !isPinLogin;
+
+    final left = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Align(
+          alignment: Alignment.centerLeft,
+          child: ZakazetLogo(height: 44),
+        ),
+        const SizedBox(height: AppSpace.g6),
+        PayGlassHeading(title: l10n.signInTitle, subtitle: l10n.signInSubtitle),
+        if (stoppedBecause != null) ...[
+          const SizedBox(height: AppSpace.g6),
+          _StoppedNotice(reason: stoppedBecause),
+        ],
+        const SizedBox(height: AppSpace.g7),
+        GlassTextField(
+          controller: _phoneController,
+          focusNode: _phoneFocusNode,
+          label: l10n.phone,
+          keyboard: GlassFieldKeyboard.inline,
+          keyboardType: TextInputType.phone,
+          inputFormatters: [
+            FilteringTextInputFormatter.digitsOnly,
+            TurkmenLocalPhoneFormatter(),
+          ],
+          textInputAction: TextInputAction.next,
+          prefixText: '+993 ',
+          hintText: '## ######',
+          style: AppStyle.title.copyWith(color: AppColors.ink),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 18,
+            vertical: 17,
+          ),
+          radius: AppRadius.tile,
+          fillColor: AppColors.soft,
+          highlighted: phoneActive,
+          onTouch: () => setState(() => _typingPhone = true),
+          onSubmitted: (_) {
+            if (!isPinLogin) _passwordFocusNode.requestFocus();
+          },
+        ),
+        const SizedBox(height: AppSpace.g6),
+        if (isPinLogin) ...[
+          Text(
+            l10n.payGlassPin,
+            style: AppStyle.caption.copyWith(
+              color: AppColors.ink2,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: AppSpace.g2),
+          _PinDots(
+            filled: _pin.length,
+            active: !phoneActive,
+            onTap: () => setState(() => _typingPhone = false),
+          ),
+          if (_pinTooShort) ...[
+            const SizedBox(height: AppSpace.g2),
+            Text(
+              l10n.pinFourDigits,
+              style: AppStyle.caption.copyWith(color: AppColors.textError),
+            ),
+          ],
+        ] else
+          GlassTextField(
+            controller: _passwordController,
+            focusNode: _passwordFocusNode,
+            keyboard: GlassFieldKeyboard.text,
+            obscureText: _obscurePassword,
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => _submit(),
+            hintText: l10n.enterPassword,
+            style: AppStyle.title.copyWith(color: AppColors.ink),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 18,
+              vertical: 17,
+            ),
+            radius: AppRadius.tile,
+            fillColor: AppColors.soft,
+            suffixIcon: IconButton(
+              onPressed: () =>
+                  setState(() => _obscurePassword = !_obscurePassword),
+              icon: Icon(
+                _obscurePassword
+                    ? Icons.visibility_off_outlined
+                    : Icons.visibility_outlined,
+                size: 20,
+                color: AppColors.ink3,
+              ),
+            ),
+          ),
+        const SizedBox(height: AppSpace.g7),
+        // Макет рисует только вход по PIN. Вход по паролю остаётся: иначе
+        // те, у кого PIN нет, не вошли бы вовсе.
+        Align(
+          alignment: Alignment.centerLeft,
+          child: GlassPill(
+            label: isPinLogin ? l10n.usePasswordInstead : l10n.usePinInstead,
+            icon: isPinLogin ? Icons.lock_outline : Icons.dialpad,
+            tone: GlassPillTone.strong,
+            onPressed: () => _switchLoginMethod(
+              isPinLogin ? LoginMethod.password : LoginMethod.pin,
+            ),
+          ),
+        ),
+        // Передача кассы другому филиалу. Тихо и в самом низу: это делают
+        // раз в жизни бокса, и это стирает всё, а не способ войти.
+        //
+        // Только там, где бокс это примет. Запрос идёт без токена — на этом
+        // экране никто не вошёл, — а бокс, на котором ещё есть кафе, хочет
+        // управляющего. Он отказывал на каждое нажатие, и кнопка казалась
+        // мёртвой. Поэтому рабочий бокс получает вместо кнопки фразу, где
+        // это делается.
+        const SizedBox(height: AppSpace.g3),
+        if (!handoverNeedsManager)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: GlassPill(
+              label: l10n.loginOtherTenant,
+              icon: Icons.swap_horiz,
+              tone: GlassPillTone.strong,
+              onPressed: () => context.read<SetupProvider>().openSetup(),
+            ),
+          )
+        else
+          Text(
+            l10n.loginHandoverInSettings,
+            style: AppStyle.caption.copyWith(color: AppColors.ink3),
+          ),
+
+        // Последней строкой и самым бледным, что есть: читают её раз в
+        // полгода, когда по телефону выясняют, что стоит на кассе.
+        if (_version != null) ...[
+          const SizedBox(height: AppSpace.g5),
+          Text(
+            _version!,
+            style: AppStyle.caption.copyWith(color: AppColors.ink3),
+          ),
+        ],
+      ],
+    );
+
+    final right = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _Keypad(
+          onKey: _pressPad,
+          keyHeight: g.actionTileHeight,
+          clearLabel: l10n.clearEntry,
+          deleteLabel: l10n.deleteDigit,
+        ),
+        const SizedBox(height: AppSpace.g4),
+        GlassPrimaryButton(
+          label: authProvider.isLoading ? l10n.signingIn : l10n.signInAction,
+          icon: Icons.check,
+          height: 72,
+          busy: authProvider.isLoading,
+          onPressed: _submit,
+        ),
+      ],
+    );
 
     return GlassBackground(
       child: Scaffold(
@@ -191,228 +418,19 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
           ),
         ),
-        body: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(vertical: AppSpace.s8),
-            child: SizedBox(
-              width: 340,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Column(
-                    children: [
-                      const ZakazetLogo(height: 40),
-                      const SizedBox(height: AppSpace.s4),
-                      Text(
-                        l10n.signInTitle,
-                        style: AppStyle.h4Semibold.copyWith(
-                          color: AppColors.textPrimary,
-                        ),
-                      ),
-                      const SizedBox(height: AppSpace.s1),
-                      Text(
-                        l10n.signInSubtitle,
-                        style: AppStyle.paraSm.copyWith(
-                          color: AppColors.textTertiary,
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                    ],
-                  ),
-                  if (stoppedBecause != null) ...[
-                    const SizedBox(height: AppSpace.s4),
-                    _StoppedNotice(reason: stoppedBecause),
-                  ],
-                  const SizedBox(height: AppSpace.s5),
-                  TextField(
-                    controller: _phoneController,
-                    focusNode: _phoneFocusNode,
-                    keyboardType: TextInputType.phone,
-                    inputFormatters: [
-                      FilteringTextInputFormatter.digitsOnly,
-                      TurkmenLocalPhoneFormatter(),
-                    ],
-                    textInputAction: TextInputAction.next,
-                    style: AppStyle.paraMd.copyWith(
-                      color: AppColors.textPrimary,
-                    ),
-                    cursorColor: AppColors.accentBrand,
-                    onSubmitted: (_) {
-                      if (!isPinLogin) _passwordFocusNode.requestFocus();
-                    },
-                    decoration: InputDecoration(
-                      isDense: true,
-                      filled: true,
-                      fillColor: AppColors.backgroundTertiary,
-                      prefixText: '+993 ',
-                      prefixStyle: AppStyle.paraMd.copyWith(
-                        color: AppColors.textTertiary,
-                      ),
-                      hintText: '## ######',
-                      hintStyle: AppStyle.paraMd.copyWith(
-                        color: AppColors.textFaint,
-                      ),
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 15,
-                      ),
-                      border: _inputBorder(AppColors.borderDefault),
-                      enabledBorder: _inputBorder(AppColors.borderDefault),
-                      focusedBorder: _inputBorder(AppColors.accentBrand),
-                    ),
-                  ),
-                  const SizedBox(height: AppSpace.s4),
-                  if (isPinLogin) ...[
-                    _PinDots(filled: _pin.length),
-                    if (_pinTooShort) ...[
-                      const SizedBox(height: AppSpace.s2),
-                      Text(
-                        l10n.pinFourDigits,
-                        style: AppStyle.paraXs.copyWith(
-                          color: AppColors.textError,
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                    ],
-                    const SizedBox(height: AppSpace.s4),
-                    _Keypad(
-                      onKey: _pressKey,
-                      clearLabel: l10n.clearEntry,
-                      deleteLabel: l10n.deleteDigit,
-                    ),
-                  ] else
-                    TextField(
-                      controller: _passwordController,
-                      focusNode: _passwordFocusNode,
-                      obscureText: _obscurePassword,
-                      textInputAction: TextInputAction.done,
-                      onSubmitted: (_) => _submit(),
-                      style: AppStyle.paraMd.copyWith(
-                        color: AppColors.textPrimary,
-                      ),
-                      cursorColor: AppColors.accentBrand,
-                      decoration: InputDecoration(
-                        isDense: true,
-                        filled: true,
-                        fillColor: AppColors.backgroundTertiary,
-                        hintText: l10n.enterPassword,
-                        hintStyle: AppStyle.paraMd.copyWith(
-                          color: AppColors.textFaint,
-                        ),
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 15,
-                        ),
-                        border: _inputBorder(AppColors.borderDefault),
-                        enabledBorder: _inputBorder(AppColors.borderDefault),
-                        focusedBorder: _inputBorder(AppColors.accentBrand),
-                        suffixIcon: IconButton(
-                          onPressed: () => setState(
-                            () => _obscurePassword = !_obscurePassword,
-                          ),
-                          icon: Icon(
-                            _obscurePassword
-                                ? Icons.visibility_off_outlined
-                                : Icons.visibility_outlined,
-                            size: 20,
-                            color: AppColors.textFaint,
-                          ),
-                        ),
-                      ),
-                    ),
-                  const SizedBox(height: AppSpace.s4),
-                  DsButton.primary(
-                    label: authProvider.isLoading
-                        ? l10n.signingIn
-                        : l10n.signInAction,
-                    busy: authProvider.isLoading,
-                    expand: true,
-                    onPressed: _submit,
-                  ),
-                  const SizedBox(height: AppSpace.s3),
-                  // The design only draws the PIN path. Password sign-in stays
-                  // reachable because accounts that have no PIN would otherwise
-                  // be locked out.
-                  Center(
-                    child: DsButton(
-                      label: isPinLogin
-                          ? l10n.usePasswordInstead
-                          : l10n.usePinInstead,
-                      variant: DsButtonVariant.ghost,
-                      size: DsButtonSize.sm,
-                      onPressed: () => _switchLoginMethod(
-                        isPinLogin ? LoginMethod.password : LoginMethod.pin,
-                      ),
-                    ),
-                  ),
-                  // Handing the till to another branch. Deliberately quiet and
-                  // at the very bottom: it is a once-in-the-life-of-a-box move
-                  // that wipes everything, not a way to sign in.
-                  //
-                  // Only where the box would take it. This request carries no
-                  // token — there is nobody signed in on this screen — and a box
-                  // that still has a cafe on it wants a manager. It refused every
-                  // press, which read as a dead button, and the way out was to
-                  // sign in and use System settings, which nothing said. So a
-                  // working box gets that sentence instead of the button.
-                  const SizedBox(height: AppSpace.s2),
-                  if (!handoverNeedsManager)
-                    Center(
-                      child: DsButton(
-                        label: l10n.loginOtherTenant,
-                        variant: DsButtonVariant.ghost,
-                        size: DsButtonSize.sm,
-                        onPressed: () =>
-                            context.read<SetupProvider>().openSetup(),
-                      ),
-                    )
-                  else
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpace.s4,
-                      ),
-                      child: Text(
-                        l10n.loginHandoverInSettings,
-                        textAlign: TextAlign.center,
-                        style: AppStyle.paraXs.copyWith(
-                          color: AppColors.textTertiary,
-                        ),
-                      ),
-                    ),
-
-                  // Последней строкой и самым бледным, что есть: читают её раз
-                  // в полгода, когда по телефону выясняют, что стоит на кассе.
-                  if (_version != null) ...[
-                    const SizedBox(height: AppSpace.s3),
-                    Center(
-                      child: Text(
-                        _version!,
-                        style: AppStyle.paraXs.copyWith(
-                          color: AppColors.textTertiary,
-                        ),
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ),
-        ),
+        body: PayGlassTwoPane(backdrop: false, left: left, right: right),
       ),
     );
   }
-
-  OutlineInputBorder _inputBorder(Color color) => OutlineInputBorder(
-    borderRadius: BorderRadius.circular(AppRadius.r10),
-    borderSide: BorderSide(color: color),
-  );
 }
 
+/// Поле PIN: точки вместо цифр. Обведено чёрным, когда панель пишет в него.
 class _PinDots extends StatelessWidget {
-  const _PinDots({required this.filled});
+  const _PinDots({required this.filled, this.active = false, this.onTap});
 
   final int filled;
+  final bool active;
+  final VoidCallback? onTap;
 
   /// Four slots until a longer PIN needs them, so the common case matches the
   /// design instead of always showing six mostly-empty dots.
@@ -420,75 +438,90 @@ class _PinDots extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        for (var i = 0; i < length; i++)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 150),
-              width: 14,
-              height: 14,
-              decoration: BoxDecoration(
-                color: i < filled
-                    ? AppColors.accentBrand
-                    : AppColors.backgroundSub,
-                shape: BoxShape.circle,
-              ),
-            ),
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Container(
+        height: 62,
+        padding: const EdgeInsets.symmetric(horizontal: 18),
+        decoration: BoxDecoration(
+          color: AppColors.soft,
+          borderRadius: BorderRadius.circular(AppRadius.tile),
+          border: Border.all(
+            color: active ? AppColors.selected : AppColors.borderDefault,
+            width: active ? 2 : 1,
           ),
-      ],
+        ),
+        child: Row(
+          children: [
+            for (var i = 0; i < length; i++)
+              Padding(
+                padding: const EdgeInsets.only(right: 14),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 150),
+                  width: 16,
+                  height: 16,
+                  decoration: BoxDecoration(
+                    color: i < filled ? AppColors.ink : AppColors.soft2,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
     );
   }
 }
 
+/// Цифры 1–9 сверху вниз, как на телефоне: PIN и номер набирают так.
 class _Keypad extends StatelessWidget {
   const _Keypad({
     required this.onKey,
     required this.clearLabel,
     required this.deleteLabel,
+    this.keyHeight = AppLayout.actionTileHeight,
   });
 
   final ValueChanged<String> onKey;
   final String clearLabel;
   final String deleteLabel;
+  final double keyHeight;
 
-  static const List<String> _keys = [
-    '1',
-    '2',
-    '3',
-    '4',
-    '5',
-    '6',
-    '7',
-    '8',
-    '9',
-    'clear',
-    '0',
-    'back',
+  static const List<List<String>> _rows = [
+    ['1', '2', '3'],
+    ['4', '5', '6'],
+    ['7', '8', '9'],
+    ['clear', '0', 'back'],
   ];
 
   @override
   Widget build(BuildContext context) {
-    return GridView.count(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      crossAxisCount: 3,
-      crossAxisSpacing: AppSpace.s2,
-      mainAxisSpacing: AppSpace.s2,
-      childAspectRatio: 108 / 54,
+    return Column(
+      mainAxisSize: MainAxisSize.min,
       children: [
-        for (final key in _keys)
-          _KeypadKey(
-            value: key,
-            onTap: () => onKey(key),
-            semanticLabel: key == 'clear'
-                ? clearLabel
-                : key == 'back'
-                ? deleteLabel
-                : null,
+        for (var r = 0; r < _rows.length; r++) ...[
+          if (r > 0) const SizedBox(height: AppSpace.g4),
+          Row(
+            children: [
+              for (var c = 0; c < 3; c++) ...[
+                if (c > 0) const SizedBox(width: AppSpace.g4),
+                Expanded(
+                  child: _KeypadKey(
+                    value: _rows[r][c],
+                    height: keyHeight,
+                    onTap: () => onKey(_rows[r][c]),
+                    semanticLabel: _rows[r][c] == 'clear'
+                        ? clearLabel
+                        : _rows[r][c] == 'back'
+                        ? deleteLabel
+                        : null,
+                  ),
+                ),
+              ],
+            ],
           ),
+        ],
       ],
     );
   }
@@ -498,43 +531,39 @@ class _KeypadKey extends StatelessWidget {
   const _KeypadKey({
     required this.value,
     required this.onTap,
+    required this.height,
     this.semanticLabel,
   });
 
   final String value;
   final VoidCallback onTap;
+  final double height;
   final String? semanticLabel;
 
   bool get _isDigit => value != 'clear' && value != 'back';
 
   @override
   Widget build(BuildContext context) {
-    final child = Material(
-      color: AppColors.backgroundTertiary,
-      borderRadius: BorderRadius.circular(AppRadius.r12),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(AppRadius.r12),
-        child: Ink(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(AppRadius.r12),
-            border: Border.all(color: AppColors.borderDefault),
-          ),
-          child: Center(
-            child: _isDigit
-                ? Text(
-                    value,
-                    style: AppStyle.h5Semibold.copyWith(
-                      color: AppColors.textPrimary,
-                    ),
-                  )
-                : Icon(
-                    value == 'clear' ? Icons.clear : Icons.backspace_outlined,
-                    size: 20,
-                    color: AppColors.textTertiary,
-                  ),
-          ),
-        ),
+    final child = GlassSurface(
+      level: _isDigit ? GlassLevel.strong : GlassLevel.soft,
+      radius: AppRadius.tile,
+      height: height,
+      onTap: onTap,
+      child: Center(
+        child: _isDigit
+            ? Text(
+                value,
+                style: AppStyle.h3Medium.copyWith(
+                  fontSize: 26,
+                  height: 1,
+                  color: AppColors.ink,
+                ),
+              )
+            : Icon(
+                value == 'clear' ? Icons.clear : Icons.backspace_outlined,
+                size: 24,
+                color: AppColors.ink2,
+              ),
       ),
     );
 
@@ -554,23 +583,25 @@ class _StoppedNotice extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(AppSpace.s3),
+      padding: const EdgeInsets.all(AppSpace.g5),
       decoration: BoxDecoration(
-        color: AppColors.backgroundWarningSoft,
-        borderRadius: BorderRadius.circular(AppRadius.r12),
-        border: Border.all(color: AppColors.borderWarning),
+        color: AppColors.waitSoft,
+        borderRadius: BorderRadius.circular(AppRadius.inner),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             l10nOf(context).loginTillStopped,
-            style: AppStyle.labelSm.copyWith(color: AppColors.textWarning),
+            style: AppStyle.label.copyWith(
+              color: AppColors.waitInk,
+              fontWeight: FontWeight.w800,
+            ),
           ),
-          const SizedBox(height: AppSpace.s1),
+          const SizedBox(height: AppSpace.g1),
           Text(
             reason,
-            style: AppStyle.paraXs.copyWith(color: AppColors.textWarning),
+            style: AppStyle.caption.copyWith(color: AppColors.waitInk),
           ),
         ],
       ),

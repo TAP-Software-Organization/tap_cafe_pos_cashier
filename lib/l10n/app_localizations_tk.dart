@@ -7019,4 +7019,7 @@ class AppLocalizationsTk extends AppLocalizations {
   String payGlassBillCaption(int number, int count) {
     return 'Sargyt #$number · pozisiýa: $count';
   }
+
+  @override
+  String get payGlassPin => 'PIN-kod';
 }

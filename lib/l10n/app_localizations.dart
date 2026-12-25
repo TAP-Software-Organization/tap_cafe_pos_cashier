@@ -12443,6 +12443,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Order #{number} · items: {count}'**
   String payGlassBillCaption(int number, int count);
+
+  /// No description provided for @payGlassPin.
+  ///
+  /// In en, this message translates to:
+  /// **'PIN'**
+  String get payGlassPin;
 }
 
 class _AppLocalizationsDelegate

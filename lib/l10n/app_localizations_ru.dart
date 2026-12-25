@@ -7157,4 +7157,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String payGlassBillCaption(int number, int count) {
     return 'Заказ #$number · позиций: $count';
   }
+
+  @override
+  String get payGlassPin => 'PIN-код';
 }
