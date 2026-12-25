@@ -520,7 +520,9 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
           height: AppLayout.touchMin,
           blur: false,
           moreLabel: l10n.glassMore,
-          horizontalPadding: AppSpace.g4,
+          // Поля — общие для вкладок (16, на узком 12): с полями 10 «Все»
+          // сжималась в кружок, и ряд читался тесным. Что не вошло, уходит
+          // под «Ещё».
           onChanged: (v) => setState(() => _placeKey = v),
           tabs: [
             GlassTab(value: null, label: l10n.stockFilterAll),
@@ -824,14 +826,19 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
 
   bool _isFolded(String key) => _folded.contains(key);
 
-  /// Идёт ли список «Остатков» под заголовками групп: только в строке
-  /// «Все», в порядке по названию и пока ничего не ищут и не отбирают.
-  bool _grouped(_Shelf<StockBalance> shelf, bool query) =>
+  /// Идёт ли общий список «Все» под заголовками групп — на любой половине
+  /// склада: групп больше одной и ничего не ищут.
+  bool _groupedShelf<T>(_Shelf<T> shelf, bool query) =>
       shelf.hasAll &&
       shelf.selected == null &&
       !shelf.flat &&
       shelf.groups.length > 1 &&
-      !query &&
+      !query;
+
+  /// Идёт ли список «Остатков» под заголовками групп: только в строке
+  /// «Все», в порядке по названию и пока ничего не ищут и не отбирают.
+  bool _grouped(_Shelf<StockBalance> shelf, bool query) =>
+      _groupedShelf(shelf, query) &&
       !_onlyNegative &&
       _filter == _BalanceFilter.all &&
       _sort == _BalanceSort.name;
@@ -993,12 +1000,13 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
       categoryOf: (p) => p.categoryId,
       placeOf: (p) => p.storagePlaceId,
       alertOf: (_) => false,
+      // «Все» — и здесь: полка одна, и выбранное на «Остатках» остаётся
+      // выбранным в «Справочнике».
+      withAll: true,
     );
     final query = _search.text.trim().isNotEmpty;
     final shown =
-        (query || shelf.flat
-                ? shelf.all
-                : (shelf.selected?.rows ?? const <CatalogProduct>[]))
+        (query || shelf.flat ? shelf.all : (shelf.selected?.rows ?? shelf.all))
             .where((p) => _hit(p.nameEn, p.nameRu, p.nameTm))
             .toList();
 
@@ -1030,7 +1038,24 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
       list = ListView(
         padding: _listPadding,
         children: [
-          for (final p in shown) _catalogRow(l10n, lang, p, canManage),
+          // «Все» — под заголовками групп, которые сворачиваются (те же,
+          // что на «Остатках»); поиск отвечает строками без заголовков.
+          if (_groupedShelf(shelf, query)) ...[
+            for (final g in shelf.groups) ...[
+              _ShelfHeading(
+                key: ValueKey('shelf_heading_${g.key}'),
+                title: g.title,
+                count: g.rows.length,
+                folded: _isFolded(g.key),
+                onTap: () => setState(() {
+                  if (!_folded.remove(g.key)) _folded.add(g.key);
+                }),
+              ),
+              if (!_isFolded(g.key))
+                for (final p in g.rows) _catalogRow(l10n, lang, p, canManage),
+            ],
+          ] else
+            for (final p in shown) _catalogRow(l10n, lang, p, canManage),
           // Retired products are out of the way until somebody asks for them.
           if (retired != 0)
             _row(

@@ -794,11 +794,28 @@ void main() {
         ),
       );
 
-      // Группы — списком слева. Непривязанное ждёт в «Остальных» — это место,
+      // Группы — списком слева, над ними «Все». Непривязанное ждёт в «Остальных» — это место,
       // а не строка справочника; пустая группа строки не получает.
-      expect(_groups(tester), ['Пиво', 'Остальные']);
-      expect(_counts(tester), ['1', '1']);
-      // Справа — строки выбранной группы, первая выбрана сама.
+      expect(_groups(tester), ['Все', 'Пиво', 'Остальные']);
+      expect(_counts(tester), ['2', '1', '1']);
+      // Первой — «Все», выбрана сама: справа весь справочник под
+      // заголовками групп.
+      expect(_groupRow(tester, 'Все').selected, isTrue);
+      expect(find.text('Пиво 0,5'), findsOneWidget);
+      expect(find.text('Рис'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('shelf_heading_c-beer')),
+        findsOneWidget,
+      );
+      // Заголовок сворачивает свою группу.
+      await tester.tap(find.byKey(const ValueKey('shelf_heading_c-beer')));
+      await tester.pumpAndSettle();
+      expect(find.text('Пиво 0,5'), findsNothing);
+      expect(find.text('Рис'), findsOneWidget);
+
+      // Справа — строки выбранной группы.
+      await tester.tap(find.widgetWithText(GlassMasterRow, 'Пиво'));
+      await tester.pumpAndSettle();
       expect(_groupRow(tester, 'Пиво').selected, isTrue);
       expect(find.text('Пиво 0,5'), findsOneWidget);
       expect(find.text('Рис'), findsNothing);
@@ -1193,7 +1210,7 @@ void main() {
         expect(find.byType(GlassTabs<String?>), findsOneWidget);
         expect(find.text('Кухня'), findsNothing);
         // Пока место не выбрано, слева группы всей полки.
-        expect(_groups(tester), ['Пиво', 'Остальные']);
+        expect(_groups(tester), ['Все', 'Пиво', 'Остальные']);
         // Вкладки мест стоят выше групп.
         expect(
           tester.getTopLeft(find.text('Бар')).dy,
@@ -1201,11 +1218,11 @@ void main() {
         );
 
         await _pickPlace(tester, 'Бар');
-        expect(_groups(tester), ['Пиво']);
+        expect(_groups(tester), ['Все', 'Пиво']);
         expect(find.text('Пиво 0,5'), findsOneWidget);
 
         await _pickPlace(tester, 'Без места');
-        expect(_groups(tester), ['Остальные']);
+        expect(_groups(tester), ['Все', 'Остальные']);
         expect(find.text('Рис'), findsOneWidget);
         expect(find.text('Пиво 0,5'), findsNothing);
       });
@@ -1228,7 +1245,7 @@ void main() {
         expect(find.text('Без места'), findsNothing);
         expect(find.text('Кухня'), findsNothing);
         expect(find.byType(GlassTabs<String?>), findsNothing);
-        expect(_groups(tester), ['Пиво', 'Остальные']);
+        expect(_groups(tester), ['Все', 'Пиво', 'Остальные']);
       });
 
       testWidgets('выбранное место показывает только свои группы', (
@@ -1247,13 +1264,13 @@ void main() {
 
         await _pickPlace(tester, 'Без места');
 
-        expect(_groups(tester), ['Остальные']);
+        expect(_groups(tester), ['Все', 'Остальные']);
         expect(find.text('Пиво 0,5'), findsNothing);
         expect(find.text('Рис'), findsOneWidget);
 
         // «Все» возвращает всю полку.
         await _pickPlace(tester, 'Все');
-        expect(_groups(tester), ['Пиво', 'Остальные']);
+        expect(_groups(tester), ['Все', 'Пиво', 'Остальные']);
       });
 
       testWidgets('остатки делятся так же, дом берётся из карточки', (
