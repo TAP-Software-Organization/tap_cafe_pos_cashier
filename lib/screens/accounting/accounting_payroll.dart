@@ -250,9 +250,12 @@ class PayrollSection extends StatelessWidget {
                         if (canManage)
                           e.has('deletedAt')
                               ? const SizedBox.shrink()
-                              : DsIconButton(
+                              : GlassIconButton(
                                   icon: Icons.delete_outline,
                                   tooltip: l10n.accDelete,
+                                  size: 44,
+                                  blur: false,
+                                  color: AppColors.tintInk,
                                   onPressed: () => _deleteEntry(context, e),
                                 ),
                       ],
