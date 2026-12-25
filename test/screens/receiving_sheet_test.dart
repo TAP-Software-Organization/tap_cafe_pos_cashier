@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -63,6 +64,16 @@ ReceivingOptions _options() => ReceivingOptions(
   ],
   suppliers: const [SupplierOption(id: 's-1', name: 'Ак Йол')],
 );
+
+/// Клавиша человека: знак и пауза длиннее, чем у сканера.
+Future<void> type(
+  WidgetTester tester,
+  LogicalKeyboardKey key,
+  String ch,
+) async {
+  await tester.sendKeyEvent(key, character: ch);
+  await tester.pump(const Duration(milliseconds: 60));
+}
 
 Future<void> _pump(WidgetTester tester, _FakeStock api) async {
   LanguageProvider.instance.setLanguage('ru');
@@ -278,16 +289,73 @@ void main() {
 
     // USB-блок цифр: «12,5», лишний разделитель не проходит, Backspace
     // стирает последний знак.
-    await tester.sendKeyEvent(LogicalKeyboardKey.digit1, character: '1');
-    await tester.sendKeyEvent(LogicalKeyboardKey.digit2, character: '2');
-    await tester.sendKeyEvent(LogicalKeyboardKey.comma, character: ',');
-    await tester.sendKeyEvent(LogicalKeyboardKey.period, character: '.');
-    await tester.sendKeyEvent(LogicalKeyboardKey.digit5, character: '5');
-    await tester.sendKeyEvent(LogicalKeyboardKey.digit7, character: '7');
+    await type(tester, LogicalKeyboardKey.digit1, '1');
+    await type(tester, LogicalKeyboardKey.digit2, '2');
+    await type(tester, LogicalKeyboardKey.comma, ',');
+    await type(tester, LogicalKeyboardKey.period, '.');
+    await type(tester, LogicalKeyboardKey.digit5, '5');
+    await type(tester, LogicalKeyboardKey.digit7, '7');
     await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
     await tester.pump();
     expect(field('rcv_qty').controller!.text, '12,5');
     expect(field('rcv_price').controller!.text, isEmpty);
+  });
+
+  testWidgets('после клавиши касание ПАЛЬЦЕМ по строке фокуса не ставит', (
+    tester,
+  ) async {
+    await _pump(tester, _FakeStock(_options()));
+    TextField field(String key) => tester.widget<TextField>(
+      find.descendant(
+        of: find.byKey(ValueKey(key)),
+        matching: find.byType(TextField),
+      ),
+    );
+    await tester.tap(find.text('Рис').first);
+    await tester.pump();
+    await type(tester, LogicalKeyboardKey.digit3, '3');
+    expect(field('rcv_qty').controller!.text, '3');
+
+    await tester.tap(find.text('Соль').first);
+    await tester.pump();
+    await tester.pump();
+    expect(field('rcv_qty').focusNode!.hasFocus, isFalse);
+    expect(field('rcv_price').focusNode!.hasFocus, isFalse);
+    expect(tester.testTextInput.isVisible, isFalse);
+  });
+
+  testWidgets('серия сканера (знаки чаще 30 мс) в количество не пишется; '
+      'длина числа с клавиатуры ограничена', (tester) async {
+    await _pump(tester, _FakeStock(_options()));
+    TextField field(String key) => tester.widget<TextField>(
+      find.descendant(
+        of: find.byKey(ValueKey(key)),
+        matching: find.byType(TextField),
+      ),
+    );
+    await tester.tap(find.text('Рис').first);
+    await tester.pump();
+
+    // Штрихкод: тринадцать цифр по 5 мс.
+    for (final ch in '4601234567893'.split('')) {
+      await tester.sendKeyEvent(
+        LogicalKeyboardKey(0x30 + int.parse(ch)),
+        character: ch,
+      );
+      await tester.pump(const Duration(milliseconds: 5));
+    }
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(field('rcv_qty').controller!.text, isEmpty);
+
+    // После серии человек печатает как обычно.
+    await type(tester, LogicalKeyboardKey.digit7, '7');
+    expect(field('rcv_qty').controller!.text, '7');
+
+    // Больше двенадцати знаков поле с клавиатуры не берёт.
+    for (var i = 0; i < 20; i++) {
+      await type(tester, LogicalKeyboardKey.digit1, '1');
+    }
+    expect(field('rcv_qty').controller!.text.length, 12);
   });
 
   testWidgets('тому, кто печатает на настоящей клавиатуре, выбор строки '
@@ -308,11 +376,11 @@ void main() {
 
     // Напечатал количество на клавиатуре — следующая выбранная строка
     // получает фокус: дальше он печатает как в обычном поле.
-    await tester.sendKeyEvent(LogicalKeyboardKey.digit3, character: '3');
-    await tester.pump();
+    await type(tester, LogicalKeyboardKey.digit3, '3');
     expect(field('rcv_qty').controller!.text, '3');
 
-    await tester.tap(find.text('Соль').first);
+    // Строку выбирают мышью — человек за клавиатурой.
+    await tester.tap(find.text('Соль').first, kind: PointerDeviceKind.mouse);
     await tester.pump();
     await tester.pump();
     expect(field('rcv_qty').focusNode!.hasFocus, isTrue);

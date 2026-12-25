@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -87,6 +90,7 @@ class _ReceivingSheetState extends State<ReceivingSheet> {
   void dispose() {
     _fresh.removeListener(_load);
     HardwareKeyboard.instance.removeHandler(_onHardwareKey);
+    _keyGap?.cancel();
     _search.dispose();
     _number.dispose();
     _qtyFocus.dispose();
@@ -271,14 +275,62 @@ class _ReceivingSheetState extends State<ReceivingSheet> {
   /// [_lastInputWasKey] уже сброшен самим касанием.
   bool _typedBeforeTouch = false;
 
-  void _onPointerDown(PointerDownEvent _) {
-    _typedBeforeTouch = _lastInputWasKey;
+  void _onPointerDown(PointerDownEvent event) {
+    // Палец — всегда «не клавиатура», что бы ни нажимали до него: фокус от
+    // касания поднял бы системную клавиатуру Windows. Мышь рядом с
+    // клавиатурой — тот же человек за столом, ей фокус можно.
+    _typedBeforeTouch =
+        event.kind != PointerDeviceKind.touch && _lastInputWasKey;
     _lastInputWasKey = false;
   }
 
+  /// Знак с клавиатуры, который ждёт, не окажется ли он началом серии.
+  String? _pendingKey;
+
+  /// Идёт пауза после знака: следующий знак раньше её конца — серия.
+  Timer? _keyGap;
+
+  /// Быстрее человек не печатает: так сыплет знаки сканер штрихкодов. Его
+  /// серия — не количество и не цена, в поле она не идёт.
+  static const _scannerGap = Duration(milliseconds: 30);
+
+  /// Длиннее число в накладной не бывает (с запасом); экранная панель
+  /// длину не ограничивает, но на ней и серию не набрать.
+  static const _maxHardwareLength = 12;
+
+  void _typed(TextEditingController box, String ch) {
+    if (_keyGap?.isActive ?? false) {
+      // Знак пришёл вдогонку — это серия: отложенный не пишем, этот тоже,
+      // и ждём тишины.
+      _pendingKey = null;
+      _keyGap!.cancel();
+      _keyGap = Timer(_scannerGap, () {});
+      return;
+    }
+    _pendingKey = ch;
+    _keyGap = Timer(_scannerGap, () {
+      final key = _pendingKey;
+      _pendingKey = null;
+      if (key == null || !mounted || _busy) return;
+      // Поле могли сменить за эти 30 мс — пишем в то, что активно сейчас.
+      final target = _activeBox;
+      if (target != null) _write(target, key);
+    });
+  }
+
+  void _write(TextEditingController box, String ch) {
+    final text = box.text;
+    if (text.length >= _maxHardwareLength) return;
+    // Второй разделитель с клавиатуры не принимаем: с двумя число не
+    // разбирается. (Экранная панель этого не проверяет.)
+    final separator = ch == '.' || ch == ',';
+    if (separator && (text.contains('.') || text.contains(','))) return;
+    box.text = text + ch;
+  }
+
   /// Выбор строки. Фокус в поле ставится только тому, кто печатает на
-  /// настоящей клавиатуре (последний ввод был с неё) или у кого поле панели
-  /// уже было в фокусе. Касание пальцем фокуса не даёт: на сенсорной кассе
+  /// настоящей клавиатуре и выбирает строку мышью (последний ввод был с
+  /// клавиатуры), или у кого поле панели уже было в фокусе. Касание пальцем фокуса не даёт: на сенсорной кассе
   /// фокус в поле поднимает системную клавиатуру Windows, а набирают здесь
   /// цифровой панелью экрана. Подключённая клавиатура при этом всё равно
   /// пишет в активное поле — см. [_onHardwareKey].
@@ -322,6 +374,7 @@ class _ReceivingSheetState extends State<ReceivingSheet> {
       return false;
     }
     if (event.logicalKey == LogicalKeyboardKey.backspace) {
+      _pendingKey = null;
       final text = box.text;
       if (text.isNotEmpty) {
         box.text = text.substring(0, text.length - 1);
@@ -332,12 +385,12 @@ class _ReceivingSheetState extends State<ReceivingSheet> {
     if (ch == null || ch.length != 1) return false;
     final digit = ch.codeUnitAt(0) >= 0x30 && ch.codeUnitAt(0) <= 0x39;
     final separator = ch == '.' || ch == ',';
-    if (!digit && !separator) return false;
-    // Разделитель один, как у экранной панели.
-    if (separator && (box.text.contains('.') || box.text.contains(','))) {
-      return true;
+    if (!digit && !separator) {
+      // Буква посреди серии сканера — тоже её часть.
+      if (_keyGap?.isActive ?? false) _typed(box, ch);
+      return false;
     }
-    box.text = box.text + ch;
+    _typed(box, ch);
     return true;
   }
 
