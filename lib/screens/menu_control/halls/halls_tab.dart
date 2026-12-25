@@ -12,6 +12,7 @@ import '../../../widgets/glass_section_scaffold.dart';
 import '../shared/menu_control_section.dart';
 import '../shared/menu_control_section_switcher.dart';
 import 'assign_waiters_drawer.dart';
+import 'hall_list_row.dart';
 import 'hall_section.dart';
 
 class HallsTab extends StatefulWidget {
@@ -93,20 +94,26 @@ class _HallsTabState extends State<HallsTab> {
           // выбранного зала.
           body = GlassMasterDetail(
             masterWidth: GlassLayout.of(context).narrow ? 200 : 248,
-            master: ListView(
+            // Каждый зал — своя строка с ключом: порядок залов (ветка
+            // c/halls-order-soft-delete) включается заменой списка на
+            // `ReorderableListView.builder(buildDefaultDragHandles: false,
+            // onReorder: …)` и передачей `index` строке — без перекладки.
+            // Черновик нового зала стоит первым и места не имеет: ему
+            // `index` не дают.
+            master: ListView.builder(
               padding: EdgeInsets.zero,
-              children: [
-                for (final hall in halls)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 3),
-                    child: GlassMasterRow(
-                      label: hall.id == kNewHallId ? l10n.addHall : hall.name,
-                      selected: hall.id == selected?.id,
-                      count: '${state.tablesForHall(hall.id).length}',
-                      onTap: () => setState(() => _selectedId = hall.id),
-                    ),
-                  ),
-              ],
+              itemCount: halls.length,
+              itemBuilder: (context, index) {
+                final hall = halls[index];
+                return HallListRow(
+                  key: ValueKey(hall.id),
+                  hallId: hall.id,
+                  label: hall.id == kNewHallId ? l10n.addHall : hall.name,
+                  selected: hall.id == selected?.id,
+                  count: state.tablesForHall(hall.id).length,
+                  onTap: () => setState(() => _selectedId = hall.id),
+                );
+              },
             ),
             detail: selected == null
                 ? const SizedBox.shrink()

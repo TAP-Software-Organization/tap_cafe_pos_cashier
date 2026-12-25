@@ -111,29 +111,38 @@ class HallSectionState extends State<HallSection> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         widget.isEditing ? _buildEditHeader() : _buildNormalHeader(),
-        if (!widget.isEditing)
+        if (!widget.isEditing) ...[
+          // Новая строка — над списком, а не в нём: её не надо искать под
+          // столами, и в списке остаются только столы, у которых есть место.
+          if (_isAddingTable)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: TableRowCard(
+                key: const ValueKey('new_table'),
+                hallId: widget.hall.id,
+                isCreating: true,
+                onCancelCreate: () => setState(() => _isAddingTable = false),
+              ),
+            ),
           Expanded(
-            child: ListView(
+            // Каждый стол — своя строка с ключом: порядок столов (ветка
+            // c/halls-order-soft-delete) включается заменой списка на
+            // `ReorderableListView.builder(buildDefaultDragHandles: false,
+            // onReorder: …)` и передачей `index` строке — без перекладки.
+            child: ListView.builder(
               padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-              children: [
-                // Новая строка — первой: её не надо искать под списком.
-                if (_isAddingTable)
-                  TableRowCard(
-                    key: const ValueKey('new_table'),
-                    hallId: widget.hall.id,
-                    isCreating: true,
-                    onCancelCreate: () =>
-                        setState(() => _isAddingTable = false),
-                  ),
-                for (final table in widget.tables)
-                  TableRowCard(
-                    key: ValueKey(table.id),
-                    table: table,
-                    onAssignWaiters: widget.onAssignWaiters,
-                  ),
-              ],
+              itemCount: widget.tables.length,
+              itemBuilder: (context, index) {
+                final table = widget.tables[index];
+                return TableRowCard(
+                  key: ValueKey(table.id),
+                  table: table,
+                  onAssignWaiters: widget.onAssignWaiters,
+                );
+              },
             ),
           ),
+        ],
       ],
     );
   }

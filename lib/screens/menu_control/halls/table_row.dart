@@ -13,6 +13,7 @@ import '../../../utils/glass_layout.dart';
 import '../../../widgets/glass_section_scaffold.dart';
 import '../../../widgets/confirm_dialog.dart';
 import '../../../utils/tokens.dart';
+import 'hall_list_row.dart';
 
 class TableRowCard extends StatefulWidget {
   const TableRowCard({
@@ -20,6 +21,7 @@ class TableRowCard extends StatefulWidget {
     this.table,
     this.hallId,
     this.isCreating = false,
+    this.index,
     this.onCancelCreate,
     this.onAssignWaiters,
   });
@@ -27,6 +29,10 @@ class TableRowCard extends StatefulWidget {
   final RestaurantTable? table;
   final String? hallId;
   final bool isCreating;
+
+  /// Место в зале — за что тянуть: слева у строки появляется ручка. Null —
+  /// стол не перетаскивается, ручки нет (вид макета `GlassHalls`).
+  final int? index;
   final VoidCallback? onCancelCreate;
   final ValueChanged<RestaurantTable>? onAssignWaiters;
 
@@ -286,6 +292,14 @@ class _TableRowCardState extends State<TableRowCard> {
           ),
           child: Row(
             children: [
+              // Место под ручку порядка — слева, перед номером стола.
+              if (widget.index != null) ...[
+                GlassDragHandle(
+                  key: ValueKey('drag-table-${table.id}'),
+                  index: widget.index!,
+                ),
+                const SizedBox(width: 4),
+              ],
               Container(
                 width: 48,
                 height: 48,
