@@ -127,15 +127,20 @@ class ShiftClosedBanner extends StatelessWidget {
               Expanded(
                 child: Text(
                   l10nOf(context).shiftClosedBanner,
-                  style: AppStyle.labelSm.copyWith(
-                    color: AppColors.textWarning,
+                  style: AppStyle.label.copyWith(
+                    color: AppColors.waitInk,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ),
+              // Чёрная, а не красная: баннер стоит над любым разделом, и
+              // красная кнопка там уже может быть своя.
               if (canOpen)
-                DsButton.primary(
+                GlassPill(
                   label: l10nOf(context).openShift,
-                  size: DsButtonSize.sm,
+                  tone: GlassPillTone.selected,
+                  height: AppLayout.touchMin,
+                  blur: false,
                   onPressed: state.isSaving
                       ? null
                       : () => showOpenShiftDialog(context),

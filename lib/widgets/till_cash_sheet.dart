@@ -100,7 +100,7 @@ class _MenuRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Row(
     children: [
-      Icon(icon, size: 20, color: AppColors.textSecondary),
+      GlassGlyph.of(icon, size: 20, color: AppColors.textSecondary),
       const SizedBox(width: AppSpace.s3),
       Flexible(
         child: Text(

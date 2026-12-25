@@ -436,7 +436,7 @@ class _ExpectedCashPanelState extends State<ExpectedCashPanel> {
             Money.format(expected),
             trailing: drawer == null
                 ? null
-                : Icon(
+                : GlassGlyph.of(
                     _expanded ? Icons.expand_less : Icons.expand_more,
                     size: 20,
                     color: AppColors.ink3,

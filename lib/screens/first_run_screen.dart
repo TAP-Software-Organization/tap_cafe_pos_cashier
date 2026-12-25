@@ -147,7 +147,7 @@ class _FirstRunScreenState extends State<FirstRunScreen> {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Icon(
+            const GlassGlyph.of(
               Icons.warning_amber_rounded,
               color: AppColors.textWarning,
             ),
@@ -208,7 +208,7 @@ class _FirstRunScreenState extends State<FirstRunScreen> {
         onChanged: (_) => setState(() {}),
         onSubmitted: (_) => _canSubmit && !busy ? _submit(context) : null,
         suffixIcon: IconButton(
-          icon: Icon(
+          icon: GlassGlyph.of(
             _obscure ? Icons.visibility_off : Icons.visibility,
             color: AppColors.ink3,
           ),
@@ -316,7 +316,7 @@ class _FirstRunScreenState extends State<FirstRunScreen> {
             onTap: () =>
                 context.read<SetupProvider>().provision(branchId: branch.id),
             children: [
-              const Icon(
+              const GlassGlyph.of(
                 Icons.storefront_outlined,
                 color: AppColors.textSecondary,
               ),
@@ -342,7 +342,10 @@ class _FirstRunScreenState extends State<FirstRunScreen> {
                   ],
                 ),
               ),
-              const Icon(Icons.chevron_right, color: AppColors.textTertiary),
+              const GlassGlyph.of(
+                Icons.chevron_right,
+                color: AppColors.textTertiary,
+              ),
             ],
           ),
         ),
@@ -358,7 +361,7 @@ class _FirstRunScreenState extends State<FirstRunScreen> {
   List<Widget> _doneStep(BuildContext context, SetupProvider setup) {
     final l10n = l10nOf(context);
     return [
-      const Icon(
+      const GlassGlyph.of(
         Icons.check_circle_outline,
         size: 56,
         color: AppColors.textSuccess,

@@ -231,7 +231,7 @@ class _DeskTile extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(icon, size: 20, color: AppColors.textSecondary),
+              GlassGlyph.of(icon, size: 20, color: AppColors.textSecondary),
               const SizedBox(width: AppSpace.s2),
               Expanded(
                 child: Text(

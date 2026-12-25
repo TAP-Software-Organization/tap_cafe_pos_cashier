@@ -312,7 +312,7 @@ class _LoginScreenState extends State<LoginScreen> {
             suffixIcon: IconButton(
               onPressed: () =>
                   setState(() => _obscurePassword = !_obscurePassword),
-              icon: Icon(
+              icon: GlassGlyph.of(
                 _obscurePassword
                     ? Icons.visibility_off_outlined
                     : Icons.visibility_outlined,
@@ -559,7 +559,7 @@ class _KeypadKey extends StatelessWidget {
                   color: AppColors.ink,
                 ),
               )
-            : Icon(
+            : GlassGlyph.of(
                 value == 'clear' ? Icons.clear : Icons.backspace_outlined,
                 size: 24,
                 color: AppColors.ink2,
