@@ -13,7 +13,6 @@ import '../../../utils/style.dart';
 import '../../../widgets/buttons.dart';
 import '../../../widgets/confirm_dialog.dart';
 import '../../../utils/tokens.dart';
-import '../../../widgets/ds/ds_segment.dart';
 
 class TableRowCard extends StatefulWidget {
   const TableRowCard({
