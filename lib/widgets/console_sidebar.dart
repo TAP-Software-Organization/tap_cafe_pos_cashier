@@ -22,18 +22,18 @@ class ConsoleTabInfo {
   final IconData icon;
 
   static const Map<DashboardTab, ConsoleTabInfo> _byTab = {
-    DashboardTab.summary: ConsoleTabInfo(Icons.insights_outlined),
+    DashboardTab.summary: ConsoleTabInfo(Icons.home_outlined),
     DashboardTab.reports: ConsoleTabInfo(Icons.bar_chart_outlined),
     DashboardTab.menu: ConsoleTabInfo(Icons.restaurant_outlined),
-    DashboardTab.orders: ConsoleTabInfo(Icons.receipt_long_outlined),
-    DashboardTab.guests: ConsoleTabInfo(Icons.person_pin_outlined),
+    DashboardTab.orders: ConsoleTabInfo(Icons.grid_view_outlined),
+    DashboardTab.guests: ConsoleTabInfo(Icons.people_outline),
     DashboardTab.settings: ConsoleTabInfo(Icons.storefront_outlined),
     DashboardTab.printers: ConsoleTabInfo(Icons.settings_outlined),
     DashboardTab.stock: ConsoleTabInfo(Icons.inventory_2_outlined),
     DashboardTab.staff: ConsoleTabInfo(Icons.groups_outlined),
     DashboardTab.promotions: ConsoleTabInfo(Icons.sell_outlined),
     DashboardTab.debts: ConsoleTabInfo(Icons.assignment_ind_outlined),
-    DashboardTab.review: ConsoleTabInfo(Icons.fact_check_outlined),
+    DashboardTab.review: ConsoleTabInfo(Icons.check),
     DashboardTab.accounting: ConsoleTabInfo(
       Icons.account_balance_wallet_outlined,
     ),
@@ -278,7 +278,10 @@ class ConsoleSidebar extends StatelessWidget {
                     child: _RailItem(
                       width: itemWidth,
                       height: height,
-                      icon: Icon(ConsoleTabInfo.iconFor(tab), size: 21),
+                      icon: GlassGlyph.of(
+                        ConsoleTabInfo.iconFor(tab),
+                        size: 21,
+                      ),
                       label: ConsoleTabInfo.railLabelFor(context, tab),
                       tooltip: ConsoleTabInfo.labelFor(context, tab),
                       selected: tab == selectedTab,
@@ -464,7 +467,9 @@ class _ToggleButton extends StatelessWidget {
               width: 44,
               height: 36,
               onTap: onPressed,
-              child: Center(child: Icon(icon, size: 20, color: AppColors.ink)),
+              child: Center(
+                child: GlassGlyph.of(icon, size: 20, color: AppColors.ink),
+              ),
             ),
           ),
         ),
@@ -611,7 +616,7 @@ class _ListItem extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: AppSpace.g5),
             child: Row(
               children: [
-                Icon(icon, size: 21, color: fg),
+                GlassGlyph.of(icon, size: 21, color: fg),
                 const SizedBox(width: AppSpace.g5),
                 Expanded(
                   child: Text(

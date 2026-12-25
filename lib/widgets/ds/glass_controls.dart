@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'glass_icons.dart';
 
 import '../../utils/colors.dart';
 import '../../utils/glass_layout.dart';
@@ -115,7 +116,7 @@ class GlassPrimaryButton extends StatelessWidget {
             child: CircularProgressIndicator(strokeWidth: 2.5, color: fg),
           )
         else if (icon != null)
-          Icon(icon, size: iconSize, color: fg),
+          GlassGlyph.of(icon, size: iconSize, color: fg),
         if (busy || icon != null) const SizedBox(width: 10),
         Text(label, style: style, maxLines: 1),
         if (sub != null) ...[
@@ -267,7 +268,7 @@ class GlassPill extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        if (icon != null) Icon(icon, size: 20, color: fg),
+        if (icon != null) GlassGlyph.of(icon, size: 20, color: fg),
         if (icon != null && label != null) const SizedBox(width: 8),
         if (label != null)
           Flexible(
@@ -482,7 +483,7 @@ class GlassTabs<T> extends StatelessWidget {
             child: Row(
               children: [
                 if (hidden[i].icon != null) ...[
-                  Icon(hidden[i].icon, size: 20, color: AppColors.ink),
+                  GlassGlyph.of(hidden[i].icon, size: 20, color: AppColors.ink),
                   const SizedBox(width: 8),
                 ],
                 Expanded(
@@ -666,7 +667,7 @@ class GlassIconButton extends StatelessWidget {
       blur: blur,
       onTap: onPressed,
       child: Center(
-        child: Icon(icon, size: iconSize, color: fg),
+        child: GlassGlyph.of(icon, size: iconSize, color: fg),
       ),
     );
 
@@ -759,7 +760,7 @@ class GlassChip extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null) ...[
-            Icon(icon, size: 14, color: fg),
+            GlassGlyph.of(icon, size: 14, color: fg),
             const SizedBox(width: 4),
           ],
           Flexible(
@@ -884,7 +885,7 @@ class GlassActionTile extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(icon, size: count == null ? 26 : 24, color: fg),
+          GlassGlyph.of(icon, size: count == null ? 26 : 24, color: fg),
           SizedBox(height: count == null ? (height < 86 ? 6 : 8) : 3),
           // Подпись плитки не обрезают: в плитке 96 px «Новый заказ»
           // чуть ужимается, но читается целиком.
@@ -1053,7 +1054,7 @@ class GlassInfoRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12),
       child: Row(
         children: [
-          Icon(icon, size: 18, color: AppColors.ink2),
+          GlassGlyph.of(icon, size: 18, color: AppColors.ink2),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
@@ -1088,7 +1089,7 @@ class GlassInfoRow extends StatelessWidget {
             trailing!,
           ] else if (onTap != null) ...[
             const SizedBox(width: 8),
-            Icon(editIcon, size: 16, color: AppColors.ink3),
+            GlassGlyph.of(editIcon, size: 16, color: AppColors.ink3),
           ],
         ],
       ),

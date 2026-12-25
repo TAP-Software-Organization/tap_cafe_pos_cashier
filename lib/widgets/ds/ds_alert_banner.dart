@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'glass_icons.dart';
 
 import '../../utils/colors.dart';
 import '../../utils/style.dart';
@@ -236,7 +237,7 @@ class _DsAlertBannerState extends State<DsAlertBanner>
                             const SizedBox(width: AppSpace.s2),
                             IconButton(
                               onPressed: _close,
-                              icon: const Icon(Icons.close, size: 18),
+                              icon: const GlassGlyph.of(Icons.close, size: 18),
                               color: AppColors.textTertiary,
                               splashRadius: 18,
                               tooltip: MaterialLocalizations.of(
