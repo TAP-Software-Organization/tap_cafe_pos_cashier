@@ -14,6 +14,7 @@ import 'package:tap_console/providers/auth_provider.dart';
 import 'package:tap_console/providers/language_provider.dart';
 import 'package:tap_console/providers/order_provider.dart';
 import 'package:tap_console/services/menu_api_service.dart';
+import 'package:tap_console/services/tables_api_service.dart';
 import 'package:tap_console/theme/app_theme.dart';
 import 'package:tap_console/utils/glass_prefs.dart';
 import 'package:tap_console/utils/menu_id_registry.dart';
@@ -143,6 +144,7 @@ Future<GlassOrderDemo> pumpGlassOrder(
   required WidgetBuilder home,
   OrderProvider? orders,
   bool canCancel = true,
+  bool withTables = false,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
@@ -177,7 +179,15 @@ Future<GlassOrderDemo> pumpGlassOrder(
         BlocProvider<MenuBloc>.value(value: menu),
         BlocProvider<CartBloc>.value(value: cart),
         BlocProvider<ShiftBloc>(create: (_) => ShiftBloc()),
-        BlocProvider<TablesControlBloc>(create: (_) => TablesControlBloc()),
+        BlocProvider<TablesControlBloc>(
+          create: (_) {
+            final bloc = TablesControlBloc(
+              apiService: withTables ? DemoTables() : null,
+            );
+            if (withTables) bloc.add(const TablesControlFetchAll());
+            return bloc;
+          },
+        ),
       ],
       child: MaterialApp(
         debugShowCheckedModeBanner: false,
@@ -279,5 +289,38 @@ class DemoOrders extends OrderProvider {
       'createdByName': 'Мерген',
       'createdAt': '2026-12-25T19:05:00.000Z',
     },
+  ];
+}
+
+/// Зал с шестью столами: часть свободна, часть занята.
+class DemoTables extends TablesApiService {
+  @override
+  Future<List<RestaurantHall>> fetchHalls() async => [
+    RestaurantHall.fromJson(const {
+      'id': 'h1',
+      'branchId': 'b1',
+      'name': 'Основной зал',
+    }),
+  ];
+
+  @override
+  Future<List<RestaurantTable>> fetchTables({String? hallId}) async => [
+    for (final (i, seats, busy) in const [
+      (1, 4, false),
+      (2, 2, true),
+      (3, 4, true),
+      (6, 2, false),
+      (11, 4, false),
+      (20, 8, false),
+    ])
+      RestaurantTable.fromJson({
+        'id': 't$i',
+        'hallId': 'h1',
+        'name': 'Стол $i',
+        'seats': seats,
+        'status': busy ? 'OCCUPIED' : 'FREE',
+        'openOrdersCount': busy ? 1 : 0,
+        'dueTotal': busy ? '120.00' : '0.00',
+      }),
   ];
 }

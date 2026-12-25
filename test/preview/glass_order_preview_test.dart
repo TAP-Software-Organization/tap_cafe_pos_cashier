@@ -35,8 +35,9 @@ Future<void> _newOrder(
   WidgetTester tester,
   Size size,
   OrderType type,
-  String file,
-) async {
+  String file, {
+  bool details = false,
+}) async {
   // В тестах тени рисуются без размытия; снимку нужны мягкие.
   debugDisableShadows = false;
   try {
@@ -55,6 +56,10 @@ Future<void> _newOrder(
         ..add(const CartUpdateNote('Домофон не работает, позвонить'));
     }
     await tester.pumpAndSettle();
+    if (details) {
+      await tester.tap(find.byKey(const ValueKey('order-glass-details')));
+      await tester.pumpAndSettle();
+    }
   } catch (_) {
     debugDisableShadows = true;
     rethrow;
@@ -185,6 +190,26 @@ void main() {
       _narrow,
       'DELIVERY',
       'glass_order_edit_delivery_1024.png',
+    );
+  });
+
+  testWidgets('лист «Детали», 1366', (tester) async {
+    await _newOrder(
+      tester,
+      _wide,
+      OrderType.delivery,
+      'glass_order_details_1366.png',
+      details: true,
+    );
+  });
+
+  testWidgets('лист «Детали», 1024', (tester) async {
+    await _newOrder(
+      tester,
+      _narrow,
+      OrderType.delivery,
+      'glass_order_details_1024.png',
+      details: true,
     );
   });
 

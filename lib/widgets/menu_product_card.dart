@@ -554,6 +554,7 @@ class _GlassDishTile extends StatelessWidget {
             : null);
     final badges = [?discount, ?product.offer];
     final inCheck = quantity > 0;
+    final extra = _priceRowBadges(badges, inCheck);
     final ink = available ? AppColors.ink : AppColors.ink3;
 
     return Opacity(
@@ -606,10 +607,27 @@ class _GlassDishTile extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.end,
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                // Слева — прежняя цена у блюда по акции или «Выбрать
-                // состав»; у обычного блюда там пусто, и цене достаётся
-                // вся строка.
-                if (promo != null || hint != null) ...[
+                // Слева — отметки акций, которым не хватило угла; без них —
+                // прежняя цена у блюда по акции или «Выбрать состав»; у
+                // обычного блюда там пусто, и цене достаётся вся строка.
+                if (extra.isNotEmpty) ...[
+                  Expanded(
+                    child: Row(
+                      children: [
+                        for (final badge in extra)
+                          Flexible(
+                            child: Padding(
+                              padding: const EdgeInsets.only(right: 4),
+                              child: GlassChip(
+                                label: badge.label(lang),
+                                kind: GlassChipKind.brand,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ] else if (promo != null || hint != null) ...[
                   Expanded(
                     child: Text(
                       promo != null ? Money.amount(product.price) : hint!,
@@ -648,11 +666,48 @@ class _GlassDishTile extends StatelessWidget {
     );
   }
 
-  /// Правый верхний угол: одно самое важное. Число в чеке важнее акции,
-  /// «Стоп» важнее всего — блюдо всё равно не продать.
+  /// Правый верхний угол. «Стоп» и число в чеке стоят вместе, друг под
+  /// другом: блюдо могли положить до того, как оно кончилось. Акция — в
+  /// углу, пока он свободен; иначе она уходит в строку цены.
   Widget _corner(String lang, List<PromoBadge> badges, bool inCheck) {
     if (!available) {
-      return GlassChip(label: stopLabel, kind: GlassChipKind.tint);
+      // Своя плашка, уже общей: рядом со снимком на экране 1024 остаётся
+      // около 50 px, и слово должно войти туда целиком.
+      final stop = Container(
+        height: 24,
+        padding: const EdgeInsets.symmetric(horizontal: 6),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: AppColors.tint,
+          borderRadius: BorderRadius.circular(AppRadius.chip),
+        ),
+        child: Text(
+          stopLabel,
+          maxLines: 1,
+          style: AppStyle.caption.copyWith(
+            color: AppColors.tintInk,
+            fontWeight: FontWeight.w800,
+            height: 1.1,
+          ),
+        ),
+      );
+      // Плашка рисуется в свой размер; ужимается, только если угол ещё
+      // уже неё (крупный системный шрифт).
+      return FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.topRight,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            stop,
+            if (inCheck) ...[
+              const SizedBox(height: 4),
+              GlassCountBadge(label: '$quantity', size: 24),
+            ],
+          ],
+        ),
+      );
     }
     if (inCheck) {
       // Кружок, а не полоса: без этого он растянулся бы на всю ширину.
@@ -670,6 +725,11 @@ class _GlassDishTile extends StatelessWidget {
     if (isCombo) return GlassChip(label: comboLabel, kind: GlassChipKind.soft);
     return const SizedBox.shrink();
   }
+
+  /// Отметки акций, которым не хватило угла: все — когда угол занят числом
+  /// или «Стопом», иначе все, кроме первой.
+  List<PromoBadge> _priceRowBadges(List<PromoBadge> badges, bool inCheck) =>
+      (!available || inCheck) ? badges : badges.skip(1).toList();
 }
 
 class _GlassPhoto extends StatelessWidget {

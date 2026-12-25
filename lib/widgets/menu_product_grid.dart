@@ -408,7 +408,9 @@ class _MenuProductGridState extends State<MenuProductGrid> {
                   ),
                 ),
             ],
-            SliverToBoxAdapter(child: SizedBox(height: widget.glass ? 4 : 120)),
+            // Хвост: без него короткий последний раздел не доезжает до
+            // верха, и подсветка вкладки перескакивает.
+            const SliverToBoxAdapter(child: SizedBox(height: 120)),
           ],
         );
       },

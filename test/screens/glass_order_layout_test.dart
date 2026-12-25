@@ -5,9 +5,12 @@ import 'package:tap_console/models/models.dart';
 import 'package:tap_console/screens/order_edit_screen.dart';
 import 'package:tap_console/screens/quick_order_screen.dart';
 import 'package:tap_console/utils/glass_layout.dart';
+import 'package:tap_console/widgets/console_header.dart';
 import 'package:tap_console/widgets/ds/ds.dart';
+import 'package:tap_console/widgets/glass_order_parts.dart';
 import 'package:tap_console/widgets/menu_cart_sidebar.dart';
 import 'package:tap_console/widgets/menu_product_card.dart';
+import 'package:tap_console/widgets/sync_status_chip.dart';
 
 import '../support/glass_order_demo.dart';
 
@@ -170,6 +173,107 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('order-glass-clear')));
     await tester.pumpAndSettle();
     expect(demo.cart.state.items, isEmpty);
+  });
+
+  testWidgets('лист «Детали» поднимается над клавиатурой', (tester) async {
+    // Клавиатура на планшете закрывает низ окна; экран под неё не ужимается,
+    // поэтому чек сам отступает на её высоту — вместе с листом деталей.
+    const keyboard = 300.0;
+    final size = glassOrderSizes.first;
+    final demo = await pumpGlassOrder(
+      tester,
+      size: size,
+      home: (_) => const QuickOrderScreen(orderType: OrderType.delivery),
+    );
+    demo.cart.add(CartAddProduct(product: demo.dishes.first));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('order-glass-details')));
+    await tester.pumpAndSettle();
+
+    tester.view.viewInsets = const FakeViewPadding(bottom: keyboard);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    // Лист прокручивается внутри себя; его нижний край — выше клавиатуры.
+    final sheet = tester.getRect(
+      find
+          .ancestor(
+            of: find.text('Детали заказа'),
+            matching: find.byType(SingleChildScrollView),
+          )
+          .first,
+    );
+    expect(sheet.bottom, lessThanOrEqualTo(size.height - keyboard));
+    expect(sheet.height, greaterThan(100));
+  });
+
+  testWidgets('под «На кухню» сказано, чего заказу не хватает', (tester) async {
+    final demo = await pumpGlassOrder(
+      tester,
+      size: glassOrderSizes.last,
+      home: (_) => const QuickOrderScreen(orderType: OrderType.delivery),
+    );
+    demo.cart.add(CartAddProduct(product: demo.dishes.first));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    // Доставке без адреса и телефона уйти нельзя; кнопка при этом живая.
+    expect(find.byKey(const ValueKey('order-glass-missing')), findsOneWidget);
+    expect(
+      tester
+          .widget<GlassPrimaryButton>(
+            find.byKey(const ValueKey('order-glass-send')),
+          )
+          .onPressed,
+      isNotNull,
+    );
+
+    demo.cart
+      ..add(const CartUpdateCustomerPhone('+99365123456'))
+      ..add(const CartUpdateDeliveryAddress('Парахат 4'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('order-glass-missing')), findsNothing);
+  });
+
+  testWidgets('блюдо на стопе, уже лежащее в чеке: и «Стоп», и число', (
+    tester,
+  ) async {
+    final demo = await pumpGlassOrder(
+      tester,
+      size: glassOrderSizes.last,
+      home: (_) => const QuickOrderScreen(orderType: OrderType.takeaway),
+    );
+    final stopped = demo.dishes.firstWhere((d) => !d.isAvailable);
+    demo.cart.add(CartAddProduct(product: stopped, quantity: 3));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    final tile = find.widgetWithText(MenuProductCard, stopped.name);
+    expect(
+      find.descendant(of: tile, matching: find.text('Стоп')),
+      findsOneWidget,
+    );
+    expect(find.descendant(of: tile, matching: find.text('3')), findsOneWidget);
+  });
+
+  testWidgets('полоса: смена только показана, кнопок кассы и связи нет', (
+    tester,
+  ) async {
+    await pumpGlassOrder(
+      tester,
+      size: glassOrderSizes.last,
+      home: (_) => const QuickOrderScreen(orderType: OrderType.takeaway),
+    );
+    expect(find.byType(GlassShiftNote), findsOneWidget);
+    expect(find.byType(ConsoleStatusActions), findsNothing);
+    expect(find.byType(SyncStatusChip), findsNothing);
+    expect(
+      find.ancestor(
+        of: find.byType(GlassShiftNote),
+        matching: find.byType(InkWell),
+      ),
+      findsNothing,
+    );
   });
 
   testWidgets('блюдо на стопе с плитки не кладётся', (tester) async {

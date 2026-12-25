@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../blocs/shift/shift_bloc.dart';
+import '../blocs/shift/shift_state.dart';
+import '../l10n/app_l10n.dart';
 import '../utils/colors.dart';
 import '../utils/style.dart';
 import '../utils/tokens.dart';
@@ -356,6 +360,33 @@ class GlassChoiceRow extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Состояние смены в верхней полосе экрана заказа — только чтобы видеть.
+///
+/// Не кнопка: открыть и закрыть смену отсюда нельзя, сеть она не
+/// спрашивает, а читает то, что уже знает `ShiftBloc`. Если блока над
+/// экраном нет, не рисует ничего — экран от него не зависит.
+class GlassShiftNote extends StatelessWidget {
+  const GlassShiftNote({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final ShiftBloc bloc;
+    try {
+      bloc = context.read<ShiftBloc>();
+    } on ProviderNotFoundException {
+      return const SizedBox.shrink();
+    }
+    final l10n = l10nOf(context);
+    return BlocBuilder<ShiftBloc, ShiftState>(
+      bloc: bloc,
+      builder: (context, state) => GlassStatusDot(
+        label: state.isOpen ? l10n.shiftOpen : l10n.shiftClosed,
+        color: state.isOpen ? AppColors.ok : AppColors.textFaint,
       ),
     );
   }

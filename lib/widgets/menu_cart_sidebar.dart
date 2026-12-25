@@ -498,58 +498,63 @@ class _MenuCartSidebarState extends State<MenuCartSidebar> {
         child: GlassSurface(
           radius: AppRadius.card,
           clip: true,
-          child: Stack(
-            children: [
-              Padding(
-                padding: EdgeInsets.fromLTRB(14, 14, 14, 14 + bottomInset),
-                child: LayoutBuilder(
-                  builder: (context, panel) => Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      _glassHeader(context, cart),
-                      const SizedBox(height: AppSpace.g4),
-                      Expanded(child: _glassList(context, cart)),
-                      // Низ чека прокручивается, когда его некуда положить
-                      // (клавиатура на планшете забирает полэкрана), и
-                      // уходит за край не кнопка, а разбивка над ней.
-                      ConstrainedBox(
-                        constraints: BoxConstraints(
-                          maxHeight: math.max(
-                            0,
-                            panel.maxHeight - _aboveFooter,
+          // Отступ под клавиатуру — на всём чеке, как у прежней панели:
+          // и строки, и лист «Детали» поднимаются над ней.
+          child: Padding(
+            padding: EdgeInsets.only(bottom: bottomInset),
+            child: Stack(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: LayoutBuilder(
+                    builder: (context, panel) => Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _glassHeader(context, cart),
+                        const SizedBox(height: AppSpace.g4),
+                        Expanded(child: _glassList(context, cart)),
+                        // Низ чека прокручивается, когда его некуда положить
+                        // (клавиатура на планшете забирает полэкрана), и
+                        // уходит за край не кнопка, а разбивка над ней.
+                        ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxHeight: math.max(
+                              0,
+                              panel.maxHeight - _aboveFooter,
+                            ),
+                          ),
+                          child: SingleChildScrollView(
+                            reverse: true,
+                            child: _glassFooter(
+                              context,
+                              cart,
+                              hasItems: hasItems,
+                              canCreate: canCreate,
+                              sending: sending,
+                            ),
                           ),
                         ),
-                        child: SingleChildScrollView(
-                          reverse: true,
-                          child: _glassFooter(
-                            context,
-                            cart,
-                            hasItems: hasItems,
-                            canCreate: canCreate,
-                            sending: sending,
-                          ),
-                        ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
-              ),
-              if (_detailsOpen)
-                _OrderDetailsSheet(
-                  cart: cart,
-                  noteController: textController,
-                  noteFocus: _noteFieldFocus,
-                  addressController: _addressController,
-                  addressFocus: _addressFieldFocus,
-                  priceController: _priceController,
-                  priceFocus: _priceFieldFocus,
-                  phoneController: _phoneController,
-                  phoneFocus: _phoneFieldFocus,
-                  nameController: _nameController,
-                  nameFocus: _nameFieldFocus,
-                  onClose: () => setState(() => _detailsOpen = false),
-                ),
-            ],
+                if (_detailsOpen)
+                  _OrderDetailsSheet(
+                    cart: cart,
+                    noteController: textController,
+                    noteFocus: _noteFieldFocus,
+                    addressController: _addressController,
+                    addressFocus: _addressFieldFocus,
+                    priceController: _priceController,
+                    priceFocus: _priceFieldFocus,
+                    phoneController: _phoneController,
+                    phoneFocus: _phoneFieldFocus,
+                    nameController: _nameController,
+                    nameFocus: _nameFieldFocus,
+                    onClose: () => setState(() => _detailsOpen = false),
+                  ),
+              ],
+            ),
           ),
         ),
       ),
@@ -673,6 +678,7 @@ class _MenuCartSidebarState extends State<MenuCartSidebar> {
     required bool sending,
   }) {
     final l10n = l10nOf(context);
+    final missing = _missingDetails(l10n, cart);
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -722,6 +728,23 @@ class _MenuCartSidebarState extends State<MenuCartSidebar> {
             busy: sending,
             onPressed: sending ? null : createOrder,
           ),
+          // Чего заказу не хватает — тут же, под кнопкой: строка деталей с
+          // тем же текстом уезжает при прокрутке чека.
+          if (missing.isNotEmpty)
+            Padding(
+              key: const ValueKey('order-glass-missing'),
+              padding: const EdgeInsets.only(top: AppSpace.g2),
+              child: Text(
+                l10n.orderDetailsMissing(missing.join(' ${l10n.listJoinAnd} ')),
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: AppStyle.caption.copyWith(
+                  color: AppColors.tintInk,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
         ],
       ],
     );
@@ -1325,15 +1348,7 @@ class _DetailsRow extends StatelessWidget {
     final fee = cart.orderType == OrderType.delivery
         ? (cart.quote?.deliveryFee ?? cart.deliveryRegion?.fee ?? 0)
         : 0.0;
-    final missing = <String>[
-      if (cart.orderType == OrderType.dineIn && cart.tableId == null)
-        l10n.fieldTable,
-      if (cart.orderType == OrderType.delivery && address.isEmpty)
-        l10n.fieldAddress,
-      if (cart.orderType == OrderType.delivery &&
-          (phone.isEmpty || cart.regionNeedsPhone))
-        l10n.fieldPhone,
-    ];
+    final missing = _missingDetails(l10n, cart);
 
     return AppPressable(
       onPressed: onOpen,
@@ -1573,8 +1588,10 @@ class _OrderDetailsSheetState extends State<_OrderDetailsSheet> {
             child: Container(
               padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
               decoration: const BoxDecoration(
-                color: AppColors.white,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+                color: AppColors.solid,
+                borderRadius: BorderRadius.vertical(
+                  top: Radius.circular(AppRadius.card),
+                ),
                 boxShadow: [
                   BoxShadow(
                     color: Color(0x240E121B),
@@ -1758,18 +1775,18 @@ class _OrderDetailsSheetState extends State<_OrderDetailsSheet> {
                     const SizedBox(height: 12),
                     AppPressable(
                       onPressed: onClose,
-                      borderRadius: BorderRadius.circular(AppRadius.r14),
+                      borderRadius: BorderRadius.circular(AppRadius.tile),
                       child: Container(
-                        height: 52,
+                        height: 56,
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
-                          color: AppColors.textPrimary,
-                          borderRadius: BorderRadius.circular(AppRadius.r14),
+                          color: AppColors.selected,
+                          borderRadius: BorderRadius.circular(AppRadius.tile),
                         ),
                         child: Text(
                           l10n.done,
-                          style: AppStyle.b1Semibold.copyWith(
-                            color: AppColors.white,
+                          style: AppStyle.buttonPrimary.copyWith(
+                            color: AppColors.onSelected,
                           ),
                         ),
                       ),
@@ -1795,10 +1812,10 @@ class _OrderTypeSegments extends StatelessWidget {
     final l10n = l10nOf(context);
 
     return Container(
-      height: 44,
+      height: 52,
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: AppColors.backgroundDefault,
+        color: AppColors.soft,
         borderRadius: BorderRadius.circular(AppRadius.full),
       ),
       child: Row(
@@ -1813,16 +1830,17 @@ class _OrderTypeSegments extends StatelessWidget {
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: type == selected
-                        ? AppColors.white
+                        ? AppColors.selected
                         : Colors.transparent,
                     borderRadius: BorderRadius.circular(AppRadius.full),
                   ),
                   child: Text(
                     orderTypeLabel(l10n, type),
-                    style: AppStyle.b2Semibold.copyWith(
+                    style: AppStyle.label.copyWith(
                       color: type == selected
-                          ? AppColors.textPrimary
-                          : AppColors.textTertiary,
+                          ? AppColors.onSelected
+                          : AppColors.ink2,
+                      fontWeight: FontWeight.w800,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -1860,8 +1878,8 @@ class _GuestHitRow extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           decoration: BoxDecoration(
-            color: AppColors.backgroundDefault,
-            borderRadius: BorderRadius.circular(AppRadius.r10),
+            color: AppColors.soft,
+            borderRadius: BorderRadius.circular(AppRadius.inner),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1912,9 +1930,10 @@ class _FieldLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Text(
     text.toUpperCase(),
-    style: AppStyle.b3Semibold.copyWith(
-      color: AppColors.textFaint,
-      letterSpacing: 12 * 0.06,
+    style: AppStyle.caption.copyWith(
+      color: AppColors.ink3,
+      fontWeight: FontWeight.w800,
+      letterSpacing: 13 * 0.04,
     ),
   );
 }
@@ -1974,36 +1993,30 @@ class _SheetFieldState extends State<_SheetField> {
         keyboardType: widget.keyboardType,
         maxLines: widget.maxLines,
         inputFormatters: widget.inputFormatters,
-        style: AppStyle.b2Medium.copyWith(color: AppColors.textPrimary),
-        decoration: InputDecoration(
+        style: AppStyle.label.copyWith(color: AppColors.ink),
+        decoration: glassFieldDecoration(
+          hint: widget.hint,
           prefixText: widget.prefixText,
-          prefixStyle: AppStyle.b2Medium.copyWith(
-            color: AppColors.textTertiary,
-          ),
-          hintText: widget.hint,
-          hintStyle: AppStyle.b2Medium.copyWith(color: AppColors.textTertiary),
-          filled: true,
-          fillColor: AppColors.backgroundSecondary,
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 12,
-            vertical: 10,
-          ),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(AppRadius.r14),
-            borderSide: const BorderSide(color: AppColors.borderDefault),
-          ),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(AppRadius.r14),
-            borderSide: const BorderSide(color: AppColors.borderDefault),
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(AppRadius.r14),
-            borderSide: const BorderSide(color: AppColors.accentBrand),
-          ),
-        ),
+        ).copyWith(fillColor: AppColors.soft),
       ),
     );
   }
+}
+
+/// Без чего заказ не уйдёт — словами. То же решает `CartState.isValid` для
+/// кнопки; здесь это названо, чтобы кассир не гадал.
+List<String> _missingDetails(AppLocalizations l10n, CartState cart) {
+  final phone = cart.customerPhone?.trim() ?? '';
+  final address = cart.deliveryAddress?.trim() ?? '';
+  return [
+    if (cart.orderType == OrderType.dineIn && cart.tableId == null)
+      l10n.fieldTable,
+    if (cart.orderType == OrderType.delivery && address.isEmpty)
+      l10n.fieldAddress,
+    if (cart.orderType == OrderType.delivery &&
+        (phone.isEmpty || cart.regionNeedsPhone))
+      l10n.fieldPhone,
+  ];
 }
 
 /// How an order type is written on this screen.
