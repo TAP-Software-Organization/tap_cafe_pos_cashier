@@ -2705,5 +2705,14 @@
   "secGlassMenuNoCategory": "Выберите категорию слева",
   "secGlassMenuAllExtras": "Все дополнения",
   "secGlassMenuAllCombos": "Все комбо",
-  "secGlassMenuInDishes": "Блюд: {count}"
+  "secGlassMenuInDishes": "Блюд: {count}",
+  "secGlassPickRow": "Выберите строку слева",
+  "secGlassCountCounted": "насчитано {count}",
+  "secGlassCountDiff": "Разница",
+  "secGlassCountReason": "Причина расхождения",
+  "secGlassCountReasonOf": "Причина: {reason}",
+  "secGlassCountReasonMissing": "Укажите причину",
+  "secGlassHallRename": "Переименовать",
+  "secGlassHallNoWaiter": "Официант не назначен",
+  "secGlassHallTables": "{count, plural, one{{count} стол} few{{count} стола} many{{count} столов} other{{count} столов}}"
 }

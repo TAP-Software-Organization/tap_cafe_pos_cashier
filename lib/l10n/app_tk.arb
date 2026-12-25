@@ -2716,5 +2716,14 @@
   "secGlassMenuNoCategory": "Çepden kategoriýa saýlaň",
   "secGlassMenuAllExtras": "Ähli goşmaçalar",
   "secGlassMenuAllCombos": "Ähli kombolar",
-  "secGlassMenuInDishes": "Tagamlarda: {count}"
+  "secGlassMenuInDishes": "Tagamlarda: {count}",
+  "secGlassPickRow": "Çepden setir saýlaň",
+  "secGlassCountCounted": "sanaldy {count}",
+  "secGlassCountDiff": "Tapawut",
+  "secGlassCountReason": "Tapawudyň sebäbi",
+  "secGlassCountReasonOf": "Sebäbi: {reason}",
+  "secGlassCountReasonMissing": "Sebäbini görkeziň",
+  "secGlassHallRename": "Adyny üýtget",
+  "secGlassHallNoWaiter": "Ofisiant bellenmedik",
+  "secGlassHallTables": "{count} stol"
 }

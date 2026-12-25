@@ -7076,4 +7076,37 @@ class AppLocalizationsTk extends AppLocalizations {
   String secGlassMenuInDishes(int count) {
     return 'Tagamlarda: $count';
   }
+
+  @override
+  String get secGlassPickRow => 'Çepden setir saýlaň';
+
+  @override
+  String secGlassCountCounted(int count) {
+    return 'sanaldy $count';
+  }
+
+  @override
+  String get secGlassCountDiff => 'Tapawut';
+
+  @override
+  String get secGlassCountReason => 'Tapawudyň sebäbi';
+
+  @override
+  String secGlassCountReasonOf(String reason) {
+    return 'Sebäbi: $reason';
+  }
+
+  @override
+  String get secGlassCountReasonMissing => 'Sebäbini görkeziň';
+
+  @override
+  String get secGlassHallRename => 'Adyny üýtget';
+
+  @override
+  String get secGlassHallNoWaiter => 'Ofisiant bellenmedik';
+
+  @override
+  String secGlassHallTables(int count) {
+    return '$count stol';
+  }
 }

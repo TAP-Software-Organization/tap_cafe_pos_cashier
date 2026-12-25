@@ -3995,5 +3995,17 @@
   "secGlassMenuAllExtras": "All extras",
   "secGlassMenuAllCombos": "All combos",
   "secGlassMenuInDishes": "In dishes: {count}",
-  "@secGlassMenuInDishes": {"placeholders": {"count": {"type": "int"}}}
+  "@secGlassMenuInDishes": {"placeholders": {"count": {"type": "int"}}},
+  "secGlassPickRow": "Pick a row on the left",
+  "secGlassCountCounted": "counted {count}",
+  "secGlassCountDiff": "Difference",
+  "secGlassCountReason": "Reason for the difference",
+  "secGlassCountReasonOf": "Reason: {reason}",
+  "secGlassCountReasonMissing": "Pick a reason",
+  "@secGlassCountCounted": {"placeholders": {"count": {"type": "int"}}},
+  "@secGlassCountReasonOf": {"placeholders": {"reason": {"type": "String"}}},
+  "secGlassHallRename": "Rename",
+  "secGlassHallNoWaiter": "No waiter assigned",
+  "secGlassHallTables": "{count, plural, one{{count} table} other{{count} tables}}",
+  "@secGlassHallTables": {"placeholders": {"count": {"type": "int"}}}
 }

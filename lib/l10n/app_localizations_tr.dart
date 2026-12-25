@@ -7148,4 +7148,43 @@ class AppLocalizationsTr extends AppLocalizations {
   String secGlassMenuInDishes(int count) {
     return 'In dishes: $count';
   }
+
+  @override
+  String get secGlassPickRow => 'Pick a row on the left';
+
+  @override
+  String secGlassCountCounted(int count) {
+    return 'counted $count';
+  }
+
+  @override
+  String get secGlassCountDiff => 'Difference';
+
+  @override
+  String get secGlassCountReason => 'Reason for the difference';
+
+  @override
+  String secGlassCountReasonOf(String reason) {
+    return 'Reason: $reason';
+  }
+
+  @override
+  String get secGlassCountReasonMissing => 'Pick a reason';
+
+  @override
+  String get secGlassHallRename => 'Rename';
+
+  @override
+  String get secGlassHallNoWaiter => 'No waiter assigned';
+
+  @override
+  String secGlassHallTables(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count tables',
+      one: '$count table',
+    );
+    return '$_temp0';
+  }
 }

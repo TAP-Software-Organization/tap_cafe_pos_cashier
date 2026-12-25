@@ -217,9 +217,41 @@ Future<void> _pump(
   // The tab opens on what is held; most of these tests are about what can be
   // made, so they start by switching across.
   if (openBatches) {
-    await tester.tap(find.text('Заготовки'));
+    await tester.tap(find.text('Заготовки').first);
     await tester.pumpAndSettle();
   }
+}
+
+/// Группы в списке слева, сверху вниз.
+List<String> _groups(WidgetTester tester) => [
+  for (final row in tester.widgetList<GlassMasterRow>(
+    find.byType(GlassMasterRow),
+  ))
+    row.label,
+];
+
+List<String?> _counts(WidgetTester tester) => [
+  for (final row in tester.widgetList<GlassMasterRow>(
+    find.byType(GlassMasterRow),
+  ))
+    row.count,
+];
+
+GlassMasterRow _groupRow(WidgetTester tester, String label) =>
+    tester.widget<GlassMasterRow>(find.widgetWithText(GlassMasterRow, label));
+
+/// Вкладка места над списком групп; не вошедшая лежит под «Ещё».
+Future<void> _pickPlace(WidgetTester tester, String name) async {
+  final tabs = find.byType(GlassTabs<String?>);
+  final tab = find.descendant(of: tabs, matching: find.text(name));
+  if (tab.evaluate().isEmpty) {
+    await tester.tap(find.descendant(of: tabs, matching: find.text('Ещё')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(name).last);
+  } else {
+    await tester.tap(tab);
+  }
+  await tester.pumpAndSettle();
 }
 
 void main() {
@@ -367,7 +399,7 @@ void main() {
   group('a product in the minus', () {
     /// `_pump` leaves the screen on «Заготовки»; what is held is the other tab.
     Future<void> openBalances(WidgetTester tester) async {
-      await tester.tap(find.text('Остатки'));
+      await tester.tap(find.text('Остатки').first);
       await tester.pumpAndSettle();
     }
 
@@ -449,7 +481,7 @@ void main() {
     );
 
     // The three segments are there — a cashier may look at all of it.
-    expect(find.text('Остатки'), findsOneWidget);
+    expect(find.text('Остатки'), findsWidgets);
     expect(find.text('Справочник'), findsOneWidget);
     // The four that write a movement are not.
     expect(find.text('Приход'), findsNothing);
@@ -472,7 +504,7 @@ void main() {
     expect(find.text('Приход'), findsOneWidget);
     expect(find.text('Списание'), findsOneWidget);
 
-    await tester.tap(find.text('Справочник'));
+    await tester.tap(find.text('Справочник').first);
     await tester.pumpAndSettle();
     // The catalogue is readable; opening a row and adding one are not.
     expect(find.text('Рис'), findsOneWidget);
@@ -489,7 +521,7 @@ void main() {
       openBatches: false,
     );
 
-    await tester.tap(find.text('Справочник'));
+    await tester.tap(find.text('Справочник').first);
     await tester.pumpAndSettle();
 
     expect(find.text('Новый ингредиент'), findsOneWidget);
@@ -515,7 +547,7 @@ void main() {
         ),
         openBatches: false,
       );
-      await tester.tap(find.text('Справочник'));
+      await tester.tap(find.text('Справочник').first);
       await tester.pumpAndSettle();
 
       expect(find.text('Заготовка'), findsOneWidget);
@@ -536,7 +568,7 @@ void main() {
     testWidgets('«новый ингредиент» стоит правее половин склада, в шапке '
         'карточки над списком', (tester) async {
       await _pump(tester, _FakeStock(const [], catalog: [_rice()]));
-      await tester.tap(find.text('Справочник'));
+      await tester.tap(find.text('Справочник').first);
       await tester.pumpAndSettle();
 
       final segment = tester.getTopLeft(find.text('Остатки'));
@@ -552,7 +584,7 @@ void main() {
       tester,
     ) async {
       await _pump(tester, _FakeStock(const [], catalog: [_rice()]));
-      await tester.tap(find.text('Справочник'));
+      await tester.tap(find.text('Справочник').first);
       await tester.pumpAndSettle();
 
       final list = tester.getRect(find.byType(GlassCard));
@@ -599,7 +631,7 @@ void main() {
 
       final before = tester.getTopLeft(find.text('Места хранения'));
       expect(find.text('Места хранения'), findsOneWidget);
-      await tester.tap(find.text('Справочник'));
+      await tester.tap(find.text('Справочник').first);
       await tester.pumpAndSettle();
       expect(find.text('Места хранения'), findsOneWidget);
       expect(tester.getTopLeft(find.text('Места хранения')), before);
@@ -696,7 +728,7 @@ void main() {
       ),
       openBatches: false,
     );
-    await tester.tap(find.text('Справочник'));
+    await tester.tap(find.text('Справочник').first);
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Поставщики'));
@@ -745,7 +777,7 @@ void main() {
 
     Future<void> openCatalog(WidgetTester tester, _FakeStock api) async {
       await _pump(tester, api, openBatches: false);
-      await tester.tap(find.text('Справочник'));
+      await tester.tap(find.text('Справочник').first);
       await tester.pumpAndSettle();
     }
 
@@ -762,11 +794,20 @@ void main() {
         ),
       );
 
-      expect(find.text('ПИВО'), findsOneWidget);
-      // Непривязанное ждёт в «Остальных» — это место, а не строка справочника.
-      expect(find.text('ОСТАЛЬНЫЕ'), findsOneWidget);
-      // Пустая группа заголовка не получает: называть нечего.
-      expect(find.text('ОВОЩИ'), findsNothing);
+      // Группы — списком слева. Непривязанное ждёт в «Остальных» — это место,
+      // а не строка справочника; пустая группа строки не получает.
+      expect(_groups(tester), ['Пиво', 'Остальные']);
+      expect(_counts(tester), ['1', '1']);
+      // Справа — строки выбранной группы, первая выбрана сама.
+      expect(_groupRow(tester, 'Пиво').selected, isTrue);
+      expect(find.text('Пиво 0,5'), findsOneWidget);
+      expect(find.text('Рис'), findsNothing);
+
+      await tester.tap(find.widgetWithText(GlassMasterRow, 'Остальные'));
+      await tester.pumpAndSettle();
+      expect(_groupRow(tester, 'Остальные').selected, isTrue);
+      expect(find.text('Рис'), findsOneWidget);
+      expect(find.text('Пиво 0,5'), findsNothing);
     });
 
     /// Остатки — вторая половина того же экрана, и делиться она обязана так
@@ -785,7 +826,7 @@ void main() {
 
       Future<void> openBalances(WidgetTester tester, _FakeStock api) async {
         await _pump(tester, api, openBatches: false);
-        await tester.tap(find.text('Остатки'));
+        await tester.tap(find.text('Остатки').first);
         await tester.pumpAndSettle();
       }
 
@@ -800,11 +841,15 @@ void main() {
           ),
         );
 
-        expect(find.text('ПИВО'), findsOneWidget);
         // «Рис» группы не имеет и ждёт в «Остальных».
-        expect(find.text('ОСТАЛЬНЫЕ'), findsOneWidget);
+        expect(_groups(tester), ['Пиво', 'Остальные']);
         expect(find.text('Пиво 0,5'), findsOneWidget);
+        expect(find.text('Рис'), findsNothing);
+
+        await tester.tap(find.widgetWithText(GlassMasterRow, 'Остальные'));
+        await tester.pumpAndSettle();
         expect(find.text('Рис'), findsOneWidget);
+        expect(find.text('Пиво 0,5'), findsNothing);
       });
 
       testWidgets('без групп остатки выглядят, как выглядели', (tester) async {
@@ -817,7 +862,9 @@ void main() {
           ),
         );
 
-        expect(find.text('ОСТАЛЬНЫЕ'), findsNothing);
+        // Делить не на что: списка групп слева нет, карточка одна.
+        expect(find.byType(GlassMasterRow), findsNothing);
+        expect(find.text('Остальные'), findsNothing);
         expect(find.text('Рис'), findsOneWidget);
       });
 
@@ -834,13 +881,13 @@ void main() {
         )..categoriesFail = true;
         await openBalances(tester, api);
 
-        expect(find.text('ПИВО'), findsNothing);
-        expect(find.text('ОСТАЛЬНЫЕ'), findsNothing);
+        expect(find.byType(GlassMasterRow), findsNothing);
+        expect(find.text('Остальные'), findsNothing);
         expect(find.text('Пиво 0,5'), findsOneWidget);
       });
 
       // Строка «ниже нуля» — это кнопка, а не позиция склада: она обязана
-      // остаться первой, над всеми заголовками.
+      // остаться первой, над всеми строками.
       testWidgets('предупреждение о минусе стоит выше групп', (tester) async {
         await openBalances(
           tester,
@@ -865,7 +912,7 @@ void main() {
         final warning = tester.getTopLeft(
           find.textContaining('не оформили приготовление'),
         );
-        final heading = tester.getTopLeft(find.text('ПИВО'));
+        final heading = tester.getTopLeft(find.text('Пиво 0,5'));
         expect(warning.dy, lessThan(heading.dy));
       });
     });
@@ -910,21 +957,26 @@ void main() {
           ),
         );
 
-        // Место пишется как кафе его назвало, группа — прописными.
-        expect(find.text('Бар'), findsOneWidget);
-        expect(find.text('ПИВО'), findsOneWidget);
-        // «Рис» дома не имеет и ждёт под «Без места».
-        expect(find.text('Без места'), findsOneWidget);
-        // Заголовок места стоит выше группы, которая в нём лежит.
+        // Места — вкладками над списком групп; «Рис» дома не имеет и ждёт под
+        // «Без места». Пустая «Кухня» вкладки не получает.
+        expect(find.byType(GlassTabs<String?>), findsOneWidget);
+        expect(find.text('Кухня'), findsNothing);
+        // Пока место не выбрано, слева группы всей полки.
+        expect(_groups(tester), ['Пиво', 'Остальные']);
+        // Вкладки мест стоят выше групп.
         expect(
           tester.getTopLeft(find.text('Бар')).dy,
-          lessThan(tester.getTopLeft(find.text('ПИВО')).dy),
+          lessThan(tester.getTopLeft(find.byType(GlassMasterRow).first).dy),
         );
-        // И левее её: группа с отступом, видно, что она внутри.
-        expect(
-          tester.getTopLeft(find.text('Бар')).dx,
-          lessThan(tester.getTopLeft(find.text('ПИВО')).dx),
-        );
+
+        await _pickPlace(tester, 'Бар');
+        expect(_groups(tester), ['Пиво']);
+        expect(find.text('Пиво 0,5'), findsOneWidget);
+
+        await _pickPlace(tester, 'Без места');
+        expect(_groups(tester), ['Остальные']);
+        expect(find.text('Рис'), findsOneWidget);
+        expect(find.text('Пиво 0,5'), findsNothing);
       });
 
       // Пока ни у одной позиции дома нет, внешней оси не существует: ровно
@@ -944,10 +996,13 @@ void main() {
 
         expect(find.text('Без места'), findsNothing);
         expect(find.text('Кухня'), findsNothing);
-        expect(find.text('ПИВО'), findsOneWidget);
+        expect(find.byType(GlassTabs<String?>), findsNothing);
+        expect(_groups(tester), ['Пиво', 'Остальные']);
       });
 
-      testWidgets('свёрнутое место прячет и свои группы', (tester) async {
+      testWidgets('выбранное место показывает только свои группы', (
+        tester,
+      ) async {
         await openCatalog(
           tester,
           _FakeStock(
@@ -959,14 +1014,15 @@ void main() {
         );
         expect(find.text('Пиво 0,5'), findsOneWidget);
 
-        await tester.tap(find.text('Бар'));
-        await tester.pumpAndSettle();
+        await _pickPlace(tester, 'Без места');
 
-        expect(find.text('Бар'), findsOneWidget);
-        expect(find.text('ПИВО'), findsNothing);
+        expect(_groups(tester), ['Остальные']);
         expect(find.text('Пиво 0,5'), findsNothing);
-        // Соседнее место не тронуто.
         expect(find.text('Рис'), findsOneWidget);
+
+        // «Все» возвращает всю полку.
+        await _pickPlace(tester, 'Все');
+        expect(_groups(tester), ['Пиво', 'Остальные']);
       });
 
       testWidgets('остатки делятся так же, дом берётся из карточки', (
@@ -990,11 +1046,11 @@ void main() {
           homes: const [kitchen, bar],
         );
         await _pump(tester, api, openBatches: false);
-        await tester.tap(find.text('Остатки'));
+        await tester.tap(find.text('Остатки').first);
         await tester.pumpAndSettle();
 
         expect(find.text('Бар'), findsOneWidget);
-        expect(find.text('ПИВО'), findsOneWidget);
+        expect(_groups(tester), ['Пиво']);
         expect(find.text('Пиво 0,5'), findsOneWidget);
       });
 
@@ -1056,8 +1112,8 @@ void main() {
       });
     });
 
-    group('сворачивание', () {
-      testWidgets('заголовок складывает свою группу и раскрывает обратно', (
+    group('выбор группы', () {
+      testWidgets('строка слева открывает свою группу и возвращает прежнюю', (
         tester,
       ) async {
         await openCatalog(
@@ -1070,21 +1126,21 @@ void main() {
         );
         expect(find.text('Пиво 0,5'), findsOneWidget);
 
-        await tester.tap(find.text('ПИВО'));
+        await tester.tap(find.widgetWithText(GlassMasterRow, 'Остальные'));
         await tester.pumpAndSettle();
 
-        // Заголовок остаётся — число над ним и говорит, сколько внутри.
-        expect(find.text('ПИВО'), findsOneWidget);
+        // Группа остаётся в списке — число у неё и говорит, сколько внутри.
+        expect(_groupRow(tester, 'Пиво').count, '1');
         expect(find.text('Пиво 0,5'), findsNothing);
-        // Соседняя группа не тронута.
         expect(find.text('Рис'), findsOneWidget);
 
-        await tester.tap(find.text('ПИВО'));
+        await tester.tap(find.widgetWithText(GlassMasterRow, 'Пиво'));
         await tester.pumpAndSettle();
         expect(find.text('Пиво 0,5'), findsOneWidget);
+        expect(find.text('Рис'), findsNothing);
       });
 
-      testWidgets('«Остальные» складываются так же', (tester) async {
+      testWidgets('«Остальные» открываются так же', (tester) async {
         await openCatalog(
           tester,
           _FakeStock(
@@ -1094,15 +1150,15 @@ void main() {
           ),
         );
 
-        await tester.tap(find.text('ОСТАЛЬНЫЕ'));
+        await tester.tap(find.widgetWithText(GlassMasterRow, 'Остальные'));
         await tester.pumpAndSettle();
 
-        expect(find.text('Рис'), findsNothing);
-        expect(find.text('Пиво 0,5'), findsOneWidget);
+        expect(find.text('Рис'), findsOneWidget);
+        expect(find.text('Пиво 0,5'), findsNothing);
       });
 
-      // Полка одна: свёрнутое на одной половине свёрнуто и на другой.
-      testWidgets('свёрнутое на остатках свёрнуто и в справочнике', (
+      // Полка одна: выбранное на одной половине выбрано и на другой.
+      testWidgets('выбранное на остатках выбрано и в справочнике', (
         tester,
       ) async {
         final api = _FakeStock(
@@ -1117,21 +1173,30 @@ void main() {
               value: 0,
               low: false,
             ),
+            StockBalance(
+              id: 'p-rice',
+              nameEn: 'Rice',
+              nameRu: 'Рис',
+              unit: 'G',
+              onHand: 4000,
+              value: 0,
+              low: false,
+            ),
           ],
-          catalog: [beer()],
+          catalog: [beer(), _rice()],
           categories: [group_('c-beer', 'Пиво', 0)],
         );
         await _pump(tester, api, openBatches: false);
-        await tester.tap(find.text('Остатки'));
+        await tester.tap(find.text('Остатки').first);
         await tester.pumpAndSettle();
 
-        await tester.tap(find.text('ПИВО'));
+        await tester.tap(find.widgetWithText(GlassMasterRow, 'Остальные'));
         await tester.pumpAndSettle();
         expect(find.text('Пиво 0,5'), findsNothing);
 
-        await tester.tap(find.text('Справочник'));
+        await tester.tap(find.text('Справочник').first);
         await tester.pumpAndSettle();
-        expect(find.text('ПИВО'), findsOneWidget);
+        expect(_groupRow(tester, 'Остальные').selected, isTrue);
         expect(find.text('Пиво 0,5'), findsNothing);
       });
 
@@ -1140,7 +1205,7 @@ void main() {
       testWidgets('без групп складывать нечего', (tester) async {
         await openCatalog(tester, _FakeStock(const [], catalog: [_rice()]));
 
-        expect(find.byIcon(Icons.expand_more), findsNothing);
+        expect(find.byType(GlassMasterRow), findsNothing);
         expect(find.text('Рис'), findsOneWidget);
       });
     });
@@ -1148,7 +1213,7 @@ void main() {
     testWidgets('без групп заголовков нет вообще', (tester) async {
       await openCatalog(tester, _FakeStock(const [], catalog: [_rice()]));
 
-      expect(find.text('ОСТАЛЬНЫЕ'), findsNothing);
+      expect(find.text('Остальные'), findsNothing);
       expect(find.text('Рис'), findsOneWidget);
     });
 
@@ -1164,7 +1229,7 @@ void main() {
         ),
       );
 
-      expect(find.text('ПИВО'), findsNothing);
+      expect(find.widgetWithText(GlassMasterRow, 'Пиво'), findsNothing);
       expect(find.text('Пиво 0,5'), findsOneWidget, reason: 'позиция видна');
     });
 
@@ -1255,7 +1320,7 @@ void main() {
       expect(find.textContaining('Не удалось'), findsNothing);
       expect(find.text('Рис'), findsOneWidget);
       expect(find.text('Пиво 0,5'), findsOneWidget);
-      expect(find.text('ОСТАЛЬНЫЕ'), findsNothing);
+      expect(find.text('Остальные'), findsNothing);
     });
   });
 }

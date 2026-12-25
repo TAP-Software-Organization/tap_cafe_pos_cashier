@@ -12551,6 +12551,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'In dishes: {count}'**
   String secGlassMenuInDishes(int count);
+
+  /// No description provided for @secGlassPickRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a row on the left'**
+  String get secGlassPickRow;
+
+  /// No description provided for @secGlassCountCounted.
+  ///
+  /// In en, this message translates to:
+  /// **'counted {count}'**
+  String secGlassCountCounted(int count);
+
+  /// No description provided for @secGlassCountDiff.
+  ///
+  /// In en, this message translates to:
+  /// **'Difference'**
+  String get secGlassCountDiff;
+
+  /// No description provided for @secGlassCountReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason for the difference'**
+  String get secGlassCountReason;
+
+  /// No description provided for @secGlassCountReasonOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason: {reason}'**
+  String secGlassCountReasonOf(String reason);
+
+  /// No description provided for @secGlassCountReasonMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a reason'**
+  String get secGlassCountReasonMissing;
+
+  /// No description provided for @secGlassHallRename.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename'**
+  String get secGlassHallRename;
+
+  /// No description provided for @secGlassHallNoWaiter.
+  ///
+  /// In en, this message translates to:
+  /// **'No waiter assigned'**
+  String get secGlassHallNoWaiter;
+
+  /// No description provided for @secGlassHallTables.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} table} other{{count} tables}}'**
+  String secGlassHallTables(int count);
 }
 
 class _AppLocalizationsDelegate

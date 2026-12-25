@@ -7213,4 +7213,45 @@ class AppLocalizationsRu extends AppLocalizations {
   String secGlassMenuInDishes(int count) {
     return 'Блюд: $count';
   }
+
+  @override
+  String get secGlassPickRow => 'Выберите строку слева';
+
+  @override
+  String secGlassCountCounted(int count) {
+    return 'насчитано $count';
+  }
+
+  @override
+  String get secGlassCountDiff => 'Разница';
+
+  @override
+  String get secGlassCountReason => 'Причина расхождения';
+
+  @override
+  String secGlassCountReasonOf(String reason) {
+    return 'Причина: $reason';
+  }
+
+  @override
+  String get secGlassCountReasonMissing => 'Укажите причину';
+
+  @override
+  String get secGlassHallRename => 'Переименовать';
+
+  @override
+  String get secGlassHallNoWaiter => 'Официант не назначен';
+
+  @override
+  String secGlassHallTables(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count столов',
+      many: '$count столов',
+      few: '$count стола',
+      one: '$count стол',
+    );
+    return '$_temp0';
+  }
 }
