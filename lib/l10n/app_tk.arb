@@ -2713,5 +2713,10 @@
   "ordersGlassBookingsPending": "{count} jogapsyz",
   "ordersGlassBills": "{count} hasap",
   "ordersGlassDishes": "{count} nahar",
-  "ordersGlassToday": "Şu gün"
+  "ordersGlassToday": "Şu gün",
+  "ordersGlassAssignCourier": "Kurýer bellemek",
+  "ordersGlassHandToCourier": "Kurýere bermek",
+  "ordersGlassCourierMoney": "Kurýer puly tabşyrdy",
+  "ordersGlassReceipt": "Çek",
+  "ordersGlassBill": "Hasap"
 }

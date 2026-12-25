@@ -2702,5 +2702,10 @@
   "ordersGlassBookingsPending": "{count, plural, one{{count} без ответа} other{{count} без ответа}}",
   "ordersGlassBills": "{count, plural, one{{count} счёт} few{{count} счёта} other{{count} счетов}}",
   "ordersGlassDishes": "{count, plural, one{{count} блюдо} few{{count} блюда} other{{count} блюд}}",
-  "ordersGlassToday": "Сегодня"
+  "ordersGlassToday": "Сегодня",
+  "ordersGlassAssignCourier": "Назначить курьера",
+  "ordersGlassHandToCourier": "Отдать курьеру",
+  "ordersGlassCourierMoney": "Курьер сдал деньги",
+  "ordersGlassReceipt": "Чек",
+  "ordersGlassBill": "Счёт"
 }

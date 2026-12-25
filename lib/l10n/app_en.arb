@@ -3995,5 +3995,10 @@
   "@ordersGlassBills": {"placeholders": {"count": {"type": "int"}}},
   "ordersGlassDishes": "{count, plural, one{{count} dish} other{{count} dishes}}",
   "@ordersGlassDishes": {"placeholders": {"count": {"type": "int"}}},
-  "ordersGlassToday": "Today"
+  "ordersGlassToday": "Today",
+  "ordersGlassAssignCourier": "Assign courier",
+  "ordersGlassHandToCourier": "Hand to courier",
+  "ordersGlassCourierMoney": "Courier paid in",
+  "ordersGlassReceipt": "Receipt",
+  "ordersGlassBill": "Bill"
 }

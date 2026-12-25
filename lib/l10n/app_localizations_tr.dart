@@ -7158,4 +7158,19 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get ordersGlassToday => 'Today';
+
+  @override
+  String get ordersGlassAssignCourier => 'Assign courier';
+
+  @override
+  String get ordersGlassHandToCourier => 'Hand to courier';
+
+  @override
+  String get ordersGlassCourierMoney => 'Courier paid in';
+
+  @override
+  String get ordersGlassReceipt => 'Receipt';
+
+  @override
+  String get ordersGlassBill => 'Bill';
 }

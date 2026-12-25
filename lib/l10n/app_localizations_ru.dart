@@ -7238,4 +7238,19 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get ordersGlassToday => 'Сегодня';
+
+  @override
+  String get ordersGlassAssignCourier => 'Назначить курьера';
+
+  @override
+  String get ordersGlassHandToCourier => 'Отдать курьеру';
+
+  @override
+  String get ordersGlassCourierMoney => 'Курьер сдал деньги';
+
+  @override
+  String get ordersGlassReceipt => 'Чек';
+
+  @override
+  String get ordersGlassBill => 'Счёт';
 }

@@ -978,7 +978,7 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
             child: ListView.separated(
               controller: _scrollController,
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.all(AppSpace.g3),
+              padding: const EdgeInsets.all(8),
               itemCount: orders.length,
               // Волосок между свёрнутыми строками; раскрытая карточка сама
               // себе рамка, и черта рядом с ней — лишняя.
@@ -995,6 +995,9 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
                 final card = PosOrderCard(
                   order: order,
                   game: _gameFor(order),
+                  // Во «Всех заказах» строка ведёт внутрь стрелкой, кнопок
+                  // в ней нет — как на макете этого списка.
+                  rowActions: !_showingAll,
                   expanded: _expanded.contains(id),
                   onToggleExpanded: () => setState(
                     () => _expanded.contains(id)
@@ -1121,6 +1124,26 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
     context.read<OrderProvider>().setStatusFilter(status);
   }
 
+  /// Счётчик на вкладке фильтра доставки.
+  ///
+  /// «Открытые», «Оплачено курьером» и «Не доставлены» — три взгляда на один
+  /// загруженный список живых заказов, их считаем здесь. «Доставлены» и
+  /// «Отменён» бокс отдаёт отдельным запросом: число есть только у того из
+  /// них, что открыт сейчас.
+  String? _deliveryChipCount(_DeliveryChip chip) {
+    final provider = context.watch<OrderProvider>();
+    if (_status != chip.status) return null;
+    if (chip.status != kOrdersLive) return '${provider.totalOrders}';
+    final runs = context.watch<CouriersBloc>().state;
+    final orders = provider.orders;
+    if (chip.onlyFailed) {
+      return '${orders.where((o) => deliveryStage(o, runs.deliveryFor(o.id)) == DeliveryStage.failed).length}';
+    }
+    final split = splitCourierPaid(orders, runs.deliveryFor);
+    if (chip.onlyCourierPaid) return '${split.courierPaid.length}';
+    return '${split.open.where((o) => deliveryStage(o, runs.deliveryFor(o.id))?.isActive ?? true).length}';
+  }
+
   Widget _buildTypeHeader() {
     final l10n = l10nOf(context);
     final isDelivery = _showingType == 'DELIVERY';
@@ -1163,6 +1186,7 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
           tabs: [
             for (final chip in chips)
               GlassTab(
+                count: _deliveryChipCount(chip),
                 value: chip,
                 label: switch (chip) {
                   _DeliveryChip.live => l10n.ordersFilterLive,
@@ -1189,9 +1213,20 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
         value: _status ?? kOrdersLive,
         onChanged: _pickStatus,
         tabs: [
-          GlassTab(value: kOrdersLive, label: l10n.ordersFilterLive),
-          GlassTab(value: 'CLOSED', label: l10n.orderStatusClosed),
-          GlassTab(value: 'CANCELLED', label: l10n.orderStatusCancelled),
+          for (final (value, label) in [
+            (kOrdersLive, l10n.ordersFilterLive),
+            ('CLOSED', l10n.orderStatusClosed),
+            ('CANCELLED', l10n.orderStatusCancelled),
+          ])
+            GlassTab(
+              value: value,
+              label: label,
+              // Счётчик — только у открытого сейчас фильтра: остальные
+              // списки бокс ещё не отдавал, и считать в них нечего.
+              count: (_status ?? kOrdersLive) == value
+                  ? '${context.watch<OrderProvider>().totalOrders}'
+                  : null,
+            ),
         ],
       ),
       searchHint: l10n.searchPhoneOrOrder,

@@ -560,7 +560,7 @@ class _JoinHint extends StatelessWidget {
       padding: const EdgeInsets.only(left: AppSpace.g6, right: AppSpace.g1),
       child: Row(
         children: [
-          const Icon(Icons.swap_horiz, size: 20, color: AppColors.ink),
+          const GlassGlyph.of(Icons.swap_horiz, size: 20, color: AppColors.ink),
           const SizedBox(width: AppSpace.g3),
           Expanded(
             child: Text(
@@ -1074,11 +1074,10 @@ class _SmallTable extends StatelessWidget {
                 if (paused)
                   Padding(
                     padding: const EdgeInsets.only(right: 2),
-                    child: Icon(
+                    child: GlassGlyph.of(
                       Icons.pause,
                       size: 14,
                       color: colors.label,
-                      semanticLabel: l10n.ttPaused,
                     ),
                   ),
                 Text(
@@ -1177,7 +1176,7 @@ class _TableNumber extends StatelessWidget {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(Icons.link, size: 12, color: colors.label),
+                      GlassGlyph.of(Icons.link, size: 12, color: colors.label),
                       const SizedBox(width: 2),
                       Flexible(
                         child: Text(
@@ -1406,7 +1405,7 @@ class _TableDetails extends StatelessWidget {
                           alignment: PlaceholderAlignment.middle,
                           child: Padding(
                             padding: EdgeInsets.only(right: 4),
-                            child: Icon(
+                            child: GlassGlyph.of(
                               Icons.event_seat_outlined,
                               size: 14,
                               color: AppColors.textTertiary,
@@ -1431,7 +1430,7 @@ class _TableDetails extends StatelessWidget {
                           alignment: PlaceholderAlignment.middle,
                           child: Padding(
                             padding: EdgeInsets.only(right: 4),
-                            child: Icon(
+                            child: GlassGlyph.of(
                               Icons.person_outline,
                               size: 14,
                               color: AppColors.textTertiary,

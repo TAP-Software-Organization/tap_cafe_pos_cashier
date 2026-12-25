@@ -656,7 +656,10 @@ void main() {
       findsOneWidget,
     );
     // Одна кнопка — копия чека закрытого заказа (6 дек 2026).
-    expect(find.byType(DsButton), findsOneWidget);
+    // У панели доставки кнопок нет вовсе; единственная на карточке —
+    // стеклянная таблетка копии чека.
+    expect(find.byType(DsButton), findsNothing);
+    expect(find.byType(GlassPill), findsOneWidget);
     expect(find.byKey(const ValueKey('order-reprint-closed')), findsOneWidget);
   });
 

@@ -177,7 +177,7 @@ class _BookingPreorderScreenState extends State<BookingPreorderScreen> {
                 child: Row(
                   children: [
                     IconButton(
-                      icon: const Icon(Icons.close),
+                      icon: const GlassGlyph.of(Icons.close),
                       onPressed: () => Navigator.of(context).pop(),
                     ),
                     const SizedBox(width: AppSpace.s2),
@@ -371,13 +371,13 @@ class _Line extends StatelessWidget {
           if (isNew) ...[
             IconButton(
               visualDensity: VisualDensity.compact,
-              icon: const Icon(Icons.remove, size: 18),
+              icon: const GlassGlyph.of(Icons.remove, size: 18),
               onPressed: onDecrement,
             ),
             Text('$quantity', style: style),
             IconButton(
               visualDensity: VisualDensity.compact,
-              icon: const Icon(Icons.add, size: 18),
+              icon: const GlassGlyph.of(Icons.add, size: 18),
               onPressed: onIncrement,
             ),
           ] else

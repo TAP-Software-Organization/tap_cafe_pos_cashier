@@ -7073,4 +7073,19 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get ordersGlassToday => 'Şu gün';
+
+  @override
+  String get ordersGlassAssignCourier => 'Kurýer bellemek';
+
+  @override
+  String get ordersGlassHandToCourier => 'Kurýere bermek';
+
+  @override
+  String get ordersGlassCourierMoney => 'Kurýer puly tabşyrdy';
+
+  @override
+  String get ordersGlassReceipt => 'Çek';
+
+  @override
+  String get ordersGlassBill => 'Hasap';
 }

@@ -401,169 +401,197 @@ class _BookingRow extends StatelessWidget {
       label: text,
       icon: icon,
       tone: tone,
-      height: AppLayout.touchMin,
+      height: AppLayout.control,
       horizontalPadding: AppSpace.g6,
       blur: false,
       onPressed: onPressed,
     );
 
-    final facts = Column(
+    // Действия брони — те же шесть и при тех же условиях. Справа в строке,
+    // как на макете: чёрное — следующий шаг, остальные белые, отказ красным
+    // текстом. Не помещаются — переносятся под строку.
+    final actions = <Widget>[
+      if (booking.isOpen) ...[
+        if (booking.isUnanswered)
+          action(l10n.bookingConfirm, onConfirm, tone: GlassPillTone.selected),
+        // Seating needs somewhere to sit, which is the one thing a
+        // booking from outside never arrives with — and an answer
+        // first. Seating one nobody had agreed to took the table and
+        // started the kitchen, leaving "confirm" still offered on a
+        // party already eating.
+        if (booking.hasTable && !booking.isUnanswered)
+          action(l10n.bookingSeat, onSeat, tone: GlassPillTone.selected),
+        // Giving a booking its table and moving it to another are
+        // different things to be about to do.
+        action(
+          booking.hasTable ? l10n.bookingChangeTable : l10n.bookingAssignTable,
+          onPickTable,
+          icon: Icons.edit_outlined,
+        ),
+        // Предзаказ берут, пока еда не ушла на кухню: после посадки
+        // блюда дописывают в заказ стола.
+        if (booking.preorder?.isCooking != true)
+          action(
+            booking.hasPreorder
+                ? l10n.bookingEditPreorder
+                : l10n.bookingAddPreorder,
+            onPreorder,
+          ),
+        action(l10n.bookingNoShow, onNoShow),
+        action(l10n.bookingDecline, onDecline, tone: GlassPillTone.danger),
+      ],
+    ];
+
+    final local = booking.reservedFor.toLocal();
+    final note = (booking.notes ?? '').trim();
+
+    final time = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(
+            DateFormat('HH:mm').format(local),
+            style: AppStyle.total.copyWith(color: AppColors.ink, fontSize: 26),
+            maxLines: 1,
+          ),
+        ),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(
+            _sameDay(local, DateTime.now())
+                ? l10n.ordersGlassToday.toLowerCase()
+                : DateFormat('d MMM').format(local),
+            style: AppStyle.caption.copyWith(color: AppColors.ink3),
+            maxLines: 1,
+          ),
+        ),
+      ],
+    );
+
+    final who = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          booking.customerName,
+          style: AppStyle.body.copyWith(color: AppColors.ink),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+        const SizedBox(height: 2),
+        Text(
+          booking.customerPhone,
+          style: AppStyle.caption.copyWith(color: AppColors.ink2),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+      ],
+    );
+
+    final what = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
         Row(
           children: [
-            Expanded(
+            Flexible(
+              child: GlassChip(
+                label: booking.tableName ?? l10n.bookingNoTable,
+                kind: GlassChipKind.book,
+              ),
+            ),
+            const SizedBox(width: AppSpace.g4),
+            Flexible(
               child: Text(
-                booking.customerName,
-                style: AppStyle.body.copyWith(
-                  color: AppColors.ink,
-                  fontWeight: FontWeight.w800,
-                ),
+                l10n.bookingGuests(booking.guestsCount),
+                style: AppStyle.label.copyWith(color: AppColors.ink),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
             ),
-            const SizedBox(width: AppSpace.g3),
-            GlassChip(label: label, kind: tone),
           ],
         ),
-        const SizedBox(height: 2),
+        const SizedBox(height: 4),
+        // «18 дек, 14:00 – 20:00»: до какого часа стол держат, и то, что
+        // гость просил.
         Text(
-          [
-            when,
-            l10n.bookingGuests(booking.guestsCount),
-            booking.tableName ?? l10n.bookingNoTable,
-          ].join(' · '),
-          style: AppStyle.label.copyWith(
-            color: AppColors.ink2,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        Text(
-          booking.customerPhone,
+          [when, if (note.isNotEmpty) note].join(' · '),
           style: AppStyle.caption.copyWith(color: AppColors.ink2),
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
         ),
-        if (booking.hasPreorder)
-          Padding(
-            padding: const EdgeInsets.only(top: AppSpace.s2),
-            child: _PreorderPanel(
-              preorder: booking.preorder!,
-              booking: booking,
-            ),
-          ),
-        if ((booking.notes ?? '').trim().isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(top: 4),
-            child: Text(
-              booking.notes!.trim(),
-              style: AppStyle.caption.copyWith(color: AppColors.textBrand),
-            ),
-          ),
-        if (booking.isOpen) ...[
-          const SizedBox(height: AppSpace.g4),
-          Wrap(
-            spacing: AppSpace.g3,
-            runSpacing: AppSpace.g3,
-            children: [
-              if (booking.isUnanswered)
-                // Ответить на бронь — главное, что с ней можно сделать:
-                // чёрная, как выбранное. Красная на экране одна.
-                action(
-                  l10n.bookingConfirm,
-                  onConfirm,
-                  tone: GlassPillTone.selected,
-                ),
-              // Giving a booking its table and moving it to another are
-              // different things to be about to do. The same words with an
-              // ellipsis made the cashier read the row above to find out
-              // which one this was.
-              action(
-                booking.hasTable
-                    ? l10n.bookingChangeTable
-                    : l10n.bookingAssignTable,
-                onPickTable,
-              ),
-              // Seating needs somewhere to sit, which is the one thing a
-              // booking from outside never arrives with — and an answer
-              // first. Seating one nobody had agreed to took the table and
-              // started the kitchen, leaving "confirm" still offered on a
-              // party already eating.
-              if (booking.hasTable && !booking.isUnanswered)
-                action(l10n.bookingSeat, onSeat, tone: GlassPillTone.selected),
-              // Предзаказ берут, пока еда не ушла на кухню: после посадки
-              // блюда дописывают в заказ стола.
-              if (booking.preorder?.isCooking != true)
-                action(
-                  booking.hasPreorder
-                      ? l10n.bookingEditPreorder
-                      : l10n.bookingAddPreorder,
-                  onPreorder,
-                  icon: Icons.restaurant_menu,
-                ),
-              action(l10n.bookingNoShow, onNoShow),
-              action(
-                l10n.bookingDecline,
-                onDecline,
-                tone: GlassPillTone.danger,
-              ),
-            ],
-          ),
-        ],
       ],
     );
 
-    final local = booking.reservedFor.toLocal();
+    final status = GlassChip(label: label, kind: tone);
+
     return Container(
-      margin: const EdgeInsets.only(bottom: AppSpace.g3),
-      padding: const EdgeInsets.all(AppSpace.g6),
-      decoration: BoxDecoration(
-        color: AppColors.glassStrong,
-        borderRadius: BorderRadius.circular(AppRadius.tile),
-        border: Border.all(
-          color: booking.isUnanswered ? AppColors.brand : AppColors.glassEdge,
-          width: booking.isUnanswered ? 1.5 : 1,
-        ),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpace.g5,
+        vertical: AppSpace.g6,
       ),
-      // В разделе во всю ширину час брони стоит крупно слева, как на макете;
-      // в узкой шторке ему места нет, и он остаётся в строке под именем.
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: AppColors.hair)),
+      ),
       child: LayoutBuilder(
         builder: (context, box) {
-          if (box.maxWidth < 560) return facts;
-          return Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SizedBox(
-                width: 104,
-                child: Column(
+          final wide = box.maxWidth >= 620;
+          final preorder = booking.hasPreorder
+              ? Padding(
+                  padding: const EdgeInsets.only(top: AppSpace.g4),
+                  child: _PreorderPanel(
+                    preorder: booking.preorder!,
+                    booking: booking,
+                  ),
+                )
+              : null;
+          final buttons = Wrap(
+            spacing: AppSpace.g3,
+            runSpacing: AppSpace.g3,
+            alignment: wide ? WrapAlignment.end : WrapAlignment.start,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [status, ...actions],
+          );
+          if (!wide) {
+            // Узкая шторка: то же самое столбиком.
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        DateFormat('HH:mm').format(local),
-                        style: AppStyle.total.copyWith(color: AppColors.ink),
-                        maxLines: 1,
-                      ),
-                    ),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        _sameDay(local, DateTime.now())
-                            ? l10n.ordersGlassToday
-                            : DateFormat('d MMM').format(local),
-                        style: AppStyle.caption.copyWith(color: AppColors.ink2),
-                        maxLines: 1,
-                      ),
-                    ),
+                    SizedBox(width: 92, child: time),
+                    Expanded(child: who),
                   ],
                 ),
+                const SizedBox(height: AppSpace.g3),
+                what,
+                ?preorder,
+                const SizedBox(height: AppSpace.g4),
+                buttons,
+              ],
+            );
+          }
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                children: [
+                  SizedBox(width: 110, child: time),
+                  SizedBox(width: 170, child: who),
+                  const SizedBox(width: AppSpace.g5),
+                  Expanded(flex: 2, child: what),
+                  const SizedBox(width: AppSpace.g5),
+                  Expanded(flex: 3, child: buttons),
+                ],
               ),
-              const SizedBox(width: AppSpace.g5),
-              Expanded(child: facts),
+              ?preorder,
             ],
           );
         },
@@ -790,7 +818,10 @@ class _NewBookingDialogState extends State<_NewBookingDialog> {
                         suffixIcon: _until == null
                             ? null
                             : IconButton(
-                                icon: const Icon(Icons.close, size: 18),
+                                icon: const GlassGlyph.of(
+                                  Icons.close,
+                                  size: 18,
+                                ),
                                 tooltip: l10n.bookingClearEnd,
                                 onPressed: () => setState(() => _until = null),
                               ),

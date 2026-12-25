@@ -385,6 +385,11 @@ PosOrder demoOrder({
     'total': total.toStringAsFixed(2),
     'subtotal': total.toStringAsFixed(2),
     'amountPaid': '0.00',
+    if (type == 'DELIVERY') ...{
+      'deliveryFee': '15.00',
+      'courierDue': (total - 15).toStringAsFixed(2),
+      'courierDueLeft': (total - 15).toStringAsFixed(2),
+    },
     'items': [
       _line('$id-1', 'Плов по-ашхабадски', 2, 45),
       _line('$id-2', 'Салат «Ачык-чучук»', 1, 28),

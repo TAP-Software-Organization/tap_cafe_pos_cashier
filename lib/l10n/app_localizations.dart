@@ -12533,6 +12533,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Today'**
   String get ordersGlassToday;
+
+  /// No description provided for @ordersGlassAssignCourier.
+  ///
+  /// In en, this message translates to:
+  /// **'Assign courier'**
+  String get ordersGlassAssignCourier;
+
+  /// No description provided for @ordersGlassHandToCourier.
+  ///
+  /// In en, this message translates to:
+  /// **'Hand to courier'**
+  String get ordersGlassHandToCourier;
+
+  /// No description provided for @ordersGlassCourierMoney.
+  ///
+  /// In en, this message translates to:
+  /// **'Courier paid in'**
+  String get ordersGlassCourierMoney;
+
+  /// No description provided for @ordersGlassReceipt.
+  ///
+  /// In en, this message translates to:
+  /// **'Receipt'**
+  String get ordersGlassReceipt;
+
+  /// No description provided for @ordersGlassBill.
+  ///
+  /// In en, this message translates to:
+  /// **'Bill'**
+  String get ordersGlassBill;
 }
 
 class _AppLocalizationsDelegate

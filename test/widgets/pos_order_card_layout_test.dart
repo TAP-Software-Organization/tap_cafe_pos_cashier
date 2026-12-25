@@ -678,16 +678,17 @@ void main() {
       ],
     });
 
-    Future<DsButton> billButton(WidgetTester tester, PosOrder order) async {
+    Future<GlassPill> billButton(WidgetTester tester, PosOrder order) async {
       await _pump(tester, order, const Size(1280, 900));
       final l10n = await AppLocalizations.delegate.load(const Locale('ru'));
-      return tester.widget<DsButton>(
+      // Кнопки карточки в облике «Стекло» — таблетки `GlassPill`.
+      return tester.widget<GlassPill>(
         find
             .ancestor(
               of: find.text(
                 order.hasUnbilledItems ? l10n.billRest : l10n.billAgain,
               ),
-              matching: find.byType(DsButton),
+              matching: find.byType(GlassPill),
             )
             .first,
       );
