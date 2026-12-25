@@ -1,9 +1,5 @@
-// Пункт 4 сведения не закончен: окно подтверждения ещё прежнее, эти проверки
-// написаны под новый вид. Снять @Skip вместе с правкой confirm_dialog.dart.
-@Skip('окно подтверждения ещё не переложено в «Стекло» (сведение, пункт 4)')
-library;
-
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tap_console/utils/colors.dart';
 import 'package:tap_console/utils/tokens.dart';
@@ -190,4 +186,88 @@ void main() {
     expect(find.text('Delete'), findsOneWidget);
     expect(find.text('Cancel'), findsOneWidget);
   });
+
+  // Окно подтверждает деньги: в текст пишут номер заказа, гостя, адрес и
+  // курьера (`OrderActions.confirmBody`). На узком окне всё это должно быть
+  // видно целиком — без обрезки и без прокрутки.
+  const who =
+      'Заказ № 1048 · Огулджерен Бердымухамедова · '
+      'мкр. Парахат 7/3, дом 12, подъезд 4, кв. 187, домофон 187К\n'
+      'Курьер: Довлетгельды Аннамухаммедов\n';
+  const money = <({String title, String body, String yes, bool danger})>[
+    (
+      title: 'Принять 1 250.00 m от курьера?',
+      body:
+          'Наличными, в текущую смену. Довлетгельды Аннамухаммедов возьмёт '
+          'с гостя 1 250.00 m.',
+      yes: 'Принять 1 250.00 m',
+      danger: false,
+    ),
+    (
+      title: 'Принять 1 250.00 m картой?',
+      body: 'Гость оплатил картой у двери. Заказ закроется.',
+      yes: 'Принять 1 250.00 m',
+      danger: false,
+    ),
+    (
+      title: 'Заказ доставлен?',
+      body: 'Курьер отдал заказ гостю. Заказ завершится и уйдёт в историю.',
+      yes: 'Доставлен',
+      danger: false,
+    ),
+    (
+      title: 'Выдать заказ № 1048?',
+      body: 'Гость забрал заказ. Заказ завершится и уйдёт в историю.',
+      yes: 'Выдать',
+      danger: false,
+    ),
+    (
+      title: 'Отменить заказ?',
+      body: 'Гость уже оплатил 1 250.00 m — деньги нужно вернуть.',
+      yes: 'Отменить заказ',
+      danger: true,
+    ),
+  ];
+
+  for (final ask in money) {
+    testWidgets('«${ask.title}» на 1024×768 виден целиком', (tester) async {
+      final message = '$who${ask.body}';
+      await _open(
+        tester,
+        glassNarrow,
+        title: ask.title,
+        message: message,
+        confirmLabel: ask.yes,
+        destructive: ask.danger,
+      );
+      expect(tester.takeException(), isNull);
+
+      final card = tester.getRect(find.byKey(_card));
+      for (final text in [ask.title, message, ask.yes, 'Отмена']) {
+        final finder = find.descendant(
+          of: find.byKey(_card),
+          matching: find.text(text),
+        );
+        expect(finder, findsOneWidget, reason: text);
+        final paragraph = tester.renderObject<RenderParagraph>(finder);
+        expect(paragraph.didExceedMaxLines, isFalse, reason: text);
+        final rect = tester.getRect(finder);
+        expect(card.contains(rect.topLeft), isTrue, reason: text);
+        expect(card.contains(rect.bottomRight), isTrue, reason: text);
+      }
+      // Листать нечего: текст поместился.
+      final scroll = tester.state<ScrollableState>(
+        find.descendant(
+          of: find.byKey(_card),
+          matching: find.byType(Scrollable),
+        ),
+      );
+      expect(scroll.position.maxScrollExtent, 0);
+      // Кнопки в один ряд.
+      expect(
+        tester.getRect(find.byKey(_yes)).top,
+        tester.getRect(find.byKey(_no)).top,
+      );
+    });
+  }
 }
