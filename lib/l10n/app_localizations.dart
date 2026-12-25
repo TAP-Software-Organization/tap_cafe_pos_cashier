@@ -12671,6 +12671,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Preorder'**
   String get ordersGlassPreorder;
+
+  /// No description provided for @ordersGlassCourierPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Courier paid'**
+  String get ordersGlassCourierPaid;
 }
 
 class _AppLocalizationsDelegate

@@ -7260,4 +7260,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get ordersGlassPreorder => 'Preorder';
+
+  @override
+  String get ordersGlassCourierPaid => 'Courier paid';
 }

@@ -2736,5 +2736,6 @@
   "ordersGlassOrderNo": "Sargyt № {number}",
   "ordersGlassHandOverTitle": "Sargyt № {number} berilsinmi?",
   "ordersGlassHandOverBody": "Paket myhmana berilýär. «Berildi» belligini kassada soň aýryp bolmaýar.",
-  "ordersGlassPreorder": "Öňünden sargyt"
+  "ordersGlassPreorder": "Öňünden sargyt",
+  "ordersGlassCourierPaid": "Kurýer töledi"
 }

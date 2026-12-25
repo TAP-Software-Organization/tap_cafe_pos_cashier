@@ -598,8 +598,10 @@ List<Reservation> demoBookings() {
     String? tableId,
     String? tableName,
     String? notes,
+    Preorder? preorder,
   }) => Reservation(
     id: id,
+    preorder: preorder,
     customerName: name,
     customerPhone: phone,
     guestsCount: guests,
@@ -649,6 +651,42 @@ List<Reservation> demoBookings() {
       'CONFIRMED',
       tableId: 't18',
       tableName: 'Стол 18',
+      // Еда уже на кухне: править предзаказ поздно, состав — только
+      // посмотреть («Изменить» → «Предзаказ»).
+      preorder: Preorder(
+        id: 'p31',
+        orderNumber: 31,
+        status: 'COOKING',
+        total: 191,
+        sentAt: DateTime(
+          DateTime.now().year,
+          DateTime.now().month,
+          DateTime.now().day,
+          20,
+          45,
+        ),
+        items: const [
+          PreorderLine(
+            id: 'p31-1',
+            name: 'Плов по-ашхабадски',
+            quantity: 2,
+            total: 90,
+          ),
+          PreorderLine(
+            id: 'p31-2',
+            name: 'Шашлык из баранины',
+            quantity: 1,
+            total: 73,
+            note: 'Прожарка средняя, без лука',
+          ),
+          PreorderLine(
+            id: 'p31-3',
+            name: 'Салат «Ачык-чучук»',
+            quantity: 1,
+            total: 28,
+          ),
+        ],
+      ),
     ),
     r(
       'b4',

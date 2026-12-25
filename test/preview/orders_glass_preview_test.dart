@@ -147,6 +147,39 @@ void main() {
       await _snap(tester, 'orders_glass_bookings_menu_$tag.png');
     });
 
+    testWidgets('окно состава предзаказа, $tag', (tester) async {
+      await _open(tester, size);
+      await openOrdersSection(tester, 'bookings');
+      // Третья бронь — Сердар: его предзаказ уже на кухне.
+      await tester.tap(find.byKey(const ValueKey('booking-change')).at(2));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.byKey(const ValueKey('booking-move-viewPreorder')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      await _snap(tester, 'orders_glass_dialog_preorder_$tag.png');
+    });
+
+    testWidgets('окно «Выдать» из строки, $tag', (tester) async {
+      await _open(tester, size);
+      await openOrdersSection(tester, 'takeaway');
+      await tester.tap(find.byKey(const ValueKey('order-row-main')).last);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await _snap(tester, 'orders_glass_dialog_hand_over_$tag.png');
+    });
+
+    testWidgets('окно денег курьера из строки, $tag', (tester) async {
+      await _open(tester, size);
+      await openOrdersSection(tester, 'delivery');
+      await tester.tap(
+        find.byKey(const ValueKey('order-row-courier-paid')).last,
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await _snap(tester, 'orders_glass_dialog_courier_money_$tag.png');
+    });
+
     testWidgets('окно периода, $tag', (tester) async {
       await _open(tester, size);
       await openOrdersSection(tester, 'all');

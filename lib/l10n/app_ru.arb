@@ -2725,5 +2725,6 @@
   "ordersGlassOrderNo": "Заказ № {number}",
   "ordersGlassHandOverTitle": "Выдать заказ № {number}?",
   "ordersGlassHandOverBody": "Пакет уходит гостю. Отметку «Выдан» в кассе потом не снять.",
-  "ordersGlassPreorder": "Предзаказ"
+  "ordersGlassPreorder": "Предзаказ",
+  "ordersGlassCourierPaid": "Курьер оплатил"
 }

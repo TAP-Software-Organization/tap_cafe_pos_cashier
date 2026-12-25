@@ -7330,4 +7330,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get ordersGlassPreorder => 'Предзаказ';
+
+  @override
+  String get ordersGlassCourierPaid => 'Курьер оплатил';
 }

@@ -164,7 +164,7 @@ void main() {
     expect(find.text('Принять 200.00 m от курьера?'), findsNothing);
     expect(orders.paid, ['a']);
     // И карточку мимоходом не раскрывает: занятая кнопка гасит касание.
-    expect(find.text('Курьер оплатил 200.00 m'), findsNothing);
+    expect(find.byKey(const ValueKey('delivery-panel')), findsNothing);
 
     // Сосед работает как работал — и окно называет именно его.
     await tester.tap(_moneyButton('b'));

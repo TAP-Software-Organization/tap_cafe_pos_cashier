@@ -7163,4 +7163,7 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get ordersGlassPreorder => 'Öňünden sargyt';
+
+  @override
+  String get ordersGlassCourierPaid => 'Kurýer töledi';
 }

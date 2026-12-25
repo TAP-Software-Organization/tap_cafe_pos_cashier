@@ -25,8 +25,9 @@ Future<DeliveryHarness> _pump(
   CourierDelivery? delivery,
   List<String> permissions = fullCashier,
   VoidCallback? onToggle,
+  Size size = const Size(1280, 800),
 }) async {
-  tester.view.physicalSize = const Size(1280, 800);
+  tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
 
@@ -229,6 +230,27 @@ void main() {
       findsOneWidget,
     );
     expect(find.textContaining('kw. 4\nКурьер: Merdan'), findsOneWidget);
+  });
+
+  testWidgets('на узком экране та же кнопка без суммы — сумму называет окно', (
+    tester,
+  ) async {
+    final harness = await _pump(
+      tester,
+      deliveryOrder(),
+      delivery: run(DeliveryRunStatus.assigned),
+      size: const Size(1024, 768),
+    );
+
+    expect(find.text('Курьер оплатил'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.tap(_courierPaid);
+    await tester.pumpAndSettle();
+    expect(find.text('Принять 120.00 m от курьера?'), findsOneWidget);
+    await tester.tap(find.text('Принять 120.00 m'));
+    await tester.pumpAndSettle();
+
+    expect(harness.ordersApi.payments.single.amount, 120);
   });
 
   testWidgets('передумали в вопросе — денег не взяли', (tester) async {

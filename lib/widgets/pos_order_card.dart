@@ -39,6 +39,9 @@ class _AddonRow {
   final double price;
 }
 
+/// Блок кнопок строки доставки на узком экране.
+const double _kNarrowDeliveryBlock = 218;
+
 class PosOrderCard extends StatelessWidget {
   const PosOrderCard({
     super.key,
@@ -315,9 +318,13 @@ class PosOrderCard extends StatelessWidget {
         return stage == DeliveryStage.takenUnpaid
             ? courierPaid(l10n.ordersGlassCourierMoney, _RowTone.glass)
             : courierPaid(
-                l10n.courierPaidAction(
-                  Money.format(DeliveryMoney.of(order).toPay),
-                ),
+                // На узком экране сумма в кнопку не входит — подпись ужалась
+                // бы до нечитаемой; сумму называет окно с вопросом.
+                GlassLayout.of(context).narrow
+                    ? l10n.ordersGlassCourierPaid
+                    : l10n.courierPaidAction(
+                        Money.format(DeliveryMoney.of(order).toPay),
+                      ),
                 stage == DeliveryStage.courierToPay
                     ? _RowTone.selected
                     : _RowTone.glass,
@@ -367,8 +374,17 @@ class PosOrderCard extends StatelessWidget {
     final actions = _actions(context, delivery);
     final status = order.orderStatus.toUpperCase();
     final busy = _rowBusy(context);
-    final mainWidth = g.narrow ? 132.0 : 178.0;
-    final secondWidth = g.narrow ? 100.0 : 128.0;
+    // На узком экране вторая кнопка шире первой подписи не бывает («Выдать»
+    // короче, чем «Оплатить» со значком), поэтому место делится почти
+    // поровну — иначе «Оплатить» ужималась и читалась мельче «Счёта».
+    final mainWidth = g.narrow ? 122.0 : 178.0;
+    final secondWidth = g.narrow ? 110.0 : 128.0;
+    // Все кнопки строки доставки занимают один и тот же блок. На узком он
+    // уже: освободившееся место отдано подписи под суммой, где стоит стадия
+    // («Забрал без оплаты») — её нельзя обрезать.
+    final deliveryBlock = g.narrow
+        ? _kNarrowDeliveryBlock
+        : mainWidth + AppSpace.g5 + secondWidth;
 
     if (_waiting) {
       // Новый заказ открывают, а не принимают вслепую: внутри виден состав
@@ -381,7 +397,9 @@ class PosOrderCard extends StatelessWidget {
               : l10n.ordersGlassOpen,
           icon: Icons.chevron_right,
           tone: actions.mayCreate ? _RowTone.primary : _RowTone.glass,
-          width: mainWidth + secondWidth + AppSpace.g5,
+          width: delivery != null
+              ? deliveryBlock
+              : mainWidth + secondWidth + AppSpace.g5,
           onPressed: onToggleExpanded,
         ),
       ];
@@ -414,11 +432,12 @@ class PosOrderCard extends StatelessWidget {
             onPressed: busy ? null : actions.pay,
           );
         }
-        final block = mainWidth + AppSpace.g5 + secondWidth;
         main = _deliveryRowMain(
           context,
           actions,
-          second == null ? block : block - AppLayout.control - AppSpace.g5,
+          second == null
+              ? deliveryBlock
+              : deliveryBlock - AppLayout.control - AppSpace.g5,
         );
       }
     } else {
@@ -620,7 +639,14 @@ class PosOrderCard extends StatelessWidget {
               if (!expanded) ...[
                 const SizedBox(width: AppSpace.g5),
                 SizedBox(
-                  width: g.narrow ? 112 : 170,
+                  // На узком экране сумме тесно только рядом с кнопками:
+                  // во «Всех заказах» их нет, и колонка держит полную
+                  // ширину; у доставки под суммой стоит стадия.
+                  width: !g.narrow || !rowActions
+                      ? 170
+                      : delivery != null
+                      ? 136
+                      : 112,
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     crossAxisAlignment: CrossAxisAlignment.end,
@@ -1595,14 +1621,24 @@ class PosOrderCard extends StatelessWidget {
           ),
           const SizedBox(height: AppSpace.s2),
           // Чёрная — следующий шаг; красная в карточке одна, «Принять».
-          GlassPill(
-            label: l10nOf(context).acceptNewItems,
-            tone: GlassPillTone.selected,
-            expand: true,
-            blur: false,
-            horizontalPadding: 10,
-            onPressed: actions.acceptNewItems,
-          ),
+          // На узком экране «Принять и отправить на кухню» в колонку не
+          // входит: там подпись ужимается целиком, а не теряет конец.
+          if (GlassLayout.of(context).narrow)
+            _RowButton(
+              label: l10nOf(context).acceptNewItems,
+              tone: _RowTone.selected,
+              width: double.infinity,
+              onPressed: actions.acceptNewItems,
+            )
+          else
+            GlassPill(
+              label: l10nOf(context).acceptNewItems,
+              tone: GlassPillTone.selected,
+              expand: true,
+              blur: false,
+              horizontalPadding: 10,
+              onPressed: actions.acceptNewItems,
+            ),
         ],
       ),
     );

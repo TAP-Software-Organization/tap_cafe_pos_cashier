@@ -1137,7 +1137,10 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
             OrdersGlassSearchField(
               controller: _searchController,
               hintText: searchHint,
-              width: narrow ? 190 : (searchFolded ? 240 : 272),
+              // Раскрытое из лупы поле на узком экране делит ряд с «Новым
+              // заказом»; постоянное — нет, и «Стол или номер заказа» в нём
+              // должно читаться целиком.
+              width: searchFolded ? (narrow ? 190 : 240) : 272,
               autofocus: searchFolded,
               onChanged: _onSearchChanged,
               // Свернуть обратно в лупу — и снять то, что искали.

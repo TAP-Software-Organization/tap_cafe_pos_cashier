@@ -41,6 +41,19 @@ class ReservationsPanel extends StatelessWidget {
       ReservationsDrawer(embedded: true, onNewBooking: onNewBooking);
 }
 
+/// Формат даты на языке кассы: «25 дек.», а не «25 Dec» в русской кассе.
+/// Туркменских названий месяцев в intl нет — там остаётся общий вид.
+DateFormat _dateFormat(String pattern) {
+  if (LanguageProvider.instance.lang == 'ru') {
+    try {
+      return DateFormat(pattern, 'ru');
+    } catch (_) {
+      // Данные языка ещё не загружены — общий вид лучше, чем падение.
+    }
+  }
+  return DateFormat(pattern);
+}
+
 /// Слова, которыми кассир называет стол в поиске, на языках кассы.
 const _tableWords = ['стол', 'table', 'stol'];
 
@@ -714,7 +727,7 @@ class _BookingRow extends StatelessWidget {
           child: Text(
             _sameDay(local, DateTime.now())
                 ? l10n.ordersGlassToday.toLowerCase()
-                : DateFormat('d MMM').format(local),
+                : _dateFormat('d MMM').format(local),
             style: AppStyle.caption.copyWith(color: AppColors.ink3),
             maxLines: 1,
           ),
@@ -839,12 +852,14 @@ class _BookingRow extends StatelessWidget {
                 const SizedBox(width: 18),
                 Expanded(flex: 2, child: what),
               ],
-              // Действия в строке держат свою ширину, пока она есть; на
-              // тесной строке ужимаются целиком, а не выпадают за край.
+              // Действия занимают столько, сколько им нужно, — остальное
+              // достаётся столу и предзаказу, иначе «Предзаказ на 191.00 m ·
+              // на кухне с 20:45» обрезался рядом с пустым местом. На тесной
+              // строке действия ужимаются целиком, а не выпадают за край.
               if (beside) ...[
                 const SizedBox(width: 16),
-                Expanded(
-                  flex: 3,
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: box.maxWidth * 0.5),
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerRight,
@@ -1221,7 +1236,7 @@ class _NewBookingDialogState extends State<_NewBookingDialog> {
           GlassInfoRow(
             key: const ValueKey('booking-when'),
             icon: Icons.event_outlined,
-            title: DateFormat('d MMM, HH:mm').format(_when),
+            title: _dateFormat('d MMM, HH:mm').format(_when),
             subtitle: l10n.bookingWhen,
             onTap: _pickWhen,
           ),
