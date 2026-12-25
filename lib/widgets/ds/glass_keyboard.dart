@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'glass_icons.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../utils/colors.dart';
@@ -497,7 +498,11 @@ class GlassKeyboardState extends State<GlassKeyboard> {
               child: _Key(
                 service: true,
                 onTap: clear,
-                child: const Icon(Icons.close, size: 24, color: AppColors.ink),
+                child: const GlassGlyph.of(
+                  Icons.close,
+                  size: 24,
+                  color: AppColors.ink,
+                ),
               ),
             ),
           ),
@@ -512,7 +517,7 @@ class GlassKeyboardState extends State<GlassKeyboard> {
                 child: _Key(
                   service: true,
                   onTap: widget.onHide,
-                  child: const Icon(
+                  child: const GlassGlyph.of(
                     Icons.keyboard_arrow_down,
                     size: 26,
                     color: AppColors.ink,
@@ -577,7 +582,7 @@ class GlassKeyboardState extends State<GlassKeyboard> {
               semantics: labels.shift,
               active: !_symbolsOn && _shift != _Shift.off,
               onTap: _symbolsOn ? null : _toggleShift,
-              child: Icon(
+              child: GlassGlyph.of(
                 _shift == _Shift.locked
                     ? Icons.keyboard_capslock
                     : Icons.arrow_upward,
@@ -599,7 +604,10 @@ class GlassKeyboardState extends State<GlassKeyboard> {
                   child: _Key(
                     service: true,
                     onTap: backspace,
-                    child: const Icon(Icons.backspace_outlined, size: 24),
+                    child: const GlassGlyph.of(
+                      Icons.backspace_outlined,
+                      size: 24,
+                    ),
                   ),
                 ),
               ),
@@ -660,13 +668,13 @@ class GlassKeyboardState extends State<GlassKeyboard> {
               flex: 2,
               semantics: labels.cursorLeft,
               onTap: () => _moveCursor(-1),
-              child: const Icon(Icons.chevron_left, size: 24),
+              child: const GlassGlyph.of(Icons.chevron_left, size: 24),
             ),
             _service(
               flex: 2,
               semantics: labels.cursorRight,
               onTap: () => _moveCursor(1),
-              child: const Icon(Icons.chevron_right, size: 24),
+              child: const GlassGlyph.of(Icons.chevron_right, size: 24),
             ),
             Expanded(
               flex: 4,

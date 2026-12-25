@@ -23,7 +23,7 @@ class AppStyle {
   static const String fontFamily = 'Nunito';
 
   static const FontWeight _regular = FontWeight.w600;
-  static const FontWeight _medium = FontWeight.w700;
+  static const FontWeight _medium = FontWeight.w600;
   static const FontWeight _semibold = FontWeight.w700;
   static const FontWeight _bold = FontWeight.w800;
 

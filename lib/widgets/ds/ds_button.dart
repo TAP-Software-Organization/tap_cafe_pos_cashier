@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'glass_icons.dart';
 
 import '../../utils/colors.dart';
 import '../../utils/style.dart';
@@ -157,7 +158,7 @@ class DsButton extends StatelessWidget {
             child: CircularProgressIndicator(strokeWidth: 2, color: fg),
           )
         else if (icon != null)
-          Icon(icon, size: _iconSize, color: fg),
+          GlassGlyph.of(icon, size: _iconSize, color: fg),
         if (busy || icon != null) const SizedBox(width: AppSpace.s2),
         Flexible(
           child: Text(
@@ -169,7 +170,7 @@ class DsButton extends StatelessWidget {
         ),
         if (trailingIcon != null) ...[
           const SizedBox(width: AppSpace.s2),
-          Icon(trailingIcon, size: _iconSize, color: fg),
+          GlassGlyph.of(trailingIcon, size: _iconSize, color: fg),
         ],
       ],
     );
@@ -262,7 +263,7 @@ class DsIconButton extends StatelessWidget {
         child: SizedBox(
           width: size,
           height: size,
-          child: Icon(
+          child: GlassGlyph.of(
             icon,
             size: iconSize,
             color: enabled
