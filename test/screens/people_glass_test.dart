@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tap_console/models/dashboard_tab.dart';
+import 'package:tap_console/screens/debts_tab_screen.dart';
 import 'package:tap_console/screens/guests/guests_tab_screen.dart';
 import 'package:tap_console/screens/promotions_control/promotions_control_tab_screen.dart';
 import 'package:tap_console/screens/review_tab_screen.dart';
@@ -39,7 +40,23 @@ void main() {
       expect(tile, findsOneWidget);
       await tester.tap(tile);
       await tester.pumpAndSettle();
-      expect(find.byType(DsDrawerSheet), findsOneWidget);
+      expect(find.byKey(const ValueKey('guest-panel')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('долги помещаются в $tag', (tester) async {
+      await pumpSection(
+        tester,
+        size,
+        tab: DashboardTab.debts,
+        body: DebtsTabScreen(api: DebtBox(previewDebts), canMove: true),
+      );
+      expect(tester.takeException(), isNull);
+      expect(find.text('Погашение долга'), findsOneWidget);
+      expect(find.byType(GlassNumpad), findsOneWidget);
+      // Самый длинный случай: строка с историей и остатком.
+      await tester.tap(find.textContaining('Довлет Аманов').first);
+      await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
     });
 
@@ -100,8 +117,67 @@ void main() {
 
     await tester.tap(find.text('Гульшат'));
     await tester.pumpAndSettle();
-    expect(find.byType(DsDrawerSheet), findsOneWidget);
+    expect(find.byKey(const ValueKey('guest-panel')), findsOneWidget);
+    // Правка — панелью справа, с чёрной «Сохранить»; шторки нет.
+    expect(find.byType(DsDrawerSheet), findsNothing);
     expect(find.text('Парахат 4, дом 12, кв. 8'), findsOneWidget);
+    expect(find.text('Сохранить'), findsOneWidget);
+  });
+
+  testWidgets('долги: строка выбирает долг, панель принимает часть', (
+    tester,
+  ) async {
+    final box = DebtBox(previewDebts);
+    await pumpSection(
+      tester,
+      glassWide,
+      tab: DashboardTab.debts,
+      body: DebtsTabScreen(api: box, canMove: true),
+    );
+    // Сначала выбран первый: остаток подставлен, его и примут.
+    expect(find.text('Принять 350.00 m'), findsOneWidget);
+
+    await tester.tap(find.textContaining('Довлет Аманов').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Принять 300.00 m'), findsOneWidget);
+
+    // Первая цифра заменяет подставленный остаток; больше остатка — нельзя.
+    Finder key(String k) =>
+        find.descendant(of: find.byType(GlassNumpad), matching: find.text(k));
+    for (final k in ['9', '0', '0']) {
+      await tester.tap(key(k));
+    }
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Принять 900.00 m'), warnIfMissed: false);
+    await tester.pumpAndSettle();
+    expect(box.repaid, isEmpty);
+
+    await tester.tap(find.bySemanticsLabel('Стереть'));
+    await tester.tap(find.text('Карта'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Принять 90.00 m'));
+    await tester.pumpAndSettle();
+    expect(box.repaid.single, ('3', 'CARD', 90.0));
+  });
+
+  testWidgets('долги: без права переноса плиток нет, «Заказ» есть', (
+    tester,
+  ) async {
+    await pumpSection(
+      tester,
+      glassWide,
+      tab: DashboardTab.debts,
+      body: DebtsTabScreen(api: DebtBox(previewDebts), canMove: false),
+    );
+    expect(find.text('Перенести'), findsNothing);
+    expect(find.text('Отвязать'), findsNothing);
+    expect(
+      find.ancestor(
+        of: find.text('Заказ'),
+        matching: find.byType(GlassActionTile),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('на проверке: проверенное второй раз не отметить, вопрос — да', (

@@ -3,6 +3,7 @@ library;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tap_console/models/dashboard_tab.dart';
+import 'package:tap_console/screens/debts_tab_screen.dart';
 import 'package:tap_console/screens/guests/guests_tab_screen.dart';
 import 'package:tap_console/screens/promotions_control/promotions_control_tab_screen.dart';
 import 'package:tap_console/screens/review_tab_screen.dart';
@@ -29,7 +30,21 @@ void main() {
         body: GuestsTabScreen(api: GuestBook(previewGuests)),
         softShadows: true,
       );
+      // Как на макете: гость выбран, справа его правка.
+      await tester.tap(find.text('Гульшат'));
+      await tester.pumpAndSettle();
       await glassSnap(tester, 'guests_glass_$tag.png');
+    });
+
+    testWidgets('долги, $tag', (tester) async {
+      await pumpSection(
+        tester,
+        size,
+        tab: DashboardTab.debts,
+        body: DebtsTabScreen(api: DebtBox(previewDebts), canMove: true),
+        softShadows: true,
+      );
+      await glassSnap(tester, 'debts_glass_$tag.png');
     });
 
     testWidgets('на проверке, $tag', (tester) async {

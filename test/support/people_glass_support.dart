@@ -5,6 +5,7 @@ import 'package:tap_console/models/guest.dart';
 import 'package:tap_console/models/guest_hit.dart';
 import 'package:tap_console/models/promotion.dart';
 import 'package:tap_console/services/customers_api_service.dart';
+import 'package:tap_console/services/debts_api_service.dart';
 import 'package:tap_console/services/promotions_api_service.dart';
 import 'package:tap_console/services/review_api_service.dart';
 
@@ -278,6 +279,136 @@ final previewPromos = [
     'ITEMS',
     percent: 25,
     active: false,
+  ),
+];
+
+class DebtBox extends DebtsApiService {
+  DebtBox(this.debts) : super(authService: null);
+
+  final List<Debt> debts;
+  final repaid = <(String, String, double)>[];
+
+  @override
+  Future<({double totalOwed, List<Debt> debts})> list({
+    String status = 'open',
+    String? debtorKind,
+    String? query,
+  }) async => (totalOwed: 1850.0, debts: debts);
+
+  @override
+  Future<Debt> repay({
+    required String debtId,
+    required String type,
+    required double amount,
+  }) async {
+    repaid.add((debtId, type, amount));
+    return debts.first;
+  }
+}
+
+Debt _debt(
+  String id,
+  int number,
+  String name,
+  String at,
+  num amount, {
+  String kind = 'CUSTOMER',
+  String? phone,
+  List<String> roles = const [],
+  num repaid = 0,
+  bool linked = true,
+  String? note,
+  List<Map<String, dynamic>> history = const [],
+}) => Debt.fromJson({
+  'id': id,
+  'orderId': 'o-$id',
+  'orderNumber': number,
+  'debtorKind': kind,
+  'debtorId': linked ? 'p-$id' : null,
+  'linked': linked,
+  'debtorName': name,
+  'debtorPhone': phone,
+  'debtorRoles': roles,
+  'amount': amount.toStringAsFixed(2),
+  'repaidAmount': repaid.toStringAsFixed(2),
+  'remaining': (amount - repaid).toStringAsFixed(2),
+  'note': note,
+  'createdAt': at,
+  'closedAt': null,
+  'payments': const [],
+  'history': history,
+});
+
+final previewDebts = [
+  _debt(
+    '1',
+    1042,
+    'Сердар Мередов',
+    '2026-12-24T21:14:00',
+    350,
+    phone: '+993 62 10-20-30',
+  ),
+  _debt(
+    '2',
+    1038,
+    'Мерген',
+    '2026-12-24T18:40:00',
+    45,
+    kind: 'STAFF',
+    roles: const ['WAITER'],
+    note: 'обед',
+  ),
+  _debt(
+    '3',
+    1017,
+    'Довлет Аманов',
+    '2026-12-22T22:05:00',
+    800,
+    phone: '+993 61 10-20-30',
+    repaid: 500,
+    note: 'день рождения',
+  ),
+  _debt(
+    '4',
+    1009,
+    '',
+    '2026-12-21T23:10:00',
+    160,
+    linked: false,
+    history: const [
+      {
+        'action': 'debt.unlinked',
+        'from': {'kind': 'STAFF', 'id': 'u1', 'name': 'Керим'},
+        'to': null,
+        'reason': 'уволился',
+        'actorName': 'Айна',
+      },
+    ],
+  ),
+  _debt(
+    '5',
+    998,
+    'Гульшат',
+    '2026-12-20T20:31:00',
+    215,
+    phone: '+993 63 55-66-77',
+  ),
+  _debt(
+    '6',
+    990,
+    'Айна',
+    '2026-12-19T15:02:00',
+    60,
+    kind: 'STAFF',
+    roles: const ['CASHIER'],
+  ),
+  _debt(
+    '7',
+    981,
+    'Арслан',
+    '2026-12-18T19:48:00',
+    220,
+    phone: '+993 61 33-22-11',
   ),
 ];
 

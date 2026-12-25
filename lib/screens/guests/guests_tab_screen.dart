@@ -77,12 +77,24 @@ class _GuestsTabScreenState extends State<GuestsTabScreen> {
     }
   }
 
-  Future<void> _edit(Guest? guest) async {
-    final saved = await showDsDrawer<bool>(
-      context: context,
-      builder: (_) => _GuestSheet(guest: guest, api: _api),
-    );
-    if (saved ?? false) await _load();
+  /// Что открыто в панели справа: гость из списка, новый гость или ничего.
+  Guest? _editing;
+  bool _adding = false;
+
+  void _edit(Guest? guest) => setState(() {
+    _editing = guest;
+    _adding = guest == null;
+  });
+
+  void _closePanel() => setState(() {
+    _editing = null;
+    _adding = false;
+  });
+
+  /// Гость записан: панель закрывается, список перечитывается.
+  Future<void> _saved() async {
+    _closePanel();
+    await _load();
   }
 
   void _onSearch(String _) {
@@ -117,8 +129,11 @@ class _GuestsTabScreenState extends State<GuestsTabScreen> {
           padding: EdgeInsets.zero,
           itemCount: _guests.length,
           separatorBuilder: (_, _) => const GlassHair(),
-          itemBuilder: (_, i) =>
-              _GuestRow(guest: _guests[i], onTap: () => _edit(_guests[i])),
+          itemBuilder: (_, i) => _GuestRow(
+            guest: _guests[i],
+            selected: _guests[i].id == _editing?.id,
+            onTap: () => _edit(_guests[i]),
+          ),
         ),
       );
     }
@@ -158,6 +173,19 @@ class _GuestsTabScreenState extends State<GuestsTabScreen> {
             ),
           ),
           SizedBox(width: pad),
+          // Правка гостя — панелью справа, а не шторкой поверх списка.
+          SizedBox(
+            width: g.narrow ? g.checkWidth : 500,
+            child: _GuestPanel(
+              key: ValueKey(_adding ? '__new__' : _editing?.id ?? '__none__'),
+              guest: _editing,
+              adding: _adding,
+              api: _api,
+              onSaved: _saved,
+              onClose: _closePanel,
+            ),
+          ),
+          SizedBox(width: pad),
           // Действия раздела — правой колонкой; главное здесь одно.
           SizedBox(
             width: g.actionTileWideWidth,
@@ -179,9 +207,14 @@ class _GuestsTabScreenState extends State<GuestsTabScreen> {
 }
 
 class _GuestRow extends StatelessWidget {
-  const _GuestRow({required this.guest, required this.onTap});
+  const _GuestRow({
+    required this.guest,
+    required this.onTap,
+    this.selected = false,
+  });
 
   final Guest guest;
+  final bool selected;
   final VoidCallback onTap;
 
   @override
@@ -203,8 +236,15 @@ class _GuestRow extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(AppRadius.inner),
-        child: Padding(
+        child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+          // Выбранная строка обведена чёрным.
+          foregroundDecoration: selected
+              ? BoxDecoration(
+                  borderRadius: BorderRadius.circular(AppRadius.r14),
+                  border: Border.all(color: AppColors.selected, width: 2),
+                )
+              : null,
           child: Row(
             children: [
               Container(
@@ -216,7 +256,7 @@ class _GuestRow extends StatelessWidget {
                   shape: BoxShape.circle,
                 ),
                 child: initial.isEmpty
-                    ? const Icon(
+                    ? const GlassGlyph.of(
                         Icons.person_outline,
                         size: 22,
                         color: AppColors.ink2,
@@ -270,18 +310,29 @@ class _GuestRow extends StatelessWidget {
   }
 }
 
-/// Заводим гостя или правим записанного.
-class _GuestSheet extends StatefulWidget {
-  const _GuestSheet({required this.guest, required this.api});
+/// Заводим гостя или правим записанного — в панели справа от списка.
+class _GuestPanel extends StatefulWidget {
+  const _GuestPanel({
+    super.key,
+    required this.guest,
+    required this.adding,
+    required this.api,
+    required this.onSaved,
+    required this.onClose,
+  });
 
+  /// Кого правим; null вместе с [adding] — заводим нового.
   final Guest? guest;
+  final bool adding;
   final CustomersApiService api;
+  final Future<void> Function() onSaved;
+  final VoidCallback onClose;
 
   @override
-  State<_GuestSheet> createState() => _GuestSheetState();
+  State<_GuestPanel> createState() => _GuestPanelState();
 }
 
-class _GuestSheetState extends State<_GuestSheet> {
+class _GuestPanelState extends State<_GuestPanel> {
   late final TextEditingController _name = TextEditingController(
     text: widget.guest?.fullName ?? '',
   );
@@ -342,7 +393,7 @@ class _GuestSheetState extends State<_GuestSheet> {
         );
       }
       if (!mounted) return;
-      Navigator.of(context).pop(true);
+      await widget.onSaved();
     } catch (error) {
       if (!mounted) return;
       setState(() {
@@ -356,59 +407,183 @@ class _GuestSheetState extends State<_GuestSheet> {
   @override
   Widget build(BuildContext context) {
     final l10n = l10nOf(context);
-    return DsDrawerSheet(
-      title: widget.guest == null ? l10n.guestsAdd : l10n.guestEditTitle,
-      subtitle: l10n.guestSheetSubtitle,
-      onClose: () => Navigator.of(context).pop(false),
-      footer: DsButton.primary(
-        label: l10n.save,
-        expand: true,
-        busy: _busy,
-        onPressed: _ok ? _save : null,
-      ),
+    final guest = widget.guest;
+    final quiet = AppStyle.caption.copyWith(
+      color: AppColors.ink3,
+      fontWeight: FontWeight.w600,
+    );
+
+    // Никого не выбрали: панель говорит, что с ней делать.
+    if (guest == null && !widget.adding) {
+      return GlassCard(
+        padding: const EdgeInsets.all(22),
+        child: Center(
+          child: Text(
+            l10n.guestSheetSubtitle,
+            textAlign: TextAlign.center,
+            style: AppStyle.body.copyWith(color: AppColors.ink3),
+          ),
+        ),
+      );
+    }
+
+    final name = guest?.fullName.trim() ?? '';
+    final under = guest == null
+        ? l10n.guestSheetSubtitle
+        : [
+            if (guest.visitsCount > 0) l10n.guestVisits(guest.visitsCount),
+            if (guest.totalSpent > 0) Money.format(guest.totalSpent),
+          ].join(' · ');
+
+    return GlassCard(
+      key: const ValueKey('guest-panel'),
+      padding: const EdgeInsets.all(22),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          GlassTextField(
-            label: l10n.guestFullNameLabel,
-            controller: _name,
-            capitalizeFirst: true,
-            onChanged: (_) => setState(() {}),
+          Row(
+            children: [
+              Container(
+                width: 56,
+                height: 56,
+                alignment: Alignment.center,
+                decoration: const BoxDecoration(
+                  color: AppColors.soft2,
+                  shape: BoxShape.circle,
+                ),
+                child: name.isEmpty
+                    ? const GlassGlyph(
+                        GlassIcons.user,
+                        size: 24,
+                        color: AppColors.ink2,
+                      )
+                    : Text(
+                        name.characters.first.toUpperCase(),
+                        style: AppStyle.sum.copyWith(
+                          color: AppColors.ink,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+              ),
+              const SizedBox(width: AppSpace.g6),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      guest == null ? l10n.guestsAdd : guest.fullName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppStyle.title.copyWith(
+                        fontSize: 20,
+                        color: AppColors.ink,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    if (under.isNotEmpty)
+                      Text(
+                        under,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: quiet.copyWith(color: AppColors.ink2),
+                      ),
+                  ],
+                ),
+              ),
+              GlassIconButton(
+                icon: Icons.close,
+                tooltip: l10n.cancel,
+                level: GlassLevel.strong,
+                size: AppLayout.touchMin,
+                onPressed: widget.onClose,
+              ),
+            ],
           ),
-          const SizedBox(height: AppSpace.s4),
-          GlassTextField(
-            label: l10n.phone,
-            controller: _phone,
-            keyboardType: TextInputType.phone,
-            inputFormatters: [TurkmenLocalPhoneFormatter()],
+          const SizedBox(height: AppSpace.g6),
+          // Поля листаются, если не вошли; «Сохранить» остаётся на месте.
+          Expanded(
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  GlassTextField(
+                    key: const ValueKey('guest-name'),
+                    label: l10n.guestFullNameLabel,
+                    controller: _name,
+                    capitalizeFirst: true,
+                    fillColor: AppColors.soft,
+                    onChanged: (_) => setState(() {}),
+                  ),
+                  const SizedBox(height: AppSpace.g6),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: GlassTextField(
+                          key: const ValueKey('guest-phone'),
+                          label: l10n.phone,
+                          controller: _phone,
+                          keyboardType: TextInputType.phone,
+                          inputFormatters: [TurkmenLocalPhoneFormatter()],
+                          fillColor: AppColors.soft,
+                        ),
+                      ),
+                      const SizedBox(width: AppSpace.g5),
+                      Expanded(
+                        child: GlassTextField(
+                          key: const ValueKey('guest-birthday'),
+                          label: l10n.guestBirthdayLabel,
+                          controller: _birthday,
+                          hintText: 'ДД.ММ.ГГГГ',
+                          keyboardType: TextInputType.number,
+                          inputFormatters: [BirthdayInputFormatter()],
+                          fillColor: AppColors.soft,
+                          onChanged: (_) => setState(() {}),
+                          errorText: _birthdayOk ? null : l10n.guestBirthdayBad,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpace.g6),
+                  GlassTextField(
+                    key: const ValueKey('guest-address'),
+                    label: l10n.guestAddressLabel,
+                    controller: _address,
+                    hintText: l10n.guestAddressHint,
+                    fillColor: AppColors.soft,
+                  ),
+                  const SizedBox(height: AppSpace.g6),
+                  GlassTextField(
+                    key: const ValueKey('guest-notes'),
+                    label: l10n.guestNotesLabel,
+                    controller: _notes,
+                    hintText: l10n.guestNotesHint,
+                    minLines: 3,
+                    maxLines: 5,
+                    fillColor: AppColors.soft,
+                  ),
+                  if (_error != null) ...[
+                    const SizedBox(height: AppSpace.g5),
+                    PayGlassNote(message: _error!),
+                  ],
+                ],
+              ),
+            ),
           ),
-          const SizedBox(height: AppSpace.s4),
-          GlassTextField(
-            label: l10n.guestAddressLabel,
-            controller: _address,
-            hintText: l10n.guestAddressHint,
-          ),
-          const SizedBox(height: AppSpace.s4),
-          GlassTextField(
-            label: l10n.guestBirthdayLabel,
-            controller: _birthday,
-            hintText: 'ДД.ММ.ГГГГ',
-            keyboardType: TextInputType.number,
-            inputFormatters: [BirthdayInputFormatter()],
-            onChanged: (_) => setState(() {}),
-            errorText: _birthdayOk ? null : l10n.guestBirthdayBad,
-          ),
-          const SizedBox(height: AppSpace.s4),
-          GlassTextField(
-            label: l10n.guestNotesLabel,
-            controller: _notes,
-            hintText: l10n.guestNotesHint,
-            maxLines: 3,
-          ),
-          if (_error != null) ...[
-            const SizedBox(height: AppSpace.s3),
-            PayGlassNote(message: _error!),
+          const SizedBox(height: AppSpace.g5),
+          if (guest != null) ...[
+            Text(l10n.guestSheetSubtitle, maxLines: 2, style: quiet),
+            const SizedBox(height: AppSpace.g4),
           ],
+          // Чёрная, а не красная: красная на этом экране — «Новый гость».
+          GlassPill(
+            label: l10n.save,
+            icon: Icons.check,
+            tone: GlassPillTone.selected,
+            height: 56,
+            expand: true,
+            onPressed: _ok ? _save : null,
+          ),
         ],
       ),
     );

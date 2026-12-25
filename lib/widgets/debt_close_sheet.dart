@@ -343,7 +343,7 @@ class _DebtCloseSheetState extends State<DebtCloseSheet> {
           ),
           child: Row(
             children: [
-              Icon(
+              GlassGlyph.of(
                 chosen ? Icons.radio_button_checked : Icons.radio_button_off,
                 size: 20,
                 color: chosen ? AppColors.textBrand : AppColors.textTertiary,
