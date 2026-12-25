@@ -2713,5 +2713,8 @@
   "secGlassMenuCategory": "Kategoriýa",
   "secGlassMenuOrder": "Tertip",
   "secGlassMenuOrderDone": "Taýýar",
-  "secGlassMenuNoCategory": "Çepden kategoriýa saýlaň"
+  "secGlassMenuNoCategory": "Çepden kategoriýa saýlaň",
+  "secGlassMenuAllExtras": "Ähli goşmaçalar",
+  "secGlassMenuAllCombos": "Ähli kombolar",
+  "secGlassMenuInDishes": "Tagamlarda: {count}"
 }

@@ -363,8 +363,10 @@ class _CategoriesTabState extends State<CategoriesTab> {
                   width: AppLayout.touchMin,
                   height: AppLayout.touchMin,
                   child: Center(
-                    child: GlassGlyph.of(
-                      Icons.drag_handle,
+                    child: GlassGlyph(
+                      // Ручка порядка: у макета своего значка «тянуть» нет.
+                      GlassIcons.swap,
+                      size: 20,
                       color: AppColors.ink3,
                     ),
                   ),

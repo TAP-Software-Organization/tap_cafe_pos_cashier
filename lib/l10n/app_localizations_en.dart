@@ -7148,4 +7148,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get secGlassMenuNoCategory => 'Pick a category on the left';
+
+  @override
+  String get secGlassMenuAllExtras => 'All extras';
+
+  @override
+  String get secGlassMenuAllCombos => 'All combos';
+
+  @override
+  String secGlassMenuInDishes(int count) {
+    return 'In dishes: $count';
+  }
 }

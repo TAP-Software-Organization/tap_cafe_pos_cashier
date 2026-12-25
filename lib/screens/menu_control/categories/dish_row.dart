@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 
 import '../../../utils/tokens.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_svg/svg.dart';
 import 'package:provider/provider.dart';
 
 import '../../../blocs/blocs.dart';
@@ -78,7 +77,7 @@ class DishRow extends StatelessWidget {
     final String? costLine = showCost
         ? '${l10nOf(context).foodCost} '
               '${cost.percent!.toStringAsFixed(1)}%'
-              '${cost.cost == null ? '' : ' · ${cost.cost!.toStringAsFixed(2)} ${Money.currency}'}'
+              '${cost.cost == null ? '' : ' · ${Money.format(cost.cost!)}'}'
         : null;
     final noTechCard = product?.hasTechCard == false;
 
@@ -100,7 +99,12 @@ class DishRow extends StatelessWidget {
                       width: AppLayout.touchMin,
                       height: AppLayout.touchMin,
                       child: Center(
-                        child: Icon(Icons.drag_handle, color: AppColors.ink3),
+                        child: GlassGlyph(
+                          // Ручка порядка: у макета своего значка «тянуть» нет.
+                          GlassIcons.swap,
+                          size: 20,
+                          color: AppColors.ink3,
+                        ),
                       ),
                     ),
                   )
@@ -113,7 +117,14 @@ class DishRow extends StatelessWidget {
             child: Container(
               width: 48,
               height: 48,
-              color: AppColors.soft,
+              // Пустая плитка фото — как на макете: серый градиент без значка.
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [AppColors.photoTop, AppColors.photoBottom],
+                ),
+              ),
               child: product?.imageUrl != null
                   ? CachedNetworkImage(
                       imageUrl: '${ApiConfig.baseUrl}${product!.imageUrl!}',
@@ -173,7 +184,7 @@ class DishRow extends StatelessWidget {
                     [
                       for (final Modificator extra in extras)
                         '${extra.getNameForLang(lang)} '
-                            '${extra.price.toStringAsFixed(2)}m',
+                            '${Money.format(extra.price)}',
                     ].join(' · '),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -187,7 +198,7 @@ class DishRow extends StatelessWidget {
           ),
           const SizedBox(width: 10),
           Text(
-            '${product?.price.toStringAsFixed(2) ?? ''} ${Money.currency}',
+            product == null ? '' : Money.format(product!.price),
             maxLines: 1,
             softWrap: false,
             style: AppStyle.sum.copyWith(
@@ -254,15 +265,8 @@ class DishRow extends StatelessWidget {
     );
   }
 
-  /// Nothing has been uploaded yet, and tapping the slot opens the picker —
-  /// so the slot asks for a photo rather than standing in for one.
-  Widget _imagePlaceholder() => Center(
-    child: SvgPicture.asset(
-      'assets/icons/CameraPlus.svg',
-      height: 32,
-      width: 32,
-    ),
-  );
+  /// Фото не загружено: пустая плитка, как на макете.
+  Widget _imagePlaceholder() => const SizedBox.shrink();
 
   /// A photo this dish does have, which has not arrived. A camera here would
   /// say there is none and invite a second upload over the first.

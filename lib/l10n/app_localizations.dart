@@ -12533,6 +12533,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Pick a category on the left'**
   String get secGlassMenuNoCategory;
+
+  /// No description provided for @secGlassMenuAllExtras.
+  ///
+  /// In en, this message translates to:
+  /// **'All extras'**
+  String get secGlassMenuAllExtras;
+
+  /// No description provided for @secGlassMenuAllCombos.
+  ///
+  /// In en, this message translates to:
+  /// **'All combos'**
+  String get secGlassMenuAllCombos;
+
+  /// No description provided for @secGlassMenuInDishes.
+  ///
+  /// In en, this message translates to:
+  /// **'In dishes: {count}'**
+  String secGlassMenuInDishes(int count);
 }
 
 class _AppLocalizationsDelegate

@@ -3991,5 +3991,9 @@
   "secGlassMenuOrder": "Order",
   "secGlassMenuOrderDone": "Done",
   "secGlassMenuNoCategory": "Pick a category on the left",
-  "@secGlassMenuOnSale": {"placeholders": {"count": {"type": "int"}}}
+  "@secGlassMenuOnSale": {"placeholders": {"count": {"type": "int"}}},
+  "secGlassMenuAllExtras": "All extras",
+  "secGlassMenuAllCombos": "All combos",
+  "secGlassMenuInDishes": "In dishes: {count}",
+  "@secGlassMenuInDishes": {"placeholders": {"count": {"type": "int"}}}
 }

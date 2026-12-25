@@ -302,17 +302,20 @@ void main() {
     testWidgets('категории: ручки для перетаскивания — только в режиме '
         '«Порядок»', (tester) async {
       await _pump(tester, permissions: ownerPermissions);
+      final handles = find.byWidgetPredicate(
+        (w) => w is GlassGlyph && w.glyph == GlassIcons.swap,
+      );
 
-      expect(find.byIcon(Icons.drag_handle), findsNothing);
+      expect(handles, findsNothing);
       await tester.tap(find.text('Порядок'));
       await tester.pumpAndSettle();
       // Три категории в дереве и четыре блюда выбранной.
-      expect(find.byIcon(Icons.drag_handle), findsNWidgets(7));
+      expect(handles, findsNWidgets(7));
       expect(find.byType(ReorderableListView), findsNWidgets(2));
 
       await tester.tap(find.text('Готово'));
       await tester.pumpAndSettle();
-      expect(find.byIcon(Icons.drag_handle), findsNothing);
+      expect(handles, findsNothing);
     });
 
     testWidgets('категории: блюдо удаляют из «⋯» строки, с подтверждением', (
@@ -345,6 +348,24 @@ void main() {
       expect(tiles[1].tone, GlassTileTone.danger);
       expect(tiles[1].onPressed, isNotNull);
       expect(find.text('Лук маринованный'), findsOneWidget);
+      // Слева список со счётчиком, выбранное — чёрное; справа строки.
+      final master = tester.widget<GlassMasterRow>(
+        find.byType(GlassMasterRow).first,
+      );
+      expect(master.label, 'Все дополнения');
+      expect(master.count, '2');
+      expect(master.selected, isTrue);
+      // В строке — «Изменить»; техкарта и удаление — под «⋯».
+      expect(find.text('Изменить'), findsNWidgets(2));
+      expect(find.text('Техкарта'), findsNothing);
+      await tester.tap(find.byTooltip('Ещё').first);
+      await tester.pumpAndSettle();
+      expect(find.text('Техкарта'), findsOneWidget);
+      await tester.tap(find.text('Удалить').last);
+      await tester.pumpAndSettle();
+      expect(find.text('Отмена'), findsOneWidget, reason: 'сначала спрашивает');
+      await tester.tap(find.text('Отмена'));
+      await tester.pumpAndSettle();
 
       // «Удалить всё» спрашивает, прежде чем что-то делать.
       await tester.tap(find.text('Удалить всё'));
@@ -377,6 +398,21 @@ void main() {
 
       expect(_tiles(tester), ['Новое комбо']);
       expect(find.text('Обед'), findsOneWidget);
+      final master = tester.widget<GlassMasterRow>(
+        find.byType(GlassMasterRow).first,
+      );
+      expect(master.label, 'Все комбо');
+      expect(master.count, '1');
+      expect(master.selected, isTrue);
+      // Строка комбо: цена, выключатель и «Изменить».
+      expect(find.text('120.00 m'), findsOneWidget);
+      expect(find.byType(DsSwitch), findsOneWidget);
+      expect(find.text('Изменить'), findsOneWidget);
+
+      await tester.tap(find.text('Новое комбо'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.text('Отмена'), findsOneWidget);
     });
   });
 

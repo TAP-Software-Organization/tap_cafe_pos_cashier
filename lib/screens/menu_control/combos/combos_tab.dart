@@ -1,8 +1,8 @@
 import 'package:tap_console/blocs/blocs.dart';
 import 'package:tap_console/models/models.dart';
 import 'package:tap_console/providers/auth_provider.dart';
-import 'package:tap_console/utils/colors.dart';
-import 'package:tap_console/utils/style.dart';
+import 'package:tap_console/providers/language_provider.dart';
+import 'package:tap_console/utils/menu_id_registry.dart';
 import 'package:tap_console/widgets/ds/ds.dart';
 import 'package:tap_console/widgets/glass_section_scaffold.dart';
 import 'package:flutter/material.dart';
@@ -13,7 +13,6 @@ import '../../../l10n/app_l10n.dart';
 import '../shared/menu_control_section.dart';
 import '../shared/menu_control_section_switcher.dart';
 import 'combo_editor.dart';
-import '../../../utils/tokens.dart';
 
 class MenuControlCombosTab extends StatefulWidget {
   const MenuControlCombosTab({
@@ -32,6 +31,9 @@ class MenuControlCombosTab extends StatefulWidget {
 class _MenuControlCombosTabState extends State<MenuControlCombosTab> {
   bool _isCreating = false;
 
+  /// Категория, по которой отобраны комбо. Null — все.
+  int? _categoryId;
+
   @override
   void initState() {
     super.initState();
@@ -45,14 +47,58 @@ class _MenuControlCombosTabState extends State<MenuControlCombosTab> {
   Widget build(BuildContext context) {
     final canManageMenu =
         context.watch<AuthProvider>().user?.canManageMenu ?? false;
+    final l10n = l10nOf(context);
+    final lang = LanguageProvider.instance.lang;
 
     return BlocBuilder<MenuControlBloc, MenuControlState>(
       builder: (context, state) {
         final combos = state.combos;
-        final itemCount = combos.length + (_isCreating ? 1 : 0);
 
-        // Раскладка макета GlassMenu: вкладки раздела над списком,
-        // «Новое комбо» — плиткой в правой колонке.
+        // Слева — «Все комбо» и категории, в которых комбо продаются.
+        final groups = <(Category, List<MenuCombo>)>[];
+        for (final category in state.categories) {
+          final uuid = MenuIdRegistry.instance.categoryIds.uuidFor(category.id);
+          if (uuid == null) continue;
+          final inside = combos
+              .where((c) => c.categoryIds.contains(uuid))
+              .toList();
+          if (inside.isNotEmpty) groups.add((category, inside));
+        }
+        final picked = groups.where((g) => g.$1.id == _categoryId).firstOrNull;
+        final shown = picked?.$2 ?? combos;
+        final creating = _isCreating && canManageMenu;
+
+        final Widget rows;
+        if (state.isLoadingCombos && combos.isEmpty) {
+          rows = const Center(child: CircularProgressIndicator());
+        } else if (shown.isEmpty && !creating) {
+          rows = GlassSectionEmpty(l10n.noCombosYet);
+        } else {
+          rows = ListView(
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+            children: [
+              if (creating)
+                ComboEditor(
+                  key: const ValueKey('new_combo'),
+                  isCreating: true,
+                  categories: state.categories,
+                  dishes: state.dishes,
+                  onCancel: () => setState(() => _isCreating = false),
+                  onSaved: () => setState(() => _isCreating = false),
+                ),
+              for (final combo in shown)
+                ComboEditor(
+                  key: ValueKey(combo.id),
+                  combo: combo,
+                  categories: state.categories,
+                  dishes: state.dishes,
+                ),
+            ],
+          );
+        }
+
+        // Раскладка макета GlassMenu: слева список со счётчиками, справа
+        // карточка со строками, «Новое комбо» — плиткой в правой колонке.
         return GlassSectionScaffold(
           tabs: MenuControlSectionSwitcher(
             selected: MenuControlSection.combos,
@@ -62,92 +108,51 @@ class _MenuControlCombosTabState extends State<MenuControlCombosTab> {
           actions: [
             if (canManageMenu)
               GlassSectionAction(
-                label: l10nOf(context).addCombo,
+                label: l10n.addCombo,
                 icon: Icons.add,
                 tone: GlassTileTone.primary,
                 onPressed: () => setState(() => _isCreating = true),
               ),
           ],
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: SingleChildScrollView(
-                  child: Container(
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(AppRadius.card),
-                      color: AppColors.glassFallback,
-                      border: Border.all(color: AppColors.glassEdge),
-                    ),
-                    clipBehavior: Clip.antiAlias,
-                    child: Column(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 20,
-                            vertical: 17,
-                          ),
-                          child: Row(
-                            children: [
-                              Text(
-                                l10nOf(context).combos,
-                                style: AppStyle.h3Semibold,
-                              ),
-                              const SizedBox(width: 20),
-                              Container(
-                                width: 1,
-                                height: 24,
-                                color: AppColors.borderDefault,
-                              ),
-                              const SizedBox(width: 20),
-                              Text(
-                                l10nOf(context).items(itemCount),
-                                style: AppStyle.b1Medium,
-                              ),
-                            ],
-                          ),
-                        ),
-                        if (state.isLoadingCombos && combos.isEmpty)
-                          const Padding(
-                            padding: EdgeInsets.all(32),
-                            child: Center(child: CircularProgressIndicator()),
-                          )
-                        else if (combos.isEmpty && !_isCreating)
-                          Padding(
-                            padding: const EdgeInsets.all(20),
-                            child: Text(
-                              l10nOf(context).noCombosYet,
-                              style: AppStyle.h5Regular.copyWith(
-                                color: AppColors.textTertiary,
-                              ),
-                            ),
-                          )
-                        else ...[
-                          if (_isCreating && canManageMenu)
-                            ComboEditor(
-                              key: const ValueKey('new_combo'),
-                              isCreating: true,
-                              categories: state.categories,
-                              dishes: state.dishes,
-                              onCancel: () =>
-                                  setState(() => _isCreating = false),
-                              onSaved: () =>
-                                  setState(() => _isCreating = false),
-                            ),
-                          for (final combo in combos)
-                            ComboEditor(
-                              key: ValueKey(combo.id),
-                              combo: combo,
-                              categories: state.categories,
-                              dishes: state.dishes,
-                            ),
-                        ],
-                      ],
-                    ),
+          child: GlassMasterDetail(
+            master: ListView(
+              padding: EdgeInsets.zero,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 3),
+                  child: GlassMasterRow(
+                    label: l10n.secGlassMenuAllCombos,
+                    selected: picked == null,
+                    count: '${combos.length}',
+                    onTap: () => setState(() => _categoryId = null),
                   ),
                 ),
-              ),
-            ],
+                for (final (category, inside) in groups)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 3),
+                    child: GlassMasterRow(
+                      label: category.getNameForLang(lang),
+                      selected: picked?.$1.id == category.id,
+                      count: '${inside.length}',
+                      onTap: () => setState(() => _categoryId = category.id),
+                    ),
+                  ),
+              ],
+            ),
+            detail: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                GlassSectionHeader(
+                  title: picked == null
+                      ? l10n.combos
+                      : picked.$1.getNameForLang(lang),
+                  subtitle:
+                      '${l10n.items(shown.length)} · '
+                      '${l10n.secGlassMenuOnSale(shown.where((c) => c.isActive).length)}',
+                ),
+                Expanded(child: rows),
+              ],
+            ),
           ),
         );
       },

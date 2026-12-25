@@ -60,6 +60,23 @@ void main() {
       await snapSection('glass_menu_extras_$tag.png');
     });
 
+    testWidgets('меню: комбо, $tag', (tester) async {
+      final rig = MenuSectionRig();
+      addTearDown(rig.close);
+      await pumpSection(
+        tester,
+        size: size,
+        tab: DashboardTab.menu,
+        providers: rig.providers,
+        body: const MenuControlTabScreen(),
+        soft: true,
+      );
+      await tester.tap(find.text('Комбо'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      await snapSection('glass_menu_combos_$tag.png');
+    });
+
     testWidgets('меню: витрина у кассира, $tag', (tester) async {
       final rig = MenuSectionRig();
       addTearDown(rig.close);

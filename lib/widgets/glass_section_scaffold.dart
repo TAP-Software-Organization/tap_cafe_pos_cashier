@@ -462,3 +462,119 @@ class GlassMasterRow extends StatelessWidget {
     );
   }
 }
+
+/// Две карточки раздела: слева мастер-список (дерево, группы, залы), справа
+/// то, что в нём выбрано. Раскладка `GlassMenu`, `GlassStock`, `GlassHalls`.
+///
+/// Левая карточка — 312 px по макету; на экране уже 1200 — 232, чтобы
+/// строкам справа хватило места.
+class GlassMasterDetail extends StatelessWidget {
+  const GlassMasterDetail({
+    super.key,
+    required this.master,
+    required this.detail,
+    this.masterWidth,
+    this.masterPadding = const EdgeInsets.all(AppSpace.g4),
+  });
+
+  final Widget master;
+  final Widget detail;
+  final double? masterWidth;
+  final EdgeInsetsGeometry masterPadding;
+
+  @override
+  Widget build(BuildContext context) {
+    final g = GlassLayout.of(context);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SizedBox(
+          width: masterWidth ?? (g.narrow ? 232 : 312),
+          child: GlassCard(padding: masterPadding, child: master),
+        ),
+        SizedBox(width: g.screenPad),
+        Expanded(
+          child: GlassCard(padding: EdgeInsets.zero, clip: true, child: detail),
+        ),
+      ],
+    );
+  }
+}
+
+/// Пустое место в карточке: одна серая строка по центру.
+class GlassSectionEmpty extends StatelessWidget {
+  const GlassSectionEmpty(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: Padding(
+      padding: const EdgeInsets.all(AppSpace.g7),
+      child: Text(
+        text,
+        textAlign: TextAlign.center,
+        style: AppStyle.body.copyWith(
+          fontWeight: FontWeight.w600,
+          color: AppColors.ink3,
+        ),
+      ),
+    ),
+  );
+}
+
+/// Таблетка «Изменить» в строке списка: белая, с контурным карандашом.
+class GlassRowEditPill extends StatelessWidget {
+  const GlassRowEditPill({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.icon = Icons.edit_outlined,
+  });
+
+  final String label;
+  final VoidCallback? onPressed;
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) => GlassPill(
+    label: label,
+    icon: icon,
+    tone: GlassPillTone.strong,
+    height: AppLayout.touchMin,
+    horizontalPadding: AppSpace.g6,
+    blur: false,
+    onPressed: onPressed,
+  );
+}
+
+/// «⋯» в строке списка: действия, которым на макете нет своей кнопки.
+class GlassRowMore extends StatelessWidget {
+  const GlassRowMore({super.key, required this.tooltip, required this.items});
+
+  final String tooltip;
+
+  /// Подпись, действие и «опасное ли» (красным текстом).
+  final List<(String, VoidCallback, bool)> items;
+
+  @override
+  Widget build(BuildContext context) => PopupMenuButton<int>(
+    tooltip: tooltip,
+    icon: const GlassGlyph(GlassIcons.more, size: 20),
+    onSelected: (i) => items[i].$2(),
+    itemBuilder: (_) => [
+      for (final (i, item) in items.indexed)
+        PopupMenuItem<int>(
+          value: i,
+          height: AppLayout.control,
+          child: Text(
+            item.$1,
+            style: AppStyle.body.copyWith(
+              color: item.$3 ? AppColors.tintInk : AppColors.ink,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+    ],
+  );
+}

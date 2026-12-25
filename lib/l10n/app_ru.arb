@@ -2702,5 +2702,8 @@
   "secGlassMenuCategory": "Категория",
   "secGlassMenuOrder": "Порядок",
   "secGlassMenuOrderDone": "Готово",
-  "secGlassMenuNoCategory": "Выберите категорию слева"
+  "secGlassMenuNoCategory": "Выберите категорию слева",
+  "secGlassMenuAllExtras": "Все дополнения",
+  "secGlassMenuAllCombos": "Все комбо",
+  "secGlassMenuInDishes": "Блюд: {count}"
 }

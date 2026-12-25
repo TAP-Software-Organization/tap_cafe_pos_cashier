@@ -7065,4 +7065,15 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get secGlassMenuNoCategory => 'Çepden kategoriýa saýlaň';
+
+  @override
+  String get secGlassMenuAllExtras => 'Ähli goşmaçalar';
+
+  @override
+  String get secGlassMenuAllCombos => 'Ähli kombolar';
+
+  @override
+  String secGlassMenuInDishes(int count) {
+    return 'Tagamlarda: $count';
+  }
 }
