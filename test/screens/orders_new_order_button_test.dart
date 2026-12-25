@@ -15,6 +15,7 @@ import 'package:tap_console/providers/reservation_provider.dart';
 import 'package:tap_console/screens/orders_control_tab_screen.dart';
 import 'package:tap_console/models/table_time.dart';
 import 'package:tap_console/screens/table_time/table_game_strip.dart';
+import 'package:tap_console/widgets/orders_type_column.dart';
 
 import '../support/table_time_fakes.dart';
 
@@ -24,8 +25,8 @@ import '../support/table_time_fakes.dart';
 /// переключал в ней тип. Телефон при этом звонил. Кнопка стоит там, где
 /// кассир уже смотрит, и говорит экрану снаружи, какой заказ начинать.
 ///
-/// Подписи у кнопки нет — плюс в красном квадрате, — поэтому ищут её по
-/// подсказке: она же и объясняет кассиру, что это такое.
+/// В облике «Стекло» это красная плитка внизу правой колонки; ищут её по
+/// ключу — подпись «Новый заказ» на экране одна, но ключ не зависит от языка.
 ///
 /// Проверяется и то, что она не показывается тому, кому заказы создавать не
 /// разрешено: экран заказов видят и те, кто только смотрит.
@@ -166,6 +167,9 @@ Future<_Asked> pump(
             onNewOrder: asked.types.add,
             onNewTableOrder: asked.tables.add,
             tableTimeApi: FakeTableTime(tiles: [_playingTile()]),
+            // Правая часть верхней полосы ходит в сеть за связью и ждёт
+            // блок смены; здесь проверяется не она.
+            topBarActions: const [],
           ),
         ),
       ),
@@ -206,9 +210,9 @@ void main() {
 
     await openPile(tester, 'Доставка');
 
-    expect(find.byTooltip('Новый заказ'), findsOneWidget);
+    expect(find.byKey(const ValueKey('orders-new-order')), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Новый заказ'));
+    await tester.tap(find.byKey(const ValueKey('orders-new-order')));
     await tester.pump();
 
     expect(asked.types, ['DELIVERY']);
@@ -218,13 +222,13 @@ void main() {
     final asked = await pump(tester);
 
     await openPile(tester, 'С собой');
-    await tester.tap(find.byTooltip('Новый заказ'));
+    await tester.tap(find.byKey(const ValueKey('orders-new-order')));
     await tester.pump();
 
     expect(asked.types, ['TAKEAWAY']);
   });
 
-  testWidgets('со стола заказ начинается тем же плюсом', (tester) async {
+  testWidgets('со стола заказ начинается той же плиткой', (tester) async {
     // Кассир стоит у стола, на экране уже открыт его счёт. До этого заказ
     // для стола начинали из меню: положить блюдо, открыть корзину и выбрать
     // в ней стол из списка — тот самый, который на экране и так открыт.
@@ -232,9 +236,9 @@ void main() {
 
     await openTable(tester, '1');
 
-    expect(find.byTooltip('Новый заказ'), findsOneWidget);
+    expect(find.byKey(const ValueKey('orders-new-order')), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Новый заказ'));
+    await tester.tap(find.byKey(const ValueKey('orders-new-order')));
     await tester.pump();
 
     expect(asked.tables.single.id, 't1');
@@ -251,7 +255,7 @@ void main() {
 
     await openTable(tester, '1');
 
-    expect(find.byTooltip('Новый заказ'), findsNothing);
+    expect(find.byKey(const ValueKey('orders-new-order')), findsNothing);
     expect(asked.tables, isEmpty);
     await closeScreen(tester);
   });
@@ -261,7 +265,7 @@ void main() {
 
     await openTable(tester, '1');
 
-    expect(find.byTooltip('Новый заказ'), findsNothing);
+    expect(find.byKey(const ValueKey('orders-new-order')), findsNothing);
     expect(asked.tables, isEmpty);
   });
 
@@ -270,7 +274,7 @@ void main() {
 
     await openPile(tester, 'Доставка');
 
-    expect(find.byTooltip('Новый заказ'), findsNothing);
+    expect(find.byKey(const ValueKey('orders-new-order')), findsNothing);
   });
 
   testWidgets('на часовом столе игра стоит сбоку от счёта', (tester) async {
@@ -283,8 +287,11 @@ void main() {
     final strip = tester.getRect(find.byType(TableGameStrip));
     final screen = tester.getRect(find.byType(OrdersControlTabScreen));
 
-    // Панель прижата к правому краю и занимает не весь экран.
-    expect(strip.right, closeTo(screen.right, 1));
+    // Панель прижата к правому краю списка — дальше стоит только колонка
+    // типов заказа, которая в облике «Стекло» есть на каждом экране
+    // раздела, — и занимает не весь экран.
+    final column = tester.getRect(find.byType(OrdersTypeColumn));
+    expect(strip.right, closeTo(column.left - 12, 1));
     expect(strip.width, lessThan(screen.width / 2));
     // И стоит сбоку, а не поперёк: счёту остаётся место слева.
     expect(strip.left, greaterThan(screen.left + screen.width / 2));
