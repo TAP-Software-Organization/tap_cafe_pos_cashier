@@ -4226,5 +4226,16 @@
   "orderTilesSaveAndGo": "Save and continue",
   "orderTilesSearch": "Find a dish",
   "orderTilesSearchNone": "Nothing found",
-  "orderTilesSearchClose": "Close search"
+  "orderTilesSearchClose": "Close search",
+  "orderTilesTitle": "{kind} No. {number}",
+  "@orderTilesTitle": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  }
 }

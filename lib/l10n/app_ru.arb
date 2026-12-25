@@ -2826,5 +2826,16 @@
   "orderTilesSaveAndGo": "Сохранить и продолжить",
   "orderTilesSearch": "Поиск блюда",
   "orderTilesSearchNone": "Ничего не найдено",
-  "orderTilesSearchClose": "Закрыть поиск"
+  "orderTilesSearchClose": "Закрыть поиск",
+  "orderTilesTitle": "{kind} № {number}",
+  "@orderTilesTitle": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  }
 }

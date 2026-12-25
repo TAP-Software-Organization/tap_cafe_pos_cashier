@@ -13091,6 +13091,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Close search'**
   String get orderTilesSearchClose;
+
+  /// No description provided for @orderTilesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{kind} No. {number}'**
+  String orderTilesTitle(String kind, String number);
 }
 
 class _AppLocalizationsDelegate

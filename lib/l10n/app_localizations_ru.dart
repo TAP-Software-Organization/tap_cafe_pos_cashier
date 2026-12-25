@@ -7575,4 +7575,9 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get orderTilesSearchClose => 'Закрыть поиск';
+
+  @override
+  String orderTilesTitle(String kind, String number) {
+    return '$kind № $number';
+  }
 }

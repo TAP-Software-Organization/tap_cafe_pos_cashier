@@ -359,8 +359,9 @@ void main() {
   testWidgets('экран открывается с содержимым заказа', (tester) async {
     await _pump(tester);
 
+    // Полоса называет заказ, как на макете: вид и номер.
     expect(
-      find.textContaining('Изменить заказ №44', findRichText: true),
+      find.textContaining('Доставка № 44', findRichText: true),
       findsOneWidget,
     );
     // Блюда, адрес, телефон и комментарий — всё уже в полях: их правят, а

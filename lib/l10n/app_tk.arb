@@ -2837,5 +2837,16 @@
   "orderTilesSaveAndGo": "Ýatda sakla we dowam et",
   "orderTilesSearch": "Nahar gözle",
   "orderTilesSearchNone": "Hiç zat tapylmady",
-  "orderTilesSearchClose": "Gözlegi ýap"
+  "orderTilesSearchClose": "Gözlegi ýap",
+  "orderTilesTitle": "{kind} № {number}",
+  "@orderTilesTitle": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  }
 }

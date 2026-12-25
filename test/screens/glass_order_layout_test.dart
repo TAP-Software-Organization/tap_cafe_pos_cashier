@@ -46,6 +46,7 @@ Future<void> _removeLine(WidgetTester tester, String id) async {
   // Над строками в чеке стоят сведения о заказе: на низком окне строка и
   // её действия уезжают под край списка.
   await tester.ensureVisible(find.byKey(ValueKey('edit-line-$id')));
+  await tester.pumpAndSettle();
   await tester.tap(find.byKey(ValueKey('edit-line-$id')));
   await tester.pumpAndSettle();
   await tester.ensureVisible(find.byTooltip('Снять'));

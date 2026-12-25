@@ -815,6 +815,7 @@ class GlassActionTile extends StatelessWidget {
     this.count,
     this.alert,
     this.blur,
+    this.labelLines = 1,
   }) : _wide = false;
 
   /// 128×86 — в разделах и для типов заказа.
@@ -830,6 +831,7 @@ class GlassActionTile extends StatelessWidget {
     this.count,
     this.alert,
     this.blur,
+    this.labelLines = 1,
   }) : _wide = true;
 
   final bool _wide;
@@ -854,6 +856,72 @@ class GlassActionTile extends StatelessWidget {
   /// Красный кружок в правом верхнем углу: «2».
   final String? alert;
   final bool? blur;
+
+  /// Во сколько строк можно писать подпись: 1 или 2. По умолчанию одна, и
+  /// длинная подпись ужимается. С двумя подпись, не вошедшая в строку
+  /// кеглем 14, переносится по пробелу и пишется кеглем [twoLineLabelSize]
+  /// — мельче 13 px подпись под палец не читается («Отменить оплату»,
+  /// «Курьер оплатил»). Слово без пробела ужимается, как раньше.
+  final int labelLines;
+
+  /// Кегль подписи, перенесённой на вторую строку.
+  static const double twoLineLabelSize = 13;
+
+  /// Подпись плитки: в одну строку, а если разрешено и в строку она не
+  /// входит — в две.
+  Widget _label(Color fg, bool strong) {
+    final style = AppStyle.label.copyWith(
+      color: fg,
+      fontWeight: strong ? FontWeight.w800 : FontWeight.w700,
+    );
+    final oneLine = FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Text(
+        label,
+        maxLines: 1,
+        textAlign: TextAlign.center,
+        style: style,
+      ),
+    );
+    if (labelLines < 2 || count != null || !label.trim().contains(' ')) {
+      return oneLine;
+    }
+    return LayoutBuilder(
+      builder: (context, box) {
+        final scaler = MediaQuery.textScalerOf(context);
+        double widthOf(String text, TextStyle style) {
+          final painter = TextPainter(
+            text: TextSpan(text: text, style: style),
+            textDirection: TextDirection.ltr,
+            textScaler: scaler,
+            maxLines: 1,
+          )..layout();
+          final width = painter.width;
+          painter.dispose();
+          return width;
+        }
+
+        if (widthOf(label, style) <= box.maxWidth) return oneLine;
+        final small = style.copyWith(
+          fontSize: twoLineLabelSize,
+          height: 15 / twoLineLabelSize,
+        );
+        // Слово, которое и кеглем 13 шире плитки, перенос не спасёт.
+        final fits = label
+            .trim()
+            .split(RegExp(r'\s+'))
+            .every((word) => widthOf(word, small) <= box.maxWidth);
+        if (!fits) return oneLine;
+        return Text(
+          label,
+          maxLines: 2,
+          textAlign: TextAlign.center,
+          overflow: TextOverflow.ellipsis,
+          style: small,
+        );
+      },
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -889,18 +957,7 @@ class GlassActionTile extends StatelessWidget {
           SizedBox(height: count == null ? (height < 86 ? 6 : 8) : 3),
           // Подпись плитки не обрезают: в плитке 96 px «Новый заказ»
           // чуть ужимается, но читается целиком.
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              label,
-              maxLines: 1,
-              textAlign: TextAlign.center,
-              style: AppStyle.label.copyWith(
-                color: fg,
-                fontWeight: strong ? FontWeight.w800 : FontWeight.w700,
-              ),
-            ),
-          ),
+          _label(fg, strong),
           if (count != null) ...[
             const SizedBox(height: 3),
             Text(
