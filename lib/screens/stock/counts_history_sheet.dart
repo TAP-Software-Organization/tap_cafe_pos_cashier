@@ -10,6 +10,7 @@ import '../../utils/colors.dart';
 import '../../utils/style.dart';
 import '../../utils/tokens.dart';
 import '../../widgets/ds/ds.dart';
+import '../../widgets/glass_form_screen.dart';
 import 'history_filters.dart';
 import 'receiving_sheet.dart' show unitLabelOf;
 
@@ -163,9 +164,11 @@ class _CountsHistorySheetState extends State<CountsHistorySheet> {
     final l10n = l10nOf(context);
     final lang = context.watch<LanguageProvider>().lang;
 
-    return DsFullScreen(
+    return GlassFormScreen(
       title: l10n.countsHistoryTitle,
       subtitle: l10n.countsHistorySubtitle,
+      backLabel: l10n.countTitle,
+      backTileLabel: l10n.secGlassBackToCount,
       onClose: () => Navigator.of(context).pop(),
       // Лист с раскрытыми строками длиннее экрана, поэтому крутит его сам
       // список, а не панель: строятся только видимые карточки.

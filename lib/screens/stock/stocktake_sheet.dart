@@ -14,9 +14,12 @@ import '../../providers/language_provider.dart';
 import '../../providers/setup_provider.dart';
 import '../../services/stock_api_service.dart';
 import '../../utils/colors.dart';
+import '../../utils/glass_layout.dart';
 import '../../utils/style.dart';
 import '../../utils/tokens.dart';
 import '../../widgets/ds/ds.dart';
+import '../../widgets/glass_form_screen.dart';
+import '../../widgets/glass_section_scaffold.dart';
 import 'counts_history_sheet.dart';
 import 'receiving_sheet.dart' show unitLabelOf;
 
@@ -58,6 +61,12 @@ class _StocktakeSheetState extends State<StocktakeSheet> {
   String? _error;
   bool _loading = true;
   bool _busy = false;
+
+  /// Строка, в которую пишет цифровая панель.
+  String? _selectedId;
+
+  /// Лупа открыла строку поиска.
+  bool _searching = false;
 
   /// The reasons a shelf and a book disagree, in the order a cafe meets them.
   static const _reasons = [
@@ -209,97 +218,172 @@ class _StocktakeSheetState extends State<StocktakeSheet> {
     }
   }
 
+  CountLine? get _selected => (_count?.lines ?? const <CountLine>[])
+      .where((l) => l.productId == _selectedId)
+      .firstOrNull;
+
+  bool _differs(CountLine line) {
+    final typed = _typed(line.productId);
+    return typed != null && typed != line.expectedQty;
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = l10nOf(context);
     final lang = context.watch<LanguageProvider>().lang;
+    final g = GlassLayout.of(context);
     final needle = _search.text.trim();
-    final lines = (_count?.lines ?? const <CountLine>[])
+    final all = _count?.lines ?? const <CountLine>[];
+    final lines = all
         .where((l) => searchHit(needle, [l.nameEn, l.nameRu, l.nameTm]))
         .where((l) => _inGroup(l.productId))
         .toList();
 
-    // Только те группы, в которых на этой полке что-то есть: пустая кнопка
+    // Только те группы, в которых на этой полке что-то есть: пустая строка
     // «Напитки» на складе кухни — мусор. Выключенная группа и чужой id идут
     // в «Остальные», как в каталоге.
-    final present = {
-      for (final l in _count?.lines ?? const <CountLine>[])
-        _liveGroup(l.productId),
-    };
+    final present = {for (final l in all) _liveGroup(l.productId)};
     final groups = _categories
         .where((c) => c.isActive && present.contains(c.id))
         .toList();
     final hasUngrouped = present.contains(null) && groups.isNotEmpty;
+    // Группы для списка слева: id, название, строки. null — «Все».
+    final shelf = <(String?, String, List<CountLine>)>[
+      if (groups.isNotEmpty) ...[
+        (null, l10n.stockFilterAll, all),
+        for (final c in groups)
+          (
+            c.id,
+            c.name(lang),
+            all.where((l) => _liveGroup(l.productId) == c.id).toList(),
+          ),
+        if (hasUngrouped)
+          (
+            '',
+            l10n.catalogGroupRest,
+            all.where((l) => _liveGroup(l.productId) == null).toList(),
+          ),
+      ],
+    ];
+    final manyPlaces = widget.places.length > 1;
+    final placeName = widget.places
+        .where((p) => p.id == _placeId)
+        .map((p) => p.name(lang))
+        .firstOrNull;
+    final title =
+        shelf.where((s) => s.$1 == _group).map((s) => s.$2).firstOrNull ??
+        l10n.countTitle;
+    final counted = lines.where((l) => _typed(l.productId) != null).length;
+    final widths = (
+      expected: g.narrow ? 74.0 : 84.0,
+      found: g.narrow ? 84.0 : 100.0,
+      diff: g.narrow ? 58.0 : 72.0,
+    );
 
-    // Pinned, not at the end of the sheet. A stocktake lists everything the
-    // branch holds, so the count that has to be posted is a whole catalogue
-    // away from the button that posts it — and the number of lines that
-    // differ is what the counter is watching while they walk round.
-    final footer = _loading
-        ? null
-        : Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (_error != null) ...[
-                // Beside the button that was refused. A missing reason on
-                // line forty is otherwise explained on line forty.
-                Text(
-                  _error!,
-                  style: AppStyle.paraXs.copyWith(color: AppColors.textError),
-                ),
-                const SizedBox(height: AppSpace.s3),
-              ],
-              Row(
-                children: [
-                  Text(l10n.countDifferences, style: AppStyle.labelSm),
-                  const Spacer(),
-                  Text('${_differing.length}', style: AppStyle.h4Semibold),
-                ],
-              ),
-              const SizedBox(height: AppSpace.s3),
-              DsButton.primary(
-                label: l10n.countPost,
-                expand: true,
-                busy: _busy,
-                onPressed: _busy ? null : _post,
-              ),
+    // Counting one place at a time is how a cafe actually does it: the bar
+    // at midnight, the store room on Monday.
+    final Widget? placeTabs = manyPlaces
+        ? GlassTabs<String?>(
+            value: _placeId,
+            height: AppLayout.touchMin,
+            blur: false,
+            moreLabel: l10n.glassMore,
+            horizontalPadding: AppSpace.g4,
+            onChanged: (id) {
+              if (!_busy && id != _placeId) _open(placeId: id);
+            },
+            tabs: [
+              GlassTab(value: null, label: l10n.countWholeBranch),
+              for (final p in widget.places)
+                GlassTab(value: p.id, label: p.name(lang)),
             ],
-          );
+          )
+        : null;
 
     // Во весь экран, а не боковой полосой: пересчёт — это лист на сотни
-    // строк, у каждой своё поле (Расул, 15 дек 2026). В полосе шириной 640
-    // он читался через щёлку, пока рядом простаивал весь экран планшета.
-    return DsFullScreen(
+    // строк (Расул, 15 дек 2026).
+    //
+    // Раскладка макета GlassStocktake: слева места и группы, посередине лист
+    // таблицей, рядом карточка выбранной строки с цифровой панелью и
+    // причиной расхождения, действия — плитками справа. На экране уже 1200
+    // левой карточки нет: места и группы стоят вкладками над таблицей.
+    return GlassFormScreen(
       title: l10n.countTitle,
       subtitle: l10n.countSubtitle,
+      backLabel: l10n.stockTab,
+      backTileLabel: l10n.secGlassBackToStock,
       onClose: () => Navigator.of(context).pop(false),
-      // Прошлые пересчёты — в шапке самой инвентаризации, а не отдельной
-      // кнопкой на складе (Расул, 15 дек 2026): «когда последний раз считали
-      // бар» спрашивают, уже стоя над листом.
-      headTrailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          // Ведомость печатают до пересчёта, а не после: с ней и идут к
-          // полкам (Расул, 21 дек 2026).
-          DsButton(
-            size: DsButtonSize.sm,
-            label: l10n.countPrintSheet,
-            icon: Icons.print_outlined,
-            onPressed: _busy || _loading || (_count?.lines.isEmpty ?? true)
-                ? null
-                : _printSheet,
-          ),
-          const SizedBox(width: AppSpace.s2),
-          DsButton(
-            size: DsButtonSize.sm,
-            label: l10n.countsHistoryOpen,
-            icon: Icons.history,
-            onPressed: _busy ? null : _history,
-          ),
-        ],
-      ),
-      footer: footer,
+      maxContentWidth: double.infinity,
+      bodyPadding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
+      // Пока документ уходит на бокс, это видно в полосе: плитка в это время
+      // не нажимается, а крутилки сама не несёт.
+      headTrailing: _busy
+          ? const SizedBox(
+              width: 22,
+              height: 22,
+              child: CircularProgressIndicator(strokeWidth: 2.5),
+            )
+          : null,
+      actions: [
+        // Единственное красное на экране. Пока лист грузится или уходит на
+        // бокс, проводить нечего.
+        GlassSectionAction(
+          label: l10n.countPost,
+          icon: Icons.check,
+          tone: GlassTileTone.primary,
+          onPressed: _busy || _loading ? null : _post,
+        ),
+        // Ведомость печатают до пересчёта, а не после: с ней и идут к
+        // полкам (Расул, 21 дек 2026).
+        GlassSectionAction(
+          label: l10n.countPrintSheet,
+          icon: Icons.print_outlined,
+          onPressed: _busy || _loading || (_count?.lines.isEmpty ?? true)
+              ? null
+              : _printSheet,
+        ),
+        // Прошлые пересчёты — рядом с самой инвентаризацией, а не отдельной
+        // кнопкой на складе (Расул, 15 дек 2026): «когда последний раз
+        // считали бар» спрашивают, уже стоя над листом.
+        GlassSectionAction(
+          label: l10n.countsHistoryOpen,
+          icon: Icons.history,
+          onPressed: _busy ? null : _history,
+        ),
+      ],
+      master: _loading || g.narrow || (shelf.isEmpty && placeTabs == null)
+          ? null
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (placeTabs != null) ...[
+                  placeTabs,
+                  const SizedBox(height: AppSpace.g3),
+                ],
+                Expanded(
+                  child: ListView(
+                    padding: EdgeInsets.zero,
+                    children: [
+                      for (final (id, name, rows) in shelf)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 3),
+                          child: GlassMasterRow(
+                            label: name,
+                            selected: _group == id,
+                            count: '${rows.length}',
+                            alert: switch (rows.where(_differs).length) {
+                              0 => null,
+                              final n => '$n',
+                            },
+                            onTap: () => setState(() => _group = id),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+      side: _loading ? null : _panel(l10n, lang),
       // Пересчёт идёт по всему складу: список ленивый, крутит себя сам.
       scrollable: false,
       child: _loading
@@ -311,63 +395,324 @@ class _StocktakeSheetState extends State<StocktakeSheet> {
             )
           : Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              mainAxisSize: MainAxisSize.min,
               children: [
-                if (widget.places.length > 1) ...[
-                  Text(l10n.countPlace, style: AppStyle.labelSm),
-                  const SizedBox(height: AppSpace.s2),
-                  Wrap(
-                    spacing: AppSpace.s2,
-                    runSpacing: AppSpace.s2,
+                GlassSectionHeader(
+                  padding: const EdgeInsets.fromLTRB(10, 10, 6, 8),
+                  title: title,
+                  subtitle:
+                      '${placeName == null ? '' : '$placeName · '}'
+                      '${l10n.items(lines.length)} · '
+                      '${l10n.secGlassCountCounted(counted)}',
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      // Counting one place at a time is how a cafe actually
-                      // does it: the bar at midnight, the store room on Monday.
-                      _placeChip(l10n.countWholeBranch, null),
-                      for (final p in widget.places)
-                        _placeChip(p.name(lang), p.id),
-                    ],
-                  ),
-                  const SizedBox(height: AppSpace.s4),
-                ],
-                DsSearchField(
-                  controller: _search,
-                  hintText: l10n.receivingSearch,
-                  width: double.infinity,
-                  onChanged: (_) => setState(() {}),
-                ),
-                if (groups.isNotEmpty) ...[
-                  const SizedBox(height: AppSpace.s3),
-                  Wrap(
-                    spacing: AppSpace.s2,
-                    runSpacing: AppSpace.s2,
-                    children: [
-                      _groupChip(l10n.stockFilterAll, null),
-                      for (final c in groups) _groupChip(c.name(lang), c.id),
-                      if (hasUngrouped) _groupChip(l10n.catalogGroupRest, ''),
-                    ],
-                  ),
-                ],
-                const SizedBox(height: AppSpace.s3),
-                if (lines.isNotEmpty)
-                  Expanded(
-                    child: ListView.builder(
-                      padding: EdgeInsets.zero,
-                      itemCount: lines.length,
-                      itemBuilder: (_, i) => _row(lines[i], lang, l10n),
-                    ),
-                  ),
-                if (lines.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: AppSpace.s5),
-                    child: Text(
-                      l10n.receivingNoProducts,
-                      style: AppStyle.paraSm.copyWith(
-                        color: AppColors.textTertiary,
+                      // The number of lines that differ is what the counter
+                      // is watching while they walk round — always in sight.
+                      ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxWidth: g.narrow ? 150 : 230,
+                        ),
+                        child: GlassFormTotal(
+                          compact: true,
+                          label: l10n.countDifferences,
+                          value: '${_differing.length}',
+                        ),
                       ),
+                      const SizedBox(width: AppSpace.g3),
+                      GlassIconButton(
+                        icon: Icons.search,
+                        tooltip: l10n.receivingSearch,
+                        size: AppLayout.touchMin,
+                        level: GlassLevel.strong,
+                        selected: _searching,
+                        blur: false,
+                        onPressed: () => setState(() {
+                          _searching = !_searching;
+                          if (!_searching) _search.clear();
+                        }),
+                      ),
+                    ],
+                  ),
+                ),
+                if (g.narrow && placeTabs != null)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(10, 0, 10, 8),
+                    child: placeTabs,
+                  ),
+                if (g.narrow && shelf.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(10, 0, 10, 8),
+                    child: GlassTabs<String?>(
+                      value: _group,
+                      height: AppLayout.touchMin,
+                      blur: false,
+                      moreLabel: l10n.glassMore,
+                      onChanged: (id) => setState(() => _group = id),
+                      tabs: [
+                        for (final (id, name, _) in shelf)
+                          GlassTab(value: id, label: name),
+                      ],
                     ),
                   ),
+                if (_searching)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(10, 0, 10, 8),
+                    child: DsSearchField(
+                      controller: _search,
+                      hintText: l10n.receivingSearch,
+                      width: double.infinity,
+                      onChanged: (_) => setState(() {}),
+                    ),
+                  ),
+                GlassFormTableHead(
+                  cells: [
+                    (l10n.product, null),
+                    (l10n.countExpected, widths.expected),
+                    (l10n.countFound, widths.found),
+                    (l10n.secGlassCountDiff, widths.diff),
+                  ],
+                ),
+                Expanded(
+                  child: lines.isEmpty
+                      ? GlassSectionEmpty(l10n.receivingNoProducts)
+                      : ListView.builder(
+                          padding: EdgeInsets.zero,
+                          itemCount: lines.length,
+                          itemBuilder: (_, i) =>
+                              _row(lines[i], lang, l10n, widths),
+                        ),
+                ),
               ],
             ),
+    );
+  }
+
+  /// One product: what the books say, what was found and the difference.
+  /// Набирают цифровой панелью справа; причину — там же, и только когда
+  /// полка и учёт разошлись.
+  Widget _row(
+    CountLine line,
+    String lang,
+    AppLocalizations l10n,
+    ({double expected, double found, double diff}) widths,
+  ) {
+    final typed = _typed(line.productId);
+    final differs = typed != null && typed != line.expectedQty;
+    final unit = unitLabelOf(l10n, line.unit);
+    final reason = _reason[line.productId];
+    final selected = line.productId == _selectedId;
+
+    return GlassFormTableRow(
+      key: ValueKey('count_row_${line.productId}'),
+      selected: selected,
+      onTap: _busy ? null : () => setState(() => _selectedId = line.productId),
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                line.name(lang),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppStyle.body.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.ink,
+                ),
+              ),
+              if (differs)
+                Text(
+                  reason == null
+                      ? l10n.secGlassCountReasonMissing
+                      : l10n.secGlassCountReasonOf(
+                          _reasonLabel(l10n, reason).toLowerCase(),
+                        ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppStyle.caption.copyWith(
+                    fontWeight: reason == null
+                        ? FontWeight.w700
+                        : FontWeight.w600,
+                    color: reason == null ? AppColors.tintInk : AppColors.ink2,
+                  ),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(width: AppSpace.g5),
+        SizedBox(
+          width: widths.expected,
+          child: Text(
+            '${_short(line.expectedQty)} $unit',
+            maxLines: 1,
+            softWrap: false,
+            overflow: TextOverflow.fade,
+            textAlign: TextAlign.right,
+            style: AppStyle.body.copyWith(
+              fontWeight: FontWeight.w600,
+              color: AppColors.ink2,
+            ),
+          ),
+        ),
+        const SizedBox(width: AppSpace.g5),
+        GlassFormCell(
+          width: widths.found,
+          value: _field(line.productId).text.trim(),
+          active: selected,
+          onTap: _busy
+              ? null
+              : () => setState(() => _selectedId = line.productId),
+        ),
+        const SizedBox(width: AppSpace.g5),
+        SizedBox(
+          width: widths.diff,
+          child: Text(
+            differs ? _signed(typed - line.expectedQty) : '',
+            maxLines: 1,
+            softWrap: false,
+            overflow: TextOverflow.fade,
+            textAlign: TextAlign.right,
+            style: AppStyle.body.copyWith(
+              fontWeight: FontWeight.w800,
+              color: differs && typed < line.expectedQty
+                  ? AppColors.tintInk
+                  : AppColors.ink,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// Карточка выбранной строки: что по учёту, поле «Насчитано», цифровая
+  /// панель и причина расхождения.
+  Widget _panel(AppLocalizations l10n, String lang) {
+    final line = _selected;
+    final unit = line == null ? '' : unitLabelOf(l10n, line.unit);
+    final typed = line == null ? null : _typed(line.productId);
+    final differs = line != null && typed != null && typed != line.expectedQty;
+    final box = line == null ? null : _field(line.productId);
+    final half = (GlassLayout.of(context).checkWidth - 28 - 6) / 2;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (line == null)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: AppSpace.g5),
+            child: Text(
+              l10n.secGlassPickRow,
+              style: AppStyle.body.copyWith(
+                fontWeight: FontWeight.w600,
+                color: AppColors.ink3,
+              ),
+            ),
+          )
+        else ...[
+          Text(
+            line.name(lang),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppStyle.sum.copyWith(
+              fontSize: 17,
+              fontWeight: FontWeight.w800,
+              color: AppColors.ink,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  '${l10n.countExpected}: ${_short(line.expectedQty)} $unit',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppStyle.caption.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.ink2,
+                  ),
+                ),
+              ),
+              if (differs)
+                GlassChip(
+                  label:
+                      '${l10n.secGlassCountDiff} '
+                      '${_signed(typed - line.expectedQty)} $unit',
+                  kind: typed < line.expectedQty
+                      ? GlassChipKind.tint
+                      : GlassChipKind.soft,
+                ),
+            ],
+          ),
+          const SizedBox(height: AppSpace.g4),
+          GlassFormNumberField(
+            key: const ValueKey('count_qty'),
+            label: '${l10n.countFound}, $unit',
+            controller: box!,
+            active: true,
+            enabled: !_busy,
+          ),
+        ],
+        const SizedBox(height: AppSpace.g4),
+        Expanded(
+          child: GlassFormNumpad(
+            controller: box,
+            enabled: !_busy,
+            backspaceLabel: l10n.kbBackspace,
+          ),
+        ),
+        if (differs) ...[
+          const SizedBox(height: AppSpace.g3),
+          Text(
+            l10n.secGlassCountReason,
+            style: AppStyle.caption.copyWith(
+              fontWeight: FontWeight.w700,
+              color: AppColors.ink2,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              // Выбранная причина — чёрная; второе нажатие её снимает.
+              for (final r in _reasons)
+                SizedBox(
+                  width: half,
+                  child: GlassChoicePill(
+                    label: _reasonLabel(l10n, r),
+                    expand: true,
+                    selected: _reason[line.productId] == r,
+                    onPressed: _busy
+                        ? null
+                        : () => setState(() {
+                            if (_reason[line.productId] == r) {
+                              _reason.remove(line.productId);
+                            } else {
+                              _reason[line.productId] = r;
+                            }
+                          }),
+                  ),
+                ),
+            ],
+          ),
+        ],
+        if (_error != null) ...[
+          const SizedBox(height: AppSpace.g3),
+          // Beside the button that was refused. A missing reason on line
+          // forty is otherwise explained on line forty.
+          Text(
+            _error!,
+            maxLines: 3,
+            overflow: TextOverflow.ellipsis,
+            style: AppStyle.caption.copyWith(
+              fontWeight: FontWeight.w600,
+              color: AppColors.tintInk,
+            ),
+          ),
+        ],
+      ],
     );
   }
 
@@ -518,110 +863,6 @@ class _StocktakeSheetState extends State<StocktakeSheet> {
     if (_group == null) return true;
     final own = _liveGroup(productId);
     return _group!.isEmpty ? own == null : own == _group;
-  }
-
-  Widget _groupChip(String label, String? id) => _group == id
-      ? DsButton.primary(label: label, onPressed: null)
-      : DsButton(label: label, onPressed: () => setState(() => _group = id));
-
-  Widget _placeChip(String label, String? id) => _placeId == id
-      ? DsButton.primary(
-          label: label,
-          onPressed: _busy ? null : () => _open(placeId: id),
-        )
-      : DsButton(
-          label: label,
-          onPressed: _busy ? null : () => _open(placeId: id),
-        );
-
-  /// One product: what the books say, what was found, and — only when those
-  /// two disagree — why.
-  Widget _row(CountLine line, String lang, AppLocalizations l10n) {
-    final typed = _typed(line.productId);
-    final differs = typed != null && typed != line.expectedQty;
-    final unit = unitLabelOf(l10n, line.unit);
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpace.s2),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Expanded(
-                flex: 3,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(line.name(lang), style: AppStyle.labelSm),
-                    Text(
-                      '${l10n.countExpected}: ${_short(line.expectedQty)} $unit',
-                      style: AppStyle.paraXs.copyWith(
-                        color: AppColors.textTertiary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: AppSpace.s2),
-              Expanded(
-                flex: 2,
-                child: DsField(
-                  label: '${l10n.countFound}, $unit',
-                  controller: _field(line.productId),
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                  enabled: !_busy,
-                ),
-              ),
-              const SizedBox(width: AppSpace.s2),
-              SizedBox(
-                width: 84,
-                child: Text(
-                  differs ? _signed(typed - line.expectedQty) : '',
-                  textAlign: TextAlign.right,
-                  style: AppStyle.labelSm.copyWith(
-                    color: differs && typed < line.expectedQty
-                        ? AppColors.textError
-                        : AppColors.textPrimary,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          if (differs) ...[
-            const SizedBox(height: AppSpace.s2),
-            Wrap(
-              spacing: AppSpace.s2,
-              runSpacing: AppSpace.s2,
-              children: [
-                for (final r in _reasons)
-                  _reason[line.productId] == r
-                      ? DsButton.primary(
-                          label: _reasonLabel(l10n, r),
-                          onPressed: _busy
-                              ? null
-                              : () => setState(
-                                  () => _reason.remove(line.productId),
-                                ),
-                        )
-                      : DsButton(
-                          label: _reasonLabel(l10n, r),
-                          onPressed: _busy
-                              ? null
-                              : () =>
-                                    setState(() => _reason[line.productId] = r),
-                        ),
-              ],
-            ),
-          ],
-        ],
-      ),
-    );
   }
 
   String _reasonLabel(AppLocalizations l10n, String reason) => switch (reason) {

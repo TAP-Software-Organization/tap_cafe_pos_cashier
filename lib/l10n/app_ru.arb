@@ -2802,5 +2802,67 @@
   "ordersGlassHandOverTitle": "Выдать заказ № {number}?",
   "ordersGlassHandOverBody": "Пакет уходит гостю. Отметку «Выдан» в кассе потом не снять.",
   "ordersGlassPreorder": "Предзаказ",
-  "ordersGlassCourierPaid": "Курьер оплатил"
+  "ordersGlassCourierPaid": "Курьер оплатил",
+  "secGlassRailManage": "Управл.",
+  "secGlassRailReview": "Проверка",
+  "secGlassRailAccounting": "Бухгалт.",
+  "secGlassRailPromotions": "Акции",
+  "secGlassNavSubMenu": "Категории, блюда, добавки и комбо",
+  "secGlassMenuShowcase": "Витрина",
+  "secGlassStockCountShort": "Пересчёт",
+  "secGlassBackToStock": "К складу",
+  "secGlassBackToReceiving": "К приходу",
+  "secGlassBackToCount": "К пересчёту",
+  "secGlassBackToMenu": "К меню",
+  "secGlassMenuOnSale": "в продаже {count}",
+  "secGlassMenuNewDish": "Новое блюдо",
+  "secGlassMenuCategory": "Категория",
+  "secGlassMenuOrder": "Порядок",
+  "secGlassMenuOrderDone": "Готово",
+  "secGlassMenuNoCategory": "Выберите категорию слева",
+  "secGlassMenuAllExtras": "Все дополнения",
+  "secGlassMenuAllCombos": "Все комбо",
+  "secGlassMenuInDishes": "Блюд: {count}",
+  "secGlassPickRow": "Выберите строку слева",
+  "secGlassCountCounted": "насчитано {count}",
+  "secGlassCountDiff": "Разница",
+  "secGlassCountReason": "Причина расхождения",
+  "secGlassCountReasonOf": "Причина: {reason}",
+  "secGlassCountReasonMissing": "Укажите причину",
+  "secGlassHallRename": "Переименовать",
+  "secGlassHallNoWaiter": "Официант не назначен",
+  "secGlassHallTables": "{count, plural, one{{count} стол} few{{count} стола} many{{count} столов} other{{count} столов}}",
+  "secGlassDishMain": "Основное",
+  "secGlassDishPrice": "Цена и порции",
+  "secGlassTillPrinterTile": "Принтер кассы",
+  "secGlassHandOverTile": "Передать кассу",
+  "secGlassMoveUp": "Выше",
+  "secGlassMoveDown": "Ниже",
+  "secGlassMenuFind": "Найти",
+  "secGlassMenuSearchHint": "Категория или блюдо",
+  "secGlassMenuFound": "Найдено: {count}",
+  "@secGlassMenuFound": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "secGlassNothingFound": "Ничего не найдено",
+  "secGlassTillPrinterAsk": "Печатать чеки этой кассы на «{name}»?",
+  "@secGlassTillPrinterAsk": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "secGlassTillPrinterSet": "Чеки этой кассы печатаются на «{name}»",
+  "@secGlassTillPrinterSet": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

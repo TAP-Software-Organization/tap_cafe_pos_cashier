@@ -125,6 +125,12 @@ Future<void> _pump(
   await tester.pumpAndSettle();
 }
 
+/// Поле «Сколько» рядом с цифровой панелью.
+final _qtyField = find.descendant(
+  of: find.byKey(const ValueKey('move_qty')),
+  matching: find.byType(TextField),
+);
+
 Future<void> _pickRice(WidgetTester tester) async {
   await tester.tap(find.text('Рис'));
   await tester.pumpAndSettle();
@@ -137,7 +143,7 @@ void main() {
       await _pump(tester, api, StockMove.writeOff);
       await _pickRice(tester);
 
-      await tester.enterText(find.byType(TextField).first, '2000');
+      await tester.enterText(_qtyField, '2000');
       await tester.tap(find.text('Просрочено'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Списать'));
@@ -177,13 +183,41 @@ void main() {
       await _pickRice(tester);
       expect(find.text('Причина'), findsOneWidget);
 
-      await tester.tap(find.text('Рис'));
+      // Второе касание выбранной строки снимает выбор.
+      await tester.tap(find.text('Рис').first);
       await tester.pumpAndSettle();
 
-      // Back to the list, with the search still there.
+      // The list and the search never left; the form did.
       expect(find.text('Причина'), findsNothing);
       expect(find.text('Рис'), findsOneWidget);
     });
+  });
+
+  testWidgets('смена позиции очищает количество, причина и заметка остаются', (
+    tester,
+  ) async {
+    final api = _FakeStock();
+    await _pump(tester, api, StockMove.writeOff, balances: _shelf(3));
+
+    await tester.tap(find.text('Позиция 1'));
+    await tester.pumpAndSettle();
+    await tester.enterText(_qtyField, '500');
+    await tester.tap(find.text('Просрочено'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Позиция 2'));
+    await tester.pumpAndSettle();
+
+    // Пятьсот набирали для первой позиции — у второй поле пустое.
+    expect(tester.widget<TextField>(_qtyField).controller!.text, isEmpty);
+
+    await tester.enterText(_qtyField, '7');
+    await tester.tap(find.text('Списать'));
+    await tester.pumpAndSettle();
+    expect(api.wroteOff.single['productId'], 'p-2');
+    expect(api.wroteOff.single['quantity'], 7);
+    // Причину выбирали до смены позиции — она осталась.
+    expect(api.wroteOff.single['reason'], 'EXPIRED');
   });
 
   group('moving stock between places', () {
@@ -192,7 +226,7 @@ void main() {
       await _pump(tester, api, StockMove.transfer);
       await _pickRice(tester);
 
-      await tester.enterText(find.byType(TextField).first, '20000');
+      await tester.enterText(_qtyField, '20000');
       await tester.pumpAndSettle();
       await tester.tap(find.text('Переместить'));
       await tester.pumpAndSettle();
@@ -213,7 +247,7 @@ void main() {
       await _pump(tester, api, StockMove.transfer);
       await _pickRice(tester);
 
-      await tester.enterText(find.byType(TextField).first, '100');
+      await tester.enterText(_qtyField, '100');
       await tester.pumpAndSettle();
       await tester.tap(find.text('Переместить'));
       await tester.pumpAndSettle();
@@ -298,7 +332,7 @@ void main() {
 
   /// Расул, 21 дек 2026: кнопку прошлых списаний — внутрь самого списания,
   /// как прошлые приходы у прихода и прошлые пересчёты у инвентаризации.
-  testWidgets('списание открывает свою историю из шапки', (tester) async {
+  testWidgets('списание открывает свою историю плиткой справа', (tester) async {
     final api = _FakeStock();
     await _pump(tester, api, StockMove.writeOff);
     expect(find.text('Списания'), findsOneWidget);

@@ -133,14 +133,14 @@ void main() {
 
     expect(find.text('Только время'), findsOneWidget);
 
-    await tester.tap(find.text('Изменить'));
+    await tester.tap(find.byTooltip('Изменить'));
     await tester.pump();
 
     await tester.tap(find.text('Сохранить'));
     await tester.pumpAndSettle();
     expect((bloc.seen.single as TablesControlUpdateTable).timeOnly, isTrue);
 
-    await tester.tap(find.text('Изменить'));
+    await tester.tap(find.byTooltip('Изменить'));
     await tester.pump();
 
     bloc.seen.clear();

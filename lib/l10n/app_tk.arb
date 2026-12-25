@@ -2813,5 +2813,67 @@
   "ordersGlassHandOverTitle": "Sargyt № {number} berilsinmi?",
   "ordersGlassHandOverBody": "Paket myhmana berilýär. «Berildi» belligini kassada soň aýryp bolmaýar.",
   "ordersGlassPreorder": "Öňünden sargyt",
-  "ordersGlassCourierPaid": "Kurýer töledi"
+  "ordersGlassCourierPaid": "Kurýer töledi",
+  "secGlassRailManage": "Dolandyr.",
+  "secGlassRailReview": "Barlagda",
+  "secGlassRailAccounting": "Buhgalter",
+  "secGlassRailPromotions": "Aksiýalar",
+  "secGlassNavSubMenu": "Kategoriýalar, tagamlar, goşmaçalar we kombolar",
+  "secGlassMenuShowcase": "Witrina",
+  "secGlassStockCountShort": "Sanamak",
+  "secGlassBackToStock": "Ammara",
+  "secGlassBackToReceiving": "Kabul edişe",
+  "secGlassBackToCount": "Sanawa",
+  "secGlassBackToMenu": "Menýua",
+  "secGlassMenuOnSale": "satuwda {count}",
+  "secGlassMenuNewDish": "Täze tagam",
+  "secGlassMenuCategory": "Kategoriýa",
+  "secGlassMenuOrder": "Tertip",
+  "secGlassMenuOrderDone": "Taýýar",
+  "secGlassMenuNoCategory": "Çepden kategoriýa saýlaň",
+  "secGlassMenuAllExtras": "Ähli goşmaçalar",
+  "secGlassMenuAllCombos": "Ähli kombolar",
+  "secGlassMenuInDishes": "Tagamlarda: {count}",
+  "secGlassPickRow": "Çepden setir saýlaň",
+  "secGlassCountCounted": "sanaldy {count}",
+  "secGlassCountDiff": "Tapawut",
+  "secGlassCountReason": "Tapawudyň sebäbi",
+  "secGlassCountReasonOf": "Sebäbi: {reason}",
+  "secGlassCountReasonMissing": "Sebäbini görkeziň",
+  "secGlassHallRename": "Adyny üýtget",
+  "secGlassHallNoWaiter": "Ofisiant bellenmedik",
+  "secGlassHallTables": "{count} stol",
+  "secGlassDishMain": "Esasy",
+  "secGlassDishPrice": "Baha we porsiýalar",
+  "secGlassTillPrinterTile": "Kassa printeri",
+  "secGlassHandOverTile": "Kassany geçirmek",
+  "secGlassMoveUp": "Ýokaryk",
+  "secGlassMoveDown": "Aşak",
+  "secGlassMenuFind": "Tap",
+  "secGlassMenuSearchHint": "Kategoriýa ýa-da tagam",
+  "secGlassMenuFound": "Tapyldy: {count}",
+  "@secGlassMenuFound": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "secGlassNothingFound": "Hiç zat tapylmady",
+  "secGlassTillPrinterAsk": "Bu kassanyň çeklerini «{name}» printerinde çap etmelimi?",
+  "@secGlassTillPrinterAsk": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "secGlassTillPrinterSet": "Bu kassanyň çekleri «{name}» printerinde çap edilýär",
+  "@secGlassTillPrinterSet": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

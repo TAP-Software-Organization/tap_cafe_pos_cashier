@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../l10n/app_l10n.dart';
 import '../../models/iam_role.dart';
 import '../../models/staff_member.dart';
+import '../../utils/tokens.dart';
 import '../../widgets/ds/ds.dart';
 import 'invite_staff_card.dart';
 
@@ -61,18 +62,25 @@ class StaffRoleFilter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return DsSegment<String?>(
+    // Таблетки, а не полоса с прокруткой: на экране 1024 роли в ряд не
+    // входят, и «Курьеры» — последние — прятались за краем. Что не вошло,
+    // уходит в «Ещё» и открывается списком; выбранная роль из ушедших
+    // называет «Ещё» своим именем.
+    return GlassTabs<String?>(
       value: selectedRoleId,
       onChanged: onSelected,
-      items: [
-        DsSegmentItem(value: null, label: l10nOf(context).all),
+      moreLabel: l10nOf(context).glassMore,
+      height: AppLayout.touchMin,
+      blur: false,
+      tabs: [
+        GlassTab(value: null, label: l10nOf(context).all),
         for (final role in roles)
-          DsSegmentItem(
+          GlassTab(
             value: role.id,
             label: localizedRoleName(context, role.name),
           ),
         if (showCouriers)
-          DsSegmentItem(
+          GlassTab(
             value: kCourierFilterId,
             label: l10nOf(context).couriersInStaff,
           ),

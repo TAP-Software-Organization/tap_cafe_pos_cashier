@@ -30,13 +30,31 @@ class ConsoleTabInfo {
     DashboardTab.settings: ConsoleTabInfo(Icons.storefront_outlined),
     DashboardTab.printers: ConsoleTabInfo(Icons.settings_outlined),
     DashboardTab.stock: ConsoleTabInfo(Icons.inventory_2_outlined),
-    DashboardTab.staff: ConsoleTabInfo(Icons.groups_outlined),
     DashboardTab.promotions: ConsoleTabInfo(Icons.sell_outlined),
     DashboardTab.debts: ConsoleTabInfo(Icons.assignment_ind_outlined),
     DashboardTab.review: ConsoleTabInfo(Icons.check),
     DashboardTab.accounting: ConsoleTabInfo(
       Icons.account_balance_wallet_outlined,
     ),
+  };
+
+  /// Контурный значок раздела — как на макете `GlassDrawer`: дом, график,
+  /// книга, столы, люди, коробка, карандаш, ползунки, ярлык, лист, галочка,
+  /// кошелёк. Шторка рисует именно его; [iconFor] остаётся значком Material
+  /// для мест, где нужен `IconData`.
+  static GlassIcons glyphFor(DashboardTab tab) => switch (tab) {
+    DashboardTab.summary => GlassIcons.home,
+    DashboardTab.reports => GlassIcons.chart,
+    DashboardTab.menu => GlassIcons.book,
+    DashboardTab.orders => GlassIcons.tables,
+    DashboardTab.guests => GlassIcons.users,
+    DashboardTab.stock => GlassIcons.box,
+    DashboardTab.settings => GlassIcons.edit,
+    DashboardTab.printers => GlassIcons.sliders,
+    DashboardTab.promotions => GlassIcons.tag,
+    DashboardTab.debts => GlassIcons.file,
+    DashboardTab.review => GlassIcons.check,
+    DashboardTab.accounting => GlassIcons.wallet,
   };
 
   static IconData iconFor(DashboardTab tab) =>
@@ -56,15 +74,13 @@ class ConsoleTabInfo {
       case DashboardTab.guests:
         return l10n.guestsTab;
       case DashboardTab.settings:
-        // The menu, the halls and the cafe's own money — not the hardware,
-        // which is what "settings" had come to mean next door.
+        // Люди, залы и столы — не техника: «настройками» по соседству
+        // называется именно она.
         return l10n.manageTab;
       case DashboardTab.printers:
         return l10n.systemSettings;
       case DashboardTab.stock:
         return l10n.stockTab;
-      case DashboardTab.staff:
-        return l10n.staff;
       case DashboardTab.promotions:
         return l10n.promotions;
       case DashboardTab.debts:
@@ -76,12 +92,46 @@ class ConsoleTabInfo {
     }
   }
 
-  /// Подпись под значком закрытой шторки. Та же, что полная, кроме
-  /// «Настроек системы»: два слова под значок не входят.
-  static String railLabelFor(BuildContext context, DashboardTab tab) =>
-      tab == DashboardTab.printers
-      ? l10nOf(context).navShortSystem
-      : labelFor(context, tab);
+  /// Подпись под значком закрытой шторки.
+  ///
+  /// Под значком текст 12 px и ужиматься не должен, а места там 72 px в
+  /// обычной полосе и 66 px в узкой (экран уже 1200). Что не входит,
+  /// получает короткую подпись; полное название остаётся в подсказке и в
+  /// раскрытой шторке:
+  ///
+  ///  * «Настройки системы» — всегда «Настройки»;
+  ///  * «На проверке» и «Бухгалтерия» — короткие в обеих полосах;
+  ///  * «Управление» и «Акции» (англ. Promotions) — короткие только в узкой.
+  ///
+  /// Что подписи действительно входят на трёх языках, проверяет
+  /// `test/widgets/sidebar_rail_labels_test.dart` настоящим шрифтом.
+  static String railLabelFor(
+    BuildContext context,
+    DashboardTab tab, {
+    bool narrow = false,
+  }) {
+    final l10n = l10nOf(context);
+    switch (tab) {
+      case DashboardTab.printers:
+        return l10n.navShortSystem;
+      case DashboardTab.review:
+        return l10n.secGlassRailReview;
+      case DashboardTab.accounting:
+        return l10n.secGlassRailAccounting;
+      case DashboardTab.settings:
+        return narrow ? l10n.secGlassRailManage : labelFor(context, tab);
+      case DashboardTab.promotions:
+        return narrow ? l10n.secGlassRailPromotions : labelFor(context, tab);
+      case DashboardTab.summary:
+      case DashboardTab.reports:
+      case DashboardTab.menu:
+      case DashboardTab.orders:
+      case DashboardTab.guests:
+      case DashboardTab.stock:
+      case DashboardTab.debts:
+        return labelFor(context, tab);
+    }
+  }
 
   static String subtitleFor(BuildContext context, DashboardTab tab) {
     final l10n = l10nOf(context);
@@ -91,19 +141,19 @@ class ConsoleTabInfo {
       case DashboardTab.reports:
         return l10n.navSubReports;
       case DashboardTab.menu:
-        return l10n.navSubMenu;
+        return l10n.secGlassNavSubMenu;
       case DashboardTab.orders:
         return l10n.navSubOrders;
       case DashboardTab.guests:
         return l10n.navSubGuests;
       case DashboardTab.settings:
-        return l10n.navSubSettings;
+        // «Люди, роли, залы и столы» — подпись прежнего раздела
+        // «Сотрудники», который и стал «Управлением».
+        return l10n.navSubStaff;
       case DashboardTab.printers:
         return l10n.navSubSystem;
       case DashboardTab.stock:
         return l10n.navSubStock;
-      case DashboardTab.staff:
-        return l10n.navSubStaff;
       case DashboardTab.promotions:
         return l10n.navSubPromotions;
       case DashboardTab.debts:
@@ -195,7 +245,7 @@ class ConsoleSidebar extends StatelessWidget {
       tab == DashboardTab.orders && ordersBadge > 0 ? ordersBadge : null;
 
   /// Высота пункта: обычная, а если пункты не помещаются — меньше, но не
-  /// ниже 44 px. Владелец видит все тринадцать разделов; на экране 768 px
+  /// ниже 44 px. Владелец видит все двенадцать разделов; на экране 768 px
   /// они входят без прокрутки только по 44.
   static double _itemHeight({
     required double available,
@@ -220,7 +270,7 @@ class ConsoleSidebar extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, box) {
         // Обычно: кнопка в зоне 60 px, пункты по 48 с зазором 3, выход 48.
-        // Владелец видит все тринадцать разделов, и на невысоком окне они
+        // Владелец видит все двенадцать разделов, и на невысоком окне они
         // так не входят. Тогда сжимается всё, кроме самих пунктов: они
         // остаются не ниже 44 px, а уходят зазоры и поля. Листаться список
         // начинает, только когда и этого мало.
@@ -278,11 +328,12 @@ class ConsoleSidebar extends StatelessWidget {
                     child: _RailItem(
                       width: itemWidth,
                       height: height,
-                      icon: GlassGlyph.of(
-                        ConsoleTabInfo.iconFor(tab),
-                        size: 21,
+                      icon: GlassGlyph(ConsoleTabInfo.glyphFor(tab), size: 21),
+                      label: ConsoleTabInfo.railLabelFor(
+                        context,
+                        tab,
+                        narrow: railWidth < AppLayout.sidebarRailWidth,
                       ),
-                      label: ConsoleTabInfo.railLabelFor(context, tab),
                       tooltip: ConsoleTabInfo.labelFor(context, tab),
                       selected: tab == selectedTab,
                       badge: _badge(tab),
@@ -373,7 +424,7 @@ class ConsoleSidebar extends StatelessWidget {
                     final tab = visibleTabs[i];
                     return _ListItem(
                       height: height,
-                      icon: ConsoleTabInfo.iconFor(tab),
+                      glyph: ConsoleTabInfo.glyphFor(tab),
                       label: ConsoleTabInfo.labelFor(context, tab),
                       selected: tab == selectedTab,
                       badge: _badge(tab),
@@ -420,12 +471,19 @@ class ConsoleSidebar extends StatelessWidget {
                     ],
                   ),
                 ),
-                DsIconButton(
+                // На макете GlassDrawer в подвале только имя; выход нужен,
+                // поэтому он остаётся — небольшой кнопкой со значком.
+                GlassIconButton(
                   icon: Icons.logout,
                   tooltip: l10n.logout,
+                  size: AppLayout.touchMin,
+                  iconSize: 20,
+                  level: GlassLevel.strong,
                   color: AppColors.ink2,
+                  blur: false,
                   onPressed: onLogout ?? () {},
                 ),
+                const SizedBox(width: 4),
               ],
             ),
           ),
@@ -527,10 +585,11 @@ class _RailItem extends StatelessWidget {
               ),
               const SizedBox(height: 2),
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 2),
+                padding: const EdgeInsets.symmetric(horizontal: 1),
                 // Подпись под значком — единственное место, кроме цветного
-                // блока состояния, где текст 12 px. Длинное слово
-                // («Buhgalteriýa») ужимается, а не обрезается.
+                // блока состояния, где текст 12 px. Подписи подобраны так,
+                // чтобы входить без ужатия (`ConsoleTabInfo.railLabelFor`);
+                // FittedBox — страховка для имени, которого мы не знаем.
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Text(
@@ -582,7 +641,7 @@ class _RailItem extends StatelessWidget {
 class _ListItem extends StatelessWidget {
   const _ListItem({
     required this.height,
-    required this.icon,
+    required this.glyph,
     required this.label,
     required this.selected,
     required this.onTap,
@@ -590,7 +649,7 @@ class _ListItem extends StatelessWidget {
   });
 
   final double height;
-  final IconData icon;
+  final GlassIcons glyph;
   final String label;
   final bool selected;
   final VoidCallback onTap;
@@ -616,7 +675,7 @@ class _ListItem extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: AppSpace.g5),
             child: Row(
               children: [
-                GlassGlyph.of(icon, size: 21, color: fg),
+                GlassGlyph(glyph, size: 21, color: fg),
                 const SizedBox(width: AppSpace.g5),
                 Expanded(
                   child: Text(

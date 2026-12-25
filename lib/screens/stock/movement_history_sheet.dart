@@ -304,6 +304,13 @@ class _MovementHistorySheetState extends State<MovementHistorySheet> {
     ],
   );
 
+  /// Язык кассы для дат; null (язык по умолчанию), если для него у intl
+  /// нет названий месяцев — тогда дата остаётся как была.
+  static String? _dateLocale(BuildContext context) {
+    final tag = Localizations.localeOf(context).languageCode;
+    return DateFormat.localeExists(tag) ? tag : null;
+  }
+
   /// One movement: when, why, where, how much, and who was signed in.
   Widget _row(StockMovement m, String lang, AppLocalizations l10n) {
     final took = m.qtyDelta < 0;
@@ -318,7 +325,8 @@ class _MovementHistorySheetState extends State<MovementHistorySheet> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                DateFormat('d MMM').format(m.occurredAt),
+                // Месяц — на языке кассы, а не по-английски.
+                DateFormat('d MMM', _dateLocale(context)).format(m.occurredAt),
                 style: AppStyle.labelSm,
               ),
               Text(

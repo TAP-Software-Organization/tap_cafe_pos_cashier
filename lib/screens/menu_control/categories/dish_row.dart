@@ -1,7 +1,8 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+
+import '../../../utils/tokens.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_svg/svg.dart';
 import 'package:provider/provider.dart';
 
 import '../../../blocs/blocs.dart';
@@ -14,7 +15,6 @@ import '../../../utils/colors.dart';
 import '../../../utils/menu_id_registry.dart';
 import '../../../utils/money.dart';
 import '../../../utils/style.dart';
-import '../../../widgets/buttons.dart';
 import '../../../widgets/confirm_dialog.dart';
 import '../../../widgets/dish_photo_placeholder.dart';
 import '../../../widgets/ds/ds.dart';
@@ -32,12 +32,37 @@ class DishRow extends StatelessWidget {
   final int categoryId;
   final int index;
 
+  /// Режим «Порядок»: у строки появляется ручка, за которую её тянут.
+  /// В обычном виде ручки нет — так на макете `GlassMenu`.
+  final bool reorderMode;
+
   const DishRow({
     super.key,
     this.product,
     required this.categoryId,
     required this.index,
+    this.reorderMode = false,
+    this.count,
+    this.categoryLabel,
+    this.onMove,
+    this.busy = false,
   });
+
+  /// Перестановка стрелкой: с какого места на какое. Категория шлёт событие
+  /// сама и держит строки выключенными, пока перестановка не отразилась в
+  /// состоянии. Null — строка шлёт событие напрямую.
+  final void Function(int from, int to)? onMove;
+
+  /// Предыдущая перестановка ещё не отразилась: стрелки и ручка выключены.
+  final bool busy;
+
+  /// Название категории — у строки в результатах поиска, где блюда разных
+  /// категорий стоят одним списком.
+  final String? categoryLabel;
+
+  /// Сколько блюд в категории — последней строке некуда вниз. Null — стрелок
+  /// нет, только ручка.
+  final int? count;
 
   @override
   Widget build(BuildContext context) {
@@ -59,235 +84,268 @@ class DishRow extends StatelessWidget {
           );
     final showCost = cost != null && cost.percent != null;
 
+    final available = product?.isAvailable ?? true;
+    // Подпись читаем здесь: список «⋯» строится уже после сборки строки.
+    final deleteLabel = l10nOf(context).delete;
+    final extras = product?.modificators ?? const <Modificator>[];
+    // Вторая строка, серым: фудкост, а если его нет — что у блюда нет
+    // техкарты; следом — добавки, которые идут с блюдом.
+    //
+    // A dish nobody has described yet sells and deducts nothing, so the
+    // shelf drifts from the day it appeared — the list says so where the
+    // dish is.
+    final String? costLine = showCost
+        ? '${l10nOf(context).foodCost} '
+              '${cost.percent!.toStringAsFixed(1)}%'
+              '${cost.cost == null ? '' : ' · ${Money.format(cost.cost!)}'}'
+        : null;
+    final noTechCard = product?.hasTechCard == false;
+
+    // Строка макета GlassMenu: фото, название и серая вторая строка, цена,
+    // выключатель «в продаже», таблетка «Изменить». Удаление — под «⋯».
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      decoration: BoxDecoration(
-        color: AppColors.white,
-        border: Border(
-          top: BorderSide(color: AppColors.borderDefault, width: 1),
-        ),
+      constraints: const BoxConstraints(minHeight: 66),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+      decoration: const BoxDecoration(
+        border: Border(top: BorderSide(color: AppColors.hair, width: 1)),
       ),
       child: Row(
         children: [
-          if (canManageMenu)
+          if (canManageMenu && reorderMode && index >= 0 && count != null) ...[
+            // Стрелки рядом с ручкой: на сенсорной кассе они надёжнее
+            // перетаскивания. Событие то же, что шлёт перетаскивание.
+            for (final up in const [true, false])
+              Tooltip(
+                message: up
+                    ? l10nOf(context).secGlassMoveUp
+                    : l10nOf(context).secGlassMoveDown,
+                child: InkResponse(
+                  key: ValueKey('dish_${up ? 'up' : 'down'}_${product?.id}'),
+                  radius: 24,
+                  onTap: busy || (up ? index == 0 : index == count! - 1)
+                      ? null
+                      : () {
+                          final to = up ? index - 1 : index + 1;
+                          if (onMove != null) return onMove!(index, to);
+                          context.read<MenuControlBloc>().add(
+                            MenuControlReorderProducts(
+                              categoryId: categoryId,
+                              oldIndex: index,
+                              newIndex: to,
+                            ),
+                          );
+                        },
+                  child: SizedBox(
+                    width: 30,
+                    height: AppLayout.touchMin,
+                    child: Center(
+                      child: GlassGlyph(
+                        up ? GlassIcons.up : GlassIcons.down,
+                        size: 20,
+                        color: busy || (up ? index == 0 : index == count! - 1)
+                            ? AppColors.hair
+                            : AppColors.ink2,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+          if (canManageMenu && reorderMode) ...[
             index >= 0
                 ? ReorderableDragStartListener(
                     index: index,
-                    child: Container(
-                      padding: const EdgeInsets.all(8),
-                      child: Icon(
-                        Icons.drag_handle,
-                        color: AppColors.textTertiary,
+                    enabled: !busy,
+                    child: const SizedBox(
+                      width: AppLayout.touchMin,
+                      height: AppLayout.touchMin,
+                      child: Center(
+                        child: GlassGlyph(
+                          // Ручка порядка: у макета своего значка «тянуть» нет.
+                          GlassIcons.swap,
+                          size: 20,
+                          color: AppColors.ink3,
+                        ),
                       ),
                     ),
                   )
-                : Container(
-                    padding: const EdgeInsets.all(8),
-                    child: Icon(
-                      Icons.drag_handle,
-                      color: AppColors.textTertiary.withValues(alpha: 0.3),
-                    ),
-                  )
-          else
-            const SizedBox(width: 8),
-          const SizedBox(width: 8),
-          // Снимок заполняет плитку, а не лежит в ней квадратиком.
-          //
-          // Внутри была ещё рамка в шесть точек, а снимок вписывался целиком:
-          // широкая фотография превращалась в полоску посреди пустого
-          // квадрата, и список блюд читался как список пустых плиток. Гость
+                : const SizedBox(width: AppLayout.touchMin),
+          ],
+          // Снимок заполняет плитку, а не лежит в ней квадратиком: гость
           // видит тот же снимок обрезанным по карточке — здесь он такой же.
-          ClipRRect(
-            borderRadius: BorderRadius.circular(12),
-            child: Container(
-              width: 48,
-              height: 48,
-              color: AppColors.backgroundDefault,
-              child: product?.imageUrl != null
-                  ? CachedNetworkImage(
-                      imageUrl: '${ApiConfig.baseUrl}${product!.imageUrl!}',
-                      memCacheWidth: photoDecodeWidth(context, 48),
-                      width: 48,
-                      height: 48,
-                      fit: BoxFit.cover,
-                      placeholder: (_, __) => _photoMissing(),
-                      errorWidget: (_, __, ___) => _photoMissing(),
-                    )
-                  : _imagePlaceholder(),
+          // В режиме «Порядок» снимка нет: его место занимают стрелки и
+          // ручка, а порядок читают по названиям.
+          if (!(canManageMenu && reorderMode)) ...[
+            ClipRRect(
+              borderRadius: BorderRadius.circular(AppRadius.chip),
+              child: Container(
+                width: 48,
+                height: 48,
+                // Пустая плитка фото — как на макете: серый градиент без значка.
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [AppColors.photoTop, AppColors.photoBottom],
+                  ),
+                ),
+                child: product?.imageUrl != null
+                    ? CachedNetworkImage(
+                        imageUrl: '${ApiConfig.baseUrl}${product!.imageUrl!}',
+                        memCacheWidth: photoDecodeWidth(context, 48),
+                        width: 48,
+                        height: 48,
+                        fit: BoxFit.cover,
+                        placeholder: (_, __) => _photoMissing(),
+                        errorWidget: (_, __, ___) => _photoMissing(),
+                      )
+                    : _imagePlaceholder(),
+              ),
             ),
-          ),
-          const SizedBox(width: 12),
+            const SizedBox(width: 12),
+          ] else
+            const SizedBox(width: 4),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Row(
-                  children: [
-                    Flexible(
-                      child: Text(
-                        product?.getNameForLang(lang) ?? '',
-                        style: AppStyle.b1Semibold,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Container(
-                      height: 16,
-                      width: 1,
-                      color: AppColors.borderDefault,
-                    ),
-                    const SizedBox(width: 10),
-                    Text(
-                      '${product?.price.toStringAsFixed(2) ?? ''} ${Money.currency}',
-                      style: AppStyle.b1Semibold,
-                    ),
-                  ],
+                Text(
+                  product?.getNameForLang(lang) ?? '',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppStyle.body.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: available ? AppColors.ink : AppColors.ink2,
+                  ),
                 ),
-                if (showCost) ...[
-                  const SizedBox(height: 4),
+                if (categoryLabel != null)
                   Text(
-                    '${l10nOf(context).foodCost} '
-                    '${cost.percent!.toStringAsFixed(1)}%'
-                    '${cost.cost == null ? '' : ' · ${cost.cost!.toStringAsFixed(2)} ${Money.currency}'}',
-                    style: AppStyle.b3Medium.copyWith(
-                      // Дороже обычного — тем же порогом, что в кабинете и в
-                      // таблице «Склад → Фудкост»: одно блюдо не может быть
-                      // дорогим на одной странице и нормальным на другой.
-                      color: cost.isHot
-                          ? AppColors.textWarning
-                          : AppColors.textTertiary,
+                    categoryLabel!,
+                    key: ValueKey('dish_category_${product?.id}'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppStyle.caption.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.ink2,
                     ),
                   ),
-                ],
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 6,
-                  children: [
-                    // A dish nobody has described yet. It sells and deducts
-                    // nothing, so the shelf drifts from the day it appeared
-                    // — and a cafe only finds that out at a stocktake
-                    // unless the list says so where the dish is.
-                    if (product?.hasTechCard == false)
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.backgroundErrorSoft,
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: Text(
-                          l10nOf(context).dishNoTechCard,
-                          style: AppStyle.b3Semibold.copyWith(
-                            color: AppColors.textError,
-                          ),
-                        ),
-                      ),
-                    // Тип обязателен: getNameForLang — extension-метод, а на
-                    // dynamic расширения не ищутся, и строка падала на первом
-                    // же блюде с добавкой.
-                    for (final Modificator extra
-                        in product?.modificators ?? const <Modificator>[])
-                      Container(
-                        padding: const EdgeInsets.fromLTRB(8, 4, 6, 4),
-                        decoration: BoxDecoration(
-                          color: AppColors.backgroundDefault,
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              extra.getNameForLang(lang),
-                              style: AppStyle.b3Semibold,
-                            ),
-                            const SizedBox(width: 6),
-                            Container(
-                              width: 1,
-                              height: 12,
-                              color: AppColors.borderStrong,
-                            ),
-                            const SizedBox(width: 6),
-                            Text(
-                              '${extra.price.toStringAsFixed(2)}m',
-                              style: AppStyle.b3Medium.copyWith(
-                                color: AppColors.textTertiary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                  ],
-                ),
+                if (costLine != null)
+                  Text(
+                    costLine,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppStyle.caption.copyWith(
+                      fontWeight: FontWeight.w600,
+                      // Дороже обычного — тем же порогом, что в кабинете и в
+                      // таблице «Склад → Фудкост».
+                      color: cost!.isHot ? AppColors.waitInk : AppColors.ink2,
+                    ),
+                  ),
+                if (noTechCard)
+                  Text(
+                    l10nOf(context).dishNoTechCard,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppStyle.caption.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: costLine == null ? AppColors.ink2 : AppColors.ink3,
+                    ),
+                  ),
+                // Что идёт с блюдом: добавки, одной серой строкой.
+                //
+                // Тип обязателен: getNameForLang — extension-метод, а на
+                // dynamic расширения не ищутся.
+                if (extras.isNotEmpty)
+                  Text(
+                    [
+                      for (final Modificator extra in extras)
+                        '${extra.getNameForLang(lang)} '
+                            '${Money.format(extra.price)}',
+                    ].join(' · '),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppStyle.caption.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.ink3,
+                    ),
+                  ),
               ],
             ),
           ),
-          Row(
-            children: [
-              if (canManageMenu) ...[
-                AppButton.secondary(
-                  onPressed: () => openDishEditor(
-                    context,
-                    product: product,
-                    categoryId: categoryId,
-                  ),
-                  text: l10nOf(context).edit,
-                  style: AppStyle.b3Semibold,
-                  color: AppColors.backgroundDefault,
-                  boxShadow: const [],
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 7,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                AppButton(
-                  onPressed: () => _handleDelete(context),
-                  text: l10nOf(context).delete,
-                  style: AppStyle.b3Semibold.copyWith(
-                    color: AppColors.textError,
-                  ),
-                  color: AppColors.backgroundErrorSoft,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 7,
-                  ),
-                ),
-                const SizedBox(width: 8),
-              ],
-              if (canSetActive)
-                DsSwitch(
-                  value: product?.isAvailable ?? true,
-                  onChanged: product == null
-                      ? null
-                      : (value) {
-                          context.read<MenuControlBloc>().add(
-                            MenuControlToggleAvailability(
-                              productId: product!.id,
-                              isAvailable: value,
-                            ),
-                          );
-                        },
-                ),
-            ],
+          const SizedBox(width: 10),
+          Text(
+            product == null ? '' : Money.format(product!.price),
+            maxLines: 1,
+            softWrap: false,
+            style: AppStyle.sum.copyWith(
+              fontSize: 17,
+              fontWeight: FontWeight.w800,
+              color: available ? AppColors.ink : AppColors.ink2,
+            ),
           ),
+          if (canSetActive) ...[
+            const SizedBox(width: 14),
+            DsSwitch(
+              value: available,
+              onChanged: product == null
+                  ? null
+                  : (value) {
+                      context.read<MenuControlBloc>().add(
+                        MenuControlToggleAvailability(
+                          productId: product!.id,
+                          isAvailable: value,
+                        ),
+                      );
+                    },
+            ),
+          ],
+          // В режиме «Порядок» строку только двигают: «Изменить» и «⋯»
+          // уступают место стрелкам и ручке — иначе на 1024 строке тесно.
+          if (canManageMenu && !reorderMode) ...[
+            const SizedBox(width: 12),
+            GlassPill(
+              label: l10nOf(context).edit,
+              icon: Icons.edit_outlined,
+              tone: GlassPillTone.strong,
+              height: AppLayout.touchMin,
+              horizontalPadding: AppSpace.g6,
+              blur: false,
+              onPressed: () => openDishEditor(
+                context,
+                product: product,
+                categoryId: categoryId,
+              ),
+            ),
+            const SizedBox(width: 6),
+            // Удаление на макете в строке не стоит — оно под «⋯», с тем же
+            // подтверждением.
+            PopupMenuButton<int>(
+              tooltip: l10nOf(context).delete,
+              icon: const GlassGlyph(GlassIcons.more, size: 20),
+              onSelected: (_) => _handleDelete(context),
+              itemBuilder: (_) => [
+                PopupMenuItem<int>(
+                  value: 0,
+                  height: AppLayout.control,
+                  child: Text(
+                    deleteLabel,
+                    style: AppStyle.body.copyWith(
+                      color: AppColors.tintInk,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
         ],
       ),
     );
   }
 
-  /// Nothing has been uploaded yet, and tapping the slot opens the picker —
-  /// so the slot asks for a photo rather than standing in for one.
-  Widget _imagePlaceholder() => Center(
-    child: SvgPicture.asset(
-      'assets/icons/CameraPlus.svg',
-      height: 32,
-      width: 32,
-    ),
-  );
+  /// Фото не загружено: пустая плитка, как на макете.
+  Widget _imagePlaceholder() => const SizedBox.shrink();
 
   /// A photo this dish does have, which has not arrived. A camera here would
   /// say there is none and invite a second upload over the first.

@@ -2,7 +2,6 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_svg/svg.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
@@ -16,6 +15,7 @@ import '../../providers/auth_provider.dart';
 import '../../providers/language_provider.dart';
 import '../../services/menu_control_api_service.dart';
 import '../../utils/colors.dart';
+import '../../utils/glass_layout.dart';
 import '../../utils/menu_id_registry.dart';
 import '../../utils/money.dart';
 import '../../utils/style.dart';
@@ -26,6 +26,7 @@ import '../../models/stock_catalog.dart';
 import '../../services/settings_api_service.dart';
 import '../../services/stock_api_service.dart';
 import '../../widgets/ds/ds.dart';
+import '../../widgets/glass_section_scaffold.dart';
 import '../stock/catalog_sheet.dart';
 import 'categories/add_extra_drawer.dart';
 import '../../utils/photo_decode.dart';
@@ -80,6 +81,9 @@ class DishEditScreen extends StatefulWidget {
 }
 
 class _DishEditScreenState extends State<DishEditScreen> {
+  /// Раздел блюда, открытый справа.
+  _DishSection _section = _DishSection.main;
+
   late final TextEditingController _nameTm;
   late final TextEditingController _nameRu;
   late final TextEditingController _nameEn;
@@ -469,7 +473,11 @@ class _DishEditScreenState extends State<DishEditScreen> {
     // saying so under the chips beats a 400 in a snackbar.
     final stations = context.read<MenuControlBloc>().state.stations;
     if (stations.isNotEmpty && _stationId == null) {
-      setState(() => _stationError = l10nOfRead(context).pleaseSelectStation);
+      setState(() {
+        _stationError = l10nOfRead(context).pleaseSelectStation;
+        // Ошибку показывает раздел, в котором её исправляют.
+        _section = _DishSection.main;
+      });
       return;
     }
 
@@ -478,11 +486,17 @@ class _DishEditScreenState extends State<DishEditScreen> {
     // в снекбар; требовать карту у филиала без склада — хуже и того, и
     // другого: завести блюдо становится нельзя совсем.
     if (widget.isCreating && _stockOn && !_stockAccess) {
-      setState(() => _recipeError = l10nOfRead(context).dishNeedsStockPerson);
+      setState(() {
+        _recipeError = l10nOfRead(context).dishNeedsStockPerson;
+        _section = _DishSection.main;
+      });
       return;
     }
     if (widget.isCreating && _stockOn && _recipe.isEmpty) {
-      setState(() => _recipeError = l10nOfRead(context).dishNeedsTechCard);
+      setState(() {
+        _recipeError = l10nOfRead(context).dishNeedsTechCard;
+        _section = _DishSection.techCard;
+      });
       return;
     }
 
@@ -630,6 +644,9 @@ class _DishEditScreenState extends State<DishEditScreen> {
   /// Leaving. Nothing is sent until Save, so a typed name is worth one
   /// question — and a screen that was only looked at closes without one.
   void _leave() {
+    // Пока блюдо уходит на бокс, уходить некуда: кнопка возврата остаётся
+    // на месте, но не отвечает.
+    if (_saving) return;
     if (!_dirty) {
       Navigator.of(context).pop();
       return;
@@ -805,40 +822,30 @@ class _DishEditScreenState extends State<DishEditScreen> {
           // Фон-сияние рисует GlassBackground вокруг экрана.
           backgroundColor: Colors.transparent,
           body: SafeArea(
+            // Раскладка макета GlassDishEdit: полоса с возвратом «Меню»,
+            // панели блюда, а «Сохранить», «Отмена» и «Убрать из категории»
+            // — плитками в правой колонке; возврат — ещё и плиткой внизу.
             child: Column(
               children: [
                 _header(l10n),
                 Expanded(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.all(AppSpace.s5),
-                    child: LayoutBuilder(
-                      builder: (context, constraints) {
-                        final panels = _panels(l10n);
-                        // Two columns on a tablet held the long way, one when
-                        // there is no room for two — the panels are the same.
-                        if (constraints.maxWidth < 900) {
-                          return Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              for (final panel in panels.left + panels.right)
-                                Padding(
-                                  padding: const EdgeInsets.only(
-                                    bottom: AppSpace.s4,
-                                  ),
-                                  child: panel,
-                                ),
-                            ],
-                          );
-                        }
-                        return Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(child: _column(panels.left)),
-                            const SizedBox(width: AppSpace.s4),
-                            Expanded(child: _column(panels.right)),
-                          ],
-                        );
-                      },
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      AppLayout.screenPad,
+                      0,
+                      AppLayout.screenPad,
+                      AppLayout.screenPad,
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Expanded(child: _body(l10n)),
+                        const SizedBox(width: AppLayout.screenPad),
+                        SizedBox(
+                          width: GlassLayout.of(context).actionTileWideWidth,
+                          child: _actions(l10n),
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -850,157 +857,221 @@ class _DishEditScreenState extends State<DishEditScreen> {
     );
   }
 
-  Widget _column(List<Widget> panels) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      for (final panel in panels)
-        Padding(
-          padding: const EdgeInsets.only(bottom: AppSpace.s4),
-          child: panel,
-        ),
-    ],
-  );
-
-  ({List<Widget> left, List<Widget> right}) _panels(AppLocalizations l10n) => (
-    // Слева — кто это блюдо: фото, названия, состав, добавки. Справа — чем
-    // оно торгуется: цена, станция, категории, порции.
-    left: [_identityPanel(l10n), _extrasPanel(l10n)],
-    right: [
-      _pricePanel(l10n),
-      _stationPanel(l10n),
-      // Филиалу без склада техкарта не нужна и писать её не из чего:
-      // каталога ингредиентов у него нет.
-      if (_stockOn && _stockAccess) _techCardPanel(l10n),
-      if (_stockOn && !_stockAccess && _recipeError != null)
-        Text(
-          _recipeError!,
-          style: AppStyle.paraXs.copyWith(color: AppColors.textError),
-        ),
-      _categoriesPanel(l10n),
-      _portionsPanel(l10n),
-    ],
-  );
-
-  Widget _header(AppLocalizations l10n) {
-    final name = widget.product?.getNameForLang(LanguageProvider.instance.lang);
+  /// Правая колонка: всё, что раньше стояло кнопками в шапке, с теми же
+  /// условиями. Пока блюдо сохраняется, ни одна плитка не нажимается.
+  Widget _actions(AppLocalizations l10n) {
     final canRemoveFromCategory =
         !widget.isCreating &&
         _categoryIds.length > 1 &&
         _categoryIds.contains(widget.categoryId);
 
-    return Container(
-      height: AppLayout.headerHeight,
-      padding: const EdgeInsets.symmetric(horizontal: AppSpace.s4),
-      decoration: const BoxDecoration(
-        color: AppColors.backgroundTertiary,
-        border: Border(bottom: BorderSide(color: AppColors.borderDefault)),
+    return GlassActionColumn(
+      bottom: GlassSectionAction(
+        label: l10n.secGlassBackToMenu,
+        icon: Icons.arrow_back,
+        onPressed: _saving ? null : _leave,
       ),
-      child: Row(
+      children: [
+        // Единственное красное на экране. Без названия сохранять нечего.
+        GlassSectionAction(
+          label: widget.isCreating ? l10n.addDish : l10n.save,
+          icon: Icons.check,
+          tone: GlassTileTone.primary,
+          onPressed: _hasName && !_saving ? _save : null,
+        ),
+        GlassSectionAction(
+          label: l10n.cancel,
+          icon: Icons.close,
+          onPressed: _saving ? null : _leave,
+        ),
+        if (canRemoveFromCategory)
+          GlassSectionAction(
+            label: l10n.removeFromCategory,
+            icon: Icons.delete_outline,
+            tone: GlassTileTone.danger,
+            onPressed: _saving ? null : _removeFromCategory,
+          ),
+      ],
+    );
+  }
+
+  /// Разделы блюда, которые сейчас есть: техкарты нет у филиала без
+  /// склада и у того, кому склад не открыт.
+  List<_DishSection> get _sections => [
+    _DishSection.main,
+    _DishSection.price,
+    _DishSection.extras,
+    // Филиалу без склада техкарта не нужна и писать её не из чего:
+    // каталога ингредиентов у него нет.
+    if (_stockOn && _stockAccess) _DishSection.techCard,
+    _DishSection.where,
+  ];
+
+  String _sectionLabel(AppLocalizations l10n, _DishSection section) =>
+      switch (section) {
+        _DishSection.main => l10n.secGlassDishMain,
+        _DishSection.price => l10n.secGlassDishPrice,
+        _DishSection.extras => l10n.dishExtrasSection,
+        _DishSection.techCard => l10n.dishTechCard,
+        _DishSection.where => l10n.dishWhereShown,
+      };
+
+  /// Серое число у раздела: цена, сколько добавок, строк техкарты,
+  /// категорий.
+  String? _sectionCount(_DishSection section) {
+    switch (section) {
+      case _DishSection.main:
+        return null;
+      case _DishSection.price:
+        final price = double.tryParse(_price.text.trim());
+        return price == null ? null : Money.amount(price);
+      case _DishSection.extras:
+        return _extras.isEmpty ? null : '${_extras.length}';
+      case _DishSection.techCard:
+        return _recipe.isEmpty ? null : '${_recipe.length}';
+      case _DishSection.where:
+        return _categoryIds.isEmpty ? null : '${_categoryIds.length}';
+    }
+  }
+
+  /// Макет GlassDishEdit: слева разделы блюда (выбранный — чёрный), справа
+  /// карточка выбранного раздела.
+  Widget _body(AppLocalizations l10n) {
+    final sections = _sections;
+    final selected = sections.contains(_section) ? _section : sections.first;
+    final panels = switch (selected) {
+      _DishSection.main => [
+        _identityPanel(l10n),
+        _stationPanel(l10n),
+        if (_stockOn && !_stockAccess && _recipeError != null)
+          Text(
+            _recipeError!,
+            style: AppStyle.caption.copyWith(
+              fontWeight: FontWeight.w600,
+              color: AppColors.tintInk,
+            ),
+          ),
+      ],
+      _DishSection.price => [_pricePanel(l10n), _portionsPanel(l10n)],
+      _DishSection.extras => [_extrasPanel(l10n)],
+      _DishSection.techCard => [_techCardPanel(l10n)],
+      _DishSection.where => [_categoriesPanel(l10n)],
+    };
+
+    return GlassMasterDetail(
+      masterWidth: GlassLayout.of(context).narrow ? 200 : 244,
+      master: ListView(
+        padding: EdgeInsets.zero,
         children: [
-          DsIconButton(
-            icon: Icons.arrow_back,
-            tooltip: l10n.back,
-            onPressed: _saving ? null : _leave,
-          ),
-          const SizedBox(width: AppSpace.s2),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  widget.isCreating ? l10n.newDish : l10n.editDish,
-                  style: AppStyle.labelMd.copyWith(
-                    color: AppColors.textPrimary,
-                  ),
-                ),
-                if (name != null && name.isNotEmpty)
-                  Text(
-                    name,
-                    style: AppStyle.paraXs.copyWith(
-                      color: AppColors.textTertiary,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-              ],
+          for (final section in sections)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 3),
+              child: GlassMasterRow(
+                label: _sectionLabel(l10n, section),
+                selected: section == selected,
+                count: _sectionCount(section),
+                onTap: () => setState(() => _section = section),
+              ),
             ),
-          ),
-          if (canRemoveFromCategory) ...[
-            DsButton(
-              label: l10n.removeFromCategory,
-              variant: DsButtonVariant.danger,
-              onPressed: _saving ? null : _removeFromCategory,
-            ),
-            const SizedBox(width: AppSpace.s2),
-          ],
-          DsButton(label: l10n.cancel, onPressed: _saving ? null : _leave),
-          const SizedBox(width: AppSpace.s2),
-          DsButton.primary(
-            label: widget.isCreating ? l10n.addDish : l10n.save,
-            busy: _saving,
-            onPressed: _hasName ? _save : null,
-          ),
         ],
+      ),
+      detail: SingleChildScrollView(
+        padding: const EdgeInsets.all(AppSpace.g7),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final (i, panel) in panels.indexed) ...[
+              if (i > 0)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: AppSpace.g7),
+                  child: GlassHair(),
+                ),
+              panel,
+            ],
+          ],
+        ),
       ),
     );
   }
 
+  Widget _header(AppLocalizations l10n) {
+    final name = widget.product?.getNameForLang(LanguageProvider.instance.lang);
+
+    return GlassTopBar(
+      title: widget.isCreating ? l10n.newDish : l10n.editDish,
+      subtitle: name != null && name.isNotEmpty ? name : null,
+      backLabel: l10n.menu,
+      // Всегда: исчезни кнопка на время сохранения — заголовок прыгал бы.
+      onBack: _leave,
+      padding: const EdgeInsets.symmetric(horizontal: AppLayout.screenPad),
+      // Пока блюдо уходит на бокс, это видно в полосе: плитка «Сохранить»
+      // крутилки не несёт.
+      actions: [
+        if (_saving)
+          const SizedBox(
+            width: 22,
+            height: 22,
+            child: CircularProgressIndicator(strokeWidth: 2.5),
+          ),
+      ],
+    );
+  }
+
   Widget _identityPanel(AppLocalizations l10n) {
-    return DsPanel(
+    final narrow = GlassLayout.of(context).narrow;
+    Widget name(String label, TextEditingController box, String hint) =>
+        Expanded(
+          child: DsField(
+            label: label,
+            controller: box,
+            hintText: hint,
+            onChanged: (_) => _touch(),
+          ),
+        );
+    return DishEditPanel(
       title: l10n.dishPhotoAndName,
+      // У блюда с фото кнопка меняет снимок, а не добавляет второй —
+      // подпись должна говорить то же самое.
+      subtitle: _imageUrl == null
+          ? l10n.dishPhotoHint
+          : l10n.dishPhotoChangeHint,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _photoTile(),
-              const SizedBox(width: AppSpace.s4),
+              _photoTile(narrow ? 120 : 164),
+              const SizedBox(width: AppSpace.g7),
               Expanded(
-                child: Text(
-                  // У блюда с фото кнопка меняет снимок, а не добавляет
-                  // второй — подпись должна говорить то же самое.
-                  _imageUrl == null
-                      ? l10n.dishPhotoHint
-                      : l10n.dishPhotoChangeHint,
-                  style: AppStyle.paraXs.copyWith(
-                    color: AppColors.textTertiary,
-                  ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        name(l10n.turkmenName, _nameTm, 'Çorba'),
+                        const SizedBox(width: AppSpace.g5),
+                        name(l10n.russianName, _nameRu, 'Суп'),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpace.g5),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        name(l10n.turkishName, _nameTr, 'Çorba'),
+                        const SizedBox(width: AppSpace.g5),
+                        name(l10n.englishName, _nameEn, 'Soup'),
+                      ],
+                    ),
+                  ],
                 ),
               ),
             ],
           ),
-          const SizedBox(height: AppSpace.s4),
-          DsField(
-            label: l10n.turkmenName,
-            controller: _nameTm,
-            hintText: 'Çorba',
-            onChanged: (_) => _touch(),
-          ),
-          const SizedBox(height: AppSpace.s3),
-          DsField(
-            label: l10n.russianName,
-            controller: _nameRu,
-            hintText: 'Суп',
-            onChanged: (_) => _touch(),
-          ),
-          const SizedBox(height: AppSpace.s3),
-          DsField(
-            label: l10n.turkishName,
-            controller: _nameTr,
-            hintText: 'Çorba',
-            onChanged: (_) => _touch(),
-          ),
-          const SizedBox(height: AppSpace.s3),
-          DsField(
-            label: l10n.englishName,
-            controller: _nameEn,
-            hintText: 'Soup',
-            onChanged: (_) => _touch(),
-          ),
-          const SizedBox(height: AppSpace.s4),
+          const SizedBox(height: AppSpace.g7),
           // Ingredients, in the language the console is set to. The other two
           // languages keep whatever they had — a cook filling in the Russian
           // list should not blank the Turkmen one.
@@ -1018,74 +1089,72 @@ class _DishEditScreenState extends State<DishEditScreen> {
     );
   }
 
-  Widget _photoTile() {
+  /// Плитка фото макета: серый градиент или снимок во всю плитку, в углу
+  /// белый кружок — касание открывает выбор снимка.
+  Widget _photoTile(double size) {
+    final radius = BorderRadius.circular(AppRadius.tile);
     return GestureDetector(
       onTap: _uploading ? null : _pickImage,
-      child: Container(
-        width: 96,
-        height: 96,
-        padding: const EdgeInsets.all(AppSpace.s2),
-        decoration: BoxDecoration(
-          color: AppColors.backgroundDefault,
-          borderRadius: BorderRadius.circular(AppRadius.r16),
-          border: Border.all(color: AppColors.borderDefault),
-        ),
-        child: _uploading
-            ? const Center(
+      child: SizedBox(
+        width: size,
+        height: size,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            ClipRRect(
+              borderRadius: radius,
+              child: DecoratedBox(
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [AppColors.photoTop, AppColors.photoBottom],
+                  ),
+                ),
+                // Обрезанным по плитке, как его увидит гость на карточке,
+                // а не вписанным целиком в пустой квадрат.
+                child: _imageUrl == null || _uploading
+                    ? null
+                    : CachedNetworkImage(
+                        imageUrl: '${ApiConfig.baseUrl}${_imageUrl!}',
+                        memCacheWidth: photoDecodeWidth(context, size),
+                        fit: BoxFit.cover,
+                        placeholder: (_, __) => _photoMissing(),
+                        errorWidget: (_, __, ___) => _photoMissing(),
+                      ),
+              ),
+            ),
+            if (_uploading)
+              const Center(
                 child: SizedBox(
                   width: 22,
                   height: 22,
                   child: CircularProgressIndicator(strokeWidth: 2),
                 ),
               )
-            : _imageUrl != null
-            ? Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  // Обрезанным по плитке, как его увидит гость на карточке,
-                  // а не вписанным целиком в пустой квадрат.
-                  Center(
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(AppRadius.r12),
-                      child: CachedNetworkImage(
-                        imageUrl: '${ApiConfig.baseUrl}${_imageUrl!}',
-                        memCacheWidth: photoDecodeWidth(context, 80),
-                        width: 80,
-                        height: 80,
-                        fit: BoxFit.cover,
-                        placeholder: (_, __) => _photoMissing(),
-                        errorWidget: (_, __, ___) => _photoMissing(),
-                      ),
+            else
+              Positioned(
+                right: 8,
+                bottom: 8,
+                child: Container(
+                  width: AppLayout.touchMin,
+                  height: AppLayout.touchMin,
+                  decoration: const BoxDecoration(
+                    color: AppColors.solid,
+                    shape: BoxShape.circle,
+                    boxShadow: AppShadow.railItem,
+                  ),
+                  child: Center(
+                    child: GlassGlyph(
+                      _imageUrl == null ? GlassIcons.plus : GlassIcons.edit,
+                      size: 20,
+                      color: AppColors.ink,
                     ),
                   ),
-                  Positioned(
-                    bottom: -14,
-                    right: -14,
-                    child: Container(
-                      width: 32,
-                      height: 32,
-                      decoration: const BoxDecoration(
-                        color: AppColors.primary,
-                        shape: BoxShape.circle,
-                      ),
-                      child: Center(
-                        child: SvgPicture.asset(
-                          'assets/icons/CameraRotate.svg',
-                          width: 18,
-                          height: 18,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              )
-            : Center(
-                child: SvgPicture.asset(
-                  'assets/icons/CameraPlus.svg',
-                  height: 30,
-                  width: 30,
                 ),
               ),
+          ],
+        ),
       ),
     );
   }
@@ -1095,13 +1164,13 @@ class _DishEditScreenState extends State<DishEditScreen> {
   Widget _photoMissing() => const Center(child: ZakazetMark());
 
   Widget _pricePanel(AppLocalizations l10n) {
-    return DsPanel(
+    return DishEditPanel(
       title: l10n.dishPriceSection,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Expanded(
-            child: DsField(
+            child: DishNumberField(
               label: '${l10n.price}, ${Money.currency}',
               controller: _price,
               hintText: '0.00',
@@ -1118,7 +1187,7 @@ class _DishEditScreenState extends State<DishEditScreen> {
             // Сколько минут готовится. Пустое поле — «не замеряли», и это не
             // то же самое, что ноль: на витрине у такого блюда времени нет
             // вообще, а не «~0 мин».
-            child: DsField(
+            child: DishNumberField(
               label: '${l10n.prepTimeHint}, ${l10n.minutesShort}',
               controller: _prepMinutes,
               hintText: '15',
@@ -1167,7 +1236,7 @@ class _DishEditScreenState extends State<DishEditScreen> {
     final count = _recipe.length;
     final composition = _compositionNames(LanguageProvider.instance.lang);
 
-    return DsPanel(
+    return DishEditPanel(
       title: l10n.dishTechCard,
       subtitle: empty
           ? l10n.dishTechCardNoShelf
@@ -1180,18 +1249,24 @@ class _DishEditScreenState extends State<DishEditScreen> {
           if (composition.isNotEmpty) ...[
             Text(
               composition.join(', '),
-              style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
+              style: AppStyle.label.copyWith(
+                fontWeight: FontWeight.w600,
+                color: AppColors.ink2,
+              ),
             ),
             const SizedBox(height: AppSpace.s3),
           ],
           if (_recipeError != null) ...[
             Text(
               _recipeError!,
-              style: AppStyle.b3Regular.copyWith(color: AppColors.textError),
+              style: AppStyle.label.copyWith(
+                fontWeight: FontWeight.w700,
+                color: AppColors.tintInk,
+              ),
             ),
             const SizedBox(height: AppSpace.s3),
           ],
-          DsButton(
+          GlassRowEditPill(
             label: l10n.dishTechCard,
             onPressed: empty ? null : _editTechCard,
           ),
@@ -1235,7 +1310,7 @@ class _DishEditScreenState extends State<DishEditScreen> {
   Widget _stationPanel(AppLocalizations l10n) {
     final stations = context.watch<MenuControlBloc>().state.stations;
 
-    return DsPanel(
+    return DishEditPanel(
       title: l10n.kitchenStation,
       subtitle: stations.isEmpty
           ? l10n.noStationsConfigured
@@ -1249,7 +1324,10 @@ class _DishEditScreenState extends State<DishEditScreen> {
                 if (_stationError != null) ...[
                   Text(
                     _stationError!,
-                    style: AppStyle.paraXs.copyWith(color: AppColors.textError),
+                    style: AppStyle.label.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.tintInk,
+                    ),
                   ),
                   const SizedBox(height: AppSpace.s2),
                 ],
@@ -1276,12 +1354,19 @@ class _DishEditScreenState extends State<DishEditScreen> {
                 ),
                 if (_extraStationIds != null && stations.length > 1) ...[
                   const SizedBox(height: AppSpace.s4),
-                  Text(l10n.alsoPrintsAt, style: AppStyle.labelSm),
+                  Text(
+                    l10n.alsoPrintsAt,
+                    style: AppStyle.body.copyWith(
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.ink,
+                    ),
+                  ),
                   const SizedBox(height: AppSpace.s1),
                   Text(
                     l10n.alsoPrintsAtHint,
-                    style: AppStyle.paraXs.copyWith(
-                      color: AppColors.textSecondary,
+                    style: AppStyle.caption.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.ink2,
                     ),
                   ),
                   const SizedBox(height: AppSpace.s2),
@@ -1319,7 +1404,7 @@ class _DishEditScreenState extends State<DishEditScreen> {
         .where((c) => c.id != kNewCategoryId && _categoryIds.contains(c.id))
         .toList();
 
-    return DsPanel(
+    return DishEditPanel(
       title: l10n.dishWhereShown,
       subtitle: l10n.dishWhereShownHint,
       child: Wrap(
@@ -1342,10 +1427,9 @@ class _DishEditScreenState extends State<DishEditScreen> {
           // A new dish lands in the category it was added from; the rest are
           // picked once it exists, which is also when the server takes them.
           if (!widget.isCreating)
-            DsButton(
+            GlassRowEditPill(
               label: l10n.addAction,
               icon: Icons.add,
-              size: DsButtonSize.sm,
               onPressed: _openCategoryPicker,
             ),
         ],
@@ -1360,7 +1444,7 @@ class _DishEditScreenState extends State<DishEditScreen> {
   /// every size up by two, which is what a cafe means when it raises a price.
   /// Leave the list empty and the dish is sold one way, exactly as before.
   Widget _portionsPanel(AppLocalizations l10n) {
-    return DsPanel(
+    return DishEditPanel(
       title: l10n.dishPortionsSection,
       subtitle: l10n.dishPortionsHint,
       child: Column(
@@ -1374,10 +1458,9 @@ class _DishEditScreenState extends State<DishEditScreen> {
             ),
           Align(
             alignment: Alignment.centerLeft,
-            child: DsButton(
+            child: GlassRowEditPill(
               label: l10n.addPortion,
               icon: Icons.add,
-              size: DsButtonSize.sm,
               onPressed: () => setState(() {
                 _variants.add(_VariantDraft());
                 _dirty = true;
@@ -1393,10 +1476,11 @@ class _DishEditScreenState extends State<DishEditScreen> {
     final draft = _variants[i];
     return Container(
       padding: const EdgeInsets.all(AppSpace.s3),
+      // Порция обведена волоском, а не залита серым: серое поле набора на
+      // серой плашке не читалось бы.
       decoration: BoxDecoration(
-        color: AppColors.backgroundDefault,
-        borderRadius: BorderRadius.circular(AppRadius.r12),
-        border: Border.all(color: AppColors.borderDefault),
+        border: Border.all(color: AppColors.hair),
+        borderRadius: BorderRadius.circular(AppRadius.inner),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1407,15 +1491,20 @@ class _DishEditScreenState extends State<DishEditScreen> {
               Expanded(
                 child: Text(
                   '${l10n.portionLabel} ${i + 1}',
-                  style: AppStyle.labelXs.copyWith(
-                    color: AppColors.textSecondary,
+                  style: AppStyle.label.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.ink2,
                   ),
                 ),
               ),
-              DsIconButton(
+              // Зона нажатия 44 px, сам крестик — обычный значок строки.
+              GlassIconButton(
+                key: ValueKey('portion_delete_$i'),
                 icon: Icons.close,
-                size: 28,
-                iconSize: 16,
+                size: AppLayout.touchMin,
+                iconSize: 18,
+                level: GlassLevel.strong,
+                blur: false,
                 tooltip: l10n.delete,
                 onPressed: () => setState(() {
                   _variants.removeAt(i).dispose();
@@ -1462,7 +1551,7 @@ class _DishEditScreenState extends State<DishEditScreen> {
               ),
               const SizedBox(width: AppSpace.s2),
               Expanded(
-                child: DsField(
+                child: DishNumberField(
                   label: '${l10n.portionDeltaHint}, ${Money.currency}',
                   controller: draft.priceDelta,
                   hintText: '0.00',
@@ -1482,7 +1571,7 @@ class _DishEditScreenState extends State<DishEditScreen> {
 
   Widget _extrasPanel(AppLocalizations l10n) {
     final lang = LanguageProvider.instance.lang;
-    return DsPanel(
+    return DishEditPanel(
       title: l10n.dishExtrasSection,
       child: Wrap(
         spacing: AppSpace.s2,
@@ -1491,20 +1580,151 @@ class _DishEditScreenState extends State<DishEditScreen> {
           for (final mod in _extras)
             DsTagChip(
               label: mod.getNameForLang(lang),
-              caption: '${mod.price.toStringAsFixed(2)} ${Money.currency}',
+              caption: Money.format(mod.price),
               onRemove: () => setState(() {
                 _extras.remove(mod);
                 _dirty = true;
               }),
             ),
-          DsButton(
+          GlassRowEditPill(
             label: l10n.addAction,
             icon: Icons.add,
-            size: DsButtonSize.sm,
             onPressed: _openExtras,
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Разделы правки блюда — список слева на макете GlassDishEdit.
+enum _DishSection { main, price, extras, techCard, where }
+
+/// Часть раздела: заголовок, серая подпись рядом и содержимое под ними. Без
+/// своей карточки — стекло даёт карточка раздела.
+class DishEditPanel extends StatelessWidget {
+  const DishEditPanel({
+    super.key,
+    required this.title,
+    required this.child,
+    this.subtitle,
+  });
+
+  final String title;
+  final String? subtitle;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Wrap(
+          spacing: AppSpace.g5,
+          runSpacing: 2,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text(
+              title,
+              style: AppStyle.sum.copyWith(
+                fontWeight: FontWeight.w800,
+                color: AppColors.ink,
+              ),
+            ),
+            if (subtitle != null && subtitle!.isNotEmpty)
+              Text(
+                subtitle!,
+                style: AppStyle.caption.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.ink2,
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: AppSpace.g6),
+        child,
+      ],
+    );
+  }
+}
+
+/// Серое поле набора числа — цена, минуты, надбавка порции: подпись сверху,
+/// значение 16/700 в мягкой коробке 56 px без рамки; то, в которое пишут,
+/// обведено чёрным. Тот же вид, что у полей набора в «Настройках» и
+/// «Приходе».
+class DishNumberField extends StatelessWidget {
+  const DishNumberField({
+    super.key,
+    required this.label,
+    required this.controller,
+    this.hintText,
+    this.keyboardType,
+    this.inputFormatters,
+    this.onChanged,
+  });
+
+  final String label;
+  final TextEditingController controller;
+  final String? hintText;
+  final TextInputType? keyboardType;
+  final List<TextInputFormatter>? inputFormatters;
+  final ValueChanged<String>? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    OutlineInputBorder edge(Color color, double width) => OutlineInputBorder(
+      borderRadius: BorderRadius.circular(AppRadius.inner),
+      borderSide: BorderSide(color: color, width: width),
+    );
+    final idle = edge(Colors.transparent, 0);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: AppStyle.label.copyWith(
+            fontWeight: FontWeight.w700,
+            color: AppColors.ink2,
+          ),
+        ),
+        const SizedBox(height: 8),
+        SizedBox(
+          height: 56,
+          child: TextField(
+            controller: controller,
+            keyboardType: keyboardType,
+            inputFormatters: inputFormatters,
+            onChanged: onChanged,
+            cursorColor: AppColors.brand,
+            style: const TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+              color: AppColors.ink,
+            ),
+            decoration: InputDecoration(
+              hintText: hintText,
+              hintStyle: AppStyle.body.copyWith(
+                fontWeight: FontWeight.w600,
+                color: AppColors.ink3,
+              ),
+              filled: true,
+              fillColor: AppColors.soft,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 17,
+              ),
+              border: idle,
+              enabledBorder: idle,
+              disabledBorder: idle,
+              focusedBorder: edge(AppColors.selected, 2),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

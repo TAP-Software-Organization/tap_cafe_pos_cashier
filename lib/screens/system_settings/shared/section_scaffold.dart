@@ -1,14 +1,13 @@
 import 'package:flutter/material.dart';
 
-import '../../../utils/tokens.dart';
+import 'settings_card.dart';
 import 'system_settings_section.dart';
 import 'system_settings_section_switcher.dart';
 
-/// The chips at the top and one panel under them.
+/// Вкладка из одной панели: карточка раздела и панель в ней.
 ///
-/// The older sections of this tab each build this frame themselves, because
-/// each of them had it before it came here. A section that is only a panel
-/// should not have to copy the padding out of one of them to look the same.
+/// Внутри раздела «Настройки системы» разделы выбирают в списке слева; сама
+/// по себе вкладка несёт сверху переключатель.
 class SystemSettingsSectionScaffold extends StatelessWidget {
   const SystemSettingsSectionScaffold({
     super.key,
@@ -16,6 +15,8 @@ class SystemSettingsSectionScaffold extends StatelessWidget {
     required this.onSectionSelected,
     required this.visibleSections,
     required this.child,
+    this.actions = const [],
+    this.loading = false,
   });
 
   final SystemSettingsSection selected;
@@ -23,28 +24,25 @@ class SystemSettingsSectionScaffold extends StatelessWidget {
   final List<SystemSettingsSection> visibleSections;
   final Widget child;
 
+  /// Плитки правой колонки.
+  final List<Widget> actions;
+  final bool loading;
+
   @override
   Widget build(BuildContext context) {
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              SystemSettingsSectionSwitcher(
-                selected: selected,
-                onSelected: onSectionSelected,
-                visibleSections: visibleSections,
-              ),
-            ],
-          ),
+        SystemSettingsTabHead(
+          selected: selected,
+          onSelected: onSectionSelected,
+          visibleSections: visibleSections,
         ),
         Expanded(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(AppSpace.s6),
-            child: child,
+          child: SettingsTabBody(
+            loading: loading,
+            actions: actions,
+            children: [child],
           ),
         ),
       ],

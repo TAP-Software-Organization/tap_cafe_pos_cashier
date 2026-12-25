@@ -114,3 +114,31 @@ categoryReorderTargets(
   if (from < 0 || to < 0 || (from == to && !movedOut)) return null;
   return (from: from, to: to, parent: parent, movedOut: movedOut, deep: false);
 }
+
+/// Куда стрелка ↑/↓ переставит категорию в плоском списке, или null, если
+/// ей некуда: она крайняя на своём уровне.
+///
+/// Стрелка — не перетаскивание: она меняет только порядок и никогда —
+/// папку. Поэтому цель — сосед **того же уровня**, а не соседняя строка
+/// экрана: папка перешагивает через соседа вместе со всем его содержимым,
+/// категория под папкой перепрыгивает папку целиком, а то, что лежит в
+/// папке, двигается только внутри неё. Положить в папку или вынуть из неё —
+/// перетаскиванием или пунктом «в папку».
+///
+/// Блок переставляет по плоскому списку (`removeAt(from)`, `insert(to)`):
+/// дети папки стоят в нём где угодно и свой порядок сохраняют, меняются
+/// местами только двое соседей по уровню.
+({int from, int to})? categoryArrowTargets(
+  List<Category> all,
+  int categoryId, {
+  required bool up,
+}) {
+  final from = all.indexWhere((c) => c.id == categoryId);
+  if (from < 0) return null;
+  final parent = all[from].parentCategoryId;
+  final step = up ? -1 : 1;
+  for (var i = from + step; i >= 0 && i < all.length; i += step) {
+    if (all[i].parentCategoryId == parent) return (from: from, to: i);
+  }
+  return null;
+}

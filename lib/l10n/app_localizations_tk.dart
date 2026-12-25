@@ -7348,4 +7348,144 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get ordersGlassCourierPaid => 'Kurýer töledi';
+
+  @override
+  String get secGlassRailManage => 'Dolandyr.';
+
+  @override
+  String get secGlassRailReview => 'Barlagda';
+
+  @override
+  String get secGlassRailAccounting => 'Buhgalter';
+
+  @override
+  String get secGlassRailPromotions => 'Aksiýalar';
+
+  @override
+  String get secGlassNavSubMenu =>
+      'Kategoriýalar, tagamlar, goşmaçalar we kombolar';
+
+  @override
+  String get secGlassMenuShowcase => 'Witrina';
+
+  @override
+  String get secGlassStockCountShort => 'Sanamak';
+
+  @override
+  String get secGlassBackToStock => 'Ammara';
+
+  @override
+  String get secGlassBackToReceiving => 'Kabul edişe';
+
+  @override
+  String get secGlassBackToCount => 'Sanawa';
+
+  @override
+  String get secGlassBackToMenu => 'Menýua';
+
+  @override
+  String secGlassMenuOnSale(int count) {
+    return 'satuwda $count';
+  }
+
+  @override
+  String get secGlassMenuNewDish => 'Täze tagam';
+
+  @override
+  String get secGlassMenuCategory => 'Kategoriýa';
+
+  @override
+  String get secGlassMenuOrder => 'Tertip';
+
+  @override
+  String get secGlassMenuOrderDone => 'Taýýar';
+
+  @override
+  String get secGlassMenuNoCategory => 'Çepden kategoriýa saýlaň';
+
+  @override
+  String get secGlassMenuAllExtras => 'Ähli goşmaçalar';
+
+  @override
+  String get secGlassMenuAllCombos => 'Ähli kombolar';
+
+  @override
+  String secGlassMenuInDishes(int count) {
+    return 'Tagamlarda: $count';
+  }
+
+  @override
+  String get secGlassPickRow => 'Çepden setir saýlaň';
+
+  @override
+  String secGlassCountCounted(int count) {
+    return 'sanaldy $count';
+  }
+
+  @override
+  String get secGlassCountDiff => 'Tapawut';
+
+  @override
+  String get secGlassCountReason => 'Tapawudyň sebäbi';
+
+  @override
+  String secGlassCountReasonOf(String reason) {
+    return 'Sebäbi: $reason';
+  }
+
+  @override
+  String get secGlassCountReasonMissing => 'Sebäbini görkeziň';
+
+  @override
+  String get secGlassHallRename => 'Adyny üýtget';
+
+  @override
+  String get secGlassHallNoWaiter => 'Ofisiant bellenmedik';
+
+  @override
+  String secGlassHallTables(int count) {
+    return '$count stol';
+  }
+
+  @override
+  String get secGlassDishMain => 'Esasy';
+
+  @override
+  String get secGlassDishPrice => 'Baha we porsiýalar';
+
+  @override
+  String get secGlassTillPrinterTile => 'Kassa printeri';
+
+  @override
+  String get secGlassHandOverTile => 'Kassany geçirmek';
+
+  @override
+  String get secGlassMoveUp => 'Ýokaryk';
+
+  @override
+  String get secGlassMoveDown => 'Aşak';
+
+  @override
+  String get secGlassMenuFind => 'Tap';
+
+  @override
+  String get secGlassMenuSearchHint => 'Kategoriýa ýa-da tagam';
+
+  @override
+  String secGlassMenuFound(int count) {
+    return 'Tapyldy: $count';
+  }
+
+  @override
+  String get secGlassNothingFound => 'Hiç zat tapylmady';
+
+  @override
+  String secGlassTillPrinterAsk(String name) {
+    return 'Bu kassanyň çeklerini «$name» printerinde çap etmelimi?';
+  }
+
+  @override
+  String secGlassTillPrinterSet(String name) {
+    return 'Bu kassanyň çekleri «$name» printerinde çap edilýär';
+  }
 }

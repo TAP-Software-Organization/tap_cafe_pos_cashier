@@ -1,17 +1,19 @@
 import 'package:flutter/material.dart';
+
+import '../../../widgets/ds/ds.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../blocs/blocs.dart';
 import '../../../l10n/app_l10n.dart';
 import '../../../models/restaurant_table.dart';
-import '../../../models/staff_member.dart';
 import '../../../utils/colors.dart';
 import '../../../utils/style.dart';
-import '../../../widgets/buttons.dart';
+import '../../../utils/glass_layout.dart';
+import '../../../widgets/glass_section_scaffold.dart';
 import '../../../widgets/confirm_dialog.dart';
 import '../../../utils/tokens.dart';
-import '../../../widgets/ds/ds_segment.dart';
+import 'hall_list_row.dart';
 
 class TableRowCard extends StatefulWidget {
   const TableRowCard({
@@ -19,6 +21,7 @@ class TableRowCard extends StatefulWidget {
     this.table,
     this.hallId,
     this.isCreating = false,
+    this.index,
     this.onCancelCreate,
     this.onAssignWaiters,
   });
@@ -26,6 +29,10 @@ class TableRowCard extends StatefulWidget {
   final RestaurantTable? table;
   final String? hallId;
   final bool isCreating;
+
+  /// Место в зале — за что тянуть: слева у строки появляется ручка. Null —
+  /// стол не перетаскивается, ручки нет (вид макета `GlassHalls`).
+  final int? index;
   final VoidCallback? onCancelCreate;
   final ValueChanged<RestaurantTable>? onAssignWaiters;
 
@@ -139,63 +146,48 @@ class _TableRowCardState extends State<TableRowCard> {
   }
 
   Widget _buildEditRow() {
+    final l10n = l10nOf(context);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
       decoration: const BoxDecoration(
-        color: AppColors.white,
-        border: Border(top: BorderSide(color: AppColors.borderDefault)),
+        border: Border(top: BorderSide(color: AppColors.hair)),
       ),
-      child: Row(
+      child: Wrap(
+        spacing: 12,
+        runSpacing: 10,
+        crossAxisAlignment: WrapCrossAlignment.end,
+        alignment: WrapAlignment.spaceBetween,
         children: [
-          Expanded(
-            flex: 2,
-            child: TextField(
-              controller: _nameController,
-              decoration: InputDecoration(
-                hintText: l10nOf(context).tableName,
-                hintStyle: AppStyle.b2Medium.copyWith(
-                  color: AppColors.textDisabled,
-                ),
-                fillColor: AppColors.backgroundSecondary,
-                filled: true,
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  borderSide: BorderSide(color: AppColors.borderSubtle),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              SizedBox(
+                width: 200,
+                child: DsField(
+                  label: l10n.tableName,
+                  controller: _nameController,
                 ),
               ),
-              style: AppStyle.b2Medium,
-            ),
-          ),
-          const SizedBox(width: 12),
-          SizedBox(
-            width: 120,
-            child: TextField(
-              controller: _maxPeopleController,
-              keyboardType: TextInputType.number,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              decoration: InputDecoration(
-                hintText: l10nOf(context).maxPeople,
-                hintStyle: AppStyle.b2Medium.copyWith(
-                  color: AppColors.textDisabled,
-                ),
-                fillColor: AppColors.backgroundSecondary,
-                filled: true,
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  borderSide: BorderSide(color: AppColors.borderSubtle),
+              const SizedBox(width: 12),
+              SizedBox(
+                width: 96,
+                child: DsField(
+                  label: l10n.maxPeople,
+                  controller: _maxPeopleController,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                 ),
               ),
-              style: AppStyle.b2Medium,
-            ),
+            ],
           ),
-          const SizedBox(width: 12),
           // Нажимается вся надпись, а не один рычажок: пальцем по кассе.
           InkWell(
             key: const ValueKey('table-time-only'),
             onTap: () => setState(() => _timeOnly = !_timeOnly),
             borderRadius: BorderRadius.circular(14),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -204,49 +196,72 @@ class _TableRowCardState extends State<TableRowCard> {
                     onChanged: (on) => setState(() => _timeOnly = on),
                   ),
                   const SizedBox(width: 6),
-                  Text(l10nOf(context).tableTimeOnly, style: AppStyle.b2Medium),
+                  Text(
+                    l10n.tableTimeOnly,
+                    style: AppStyle.label.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.ink,
+                    ),
+                  ),
                 ],
               ),
             ),
           ),
-          const Spacer(),
-          AppButton.primary(
-            onPressed: _isSaving ? () {} : _handleSave,
-            text: widget.isCreating
-                ? l10nOf(context).addTable
-                : l10nOf(context).save,
-            style: AppStyle.b2Semibold,
-            boxShadow: [],
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-          ),
-          const SizedBox(width: 12),
-          AppButton(
-            onPressed: () {
-              if (widget.isCreating) {
-                widget.onCancelCreate?.call();
-              } else {
-                setState(() {
-                  _isEditing = false;
-                  _nameController.text = widget.table?.name ?? '';
-                  _maxPeopleController.text =
-                      widget.table?.maxPeople.toString() ?? '4';
-                  _timeOnly = widget.table?.timeOnly ?? false;
-                });
-              }
-            },
-            text: l10nOf(context).cancel,
-            color: AppColors.backgroundDefault,
-            style: AppStyle.b2Semibold,
-            boxShadow: [],
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              GlassPill(
+                label: l10n.cancel,
+                tone: GlassPillTone.strong,
+                height: AppLayout.control,
+                blur: false,
+                onPressed: () {
+                  if (widget.isCreating) {
+                    widget.onCancelCreate?.call();
+                  } else {
+                    setState(() {
+                      _isEditing = false;
+                      _nameController.text = widget.table?.name ?? '';
+                      _maxPeopleController.text =
+                          widget.table?.maxPeople.toString() ?? '4';
+                      _timeOnly = widget.table?.timeOnly ?? false;
+                    });
+                  }
+                },
+              ),
+              const SizedBox(width: 8),
+              // Чёрная, не красная: красным на экране остаётся одна плитка
+              // справа.
+              GlassPill(
+                label: widget.isCreating ? l10n.addTable : l10n.save,
+                tone: GlassPillTone.selected,
+                height: AppLayout.control,
+                blur: false,
+                onPressed: _isSaving ? null : _handleSave,
+              ),
+            ],
           ),
         ],
       ),
     );
   }
 
+  /// Что написать в зелёном квадрате строки: номер стола, если он есть в
+  /// названии («Стол 12» → «12»), иначе первая буква.
+  static String badgeOf(String name) {
+    final digits = RegExp(r'\d+').firstMatch(name)?.group(0);
+    if (digits != null) return digits;
+    final trimmed = name.trim();
+    return trimmed.isEmpty ? '' : trimmed.characters.first.toUpperCase();
+  }
+
+  /// Строка макета GlassHalls: номер в зелёном квадрате, название и серым —
+  /// сколько мест, официанты серыми таблетками, справа «Официанты»,
+  /// карандаш и корзина.
   Widget _buildCompactRow() {
     final table = widget.table!;
+    final l10n = l10nOf(context);
+    final narrow = GlassLayout.of(context).narrow;
     return BlocBuilder<TablesControlBloc, TablesControlState>(
       buildWhen: (previous, current) {
         final previousTable = previous.tables
@@ -265,57 +280,115 @@ class _TableRowCardState extends State<TableRowCard> {
           (item) => item.id == table.id,
           orElse: () => table,
         );
+        final assign = state.isSaving
+            ? null
+            : () => widget.onAssignWaiters?.call(currentTable);
 
         return Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          constraints: const BoxConstraints(minHeight: 62),
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 7),
           decoration: const BoxDecoration(
-            color: AppColors.white,
-            border: Border(top: BorderSide(color: AppColors.borderDefault)),
+            border: Border(top: BorderSide(color: AppColors.hair)),
           ),
           child: Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              SizedBox(
-                width: 100,
-                child: Text(currentTable.name, style: AppStyle.b1Semibold),
+              // Место под ручку порядка — слева, перед номером стола.
+              if (widget.index != null) ...[
+                GlassDragHandle(
+                  key: ValueKey('drag-table-${table.id}'),
+                  index: widget.index!,
+                ),
+                const SizedBox(width: 4),
+              ],
+              Container(
+                width: 48,
+                height: 48,
+                alignment: Alignment.center,
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                decoration: BoxDecoration(
+                  color: AppColors.okSoft,
+                  borderRadius: BorderRadius.circular(AppRadius.inner),
+                ),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    badgeOf(currentTable.name),
+                    maxLines: 1,
+                    style: AppStyle.sum.copyWith(
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.ok,
+                    ),
+                  ),
+                ),
               ),
               const SizedBox(width: 12),
-              Container(width: 1, height: 18, color: AppColors.borderDefault),
-              const SizedBox(width: 12),
               SizedBox(
-                width: 96,
-                child: Text(
-                  currentTable.timeOnly
-                      ? l10nOf(context).tableTimeOnly
-                      : '${l10nOf(context).maxPeople}: ${currentTable.maxPeople}',
-                  style: AppStyle.b2Medium,
+                width: narrow ? 96 : 120,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      currentTable.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppStyle.body.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.ink,
+                      ),
+                    ),
+                    Text(
+                      currentTable.timeOnly
+                          ? l10n.tableTimeOnly
+                          : '${l10n.maxPeople}: ${currentTable.maxPeople}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppStyle.caption.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.ink2,
+                      ),
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: _buildWaiterSection(context, state, currentTable),
               ),
-              AppButton.secondary(
-                onPressed: () => setState(() => _isEditing = true),
-                text: l10nOf(context).edit,
-                style: AppStyle.b3Semibold,
-                color: AppColors.backgroundDefault,
-                boxShadow: [],
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 7,
+              const SizedBox(width: 8),
+              if (narrow)
+                GlassIconButton(
+                  icon: Icons.people_outline,
+                  tooltip: l10n.waiters,
+                  size: AppLayout.touchMin,
+                  level: GlassLevel.strong,
+                  blur: false,
+                  onPressed: assign,
+                )
+              else
+                GlassRowEditPill(
+                  label: l10n.waiters,
+                  icon: Icons.people_outline,
+                  onPressed: assign,
                 ),
+              const SizedBox(width: 8),
+              GlassIconButton(
+                icon: Icons.edit_outlined,
+                tooltip: l10n.edit,
+                size: AppLayout.touchMin,
+                level: GlassLevel.strong,
+                blur: false,
+                onPressed: () => setState(() => _isEditing = true),
               ),
               const SizedBox(width: 8),
-              AppButton(
+              GlassIconButton(
+                icon: Icons.delete_outline,
+                tooltip: l10n.delete,
+                size: AppLayout.touchMin,
+                level: GlassLevel.strong,
+                color: AppColors.tintInk,
+                blur: false,
                 onPressed: _handleDelete,
-                text: l10nOf(context).delete,
-                style: AppStyle.b3Semibold.copyWith(color: AppColors.textError),
-                color: AppColors.backgroundErrorSoft,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 7,
-                ),
               ),
             ],
           ),
@@ -324,72 +397,38 @@ class _TableRowCardState extends State<TableRowCard> {
     );
   }
 
+  /// Кто обслуживает стол — серыми таблетками в одну строку; никого —
+  /// так и написано.
   Widget _buildWaiterSection(
     BuildContext context,
     TablesControlState state,
     RestaurantTable table,
   ) {
-    final assignedWaiters = table.assignedWaiterIds
-        .map(state.waiterById)
-        .whereType<StaffMember>()
-        .toList();
-
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        Text(
-          '${l10nOf(context).waiters}:',
-          style: AppStyle.b2Medium.copyWith(color: AppColors.textSecondary),
+    final names = [
+      for (final id in table.assignedWaiterIds)
+        state.waiterById(id)?.displayName ?? id.substring(0, 8),
+    ];
+    if (names.isEmpty) {
+      return Text(
+        l10nOf(context).secGlassHallNoWaiter,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: AppStyle.caption.copyWith(
+          fontWeight: FontWeight.w600,
+          color: AppColors.ink2,
         ),
-        for (final waiter in assignedWaiters)
-          _WaiterChip(label: waiter.displayName),
-        for (final waiterId in table.assignedWaiterIds)
-          if (state.waiterById(waiterId) == null)
-            _WaiterChip(label: waiterId.substring(0, 8)),
-        InkWell(
-          onTap: state.isSaving
-              ? null
-              : () => widget.onAssignWaiters?.call(table),
-          borderRadius: BorderRadius.circular(AppRadius.r12),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            decoration: BoxDecoration(
-              color: AppColors.backgroundDefault,
-              borderRadius: BorderRadius.circular(AppRadius.r12),
-              border: Border.all(color: AppColors.borderSubtle),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.add, size: 16),
-                const SizedBox(width: 4),
-                Text(l10nOf(context).assignWaiter, style: AppStyle.b2Semibold),
-              ],
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _WaiterChip extends StatelessWidget {
-  const _WaiterChip({required this.label});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: AppColors.primary50,
-        borderRadius: BorderRadius.circular(AppRadius.r12),
-        border: Border.all(color: AppColors.primary200),
+      );
+    }
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          for (final (i, name) in names.indexed) ...[
+            if (i > 0) const SizedBox(width: 6),
+            GlassChip(label: name),
+          ],
+        ],
       ),
-      child: Text(label, style: AppStyle.b2Semibold),
     );
   }
 }

@@ -126,7 +126,7 @@ void main() {
       tester,
     ) async {
       await _pump(tester, CourierRow(courier: _courier(), canManage: true));
-      expect(find.widgetWithText(DsButton, 'Stand down'), findsOneWidget);
+      expect(find.widgetWithText(GlassPill, 'Stand down'), findsOneWidget);
     });
 
     testWidgets('one already off the line is offered a way back', (
@@ -138,8 +138,8 @@ void main() {
       );
 
       expect(find.text('Off the line'), findsOneWidget);
-      expect(find.widgetWithText(DsButton, 'Put back on'), findsOneWidget);
-      expect(find.widgetWithText(DsButton, 'Stand down'), findsNothing);
+      expect(find.widgetWithText(GlassPill, 'Put back on'), findsOneWidget);
+      expect(find.widgetWithText(GlassPill, 'Stand down'), findsNothing);
     });
 
     testWidgets('offers nothing to someone who only reads the list', (
@@ -147,6 +147,7 @@ void main() {
     ) async {
       await _pump(tester, CourierRow(courier: _courier()));
       expect(find.byType(DsButton), findsNothing);
+      expect(find.byType(GlassPill), findsNothing);
       expect(find.byType(DsSwitch), findsNothing);
     });
   });

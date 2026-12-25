@@ -1,4 +1,6 @@
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -7,6 +9,9 @@ import 'package:tap_console/models/receiving.dart';
 import 'package:tap_console/providers/language_provider.dart';
 import 'package:tap_console/screens/stock/receiving_sheet.dart';
 import 'package:tap_console/services/stock_api_service.dart';
+import 'package:tap_console/widgets/ds/ds.dart';
+
+import '../support/sections_stock_forms.dart';
 
 /// Typing in a delivery while the driver waits (card #114).
 ///
@@ -60,6 +65,16 @@ ReceivingOptions _options() => ReceivingOptions(
   suppliers: const [SupplierOption(id: 's-1', name: 'Ак Йол')],
 );
 
+/// Клавиша человека: знак и пауза длиннее, чем у сканера.
+Future<void> type(
+  WidgetTester tester,
+  LogicalKeyboardKey key,
+  String ch,
+) async {
+  await tester.sendKeyEvent(key, character: ch);
+  await tester.pump(const Duration(milliseconds: 60));
+}
+
 Future<void> _pump(WidgetTester tester, _FakeStock api) async {
   LanguageProvider.instance.setLanguage('ru');
   tester.view.physicalSize = const Size(1600, 1200);
@@ -86,12 +101,6 @@ Future<void> _pump(WidgetTester tester, _FakeStock api) async {
   );
   await tester.pumpAndSettle();
 }
-
-/// The quantity box of one product row.
-Finder _qtyOf(String product) => find.descendant(
-  of: find.ancestor(of: find.text(product), matching: find.byType(Row)).first,
-  matching: find.byType(TextField),
-);
 
 /// A catalogue long enough that the list runs off the bottom of the screen.
 ReceivingOptions _longCatalogue() => ReceivingOptions(
@@ -139,7 +148,7 @@ void main() {
     final api = _FakeStock(_longCatalogue());
     await _pump(tester, api);
 
-    await tester.enterText(_qtyOf('Товар 0').first, '5');
+    await typeReceiving(tester, 'Товар 0', qty: '5');
     await tester.pumpAndSettle();
     await tester.tap(find.text('Принять'));
     await tester.pumpAndSettle();
@@ -151,21 +160,30 @@ void main() {
     await _pump(tester, _FakeStock(_options()));
 
     expect(find.text('Рис'), findsOneWidget);
+    expect(find.text('Соль'), findsOneWidget);
+
+    // В чём набирают — в карточке выбранной строки.
+    await tester.tap(find.text('Рис'));
+    await tester.pumpAndSettle();
     // Says plainly what one unit means on the shelf, so nobody types sacks
     // into a box that counts grams.
-    expect(find.text('мешок'), findsOneWidget);
+    expect(find.widgetWithText(GlassPill, 'мешок'), findsOneWidget);
     expect(find.text('25000 г'), findsOneWidget);
-    expect(find.text('Соль'), findsOneWidget);
     // Each row can also be typed in its own base unit.
-    expect(find.text('г'), findsNWidgets(2));
+    expect(find.widgetWithText(GlassPill, 'г'), findsOneWidget);
+
+    await tester.tap(find.text('Соль'));
+    await tester.pumpAndSettle();
+    expect(find.text('мешок'), findsNothing);
+    expect(find.widgetWithText(GlassPill, 'г'), findsOneWidget);
   });
 
   testWidgets('sends only the rows somebody filled in', (tester) async {
     final api = _FakeStock(_options());
     await _pump(tester, api);
 
-    await tester.enterText(_qtyOf('Рис').first, '2');
-    await tester.enterText(_qtyOf('Рис').last, '120');
+    await typeReceiving(tester, 'Рис', qty: '2');
+    await typeReceiving(tester, 'Рис', price: '120');
     await tester.pumpAndSettle();
     await tester.tap(find.text('Принять'));
     await tester.pumpAndSettle();
@@ -186,8 +204,8 @@ void main() {
     final api = _FakeStock(_options());
     await _pump(tester, api);
 
-    await tester.enterText(_qtyOf('Соль').first, '500');
-    await tester.enterText(_qtyOf('Соль').last, '0.02');
+    await typeReceiving(tester, 'Соль', qty: '500');
+    await typeReceiving(tester, 'Соль', price: '0.02');
     await tester.pumpAndSettle();
     await tester.tap(find.text('Принять'));
     await tester.pumpAndSettle();
@@ -197,11 +215,187 @@ void main() {
     expect(line['quantity'], 500.0);
   });
 
+  testWidgets('после смены строки клавиатура пишет в количество новой строки, '
+      'и обведено одно поле', (tester) async {
+    final api = _FakeStock(_options());
+    await _pump(tester, api);
+    TextField field(String key) => tester.widget<TextField>(
+      find.descendant(
+        of: find.byKey(ValueKey(key)),
+        matching: find.byType(TextField),
+      ),
+    );
+
+    // Цена строки «Рис» — с клавиатуры: фокус в поле цены.
+    await tester.tap(find.text('Рис').first);
+    await tester.pump();
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const ValueKey('rcv_price')),
+        matching: find.byType(TextField),
+      ),
+    );
+    await tester.pump();
+    tester.testTextInput.enterText('120');
+    await tester.pump();
+    expect(field('rcv_price').controller!.text, '120');
+    expect(field('rcv_price').focusNode!.hasFocus, isTrue);
+
+    // Касание другой строки: активным становится её количество — туда же
+    // должен уйти и фокус.
+    await tester.tap(find.text('Соль').first);
+    await tester.pump();
+    await tester.pump();
+    expect(field('rcv_qty').focusNode!.hasFocus, isTrue);
+    expect(field('rcv_price').focusNode!.hasFocus, isFalse);
+
+    tester.testTextInput.enterText('5');
+    await tester.pump();
+    expect(field('rcv_qty').controller!.text, '5');
+    expect(field('rcv_price').controller!.text, isEmpty);
+
+    // И ушло это в «Соль», а цена «Риса» осталась при нём.
+    await tester.tap(find.text('Принять'));
+    await tester.pumpAndSettle();
+    // Рис без количества в накладную не идёт — только строка соли.
+    final lines = api.posted.single['lines'] as List;
+    expect(lines.single['productId'], 'p-salt');
+    expect(lines.single['quantity'], 5);
+  });
+
+  testWidgets('касание строки пальцем фокуса полю не даёт (системная '
+      'клавиатура не поднимается), а настоящая клавиатура всё равно пишет в '
+      'активное поле', (tester) async {
+    final api = _FakeStock(_options());
+    await _pump(tester, api);
+    TextField field(String key) => tester.widget<TextField>(
+      find.descendant(
+        of: find.byKey(ValueKey(key)),
+        matching: find.byType(TextField),
+      ),
+    );
+
+    // Два касания подряд: ни первая, ни вторая строка фокуса не получают.
+    await tester.tap(find.text('Рис').first);
+    await tester.pump();
+    await tester.pump();
+    expect(field('rcv_qty').focusNode!.hasFocus, isFalse);
+    await tester.tap(find.text('Соль').first);
+    await tester.pump();
+    await tester.pump();
+    expect(field('rcv_qty').focusNode!.hasFocus, isFalse);
+    expect(field('rcv_price').focusNode!.hasFocus, isFalse);
+    expect(tester.testTextInput.isVisible, isFalse);
+
+    // USB-блок цифр: «12,5», лишний разделитель не проходит, Backspace
+    // стирает последний знак.
+    await type(tester, LogicalKeyboardKey.digit1, '1');
+    await type(tester, LogicalKeyboardKey.digit2, '2');
+    await type(tester, LogicalKeyboardKey.comma, ',');
+    await type(tester, LogicalKeyboardKey.period, '.');
+    await type(tester, LogicalKeyboardKey.digit5, '5');
+    await type(tester, LogicalKeyboardKey.digit7, '7');
+    await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
+    await tester.pump();
+    expect(field('rcv_qty').controller!.text, '12,5');
+    expect(field('rcv_price').controller!.text, isEmpty);
+  });
+
+  testWidgets('после клавиши касание ПАЛЬЦЕМ по строке фокуса не ставит', (
+    tester,
+  ) async {
+    await _pump(tester, _FakeStock(_options()));
+    TextField field(String key) => tester.widget<TextField>(
+      find.descendant(
+        of: find.byKey(ValueKey(key)),
+        matching: find.byType(TextField),
+      ),
+    );
+    await tester.tap(find.text('Рис').first);
+    await tester.pump();
+    await type(tester, LogicalKeyboardKey.digit3, '3');
+    expect(field('rcv_qty').controller!.text, '3');
+
+    await tester.tap(find.text('Соль').first);
+    await tester.pump();
+    await tester.pump();
+    expect(field('rcv_qty').focusNode!.hasFocus, isFalse);
+    expect(field('rcv_price').focusNode!.hasFocus, isFalse);
+    expect(tester.testTextInput.isVisible, isFalse);
+  });
+
+  testWidgets('серия сканера (знаки чаще 30 мс) в количество не пишется; '
+      'длина числа с клавиатуры ограничена', (tester) async {
+    await _pump(tester, _FakeStock(_options()));
+    TextField field(String key) => tester.widget<TextField>(
+      find.descendant(
+        of: find.byKey(ValueKey(key)),
+        matching: find.byType(TextField),
+      ),
+    );
+    await tester.tap(find.text('Рис').first);
+    await tester.pump();
+
+    // Штрихкод: тринадцать цифр по 5 мс.
+    for (final ch in '4601234567893'.split('')) {
+      await tester.sendKeyEvent(
+        LogicalKeyboardKey(0x30 + int.parse(ch)),
+        character: ch,
+      );
+      await tester.pump(const Duration(milliseconds: 5));
+    }
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(field('rcv_qty').controller!.text, isEmpty);
+
+    // После серии человек печатает как обычно.
+    await type(tester, LogicalKeyboardKey.digit7, '7');
+    expect(field('rcv_qty').controller!.text, '7');
+
+    // Больше двенадцати знаков поле с клавиатуры не берёт.
+    for (var i = 0; i < 20; i++) {
+      await type(tester, LogicalKeyboardKey.digit1, '1');
+    }
+    expect(field('rcv_qty').controller!.text.length, 12);
+  });
+
+  testWidgets('тому, кто печатает на настоящей клавиатуре, выбор строки '
+      'ставит фокус в поле', (tester) async {
+    final api = _FakeStock(_options());
+    await _pump(tester, api);
+    TextField field(String key) => tester.widget<TextField>(
+      find.descendant(
+        of: find.byKey(ValueKey(key)),
+        matching: find.byType(TextField),
+      ),
+    );
+
+    await tester.tap(find.text('Рис').first);
+    await tester.pump();
+    await tester.pump();
+    expect(field('rcv_qty').focusNode!.hasFocus, isFalse);
+
+    // Напечатал количество на клавиатуре — следующая выбранная строка
+    // получает фокус: дальше он печатает как в обычном поле.
+    await type(tester, LogicalKeyboardKey.digit3, '3');
+    expect(field('rcv_qty').controller!.text, '3');
+
+    // Строку выбирают мышью — человек за клавиатурой.
+    await tester.tap(find.text('Соль').first, kind: PointerDeviceKind.mouse);
+    await tester.pump();
+    await tester.pump();
+    expect(field('rcv_qty').focusNode!.hasFocus, isTrue);
+    expect(field('rcv_qty').controller!.text, isEmpty);
+
+    tester.testTextInput.enterText('8');
+    await tester.pump();
+    expect(field('rcv_qty').controller!.text, '8');
+  });
+
   testWidgets('adds the invoice up as it is typed', (tester) async {
     await _pump(tester, _FakeStock(_options()));
 
-    await tester.enterText(_qtyOf('Рис').first, '2');
-    await tester.enterText(_qtyOf('Рис').last, '120');
+    await typeReceiving(tester, 'Рис', qty: '2');
+    await typeReceiving(tester, 'Рис', price: '120');
     await tester.pumpAndSettle();
 
     // The cashier checks this against the paper before pressing anything.
@@ -216,8 +410,8 @@ void main() {
   ) async {
     await _pump(tester, _FakeStock(_options()));
 
-    await tester.enterText(_qtyOf('Рис').first, '2');
-    await tester.enterText(_qtyOf('Рис').last, '10');
+    await typeReceiving(tester, 'Рис', qty: '2');
+    await typeReceiving(tester, 'Рис', price: '10');
     await tester.pumpAndSettle();
 
     // Два по десять — двадцать, и это видно у самой строки.
@@ -229,7 +423,7 @@ void main() {
   testWidgets('без цены сумма строки молчит', (tester) async {
     await _pump(tester, _FakeStock(_options()));
 
-    await tester.enterText(_qtyOf('Рис').first, '2');
+    await typeReceiving(tester, 'Рис', qty: '2');
     await tester.pumpAndSettle();
 
     expect(find.text('—'), findsWidgets);
@@ -252,8 +446,8 @@ void main() {
 
     await tester.tap(find.text('Ак Йол'));
     await tester.pumpAndSettle();
-    await tester.enterText(_qtyOf('Рис').first, '1');
-    await tester.enterText(_qtyOf('Рис').last, '120');
+    await typeReceiving(tester, 'Рис', qty: '1');
+    await typeReceiving(tester, 'Рис', price: '120');
     await tester.pumpAndSettle();
     await tester.tap(find.text('Принять'));
     await tester.pumpAndSettle();
@@ -266,8 +460,8 @@ void main() {
       ..failWith = 'That purchase unit does not belong';
     await _pump(tester, api);
 
-    await tester.enterText(_qtyOf('Рис').first, '1');
-    await tester.enterText(_qtyOf('Рис').last, '120');
+    await typeReceiving(tester, 'Рис', qty: '1');
+    await typeReceiving(tester, 'Рис', price: '120');
     await tester.pumpAndSettle();
     await tester.tap(find.text('Принять'));
     await tester.pumpAndSettle();
@@ -303,9 +497,17 @@ void main() {
       );
       await _pump(tester, api);
 
+      // В строке таблицы — одной серой строкой.
+      expect(
+        find.text('Остаток: 2 мешок · Последняя цена: 120.00 m / мешок'),
+        findsOneWidget,
+      );
+      // Единицы и «Подставить» — в карточке выбранной строки.
+      await tester.tap(find.text('Рис'));
+      await tester.pumpAndSettle();
       // 50 000 g is two sacks; 0.0048 a gram is 120 a sack.
       expect(find.text('Остаток: 2 мешок'), findsOneWidget);
-      expect(find.textContaining('Последняя цена: 120.00'), findsOneWidget);
+      expect(find.text('Последняя цена: 120.00 m / мешок'), findsOneWidget);
 
       await tester.tap(find.text('г'));
       await tester.pumpAndSettle();
@@ -315,7 +517,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Подставить'));
       await tester.pumpAndSettle();
-      await tester.enterText(_qtyOf('Рис').first, '2');
+      await typeReceiving(tester, 'Рис', qty: '2');
       await tester.pumpAndSettle();
       await tester.tap(find.text('Принять'));
       await tester.pumpAndSettle();
@@ -350,10 +552,12 @@ void main() {
     );
     await _pump(tester, api);
 
-    expect(find.text('кг'), findsOneWidget);
+    await tester.tap(find.text('Помидоры'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(GlassPill, 'кг'), findsOneWidget);
     // 5 kg at 30 a kilo: the box has no кг row, so it gets grams and a price per gram.
-    await tester.enterText(_qtyOf('Помидоры').first, '5');
-    await tester.enterText(_qtyOf('Помидоры').last, '30');
+    await typeReceiving(tester, 'Помидоры', qty: '5');
+    await typeReceiving(tester, 'Помидоры', price: '30');
     await tester.pumpAndSettle();
     await tester.tap(find.text('Принять'));
     await tester.pumpAndSettle();
@@ -367,7 +571,16 @@ void main() {
   testWidgets('narrows the list as the cashier searches', (tester) async {
     await _pump(tester, _FakeStock(_options()));
 
-    await tester.enterText(find.byType(TextField).at(1), 'сол');
+    // Поиск открывает лупа в шапке листа.
+    await tester.tap(find.byTooltip('Найти продукт'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(DsSearchField),
+        matching: find.byType(TextField),
+      ),
+      'сол',
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('Соль'), findsOneWidget);

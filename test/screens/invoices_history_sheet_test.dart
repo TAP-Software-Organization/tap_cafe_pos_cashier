@@ -80,9 +80,13 @@ SupplyInvoiceSummary _summary({
   receivedBy: who,
 );
 
-Future<void> _pump(WidgetTester tester, _FakeStock api) async {
+Future<void> _pump(
+  WidgetTester tester,
+  _FakeStock api, {
+  Size size = const Size(1600, 1200),
+}) async {
   LanguageProvider.instance.setLanguage('ru');
-  tester.view.physicalSize = const Size(1600, 1200);
+  tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
 
@@ -288,4 +292,49 @@ void main() {
     expect(movementWord(l10n, 'WASTE', 5), 'Отмена списания');
     expect(movementWord(l10n, 'COUNT_ADJ', -5), 'Инвентаризация');
   });
+
+  // Облик «Стекло»: журнал — лист в карточке, возврат слева вверху и
+  // плиткой внизу справа. Три окна кассы, строка раскрыта.
+  for (final size in const [
+    Size(1366, 768),
+    Size(1138, 710),
+    Size(1024, 768),
+  ]) {
+    testWidgets('без переполнений: '
+        '${size.width.toInt()}×${size.height.toInt()}', (tester) async {
+      await _pump(
+        tester,
+        _FakeStock(
+          list: [_summary()],
+          full: SupplyInvoiceFull(
+            summary: _summary(),
+            lines: const [
+              SupplyInvoiceLine(
+                productId: 'p1',
+                nameEn: 'Baguette',
+                nameRu: 'Багет французский',
+                enteredQty: 10,
+                unitPrice: 100,
+                lineTotal: 1000,
+                baseQty: 10000,
+                baseUnit: 'G',
+              ),
+            ],
+          ),
+          suppliers: const [
+            SupplierOption(id: 's1', name: 'Хлебозавод'),
+            SupplierOption(id: 's2', name: 'Мясной двор на Гёроглы'),
+            SupplierOption(id: 's3', name: 'Овощная база'),
+          ],
+        ),
+        size: size,
+      );
+      expect(tester.takeException(), isNull);
+
+      // Раскрытая накладная — самое широкое, что здесь бывает.
+      await tester.tap(find.text('Хлебозавод').last);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
+  }
 }

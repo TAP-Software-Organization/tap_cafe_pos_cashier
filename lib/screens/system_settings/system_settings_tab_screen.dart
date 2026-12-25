@@ -11,7 +11,12 @@ import 'table_tariffs_tab.dart';
 import 'printers_tab.dart';
 import 'server_address_tab.dart';
 import 'service_charge_tab.dart';
+import '../../utils/glass_layout.dart';
+import '../../utils/tokens.dart';
+import '../../widgets/ds/ds.dart';
+import '../../widgets/glass_section_scaffold.dart';
 import 'shared/system_settings_section.dart';
+import 'shared/system_settings_section_switcher.dart';
 
 /// The System settings tab: the hardware around the till, and the settings
 /// the cafe keeps about itself.
@@ -22,7 +27,20 @@ import 'shared/system_settings_section.dart';
 /// printers do: somebody setting a till up works through this tab once and
 /// does not come back.
 class SystemSettingsTabScreen extends StatefulWidget {
-  const SystemSettingsTabScreen({super.key, this.sellsTableTime = false});
+  const SystemSettingsTabScreen({
+    super.key,
+    this.sellsTableTime = false,
+    this.tabBuilder,
+  });
+
+  /// Для тестов раскладки: вкладка с подставными сервисами вместо
+  /// настоящей. Null (так везде в кассе) — вкладки как были.
+  final Widget? Function(
+    SystemSettingsSection section,
+    ValueChanged<SystemSettingsSection> onSectionSelected,
+    List<SystemSettingsSection> visibleSections,
+  )?
+  tabBuilder;
 
   /// Продаёт ли филиал время столов — решение платформы. Выключено значит,
   /// что цены часа в этом кафе не существует: вкладку не показываем, а бокс
@@ -54,6 +72,15 @@ class _SystemSettingsTabScreenState extends State<SystemSettingsTabScreen> {
     await context.read<AuthProvider>().logout();
   }
 
+  /// Ширина списка разделов слева: 252 px по макету `GlassSettings`, на
+  /// экране уже 1200 — 196, чтобы карточке раздела осталось 600 px (справа
+  /// от неё — колонка плиток 96 px).
+  ///
+  /// Считается от [GlassLayout.narrow] здесь, в одном месте: своего поля под
+  /// неё в `GlassLayout` нет (это файл основы, его группа разделов не
+  /// правит). Появится — заменить этой строкой.
+  static double _masterWidth(GlassLayout g) => g.narrow ? 196 : 252;
+
   @override
   Widget build(BuildContext context) {
     final user = context.watch<AuthProvider>().user;
@@ -66,50 +93,87 @@ class _SystemSettingsTabScreenState extends State<SystemSettingsTabScreen> {
         ? _section!
         : visible.first;
 
+    Widget tab;
     switch (selected) {
       case SystemSettingsSection.printers:
-        return PrintersControlTabScreen(
+        tab = PrintersControlTabScreen(
           onSectionSelected: _onSectionSelected,
           visibleSections: visible,
         );
       case SystemSettingsSection.serviceCharge:
-        return ServiceChargeTab(
+        tab = ServiceChargeTab(
           onSectionSelected: _onSectionSelected,
           visibleSections: visible,
         );
       case SystemSettingsSection.delivery:
-        return DeliveryTab(
+        tab = DeliveryTab(
           onSectionSelected: _onSectionSelected,
           visibleSections: visible,
         );
       case SystemSettingsSection.openingHours:
-        return OpeningHoursTab(
+        tab = OpeningHoursTab(
           onSectionSelected: _onSectionSelected,
           visibleSections: visible,
         );
       case SystemSettingsSection.ordering:
-        return OrderingTab(
+        tab = OrderingTab(
           onSectionSelected: _onSectionSelected,
           visibleSections: visible,
         );
       case SystemSettingsSection.tableTariffs:
-        return TableTariffsTab(
+        tab = TableTariffsTab(
           onSectionSelected: _onSectionSelected,
           visibleSections: visible,
         );
       case SystemSettingsSection.menuPassword:
-        return MenuPasswordTab(
+        tab = MenuPasswordTab(
           canManage: user?.canManageSettings ?? false,
           onSectionSelected: _onSectionSelected,
           visibleSections: visible,
         );
       case SystemSettingsSection.serverAddress:
-        return ServerAddressTab(
+        tab = ServerAddressTab(
           canManage: user?.canManageSettings ?? false,
           onChanged: _afterServerMoved,
           onSectionSelected: _onSectionSelected,
           visibleSections: visible,
         );
     }
+
+    tab = widget.tabBuilder?.call(selected, _onSectionSelected, visible) ?? tab;
+
+    // Раскладка макета GlassSettings: разделы — списком слева, выбранный —
+    // чёрный; содержимое раздела — в карточке справа, за ней — колонка
+    // плиток. Свой переключатель вкладка внутри не рисует
+    // (`SystemSettingsMasterScope`).
+    final g = GlassLayout.of(context);
+    return Padding(
+      padding: EdgeInsets.fromLTRB(g.screenPad, 0, g.screenPad, g.screenPad),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            width: _masterWidth(g),
+            child: GlassCard(
+              padding: const EdgeInsets.all(AppSpace.g4),
+              child: ListView.separated(
+                padding: EdgeInsets.zero,
+                itemCount: visible.length,
+                separatorBuilder: (_, _) => const SizedBox(height: 3),
+                itemBuilder: (context, i) => GlassMasterRow(
+                  label: systemSettingsSectionLabel(context, visible[i]),
+                  selected: visible[i] == selected,
+                  onTap: () => _onSectionSelected(visible[i]),
+                ),
+              ),
+            ),
+          ),
+          SizedBox(width: g.screenPad),
+          // Карточку раздела и плитки справа рисует сама вкладка
+          // (`SettingsTabFrame`): плитки у каждого раздела свои.
+          Expanded(child: SystemSettingsMasterScope(child: tab)),
+        ],
+      ),
+    );
   }
 }

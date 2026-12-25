@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../l10n/app_l10n.dart';
+import '../screens/system_settings/shared/settings_card.dart';
 import '../l10n/app_localizations.dart';
 import '../services/settings_api_service.dart';
 import '../utils/api_error_message.dart';
@@ -229,13 +230,15 @@ class _ReceiptDesignCardState extends State<ReceiptDesignCard> {
   Widget build(BuildContext context) {
     final l10n = l10nOf(context);
 
-    return DsPanel(
+    // Содержимое — набором настроек, без белой панели; «Сохранить» чёрная:
+    // красное на экране — одно.
+    return SettingsPanel(
       title: l10n.receiptDesign,
       subtitle: l10n.receiptDesignSub,
       trailing: widget.canManage && _dirty && !_loading
-          ? DsButton.primary(
+          ? SettingsButton(
               label: l10n.save,
-              busy: _saving,
+              primary: true,
               onPressed: _saving ? null : _save,
             )
           : null,
@@ -408,10 +411,10 @@ class _ReceiptDesignCardState extends State<ReceiptDesignCard> {
     final open = _open == part;
 
     return Container(
+      // Часть чека — мягкая серая плашка без рамки, как поля набора.
       decoration: BoxDecoration(
-        color: AppColors.backgroundTertiary,
-        borderRadius: BorderRadius.circular(AppRadius.r12),
-        border: Border.all(color: AppColors.borderDefault),
+        color: AppColors.soft,
+        borderRadius: BorderRadius.circular(AppRadius.inner),
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(

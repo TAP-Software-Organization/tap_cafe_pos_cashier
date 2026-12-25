@@ -5,7 +5,8 @@ import '../../services/settings_api_service.dart';
 import '../../utils/guest_delay.dart';
 import '../../utils/colors.dart';
 import '../../utils/style.dart';
-import '../../widgets/buttons.dart';
+import '../../utils/tokens.dart';
+import '../../widgets/glass_section_scaffold.dart';
 import '../../widgets/ds/ds.dart';
 import 'shared/system_settings_section.dart';
 import 'shared/system_settings_section_switcher.dart';
@@ -206,38 +207,43 @@ class _OrderingTabState extends State<OrderingTab> {
     return '$hh:$mm';
   }
 
+  /// Выключатель, который сохраняется сразу. Пока идёт сохранение, строка
+  /// видна, но второе нажатие не уходит.
+  ValueChanged<bool> _toggle(Future<BranchSettings> Function(bool) call) =>
+      _saving ? (_) {} : (v) => _patch(() => call(v));
+
   @override
   Widget build(BuildContext context) {
     final l10n = l10nOf(context);
     final s = _settings;
+    final loading = _loading || s == null;
 
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              SystemSettingsSectionSwitcher(
-                selected: SystemSettingsSection.ordering,
-                onSelected: widget.onSectionSelected,
-                visibleSections: widget.visibleSections,
-              ),
-            ],
-          ),
+        SystemSettingsTabHead(
+          selected: SystemSettingsSection.ordering,
+          onSelected: widget.onSectionSelected,
+          visibleSections: widget.visibleSections,
         ),
-        if (_loading || s == null)
-          const Expanded(child: Center(child: CircularProgressIndicator()))
-        else
-          Expanded(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 560),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
+        Expanded(
+          child: SettingsTabBody(
+            loading: loading,
+            actions: [
+              // Красного здесь нет: выключатели сохраняются сразу, а у
+              // чисел своя чёрная «Сохранить» в каждой части.
+              if (!loading)
+                GlassSectionAction(
+                  label: l10n.specialDayAdd,
+                  icon: Icons.calendar_today_outlined,
+                  onPressed: _saving ? null : _addSpecialDay,
+                ),
+            ],
+            children: loading
+                ? const []
+                : [
+                    // Каждая настройка «да/нет» — одна строка
+                    // `SettingsSwitch`; новая добавляется такой же строкой.
                     SettingsCard(
                       title: l10n.orderingChannels,
                       hint: l10n.orderingChannelsHint,
@@ -245,28 +251,23 @@ class _OrderingTabState extends State<OrderingTab> {
                         SettingsSwitch(
                           label: l10n.channelDineIn,
                           value: s.dineInEnabled,
-                          onChanged: _saving
-                              ? (_) {}
-                              : (v) =>
-                                    _patch(() => _api.update(dineInEnabled: v)),
+                          onChanged: _toggle(
+                            (v) => _api.update(dineInEnabled: v),
+                          ),
                         ),
                         SettingsSwitch(
                           label: l10n.channelDelivery,
                           value: s.deliveryEnabled,
-                          onChanged: _saving
-                              ? (_) {}
-                              : (v) => _patch(
-                                  () => _api.update(deliveryEnabled: v),
-                                ),
+                          onChanged: _toggle(
+                            (v) => _api.update(deliveryEnabled: v),
+                          ),
                         ),
                         SettingsSwitch(
                           label: l10n.channelTakeaway,
                           value: s.takeawayEnabled,
-                          onChanged: _saving
-                              ? (_) {}
-                              : (v) => _patch(
-                                  () => _api.update(takeawayEnabled: v),
-                                ),
+                          onChanged: _toggle(
+                            (v) => _api.update(takeawayEnabled: v),
+                          ),
                         ),
                       ],
                     ),
@@ -274,38 +275,36 @@ class _OrderingTabState extends State<OrderingTab> {
                       title: l10n.pauseOrders,
                       hint: l10n.pauseOrdersHint,
                       children: [
-                        if (s.ordersPausedUntil != null) ...[
-                          Text(
-                            l10n.pausedUntil(_clock(s.ordersPausedUntil!)),
-                            style: AppStyle.b1Semibold.copyWith(
-                              color: AppColors.textBrand,
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          AppButton.primary(
-                            onPressed: _saving ? () {} : _resume,
-                            text: l10n.resumeOrders,
-                            style: AppStyle.b1Semibold,
-                            boxShadow: const [],
-                            padding: const EdgeInsets.symmetric(vertical: 12),
-                          ),
-                        ] else
+                        if (s.ordersPausedUntil != null)
                           Wrap(
-                            spacing: 10,
+                            spacing: 12,
+                            runSpacing: 8,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              GlassChip(
+                                label: l10n.pausedUntil(
+                                  _clock(s.ordersPausedUntil!),
+                                ),
+                                kind: GlassChipKind.wait,
+                              ),
+                              SettingsButton(
+                                label: l10n.resumeOrders,
+                                primary: true,
+                                onPressed: _saving ? null : _resume,
+                              ),
+                            ],
+                          )
+                        else
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 6,
                             children: [
                               for (final minutes in [15, 30, 60])
-                                AppButton(
+                                SettingsButton(
+                                  label: l10n.pauseForMinutes(minutes),
                                   onPressed: _saving
-                                      ? () {}
+                                      ? null
                                       : () => _pauseFor(minutes),
-                                  text: l10n.pauseForMinutes(minutes),
-                                  width: 110,
-                                  bordered: true,
-                                  color: AppColors.cardBackground,
-                                  textColor: AppColors.textPrimary,
-                                  padding: const EdgeInsets.symmetric(
-                                    vertical: 12,
-                                  ),
                                 ),
                             ],
                           ),
@@ -320,18 +319,19 @@ class _OrderingTabState extends State<OrderingTab> {
                         title: l10n.kitchenCancelWindow,
                         hint: l10n.kitchenCancelWindowHint,
                         children: [
-                          SettingsNumberField(
-                            controller: _cancelWindow,
-                            label: l10n.kitchenCancelMinutesLabel,
-                            width: 240,
-                          ),
-                          const SizedBox(height: 16),
-                          AppButton.primary(
-                            onPressed: _saving ? () {} : _saveCancelWindow,
-                            text: _saving ? '…' : l10n.save,
-                            style: AppStyle.b1Semibold,
-                            boxShadow: const [],
-                            padding: const EdgeInsets.symmetric(vertical: 12),
+                          _NumbersRow(
+                            fields: [
+                              SettingsNumberField(
+                                controller: _cancelWindow,
+                                label: l10n.kitchenCancelMinutesLabel,
+                                width: 240,
+                              ),
+                            ],
+                            save: SettingsButton(
+                              label: _saving ? '…' : l10n.save,
+                              primary: true,
+                              onPressed: _saving ? null : _saveCancelWindow,
+                            ),
                           ),
                         ],
                       ),
@@ -342,23 +342,16 @@ class _OrderingTabState extends State<OrderingTab> {
                         title: l10n.delayCardTitle,
                         hint: l10n.delayCardHint,
                         children: [
-                          Wrap(
-                            spacing: 8,
-                            children: [
-                              for (final q in delayPercentQuick)
-                                DsTagChip(
-                                  label: '$q%',
-                                  selected: s.delayPercent == q,
-                                  onTap: _saving ? null : () => _setDelay(q),
-                                ),
+                          SettingsChoice<int>(
+                            value: s.delayPercent,
+                            onChanged: _saving ? null : _setDelay,
+                            items: [
+                              for (final q in delayPercentQuick) (q, '$q%'),
                             ],
                           ),
-                          const SizedBox(height: 16),
-                          Wrap(
-                            spacing: 12,
-                            runSpacing: 12,
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            children: [
+                          const SizedBox(height: 14),
+                          _NumbersRow(
+                            fields: [
                               SettingsNumberField(
                                 controller: _delay,
                                 label: l10n.delayRunningBehindBy,
@@ -366,33 +359,27 @@ class _OrderingTabState extends State<OrderingTab> {
                                 width: 260,
                                 onChanged: (_) => setState(() {}),
                               ),
-                              if (_typedDelay != null &&
-                                  _typedDelay != s.delayPercent)
-                                AppButton.primary(
-                                  onPressed: _saving
-                                      ? () {}
-                                      : () => _setDelay(_typedDelay!),
-                                  text: _saving ? '…' : l10n.save,
-                                  width: 140,
-                                  style: AppStyle.b1Semibold,
-                                  boxShadow: const [],
-                                  padding: const EdgeInsets.symmetric(
-                                    vertical: 12,
-                                  ),
-                                ),
                             ],
+                            save:
+                                _typedDelay != null &&
+                                    _typedDelay != s.delayPercent
+                                ? SettingsButton(
+                                    label: _saving ? '…' : l10n.save,
+                                    primary: true,
+                                    onPressed: _saving
+                                        ? null
+                                        : () => _setDelay(_typedDelay!),
+                                  )
+                                : null,
                           ),
                           const SizedBox(height: 8),
-                          Text(
+                          SettingsNote(
                             _typedDelay == null
                                 ? l10n.delayRange(delayPercentMax)
                                 : l10n.delayExample(
                                     20,
                                     guestMinutes(20, _typedDelay!),
                                   ),
-                            style: AppStyle.b3Regular.copyWith(
-                              color: AppColors.textTertiary,
-                            ),
                           ),
                         ],
                       ),
@@ -403,49 +390,36 @@ class _OrderingTabState extends State<OrderingTab> {
                           label: l10n.acceptsReservationsLabel,
                           hint: l10n.guestOnlySetting,
                           value: s.acceptsReservations,
-                          onChanged: _saving
-                              ? (_) {}
-                              : (v) => _patch(
-                                  () => _api.update(acceptsReservations: v),
-                                ),
+                          onChanged: _toggle(
+                            (v) => _api.update(acceptsReservations: v),
+                          ),
                         ),
                         SettingsSwitch(
                           label: l10n.allowsPreorderLabel,
                           hint: l10n.guestOnlySetting,
                           value: s.allowsPreorder,
-                          onChanged: _saving
-                              ? (_) {}
-                              : (v) => _patch(
-                                  () => _api.update(allowsPreorder: v),
-                                ),
+                          onChanged: _toggle(
+                            (v) => _api.update(allowsPreorder: v),
+                          ),
                         ),
-                        const SizedBox(height: 16),
-                        Text(l10n.bookingSlotLabel, style: AppStyle.b2Semibold),
-                        const SizedBox(height: 8),
+                        const SizedBox(height: 14),
                         // The server takes these three and no others, and its
                         // own database refuses anything else.
-                        Wrap(
-                          spacing: 8,
-                          children: [
-                            for (final slot in [15, 30, 60])
-                              DsTagChip(
-                                label: '$slot',
-                                selected: s.bookingSlotMinutes == slot,
-                                onTap: _saving
-                                    ? null
-                                    : () => _patch(
-                                        () => _api.update(
-                                          bookingSlotMinutes: slot,
-                                        ),
-                                      ),
-                              ),
+                        SettingsChoice<int>(
+                          label: l10n.bookingSlotLabel,
+                          value: s.bookingSlotMinutes,
+                          onChanged: _saving
+                              ? null
+                              : (slot) => _patch(
+                                  () => _api.update(bookingSlotMinutes: slot),
+                                ),
+                          items: [
+                            for (final slot in [15, 30, 60]) (slot, '$slot'),
                           ],
                         ),
-                        const SizedBox(height: 20),
-                        Wrap(
-                          spacing: 16,
-                          runSpacing: 16,
-                          children: [
+                        const SizedBox(height: 14),
+                        _NumbersRow(
+                          fields: [
                             SettingsNumberField(
                               controller: _horizon,
                               label: l10n.bookingHorizonLabel,
@@ -462,14 +436,11 @@ class _OrderingTabState extends State<OrderingTab> {
                               width: 240,
                             ),
                           ],
-                        ),
-                        const SizedBox(height: 16),
-                        AppButton.primary(
-                          onPressed: _saving ? () {} : _saveBookingNumbers,
-                          text: _saving ? '…' : l10n.save,
-                          style: AppStyle.b1Semibold,
-                          boxShadow: const [],
-                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          save: SettingsButton(
+                            label: _saving ? '…' : l10n.save,
+                            primary: true,
+                            onPressed: _saving ? null : _saveBookingNumbers,
+                          ),
                         ),
                       ],
                     ),
@@ -477,16 +448,15 @@ class _OrderingTabState extends State<OrderingTab> {
                       title: l10n.specialDays,
                       hint: l10n.specialDaysHint,
                       children: [
-                        if (s.specialDays.isEmpty)
-                          Text(
-                            '—',
-                            style: AppStyle.b2Regular.copyWith(
-                              color: AppColors.textTertiary,
-                            ),
-                          ),
+                        if (s.specialDays.isEmpty) const SettingsNote('—'),
                         for (final day in s.specialDays)
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 8),
+                          Container(
+                            constraints: const BoxConstraints(minHeight: 56),
+                            decoration: const BoxDecoration(
+                              border: Border(
+                                bottom: BorderSide(color: AppColors.hair),
+                              ),
+                            ),
                             child: Row(
                               children: [
                                 Expanded(
@@ -494,53 +464,66 @@ class _OrderingTabState extends State<OrderingTab> {
                                     day.closed
                                         ? '${day.date} · ${l10n.specialDayClosed}'
                                         : '${day.date} · ${day.opensAt}–${day.closesAt}',
-                                    style: AppStyle.b1Regular,
+                                    style: AppStyle.body.copyWith(
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColors.ink,
+                                    ),
                                   ),
                                 ),
                                 if (day.note != null && day.note!.isNotEmpty)
                                   Padding(
                                     padding: const EdgeInsets.only(right: 8),
-                                    child: Text(
-                                      day.note!,
-                                      style: AppStyle.b3Regular.copyWith(
-                                        color: AppColors.textTertiary,
-                                      ),
-                                    ),
+                                    child: SettingsNote(day.note!),
                                   ),
                                 IconButton(
                                   onPressed: _saving
                                       ? null
                                       : () => _removeSpecialDay(day),
-                                  icon: const Icon(Icons.close, size: 18),
+                                  constraints: const BoxConstraints(
+                                    minWidth: AppLayout.touchMin,
+                                    minHeight: AppLayout.touchMin,
+                                  ),
+                                  icon: const GlassGlyph.of(
+                                    Icons.close,
+                                    size: 18,
+                                    color: AppColors.ink3,
+                                  ),
                                 ),
                               ],
                             ),
                           ),
-                        const SizedBox(height: 8),
-                        AppButton(
-                          onPressed: _saving ? () {} : _addSpecialDay,
-                          text: l10n.specialDayAdd,
-                          width: 200,
-                          bordered: true,
-                          color: AppColors.cardBackground,
-                          textColor: AppColors.textPrimary,
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                        ),
                       ],
                     ),
                     if (_error != null)
-                      Text(
-                        _error!,
-                        style: AppStyle.b2Regular.copyWith(
-                          color: AppColors.textError,
-                        ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        child: SettingsNote(_error!, color: AppColors.tintInk),
                       ),
                   ],
-                ),
-              ),
-            ),
           ),
+        ),
       ],
     );
   }
+}
+
+/// Поля чисел в ряд и чёрная «Сохранить» этой части за ними, по нижней
+/// кромке полей. Не входят — переносятся.
+class _NumbersRow extends StatelessWidget {
+  const _NumbersRow({required this.fields, this.save});
+
+  final List<Widget> fields;
+  final Widget? save;
+
+  @override
+  Widget build(BuildContext context) => Wrap(
+    spacing: 12,
+    runSpacing: 12,
+    crossAxisAlignment: WrapCrossAlignment.end,
+    children: [
+      ...fields,
+      if (save != null)
+        Padding(padding: const EdgeInsets.only(bottom: 4), child: save),
+    ],
+  );
 }

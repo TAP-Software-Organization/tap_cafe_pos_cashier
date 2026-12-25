@@ -3,10 +3,12 @@ import '../../utils/money.dart';
 
 import '../../l10n/app_l10n.dart';
 import '../../services/settings_api_service.dart';
+import '../../services/tables_api_service.dart';
 import '../../utils/colors.dart';
-import '../../utils/style.dart';
-import '../../widgets/buttons.dart';
+import '../../widgets/ds/ds.dart';
+import '../../widgets/glass_section_scaffold.dart';
 import 'service_charges_block.dart';
+import 'shared/settings_card.dart';
 import 'shared/system_settings_section.dart';
 import 'shared/system_settings_section_switcher.dart';
 
@@ -19,7 +21,14 @@ class ServiceChargeTab extends StatefulWidget {
     super.key,
     required this.onSectionSelected,
     required this.visibleSections,
+    this.api,
+    this.tablesApi,
   });
+
+  /// Подставные сервисы — для тестов раскладки. Null (так везде в кассе) —
+  /// настоящие, как было.
+  final SettingsApiService? api;
+  final TablesApiService? tablesApi;
 
   final ValueChanged<SystemSettingsSection> onSectionSelected;
   final List<SystemSettingsSection> visibleSections;
@@ -29,7 +38,7 @@ class ServiceChargeTab extends StatefulWidget {
 }
 
 class _ServiceChargeTabState extends State<ServiceChargeTab> {
-  final SettingsApiService _api = SettingsApiService();
+  late final SettingsApiService _api = widget.api ?? SettingsApiService();
   final TextEditingController _bookingFee = TextEditingController();
 
   BranchSettings? _settings;
@@ -46,6 +55,7 @@ class _ServiceChargeTabState extends State<ServiceChargeTab> {
   @override
   void dispose() {
     _bookingFee.dispose();
+    _canAddCharge.dispose();
     super.dispose();
   }
 
@@ -109,138 +119,104 @@ class _ServiceChargeTabState extends State<ServiceChargeTab> {
     }
   }
 
+  final _charges = GlobalKey<ServiceChargesBlockState>();
+
+  /// Блок услуг говорит, можно ли открыть форму новой услуги.
+  final _canAddCharge = ValueNotifier<bool>(false);
+
   @override
   Widget build(BuildContext context) {
     final l10n = l10nOf(context);
 
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
-          // In a Row like every other tab: on its own the switcher stretched
-          // to the full width and the chips drifted to the middle.
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        SystemSettingsTabHead(
+          selected: SystemSettingsSection.serviceCharge,
+          onSelected: widget.onSectionSelected,
+          visibleSections: widget.visibleSections,
+        ),
+        Expanded(
+          child: SettingsTabBody(
+            loading: _loading,
+            actions: [
+              if (!_loading) ...[
+                // Единственное красное на экране. Пока у блока открыта
+                // форма или он сохраняет/грузит, плитка выключена.
+                ValueListenableBuilder<bool>(
+                  valueListenable: _canAddCharge,
+                  builder: (context, canAdd, _) => GlassSectionAction(
+                    label: l10n.addServiceCharge,
+                    icon: Icons.add,
+                    tone: GlassTileTone.primary,
+                    onPressed: canAdd
+                        ? () => _charges.currentState?.openNewForm()
+                        : null,
+                  ),
+                ),
+              ],
+            ],
             children: [
-              SystemSettingsSectionSwitcher(
-                selected: SystemSettingsSection.serviceCharge,
-                onSelected: widget.onSectionSelected,
-                visibleSections: widget.visibleSections,
+              // Процент за обслуживание отсюда ушёл.
+              //
+              // Он и был услугой — «за то, что вас обслужили», — просто
+              // заведённой мимо справочника, где уже живут VIP-комната и
+              // пробковый сбор. Теперь он заводится там же, внизу этой
+              // страницы, с пометкой «ставится сама»: одно понятие вместо
+              // двух, и кафе может завести обслуживание отдельно по залам.
+              // What a booked table costs, beside the charge it is most
+              // like: both are added to the bill on top of the food, and a
+              // manager setting one is thinking about the other.
+              SettingsCard(
+                title: l10n.bookingFee,
+                children: [
+                  SettingsNote(l10n.bookingFeeHint),
+                  const SizedBox(height: 12),
+                  SettingsNumberField(
+                    controller: _bookingFee,
+                    label: l10n.bookingFeeField,
+                    suffix: Money.currency,
+                    onChanged: (_) => setState(() => _feeError = null),
+                  ),
+                  const SizedBox(height: 12),
+                  // «Сохранить» брони — в её части, чёрная: она сохраняет
+                  // только плату за бронь, а не всю вкладку.
+                  SettingsButton(
+                    key: const ValueKey('booking_fee_save'),
+                    label: _savingFee ? '…' : l10n.save,
+                    primary: true,
+                    onPressed: _savingFee ? null : _saveFee,
+                  ),
+                  if ((_enteredFee ?? 0) == 0) ...[
+                    const SizedBox(height: 8),
+                    SettingsNote(l10n.bookingFeeOff),
+                  ],
+                  if (_feeError != null) ...[
+                    const SizedBox(height: 8),
+                    SettingsNote(_feeError!, color: AppColors.tintInk),
+                  ],
+                  if (_settings != null) ...[
+                    const SizedBox(height: 8),
+                    SettingsNote(
+                      l10n.bookingFeeCurrent(
+                        Money.amount(_settings!.bookingFee),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+              // Третий блок к двум числам филиала: этих может быть сколько
+              // угодно, и они живут своей таблицей.
+              ServiceChargesBlock(
+                key: _charges,
+                api: widget.api,
+                tablesApi: widget.tablesApi,
+                addByTile: true,
+                canAddNew: _canAddCharge,
               ),
             ],
           ),
         ),
-        if (_loading)
-          const Expanded(child: Center(child: CircularProgressIndicator()))
-        else
-          Expanded(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 520),
-                child: Container(
-                  padding: const EdgeInsets.all(24),
-                  decoration: BoxDecoration(
-                    color: AppColors.cardBackground,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: AppColors.borderDefault),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // Процент за обслуживание отсюда ушёл.
-                      //
-                      // Он и был услугой — «за то, что вас обслужили», —
-                      // просто заведённой мимо справочника, где уже живут
-                      // VIP-комната и пробковый сбор. Теперь он заводится
-                      // там же, внизу этой страницы, с пометкой «ставится
-                      // сама»: одно понятие вместо двух, и кафе может
-                      // завести обслуживание отдельно по залам.
-                      // What a booked table costs, beside the charge it is
-                      // most like: both are added to the bill on top of the
-                      // food, and a manager setting one is thinking about the
-                      // other.
-                      const SizedBox(height: 24),
-                      Container(height: 1, color: AppColors.borderDefault),
-                      const SizedBox(height: 24),
-                      Text(l10n.bookingFee, style: AppStyle.h4Semibold),
-                      const SizedBox(height: 6),
-                      Text(
-                        l10n.bookingFeeHint,
-                        style: AppStyle.b2Regular.copyWith(
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                      const SizedBox(height: 20),
-                      SizedBox(
-                        width: 160,
-                        child: TextField(
-                          controller: _bookingFee,
-                          keyboardType: const TextInputType.numberWithOptions(
-                            decimal: true,
-                          ),
-                          onChanged: (_) => setState(() => _feeError = null),
-                          decoration: InputDecoration(
-                            labelText: l10n.bookingFeeField,
-                            suffixText: Money.currency,
-                            filled: true,
-                            fillColor: AppColors.backgroundSecondary,
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                          ),
-                        ),
-                      ),
-                      if ((_enteredFee ?? 0) == 0) ...[
-                        const SizedBox(height: 12),
-                        Text(
-                          l10n.bookingFeeOff,
-                          style: AppStyle.b2Regular.copyWith(
-                            color: AppColors.textTertiary,
-                          ),
-                        ),
-                      ],
-                      if (_feeError != null) ...[
-                        const SizedBox(height: 12),
-                        Text(
-                          _feeError!,
-                          style: AppStyle.b2Regular.copyWith(
-                            color: AppColors.textError,
-                          ),
-                        ),
-                      ],
-                      const SizedBox(height: 20),
-                      AppButton.primary(
-                        onPressed: _savingFee ? () {} : _saveFee,
-                        text: _savingFee ? '…' : l10n.save,
-                        style: AppStyle.b1Semibold,
-                        boxShadow: const [],
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                      ),
-                      if (_settings != null) ...[
-                        const SizedBox(height: 12),
-                        Text(
-                          l10n.bookingFeeCurrent(
-                            _settings!.bookingFee.toStringAsFixed(2),
-                          ),
-                          style: AppStyle.b3Regular.copyWith(
-                            color: AppColors.textTertiary,
-                          ),
-                        ),
-                      ],
-                      // Третий блок к двум числам филиала: этих может быть
-                      // сколько угодно, и они живут своей таблицей.
-                      const SizedBox(height: 24),
-                      Container(height: 1, color: AppColors.borderDefault),
-                      const SizedBox(height: 24),
-                      const ServiceChargesBlock(),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
       ],
     );
   }

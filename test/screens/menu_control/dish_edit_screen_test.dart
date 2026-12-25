@@ -23,6 +23,7 @@ import 'package:tap_console/screens/menu_control/categories/category_section.dar
 import 'package:tap_console/screens/menu_control/categories/dish_row.dart';
 import 'package:tap_console/screens/menu_control/dish_edit_screen.dart';
 import 'package:tap_console/widgets/ds/ds.dart';
+import 'package:tap_console/widgets/glass_section_scaffold.dart';
 
 class _MenuManagerAuth extends AuthProvider {
   @override
@@ -79,10 +80,13 @@ class _StubMenuControlBloc extends MenuControlBloc {
   }
 }
 
-Future<void> _pump(WidgetTester tester) async {
+Future<void> _pump(
+  WidgetTester tester, {
+  Size size = const Size(1600, 2400),
+}) async {
   var expanded = true;
   LanguageProvider.instance.setLanguage('ru');
-  tester.view.physicalSize = const Size(1600, 2400);
+  tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
 
@@ -149,7 +153,7 @@ Future<void> _openFirstDish(WidgetTester tester) async {
 Finder _categoryChips() => find.descendant(
   of: find.ancestor(
     of: find.text(_ru.dishWhereShown),
-    matching: find.byType(DsPanel),
+    matching: find.byType(DishEditPanel),
   ),
   matching: find.byType(DsTagChip),
 );
@@ -161,7 +165,10 @@ void main() {
     await _pump(tester);
     expect(find.byType(DishEditScreen), findsNothing);
 
-    await tester.tap(find.text(_ru.addDish));
+    // «Новое блюдо» — плитка экрана «Меню»; она зовёт это действие карточки.
+    tester
+        .state<CategorySectionState>(find.byType(CategorySection))
+        .showAddDishDialog();
     await tester.pumpAndSettle();
 
     expect(find.byType(DishEditScreen), findsOneWidget);
@@ -180,7 +187,10 @@ void main() {
 
     // Кнопка живёт в шапке и видна даже у свёрнутой категории; экран
     // открывается без того, чтобы разворачивать её.
-    await tester.tap(find.text(_ru.addDish));
+    // «Новое блюдо» — плитка экрана «Меню»; она зовёт это действие карточки.
+    tester
+        .state<CategorySectionState>(find.byType(CategorySection))
+        .showAddDishDialog();
     await tester.pumpAndSettle();
     expect(find.byType(DishEditScreen), findsOneWidget);
   });
@@ -191,9 +201,20 @@ void main() {
     await _openFirstDish(tester);
 
     expect(find.byType(DishEditScreen), findsOneWidget);
-    expect(find.text(_ru.editDish), findsOneWidget);
+    // Заголовок стоит в полосе одной строкой с названием блюда.
+    expect(
+      find.textContaining(_ru.editDish, findRichText: true),
+      findsOneWidget,
+    );
     // Название и цена приехали в поля, а не только в заголовок.
     expect(find.widgetWithText(TextField, 'Блюдо 1'), findsOneWidget);
+    // Цена — серым числом у своего раздела и в поле, когда раздел открыт.
+    final price = tester.widget<GlassMasterRow>(
+      find.widgetWithText(GlassMasterRow, _ru.secGlassDishPrice),
+    );
+    expect(price.count, '11.00');
+    await tester.tap(find.text(_ru.secGlassDishPrice));
+    await tester.pumpAndSettle();
     expect(find.widgetWithText(TextField, '11.00'), findsOneWidget);
   });
 
@@ -202,6 +223,10 @@ void main() {
   ) async {
     await _pump(tester);
     await _openFirstDish(tester);
+
+    // Категории — свой раздел в списке слева.
+    await tester.tap(find.widgetWithText(GlassMasterRow, _ru.dishWhereShown));
+    await tester.pumpAndSettle();
 
     // Двадцать четыре категории больше не висят стеной: видна только та, в
     // которой блюдо лежит.
@@ -213,7 +238,7 @@ void main() {
       find.descendant(
         of: find.ancestor(
           of: find.text(_ru.dishWhereShown),
-          matching: find.byType(DsPanel),
+          matching: find.byType(DishEditPanel),
         ),
         matching: find.text(_ru.addAction),
       ),
@@ -247,7 +272,9 @@ void main() {
     await _pump(tester);
     await _openFirstDish(tester);
 
-    await tester.tap(find.byIcon(Icons.arrow_back));
+    // Возврат на экране есть дважды: слева вверху и плиткой внизу справа.
+    expect(find.byIcon(Icons.arrow_back), findsNWidgets(2));
+    await tester.tap(find.byType(GlassBackButton));
     await tester.pumpAndSettle();
     expect(
       find.byType(DishEditScreen),
@@ -259,12 +286,84 @@ void main() {
     await tester.enterText(find.byType(TextField).first, 'Чорба');
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byIcon(Icons.arrow_back));
+    await tester.tap(find.byType(GlassBackButton));
     await tester.pumpAndSettle();
     expect(find.text(_ru.discardChangesTitle), findsOneWidget);
 
     await tester.tap(find.text(_ru.keepEditing));
     await tester.pumpAndSettle();
     expect(find.byType(DishEditScreen), findsOneWidget, reason: 'остались');
+
+    // Плитка возврата внизу справа и «Отмена» спрашивают так же.
+    for (final label in [_ru.secGlassBackToMenu, _ru.cancel]) {
+      await tester.tap(
+        find.descendant(
+          of: find.byType(GlassActionColumn),
+          matching: find.text(label),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(_ru.discardChangesTitle), findsOneWidget, reason: label);
+      await tester.tap(find.text(_ru.keepEditing));
+      await tester.pumpAndSettle();
+      expect(find.byType(DishEditScreen), findsOneWidget, reason: label);
+    }
   });
+
+  testWidgets('действия — плитками справа: сохранить красная и одна', (
+    tester,
+  ) async {
+    await _pump(tester);
+    await _openFirstDish(tester);
+
+    final tiles = tester
+        .widgetList<GlassSectionAction>(
+          find.descendant(
+            of: find.byType(GlassActionColumn),
+            matching: find.byType(GlassSectionAction),
+          ),
+        )
+        .toList();
+    expect(tiles.first.label, _ru.save);
+    expect(tiles.first.tone, GlassTileTone.primary);
+    expect(tiles.first.onPressed, isNotNull);
+    expect(tiles.where((t) => t.tone == GlassTileTone.primary), hasLength(1));
+    expect(tiles.map((t) => t.label), contains(_ru.cancel));
+    expect(tiles.last.label, _ru.secGlassBackToMenu);
+    expect(find.byType(GlassPrimaryButton), findsNothing);
+  });
+
+  // Три окна кассы: панели листаются, колонка действий — нет.
+  for (final size in const [
+    Size(1366, 768),
+    Size(1138, 710),
+    Size(1024, 768),
+  ]) {
+    testWidgets('правка блюда без переполнений: '
+        '${size.width.toInt()}×${size.height.toInt()}', (tester) async {
+      await _pump(tester, size: size);
+      await _openFirstDish(tester);
+      expect(tester.takeException(), isNull);
+      expect(find.byType(DishEditScreen), findsOneWidget);
+
+      // Колонка действий входит по высоте целиком, возврат — внизу.
+      final column = tester.state<ScrollableState>(
+        find.descendant(
+          of: find.byType(GlassActionColumn),
+          matching: find.byType(Scrollable),
+        ),
+      );
+      expect(column.position.maxScrollExtent, 0);
+      final back = tester.getRect(
+        find.ancestor(
+          of: find.text(_ru.secGlassBackToMenu),
+          matching: find.byType(GlassSectionAction),
+        ),
+      );
+      expect(back.bottom, lessThanOrEqualTo(size.height));
+      expect(back.right, lessThanOrEqualTo(size.width));
+      // И верхний возврат на месте.
+      expect(find.byType(GlassBackButton), findsOneWidget);
+    });
+  }
 }

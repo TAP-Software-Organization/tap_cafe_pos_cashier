@@ -19,10 +19,12 @@ import 'receiving_sheet.dart';
 import 'stock_move_sheet.dart';
 import 'stocktake_sheet.dart';
 import '../../utils/colors.dart';
+import '../../utils/glass_layout.dart';
 import '../../utils/money.dart';
 import '../../utils/style.dart';
 import '../../utils/tokens.dart';
 import '../../widgets/ds/ds.dart';
+import '../../widgets/glass_section_scaffold.dart';
 
 /// Where the cook says what they made.
 ///
@@ -79,11 +81,14 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
     return searchHit(_search.text.trim(), [en, ru, tm]);
   }
 
-  /// Группы, которые кассир свернул. На обеих половинах склада одна и та же:
-  /// полка одна, и свёрнутое на «Остатках» остаётся свёрнутым в
-  /// «Справочнике» — иначе глазу пришлось бы заново учить список. Живёт
-  /// только пока экран открыт: вернулся в склад — всё снова раскрыто.
-  final Set<String> _folded = <String>{};
+  /// Лупа в шапке карточки открыла строку поиска.
+  bool _searching = false;
+
+  /// Что выбрано слева: место хранения (null — «Все») и группа (null —
+  /// первая в списке). На обеих половинах склада одно и то же: полка одна,
+  /// и выбранное на «Остатках» остаётся выбранным в «Справочнике».
+  String? _placeKey;
+  String? _groupKey;
   String? _error;
   bool _loading = false;
 
@@ -163,7 +168,8 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
   }
 
   Future<void> _move(StockMove move, [StockBalance? product]) async {
-    final done = await showDsDrawer<bool>(
+    // Экраном, а не боковой панелью — как на макете GlassWriteOff.
+    final done = await showDsFullScreen<bool>(
       context: context,
       builder: (_) => StockMoveSheet(
         api: _api,
@@ -316,167 +322,589 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
         action: DsButton(label: l10n.retry, onPressed: _load),
       );
     }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _header(l10n, canManage),
-        Expanded(
-          child: RefreshIndicator(
-            onRefresh: _load,
-            child: _view == _StockView.catalog
-                ? _catalogList(l10n, canManage)
-                : _view == _StockView.balances
-                ? _balancesList(l10n)
-                : (items == null ||
-                      items
-                          .where((i) => _hit(i.nameEn, i.nameRu, i.nameTm))
-                          .isEmpty)
-                // Nothing to make is not an error: the cafe has not written a
-                // recipe for a semi-finished good yet, and the admin is where
-                // that is done.
-                ? DsEmptyState(
-                    icon: Icons.soup_kitchen_outlined,
-                    title: l10n.productionNothingToMake,
-                    message: l10n.productionNothingToMakeHint,
-                  )
-                : ListView.separated(
-                    padding: const EdgeInsets.all(AppSpace.s4),
-                    itemCount: items
-                        .where((i) => _hit(i.nameEn, i.nameRu, i.nameTm))
-                        .length,
-                    separatorBuilder: (_, _) =>
-                        const SizedBox(height: AppSpace.s3),
-                    itemBuilder: (_, i) {
-                      final found = items
-                          .where((x) => _hit(x.nameEn, x.nameRu, x.nameTm))
-                          .toList();
-                      return _ProducibleCard(
-                        item: found[i],
-                        onTap: () => _open(found[i]),
-                      );
-                    },
-                  ),
-          ),
-        ),
-        _actionBar(l10n, canMove: canMove, canManage: canManage),
-      ],
+
+    // Раскладка макета GlassStock: половины склада — вкладками над
+    // карточками; слева места и группы со счётчиками, справа строки
+    // выбранной группы; всё, что что-то делает, — плитками в правой колонке.
+    return GlassSectionScaffold(
+      tabs: _viewTabs(l10n),
+      actions: _actionTiles(l10n, canMove: canMove, canManage: canManage),
+      child: switch (_view) {
+        _StockView.balances => _balancesPane(l10n, canMove),
+        _StockView.catalog => _catalogPane(l10n, canManage),
+        _StockView.batches => _batchesPane(l10n, items ?? const []),
+      },
     );
   }
 
-  /// Что сейчас видно на «Остатках»: тот же поиск и фильтр, что у списка.
-  List<StockBalance> _shownBalances() => _balances
-      .where((b) => _hit(b.nameEn, b.nameRu, b.nameTm))
-      .where(
-        (b) => switch (_filter) {
-          _BalanceFilter.all => true,
-          _BalanceFilter.low => b.low && b.onHand > 0,
-          _BalanceFilter.out => b.onHand <= 0,
-        },
-      )
-      .toList();
+  /// Поля списка внутри карточки: шапка карточки уже дала воздух сверху.
+  static const EdgeInsets _listPadding = EdgeInsets.fromLTRB(12, 0, 12, 12);
 
-  /// Всё, что отвечает «на что я смотрю», — в один ряд: половина склада,
-  /// поиск, фильтр, порядок (Расул, 12 Dec 2026: «касса не компактная» —
-  /// раньше это были три-четыре ряда над списком). Порядок — выпадающим
-  /// списком, итог уехал в нижнюю полосу. На узком экране — два ряда.
-  Widget _header(AppLocalizations l10n, bool canManage) {
-    final balances = _view == _StockView.balances;
-    final view = DsSegment<_StockView>(
-      compact: true,
-      value: _view,
-      onChanged: (v) => setState(() => _view = v),
-      items: [
-        DsSegmentItem(value: _StockView.balances, label: l10n.stockBalances),
-        DsSegmentItem(value: _StockView.batches, label: l10n.stockSemiFinished),
-        DsSegmentItem(value: _StockView.catalog, label: l10n.stockCatalog),
-      ],
-    );
-    final search = DsSearchField(
+  /// Половины склада: что лежит, что можно сделать, и справочник, в словах
+  /// которого написаны первые две.
+  Widget _viewTabs(AppLocalizations l10n) => DsSegment<_StockView>(
+    value: _view,
+    onChanged: (v) => setState(() => _view = v),
+    items: [
+      DsSegmentItem(value: _StockView.balances, label: l10n.stockBalances),
+      DsSegmentItem(value: _StockView.batches, label: l10n.stockSemiFinished),
+      DsSegmentItem(value: _StockView.catalog, label: l10n.stockCatalog),
+    ],
+  );
+
+  /// Лупа в шапке карточки: открывает и прячет строку поиска.
+  Widget _searchButton(AppLocalizations l10n) => GlassIconButton(
+    icon: Icons.search,
+    tooltip: l10n.stockSearchHint,
+    size: AppLayout.touchMin,
+    level: GlassLevel.strong,
+    selected: _searching,
+    blur: false,
+    onPressed: () => setState(() {
+      _searching = !_searching;
+      if (!_searching) _search.clear();
+    }),
+  );
+
+  /// Строка поиска под шапкой карточки — пока её открыли лупой.
+  Widget _searchRow(AppLocalizations l10n) => Padding(
+    padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+    child: DsSearchField(
       controller: _search,
       hintText: l10n.stockSearchHint,
       onChanged: (_) => setState(() {}),
       width: double.infinity,
+    ),
+  );
+
+  /// Шапка правой карточки: что открыто, серым — сколько этого, справа —
+  /// фильтр и кнопки. На экране уже 1200 фильтр встаёт второй строкой.
+  Widget _paneHeader(
+    AppLocalizations l10n, {
+    required String title,
+    required String subtitle,
+    Widget? filter,
+    List<Widget> buttons = const [],
+  }) {
+    final narrow = GlassLayout.of(context).narrow;
+    final trailing = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (filter != null && !narrow) ...[
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 400),
+            child: filter,
+          ),
+          const SizedBox(width: AppSpace.g3),
+        ],
+        for (final (i, b) in buttons.indexed) ...[
+          if (i > 0) const SizedBox(width: AppSpace.g2),
+          b,
+        ],
+      ],
     );
-    final Widget? filter = balances
-        ? DsSegment<_BalanceFilter>(
-            compact: true,
-            value: _filter,
-            onChanged: (v) => setState(() => _filter = v),
-            items: [
-              DsSegmentItem(
-                value: _BalanceFilter.all,
-                label: l10n.stockFilterAll,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        GlassSectionHeader(
+          title: title,
+          subtitle: subtitle,
+          trailing: trailing,
+        ),
+        if (filter != null && narrow)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+            child: SizedBox(height: AppLayout.touchMin, child: filter),
+          ),
+        if (_searching) _searchRow(l10n),
+      ],
+    );
+  }
+
+  /// Одна карточка без списка слева — когда делить не на что.
+  Widget _single(Widget header, Widget list) => GlassCard(
+    padding: EdgeInsets.zero,
+    clip: true,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        header,
+        Expanded(
+          child: RefreshIndicator(onRefresh: _load, child: list),
+        ),
+      ],
+    ),
+  );
+
+  /// Две оси полки: место хранения — вкладками над списком групп, группа —
+  /// строкой списка. Кафе думает о складе так же: сперва «кухня или бар»,
+  /// потом «мясное или молочное».
+  ///
+  /// Место, которого кафе не назвало, ждёт под «Без места», группа — под
+  /// «Остальными». Пока ни у одной позиции места нет, вкладок мест нет; пока
+  /// нет ни одной группы, нет и списка слева — карточка одна, как раньше.
+  _Shelf<T> _shelf<T>(
+    AppLocalizations l10n,
+    String lang,
+    List<T> rows, {
+    required String? Function(T) categoryOf,
+    required String? Function(T) placeOf,
+    required bool Function(T) alertOf,
+    bool withAll = false,
+  }) {
+    final knownPlaces = {for (final p in _places) p.id};
+    String placeKey(T row) {
+      final id = placeOf(row);
+      return id != null && knownPlaces.contains(id) ? id : '';
+    }
+
+    final placed = rows.any((r) => placeKey(r) != '');
+    final places = <(String, String)>[
+      if (placed) ...[
+        for (final p in _places)
+          if (rows.any((r) => placeKey(r) == p.id)) (p.id, p.name(lang)),
+        if (rows.any((r) => placeKey(r) == '')) ('', l10n.stockPlaceNone),
+      ],
+    ];
+    final place = places.any((p) => p.$1 == _placeKey) ? _placeKey : null;
+    final inPlace = place == null
+        ? rows
+        : rows.where((r) => placeKey(r) == place).toList();
+
+    final live = _categories.where((c) => c.isActive).toList();
+    final known = {for (final c in live) c.id};
+    final buckets = <String, List<T>>{};
+    for (final row in inPlace) {
+      final id = categoryOf(row);
+      final key = id != null && known.contains(id) ? id : '';
+      buckets.putIfAbsent(key, () => <T>[]).add(row);
+    }
+    final groups = <_ShelfGroup<T>>[
+      for (final c in live)
+        if (buckets[c.id]?.isNotEmpty ?? false)
+          _ShelfGroup(c.id, c.name(lang), buckets[c.id]!),
+    ];
+    final rest = buckets[''];
+    // «Остальные» — отдельной строкой, только когда есть от чего отделять.
+    final lone = groups.isEmpty;
+    if (rest != null && rest.isNotEmpty) {
+      groups.add(_ShelfGroup('', l10n.catalogGroupRest, rest));
+    }
+    // С общей строкой «Все» ([withAll]) ничего не выбрано — значит весь
+    // склад, и так экран открывается; без неё выбрана первая группа.
+    final selected =
+        groups.where((g) => g.key == _groupKey).firstOrNull ??
+        (withAll ? null : groups.firstOrNull);
+    return _Shelf(
+      places: places,
+      place: place,
+      groups: groups,
+      selected: selected,
+      flat: lone && places.isEmpty,
+      all: inPlace,
+      alertOf: alertOf,
+      hasAll: withAll,
+    );
+  }
+
+  /// Левая карточка: места вкладками, группы строками со счётчиками;
+  /// выбранная группа — чёрная. Жёлтая точка с числом — сколько позиций
+  /// группы заканчивается или кончилось.
+  Widget _master<T>(AppLocalizations l10n, _Shelf<T> shelf) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      if (shelf.places.isNotEmpty) ...[
+        GlassTabs<String?>(
+          value: shelf.place,
+          height: AppLayout.touchMin,
+          blur: false,
+          moreLabel: l10n.glassMore,
+          // Поля — общие для вкладок (16, на узком 12): с полями 10 «Все»
+          // сжималась в кружок, и ряд читался тесным. Что не вошло, уходит
+          // под «Ещё».
+          onChanged: (v) => setState(() => _placeKey = v),
+          tabs: [
+            GlassTab(value: null, label: l10n.stockFilterAll),
+            for (final (id, name) in shelf.places)
+              GlassTab(value: id, label: name),
+          ],
+        ),
+        const SizedBox(height: AppSpace.g3),
+      ],
+      Expanded(
+        child: ListView(
+          padding: EdgeInsets.zero,
+          children: [
+            // «Все» — как в инвентаризации: сортировка, отбор и итог по
+            // всему складу, а не по одной группе.
+            if (shelf.hasAll)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 3),
+                child: GlassMasterRow(
+                  key: const ValueKey('shelf_all'),
+                  label: l10n.stockFilterAll,
+                  selected: shelf.selected == null,
+                  count: '${shelf.all.length}',
+                  alert: switch (shelf.all.where(shelf.alertOf).length) {
+                    0 => null,
+                    final n => '$n',
+                  },
+                  onTap: () => setState(() => _groupKey = null),
+                ),
               ),
-              DsSegmentItem(
-                value: _BalanceFilter.low,
-                label: l10n.stockFilterLow,
+            for (final g in shelf.groups)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 3),
+                child: GlassMasterRow(
+                  label: g.title,
+                  selected: identical(g, shelf.selected),
+                  count: '${g.rows.length}',
+                  alert: switch (g.rows.where(shelf.alertOf).length) {
+                    0 => null,
+                    final n => '$n',
+                  },
+                  onTap: () => setState(() => _groupKey = g.key),
+                ),
               ),
-              DsSegmentItem(
-                value: _BalanceFilter.out,
-                label: l10n.stockFilterOut,
-              ),
-            ],
-          )
-        : null;
-    final Widget? sort = balances ? _sortMenu(l10n) : null;
-    // Naming an ingredient is the branch admin's key, not the cashier's
-    // (card #134), and it belongs to the catalogue half.
-    final Widget? add = canManage && _view == _StockView.catalog
-        ? DsButton.primary(
-            label: l10n.catalogNewProduct,
-            icon: Icons.add,
-            size: DsButtonSize.sm,
-            onPressed: () => _editProduct(),
-          )
-        : null;
-    const gap = SizedBox(width: AppSpace.s2);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpace.s4,
-        AppSpace.s3,
-        AppSpace.s4,
-        0,
+          ],
+        ),
       ),
-      child: LayoutBuilder(
-        builder: (context, box) {
-          if (box.maxWidth >= 960) {
-            return Row(
-              children: [
-                view,
-                gap,
-                Expanded(child: search),
-                if (filter != null) ...[gap, filter],
-                if (sort != null) ...[gap, sort],
-                if (add != null) ...[gap, add],
-              ],
-            );
-          }
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  Flexible(child: view),
-                  const Spacer(),
-                  if (sort != null) sort,
-                  if (add != null) add,
-                ],
-              ),
-              const SizedBox(height: AppSpace.s2),
-              Row(
-                children: [
-                  Expanded(child: search),
-                  if (filter != null) ...[gap, Flexible(child: filter)],
-                ],
-              ),
-            ],
-          );
-        },
+    ],
+  );
+
+  /// Карточки половины склада: со списком групп слева или одной карточкой.
+  Widget _panes<T>(
+    AppLocalizations l10n,
+    _Shelf<T> shelf,
+    Widget header,
+    Widget list,
+  ) {
+    if (shelf.flat) return _single(header, list);
+    return GlassMasterDetail(
+      master: _master(l10n, shelf),
+      detail: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          header,
+          Expanded(
+            child: RefreshIndicator(onRefresh: _load, child: list),
+          ),
+        ],
       ),
     );
   }
 
-  /// Порядок «Остатков» — одной кнопкой со списком вместо трёх пилюль.
+  /// Название над строками: выбранная группа, а пока ищут — «Поиск».
+  String _paneTitle(AppLocalizations l10n, _Shelf<Object?> shelf, String fall) {
+    if (_search.text.trim().isNotEmpty) return l10n.stockSearchHint;
+    if (shelf.flat) return fall;
+    return shelf.selected?.title ?? fall;
+  }
+
+  /// Место, если оно выбрано, — первым словом серой подписи.
+  String _placePrefix(_Shelf<Object?> shelf) {
+    final name = shelf.places
+        .where((p) => p.$1 == shelf.place)
+        .map((p) => p.$2)
+        .firstOrNull;
+    return shelf.place == null || name == null ? '' : '$name · ';
+  }
+
+  /// Строка списка в карточке: волосок сверху, высота под палец.
+  Widget _row({
+    required List<Widget> children,
+    VoidCallback? onTap,
+    Key? key,
+  }) => InkWell(
+    key: key,
+    onTap: onTap,
+    child: Container(
+      constraints: const BoxConstraints(minHeight: 62),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+      decoration: const BoxDecoration(
+        border: Border(top: BorderSide(color: AppColors.hair, width: 1)),
+      ),
+      child: Row(children: children),
+    ),
+  );
+
+  /// Название и серая вторая строка — левая часть любой строки склада.
+  Widget _rowTitle(
+    String title,
+    String subtitle, {
+    Color color = AppColors.ink,
+    Color subColor = AppColors.ink2,
+    List<Widget> chips = const [],
+  }) => Expanded(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          children: [
+            Flexible(
+              child: Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppStyle.body.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: color,
+                ),
+              ),
+            ),
+            for (final chip in chips) ...[
+              const SizedBox(width: AppSpace.g3),
+              chip,
+            ],
+          ],
+        ),
+        Text(
+          subtitle,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: AppStyle.caption.copyWith(
+            fontWeight: FontWeight.w600,
+            color: subColor,
+          ),
+        ),
+      ],
+    ),
+  );
+
+  static const Widget _chevron = Padding(
+    padding: EdgeInsets.symmetric(horizontal: 12),
+    child: GlassGlyph(GlassIcons.chevR, size: 18, color: AppColors.ink2),
+  );
+
+  // ---------------------------------------------------------------- остатки
+
+  /// What the branch holds. The first thing a cashier wants from this tab,
+  /// which is why it is the half that opens.
+  Widget _balancesPane(AppLocalizations l10n, bool canMove) {
+    final lang = context.watch<LanguageProvider>().lang;
+    final group = {
+      for (final p in _catalog)
+        if (p.categoryId != null) p.id: p.categoryId!,
+    };
+    final home = _home;
+    final shelf = _shelf<StockBalance>(
+      l10n,
+      lang,
+      _balances,
+      categoryOf: (b) => group[b.id],
+      placeOf: (b) => home[b.id],
+      alertOf: (b) => b.low || b.onHand <= 0,
+      withAll: true,
+    );
+    // Below zero means the kitchen used something the books never saw arrive
+    // — nearly always a batch somebody cooked without recording it. Worth a
+    // line at the top, because the cafe otherwise wonders where a dish went.
+    final negative = _balances.where((b) => b.onHand < 0).toList();
+    final query = _search.text.trim().isNotEmpty;
+    // Пока ищут или смотрят «в минусе» — по всей полке, а не по группе.
+    final source = _onlyNegative
+        ? negative
+        : query || shelf.flat
+        ? shelf.all
+        // «Все» — весь склад (выбранное место), группа — только она.
+        : (shelf.selected?.rows ?? shelf.all);
+    final shown = source
+        .where((b) => _hit(b.nameEn, b.nameRu, b.nameTm))
+        .where(
+          (b) => switch (_filter) {
+            _BalanceFilter.all => true,
+            _BalanceFilter.low => b.low && b.onHand > 0,
+            _BalanceFilter.out => b.onHand <= 0,
+          },
+        )
+        .toList();
+    switch (_sort) {
+      case _BalanceSort.name:
+        break;
+      case _BalanceSort.qty:
+        shown.sort((a, b) => a.onHand.compareTo(b.onHand));
+      case _BalanceSort.value:
+        shown.sort((a, b) => b.value.compareTo(a.value));
+    }
+    final total = shown.fold<double>(0, (sum, b) => sum + b.value);
+
+    final header = _paneHeader(
+      l10n,
+      title: _paneTitle(l10n, shelf, l10n.stockBalances),
+      subtitle:
+          '${_placePrefix(shelf)}'
+          '${l10n.stockShownTotal(shown.length, Money.format(total))}',
+      filter: GlassTabs<_BalanceFilter>(
+        value: _filter,
+        height: AppLayout.touchMin,
+        blur: false,
+        moreLabel: l10n.glassMore,
+        onChanged: (v) => setState(() => _filter = v),
+        tabs: [
+          GlassTab(value: _BalanceFilter.all, label: l10n.stockFilterAll),
+          GlassTab(value: _BalanceFilter.low, label: l10n.stockFilterLow),
+          GlassTab(value: _BalanceFilter.out, label: l10n.stockFilterOut),
+        ],
+      ),
+      buttons: [_sortMenu(l10n), _searchButton(l10n)],
+    );
+
+    final Widget list;
+    if (_balances.isEmpty) {
+      list = DsEmptyState(
+        icon: Icons.inventory_2_outlined,
+        title: l10n.stockNothingHeld,
+        message: l10n.stockNothingHeldHint,
+      );
+    } else {
+      list = ListView(
+        padding: _listPadding,
+        children: [
+          if (negative.isNotEmpty)
+            _row(
+              onTap: () => setState(() => _onlyNegative = !_onlyNegative),
+              children: [
+                const Padding(
+                  padding: EdgeInsets.only(left: 6, right: 10),
+                  child: GlassGlyph(
+                    GlassIcons.alert,
+                    size: 18,
+                    color: AppColors.tintInk,
+                  ),
+                ),
+                Expanded(
+                  child: Text(
+                    l10n.stockBelowZero(negative.length),
+                    style: AppStyle.label.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.tintInk,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: AppSpace.g3),
+                Text(
+                  _onlyNegative ? l10n.stockShowAll : l10n.stockShowThem,
+                  style: AppStyle.caption.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.ink2,
+                  ),
+                ),
+                const SizedBox(width: 6),
+              ],
+            ),
+          // «Все» по названию — под заголовками групп, которые можно
+          // свернуть. Поиск, отбор и сортировка по числу отвечают строками
+          // без заголовков: найденное не прячется под свёрнутой группой, а
+          // «меньше всего» — это по всему складу, а не внутри группы.
+          if (_grouped(shelf, query)) ...[
+            for (final g in shelf.groups) ...[
+              _ShelfHeading(
+                key: ValueKey('shelf_heading_${g.key}'),
+                title: g.title,
+                count: g.rows.length,
+                folded: _isFolded(g.key),
+                onTap: () => setState(() {
+                  if (!_folded.remove(g.key)) _folded.add(g.key);
+                }),
+              ),
+              if (!_isFolded(g.key))
+                for (final b in g.rows) _balanceRow(l10n, lang, b, canMove),
+            ],
+          ] else
+            for (final b in shown) _balanceRow(l10n, lang, b, canMove),
+        ],
+      );
+    }
+    return _panes(l10n, shelf, header, list);
+  }
+
+  /// Группы, которые кассир свернул в общем списке «Все». Живёт только
+  /// пока экран открыт: вернулся в склад — всё снова раскрыто.
+  final Set<String> _folded = <String>{};
+
+  bool _isFolded(String key) => _folded.contains(key);
+
+  /// Идёт ли общий список «Все» под заголовками групп — на любой половине
+  /// склада: групп больше одной и ничего не ищут.
+  bool _groupedShelf<T>(_Shelf<T> shelf, bool query) =>
+      shelf.hasAll &&
+      shelf.selected == null &&
+      !shelf.flat &&
+      shelf.groups.length > 1 &&
+      !query;
+
+  /// Идёт ли список «Остатков» под заголовками групп: только в строке
+  /// «Все», в порядке по названию и пока ничего не ищут и не отбирают.
+  bool _grouped(_Shelf<StockBalance> shelf, bool query) =>
+      _groupedShelf(shelf, query) &&
+      !_onlyNegative &&
+      _filter == _BalanceFilter.all &&
+      _sort == _BalanceSort.name;
+
+  /// Строка макета GlassStock: название, серым «На сумму …», состояние
+  /// таблеткой, количество крупно. Касание — журнал движений позиции.
+  Widget _balanceRow(
+    AppLocalizations l10n,
+    String lang,
+    StockBalance b,
+    bool canMove,
+  ) {
+    final out = b.onHand <= 0;
+    return _row(
+      key: ValueKey('balance_${b.id}'),
+      // The row is the question «why is this number what it is», and the
+      // ledger is the answer; one tap is the whole distance between them.
+      onTap: () => _history(b),
+      children: [
+        const SizedBox(width: 6),
+        _rowTitle(b.name(lang), '${l10n.stockValue} ${Money.format(b.value)}'),
+        if (out) ...[
+          const SizedBox(width: AppSpace.g3),
+          GlassChip(label: l10n.stockFilterOut, kind: GlassChipKind.tint),
+        ] else if (b.low) ...[
+          const SizedBox(width: AppSpace.g3),
+          GlassChip(label: l10n.stockLow, kind: GlassChipKind.wait),
+        ],
+        const SizedBox(width: AppSpace.g5),
+        Text(
+          '${_qty(b.onHand)} ${unitLabel(l10n, b.unit)}',
+          maxLines: 1,
+          softWrap: false,
+          style: AppStyle.sum.copyWith(
+            fontSize: 17,
+            fontWeight: FontWeight.w800,
+            // Кончилось или ушло в минус — красным, как на макете.
+            color: out ? AppColors.tintInk : AppColors.ink,
+          ),
+        ),
+        // Списать или перенести эту позицию — не ища её второй раз. На
+        // макете в строке только стрелка; действия позиции стоят под «⋯».
+        if (canMove)
+          GlassRowMore(
+            tooltip: l10n.stockQuickActions,
+            items: [
+              (
+                l10n.stockWriteOffTitle,
+                () => _move(StockMove.writeOff, b),
+                false,
+              ),
+              if (_places.length > 1)
+                (
+                  l10n.stockTransferTitle,
+                  () => _move(StockMove.transfer, b),
+                  false,
+                ),
+            ],
+          )
+        else
+          _chevron,
+      ],
+    );
+  }
+
+  /// Порядок «Остатков» — кнопкой со списком.
   Widget _sortMenu(AppLocalizations l10n) {
     String label(_BalanceSort s) => switch (s) {
       _BalanceSort.name => l10n.stockSortName,
@@ -487,42 +915,245 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
       menuChildren: [
         for (final s in _BalanceSort.values)
           MenuItemButton(
-            leadingIcon: Icon(s == _sort ? Icons.check : null, size: 18),
+            leadingIcon: s == _sort
+                ? const GlassGlyph(GlassIcons.check, size: 18)
+                : const SizedBox(width: 18),
             onPressed: () => setState(() => _sort = s),
             child: Text(label(s)),
           ),
       ],
-      builder: (context, menu, _) => DsButton(
-        label: label(_sort),
-        icon: Icons.sort,
-        trailingIcon: Icons.expand_more,
-        size: DsButtonSize.sm,
+      // Какой порядок выбран, видно галочкой в списке и подсказкой.
+      builder: (context, menu, _) => GlassIconButton(
+        icon: Icons.swap_vert,
+        tooltip: label(_sort),
+        size: AppLayout.touchMin,
+        level: GlassLevel.strong,
+        blur: false,
         onPressed: () => menu.isOpen ? menu.close() : menu.open(),
       ),
     );
   }
 
-  /// Everything that *does* something, in one strip under the list.
+  // -------------------------------------------------------------- заготовки
+
+  Widget _batchesPane(AppLocalizations l10n, List<Producible> items) {
+    final lang = context.watch<LanguageProvider>().lang;
+    final found = items
+        .where((i) => _hit(i.nameEn, i.nameRu, i.nameTm))
+        .toList();
+    final header = _paneHeader(
+      l10n,
+      title: l10n.stockSemiFinished,
+      subtitle: l10n.items(found.length),
+      buttons: [_searchButton(l10n)],
+    );
+    // Nothing to make is not an error: the cafe has not written a recipe for
+    // a semi-finished good yet, and the admin is where that is done.
+    final Widget list = found.isEmpty
+        ? DsEmptyState(
+            icon: Icons.soup_kitchen_outlined,
+            title: l10n.productionNothingToMake,
+            message: l10n.productionNothingToMakeHint,
+          )
+        : ListView(
+            padding: _listPadding,
+            children: [
+              for (final item in found)
+                _row(
+                  onTap: () => _open(item),
+                  children: [
+                    const SizedBox(width: 6),
+                    _rowTitle(
+                      item.name(lang),
+                      '${l10n.stockOnHand}: ${_qty(item.onHand)} '
+                      '${unitLabel(l10n, item.unit)}',
+                      // Red means «sold more than was made», not «we are out
+                      // of it». Nothing on the shelf is ordinary — a batch
+                      // that has not been boiled yet reads zero.
+                      subColor: item.onHand < 0
+                          ? AppColors.tintInk
+                          : AppColors.ink2,
+                    ),
+                    _chevron,
+                  ],
+                ),
+            ],
+          );
+    return _single(header, list);
+  }
+
+  // ------------------------------------------------------------- справочник
+
+  /// Everything the branch has named: what it is counted in, what it costs,
+  /// and whether a tech card makes a batch of it.
+  ///
+  /// Read by anyone who may look at the shelf; only `stock.manage` opens a
+  /// row, which is why the rows are flat and quiet for everyone else.
+  Widget _catalogPane(AppLocalizations l10n, bool canManage) {
+    final lang = context.watch<LanguageProvider>().lang;
+    final retired = _catalog.where((p) => !p.isActive).length;
+    final visible = _catalog.where((p) => _showRetired || p.isActive).toList();
+    final shelf = _shelf<CatalogProduct>(
+      l10n,
+      lang,
+      visible,
+      categoryOf: (p) => p.categoryId,
+      placeOf: (p) => p.storagePlaceId,
+      alertOf: (_) => false,
+      // «Все» — и здесь: полка одна, и выбранное на «Остатках» остаётся
+      // выбранным в «Справочнике».
+      withAll: true,
+    );
+    final query = _search.text.trim().isNotEmpty;
+    final shown =
+        (query || shelf.flat ? shelf.all : (shelf.selected?.rows ?? shelf.all))
+            .where((p) => _hit(p.nameEn, p.nameRu, p.nameTm))
+            .toList();
+
+    final header = _paneHeader(
+      l10n,
+      title: _paneTitle(l10n, shelf, l10n.stockCatalog),
+      subtitle: '${_placePrefix(shelf)}${l10n.items(shown.length)}',
+      buttons: [
+        // Naming an ingredient is the branch admin's key, not the cashier's
+        // (card #134), and it belongs to the catalogue half.
+        if (canManage)
+          GlassRowEditPill(
+            label: l10n.catalogNewProduct,
+            icon: Icons.add,
+            onPressed: () => _editProduct(),
+          ),
+        _searchButton(l10n),
+      ],
+    );
+
+    final Widget list;
+    if (visible.isEmpty && retired == 0) {
+      list = DsEmptyState(
+        icon: Icons.inventory_2_outlined,
+        title: l10n.catalogEmpty,
+        message: l10n.catalogEmptyHint,
+      );
+    } else {
+      list = ListView(
+        padding: _listPadding,
+        children: [
+          // «Все» — под заголовками групп, которые сворачиваются (те же,
+          // что на «Остатках»); поиск отвечает строками без заголовков.
+          if (_groupedShelf(shelf, query)) ...[
+            for (final g in shelf.groups) ...[
+              _ShelfHeading(
+                key: ValueKey('shelf_heading_${g.key}'),
+                title: g.title,
+                count: g.rows.length,
+                folded: _isFolded(g.key),
+                onTap: () => setState(() {
+                  if (!_folded.remove(g.key)) _folded.add(g.key);
+                }),
+              ),
+              if (!_isFolded(g.key))
+                for (final p in g.rows) _catalogRow(l10n, lang, p, canManage),
+            ],
+          ] else
+            for (final p in shown) _catalogRow(l10n, lang, p, canManage),
+          // Retired products are out of the way until somebody asks for them.
+          if (retired != 0)
+            _row(
+              onTap: () => setState(() => _showRetired = !_showRetired),
+              children: [
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    _showRetired
+                        ? l10n.catalogRetired
+                        : l10n.catalogShowRetired,
+                    style: AppStyle.label.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.ink2,
+                    ),
+                  ),
+                ),
+                Text(
+                  '$retired',
+                  style: AppStyle.label.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.ink3,
+                  ),
+                ),
+                const SizedBox(width: 12),
+              ],
+            ),
+        ],
+      );
+    }
+    return _panes(l10n, shelf, header, list);
+  }
+
+  Widget _catalogRow(
+    AppLocalizations l10n,
+    String lang,
+    CatalogProduct p,
+    bool canManage,
+  ) {
+    final unit = unitLabel(l10n, p.baseUnit);
+    return _row(
+      key: ValueKey('catalog_${p.id}_${p.isActive}'),
+      onTap: canManage ? () => _editProduct(p) : null,
+      children: [
+        const SizedBox(width: 6),
+        _rowTitle(
+          p.name(lang),
+          // Во скольких блюдах позиция стоит — в той же строке, что остаток
+          // и цена: её читают, когда решают, нужна ли позиция вообще.
+          '${_qty(p.onHand)} $unit'
+          '${p.avgCost == 0 ? '' : ' · ${Money.format(p.avgCost)}/$unit'}'
+          ' · ${l10n.catalogUsageCount(p.usedIn.dishes)}',
+          color: p.isActive ? AppColors.ink : AppColors.ink2,
+          chips: [
+            // A batch is a product with a recipe; the badge says so rather
+            // than making the cook open the row to find out.
+            if (p.isSemiFinished)
+              GlassChip(label: l10n.catalogBatch, kind: GlassChipKind.time),
+            if (!p.isActive) GlassChip(label: l10n.catalogRetired),
+          ],
+        ),
+        if (canManage) ...[
+          const SizedBox(width: AppSpace.g3),
+          GlassRowEditPill(
+            label: l10n.catalogTechCard,
+            icon: null,
+            onPressed: () => _editRecipe(p),
+          ),
+          _chevron,
+        ],
+      ],
+    );
+  }
+
+  /// Everything that *does* something — плитками в правой колонке.
   ///
   /// Moving goods is one key and naming them is another (card #134): a
   /// cashier takes the delivery, the branch admin says what a new ingredient
   /// is called and keeps the three directories. Somebody with neither key
-  /// gets no strip at all rather than an empty grey band.
-  Widget _actionBar(
+  /// gets no column at all rather than an empty one.
+  ///
+  /// Колонка одна и та же на всех трёх половинах склада: плитка, которая
+  /// прыгает при переключении, хуже плитки на своём месте.
+  List<Widget> _actionTiles(
     AppLocalizations l10n, {
     required bool canMove,
     required bool canManage,
   }) {
-    final buttons = <Widget>[
+    return [
       if (canMove) ...[
-        DsButton(
-          size: DsButtonSize.sm,
+        // Главное действие склада — единственное красное на экране.
+        GlassSectionAction(
           label: l10n.receivingTitle,
-          icon: Icons.local_shipping_outlined,
+          icon: Icons.south,
+          tone: GlassTileTone.primary,
           onPressed: _receive,
         ),
-        DsButton(
-          size: DsButtonSize.sm,
+        GlassSectionAction(
           label: l10n.stockWriteOffTitle,
           icon: Icons.delete_outline,
           onPressed: () => _move(StockMove.writeOff),
@@ -530,366 +1161,42 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
         // Перемещать можно только когда есть куда: одно место хранения —
         // кнопка, которая всегда отвечает «некуда».
         if (_places.length > 1)
-          DsButton(
-            size: DsButtonSize.sm,
+          GlassSectionAction(
             label: l10n.stockTransferTitle,
-            icon: Icons.swap_horiz,
+            icon: Icons.sync_alt,
             onPressed: () => _move(StockMove.transfer),
           ),
-        DsButton(
-          size: DsButtonSize.sm,
-          label: l10n.countOpen,
-          icon: Icons.fact_check_outlined,
+        // «Инвентаризация» на плитке 96 px не входит и в 13 px; на узком
+        // экране плитка зовётся короче, полное слово — в подсказке.
+        GlassSectionAction(
+          label: GlassLayout.of(context).narrow
+              ? l10n.secGlassStockCountShort
+              : l10n.countOpen,
+          tooltip: l10n.countOpen,
+          icon: Icons.format_list_bulleted,
           onPressed: _stocktake,
         ),
       ],
       // Справочники: назвать группу — такое же решение, как назвать место
       // хранения, и к отдельной позиции ни одно из них не относится.
       if (canManage) ...[
-        DsButton(
-          size: DsButtonSize.sm,
+        GlassSectionAction(
           label: l10n.catalogGroups,
           icon: Icons.folder_outlined,
           onPressed: () => _editDirectory(DirectoryKind.categories),
         ),
-        DsButton(
-          size: DsButtonSize.sm,
+        GlassSectionAction(
           label: l10n.catalogSuppliers,
           icon: Icons.local_shipping_outlined,
           onPressed: () => _editDirectory(DirectoryKind.suppliers),
         ),
-        DsButton(
-          size: DsButtonSize.sm,
+        GlassSectionAction(
           label: l10n.catalogPlaces,
-          icon: Icons.warehouse_outlined,
+          icon: Icons.inventory_2_outlined,
           onPressed: () => _editDirectory(DirectoryKind.places),
         ),
       ],
     ];
-    // Итог «Остатков» живёт здесь, справа, — над списком ему места больше нет.
-    final balances = _view == _StockView.balances;
-    if (buttons.isEmpty && !balances) return const SizedBox.shrink();
-    final shown = balances ? _shownBalances() : const <StockBalance>[];
-    final total = shown.fold<double>(0, (sum, b) => sum + b.value);
-    return Container(
-      decoration: BoxDecoration(
-        border: Border(top: BorderSide(color: AppColors.borderDefault)),
-      ),
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpace.s4,
-        vertical: AppSpace.s2,
-      ),
-      // Одна полоса: кнопки, которые не влезли, уезжают вбок, а не во второй
-      // ряд — список над ней остаётся высоким.
-      child: Row(
-        children: [
-          Expanded(
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  for (final (i, b) in buttons.indexed) ...[
-                    if (i > 0) const SizedBox(width: AppSpace.s2),
-                    b,
-                  ],
-                ],
-              ),
-            ),
-          ),
-          if (balances) ...[
-            const SizedBox(width: AppSpace.s3),
-            Text(
-              l10n.stockShownTotal(shown.length, Money.format(total)),
-              style: AppStyle.paraXs.copyWith(color: AppColors.textSecondary),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  /// Everything the branch has named: what it is counted in, what it costs,
-  /// and whether a tech card makes a batch of it.
-  ///
-  /// Read by anyone who may look at the shelf; only `stock.manage` opens a
-  /// row, which is why the rows are flat and quiet for everyone else.
-  Widget _catalogList(AppLocalizations l10n, bool canManage) {
-    final lang = context.watch<LanguageProvider>().lang;
-    final retired = _catalog.where((p) => !p.isActive).length;
-    final shown = _catalog
-        .where((p) => _showRetired || p.isActive)
-        .where((p) => _hit(p.nameEn, p.nameRu, p.nameTm))
-        .toList();
-
-    if (shown.isEmpty) {
-      return DsEmptyState(
-        icon: Icons.inventory_2_outlined,
-        title: l10n.catalogEmpty,
-        message: l10n.catalogEmptyHint,
-        action: canManage
-            ? DsButton.primary(
-                label: l10n.catalogNewProduct,
-                icon: Icons.add,
-                onPressed: () => _editProduct(),
-              )
-            : null,
-      );
-    }
-
-    final entries = _catalogEntries(l10n, lang, shown);
-
-    return ListView.separated(
-      padding: const EdgeInsets.all(AppSpace.s4),
-      itemCount: entries.length + (retired == 0 ? 0 : 1),
-      separatorBuilder: (_, _) => const SizedBox(height: AppSpace.s2),
-      itemBuilder: (_, rawIndex) {
-        if (retired != 0 && rawIndex == entries.length) {
-          return DsRow(
-            onTap: () => setState(() => _showRetired = !_showRetired),
-            padding: const EdgeInsets.all(AppSpace.s4),
-            children: [
-              const Icon(
-                Icons.inventory_outlined,
-                size: 18,
-                color: AppColors.textTertiary,
-              ),
-              const SizedBox(width: AppSpace.s3),
-              Expanded(
-                child: Text(
-                  _showRetired ? l10n.catalogRetired : l10n.catalogShowRetired,
-                  style: AppStyle.paraXs.copyWith(
-                    color: AppColors.textTertiary,
-                  ),
-                ),
-              ),
-              Text(
-                '$retired',
-                style: AppStyle.paraXs.copyWith(color: AppColors.textFaint),
-              ),
-            ],
-          );
-        }
-        final entry = entries[rawIndex];
-        if (entry is _CatalogHeading) {
-          return _heading(entry);
-        }
-        final p = entry as CatalogProduct;
-        return DsRow(
-          onTap: canManage ? () => _editProduct(p) : null,
-          padding: const EdgeInsets.all(AppSpace.s4),
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Row(
-                    children: [
-                      Flexible(
-                        child: Text(
-                          p.name(lang),
-                          style: AppStyle.labelSm.copyWith(
-                            color: p.isActive
-                                ? AppColors.textPrimary
-                                : AppColors.textTertiary,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      // A batch is a product with a recipe; the badge says so
-                      // rather than making the cook open the row to find out.
-                      if (p.isSemiFinished) ...[
-                        const SizedBox(width: AppSpace.s2),
-                        DsBadge(label: l10n.catalogBatch, tone: DsTone.brand),
-                      ],
-                      if (!p.isActive) ...[
-                        const SizedBox(width: AppSpace.s2),
-                        DsBadge(
-                          label: l10n.catalogRetired,
-                          tone: DsTone.neutral,
-                        ),
-                      ],
-                    ],
-                  ),
-                  const SizedBox(height: 2),
-                  // Место в строке не пишем: над ней стоит его заголовок, и
-                  // повторять его у каждой позиции значит засорять подпись
-                  // тем, что и так видно.
-                  Text(
-                    '${_qty(p.onHand)} ${unitLabel(l10n, p.baseUnit)}'
-                    '${p.avgCost == 0 ? '' : ' · ${Money.format(p.avgCost)}/${unitLabel(l10n, p.baseUnit)}'}'
-                    // Во скольких блюдах позиция стоит — в той же строке,
-                    // что остаток и цена: её читают, когда решают, нужна ли
-                    // позиция вообще, и «нигде не стоит» здесь так же важно,
-                    // как «в двадцати блюдах».
-                    ' · ${l10n.catalogUsageCount(p.usedIn.dishes)}',
-                    style: AppStyle.paraXs.copyWith(
-                      color: AppColors.textTertiary,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            if (canManage) ...[
-              DsButton(
-                label: l10n.catalogTechCard,
-                size: DsButtonSize.sm,
-                onPressed: () => _editRecipe(p),
-              ),
-              const SizedBox(width: AppSpace.s2),
-              const Icon(
-                Icons.chevron_right,
-                size: 18,
-                color: AppColors.textTertiary,
-              ),
-            ],
-          ],
-        );
-      },
-    );
-  }
-
-  /// The catalogue laid out by group: each group in the cafe's own order with
-  /// its rows under its name, and «the rest» at the end.
-  ///
-  /// «The rest» is a place, not a row of the directory: everything with no
-  /// group lands there, and so does everything whose group has been switched
-  /// off — which is what makes switching one off safe. Its heading is left
-  /// away when it is the only one, because a cafe that has named no groups
-  /// has nothing to divide and the word would stand over the whole list.
-  List<Object> _catalogEntries(
-    AppLocalizations l10n,
-    String lang,
-    List<CatalogProduct> shown,
-  ) => _grouped(
-    l10n,
-    lang,
-    shown,
-    (p) => p.categoryId,
-    placeOf: (p) => p.storagePlaceId,
-  );
-
-  /// The same division for «Остатки». The balance row itself carries no group
-  /// — it comes down from a route that predates them — so the group is taken
-  /// from the catalogue row with the same id, which this screen has already
-  /// loaded. Nothing to ask the box for, and a box that answers no groups at
-  /// all leaves the shelf exactly as it was.
-  List<Object> _balanceEntries(
-    AppLocalizations l10n,
-    String lang,
-    List<StockBalance> shown,
-  ) {
-    final group = {
-      for (final p in _catalog)
-        if (p.categoryId != null) p.id: p.categoryId!,
-    };
-    final home = _home;
-    return _grouped(
-      l10n,
-      lang,
-      shown,
-      (b) => group[b.id],
-      placeOf: (b) => home[b.id],
-    );
-  }
-
-  /// Две оси полки: сначала место хранения, внутри — группа справочника.
-  ///
-  /// Кафе думает о складе так же: сперва «кухня или бар», потом «мясное или
-  /// молочное». Одной осью на семистах позициях не обойтись, а двумя
-  /// списками сразу — тем более.
-  ///
-  /// Место, которого кафе не назвало, ждёт под «Без места», группа — под
-  /// «Остальными». Ни то, ни другое не ошибка: заголовок появляется только
-  /// когда есть от чего отделять, и пока ни у одной позиции места нет,
-  /// внешней оси просто не существует — список выглядит ровно как раньше.
-  List<Object> _grouped<T>(
-    AppLocalizations l10n,
-    String lang,
-    List<T> shown,
-    String? Function(T) categoryOf, {
-    String? Function(T)? placeOf,
-  }) {
-    if (placeOf == null) return _byGroup(l10n, lang, shown, categoryOf, '');
-
-    final knownPlaces = {for (final p in _places) p.id};
-    final buckets = <String, List<T>>{};
-    for (final row in shown) {
-      final id = placeOf(row);
-      final key = id != null && knownPlaces.contains(id) ? id : '';
-      buckets.putIfAbsent(key, () => <T>[]).add(row);
-    }
-    // Ни одного дома — внешней оси нет: делить нечего, и лишний заголовок
-    // над всем списком был бы просто словом.
-    if (buckets.length == 1 && buckets.containsKey('')) {
-      return _byGroup(l10n, lang, shown, categoryOf, '');
-    }
-
-    final entries = <Object>[];
-    void place(String key, String title, List<T> rows) {
-      final mark = 'place:$key';
-      entries.add(_CatalogHeading(mark, title, rows.length, isPlace: true));
-      if (_folded.contains(mark)) return;
-      entries.addAll(_byGroup(l10n, lang, rows, categoryOf, '$key/'));
-    }
-
-    for (final p in _places) {
-      final rows = buckets[p.id];
-      if (rows == null || rows.isEmpty) continue;
-      place(p.id, p.name(lang), rows);
-    }
-    final homeless = buckets[''];
-    if (homeless != null && homeless.isNotEmpty) {
-      place('', l10n.stockPlaceNone, homeless);
-    }
-    return entries;
-  }
-
-  /// Одна пачка строк, разложенная по группам справочника. `prefix` держит
-  /// ключи свёрнутого врозь: одна и та же группа под двумя местами
-  /// складывается порознь, иначе «мясное» на кухне прятало бы «мясное» в
-  /// баре.
-  List<Object> _byGroup<T>(
-    AppLocalizations l10n,
-    String lang,
-    List<T> shown,
-    String? Function(T) categoryOf,
-    String prefix,
-  ) {
-    final live = _categories.where((c) => c.isActive).toList();
-    final known = {for (final c in live) c.id};
-    final buckets = <String, List<T>>{};
-    for (final row in shown) {
-      final id = categoryOf(row);
-      final key = id != null && known.contains(id) ? id : '';
-      buckets.putIfAbsent(key, () => <T>[]).add(row);
-    }
-
-    final entries = <Object>[];
-    for (final c in live) {
-      final items = buckets[c.id];
-      if (items == null || items.isEmpty) continue;
-      final mark = '$prefix${c.id}';
-      entries.add(_CatalogHeading(mark, c.name(lang), items.length));
-      // Свёрнутая группа отдаёт только заголовок: число над ним и есть
-      // ответ, сколько в ней позиций.
-      if (!_folded.contains(mark)) entries.addAll(items as Iterable<Object>);
-    }
-    final rest = buckets[''];
-    if (rest != null && rest.isNotEmpty) {
-      // Заголовок «Остальные» нужен только когда есть от чего отделять. Без
-      // групп сворачивать нечего, и список остаётся плоским, как был.
-      final lone = entries.isEmpty;
-      final mark = '$prefix-rest';
-      if (!lone) {
-        entries.add(_CatalogHeading(mark, l10n.catalogGroupRest, rest.length));
-      }
-      if (lone || !_folded.contains(mark)) {
-        entries.addAll(rest as Iterable<Object>);
-      }
-    }
-    return entries;
   }
 
   /// Дом каждой позиции, по её id. Строка остатка места не несёт — ручка
@@ -897,240 +1204,111 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
   Map<String, String?> get _home => {
     for (final p in _catalog) p.id: p.storagePlaceId,
   };
-
-  /// A group's name over the rows it holds, and how many they are: the cafe
-  /// reads its shelf by the label, not by scrolling for the turn. One widget
-  /// for both halves of the tab, so «Остатки» and «Номенклатура» are divided
-  /// the same way and the eye does not have to re-learn the list.
-  Widget _heading(_CatalogHeading h) {
-    final folded = _folded.contains(h.key);
-    // Место — внешняя ось: крупнее, чернее и с воздухом над собой. Группа
-    // живёт под ним с отступом, чтобы было видно, что она внутри, а не рядом.
-    return InkWell(
-      onTap: () => setState(() {
-        if (!_folded.remove(h.key)) _folded.add(h.key);
-      }),
-      child: Padding(
-        padding: EdgeInsets.only(
-          top: h.isPlace ? AppSpace.s4 : AppSpace.s2,
-          bottom: AppSpace.s2,
-          left: h.isPlace ? AppSpace.s1 : AppSpace.s5,
-          right: AppSpace.s1,
-        ),
-        child: Row(
-          children: [
-            Icon(
-              folded ? Icons.chevron_right : Icons.expand_more,
-              size: h.isPlace ? 20 : 18,
-              color: h.isPlace
-                  ? AppColors.textSecondary
-                  : AppColors.textTertiary,
-            ),
-            const SizedBox(width: AppSpace.s2),
-            Expanded(
-              child: Text(
-                h.isPlace ? h.title : h.title.toUpperCase(),
-                style: h.isPlace
-                    ? AppStyle.labelMd.copyWith(color: AppColors.textPrimary)
-                    : AppStyle.labelXs.copyWith(color: AppColors.textSecondary),
-              ),
-            ),
-            Text(
-              '${h.count}',
-              style: AppStyle.paraXs.copyWith(
-                color: h.isPlace ? AppColors.textTertiary : AppColors.textFaint,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  /// What the branch holds. The first thing a cashier wants from this tab,
-  /// which is why it is the half that opens.
-  Widget _balancesList(AppLocalizations l10n) {
-    if (_balances.isEmpty) {
-      return DsEmptyState(
-        icon: Icons.inventory_2_outlined,
-        title: l10n.stockNothingHeld,
-        message: l10n.stockNothingHeldHint,
-      );
-    }
-    final lang = context.watch<LanguageProvider>().lang;
-    // Below zero means the kitchen used something the books never saw arrive
-    // — nearly always a batch somebody cooked without recording it. Worth a
-    // line at the top, because the cafe otherwise wonders where a dish went.
-    final negative = _balances.where((b) => b.onHand < 0).toList();
-    final shown = (_onlyNegative ? negative : _balances)
-        .where((b) => _hit(b.nameEn, b.nameRu, b.nameTm))
-        .where(
-          (b) => switch (_filter) {
-            _BalanceFilter.all => true,
-            _BalanceFilter.low => b.low && b.onHand > 0,
-            _BalanceFilter.out => b.onHand <= 0,
-          },
-        )
-        .toList();
-    // По названию — как всегда, по местам и группам. Другой порядок — одним
-    // списком: группы разорвали бы «что кончается первым».
-    final List<Object> entries = switch (_sort) {
-      _BalanceSort.name => _balanceEntries(l10n, lang, shown),
-      _BalanceSort.qty => List<StockBalance>.of(
-        shown,
-      )..sort((a, b) => a.onHand.compareTo(b.onHand)),
-      _BalanceSort.value => List<StockBalance>.of(
-        shown,
-      )..sort((a, b) => b.value.compareTo(a.value)),
-    };
-    return ListView.separated(
-      padding: const EdgeInsets.all(AppSpace.s4),
-      itemCount: entries.length + (negative.isEmpty ? 0 : 1),
-      separatorBuilder: (_, _) => const SizedBox(height: AppSpace.s2),
-      itemBuilder: (_, rawIndex) {
-        if (negative.isNotEmpty && rawIndex == 0) {
-          return DsRow(
-            onTap: () => setState(() => _onlyNegative = !_onlyNegative),
-            padding: const EdgeInsets.all(AppSpace.s4),
-            children: [
-              const Icon(
-                Icons.error_outline,
-                size: 18,
-                color: AppColors.textError,
-              ),
-              const SizedBox(width: AppSpace.s3),
-              Expanded(
-                child: Text(
-                  l10n.stockBelowZero(negative.length),
-                  style: AppStyle.labelSm.copyWith(color: AppColors.textError),
-                ),
-              ),
-              Text(
-                _onlyNegative ? l10n.stockShowAll : l10n.stockShowThem,
-                style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
-              ),
-            ],
-          );
-        }
-        final entry = entries[rawIndex - (negative.isEmpty ? 0 : 1)];
-        if (entry is _CatalogHeading) return _heading(entry);
-        final b = entry as StockBalance;
-        return DsRow(
-          // The row is the question «why is this number what it is», and the
-          // ledger is the answer; one tap is the whole distance between them.
-          onTap: () => _history(b),
-          padding: const EdgeInsets.all(AppSpace.s4),
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(b.name(lang), style: AppStyle.labelMd),
-                  const SizedBox(height: AppSpace.s1),
-                  Text(
-                    '${l10n.stockValue}: ${Money.format(b.value)}',
-                    style: AppStyle.paraXs.copyWith(
-                      color: AppColors.textTertiary,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            if (b.low) ...[
-              DsBadge(label: l10n.stockLow, tone: DsTone.warning),
-              const SizedBox(width: AppSpace.s3),
-            ],
-            Text(
-              '${_qty(b.onHand)} ${unitLabel(l10n, b.unit)}',
-              style: AppStyle.labelMd.copyWith(
-                // Below zero means something was sold or used that the books
-                // never saw arrive; it is worth seeing rather than hiding.
-                color: b.onHand < 0
-                    ? AppColors.textError
-                    : AppColors.textPrimary,
-              ),
-            ),
-            const SizedBox(width: AppSpace.s2),
-            // Списать или перенести эту позицию — не ища её второй раз.
-            if (context.read<AuthProvider>().user?.canMoveStock ?? false)
-              PopupMenuButton<StockMove>(
-                tooltip: l10n.stockQuickActions,
-                icon: const Icon(
-                  Icons.more_vert,
-                  size: 18,
-                  color: AppColors.textTertiary,
-                ),
-                onSelected: (move) => _move(move, b),
-                itemBuilder: (_) => [
-                  PopupMenuItem(
-                    value: StockMove.writeOff,
-                    child: Text(l10n.stockWriteOffTitle),
-                  ),
-                  if (_places.length > 1)
-                    PopupMenuItem(
-                      value: StockMove.transfer,
-                      child: Text(l10n.stockTransferTitle),
-                    ),
-                ],
-              )
-            else
-              const Icon(
-                Icons.history,
-                size: 18,
-                color: AppColors.textTertiary,
-              ),
-          ],
-        );
-      },
-    );
-  }
 }
 
 enum _BalanceFilter { all, low, out }
 
 enum _BalanceSort { name, qty, value }
 
-class _ProducibleCard extends StatelessWidget {
-  const _ProducibleCard({required this.item, required this.onTap});
+/// Полка, разложенная для экрана: места, группы выбранного места и то, что
+/// сейчас открыто.
+class _Shelf<T> {
+  const _Shelf({
+    required this.places,
+    required this.place,
+    required this.groups,
+    required this.selected,
+    required this.flat,
+    required this.all,
+    required this.alertOf,
+    this.hasAll = false,
+  });
 
-  final Producible item;
+  /// Первой строкой слева стоит «Все» — весь склад (выбранное место);
+  /// [selected] тогда null.
+  final bool hasAll;
+
+  /// Места, в которых что-то лежит: id и название. Пусто — оси мест нет.
+  final List<(String, String)> places;
+
+  /// Выбранное место; null — «Все».
+  final String? place;
+  final List<_ShelfGroup<T>> groups;
+  final _ShelfGroup<T>? selected;
+
+  /// Ни мест, ни групп: список слева не нужен.
+  final bool flat;
+
+  /// Всё, что лежит в выбранном месте.
+  final List<T> all;
+  final bool Function(T) alertOf;
+}
+
+/// Заголовок группы в общем списке «Все»: название, сколько позиций и
+/// стрелка — касание сворачивает и разворачивает группу.
+class _ShelfHeading extends StatelessWidget {
+  const _ShelfHeading({
+    super.key,
+    required this.title,
+    required this.count,
+    required this.folded,
+    required this.onTap,
+  });
+
+  final String title;
+  final int count;
+  final bool folded;
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
-    final l10n = l10nOf(context);
-    final lang = context.watch<LanguageProvider>().lang;
-    // Red means «sold more than was made», not «we are out of it». Nothing on
-    // the shelf is ordinary — a batch that has not been boiled yet reads zero
-    // — and colouring it like a fault teaches the cook to ignore the colour.
-    final short = item.onHand < 0;
-    return DsRow(
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    expanded: !folded,
+    child: InkWell(
       onTap: onTap,
-      padding: const EdgeInsets.all(AppSpace.s4),
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(item.name(lang), style: AppStyle.labelMd),
-              const SizedBox(height: AppSpace.s1),
-              Text(
-                '${l10n.stockOnHand}: ${_qty(item.onHand)} ${unitLabel(l10n, item.unit)}',
-                style: AppStyle.paraXs.copyWith(
-                  // A negative balance means a batch was sold but never
-                  // recorded; saying so quietly is the whole point of it.
-                  color: short ? AppColors.textError : AppColors.textTertiary,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: AppLayout.touchMin),
+        padding: const EdgeInsets.fromLTRB(6, 10, 12, 4),
+        child: Row(
+          children: [
+            GlassGlyph(
+              folded ? GlassIcons.chevR : GlassIcons.chevD,
+              size: 18,
+              color: AppColors.ink2,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppStyle.label.copyWith(
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.ink,
                 ),
               ),
-            ],
-          ),
+            ),
+            Text(
+              '$count',
+              style: AppStyle.label.copyWith(
+                fontWeight: FontWeight.w700,
+                color: AppColors.ink3,
+              ),
+            ),
+          ],
         ),
-        const Icon(Icons.chevron_right, color: AppColors.textTertiary),
-      ],
-    );
-  }
+      ),
+    ),
+  );
+}
+
+class _ShelfGroup<T> {
+  const _ShelfGroup(this.key, this.title, this.rows);
+
+  /// Id группы справочника; пусто — «Остальные».
+  final String key;
+  final String title;
+  final List<T> rows;
 }
 
 /// Pick the batches, confirm what came out, done.
@@ -1287,26 +1465,6 @@ class _ProductionSheetState extends State<_ProductionSheet> {
       ),
     );
   }
-}
-
-/// A group's name standing over the rows it holds.
-class _CatalogHeading {
-  const _CatalogHeading(
-    this.key,
-    this.title,
-    this.count, {
-    this.isPlace = false,
-  });
-
-  /// What the folded set remembers. A place is `place:<id>`, a group is
-  /// `<place>/<category>` — the same group under two places folds apart.
-  final String key;
-  final String title;
-  final int count;
-
-  /// Внешняя ось: место хранения. Рисуется крупнее группы, и группы живут
-  /// под ним с отступом.
-  final bool isPlace;
 }
 
 /// Trailing zeros help nobody on a kitchen screen.

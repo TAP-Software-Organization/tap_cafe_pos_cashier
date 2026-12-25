@@ -11,6 +11,7 @@ import '../../widgets/courier_drawers.dart';
 import '../../widgets/courier_labels.dart';
 import '../../widgets/confirm_dialog.dart';
 import '../../widgets/ds/ds.dart';
+import '../../widgets/glass_section_scaffold.dart';
 
 /// A courier in the staff list.
 ///
@@ -27,16 +28,33 @@ class CourierRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpace.s2),
-      child: DsRow(
+    final l10n = l10nOf(context);
+    final active = courier.isActive;
+    // Строка макета GlassStaff: кружок со значком, имя и серым телефон с
+    // транспортом, состояние таблеткой, справа «Снять с линии» / «Вернуть».
+    return Container(
+      constraints: const BoxConstraints(minHeight: 64),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+      decoration: const BoxDecoration(
+        border: Border(top: BorderSide(color: AppColors.hair)),
+      ),
+      child: Row(
         children: [
-          Icon(
-            vehicleIcon(courier.vehicle),
-            size: 22,
-            color: AppColors.textSecondary,
+          Container(
+            width: 44,
+            height: 44,
+            alignment: Alignment.center,
+            decoration: const BoxDecoration(
+              color: AppColors.soft2,
+              shape: BoxShape.circle,
+            ),
+            child: GlassGlyph(
+              GlassIcons.truck,
+              size: 20,
+              color: active ? AppColors.ink : AppColors.ink3,
+            ),
           ),
-          const SizedBox(width: AppSpace.s4),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -44,47 +62,51 @@ class CourierRow extends StatelessWidget {
               children: [
                 Text(
                   courier.name,
-                  style: AppStyle.b2Semibold.copyWith(
-                    color: courier.isActive
-                        ? AppColors.textPrimary
-                        : AppColors.textTertiary,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppStyle.body.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: active ? AppColors.ink : AppColors.ink2,
                   ),
                 ),
-                const SizedBox(height: 2),
                 Text(
                   '${courier.phone} · ${vehicleLabel(context, courier.vehicle)}',
-                  style: AppStyle.b3Medium.copyWith(
-                    color: AppColors.textSecondary,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppStyle.caption.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.ink2,
                   ),
                 ),
               ],
             ),
           ),
-          if (courier.isActive)
+          const SizedBox(width: AppSpace.s2),
+          if (active)
             courierPresenceBadge(context, courier)
           else
-            DsBadge(
-              label: l10nOf(context).courierStoodDown,
-              tone: DsTone.neutral,
-            ),
+            GlassChip(label: l10n.courierStoodDown),
           if (canManage) ...[
             const SizedBox(width: AppSpace.s3),
-            if (courier.isActive)
-              DsButton(
-                label: l10nOf(context).standCourierDown,
-                variant: DsButtonVariant.danger,
-                size: DsButtonSize.sm,
+            if (active)
+              GlassPill(
+                label: l10n.standCourierDown,
+                tone: GlassPillTone.danger,
+                height: AppLayout.touchMin,
+                horizontalPadding: AppSpace.g6,
+                blur: false,
                 onPressed: () => _confirm(context),
               )
             else
-              DsButton(
-                label: l10nOf(context).bringCourierBack,
-                size: DsButtonSize.sm,
+              GlassRowEditPill(
+                label: l10n.bringCourierBack,
+                icon: null,
                 onPressed: () => context.read<CouriersBloc>().add(
                   CouriersSetActive(courierId: courier.id, isActive: true),
                 ),
               ),
           ],
+          const SizedBox(width: 4),
         ],
       ),
     );

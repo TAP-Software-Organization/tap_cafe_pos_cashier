@@ -7521,4 +7521,151 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get ordersGlassCourierPaid => 'Курьер оплатил';
+
+  @override
+  String get secGlassRailManage => 'Управл.';
+
+  @override
+  String get secGlassRailReview => 'Проверка';
+
+  @override
+  String get secGlassRailAccounting => 'Бухгалт.';
+
+  @override
+  String get secGlassRailPromotions => 'Акции';
+
+  @override
+  String get secGlassNavSubMenu => 'Категории, блюда, добавки и комбо';
+
+  @override
+  String get secGlassMenuShowcase => 'Витрина';
+
+  @override
+  String get secGlassStockCountShort => 'Пересчёт';
+
+  @override
+  String get secGlassBackToStock => 'К складу';
+
+  @override
+  String get secGlassBackToReceiving => 'К приходу';
+
+  @override
+  String get secGlassBackToCount => 'К пересчёту';
+
+  @override
+  String get secGlassBackToMenu => 'К меню';
+
+  @override
+  String secGlassMenuOnSale(int count) {
+    return 'в продаже $count';
+  }
+
+  @override
+  String get secGlassMenuNewDish => 'Новое блюдо';
+
+  @override
+  String get secGlassMenuCategory => 'Категория';
+
+  @override
+  String get secGlassMenuOrder => 'Порядок';
+
+  @override
+  String get secGlassMenuOrderDone => 'Готово';
+
+  @override
+  String get secGlassMenuNoCategory => 'Выберите категорию слева';
+
+  @override
+  String get secGlassMenuAllExtras => 'Все дополнения';
+
+  @override
+  String get secGlassMenuAllCombos => 'Все комбо';
+
+  @override
+  String secGlassMenuInDishes(int count) {
+    return 'Блюд: $count';
+  }
+
+  @override
+  String get secGlassPickRow => 'Выберите строку слева';
+
+  @override
+  String secGlassCountCounted(int count) {
+    return 'насчитано $count';
+  }
+
+  @override
+  String get secGlassCountDiff => 'Разница';
+
+  @override
+  String get secGlassCountReason => 'Причина расхождения';
+
+  @override
+  String secGlassCountReasonOf(String reason) {
+    return 'Причина: $reason';
+  }
+
+  @override
+  String get secGlassCountReasonMissing => 'Укажите причину';
+
+  @override
+  String get secGlassHallRename => 'Переименовать';
+
+  @override
+  String get secGlassHallNoWaiter => 'Официант не назначен';
+
+  @override
+  String secGlassHallTables(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count столов',
+      many: '$count столов',
+      few: '$count стола',
+      one: '$count стол',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get secGlassDishMain => 'Основное';
+
+  @override
+  String get secGlassDishPrice => 'Цена и порции';
+
+  @override
+  String get secGlassTillPrinterTile => 'Принтер кассы';
+
+  @override
+  String get secGlassHandOverTile => 'Передать кассу';
+
+  @override
+  String get secGlassMoveUp => 'Выше';
+
+  @override
+  String get secGlassMoveDown => 'Ниже';
+
+  @override
+  String get secGlassMenuFind => 'Найти';
+
+  @override
+  String get secGlassMenuSearchHint => 'Категория или блюдо';
+
+  @override
+  String secGlassMenuFound(int count) {
+    return 'Найдено: $count';
+  }
+
+  @override
+  String get secGlassNothingFound => 'Ничего не найдено';
+
+  @override
+  String secGlassTillPrinterAsk(String name) {
+    return 'Печатать чеки этой кассы на «$name»?';
+  }
+
+  @override
+  String secGlassTillPrinterSet(String name) {
+    return 'Чеки этой кассы печатаются на «$name»';
+  }
 }

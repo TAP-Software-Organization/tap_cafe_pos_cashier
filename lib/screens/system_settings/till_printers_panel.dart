@@ -12,6 +12,7 @@ import '../../utils/style.dart';
 import '../../utils/tokens.dart';
 import '../../widgets/confirm_dialog.dart';
 import '../../widgets/ds/ds.dart';
+import 'shared/settings_card.dart';
 
 /// «Принтеры касс»: у каждой кассы филиала свой принтер чеков.
 ///
@@ -21,6 +22,11 @@ import '../../widgets/ds/ds.dart';
 ///
 /// Старый бокс списка не знает (404) — тогда панели нет совсем, и касса
 /// печатает счета на принтере филиала, как раньше.
+///
+/// Вид — по макету `GlassSettings`: шапка части, строка выбора таблетками и
+/// строки принтеров на волоске. Своей кнопки «добавить» у панели нет: её
+/// зовёт плитка «Принтер кассы» в правой колонке раздела
+/// ([TillPrintersPanelState.startCreating]).
 class TillPrintersPanel extends StatefulWidget {
   const TillPrintersPanel({
     super.key,
@@ -41,10 +47,10 @@ class TillPrintersPanel extends StatefulWidget {
   final TillPrinterChoice? choice;
 
   @override
-  State<TillPrintersPanel> createState() => _TillPrintersPanelState();
+  State<TillPrintersPanel> createState() => TillPrintersPanelState();
 }
 
-class _TillPrintersPanelState extends State<TillPrintersPanel> {
+class TillPrintersPanelState extends State<TillPrintersPanel> {
   late final ReceiptPrintersApiService _api =
       widget.api ?? ReceiptPrintersApiService();
   late final TillPrinterChoice _choice =
@@ -52,7 +58,6 @@ class _TillPrintersPanelState extends State<TillPrintersPanel> {
 
   /// Null — бокс списка не знает или ещё не ответил.
   List<ReceiptPrinter>? _printers;
-  bool _isCreating = false;
 
   @override
   void initState() {
@@ -100,12 +105,31 @@ class _TillPrintersPanelState extends State<TillPrintersPanel> {
         await _api.update(printer.id!, printer);
       }
       if (!mounted) return;
-      setState(() => _isCreating = false);
       await _load();
     } catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(_reason(e))));
       rethrow;
     }
+  }
+
+  /// «Принтер этой кассы» — в два шага: одно касание таблетки уводило бы
+  /// чеки кассы на другой принтер. Сперва вопрос, после смены — снэкбар.
+  Future<void> _chooseThisTill(String? id, String name) async {
+    final l10n = l10nOfRead(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final confirmed = await showConfirmDialog(
+      context: context,
+      title: l10n.thisTillPrinter,
+      message: l10n.secGlassTillPrinterAsk(name),
+      cancelLabel: l10n.cancel,
+      confirmLabel: l10n.select,
+    );
+    if (confirmed != true || !mounted) return;
+    await _choice.select(id);
+    if (!mounted) return;
+    messenger.showSnackBar(
+      SnackBar(content: Text(l10n.secGlassTillPrinterSet(name))),
+    );
   }
 
   Future<void> _delete(ReceiptPrinter printer) async {
@@ -131,6 +155,16 @@ class _TillPrintersPanelState extends State<TillPrintersPanel> {
   static String _reason(Object error) =>
       error.toString().replaceFirst(RegExp(r'^Exception:\s*'), '');
 
+  /// Знает ли бокс принтеры касс (список пришёл).
+  bool get isSupported => _printers != null;
+
+  /// Окно нового принтера кассы — по плитке «Принтер кассы».
+  Future<void> startCreating() => showDialog<bool>(
+    context: context,
+    barrierDismissible: false,
+    builder: (_) => _TillPrinterForm(onSave: _save),
+  );
+
   @override
   Widget build(BuildContext context) {
     final printers = _printers;
@@ -138,88 +172,124 @@ class _TillPrintersPanelState extends State<TillPrintersPanel> {
     final l10n = l10nOf(context);
 
     const branchDefault = '';
-    final options = [
-      DsPickerOption<String>(
-        value: branchDefault,
-        label: l10n.branchDefaultPrinter,
-      ),
+    final selected = _choice.selectedId ?? branchDefault;
+    final options = <(String, String)>[
       for (final p in printers)
         if (p.id != null)
-          DsPickerOption<String>(
-            value: p.id!,
-            label: p.name,
-            caption: p.address.isEmpty ? null : p.address,
-            badge: p.isActive
-                ? null
-                : DsBadge(label: l10n.printerOff, tone: DsTone.neutral),
-          ),
+          (p.id!, p.isActive ? p.name : '${p.name} · ${l10n.printerOff}'),
+      (branchDefault, l10n.branchDefaultPrinter),
     ];
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpace.s5),
-      child: DsPanel(
-        title: l10n.tillPrintersTitle,
-        subtitle: l10n.tillPrintersSubtitle,
-        trailing: widget.canManage
-            ? DsButton.primary(
-                label: l10n.addTillPrinter,
-                icon: Icons.add,
-                onPressed: _isCreating
-                    ? null
-                    : () => setState(() => _isCreating = true),
-              )
-            : null,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // Первым — то, ради чего сюда приходит кассир.
-            DsPickerField<String>(
-              key: const ValueKey('this-till-printer'),
-              label: l10n.thisTillPrinter,
-              hint: l10n.branchDefaultPrinter,
-              options: options,
-              selected: _choice.selectedId ?? branchDefault,
-              onSelected: (id) =>
-                  _choice.select(id == branchDefault ? null : id),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              l10n.thisTillPrinterHint,
-              style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
-            ),
-            const SizedBox(height: AppSpace.s4),
-            if (_isCreating)
-              Padding(
-                padding: const EdgeInsets.only(bottom: AppSpace.s2),
-                child: _TillPrinterRow(
-                  key: const ValueKey('new-till-printer'),
-                  isCreating: true,
-                  canManage: true,
-                  onSave: _save,
-                  onCancel: () => setState(() => _isCreating = false),
-                ),
-              ),
-            if (printers.isEmpty && !_isCreating)
-              Text(
-                l10n.noTillPrintersYet,
-                style: AppStyle.paraSm.copyWith(color: AppColors.textTertiary),
-              ),
-            for (final printer in printers)
-              Padding(
-                padding: const EdgeInsets.only(bottom: AppSpace.s2),
-                child: _TillPrinterRow(
-                  key: ValueKey(printer.id),
-                  printer: printer,
-                  isThisTill: printer.id == _choice.selectedId,
-                  canManage: widget.canManage,
-                  api: _api,
-                  onSave: _save,
-                  onDelete: () => _delete(printer),
-                ),
-              ),
-          ],
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SettingsGroupHead(
+          title: l10n.tillPrintersTitle,
+          hint: l10n.tillPrintersSubtitle,
         ),
-      ),
+        // Первым — то, ради чего сюда приходит кассир.
+        Container(
+          key: const ValueKey('this-till-printer'),
+          constraints: const BoxConstraints(minHeight: 60),
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+          decoration: const BoxDecoration(
+            border: Border(bottom: BorderSide(color: AppColors.hair)),
+          ),
+          child: Tooltip(
+            message: l10n.thisTillPrinterHint,
+            child: LayoutBuilder(
+              builder: (context, box) {
+                final label = Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const GlassGlyph(
+                      GlassIcons.receipt,
+                      size: 20,
+                      color: AppColors.ink2,
+                    ),
+                    const SizedBox(width: 10),
+                    Text(
+                      l10n.thisTillPrinter,
+                      style: AppStyle.label.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.ink2,
+                      ),
+                    ),
+                  ],
+                );
+                Widget pills({required bool fromRight}) =>
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      reverse: fromRight,
+                      child: Row(
+                        children: [
+                          for (final (i, (id, text)) in options.indexed) ...[
+                            if (i > 0) const SizedBox(width: 6),
+                            GlassPill(
+                              label: text,
+                              selected: id == selected,
+                              tone: id == selected
+                                  ? GlassPillTone.selected
+                                  : GlassPillTone.strong,
+                              height: AppLayout.touchMin,
+                              horizontalPadding: 16,
+                              blur: false,
+                              // Выбранная уже выбрана; остальные — в два
+                              // шага, с вопросом.
+                              onPressed: id == selected
+                                  ? null
+                                  : () => _chooseThisTill(
+                                      id == branchDefault ? null : id,
+                                      text,
+                                    ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    );
+                // В узкой карточке таблетки встают строкой под подписью:
+                // рядом с ней им не хватило бы ширины.
+                if (box.maxWidth < SettingsPrinterRow.compactBelow) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      SizedBox(height: 28, child: label),
+                      const SizedBox(height: 4),
+                      pills(fromRight: false),
+                    ],
+                  );
+                }
+                return Row(
+                  children: [
+                    label,
+                    const SizedBox(width: 12),
+                    Expanded(child: pills(fromRight: true)),
+                  ],
+                );
+              },
+            ),
+          ),
+        ),
+        if (printers.isEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(6, 14, 6, 14),
+            child: SettingsNote(l10n.noTillPrintersYet),
+          ),
+        for (final (i, printer) in printers.indexed)
+          _TillPrinterRow(
+            key: ValueKey(printer.id),
+            printer: printer,
+            isThisTill: printer.id == _choice.selectedId,
+            canManage: widget.canManage,
+            api: _api,
+            onSave: _save,
+            onDelete: () => _delete(printer),
+            last: i == printers.length - 1,
+          ),
+        const SizedBox(height: 10),
+      ],
     );
   }
 }
@@ -243,41 +313,160 @@ class _TillPrintersPanelState extends State<TillPrintersPanel> {
   return (l10n.printerReady, DsTone.success);
 }
 
+/// Строка принтера кассы: помнит, что принтер ответил на «Проверить».
 class _TillPrinterRow extends StatefulWidget {
   const _TillPrinterRow({
     super.key,
-    this.printer,
-    this.isCreating = false,
+    required this.printer,
     this.isThisTill = false,
     required this.canManage,
     this.api,
     required this.onSave,
-    this.onCancel,
     this.onDelete,
+    this.last = false,
   });
 
-  final ReceiptPrinter? printer;
-  final bool isCreating;
+  final ReceiptPrinter printer;
   final bool isThisTill;
   final bool canManage;
   final ReceiptPrintersApiService? api;
   final Future<void> Function(ReceiptPrinter) onSave;
-  final VoidCallback? onCancel;
   final VoidCallback? onDelete;
+  final bool last;
 
   @override
   State<_TillPrinterRow> createState() => _TillPrinterRowState();
 }
 
 class _TillPrinterRowState extends State<_TillPrinterRow> {
-  late bool _isEditing = widget.isCreating;
-  bool _isSaving = false;
   bool _isTesting = false;
   PrinterStatus? _status;
   String? _testError;
+
+  Future<void> _handleTest() async {
+    if (_isTesting || widget.printer.id == null) return;
+    setState(() {
+      _isTesting = true;
+      _testError = null;
+    });
+    final messenger = ScaffoldMessenger.of(context);
+    final l10n = l10nOfRead(context);
+    try {
+      final status = await (widget.api ?? ReceiptPrintersApiService()).test(
+        widget.printer.id!,
+        print: true,
+      );
+      if (mounted) setState(() => _status = status);
+      if (status.printed == true) {
+        messenger.showSnackBar(SnackBar(content: Text(l10n.testPagePrinted)));
+      } else if (status.printed == false && status.printError != null) {
+        messenger.showSnackBar(
+          SnackBar(content: Text(l10n.testPageNotPrinted(status.printError!))),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _status = null;
+          _testError = e.toString().replaceFirst(RegExp(r'^Exception:\s*'), '');
+        });
+      }
+    } finally {
+      if (mounted) setState(() => _isTesting = false);
+    }
+  }
+
+  Future<void> _edit() async {
+    final saved = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => _TillPrinterForm(
+        printer: widget.printer,
+        onSave: widget.onSave,
+        onDelete: widget.onDelete,
+      ),
+    );
+    // Адрес мог смениться: прежний ответ был про прежний.
+    if (saved == true && mounted) {
+      setState(() {
+        _status = null;
+        _testError = null;
+      });
+    }
+  }
+
+  static String _languageLabel(String code) =>
+      code == 'tm' ? 'TK' : code.toUpperCase();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = l10nOf(context);
+    final p = widget.printer;
+    final status = _status;
+    final (label, tone) = _testError != null
+        ? (_testError!, DsTone.error)
+        : status != null
+        ? tillPrinterStatusLabel(status, l10n)
+        : !p.isActive
+        ? (l10n.printerOff, DsTone.neutral)
+        : p.hasPrinter
+        ? (l10n.printerOnline, DsTone.success)
+        : (l10n.printerNoIp, DsTone.warning);
+
+    return SettingsPrinterRow(
+      icon: GlassIcons.receipt,
+      name: p.name,
+      badges: [
+        if (widget.isThisTill) l10n.thisTillBadge,
+        if (p.isCourier) l10n.courierBadge,
+      ],
+      sub: [
+        if (p.address.isNotEmpty) p.address,
+        _languageLabel(p.language),
+        if (p.printerModel == 'zywell') 'Zywell',
+      ].join(' · '),
+      paper: l10n.paperWidthMm(p.paperWidth),
+      stateLabel: label,
+      stateKind: settingsChipKind(tone),
+      off: !p.isActive,
+      showTest: p.hasPrinter,
+      testLabel: l10n.testPrinter,
+      onTest: _isTesting ? null : _handleTest,
+      editTooltip: widget.canManage ? l10n.edit : l10n.needsSettingsRight,
+      onEdit: widget.canManage ? _edit : null,
+      last: widget.last,
+    );
+  }
+}
+
+/// Цвет пометки состояния принтера.
+GlassChipKind settingsChipKind(DsTone tone) => switch (tone) {
+  DsTone.success => GlassChipKind.ok,
+  DsTone.warning => GlassChipKind.wait,
+  DsTone.error => GlassChipKind.tint,
+  _ => GlassChipKind.soft,
+};
+
+/// Окно принтера кассы: новый или правка. Закрывается только после
+/// сохранения, которое дошло до бокса.
+class _TillPrinterForm extends StatefulWidget {
+  const _TillPrinterForm({this.printer, required this.onSave, this.onDelete});
+
+  /// Null — новый принтер.
+  final ReceiptPrinter? printer;
+  final Future<void> Function(ReceiptPrinter) onSave;
+  final VoidCallback? onDelete;
+
+  @override
+  State<_TillPrinterForm> createState() => _TillPrinterFormState();
+}
+
+class _TillPrinterFormState extends State<_TillPrinterForm> {
+  bool _isSaving = false;
   String? _nameError;
   String? _ipError;
   String? _portError;
+  String? _saveError;
 
   late final TextEditingController _name = TextEditingController();
   late final TextEditingController _ip = TextEditingController();
@@ -288,13 +477,11 @@ class _TillPrinterRowState extends State<_TillPrinterRow> {
   late bool _isCourier;
   late bool _isActive;
 
+  bool get _isCreating => widget.printer == null;
+
   @override
   void initState() {
     super.initState();
-    _reset();
-  }
-
-  void _reset() {
     final p = widget.printer ?? const ReceiptPrinter(name: '');
     _name.text = p.name;
     _ip.text = p.printerIp;
@@ -304,9 +491,6 @@ class _TillPrinterRowState extends State<_TillPrinterRow> {
     _language = p.language;
     _isCourier = p.isCourier;
     _isActive = p.isActive;
-    _nameError = null;
-    _ipError = null;
-    _portError = null;
   }
 
   @override
@@ -336,7 +520,10 @@ class _TillPrinterRowState extends State<_TillPrinterRow> {
 
   Future<void> _handleSave() async {
     if (_isSaving || !_validate()) return;
-    setState(() => _isSaving = true);
+    setState(() {
+      _isSaving = true;
+      _saveError = null;
+    });
     try {
       await widget.onSave(
         ReceiptPrinter(
@@ -351,315 +538,128 @@ class _TillPrinterRowState extends State<_TillPrinterRow> {
           isActive: _isActive,
         ),
       );
-      if (mounted && !widget.isCreating) {
-        setState(() {
-          _isEditing = false;
-          _status = null;
-          _testError = null;
-        });
-      }
-    } catch (_) {
-      // Причину уже показал экран; набранное остаётся.
-    } finally {
-      if (mounted) setState(() => _isSaving = false);
-    }
-  }
-
-  void _handleCancel() {
-    if (widget.isCreating) {
-      widget.onCancel?.call();
-      return;
-    }
-    setState(() {
-      _isEditing = false;
-      _reset();
-    });
-  }
-
-  Future<void> _handleTest() async {
-    if (_isTesting || widget.printer?.id == null) return;
-    setState(() {
-      _isTesting = true;
-      _testError = null;
-    });
-    final messenger = ScaffoldMessenger.of(context);
-    final l10n = l10nOfRead(context);
-    try {
-      final status = await (widget.api ?? ReceiptPrintersApiService()).test(
-        widget.printer!.id!,
-        print: true,
-      );
-      if (mounted) setState(() => _status = status);
-      if (status.printed == true) {
-        messenger.showSnackBar(SnackBar(content: Text(l10n.testPagePrinted)));
-      } else if (status.printed == false && status.printError != null) {
-        messenger.showSnackBar(
-          SnackBar(content: Text(l10n.testPageNotPrinted(status.printError!))),
-        );
-      }
+      if (mounted) Navigator.of(context).pop(true);
     } catch (e) {
+      // Причину экран показал и сам; здесь она видна поверх окна. Набранное
+      // остаётся.
       if (mounted) {
         setState(() {
-          _status = null;
-          _testError = e.toString().replaceFirst(RegExp(r'^Exception:\s*'), '');
+          _isSaving = false;
+          _saveError = e.toString().replaceFirst(RegExp(r'^Exception:\s*'), '');
         });
       }
-    } finally {
-      if (mounted) setState(() => _isTesting = false);
     }
   }
 
-  static String _languageLabel(String code) =>
-      code == 'tm' ? 'TK' : code.toUpperCase();
+  void _handleDelete() {
+    // Подтверждение спрашивает экран — как и раньше.
+    Navigator.of(context).pop(false);
+    widget.onDelete?.call();
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(AppSpace.s4),
-      decoration: BoxDecoration(
-        color: AppColors.backgroundTertiary,
-        borderRadius: BorderRadius.circular(AppRadius.r12),
-        border: Border.all(
-          color: widget.isThisTill
-              ? AppColors.borderBrand
-              : AppColors.borderDefault,
-        ),
-      ),
-      child: _isEditing ? _buildForm(context) : _buildRow(context),
-    );
-  }
-
-  Widget _buildRow(BuildContext context) {
     final l10n = l10nOf(context);
-    final p = widget.printer!;
-    final status = _status;
-    final (label, tone) = _testError != null
-        ? (_testError!, DsTone.error)
-        : status != null
-        ? tillPrinterStatusLabel(status, l10n)
-        : !p.isActive
-        ? (l10n.printerOff, DsTone.neutral)
-        : p.hasPrinter
-        ? (l10n.printerOnline, DsTone.success)
-        : (l10n.printerNoIp, DsTone.warning);
-
-    return Row(
-      children: [
-        DsIconTile(
-          icon: Icons.point_of_sale_outlined,
-          tone: p.isActive ? DsTone.brand : DsTone.neutral,
-        ),
-        const SizedBox(width: AppSpace.s3),
-        Expanded(
-          flex: 3,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                p.name,
-                style: AppStyle.labelSm.copyWith(color: AppColors.textPrimary),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              Text(
-                [
-                  _languageLabel(p.language),
-                  l10n.paperWidthMm(p.paperWidth),
-                  if (p.printerModel == 'zywell') 'Zywell',
-                ].join(' · '),
-                style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
-              ),
-            ],
-          ),
-        ),
-        Expanded(
-          flex: 3,
-          child: Text(
-            p.address.isEmpty ? '—' : p.address,
-            style: AppStyle.paraSm.copyWith(
-              color: AppColors.textSecondary,
-              fontFeatures: const [FontFeature.tabularFigures()],
+    const gap = SizedBox(height: AppSpace.g6);
+    return SettingsFormWindow(
+      busy: _isSaving,
+      title: _isCreating ? l10n.addTillPrinter : widget.printer!.name,
+      leadingButton: _isCreating || widget.onDelete == null
+          ? null
+          : SettingsButton(
+              label: l10n.delete,
+              icon: Icons.delete_outline,
+              danger: true,
+              onPressed: _isSaving ? null : _handleDelete,
             ),
-          ),
+      buttons: [
+        SettingsButton(
+          label: l10n.cancel,
+          onPressed: _isSaving ? null : () => Navigator.of(context).pop(false),
         ),
-        if (widget.isThisTill) ...[
-          DsBadge(label: l10n.thisTillBadge, tone: DsTone.brand),
-          const SizedBox(width: AppSpace.s2),
-        ],
-        if (p.isCourier) ...[
-          DsBadge(label: l10n.courierBadge, tone: DsTone.info),
-          const SizedBox(width: AppSpace.s2),
-        ],
-        DsBadge(label: label, tone: tone, showDot: true),
-        if (p.hasPrinter) ...[
-          const SizedBox(width: AppSpace.s3),
-          DsButton(
-            label: l10n.testPrinter,
-            size: DsButtonSize.sm,
-            onPressed: _isTesting ? null : _handleTest,
-          ),
-        ],
-        const SizedBox(width: AppSpace.s3),
-        DsButton(
-          label: l10n.edit,
-          size: DsButtonSize.sm,
-          onPressed: widget.canManage
-              ? () => setState(() => _isEditing = true)
-              : null,
-        ),
-        const SizedBox(width: AppSpace.s2),
-        DsIconButton(
-          icon: Icons.delete_outline,
-          tooltip: widget.canManage ? l10n.delete : l10n.needsSettingsRight,
-          color: widget.canManage ? AppColors.textError : AppColors.textFaint,
-          onPressed: widget.canManage ? widget.onDelete : null,
+        SettingsButton(
+          label: _isCreating ? l10n.addPrinter : l10n.save,
+          primary: true,
+          onPressed: _isSaving ? null : _handleSave,
         ),
       ],
-    );
-  }
-
-  Widget _switch(String label, bool value, ValueChanged<bool> onChanged) => Row(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      DsSwitch(
-        value: value,
-        semanticLabel: label,
-        onChanged: _isSaving ? null : onChanged,
-      ),
-      const SizedBox(width: AppSpace.s2),
-      Text(
-        label,
-        style: AppStyle.labelSm.copyWith(color: AppColors.textPrimary),
-      ),
-    ],
-  );
-
-  Widget _caption(String text) => Padding(
-    padding: const EdgeInsets.only(top: AppSpace.s4, bottom: 6),
-    child: Text(
-      text,
-      style: AppStyle.paraXs.copyWith(color: AppColors.textSecondary),
-    ),
-  );
-
-  Widget _buildForm(BuildContext context) {
-    final l10n = l10nOf(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
       children: [
+        SettingsTextField(
+          label: l10n.name,
+          controller: _name,
+          hintText: l10n.tillPrinterNameHint,
+          maxLength: 50,
+          enabled: !_isSaving,
+          errorText: _nameError,
+        ),
+        gap,
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
-              flex: 4,
-              child: DsField(
-                label: l10n.name,
-                controller: _name,
-                hintText: l10n.tillPrinterNameHint,
-                maxLength: 50,
-                enabled: !_isSaving,
-                errorText: _nameError,
-              ),
-            ),
-            const SizedBox(width: AppSpace.s3),
-            Expanded(
-              flex: 4,
-              child: DsField(
+              flex: 2,
+              child: SettingsTextField(
                 label: l10n.ipAddress,
                 controller: _ip,
                 hintText: '192.168.0.100',
-                keyboardType: TextInputType.number,
+                numeric: true,
                 enabled: !_isSaving,
                 errorText: _ipError,
               ),
             ),
-            const SizedBox(width: AppSpace.s3),
+            const SizedBox(width: AppSpace.g5),
             Expanded(
-              flex: 2,
-              child: DsField(
+              child: SettingsTextField(
                 label: l10n.printerPort,
                 controller: _port,
                 hintText: '${ReceiptPrinter.defaultPort}',
-                keyboardType: TextInputType.number,
+                numeric: true,
                 enabled: !_isSaving,
                 errorText: _portError,
               ),
             ),
           ],
         ),
-        _caption(l10n.printerModel),
-        DsSegment<String>(
-          value: _model,
-          onChanged: (v) {
-            if (!_isSaving) setState(() => _model = v);
-          },
-          items: const [
-            DsSegmentItem(value: 'xprinter', label: 'Xprinter'),
-            DsSegmentItem(value: 'zywell', label: 'Zywell'),
-          ],
-        ),
-        _caption(l10n.paperWidth),
-        DsSegment<int>(
+        gap,
+        SettingsChoice<int>(
+          label: l10n.paperWidth,
           value: _paperWidth,
-          onChanged: (v) {
-            if (!_isSaving) setState(() => _paperWidth = v);
-          },
-          items: [
-            DsSegmentItem(value: 80, label: l10n.paperWidthMm(80)),
-            DsSegmentItem(value: 58, label: l10n.paperWidthMm(58)),
-          ],
+          onChanged: _isSaving
+              ? null
+              : (v) => setState(() => _paperWidth = v),
+          items: [(80, l10n.paperWidthMm(80)), (58, l10n.paperWidthMm(58))],
         ),
-        _caption(l10n.printerLanguage),
-        DsSegment<String>(
+        gap,
+        SettingsChoice<String>(
+          label: l10n.printerModel,
+          value: _model,
+          onChanged: _isSaving ? null : (v) => setState(() => _model = v),
+          items: const [('xprinter', 'Xprinter'), ('zywell', 'Zywell')],
+        ),
+        gap,
+        SettingsChoice<String>(
+          label: l10n.printerLanguage,
           value: _language,
-          onChanged: (v) {
-            if (!_isSaving) setState(() => _language = v);
-          },
-          items: const [
-            DsSegmentItem(value: 'tm', label: 'TK'),
-            DsSegmentItem(value: 'ru', label: 'RU'),
-            DsSegmentItem(value: 'en', label: 'EN'),
-          ],
+          onChanged: _isSaving ? null : (v) => setState(() => _language = v),
+          items: const [('tm', 'TK'), ('ru', 'RU'), ('en', 'EN')],
         ),
-        const SizedBox(height: AppSpace.s4),
-        Wrap(
-          spacing: AppSpace.s6,
-          runSpacing: AppSpace.s2,
-          children: [
-            _switch(
-              l10n.courierReceiptSwitch,
-              _isCourier,
-              (v) => setState(() => _isCourier = v),
-            ),
-            _switch(
-              l10n.printerActive,
-              _isActive,
-              (v) => setState(() => _isActive = v),
-            ),
-          ],
+        gap,
+        SettingsSwitch(
+          label: l10n.courierReceiptSwitch,
+          hint: l10n.courierReceiptHint,
+          value: _isCourier,
+          onChanged: _isSaving ? null : (v) => setState(() => _isCourier = v),
         ),
-        const SizedBox(height: 4),
-        Text(
-          l10n.courierReceiptHint,
-          style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
+        SettingsSwitch(
+          label: l10n.printerActive,
+          value: _isActive,
+          onChanged: _isSaving ? null : (v) => setState(() => _isActive = v),
         ),
-        const SizedBox(height: AppSpace.s4),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.end,
-          children: [
-            DsButton(
-              label: l10n.cancel,
-              onPressed: _isSaving ? null : _handleCancel,
-            ),
-            const SizedBox(width: AppSpace.s2),
-            DsButton.primary(
-              label: widget.isCreating ? l10n.addPrinter : l10n.save,
-              onPressed: _isSaving ? null : _handleSave,
-            ),
-          ],
-        ),
+        if (_saveError != null)
+          Padding(
+            padding: const EdgeInsets.only(top: AppSpace.g5),
+            child: SettingsNote(_saveError!, color: AppColors.tintInk),
+          ),
       ],
     );
   }

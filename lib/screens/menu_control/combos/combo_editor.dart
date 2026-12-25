@@ -8,7 +8,7 @@ import 'package:tap_console/providers/language_provider.dart';
 import 'package:tap_console/utils/colors.dart';
 import 'package:tap_console/utils/menu_id_registry.dart';
 import 'package:tap_console/utils/style.dart';
-import 'package:tap_console/widgets/buttons.dart';
+import 'package:tap_console/widgets/glass_section_scaffold.dart';
 import 'package:tap_console/widgets/ds/ds.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:tap_console/services/menu_control_api_service.dart';
@@ -32,6 +32,7 @@ class ComboEditor extends StatefulWidget {
     required this.dishes,
     this.onCancel,
     this.onSaved,
+    this.onEditingChanged,
   });
 
   final MenuCombo? combo;
@@ -41,18 +42,42 @@ class ComboEditor extends StatefulWidget {
   final VoidCallback? onCancel;
   final VoidCallback? onSaved;
 
+  /// Правка открылась или закрылась — вкладка по этому знает, что смена
+  /// отбора слева унесла бы несохранённое.
+  final ValueChanged<bool>? onEditingChanged;
+
   @override
   State<ComboEditor> createState() => ComboEditorState();
 }
 
-class ComboEditorState extends State<ComboEditor> {
+class ComboEditorState extends State<ComboEditor>
+    with AutomaticKeepAliveClientMixin {
+  /// Открытая правка переживает прокрутку списка: строку, ушедшую за край,
+  /// список иначе разобрал бы вместе с набранным.
+  @override
+  bool get wantKeepAlive => _isEditing;
+
+  bool get isEditing => _isEditing;
+  bool _reportedEditing = false;
+
+  @override
+  void setState(VoidCallback fn) {
+    super.setState(fn);
+    updateKeepAlive();
+    if (_isEditing != _reportedEditing && !widget.isCreating) {
+      _reportedEditing = _isEditing;
+      widget.onEditingChanged?.call(_isEditing);
+    }
+  }
+
   late final TextEditingController _nameTmController;
   late final TextEditingController _nameRuController;
   late final TextEditingController _nameEnController;
   late final TextEditingController _priceController;
   late Set<String> _selectedCategoryIds;
   late bool _isActive;
-  late bool _isEditing;
+  // Читается ещё до своего initState: примесь спрашивает wantKeepAlive.
+  late bool _isEditing = widget.isCreating;
   bool _isSaving = false;
 
   /// A photo picked in this session, waiting to be saved with the combo.
@@ -383,17 +408,22 @@ class ComboEditorState extends State<ComboEditor> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     return Container(
-      padding: const EdgeInsets.all(16),
+      constraints: const BoxConstraints(minHeight: 66),
+      padding: EdgeInsets.symmetric(
+        horizontal: 6,
+        vertical: _isEditing ? 12 : 8,
+      ),
       decoration: const BoxDecoration(
-        border: Border(
-          top: BorderSide(color: AppColors.borderDefault, width: 1),
-        ),
+        border: Border(top: BorderSide(color: AppColors.hair, width: 1)),
       ),
       child: _isEditing ? _buildEditor() : _buildCollapsed(),
     );
   }
 
+  /// Строка макета GlassMenu: фото, название и серым — из чего комбо
+  /// собрано, цена, выключатель «в продаже», таблетка «Изменить».
   Widget _buildCollapsed() {
     final combo = widget.combo!;
     final slotsSummary = combo.slots
@@ -417,51 +447,78 @@ class ComboEditorState extends State<ComboEditor> {
         context.watch<AuthProvider>().user?.canManageMenu ?? false;
     final canSetActive =
         context.watch<AuthProvider>().user?.canSetActive ?? false;
+    final url = combo.imageUrl;
 
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(AppRadius.chip),
+          child: Container(
+            width: 48,
+            height: 48,
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [AppColors.photoTop, AppColors.photoBottom],
+              ),
+            ),
+            child: url == null
+                ? null
+                : CachedNetworkImage(
+                    imageUrl: '${ApiConfig.baseUrl}$url',
+                    memCacheWidth: photoDecodeWidth(context, 48),
+                    fit: BoxFit.cover,
+                    placeholder: (_, _) =>
+                        const Center(child: ZakazetMark(size: 20)),
+                    errorWidget: (_, _, _) =>
+                        const Center(child: ZakazetMark(size: 20)),
+                  ),
+          ),
+        ),
+        const SizedBox(width: 12),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Text(_comboDisplayName(), style: AppStyle.h5Medium),
-              const SizedBox(height: 6),
               Text(
-                Money.format(combo.basePrice),
-                style: AppStyle.b2Medium.copyWith(
-                  color: AppColors.textSecondary,
+                _comboDisplayName(),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppStyle.body.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: combo.isActive ? AppColors.ink : AppColors.ink2,
                 ),
               ),
-              if (slotsSummary.isNotEmpty) ...[
-                const SizedBox(height: 8),
+              if (slotsSummary.isNotEmpty)
                 Text(
                   slotsSummary,
-                  style: AppStyle.b3Regular.copyWith(
-                    color: AppColors.textTertiary,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppStyle.caption.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.ink2,
                   ),
                 ),
-              ],
             ],
           ),
         ),
-        if (canManageMenu) ...[
-          AppButton(
-            onPressed: _startEditing,
-            text: l10nOf(context).edit,
-            style: AppStyle.b1Semibold,
-            color: AppColors.backgroundDefault,
-            boxShadow: const [],
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+        const SizedBox(width: 10),
+        Text(
+          Money.format(combo.basePrice),
+          maxLines: 1,
+          softWrap: false,
+          style: AppStyle.sum.copyWith(
+            fontSize: 17,
+            fontWeight: FontWeight.w800,
+            color: combo.isActive ? AppColors.ink : AppColors.ink2,
           ),
-          const SizedBox(width: 12),
-        ],
-        if (canSetActive)
-          Switch(
+        ),
+        if (canSetActive) ...[
+          const SizedBox(width: 14),
+          DsSwitch(
             value: combo.isActive,
-            inactiveTrackColor: AppColors.backgroundDefault,
-            inactiveThumbColor: AppColors.backgroundDefault,
-            activeTrackColor: AppColors.success500,
             onChanged: (value) async {
               final bloc = context.read<MenuControlBloc>();
               bloc.add(
@@ -476,6 +533,15 @@ class ComboEditorState extends State<ComboEditor> {
               }
             },
           ),
+        ],
+        if (canManageMenu) ...[
+          const SizedBox(width: 12),
+          GlassRowEditPill(
+            label: l10nOf(context).edit,
+            onPressed: _startEditing,
+          ),
+        ],
+        const SizedBox(width: 6),
       ],
     );
   }
@@ -493,10 +559,14 @@ class ComboEditorState extends State<ComboEditor> {
         width: 64,
         height: 64,
         clipBehavior: Clip.antiAlias,
+        // Пустое фото — серый градиент, как у блюд: без рамки и белого поля.
         decoration: BoxDecoration(
-          color: AppColors.backgroundDefault,
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [AppColors.photoTop, AppColors.photoBottom],
+          ),
           borderRadius: BorderRadius.circular(AppRadius.r12),
-          border: Border.all(color: AppColors.borderDefault),
         ),
         child: _isUploadingImage
             ? const Center(
@@ -508,10 +578,10 @@ class ComboEditorState extends State<ComboEditor> {
               )
             : url == null
             ? const Center(
-                child: Icon(
-                  Icons.add_a_photo_outlined,
-                  size: 24,
-                  color: AppColors.textFaint,
+                child: GlassGlyph(
+                  GlassIcons.plus,
+                  size: 22,
+                  color: AppColors.ink3,
                 ),
               )
             // The box hands back a path, not an address — `/images/combos/…`.
@@ -630,10 +700,10 @@ class ComboEditorState extends State<ComboEditor> {
             if (!widget.isCreating) ...[
               const SizedBox(width: 16),
               Text(l10nOf(context).comboActive, style: AppStyle.b2Medium),
-              Switch(
+              const SizedBox(width: 8),
+              DsSwitch(
                 value: _isActive,
                 onChanged: (value) => setState(() => _isActive = value),
-                activeTrackColor: AppColors.success500,
               ),
             ],
           ],
@@ -670,12 +740,16 @@ class ComboEditorState extends State<ComboEditor> {
           children: [
             Text(l10nOf(context).comboSlots, style: AppStyle.b2Medium),
             const Spacer(),
-            TextButton.icon(
+            GlassPill(
+              label: l10nOf(context).comboAddSlot,
+              icon: Icons.add,
+              tone: GlassPillTone.strong,
+              height: AppLayout.touchMin,
+              horizontalPadding: AppSpace.g6,
+              blur: false,
               onPressed: () {
                 setState(() => _slots.add(SlotDraft()));
               },
-              icon: const Icon(Icons.add, size: 18),
-              label: Text(l10nOf(context).comboAddSlot),
             ),
           ],
         ),
@@ -683,21 +757,23 @@ class ComboEditorState extends State<ComboEditor> {
         const SizedBox(height: 16),
         Row(
           children: [
-            AppButton.primary(
-              onPressed: _isSaving ? () {} : () => _handleSave(),
-              text: widget.isCreating ? 'Add Combo' : l10nOf(context).save,
-              style: AppStyle.b1Semibold,
-              boxShadow: const [],
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+            // Чёрная, не красная: красным на экране остаётся одна плитка справа.
+            GlassPill(
+              label: widget.isCreating
+                  ? l10nOf(context).addCombo
+                  : l10nOf(context).save,
+              tone: GlassPillTone.selected,
+              height: AppLayout.control,
+              blur: false,
+              onPressed: _isSaving ? null : _handleSave,
             ),
-            const SizedBox(width: 10),
-            AppButton(
+            const SizedBox(width: 8),
+            GlassPill(
+              label: l10nOf(context).cancel,
+              tone: GlassPillTone.strong,
+              height: AppLayout.control,
+              blur: false,
               onPressed: _cancelEditing,
-              text: l10nOf(context).cancel,
-              style: AppStyle.b1Semibold,
-              color: AppColors.backgroundDefault,
-              boxShadow: const [],
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
             ),
           ],
         ),
@@ -711,8 +787,8 @@ class ComboEditorState extends State<ComboEditor> {
       margin: const EdgeInsets.only(top: 10),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppColors.backgroundSecondary,
-        borderRadius: BorderRadius.circular(16),
+        color: AppColors.soft,
+        borderRadius: BorderRadius.circular(AppRadius.inner),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -736,7 +812,7 @@ class ComboEditorState extends State<ComboEditor> {
                       removed.dispose();
                     });
                   },
-                  icon: const Icon(Icons.delete_outline, size: 20),
+                  icon: const GlassGlyph.of(Icons.delete_outline, size: 20),
                 ),
             ],
           ),
@@ -791,7 +867,7 @@ class ComboEditorState extends State<ComboEditor> {
     return InputDecoration(
       hintText: hint,
       hintStyle: AppStyle.b2Medium.copyWith(color: AppColors.textDisabled),
-      fillColor: AppColors.backgroundSecondary,
+      fillColor: AppColors.solid,
       filled: true,
       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       enabledBorder: OutlineInputBorder(

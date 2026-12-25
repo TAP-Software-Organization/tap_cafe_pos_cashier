@@ -98,11 +98,13 @@ class _OnShiftStripState extends State<OnShiftStrip> {
         '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
 
     return Padding(
+      // Стоит между строкой вкладок и карточкой списка; поля экрана уже
+      // дал каркас раздела.
       padding: const EdgeInsets.fromLTRB(
-        AppSpace.s6,
+        AppSpace.g2,
         0,
-        AppSpace.s6,
-        AppSpace.s4,
+        AppSpace.g2,
+        AppSpace.g5,
       ),
       child: Wrap(
         spacing: AppSpace.s2,
@@ -111,7 +113,10 @@ class _OnShiftStripState extends State<OnShiftStrip> {
         children: [
           Text(
             people.isEmpty ? l10n.nobodyOnShift : l10n.onShiftNow,
-            style: AppStyle.labelSm.copyWith(color: AppColors.textSecondary),
+            style: AppStyle.label.copyWith(
+              fontWeight: FontWeight.w700,
+              color: AppColors.ink2,
+            ),
           ),
           for (final p in people)
             Container(
@@ -120,7 +125,7 @@ class _OnShiftStripState extends State<OnShiftStrip> {
                 vertical: 6,
               ),
               decoration: BoxDecoration(
-                color: AppColors.success50,
+                color: AppColors.okSoft,
                 borderRadius: AppRadius.all(AppRadius.full),
               ),
               child: Row(
@@ -130,7 +135,7 @@ class _OnShiftStripState extends State<OnShiftStrip> {
                     width: 8,
                     height: 8,
                     decoration: const BoxDecoration(
-                      color: AppColors.success500,
+                      color: AppColors.ok,
                       shape: BoxShape.circle,
                     ),
                   ),
@@ -138,13 +143,17 @@ class _OnShiftStripState extends State<OnShiftStrip> {
                   StaffNameText(
                     name: p.name,
                     roles: p.roles,
-                    style: AppStyle.labelSm,
+                    style: AppStyle.label.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.ink,
+                    ),
                   ),
                   const SizedBox(width: 6),
                   Text(
                     l10n.onShiftSince(hm(p.since)),
-                    style: AppStyle.paraXs.copyWith(
-                      color: AppColors.textTertiary,
+                    style: AppStyle.caption.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.ink2,
                     ),
                   ),
                 ],

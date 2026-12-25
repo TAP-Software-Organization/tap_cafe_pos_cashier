@@ -8,6 +8,9 @@ import 'package:tap_console/models/stock_catalog.dart';
 import 'package:tap_console/providers/language_provider.dart';
 import 'package:tap_console/screens/stock/stocktake_sheet.dart';
 import 'package:tap_console/services/stock_api_service.dart';
+import 'package:tap_console/widgets/glass_form_screen.dart';
+
+import '../support/sections_stock_forms.dart';
 
 /// Walking round with a sheet (card #115).
 ///
@@ -144,12 +147,6 @@ Future<void> _pump(
   await tester.pumpAndSettle();
 }
 
-/// The "found" box of one product's row.
-Finder _foundOf(String product) => find.descendant(
-  of: find.ancestor(of: find.text(product), matching: find.byType(Row)).first,
-  matching: find.byType(TextField),
-);
-
 /// A branch with enough on its shelves that the sheet runs off the screen.
 List<CountLine> _longSheet() => [
   for (var i = 0; i < 60; i++)
@@ -195,15 +192,15 @@ void main() {
 
     expect(find.text('Рис'), findsOneWidget);
     // A counter with no idea what to expect writes down what they hope.
-    expect(find.textContaining('По учёту: 50000 г'), findsOneWidget);
-    expect(find.textContaining('По учёту: 3000 мл'), findsOneWidget);
+    expect(find.text('50000 г'), findsOneWidget);
+    expect(find.text('3000 мл'), findsOneWidget);
   });
 
   testWidgets('sends only the lines somebody counted', (tester) async {
     final api = _FakeStock();
     await _pump(tester, api);
 
-    await tester.enterText(_foundOf('Рис'), '50000');
+    await typeCount(tester, 'Рис', '50000');
     await tester.pumpAndSettle();
     await tester.tap(find.text('Провести'));
     await tester.pumpAndSettle();
@@ -217,13 +214,15 @@ void main() {
     final api = _FakeStock();
     await _pump(tester, api);
 
-    await tester.enterText(_foundOf('Рис'), '48000');
+    await typeCount(tester, 'Рис', '48000');
     await tester.pumpAndSettle();
     await tester.tap(find.text('Провести'));
     await tester.pumpAndSettle();
 
     expect(api.posted, isEmpty);
-    expect(find.textContaining('Укажите причину'), findsOneWidget);
+    // В строке таблицы и словами рядом с цифровой панелью.
+    expect(find.textContaining('Укажите причину'), findsWidgets);
+    expect(find.text('Укажите причину расхождения: Рис'), findsOneWidget);
   });
 
   testWidgets('asks for a reason only where the two disagree', (tester) async {
@@ -231,7 +230,7 @@ void main() {
 
     expect(find.text('Усушка'), findsNothing);
 
-    await tester.enterText(_foundOf('Рис'), '48000');
+    await typeCount(tester, 'Рис', '48000');
     await tester.pumpAndSettle();
 
     // The reasons appear on the line that needs one, not on all of them.
@@ -243,7 +242,7 @@ void main() {
     final api = _FakeStock();
     await _pump(tester, api);
 
-    await tester.enterText(_foundOf('Рис'), '48000');
+    await typeCount(tester, 'Рис', '48000');
     await tester.pumpAndSettle();
     await tester.tap(find.text('Усушка'));
     await tester.pumpAndSettle();
@@ -258,7 +257,7 @@ void main() {
   testWidgets('shows the difference as it is typed', (tester) async {
     await _pump(tester, _FakeStock());
 
-    await tester.enterText(_foundOf('Рис'), '48000');
+    await typeCount(tester, 'Рис', '48000');
     await tester.pumpAndSettle();
 
     // The number the counter checks before pressing anything.
@@ -272,7 +271,14 @@ void main() {
     final api = _FakeStock();
     await _pump(tester, api);
 
-    await tester.tap(find.text('Кухня'));
+    // Места — вкладками над списком групп.
+    expect(find.text('Везде'), findsOneWidget);
+    // Место, не вошедшее в ряд, лежит под «Ещё».
+    if (find.text('Кухня').evaluate().isEmpty) {
+      await tester.tap(find.text('Ещё'));
+      await tester.pumpAndSettle();
+    }
+    await tester.tap(find.text('Кухня').last);
     await tester.pumpAndSettle();
 
     // The bar at midnight, the store room on Monday.
@@ -291,7 +297,7 @@ void main() {
     final api = _FakeStock(failWith: 'Every correction needs a reason');
     await _pump(tester, api);
 
-    await tester.enterText(_foundOf('Рис'), '50000');
+    await typeCount(tester, 'Рис', '50000');
     await tester.pumpAndSettle();
     await tester.tap(find.text('Провести'));
     await tester.pumpAndSettle();
@@ -413,10 +419,24 @@ void main() {
       ),
     );
 
-    expect(find.widgetWithText(TextField, '49000'), findsOneWidget);
-    // Причина тоже вернулась: кнопка выбрана, и повторно её не спросят.
-    expect(find.text('Усушка'), findsWidgets);
+    expect(find.text('49000'), findsOneWidget);
+    // Причина тоже вернулась: она подписана в строке, и повторно её не
+    // спросят.
+    expect(find.text('Причина: усушка'), findsOneWidget);
     // Непосчитанное осталось пустым.
-    expect(find.widgetWithText(TextField, '3000'), findsNothing);
+    expect(find.text('3000'), findsNothing);
+
+    // В карточке строки — то же число в поле и выбранная причина.
+    await tester.tap(find.text('Рис'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(TextField, '49000'), findsOneWidget);
+    expect(
+      tester
+          .widget<GlassChoicePill>(
+            find.widgetWithText(GlassChoicePill, 'Усушка'),
+          )
+          .selected,
+      isTrue,
+    );
   });
 }

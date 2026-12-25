@@ -12989,6 +12989,252 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Courier paid'**
   String get ordersGlassCourierPaid;
+
+  /// No description provided for @secGlassRailManage.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage'**
+  String get secGlassRailManage;
+
+  /// No description provided for @secGlassRailReview.
+  ///
+  /// In en, this message translates to:
+  /// **'To review'**
+  String get secGlassRailReview;
+
+  /// No description provided for @secGlassRailAccounting.
+  ///
+  /// In en, this message translates to:
+  /// **'Accounting'**
+  String get secGlassRailAccounting;
+
+  /// No description provided for @secGlassRailPromotions.
+  ///
+  /// In en, this message translates to:
+  /// **'Promos'**
+  String get secGlassRailPromotions;
+
+  /// No description provided for @secGlassNavSubMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Categories, dishes, extras and combos'**
+  String get secGlassNavSubMenu;
+
+  /// No description provided for @secGlassMenuShowcase.
+  ///
+  /// In en, this message translates to:
+  /// **'Showcase'**
+  String get secGlassMenuShowcase;
+
+  /// No description provided for @secGlassStockCountShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Stocktake'**
+  String get secGlassStockCountShort;
+
+  /// No description provided for @secGlassBackToStock.
+  ///
+  /// In en, this message translates to:
+  /// **'To stock'**
+  String get secGlassBackToStock;
+
+  /// No description provided for @secGlassBackToReceiving.
+  ///
+  /// In en, this message translates to:
+  /// **'To receiving'**
+  String get secGlassBackToReceiving;
+
+  /// No description provided for @secGlassBackToCount.
+  ///
+  /// In en, this message translates to:
+  /// **'To the count'**
+  String get secGlassBackToCount;
+
+  /// No description provided for @secGlassBackToMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'To the menu'**
+  String get secGlassBackToMenu;
+
+  /// No description provided for @secGlassMenuOnSale.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} on sale'**
+  String secGlassMenuOnSale(int count);
+
+  /// No description provided for @secGlassMenuNewDish.
+  ///
+  /// In en, this message translates to:
+  /// **'New dish'**
+  String get secGlassMenuNewDish;
+
+  /// No description provided for @secGlassMenuCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Category'**
+  String get secGlassMenuCategory;
+
+  /// No description provided for @secGlassMenuOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Order'**
+  String get secGlassMenuOrder;
+
+  /// No description provided for @secGlassMenuOrderDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get secGlassMenuOrderDone;
+
+  /// No description provided for @secGlassMenuNoCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a category on the left'**
+  String get secGlassMenuNoCategory;
+
+  /// No description provided for @secGlassMenuAllExtras.
+  ///
+  /// In en, this message translates to:
+  /// **'All extras'**
+  String get secGlassMenuAllExtras;
+
+  /// No description provided for @secGlassMenuAllCombos.
+  ///
+  /// In en, this message translates to:
+  /// **'All combos'**
+  String get secGlassMenuAllCombos;
+
+  /// No description provided for @secGlassMenuInDishes.
+  ///
+  /// In en, this message translates to:
+  /// **'In dishes: {count}'**
+  String secGlassMenuInDishes(int count);
+
+  /// No description provided for @secGlassPickRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a row on the left'**
+  String get secGlassPickRow;
+
+  /// No description provided for @secGlassCountCounted.
+  ///
+  /// In en, this message translates to:
+  /// **'counted {count}'**
+  String secGlassCountCounted(int count);
+
+  /// No description provided for @secGlassCountDiff.
+  ///
+  /// In en, this message translates to:
+  /// **'Difference'**
+  String get secGlassCountDiff;
+
+  /// No description provided for @secGlassCountReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason for the difference'**
+  String get secGlassCountReason;
+
+  /// No description provided for @secGlassCountReasonOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason: {reason}'**
+  String secGlassCountReasonOf(String reason);
+
+  /// No description provided for @secGlassCountReasonMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a reason'**
+  String get secGlassCountReasonMissing;
+
+  /// No description provided for @secGlassHallRename.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename'**
+  String get secGlassHallRename;
+
+  /// No description provided for @secGlassHallNoWaiter.
+  ///
+  /// In en, this message translates to:
+  /// **'No waiter assigned'**
+  String get secGlassHallNoWaiter;
+
+  /// No description provided for @secGlassHallTables.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} table} other{{count} tables}}'**
+  String secGlassHallTables(int count);
+
+  /// No description provided for @secGlassDishMain.
+  ///
+  /// In en, this message translates to:
+  /// **'Main'**
+  String get secGlassDishMain;
+
+  /// No description provided for @secGlassDishPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Price and portions'**
+  String get secGlassDishPrice;
+
+  /// No description provided for @secGlassTillPrinterTile.
+  ///
+  /// In en, this message translates to:
+  /// **'Till printer'**
+  String get secGlassTillPrinterTile;
+
+  /// No description provided for @secGlassHandOverTile.
+  ///
+  /// In en, this message translates to:
+  /// **'Hand over till'**
+  String get secGlassHandOverTile;
+
+  /// No description provided for @secGlassMoveUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Move up'**
+  String get secGlassMoveUp;
+
+  /// No description provided for @secGlassMoveDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Move down'**
+  String get secGlassMoveDown;
+
+  /// No description provided for @secGlassMenuFind.
+  ///
+  /// In en, this message translates to:
+  /// **'Find'**
+  String get secGlassMenuFind;
+
+  /// No description provided for @secGlassMenuSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Category or dish'**
+  String get secGlassMenuSearchHint;
+
+  /// No description provided for @secGlassMenuFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Found: {count}'**
+  String secGlassMenuFound(int count);
+
+  /// No description provided for @secGlassNothingFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing found'**
+  String get secGlassNothingFound;
+
+  /// No description provided for @secGlassTillPrinterAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Print this till\'s receipts on \"{name}\"?'**
+  String secGlassTillPrinterAsk(String name);
+
+  /// No description provided for @secGlassTillPrinterSet.
+  ///
+  /// In en, this message translates to:
+  /// **'This till now prints receipts on \"{name}\"'**
+  String secGlassTillPrinterSet(String name);
 }
 
 class _AppLocalizationsDelegate

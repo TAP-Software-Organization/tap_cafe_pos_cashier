@@ -98,7 +98,7 @@ void main() {
 
     for (final size in const [_wide, _narrow, _short]) {
       for (final expanded in const [false, true]) {
-        testWidgets('все тринадцать разделов входят без прокрутки: '
+        testWidgets('все двенадцать разделов входят без прокрутки: '
             '${size.width.toInt()}×${size.height.toInt()}, '
             '${expanded ? 'раскрыта' : 'закрыта'}', (tester) async {
           await pumpShell(tester, size: size, expanded: expanded);
@@ -111,7 +111,7 @@ void main() {
             ),
           );
           // Раскрытый список на самом низком окне — единственный случай,
-          // когда тринадцать пунктов по 44 px не входят: там он листается.
+          // когда двенадцать пунктов по 44 px не входят: там он листается.
           if (!(expanded && size == _short)) {
             expect(
               list.position.maxScrollExtent,
@@ -142,6 +142,64 @@ void main() {
         await tester.pump();
         expect(tester.takeException(), isNull, reason: lang);
       }
+    });
+
+    testWidgets('состав: «Меню», «Управление» — и никаких «Сотрудников»', (
+      tester,
+    ) async {
+      await pumpShell(tester, size: _wide, expanded: true);
+
+      expect(find.text('Меню'), findsOneWidget);
+      expect(find.text('Управление'), findsOneWidget);
+      expect(find.text('Сотрудники'), findsNothing);
+      // Порядок — как на макете GlassDrawer.
+      final labels = [
+        'Сводка',
+        'Отчёты',
+        'Меню',
+        'Заказы',
+        'Гости',
+        'Склад',
+        'Управление',
+        'Настройки системы',
+        'Акции',
+        'Долги',
+        'На проверке',
+        'Бухгалтерия',
+      ];
+      expect(DashboardTab.values, hasLength(labels.length));
+      var last = -1.0;
+      for (final label in labels) {
+        final y = tester.getTopLeft(find.text(label)).dy;
+        expect(y, greaterThan(last), reason: label);
+        last = y;
+      }
+    });
+
+    testWidgets('«Управление» открывает раздел сотрудников и залов', (
+      tester,
+    ) async {
+      final shell = await pumpShell(tester, size: _wide);
+
+      await tester.tap(find.text('Управление'));
+      await tester.pump();
+      expect(shell.selected, DashboardTab.settings);
+      // Подзаголовок полосы говорит, что внутри.
+      expect(
+        find.textContaining('Люди, роли, залы и столы', findRichText: true),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.text('Меню'));
+      await tester.pump();
+      expect(shell.selected, DashboardTab.menu);
+      expect(
+        find.textContaining(
+          'Категории, блюда, добавки и комбо',
+          findRichText: true,
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('раскрытая — список с полными названиями и тем, кто вошёл', (

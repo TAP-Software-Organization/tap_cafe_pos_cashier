@@ -14,7 +14,7 @@ import 'package:tap_console/l10n/app_localizations.dart';
 import 'package:tap_console/models/models.dart';
 import 'package:tap_console/providers/language_provider.dart';
 import 'package:tap_console/screens/menu_control/dish_edit_screen.dart';
-import 'package:tap_console/utils/colors.dart';
+import 'package:tap_console/theme/app_theme.dart';
 
 /// Редактирование блюда — на своём экране, панелями.
 ///
@@ -128,6 +128,8 @@ Future<void> _draw(
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
+  // Мягкие тени — только для снимка; `_snap` возвращает переменную.
+  debugDisableShadows = false;
 
   LanguageProvider.instance.setLanguage(language);
 
@@ -149,7 +151,7 @@ Future<void> _draw(
           GlobalCupertinoLocalizations.delegate,
         ],
         supportedLocales: AppLocalizations.supportedLocales,
-        theme: ThemeData(scaffoldBackgroundColor: AppColors.backgroundDefault),
+        theme: AppTheme.light,
         home: DishEditScreen(product: product, categoryId: 1),
       ),
     ),
@@ -161,40 +163,37 @@ Future<void> _draw(
 void main() {
   setUpAll(_loadFonts);
 
-  // Планшет кассы, как его держат в зале.
-  testWidgets('блюдо целиком, две колонки', (tester) async {
-    await _draw(
-      tester,
-      language: 'ru',
-      size: const Size(1280, 800),
-      product: _dish(),
-    );
-    await expectLater(
-      find.byType(MaterialApp),
-      matchesGoldenFile('dish_editor.png'),
-    );
-  });
+  // Облик «Стекло» (макет GlassDishEdit): полоса с возвратом «Меню», панели
+  // блюда, «Сохранить» / «Отмена» / «Убрать из категории» — плитками справа.
+  for (final (size, tag) in const [
+    (Size(1366, 768), '1366'),
+    (Size(1024, 768), '1024'),
+  ]) {
+    testWidgets('блюдо: основное, $tag', (tester) async {
+      await _draw(tester, language: 'ru', size: size, product: _dish());
+      await _snap('glass_dish_edit_$tag.png');
+    });
+
+    testWidgets('блюдо: цена и порции, $tag', (tester) async {
+      await _draw(tester, language: 'ru', size: size, product: _dish());
+      await tester.tap(find.text('Цена и порции'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      await _snap('glass_dish_edit_price_$tag.png');
+    });
+  }
 
   // Новое блюдо: тот же экран без «убрать из категории» и без порций.
   testWidgets('новое блюдо', (tester) async {
-    await _draw(tester, language: 'ru', size: const Size(1280, 800));
-    await expectLater(
-      find.byType(MaterialApp),
-      matchesGoldenFile('dish_editor_new.png'),
-    );
+    await _draw(tester, language: 'ru', size: const Size(1366, 768));
+    await _snap('glass_dish_edit_new_1366.png');
   });
+}
 
-  // Узкий экран — панели встают в одну колонку.
-  testWidgets('узкий экран, одна колонка', (tester) async {
-    await _draw(
-      tester,
-      language: 'ru',
-      size: const Size(840, 1100),
-      product: _dish(),
-    );
-    await expectLater(
-      find.byType(MaterialApp),
-      matchesGoldenFile('dish_editor_narrow.png'),
-    );
-  });
+Future<void> _snap(String file) async {
+  try {
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile(file));
+  } finally {
+    debugDisableShadows = true;
+  }
 }

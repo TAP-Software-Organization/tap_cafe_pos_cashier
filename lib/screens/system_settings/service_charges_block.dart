@@ -13,6 +13,8 @@ import '../../utils/style.dart';
 import '../../utils/tokens.dart';
 import '../../widgets/confirm_dialog.dart';
 import '../../widgets/ds/ds.dart';
+import '../../widgets/glass_form_screen.dart';
+import 'shared/settings_card.dart';
 
 /// Что филиал берёт деньги за, кроме еды.
 ///
@@ -28,15 +30,35 @@ import '../../widgets/ds/ds.dart';
 /// и для правки существующей — полей мало, а два почти одинаковых экрана
 /// расходятся на первой же правке.
 class ServiceChargesBlock extends StatefulWidget {
-  const ServiceChargesBlock({super.key});
+  const ServiceChargesBlock({
+    super.key,
+    this.api,
+    this.tablesApi,
+    this.addByTile = false,
+    this.canAddNew,
+  });
+
+  /// Можно ли сейчас открыть форму новой услуги: блок загружен, формы нет,
+  /// сохранение не идёт. Экран слушает это и выключает свою плитку
+  /// «Добавить услугу» — иначе она сбрасывала набранное, а посреди
+  /// сохранения услуги на несколько залов меняла значения оставшихся строк.
+  final ValueNotifier<bool>? canAddNew;
+
+  /// «Добавить услугу» — плиткой справа от карточки раздела; своей кнопки
+  /// под списком тогда нет.
+  final bool addByTile;
+
+  /// Подставные сервисы — для тестов раскладки. Null — настоящие, как было.
+  final SettingsApiService? api;
+  final TablesApiService? tablesApi;
 
   @override
-  State<ServiceChargesBlock> createState() => _ServiceChargesBlockState();
+  State<ServiceChargesBlock> createState() => ServiceChargesBlockState();
 }
 
-class _ServiceChargesBlockState extends State<ServiceChargesBlock> {
-  final SettingsApiService _api = SettingsApiService();
-  final TablesApiService _tables = TablesApiService();
+class ServiceChargesBlockState extends State<ServiceChargesBlock> {
+  late final SettingsApiService _api = widget.api ?? SettingsApiService();
+  late final TablesApiService _tables = widget.tablesApi ?? TablesApiService();
 
   final TextEditingController _name = TextEditingController();
   final TextEditingController _amount = TextEditingController();
@@ -134,7 +156,17 @@ class _ServiceChargesBlockState extends State<ServiceChargesBlock> {
     return out.isEmpty ? null : out.join(' · ');
   }
 
+  bool get _canAddNew => !_loading && !_saving && _editing == null;
+
+  @override
+  void setState(VoidCallback fn) {
+    super.setState(fn);
+    widget.canAddNew?.value = _canAddNew;
+  }
+
   void _openForm([ServiceGroup? group]) {
+    // Посреди сохранения форму не трогаем: её значения уже пишутся.
+    if (_saving) return;
     final row = group?.first;
     setState(() {
       _editing = row?.id ?? '';
@@ -189,6 +221,17 @@ class _ServiceChargesBlockState extends State<ServiceChargesBlock> {
       return;
     }
 
+    // Всё, что уйдёт на бокс, снято с формы до первого запроса: сохранение
+    // услуги на несколько залов — цикл запросов, и каждая строка должна
+    // получить одни и те же значения, что бы ни случилось с формой по пути.
+    final direction = _direction;
+    final type = _type;
+    final auto = _auto;
+    final onBooking = _onBooking;
+    final editingRows = _editingRows;
+    final chosen = _where;
+    final floor = _floor;
+
     setState(() {
       _saving = true;
       _error = null;
@@ -196,18 +239,18 @@ class _ServiceChargesBlockState extends State<ServiceChargesBlock> {
     try {
       // Стол зала, выбранного целиком, отдельно не пишется — иначе заказ за
       // ним получил бы услугу дважды. Ничего не отмечено — значит везде.
-      var where = normalizeWhere(_where, _floor);
+      var where = normalizeWhere(chosen, floor);
       if (where.isEmpty) where = const ServiceWhere(everywhere: true);
-      final plan = planServiceSave(_editingRows, where);
+      final plan = planServiceSave(editingRows, where);
       Future<void> write(ServiceChargeRow row, [ServicePlace? place]) =>
           _api.updateServiceCharge(
             row.id,
             name: name,
-            direction: _direction,
-            chargeType: _type,
-            isAuto: _auto,
+            direction: direction,
+            chargeType: type,
+            isAuto: auto,
             staffSharePercent: share,
-            onBooking: _onBooking,
+            onBooking: onBooking,
             amount: amount,
             hallId: place?.hallId,
             tableId: place?.tableId,
@@ -223,11 +266,11 @@ class _ServiceChargesBlockState extends State<ServiceChargesBlock> {
       for (final place in plan.create) {
         await _api.createServiceCharge(
           name: name,
-          direction: _direction,
-          chargeType: _type,
-          isAuto: _auto,
+          direction: direction,
+          chargeType: type,
+          isAuto: auto,
           staffSharePercent: share,
-          onBooking: _onBooking,
+          onBooking: onBooking,
           amount: amount,
           hallId: place.hallId,
           tableId: place.tableId,
@@ -265,20 +308,24 @@ class _ServiceChargesBlockState extends State<ServiceChargesBlock> {
     }
   }
 
+  /// Форма новой услуги — по плитке «Добавить услугу» справа.
+  void openNewForm() {
+    if (_canAddNew) _openForm();
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = l10nOf(context);
+    final groups = groupServiceCharges(_charges);
 
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(l10n.serviceCharges, style: AppStyle.h4Semibold),
-        const SizedBox(height: 6),
-        Text(
-          l10n.serviceChargesHint,
-          style: AppStyle.b2Regular.copyWith(color: AppColors.textSecondary),
+        SettingsGroupHead(title: l10n.serviceCharges),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(6, 0, 6, 8),
+          child: SettingsNote(l10n.serviceChargesHint),
         ),
-        const SizedBox(height: 20),
         if (_loading)
           const Center(
             child: Padding(
@@ -288,36 +335,37 @@ class _ServiceChargesBlockState extends State<ServiceChargesBlock> {
           )
         else ...[
           if (_charges.isEmpty && _editing == null)
-            Text(
-              l10n.noServiceCharges,
-              style: AppStyle.b2Regular.copyWith(color: AppColors.textTertiary),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              child: SettingsNote(l10n.noServiceCharges),
             ),
-          for (final group in groupServiceCharges(_charges))
-            _row(context, group),
+          for (final (i, group) in groups.indexed)
+            _row(context, group, last: i == groups.length - 1),
           if (_editing != null) ...[
             const SizedBox(height: 12),
             _form(context),
-          ] else ...[
+          ] else if (!widget.addByTile) ...[
             const SizedBox(height: 12),
-            DsButton(
-              label: l10n.addServiceCharge,
-              icon: Icons.add,
-              onPressed: () => _openForm(),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: SettingsButton(
+                label: l10n.addServiceCharge,
+                icon: Icons.add,
+                onPressed: () => _openForm(),
+              ),
             ),
           ],
-          if (_error != null && _editing == null) ...[
-            const SizedBox(height: 12),
-            Text(
-              _error!,
-              style: AppStyle.b2Regular.copyWith(color: AppColors.textError),
+          if (_error != null && _editing == null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(6, 12, 6, 0),
+              child: SettingsNote(_error!, color: AppColors.tintInk),
             ),
-          ],
         ],
       ],
     );
   }
 
-  Widget _row(BuildContext context, ServiceGroup group) {
+  Widget _row(BuildContext context, ServiceGroup group, {bool last = false}) {
     final l10n = l10nOf(context);
     final row = group.first;
     // Все места услуги одной строкой: залы целиком, потом отдельные столы.
@@ -329,74 +377,83 @@ class _ServiceChargesBlockState extends State<ServiceChargesBlock> {
         ? '$sign${_formatAmount(row)} %'
         : '$sign${Money.format(row.amount)}';
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpace.s2),
-      child: InkWell(
-        onTap: () => _openForm(group),
-        borderRadius: BorderRadius.circular(AppRadius.r12),
-        child: Container(
-          padding: const EdgeInsets.all(AppSpace.s3),
-          decoration: BoxDecoration(
-            color: AppColors.backgroundSecondary,
-            borderRadius: BorderRadius.circular(AppRadius.r12),
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(row.name, style: AppStyle.b1Medium),
-                    const SizedBox(height: 2),
-                    Text(
-                      // Сама услуга встаёт или её добавляет кассир, и если
-                      // сама — то куда: во все заказы за столом или только в
-                      // заказы одного зала. Без этой строки список не
-                      // отличает обслуживание от пробкового сбора.
-                      row.isAuto
-                          ? (hall == null
-                                ? l10n.serviceChargeAutoEverywhere
-                                : l10n.serviceChargeAutoInHall(hall))
-                          : (hall ?? l10n.serviceChargeByHand),
-                      style: AppStyle.b3Regular.copyWith(
-                        color: row.isAuto
-                            ? AppColors.textBrand
-                            : AppColors.textTertiary,
-                      ),
+    return InkWell(
+      onTap: () => _openForm(group),
+      borderRadius: BorderRadius.circular(AppRadius.inner),
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 64),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+        decoration: BoxDecoration(
+          border: last
+              ? null
+              : const Border(bottom: BorderSide(color: AppColors.hair)),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    row.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppStyle.body.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.ink,
                     ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    // Сама услуга встаёт или её добавляет кассир, и если
+                    // сама — то куда: во все заказы за столом или только в
+                    // заказы одного зала. Без этой строки список не
+                    // отличает обслуживание от пробкового сбора.
+                    row.isAuto
+                        ? (hall == null
+                              ? l10n.serviceChargeAutoEverywhere
+                              : l10n.serviceChargeAutoInHall(hall))
+                        : (hall ?? l10n.serviceChargeByHand),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppStyle.caption.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: row.isAuto ? AppColors.ink2 : AppColors.ink3,
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(width: AppSpace.s3),
-              Text(
-                price,
-                style: AppStyle.b1Semibold.copyWith(
-                  color: row.isDiscount
-                      ? AppColors.textSuccess
-                      : AppColors.textPrimary,
-                ),
+            ),
+            const SizedBox(width: AppSpace.s3),
+            Text(
+              price,
+              maxLines: 1,
+              softWrap: false,
+              style: AppStyle.body.copyWith(
+                fontWeight: FontWeight.w800,
+                color: row.isDiscount ? AppColors.ok : AppColors.ink,
               ),
-              const SizedBox(width: AppSpace.s3),
-              IconButton(
-                tooltip: l10n.delete,
-                icon: const Icon(
-                  Icons.delete_outline,
-                  size: 20,
-                  color: AppColors.textTertiary,
-                ),
-                onPressed: () => showConfirmDialog(
-                  context: context,
-                  title: l10n.deleteServiceCharge,
-                  message: l10n.deleteServiceChargeConfirm(row.name),
-                  cancelLabel: l10n.cancel,
-                  confirmLabel: l10n.delete,
-                  confirmIsDestructive: true,
-                  onConfirm: () => _delete(group),
-                ),
+            ),
+            const SizedBox(width: AppSpace.s3),
+            GlassIconButton(
+              icon: Icons.delete_outline,
+              tooltip: l10n.delete,
+              size: AppLayout.touchMin,
+              level: GlassLevel.strong,
+              color: AppColors.tintInk,
+              blur: false,
+              onPressed: () => showConfirmDialog(
+                context: context,
+                title: l10n.deleteServiceCharge,
+                message: l10n.deleteServiceChargeConfirm(row.name),
+                cancelLabel: l10n.cancel,
+                confirmLabel: l10n.delete,
+                confirmIsDestructive: true,
+                onConfirm: () => _delete(group),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -404,157 +461,105 @@ class _ServiceChargesBlockState extends State<ServiceChargesBlock> {
 
   Widget _form(BuildContext context) {
     final l10n = l10nOf(context);
+    const gap = SizedBox(height: AppSpace.g6);
+    final digits = [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))];
 
     return Container(
-      padding: const EdgeInsets.all(AppSpace.s4),
+      padding: const EdgeInsets.all(AppSpace.g6),
       decoration: BoxDecoration(
-        color: AppColors.backgroundDefault,
-        borderRadius: BorderRadius.circular(AppRadius.r12),
-        border: Border.all(color: AppColors.borderDefault),
+        color: AppColors.solid,
+        borderRadius: BorderRadius.circular(AppRadius.tile),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          TextField(
+          SettingsTextField(
             controller: _name,
-            style: AppStyle.b2Medium,
-            decoration: InputDecoration(
-              labelText: l10n.serviceChargeNameField,
-              hintText: l10n.serviceChargeNameHint,
-              filled: true,
-              fillColor: AppColors.white,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
+            label: l10n.serviceChargeNameField,
+            hintText: l10n.serviceChargeNameHint,
           ),
-          const SizedBox(height: AppSpace.s3),
+          gap,
           // Сначала знак, потом вид цены: «минус двадцать процентов» и
           // читается в этом порядке.
-          DsSegment<String>(
+          SettingsChoice<String>(
             value: _direction,
             onChanged: (value) => setState(() => _direction = value),
             items: [
-              DsSegmentItem(
-                value: 'CHARGE',
-                label: l10n.serviceDirectionCharge,
-              ),
-              DsSegmentItem(
-                value: 'DISCOUNT',
-                label: l10n.serviceDirectionDiscount,
-              ),
+              ('CHARGE', l10n.serviceDirectionCharge),
+              ('DISCOUNT', l10n.serviceDirectionDiscount),
             ],
           ),
-          const SizedBox(height: AppSpace.s3),
-          DsSegment<String>(
+          const SizedBox(height: AppSpace.g3),
+          SettingsChoice<String>(
             value: _type,
             onChanged: (value) => setState(() => _type = value),
             items: [
-              DsSegmentItem(value: 'FIXED', label: l10n.serviceChargeFixed),
-              DsSegmentItem(
-                value: 'PERCENT',
-                label: l10n.serviceChargePercentType,
-              ),
+              ('FIXED', l10n.serviceChargeFixed),
+              ('PERCENT', l10n.serviceChargePercentType),
             ],
           ),
-          const SizedBox(height: AppSpace.s3),
+          gap,
           SizedBox(
-            width: 180,
-            child: TextField(
+            width: 200,
+            child: SettingsTextField(
               controller: _amount,
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
-              ),
-              inputFormatters: [
-                FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
-              ],
-              style: AppStyle.b2Medium,
-              decoration: InputDecoration(
-                labelText: l10n.serviceChargeAmountField,
-                suffixText: _type == 'PERCENT' ? '%' : Money.currency,
-                filled: true,
-                fillColor: AppColors.white,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
+              label: l10n.serviceChargeAmountField,
+              suffix: _type == 'PERCENT' ? '%' : Money.currency,
+              numeric: true,
+              inputFormatters: digits,
             ),
           ),
-          const SizedBox(height: AppSpace.s3),
+          gap,
           _wherePicker(context),
-          const SizedBox(height: AppSpace.s3),
+          gap,
           // Та самая галочка, ради которой обслуживание и переехало сюда:
           // услуга с ней встаёт на каждый заказ за столом сама. С залом —
           // только на заказы этого зала, без зала — на все. Навынос и на
           // доставку автоуслуги не попадают: за ними никто не ухаживал.
-          SwitchListTile.adaptive(
+          SettingsSwitch(
+            label: l10n.serviceChargeAuto,
+            hint: l10n.serviceChargeAutoHint,
             value: _auto,
             onChanged: (value) => setState(() => _auto = value),
-            contentPadding: EdgeInsets.zero,
-            title: Text(l10n.serviceChargeAuto, style: AppStyle.b2Medium),
-            subtitle: Text(
-              l10n.serviceChargeAutoHint,
-              style: AppStyle.b3Regular.copyWith(color: AppColors.textTertiary),
-            ),
           ),
-          const SizedBox(height: AppSpace.s3),
+          // Плата за придержанный стол: встаёт на заказ у брони, один раз на
+          // бронь, а не на каждый заказ за столом.
+          SettingsSwitch(
+            label: l10n.serviceChargeOnBooking,
+            hint: l10n.serviceChargeOnBookingHint,
+            value: _onBooking,
+            onChanged: (value) => setState(() => _onBooking = value),
+          ),
+          gap,
           // Доля персонала (Расул, 17 дек 2026): сколько из этой услуги идёт
           // официантам. По ней официант видит свой заработок, и по ней же
           // считается, сколько залу отдавать. Пусто — услуга к деньгам зала
           // отношения не имеет: время столов, кабинка, бронь.
           SizedBox(
-            width: 180,
-            child: TextField(
+            width: 200,
+            child: SettingsTextField(
               controller: _staffShare,
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
-              ),
-              inputFormatters: [
-                FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
-              ],
-              style: AppStyle.b2Medium,
-              decoration: InputDecoration(
-                labelText: l10n.serviceChargeStaffShare,
-                helperText: l10n.serviceChargeStaffShareHint,
-                helperMaxLines: 3,
-                suffixText: '%',
-                filled: true,
-                fillColor: AppColors.white,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
+              label: l10n.serviceChargeStaffShare,
+              suffix: '%',
+              numeric: true,
+              inputFormatters: digits,
             ),
           ),
-          const SizedBox(height: AppSpace.s3),
-          // Плата за придержанный стол: встаёт на заказ у брони, один раз на
-          // бронь, а не на каждый заказ за столом.
-          SwitchListTile.adaptive(
-            value: _onBooking,
-            onChanged: (value) => setState(() => _onBooking = value),
-            contentPadding: EdgeInsets.zero,
-            title: Text(l10n.serviceChargeOnBooking, style: AppStyle.b2Medium),
-            subtitle: Text(
-              l10n.serviceChargeOnBookingHint,
-              style: AppStyle.b3Regular.copyWith(color: AppColors.textTertiary),
-            ),
-          ),
+          const SizedBox(height: 6),
+          SettingsNote(l10n.serviceChargeStaffShareHint),
           if (_error != null) ...[
             const SizedBox(height: AppSpace.s3),
-            Text(
-              _error!,
-              style: AppStyle.b2Regular.copyWith(color: AppColors.textError),
-            ),
+            SettingsNote(_error!, color: AppColors.tintInk),
           ],
-          const SizedBox(height: AppSpace.s4),
+          const SizedBox(height: AppSpace.g7),
           Row(
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
-              DsButton(label: l10n.cancel, onPressed: _closeForm),
-              const SizedBox(width: AppSpace.s3),
-              DsButton.primary(
-                label: l10n.save,
-                busy: _saving,
+              SettingsButton(label: l10n.cancel, onPressed: _closeForm),
+              const SizedBox(width: AppSpace.g3),
+              SettingsButton(
+                label: _saving ? '…' : l10n.save,
+                primary: true,
                 onPressed: _saving ? null : _save,
               ),
             ],
@@ -594,28 +599,40 @@ class _ServiceChargesBlockState extends State<ServiceChargesBlock> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(l10n.serviceChargeWhere, style: AppStyle.b2Medium),
-        const SizedBox(height: 4),
         Text(
-          l10n.serviceChargeWhereHint,
-          style: AppStyle.b3Regular.copyWith(color: AppColors.textTertiary),
+          l10n.serviceChargeWhere,
+          style: AppStyle.label.copyWith(
+            fontWeight: FontWeight.w700,
+            color: AppColors.ink2,
+          ),
         ),
+        const SizedBox(height: 2),
+        SettingsNote(l10n.serviceChargeWhereHint),
         const SizedBox(height: AppSpace.s2),
-        DsTagChip(
+        GlassChoicePill(
           label: l10n.serviceChargeAllTables,
           selected: all,
-          onTap: () =>
+          onPressed: () =>
               setState(() => _where = const ServiceWhere(everywhere: true)),
         ),
         for (final hall in floor) ...[
           const SizedBox(height: AppSpace.s3),
           Row(
             children: [
-              Expanded(child: Text(hall.name, style: AppStyle.b2Medium)),
-              DsTagChip(
+              Expanded(
+                child: Text(
+                  hall.name,
+                  style: AppStyle.label.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.ink,
+                  ),
+                ),
+              ),
+              GlassChoicePill(
                 label: l10n.serviceChargeWholeHall,
                 selected: _where.hallIds.contains(hall.id),
-                onTap: () => setState(() => _where = toggleHall(_where, hall)),
+                onPressed: () =>
+                    setState(() => _where = toggleHall(_where, hall)),
               ),
             ],
           ),
@@ -626,12 +643,12 @@ class _ServiceChargesBlockState extends State<ServiceChargesBlock> {
               runSpacing: AppSpace.s2,
               children: [
                 for (final table in hall.tables)
-                  DsTagChip(
+                  GlassChoicePill(
                     label: table.name,
                     selected:
                         _where.hallIds.contains(hall.id) ||
                         _where.tableIds.contains(table.id),
-                    onTap: () => toggleTableIn(hall, table.id),
+                    onPressed: () => toggleTableIn(hall, table.id),
                   ),
               ],
             ),

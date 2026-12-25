@@ -7440,4 +7440,149 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get ordersGlassCourierPaid => 'Courier paid';
+
+  @override
+  String get secGlassRailManage => 'Manage';
+
+  @override
+  String get secGlassRailReview => 'To review';
+
+  @override
+  String get secGlassRailAccounting => 'Accounting';
+
+  @override
+  String get secGlassRailPromotions => 'Promos';
+
+  @override
+  String get secGlassNavSubMenu => 'Categories, dishes, extras and combos';
+
+  @override
+  String get secGlassMenuShowcase => 'Showcase';
+
+  @override
+  String get secGlassStockCountShort => 'Stocktake';
+
+  @override
+  String get secGlassBackToStock => 'To stock';
+
+  @override
+  String get secGlassBackToReceiving => 'To receiving';
+
+  @override
+  String get secGlassBackToCount => 'To the count';
+
+  @override
+  String get secGlassBackToMenu => 'To the menu';
+
+  @override
+  String secGlassMenuOnSale(int count) {
+    return '$count on sale';
+  }
+
+  @override
+  String get secGlassMenuNewDish => 'New dish';
+
+  @override
+  String get secGlassMenuCategory => 'Category';
+
+  @override
+  String get secGlassMenuOrder => 'Order';
+
+  @override
+  String get secGlassMenuOrderDone => 'Done';
+
+  @override
+  String get secGlassMenuNoCategory => 'Pick a category on the left';
+
+  @override
+  String get secGlassMenuAllExtras => 'All extras';
+
+  @override
+  String get secGlassMenuAllCombos => 'All combos';
+
+  @override
+  String secGlassMenuInDishes(int count) {
+    return 'In dishes: $count';
+  }
+
+  @override
+  String get secGlassPickRow => 'Pick a row on the left';
+
+  @override
+  String secGlassCountCounted(int count) {
+    return 'counted $count';
+  }
+
+  @override
+  String get secGlassCountDiff => 'Difference';
+
+  @override
+  String get secGlassCountReason => 'Reason for the difference';
+
+  @override
+  String secGlassCountReasonOf(String reason) {
+    return 'Reason: $reason';
+  }
+
+  @override
+  String get secGlassCountReasonMissing => 'Pick a reason';
+
+  @override
+  String get secGlassHallRename => 'Rename';
+
+  @override
+  String get secGlassHallNoWaiter => 'No waiter assigned';
+
+  @override
+  String secGlassHallTables(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count tables',
+      one: '$count table',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get secGlassDishMain => 'Main';
+
+  @override
+  String get secGlassDishPrice => 'Price and portions';
+
+  @override
+  String get secGlassTillPrinterTile => 'Till printer';
+
+  @override
+  String get secGlassHandOverTile => 'Hand over till';
+
+  @override
+  String get secGlassMoveUp => 'Move up';
+
+  @override
+  String get secGlassMoveDown => 'Move down';
+
+  @override
+  String get secGlassMenuFind => 'Find';
+
+  @override
+  String get secGlassMenuSearchHint => 'Category or dish';
+
+  @override
+  String secGlassMenuFound(int count) {
+    return 'Found: $count';
+  }
+
+  @override
+  String get secGlassNothingFound => 'Nothing found';
+
+  @override
+  String secGlassTillPrinterAsk(String name) {
+    return 'Print this till\'s receipts on \"$name\"?';
+  }
+
+  @override
+  String secGlassTillPrinterSet(String name) {
+    return 'This till now prints receipts on \"$name\"';
+  }
 }

@@ -4202,5 +4202,102 @@
   },
   "ordersGlassHandOverBody": "The bag goes to the guest. “Handed over” cannot be undone at the till.",
   "ordersGlassPreorder": "Preorder",
-  "ordersGlassCourierPaid": "Courier paid"
+  "ordersGlassCourierPaid": "Courier paid",
+  "secGlassRailManage": "Manage",
+  "secGlassRailReview": "To review",
+  "secGlassRailAccounting": "Accounting",
+  "secGlassRailPromotions": "Promos",
+  "secGlassNavSubMenu": "Categories, dishes, extras and combos",
+  "secGlassMenuShowcase": "Showcase",
+  "secGlassStockCountShort": "Stocktake",
+  "secGlassBackToStock": "To stock",
+  "secGlassBackToReceiving": "To receiving",
+  "secGlassBackToCount": "To the count",
+  "secGlassBackToMenu": "To the menu",
+  "secGlassMenuOnSale": "{count} on sale",
+  "secGlassMenuNewDish": "New dish",
+  "secGlassMenuCategory": "Category",
+  "secGlassMenuOrder": "Order",
+  "secGlassMenuOrderDone": "Done",
+  "secGlassMenuNoCategory": "Pick a category on the left",
+  "@secGlassMenuOnSale": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "secGlassMenuAllExtras": "All extras",
+  "secGlassMenuAllCombos": "All combos",
+  "secGlassMenuInDishes": "In dishes: {count}",
+  "@secGlassMenuInDishes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "secGlassPickRow": "Pick a row on the left",
+  "secGlassCountCounted": "counted {count}",
+  "secGlassCountDiff": "Difference",
+  "secGlassCountReason": "Reason for the difference",
+  "secGlassCountReasonOf": "Reason: {reason}",
+  "secGlassCountReasonMissing": "Pick a reason",
+  "@secGlassCountCounted": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@secGlassCountReasonOf": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "secGlassHallRename": "Rename",
+  "secGlassHallNoWaiter": "No waiter assigned",
+  "secGlassHallTables": "{count, plural, one{{count} table} other{{count} tables}}",
+  "@secGlassHallTables": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "secGlassDishMain": "Main",
+  "secGlassDishPrice": "Price and portions",
+  "secGlassTillPrinterTile": "Till printer",
+  "secGlassHandOverTile": "Hand over till",
+  "secGlassMoveUp": "Move up",
+  "secGlassMoveDown": "Move down",
+  "secGlassMenuFind": "Find",
+  "secGlassMenuSearchHint": "Category or dish",
+  "secGlassMenuFound": "Found: {count}",
+  "@secGlassMenuFound": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "secGlassNothingFound": "Nothing found",
+  "secGlassTillPrinterAsk": "Print this till's receipts on \"{name}\"?",
+  "@secGlassTillPrinterAsk": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "secGlassTillPrinterSet": "This till now prints receipts on \"{name}\"",
+  "@secGlassTillPrinterSet": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

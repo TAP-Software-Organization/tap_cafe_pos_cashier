@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+
+import '../../../utils/tokens.dart';
+import '../../../widgets/glass_section_scaffold.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -8,7 +11,6 @@ import '../../../models/models.dart';
 import '../../../providers/language_provider.dart';
 import '../../../utils/colors.dart';
 import '../../../utils/style.dart';
-import '../../../widgets/buttons.dart';
 import '../../../widgets/confirm_dialog.dart';
 import '../../../utils/menu_id_registry.dart';
 import '../../../utils/money.dart';
@@ -24,6 +26,13 @@ class ModificatorRow extends StatefulWidget {
   final VoidCallback? onCancel;
   final VoidCallback? onDelete;
 
+  /// В скольких блюдах стоит дополнение. Null — не считали.
+  final int? dishCount;
+
+  /// Правка открылась или закрылась — вкладка по этому знает, что смена
+  /// отбора слева унесла бы несохранённое.
+  final ValueChanged<bool>? onEditingChanged;
+
   const ModificatorRow({
     super.key,
     this.modificator,
@@ -31,14 +40,37 @@ class ModificatorRow extends StatefulWidget {
     this.onSaved,
     this.onCancel,
     this.onDelete,
+    this.dishCount,
+    this.onEditingChanged,
   });
 
   @override
   State<ModificatorRow> createState() => ModificatorRowState();
 }
 
-class ModificatorRowState extends State<ModificatorRow> {
-  bool _isEditing = false;
+class ModificatorRowState extends State<ModificatorRow>
+    with AutomaticKeepAliveClientMixin {
+  // Читается ещё до своего initState: примесь спрашивает wantKeepAlive.
+  late bool _isEditing = widget.isCreating;
+
+  /// Открытая правка переживает прокрутку списка: строку, ушедшую за край,
+  /// список иначе разобрал бы вместе с набранным.
+  @override
+  bool get wantKeepAlive => _isEditing;
+
+  bool get isEditing => _isEditing;
+  bool _reportedEditing = false;
+
+  @override
+  void setState(VoidCallback fn) {
+    super.setState(fn);
+    updateKeepAlive();
+    if (_isEditing != _reportedEditing && !widget.isCreating) {
+      _reportedEditing = _isEditing;
+      widget.onEditingChanged?.call(_isEditing);
+    }
+  }
+
   bool _isSaving = false;
   late TextEditingController _nameTmController;
   late TextEditingController _nameRuController;
@@ -182,13 +214,16 @@ class ModificatorRowState extends State<ModificatorRow> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final lang = LanguageProvider.instance.lang;
     return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        border: Border(
-          top: BorderSide(color: AppColors.borderDefault, width: 1),
-        ),
+      constraints: const BoxConstraints(minHeight: 66),
+      padding: EdgeInsets.symmetric(
+        horizontal: 6,
+        vertical: _isEditing ? 12 : 8,
+      ),
+      decoration: const BoxDecoration(
+        border: Border(top: BorderSide(color: AppColors.hair, width: 1)),
       ),
       child: _isEditing
           ? _buildExpandedForm(context)
@@ -196,53 +231,68 @@ class ModificatorRowState extends State<ModificatorRow> {
     );
   }
 
+  /// Строка макета GlassMenu: название и серая вторая строка, цена,
+  /// таблетка «Изменить»; техкарта и удаление — под «⋯».
   Widget _buildCollapsedRow(BuildContext context, String lang) {
+    final l10n = l10nOf(context);
+    final extra = widget.modificator!;
+    final dishes = widget.dishCount;
     return Row(
       children: [
-        Container(width: 1, height: 24, color: AppColors.borderDefault),
-        SizedBox(width: 16),
-        Text(
-          widget.modificator != null
-              ? widget.modificator!.getNameForLang(lang)
-              : '',
-          style: AppStyle.h5Medium,
+        const SizedBox(width: 6),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                extra.getNameForLang(lang),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppStyle.body.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.ink,
+                ),
+              ),
+              if (dishes != null && dishes > 0)
+                Text(
+                  l10n.secGlassMenuInDishes(dishes),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppStyle.caption.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.ink2,
+                  ),
+                ),
+            ],
+          ),
         ),
-        SizedBox(width: 16),
-        Container(width: 1, height: 24, color: AppColors.borderDefault),
-        SizedBox(width: 16),
-        Text(Money.format(widget.modificator!.price), style: AppStyle.h5Medium),
-        SizedBox(width: 16),
-        Container(width: 1, height: 24, color: AppColors.borderDefault),
-        Spacer(),
+        const SizedBox(width: 10),
+        Text(
+          Money.format(extra.price),
+          maxLines: 1,
+          softWrap: false,
+          style: AppStyle.sum.copyWith(
+            fontSize: 17,
+            fontWeight: FontWeight.w800,
+            color: AppColors.ink,
+          ),
+        ),
+        const SizedBox(width: 12),
+        GlassRowEditPill(
+          label: l10n.edit,
+          onPressed: () => setState(() => _isEditing = true),
+        ),
+        const SizedBox(width: 6),
         // Доп — такая же еда, как блюдо: двойной сыр уходит с полки и стоит
         // денег. Техкарту ему заводили только в кабинете, а зовут за неё
         // кассу (Расул, 16 дек 2026).
-        AppButton(
-          onPressed: _openTechCard,
-          text: l10nOf(context).catalogTechCard,
-          style: AppStyle.b1Semibold,
-          color: AppColors.backgroundDefault,
-          boxShadow: const [],
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
-        ),
-        const SizedBox(width: 12),
-        AppButton(
-          onPressed: () => setState(() => _isEditing = true),
-          text: l10nOf(context).edit,
-          style: AppStyle.b1Semibold,
-          color: AppColors.backgroundDefault,
-          boxShadow: [],
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
-        ),
-        const SizedBox(width: 12),
-        AppButton(
-          onPressed: _handleDelete,
-          text: l10nOf(context).delete,
-
-          style: AppStyle.b1Semibold.copyWith(color: AppColors.textError),
-          color: AppColors.backgroundErrorSoft,
-          boxShadow: [],
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+        GlassRowMore(
+          tooltip: l10n.glassMore,
+          items: [
+            (l10n.catalogTechCard, _openTechCard, false),
+            (l10n.delete, _handleDelete, true),
+          ],
         ),
       ],
     );
@@ -280,153 +330,69 @@ class ModificatorRowState extends State<ModificatorRow> {
   }
 
   Widget _buildExpandedForm(BuildContext context) {
+    final l10n = l10nOf(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Column(
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _nameTmController,
-                    decoration: InputDecoration(
-                      hintText: l10nOf(context).turkmenName,
-                      hintStyle: AppStyle.b2Medium.copyWith(
-                        color: AppColors.textDisabled,
-                      ),
-                      fillColor: AppColors.backgroundSecondary,
-                      filled: true,
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 10,
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
-                        borderSide: BorderSide(color: AppColors.borderSubtle),
-                      ),
-                    ),
-                    style: AppStyle.b2Medium,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: TextField(
-                    controller: _nameRuController,
-                    decoration: InputDecoration(
-                      hintText: l10nOf(context).russianName,
-                      hintStyle: AppStyle.b2Medium.copyWith(
-                        color: AppColors.textDisabled,
-                      ),
-                      fillColor: AppColors.backgroundSecondary,
-                      filled: true,
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 10,
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
-                        borderSide: BorderSide(color: AppColors.borderSubtle),
-                      ),
-                    ),
-                    style: AppStyle.b2Medium,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: TextField(
-                    controller: _nameEnController,
-                    decoration: InputDecoration(
-                      hintText: l10nOf(context).englishName,
-                      hintStyle: AppStyle.b2Medium.copyWith(
-                        color: AppColors.textDisabled,
-                      ),
-                      fillColor: AppColors.backgroundSecondary,
-                      filled: true,
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 10,
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
-                        borderSide: BorderSide(color: AppColors.borderSubtle),
-                      ),
-                    ),
-                    style: AppStyle.b2Medium,
-                  ),
-                ),
-              ],
+            Expanded(
+              child: DsField(
+                label: l10n.turkmenName,
+                controller: _nameTmController,
+              ),
             ),
-            const SizedBox(height: 16),
-            Row(
-              children: [
-                SizedBox(
-                  width: 160,
-                  child: TextField(
-                    controller: _priceController,
-                    inputFormatters: [
-                      FilteringTextInputFormatter.deny(RegExp(r'[^0-9.]')),
-                      FilteringTextInputFormatter.allow(
-                        RegExp(r'^\d*\.?\d{0,2}$'),
-                      ),
-                    ],
-                    keyboardType: TextInputType.number,
-                    decoration: InputDecoration(
-                      hintText: '0.00',
-                      hintStyle: AppStyle.b2Medium.copyWith(
-                        color: AppColors.textDisabled,
-                      ),
-                      fillColor: AppColors.backgroundSecondary,
-                      filled: true,
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 10,
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
-                        borderSide: BorderSide(color: AppColors.borderSubtle),
-                      ),
-                      suffixIcon: Padding(
-                        padding: const EdgeInsets.only(right: 12, top: 10),
-                        child: Text(
-                          Money.currency,
-                          style: AppStyle.b2Medium.copyWith(
-                            color: AppColors.textTertiary,
-                          ),
-                        ),
-                      ),
-                    ),
-                    style: AppStyle.b2Medium,
-                  ),
-                ),
-
-                Spacer(),
-                AppButton.primary(
-                  onPressed: _isSaving ? () {} : () => _handleSave(),
-                  text: widget.isCreating
-                      ? l10nOf(context).addExtra
-                      : l10nOf(context).save,
-                  style: AppStyle.b1Semibold,
-                  boxShadow: [],
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 20,
-                    vertical: 8,
-                  ),
-                ),
-                const SizedBox(width: 10),
-                AppButton(
-                  onPressed: _handleCancel,
-                  text: l10nOf(context).cancel,
-                  style: AppStyle.b1Semibold,
-                  color: AppColors.backgroundDefault,
-                  boxShadow: [],
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 20,
-                    vertical: 8,
-                  ),
-                ),
-              ],
+            const SizedBox(width: 8),
+            Expanded(
+              child: DsField(
+                label: l10n.russianName,
+                controller: _nameRuController,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: DsField(
+                label: l10n.englishName,
+                controller: _nameEnController,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            SizedBox(
+              width: 160,
+              child: DsField(
+                label: '${l10n.price}, ${Money.currency}',
+                controller: _priceController,
+                hintText: '0.00',
+                keyboardType: TextInputType.number,
+                inputFormatters: [
+                  FilteringTextInputFormatter.deny(RegExp(r'[^0-9.]')),
+                  FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,2}$')),
+                ],
+              ),
+            ),
+            const Spacer(),
+            GlassPill(
+              label: l10n.cancel,
+              tone: GlassPillTone.strong,
+              height: AppLayout.control,
+              blur: false,
+              onPressed: _handleCancel,
+            ),
+            const SizedBox(width: 8),
+            // Чёрная, не красная: красным на экране остаётся одна плитка справа.
+            GlassPill(
+              label: widget.isCreating ? l10n.addExtra : l10n.save,
+              tone: GlassPillTone.selected,
+              height: AppLayout.control,
+              blur: false,
+              onPressed: _isSaving ? null : _handleSave,
             ),
           ],
         ),
