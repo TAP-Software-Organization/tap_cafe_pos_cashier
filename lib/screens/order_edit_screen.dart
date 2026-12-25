@@ -192,6 +192,15 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
   /// чеке и само не исчезает: это деньги.
   String? _moveError;
 
+  /// Идёт действие плитки — от касания до ответа бокса, вместе с его окном.
+  /// У «Принять», «Принять дозаказ» окна нет, и второе касание без этого
+  /// ушло бы в бокс вторым запросом.
+  bool _acting = false;
+
+  /// Экран занят: сохраняет, ведёт ход с деньгами или делает действие.
+  /// Пока так, не нажимается ничего, что ходит в бокс.
+  bool get _busy => _saving || _moveBusy || _acting;
+
   /// У бокса уже спросили, кто везёт этот заказ.
   bool _askedCourier = false;
 
@@ -697,11 +706,26 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
   /// себя как карточка в списке: заказ закрыт, отменён, ушёл из списка или
   /// разделён — экран закрывается туда, откуда открыт; иначе показывает
   /// заказ, каким он стал.
+  ///
+  /// Одно действие за раз: пока оно идёт (`_acting`), второе не начинается —
+  /// ни той же плиткой, ни соседней.
   Future<void> _act(
     bool Function(OrderActions actions) can,
     Future<void> Function(OrderActions actions) go,
   ) async {
-    if (_saving || _moveBusy) return;
+    if (_busy) return;
+    setState(() => _acting = true);
+    try {
+      await _actOnce(can, go);
+    } finally {
+      if (mounted) setState(() => _acting = false);
+    }
+  }
+
+  Future<void> _actOnce(
+    bool Function(OrderActions actions) can,
+    Future<void> Function(OrderActions actions) go,
+  ) async {
     if (_changed) {
       final l10n = l10nOfRead(context);
       final save = await showDialog<bool>(
@@ -880,7 +904,7 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
                           height: AppLayout.touchMin,
                           horizontalPadding: 14,
                           blur: false,
-                          onPressed: _saving || _moveBusy
+                          onPressed: _busy
                               ? null
                               : () => _act(
                                   (a) => a.canEditGuestName,
@@ -966,7 +990,7 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
     final kind = _typeWas;
     final isTable = kind == OrderType.dineIn;
     final isDelivery = _isDelivery(order);
-    final busy = _saving || _moveBusy;
+    final busy = _busy;
 
     Widget tile(
       String key,
@@ -1409,7 +1433,7 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
         context.watch<AuthProvider>().user?.canCancelOrders ?? false;
     void openDetails() => setState(() => _detailsOpen = true);
     final isDelivery = _type == OrderType.delivery;
-    final busy = _saving || _moveBusy;
+    final busy = _busy;
     // Кто везёт — только у заказа, который на коробке уже доставка.
     final run = _isDelivery(order)
         ? context.read<CouriersBloc>().state.deliveryFor(order.id)
@@ -1795,14 +1819,14 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
     OrderActions actions,
   ) {
     final l10n = l10nOf(context);
-    final busy = _saving || _moveBusy;
+    final busy = _busy;
 
     Widget save() => GlassPrimaryButton(
       key: const ValueKey('order-glass-save'),
       label: l10n.save,
       icon: Icons.check,
       busy: _saving,
-      onPressed: _canSave && !_saving ? _save : null,
+      onPressed: _canSave && !_busy ? _save : null,
     );
 
     if (_changed) return save();

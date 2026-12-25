@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tap_console/blocs/couriers/couriers_bloc.dart';
@@ -34,6 +36,10 @@ class TileBox implements OrdersApiService {
   /// Метод, на который бокс отвечает отказом.
   String? refuse;
 
+  /// Бокс думает: пока задано, ответ на вызов приходит, только когда тест
+  /// его отпустит.
+  Completer<void>? hold;
+
   /// Только то, что меняет заказ: чтение списка не считается.
   List<String> get said => [for (final (name, _) in calls) name];
 
@@ -69,7 +75,7 @@ class TileBox implements OrdersApiService {
     }
     calls.add((name, args));
     onCall?.call(name, args);
-    return Future<void>.value();
+    return hold?.future ?? Future<void>.value();
   }
 }
 

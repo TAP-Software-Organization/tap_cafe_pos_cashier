@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tap_console/models/app_permissions.dart';
@@ -292,6 +294,63 @@ void main() {
       expect(_screen, findsOneWidget);
       expect(_key('order-glass-accept'), findsNothing);
       expect(_tile(tester, 'order-tile-cancel').label, 'Отменить');
+    });
+
+    testWidgets('два касания «Принять» в одном кадре — один вызов бокса', (
+      tester,
+    ) async {
+      final screen = await openOrderTiles(tester, tileOrder(status: 'PENDING'));
+      // Бокс отвечает не сразу: заказ всё ещё «ждёт ответа».
+      final answer = Completer<void>();
+      screen.box.hold = answer;
+
+      await tester.tap(_key('order-glass-accept'));
+      await tester.tap(_key('order-glass-accept'));
+      // И соседняя плитка, пока действие идёт, не начинает своё.
+      await tester.tap(_key('order-tile-cancel'));
+      await tester.pump();
+
+      expect(screen.box.said, ['acceptOrder']);
+      expect(find.text('Отменить заказ?'), findsNothing);
+      expect(_enabled(tester, 'order-tile-cancel'), isFalse);
+
+      screen.box
+        ..hold = null
+        ..order = tileOrder(status: 'COOKING');
+      answer.complete();
+      await tester.pumpAndSettle();
+      expect(screen.box.said, ['acceptOrder']);
+      // Действие кончилось — плитки снова живые.
+      expect(_enabled(tester, 'order-tile-cancel'), isTrue);
+    });
+
+    testWidgets('пока действие идёт, плитки, таблетка гостя и главная кнопка '
+        'выключены', (tester) async {
+      await openOrderTiles(tester, tileOrder(guest: 'Аман'));
+      await tester.tap(_key('order-tile-cancel'));
+      await tester.pump();
+
+      // Окно причины открыто — действие ещё идёт.
+      expect(find.text('Отменить заказ?'), findsOneWidget);
+      for (final key in ['order-tile-bill', 'order-tile-split']) {
+        expect(_enabled(tester, key), isFalse, reason: key);
+      }
+      expect(
+        tester.widget<GlassPill>(_key('order-tile-guest')).onPressed,
+        isNull,
+      );
+      expect(
+        tester.widget<GlassPrimaryButton>(_key('order-glass-pay')).onPressed,
+        isNull,
+      );
+
+      await tester.pumpAndSettle();
+      await _tap(tester, 'cancel-order-no');
+      expect(_enabled(tester, 'order-tile-bill'), isTrue);
+      expect(
+        tester.widget<GlassPill>(_key('order-tile-guest')).onPressed,
+        isNotNull,
+      );
     });
 
     testWidgets('счёт напечатан — «Оплатить» открывает оплату', (tester) async {
