@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../../../widgets/ds/ds.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../blocs/blocs.dart';
@@ -102,13 +104,16 @@ class _HallSectionState extends State<HallSection> {
   Widget build(BuildContext context) {
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
+      // Карточка группы в облике «Стекло»: светлое стекло, скругление 22,
+      // строки внутри — на волосяной линии.
       decoration: BoxDecoration(
-        color: AppColors.backgroundSecondary,
-        borderRadius: BorderRadius.circular(AppRadius.r14),
-        border: Border.all(color: AppColors.borderDefault),
+        color: AppColors.glassFallback,
+        borderRadius: BorderRadius.circular(AppRadius.tile),
+        border: Border.all(color: AppColors.glassEdge),
+        boxShadow: AppShadow.inset,
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(AppRadius.r14),
+        borderRadius: BorderRadius.circular(AppRadius.tile),
         child: Column(
           children: [
             widget.isEditing ? _buildEditHeader() : _buildNormalHeader(),
@@ -162,7 +167,9 @@ class _HallSectionState extends State<HallSection> {
             ),
           ),
           const SizedBox(width: 12),
+          // Чёрная, не красная: красным на экране остаётся одна плитка справа.
           AppButton.primary(
+            color: AppColors.selected,
             height: 40,
             onPressed: _saveHall,
             padding: const EdgeInsets.symmetric(horizontal: 38, vertical: 8),
@@ -171,7 +178,12 @@ class _HallSectionState extends State<HallSection> {
             boxShadow: [],
           ),
           const SizedBox(width: 12),
-          AppButton.secondary(
+          GlassPill(
+            label: l10nOf(context).cancel,
+            tone: GlassPillTone.strong,
+            height: AppLayout.touchMin,
+            horizontalPadding: AppSpace.g6,
+            blur: false,
             onPressed: () {
               context.read<TablesControlBloc>().add(
                 TablesControlCancelEditHall(
@@ -179,12 +191,6 @@ class _HallSectionState extends State<HallSection> {
                 ),
               );
             },
-            height: 40,
-            color: AppColors.backgroundDefault,
-            text: l10nOf(context).cancel,
-            style: AppStyle.b1Semibold,
-            boxShadow: [],
-            padding: const EdgeInsets.symmetric(horizontal: 23, vertical: 8),
           ),
         ],
       ),
@@ -237,35 +243,35 @@ class _HallSectionState extends State<HallSection> {
             const SizedBox(width: 8),
             // Не красная: такая кнопка стоит в шапке каждого зала, а красное
             // на экране одно — «Добавить зал» справа.
-            AppButton.primary(
+            GlassPill(
+              label: l10nOf(context).addTable,
+              tone: GlassPillTone.strong,
+              height: AppLayout.touchMin,
+              horizontalPadding: AppSpace.g6,
+              blur: false,
               onPressed: () => setState(() => _isAddingTable = true),
-              text: l10nOf(context).addTable,
-              color: AppColors.solid,
-              textColor: AppColors.ink,
-              style: AppStyle.b3Semibold.copyWith(color: AppColors.ink),
-              boxShadow: [],
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
             ),
             const SizedBox(width: 8),
-            AppButton.secondary(
+            GlassPill(
+              label: l10nOf(context).edit,
+              tone: GlassPillTone.strong,
+              height: AppLayout.touchMin,
+              horizontalPadding: AppSpace.g6,
+              blur: false,
               onPressed: () {
                 context.read<TablesControlBloc>().add(
                   TablesControlStartEditingHall(widget.hall.id),
                 );
               },
-              text: l10nOf(context).edit,
-              style: AppStyle.b3Semibold,
-              color: AppColors.backgroundDefault,
-              boxShadow: [],
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
             ),
             const SizedBox(width: 8),
-            AppButton(
+            GlassPill(
+              label: l10nOf(context).delete,
+              tone: GlassPillTone.danger,
+              height: AppLayout.touchMin,
+              horizontalPadding: AppSpace.g6,
+              blur: false,
               onPressed: _deleteHall,
-              text: l10nOf(context).delete,
-              style: AppStyle.b3Semibold.copyWith(color: AppColors.textError),
-              color: AppColors.backgroundErrorSoft,
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
             ),
             const SizedBox(width: 8),
             Switch(

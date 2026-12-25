@@ -166,10 +166,40 @@ Future<void> _pump(
   addTearDown(() => tester.pumpWidget(const SizedBox()));
 }
 
-Finder _chip(String label) => find.descendant(
-  of: find.byType(StaffRoleFilter),
-  matching: find.text(label),
-);
+/// Роли в фильтре, слева направо. Фильтр — таблетки; что не вошло в ряд,
+/// лежит под «Ещё», поэтому состав читаем из самого фильтра, а не с экрана.
+List<String> _roles(WidgetTester tester) {
+  final tabs = find.descendant(
+    of: find.byType(StaffRoleFilter),
+    matching: find.byWidgetPredicate((w) => w is GlassTabs<String?>),
+  );
+  if (tabs.evaluate().isEmpty) return const [];
+  return [
+    for (final tab in tester.widget<GlassTabs<String?>>(tabs).tabs) tab.label,
+  ];
+}
+
+/// Выбирает роль: касанием таблетки или, если она ушла под «Ещё», — из
+/// списка.
+Future<void> _pick(WidgetTester tester, String label) async {
+  final onScreen = find.descendant(
+    of: find.byType(StaffRoleFilter),
+    matching: find.text(label),
+  );
+  if (onScreen.evaluate().isEmpty) {
+    await tester.tap(
+      find.descendant(
+        of: find.byType(StaffRoleFilter),
+        matching: find.byIcon(Icons.expand_more),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(label).last);
+  } else {
+    await tester.tap(onScreen);
+  }
+  await tester.pumpAndSettle();
+}
 
 void main() {
   group('полоса фильтров', () {
@@ -178,14 +208,14 @@ void main() {
     ) async {
       await _pump(tester);
 
-      expect(_chip('Все'), findsOneWidget);
-      expect(_chip('Официант'), findsOneWidget);
-      expect(_chip('Администратор'), findsOneWidget);
-      expect(_chip('Кассир'), findsOneWidget);
-      expect(_chip('Складовщик'), findsOneWidget);
+      expect(_roles(tester), contains('Все'));
+      expect(_roles(tester), contains('Официант'));
+      expect(_roles(tester), contains('Администратор'));
+      expect(_roles(tester), contains('Кассир'));
+      expect(_roles(tester), contains('Складовщик'));
       // Эти роли бокс отдаёт, но людей на них нет.
-      expect(_chip('Бухгалтер'), findsNothing);
-      expect(_chip('Шеф-повар'), findsNothing);
+      expect(_roles(tester), isNot(contains('Бухгалтер')));
+      expect(_roles(tester), isNot(contains('Шеф-повар')));
     });
 
     testWidgets('одна роль и ни одного курьера — полосы нет вовсе', (
@@ -205,7 +235,7 @@ void main() {
 
     testWidgets('выбранная роль фильтрует список', (tester) async {
       await _pump(tester);
-      await tester.tap(_chip('Кассир'));
+      await _pick(tester, 'Кассир');
       await tester.pumpAndSettle();
 
       expect(find.byType(StaffRowCard), findsOneWidget);
@@ -217,12 +247,12 @@ void main() {
   group('чип «Курьеры»', () {
     testWidgets('без курьеров его нет', (tester) async {
       await _pump(tester);
-      expect(_chip('Курьеры'), findsNothing);
+      expect(_roles(tester), isNot(contains('Курьеры')));
     });
 
     testWidgets('появляется, когда курьер есть', (tester) async {
       await _pump(tester, couriers: [_courier()]);
-      expect(_chip('Курьеры'), findsOneWidget);
+      expect(_roles(tester), contains('Курьеры'));
     });
 
     testWidgets('без права на доставку его нет даже при курьерах', (
@@ -235,7 +265,7 @@ void main() {
         couriers: [_courier()],
         as: _Auth(permissions: const []),
       );
-      expect(_chip('Курьеры'), findsNothing);
+      expect(_roles(tester), isNot(contains('Курьеры')));
     });
   });
 
@@ -261,12 +291,12 @@ void main() {
     testWidgets('попадает в фильтр по любой из своих ролей', (tester) async {
       await _pump(tester);
 
-      await tester.tap(_chip('Администратор'));
+      await _pick(tester, 'Администратор');
       await tester.pumpAndSettle();
       expect(find.text('Altyn Manager'), findsOneWidget);
       expect(find.byType(StaffRowCard), findsOneWidget);
 
-      await tester.tap(_chip('Складовщик'));
+      await _pick(tester, 'Складовщик');
       await tester.pumpAndSettle();
       expect(find.text('Altyn Manager'), findsOneWidget);
       expect(find.byType(StaffRowCard), findsOneWidget);

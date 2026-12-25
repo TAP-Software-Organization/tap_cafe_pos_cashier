@@ -683,7 +683,9 @@ class ComboEditorState extends State<ComboEditor> {
         const SizedBox(height: 16),
         Row(
           children: [
+            // Чёрная, не красная: красным на экране остаётся одна плитка справа.
             AppButton.primary(
+              color: AppColors.selected,
               onPressed: _isSaving ? () {} : () => _handleSave(),
               text: widget.isCreating ? 'Add Combo' : l10nOf(context).save,
               style: AppStyle.b1Semibold,

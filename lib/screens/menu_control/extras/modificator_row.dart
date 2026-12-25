@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../../../utils/tokens.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -234,32 +236,31 @@ class ModificatorRowState extends State<ModificatorRow> {
         // Доп — такая же еда, как блюдо: двойной сыр уходит с полки и стоит
         // денег. Техкарту ему заводили только в кабинете, а зовут за неё
         // кассу (Расул, 16 дек 2026).
-        AppButton(
+        GlassPill(
+          label: l10nOf(context).catalogTechCard,
+          tone: GlassPillTone.strong,
+          height: AppLayout.touchMin,
+          horizontalPadding: AppSpace.g6,
+          blur: false,
           onPressed: _openTechCard,
-          text: l10nOf(context).catalogTechCard,
-          style: AppStyle.b1Semibold,
-          color: AppColors.backgroundDefault,
-          boxShadow: const [],
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
         ),
         const SizedBox(width: 12),
-        AppButton(
+        GlassPill(
+          label: l10nOf(context).edit,
+          tone: GlassPillTone.strong,
+          height: AppLayout.touchMin,
+          horizontalPadding: AppSpace.g6,
+          blur: false,
           onPressed: () => setState(() => _isEditing = true),
-          text: l10nOf(context).edit,
-          style: AppStyle.b1Semibold,
-          color: AppColors.backgroundDefault,
-          boxShadow: [],
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
         ),
         const SizedBox(width: 12),
-        AppButton(
+        GlassPill(
+          label: l10nOf(context).delete,
+          tone: GlassPillTone.danger,
+          height: AppLayout.touchMin,
+          horizontalPadding: AppSpace.g6,
+          blur: false,
           onPressed: _handleDelete,
-          text: l10nOf(context).delete,
-
-          style: AppStyle.b1Semibold.copyWith(color: AppColors.textError),
-          color: AppColors.backgroundErrorSoft,
-          boxShadow: [],
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
         ),
       ],
     );
@@ -419,7 +420,9 @@ class ModificatorRowState extends State<ModificatorRow> {
                 ),
 
                 Spacer(),
+                // Чёрная, не красная: красным на экране остаётся одна плитка справа.
                 AppButton.primary(
+                  color: AppColors.selected,
                   onPressed: _isSaving ? () {} : () => _handleSave(),
                   text: widget.isCreating
                       ? l10nOf(context).addExtra
@@ -432,16 +435,13 @@ class ModificatorRowState extends State<ModificatorRow> {
                   ),
                 ),
                 const SizedBox(width: 10),
-                AppButton(
+                GlassPill(
+                  label: l10nOf(context).cancel,
+                  tone: GlassPillTone.strong,
+                  height: AppLayout.touchMin,
+                  horizontalPadding: AppSpace.g6,
+                  blur: false,
                   onPressed: _handleCancel,
-                  text: l10nOf(context).cancel,
-                  style: AppStyle.b1Semibold,
-                  color: AppColors.backgroundDefault,
-                  boxShadow: [],
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 20,
-                    vertical: 8,
-                  ),
                 ),
               ],
             ),

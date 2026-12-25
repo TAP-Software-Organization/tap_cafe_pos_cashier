@@ -207,7 +207,9 @@ class CategorySectionState extends State<CategorySection> {
             ),
           ),
           const SizedBox(width: 12),
+          // Чёрная, не красная: красным на экране остаётся одна плитка справа.
           AppButton.primary(
+            color: AppColors.selected,
             height: 40,
             onPressed: () {
               final nameTm = _nameTmController?.text.trim() ?? '';
@@ -236,18 +238,17 @@ class CategorySectionState extends State<CategorySection> {
             boxShadow: [],
           ),
           const SizedBox(width: 16),
-          AppButton.secondary(
+          GlassPill(
+            label: l10nOf(context).cancel,
+            tone: GlassPillTone.strong,
+            height: AppLayout.touchMin,
+            horizontalPadding: AppSpace.g6,
+            blur: false,
             onPressed: () {
               context.read<MenuControlBloc>().add(
                 MenuControlCancelEditCategory(widget.category.id),
               );
             },
-            height: 40,
-            color: AppColors.backgroundDefault,
-            text: l10nOf(context).cancel,
-            style: AppStyle.b1Semibold,
-            boxShadow: [],
-            padding: const EdgeInsets.symmetric(horizontal: 23, vertical: 8),
           ),
         ],
       ),
@@ -343,17 +344,13 @@ class CategorySectionState extends State<CategorySection> {
             if (canManageMenu) ...[
               // Не красная: такая кнопка стоит в шапке каждой категории, а
               // красное на экране одно — «Добавить категорию» справа.
-              AppButton.primary(
+              GlassPill(
+                label: l10nOf(context).addDish,
+                tone: GlassPillTone.strong,
+                height: AppLayout.touchMin,
+                horizontalPadding: AppSpace.g6,
+                blur: false,
                 onPressed: _showAddDishDialog,
-                text: l10nOf(context).addDish,
-                color: AppColors.solid,
-                textColor: AppColors.ink,
-                style: AppStyle.b3Semibold.copyWith(color: AppColors.ink),
-                boxShadow: [],
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 7,
-                ),
               ),
               const SizedBox(width: 4),
               if (widget.onAddExisting != null)
@@ -439,13 +436,16 @@ class CategorySectionState extends State<CategorySection> {
       // Вложенная — со сдвигом вправо: это единственное, по чему на списке
       // видно, что категория лежит в папке.
       margin: EdgeInsets.only(bottom: 16, left: widget.isChild ? 32 : 0),
+      // Карточка группы в облике «Стекло»: светлое стекло, скругление 22,
+      // строки внутри — на волосяной линии.
       decoration: BoxDecoration(
-        color: AppColors.backgroundSecondary,
-        borderRadius: BorderRadius.circular(AppRadius.r14),
-        border: Border.all(color: AppColors.borderDefault, width: 1),
+        color: AppColors.glassFallback,
+        borderRadius: BorderRadius.circular(AppRadius.tile),
+        border: Border.all(color: AppColors.glassEdge, width: 1),
+        boxShadow: AppShadow.inset,
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(AppRadius.r14),
+        borderRadius: BorderRadius.circular(AppRadius.tile),
         child: Column(
           children: [
             _isEditing

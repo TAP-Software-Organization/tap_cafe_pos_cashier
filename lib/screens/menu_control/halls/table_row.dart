@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../../../widgets/ds/ds.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -210,7 +212,9 @@ class _TableRowCardState extends State<TableRowCard> {
             ),
           ),
           const Spacer(),
+          // Чёрная, не красная: красным на экране остаётся одна плитка справа.
           AppButton.primary(
+            color: AppColors.selected,
             onPressed: _isSaving ? () {} : _handleSave,
             text: widget.isCreating
                 ? l10nOf(context).addTable
@@ -220,7 +224,12 @@ class _TableRowCardState extends State<TableRowCard> {
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
           ),
           const SizedBox(width: 12),
-          AppButton(
+          GlassPill(
+            label: l10nOf(context).cancel,
+            tone: GlassPillTone.strong,
+            height: AppLayout.touchMin,
+            horizontalPadding: AppSpace.g6,
+            blur: false,
             onPressed: () {
               if (widget.isCreating) {
                 widget.onCancelCreate?.call();
@@ -234,11 +243,6 @@ class _TableRowCardState extends State<TableRowCard> {
                 });
               }
             },
-            text: l10nOf(context).cancel,
-            color: AppColors.backgroundDefault,
-            style: AppStyle.b2Semibold,
-            boxShadow: [],
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
           ),
         ],
       ),
@@ -268,9 +272,9 @@ class _TableRowCardState extends State<TableRowCard> {
 
         return Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          // Строка лежит на стекле карточки зала, на волосяной линии.
           decoration: const BoxDecoration(
-            color: AppColors.white,
-            border: Border(top: BorderSide(color: AppColors.borderDefault)),
+            border: Border(top: BorderSide(color: AppColors.hair)),
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.center,
@@ -295,27 +299,22 @@ class _TableRowCardState extends State<TableRowCard> {
               Expanded(
                 child: _buildWaiterSection(context, state, currentTable),
               ),
-              AppButton.secondary(
+              GlassPill(
+                label: l10nOf(context).edit,
+                tone: GlassPillTone.strong,
+                height: AppLayout.touchMin,
+                horizontalPadding: AppSpace.g6,
+                blur: false,
                 onPressed: () => setState(() => _isEditing = true),
-                text: l10nOf(context).edit,
-                style: AppStyle.b3Semibold,
-                color: AppColors.backgroundDefault,
-                boxShadow: [],
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 7,
-                ),
               ),
               const SizedBox(width: 8),
-              AppButton(
+              GlassPill(
+                label: l10nOf(context).delete,
+                tone: GlassPillTone.danger,
+                height: AppLayout.touchMin,
+                horizontalPadding: AppSpace.g6,
+                blur: false,
                 onPressed: _handleDelete,
-                text: l10nOf(context).delete,
-                style: AppStyle.b3Semibold.copyWith(color: AppColors.textError),
-                color: AppColors.backgroundErrorSoft,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 7,
-                ),
               ),
             ],
           ),

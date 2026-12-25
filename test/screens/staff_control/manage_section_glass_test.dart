@@ -4,6 +4,7 @@ import 'package:tap_console/blocs/blocs.dart';
 import 'package:tap_console/models/models.dart';
 import 'package:tap_console/screens/menu_control/halls/halls_tab.dart';
 import 'package:tap_console/screens/staff_control/staff_control_tab_screen.dart';
+import 'package:tap_console/screens/staff_control/staff_role_filter.dart';
 import 'package:tap_console/widgets/ds/ds.dart';
 import 'package:tap_console/widgets/glass_section_scaffold.dart';
 
@@ -37,6 +38,22 @@ Future<ManageSectionRig> _pump(
     body: const StaffControlTabScreen(),
   );
   return r;
+}
+
+/// Выбирает роль в фильтре. Роли — таблетками; что не вошло в ряд, лежит
+/// под «Ещё» и открывается списком.
+Future<void> _pickRole(WidgetTester tester, String label) async {
+  if (find.text(label).evaluate().isEmpty) {
+    await tester.tap(
+      find.descendant(
+        of: find.byType(StaffRoleFilter),
+        matching: find.byIcon(Icons.expand_more),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+  await tester.tap(find.text(label).last);
+  await tester.pumpAndSettle();
 }
 
 GlassSectionAction _onlyTile(WidgetTester tester) =>
@@ -101,11 +118,7 @@ void main() {
     ) async {
       final rig = await _pump(tester);
 
-      // Фильтр ролей листается вбок, когда не входит; «Курьеры» — последний.
-      await tester.ensureVisible(find.text('Курьеры'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Курьеры'));
-      await tester.pumpAndSettle();
+      await _pickRole(tester, 'Курьеры');
       expect(tester.takeException(), isNull);
       expect(_onlyTile(tester).label, 'Добавить курьера');
       // В списке остались только курьеры.
@@ -119,10 +132,7 @@ void main() {
       expect(rig.couriers.events, [isA<CouriersShowAddForm>()]);
       expect(rig.staff.events, isEmpty);
 
-      await tester.ensureVisible(find.text('Все'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Все'));
-      await tester.pumpAndSettle();
+      await _pickRole(tester, 'Все');
       expect(_onlyTile(tester).label, 'Добавить сотрудника');
     });
 
@@ -203,10 +213,7 @@ void main() {
       await _pump(tester, size: size);
       expect(tester.takeException(), isNull);
 
-      await tester.ensureVisible(find.text('Курьеры'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Курьеры'));
-      await tester.pumpAndSettle();
+      await _pickRole(tester, 'Курьеры');
       expect(tester.takeException(), isNull, reason: 'курьеры');
 
       await tester.tap(find.text('Залы и столы'));

@@ -1,5 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+
+import '../../../utils/tokens.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:provider/provider.dart';
@@ -14,7 +16,6 @@ import '../../../utils/colors.dart';
 import '../../../utils/menu_id_registry.dart';
 import '../../../utils/money.dart';
 import '../../../utils/style.dart';
-import '../../../widgets/buttons.dart';
 import '../../../widgets/confirm_dialog.dart';
 import '../../../widgets/dish_photo_placeholder.dart';
 import '../../../widgets/ds/ds.dart';
@@ -61,11 +62,10 @@ class DishRow extends StatelessWidget {
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      decoration: BoxDecoration(
-        color: AppColors.white,
-        border: Border(
-          top: BorderSide(color: AppColors.borderDefault, width: 1),
-        ),
+      // Строка лежит прямо на стекле карточки, от соседней её отделяет
+      // волосяная линия.
+      decoration: const BoxDecoration(
+        border: Border(top: BorderSide(color: AppColors.hair, width: 1)),
       ),
       child: Row(
         children: [
@@ -228,33 +228,26 @@ class DishRow extends StatelessWidget {
           Row(
             children: [
               if (canManageMenu) ...[
-                AppButton.secondary(
+                GlassPill(
+                  label: l10nOf(context).edit,
+                  tone: GlassPillTone.strong,
+                  height: AppLayout.touchMin,
+                  horizontalPadding: AppSpace.g6,
+                  blur: false,
                   onPressed: () => openDishEditor(
                     context,
                     product: product,
                     categoryId: categoryId,
                   ),
-                  text: l10nOf(context).edit,
-                  style: AppStyle.b3Semibold,
-                  color: AppColors.backgroundDefault,
-                  boxShadow: const [],
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 7,
-                  ),
                 ),
                 const SizedBox(width: 8),
-                AppButton(
+                GlassPill(
+                  label: l10nOf(context).delete,
+                  tone: GlassPillTone.danger,
+                  height: AppLayout.touchMin,
+                  horizontalPadding: AppSpace.g6,
+                  blur: false,
                   onPressed: () => _handleDelete(context),
-                  text: l10nOf(context).delete,
-                  style: AppStyle.b3Semibold.copyWith(
-                    color: AppColors.textError,
-                  ),
-                  color: AppColors.backgroundErrorSoft,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 7,
-                  ),
                 ),
                 const SizedBox(width: 8),
               ],
