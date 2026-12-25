@@ -82,6 +82,7 @@ class GlassOrderWindow extends StatelessWidget {
     this.check,
     this.onBack,
     this.backTileLabel,
+    this.backEnabled = true,
     this.sheetPadding = const EdgeInsets.all(24),
   });
 
@@ -97,66 +98,90 @@ class GlassOrderWindow extends StatelessWidget {
 
   /// Подпись плитки возврата; null — «К заказу».
   final String? backTileLabel;
+
+  /// `false`, пока окно ждёт ответа бокса: уйти нельзя ни плиткой, ни
+  /// кнопкой в полосе, ни системным «назад» — иначе ответ придёт в никуда.
+  final bool backEnabled;
   final EdgeInsets sheetPadding;
 
   @override
   Widget build(BuildContext context) {
     final l10n = l10nOf(context);
     final g = GlassLayout.of(context);
-    final back = onBack ?? () => Navigator.of(context).maybePop();
+    final back = !backEnabled
+        ? null
+        : (onBack ?? () => Navigator.of(context).maybePop());
 
-    return GlassBackground(
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        body: SafeArea(
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(
-              g.screenPad,
-              0,
-              g.screenPad,
-              g.screenPad,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                GlassTopBar(
-                  title: title,
-                  subtitle: subtitle,
-                  backLabel: l10n.back,
-                  onBack: back,
-                  actions: const [GlassClock()],
-                ),
-                Expanded(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
+    return PopScope(
+      canPop: backEnabled,
+      child: GlassBackground(
+        child: Scaffold(
+          backgroundColor: Colors.transparent,
+          body: SafeArea(
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(
+                g.screenPad,
+                0,
+                g.screenPad,
+                g.screenPad,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
                     children: [
-                      Expanded(
-                        child: GlassCard(
-                          key: const ValueKey('order-window-sheet'),
-                          padding: sheetPadding,
-                          child: child,
+                      // Кнопка возврата своя, а не полосы: выключенная она
+                      // остаётся на месте, а не пропадает.
+                      Opacity(
+                        opacity: backEnabled ? 1 : 0.45,
+                        child: GlassBackButton(
+                          key: const ValueKey('order-window-top-back'),
+                          label: l10n.back,
+                          onPressed: back,
                         ),
                       ),
-                      if (check != null) ...[
-                        SizedBox(width: g.screenPad),
-                        SizedBox(width: g.checkWidth, child: check),
-                      ],
-                      SizedBox(width: g.screenPad),
-                      Column(
-                        mainAxisAlignment: MainAxisAlignment.end,
-                        children: [
-                          GlassActionTile(
-                            key: const ValueKey('order-window-back'),
-                            label: backTileLabel ?? l10n.orderWinGlassToOrder,
-                            icon: Icons.arrow_back,
-                            onPressed: back,
-                          ),
-                        ],
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: GlassTopBar(
+                          title: title,
+                          subtitle: subtitle,
+                          actions: const [GlassClock()],
+                        ),
                       ),
                     ],
                   ),
-                ),
-              ],
+                  Expanded(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Expanded(
+                          child: GlassCard(
+                            key: const ValueKey('order-window-sheet'),
+                            padding: sheetPadding,
+                            child: child,
+                          ),
+                        ),
+                        if (check != null) ...[
+                          SizedBox(width: g.screenPad),
+                          SizedBox(width: g.checkWidth, child: check),
+                        ],
+                        SizedBox(width: g.screenPad),
+                        Column(
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          children: [
+                            GlassActionTile(
+                              key: const ValueKey('order-window-back'),
+                              label: backTileLabel ?? l10n.orderWinGlassToOrder,
+                              icon: Icons.arrow_back,
+                              onPressed: back,
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

@@ -293,6 +293,8 @@ class _BillPickerDrawerState extends State<BillPickerDrawer> {
                     (itemId: item.id, quantity: item.quantity),
               ],
       );
+      // Окно могли закрыть, пока бокс отвечал: чужой маршрут не снимаем.
+      if (!mounted) return;
       navigator.pop();
     } catch (e) {
       if (!mounted) return;
@@ -404,6 +406,7 @@ class _BillPickerDrawerState extends State<BillPickerDrawer> {
       title: glassOrderWindowTitle(l10n, widget.order),
       subtitle: glassOrderWindowSubtitle(l10n, widget.order),
       check: GlassWindowCheck(order: widget.order),
+      backEnabled: !_busy,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

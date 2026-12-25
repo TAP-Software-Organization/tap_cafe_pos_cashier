@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tap_console/blocs/tables_control/tables_control.dart';
 import 'package:tap_console/models/models.dart';
 import 'package:tap_console/models/table_time.dart';
+import 'package:tap_console/providers/order_provider.dart';
 import 'package:tap_console/screens/table_time/table_time_sheets.dart';
 import 'package:tap_console/services/orders_api_service.dart';
 import 'package:tap_console/services/settings_api_service.dart';
@@ -360,4 +363,32 @@ Future<void> pumpMoveWindow(
     ),
   );
   await tester.pumpAndSettle();
+}
+
+/// Бокс, который отвечает, когда скажут: между нажатием и ответом кассир
+/// успевает нажать что-нибудь ещё.
+class SlowOrders extends OrderProvider {
+  final answer = Completer<void>();
+  String? focused;
+
+  @override
+  Future<({String? id, String? tableId})> splitOrder(
+    String orderId, {
+    required List<({String itemId, int quantity})> lines,
+    String? tableId,
+  }) async {
+    await answer.future;
+    return (id: 'split-1', tableId: 't1');
+  }
+
+  @override
+  Future<void> requestBill(
+    String orderId, {
+    List<({String itemId, int quantity})>? lines,
+  }) => answer.future;
+
+  @override
+  void focusOrder({String? orderId, String? tableId, String? orderType}) {
+    focused = orderId;
+  }
 }

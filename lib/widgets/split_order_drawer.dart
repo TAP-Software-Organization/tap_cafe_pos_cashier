@@ -104,7 +104,9 @@ class _SplitOrderDrawerState extends State<SplitOrderDrawer> {
             if (entry.value > 0) (itemId: entry.key, quantity: entry.value),
         ],
       );
-      navigator.pop();
+      // Окно могли закрыть, пока бокс отвечал: чужой маршрут не снимаем.
+      // К новому счёту ведём всё равно — он уже есть.
+      if (mounted) navigator.pop();
       messenger.showSnackBar(SnackBar(content: Text(done)));
       // Straight to the new bill: at its table beside the main one, or — from
       // an older box, which leaves it on no table — in «Все заказы».
@@ -233,6 +235,7 @@ class _SplitOrderDrawerState extends State<SplitOrderDrawer> {
       title: glassOrderWindowTitle(l10n, widget.order),
       subtitle: glassOrderWindowSubtitle(l10n, widget.order),
       check: GlassWindowCheck(order: widget.order),
+      backEnabled: !_busy,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

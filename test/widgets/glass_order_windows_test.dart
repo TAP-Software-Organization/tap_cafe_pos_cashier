@@ -50,6 +50,55 @@ void main() {
       expect(find.byType(GlassPrimaryButton), findsOneWidget);
     });
 
+    for (final name in const ['split', 'bill']) {
+      testWidgets('окно «$name»: пока бокс отвечает, уйти нельзя; закрытое '
+          'окно чужой экран не снимает, $at', (tester) async {
+        final orders = SlowOrders();
+        late BuildContext root;
+        await pumpGlassOrder(
+          tester,
+          size: size,
+          orders: orders,
+          home: (context) {
+            root = context;
+            return const Scaffold(key: ValueKey('под-окном'));
+          },
+        );
+        glassOrderWindows[name]!(root);
+        await tester.pumpAndSettle();
+        if (name == 'split') {
+          await tester.tap(find.byKey(const ValueKey('split-round-1')));
+        } else {
+          await tester.tap(find.text('Все заказы одним счётом'));
+        }
+        await tester.pump();
+        await tester.tap(find.byType(GlassPrimaryButton));
+        await tester.pump();
+
+        // Запрос идёт: плитка возврата и «Назад» выключены.
+        final tile = find.byKey(const ValueKey('order-window-back'));
+        final top = find.byKey(const ValueKey('order-window-top-back'));
+        expect(tester.widget<GlassActionTile>(tile).onPressed, isNull);
+        expect(tester.widget<GlassBackButton>(top).onPressed, isNull);
+        await tester.tap(tile, warnIfMissed: false);
+        await tester.tap(top, warnIfMissed: false);
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(find.byType(GlassOrderWindow), findsOneWidget);
+
+        // Окно всё же сняли (с другой кассы заказ закрыли, экран ушёл) —
+        // ответ бокса не должен закрыть то, что под ним.
+        Navigator.of(root, rootNavigator: true).pop();
+        await tester.pumpAndSettle();
+        expect(find.byType(GlassOrderWindow), findsNothing);
+        orders.answer.complete();
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(find.byKey(const ValueKey('под-окном')), findsOneWidget);
+        // К новому счёту «Разделить» ведёт всё равно.
+        if (name == 'split') expect(orders.focused, 'split-1');
+      });
+    }
+
     testWidgets('просмотр заказа: комментарий виден целиком, $at', (
       tester,
     ) async {
