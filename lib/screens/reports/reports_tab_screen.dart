@@ -169,6 +169,7 @@ class _ReportsTabScreenState extends State<ReportsTabScreen> {
   void dispose() {
     _api.hoursSupported.removeListener(_onHoursSupport);
     _cashShift.dispose();
+    _debtsSearch.dispose();
     super.dispose();
   }
 
@@ -186,6 +187,9 @@ class _ReportsTabScreenState extends State<ReportsTabScreen> {
   /// Смена, открытая в «Кассе и сменах»: плитка «Отчёты за смену» справа
   /// ведёт к её продажам.
   final _cashShift = ValueNotifier<ReportShift?>(null);
+
+  /// «Найти» у долгов: поле поиска в ряду фильтра.
+  final _debtsSearch = ValueNotifier<bool>(false);
 
   /// Bumped by «Обновить»: part of every report's reload key.
   int _refresh = 0;
@@ -570,7 +574,11 @@ class _ReportsTabScreenState extends State<ReportsTabScreen> {
         reloadKey: reloadKey,
         api: widget.tableTimeApi,
       ),
-      ReportSection.debts => DebtsReport(api: _api, reloadKey: _refresh),
+      ReportSection.debts => DebtsReport(
+        api: _api,
+        reloadKey: _refresh,
+        searching: _debtsSearch,
+      ),
       ReportSection.delivery => DeliveryReport(
         api: _api,
         period: _period,
@@ -771,6 +779,17 @@ class _ReportsTabScreenState extends State<ReportsTabScreen> {
                           ? GlassTileTone.selected
                           : GlassTileTone.glass,
                       onPressed: supported == false ? null : _pickHours,
+                    ),
+                  ),
+                if (section == ReportSection.debts)
+                  ValueListenableBuilder<bool>(
+                    valueListenable: _debtsSearch,
+                    builder: (context, on, _) => GlassActionTile.wide(
+                      key: const ValueKey('report-find'),
+                      label: l10n.repGlassFind,
+                      icon: Icons.search,
+                      tone: on ? GlassTileTone.selected : GlassTileTone.glass,
+                      onPressed: () => _debtsSearch.value = !on,
                     ),
                   ),
                 // «Отчёты за смену»: продажи той смены, что открыта в
