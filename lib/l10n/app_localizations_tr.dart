@@ -7121,4 +7121,19 @@ class AppLocalizationsTr extends AppLocalizations {
   String payGlassPromoPrice(String amount) {
     return 'Price $amount';
   }
+
+  @override
+  String payGlassDebtTaken(String amount) {
+    return 'Taken: $amount';
+  }
+
+  @override
+  String get payGlassGuestUnsaved =>
+      'Changes are not saved. Save them, or close with × to discard.';
+
+  @override
+  String get payGlassShowPassword => 'Show password';
+
+  @override
+  String get payGlassHidePassword => 'Hide password';
 }

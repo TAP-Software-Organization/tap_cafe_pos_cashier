@@ -7186,4 +7186,19 @@ class AppLocalizationsRu extends AppLocalizations {
   String payGlassPromoPrice(String amount) {
     return 'Цена $amount';
   }
+
+  @override
+  String payGlassDebtTaken(String amount) {
+    return 'Принято: $amount';
+  }
+
+  @override
+  String get payGlassGuestUnsaved =>
+      'Правки не сохранены. Сохраните их или закройте «×», чтобы отбросить.';
+
+  @override
+  String get payGlassShowPassword => 'Показать пароль';
+
+  @override
+  String get payGlassHidePassword => 'Скрыть пароль';
 }

@@ -3986,5 +3986,10 @@
   "payGlassPromoMinOrder": "Order from {amount}",
   "@payGlassPromoMinOrder": {"placeholders": {"amount": {"type": "String"}}},
   "payGlassPromoPrice": "Price {amount}",
-  "@payGlassPromoPrice": {"placeholders": {"amount": {"type": "String"}}}
+  "@payGlassPromoPrice": {"placeholders": {"amount": {"type": "String"}}},
+  "payGlassDebtTaken": "Taken: {amount}",
+  "@payGlassDebtTaken": {"placeholders": {"amount": {"type": "String"}}},
+  "payGlassGuestUnsaved": "Changes are not saved. Save them, or close with × to discard.",
+  "payGlassShowPassword": "Show password",
+  "payGlassHidePassword": "Hide password"
 }

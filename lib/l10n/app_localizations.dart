@@ -12491,6 +12491,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Price {amount}'**
   String payGlassPromoPrice(String amount);
+
+  /// No description provided for @payGlassDebtTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'Taken: {amount}'**
+  String payGlassDebtTaken(String amount);
+
+  /// No description provided for @payGlassGuestUnsaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes are not saved. Save them, or close with × to discard.'**
+  String get payGlassGuestUnsaved;
+
+  /// No description provided for @payGlassShowPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Show password'**
+  String get payGlassShowPassword;
+
+  /// No description provided for @payGlassHidePassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide password'**
+  String get payGlassHidePassword;
 }
 
 class _AppLocalizationsDelegate

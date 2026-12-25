@@ -2706,5 +2706,9 @@
   "payGlassDebtPick": "Sanawdan bergini saýlaň",
   "payGlassPromoEveryDay": "Her gün",
   "payGlassPromoMinOrder": "Sargyt {amount}-dan",
-  "payGlassPromoPrice": "Bahasy {amount}"
+  "payGlassPromoPrice": "Bahasy {amount}",
+  "payGlassDebtTaken": "Kabul edildi: {amount}",
+  "payGlassGuestUnsaved": "Üýtgetmeler ýatda saklanmady. Ýatda saklaň ýa-da taşlamak üçin «×» bilen ýapyň.",
+  "payGlassShowPassword": "Paroly görkez",
+  "payGlassHidePassword": "Paroly gizle"
 }

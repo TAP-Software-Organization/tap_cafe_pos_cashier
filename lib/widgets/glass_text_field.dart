@@ -23,7 +23,9 @@ enum GlassFieldKeyboard {
 
   /// Своя панель стоит на самом экране (сумма на оплате и на смене): палец
   /// поле не фокусирует и ничего не выдвигает, экран узнаёт о касании из
-  /// `onTouch` и сам направляет в это поле свою `GlassNumpad`.
+  /// `onTouch` и сам направляет в это поле свою `GlassNumpad`. Настоящая
+  /// клавиатура (USB-блок, сканер) после касания пишет в это же поле — см.
+  /// [GlassTextField.onInlineKey].
   inline,
 
   /// Никакой: поле ведёт себя как обычный `TextField`.
@@ -61,8 +63,10 @@ class GlassKeyboardController extends ChangeNotifier {
     return center > width / 2;
   }
 
-  /// Показана ли своя клавиатура.
-  bool get isShown => _owner != null;
+  /// Показана ли своя клавиатура. У поля со своей панелью на экране
+  /// ([GlassFieldKeyboard.inline]) её нет, хотя настоящая клавиатура пишет
+  /// в него.
+  bool get isShown => _entry != null;
 
   /// Сколько экрана снизу она занимает вместе с полем вокруг. Ноль, когда
   /// скрыта.
@@ -84,19 +88,34 @@ class GlassKeyboardController extends ChangeNotifier {
     notifyListeners();
   }
 
-  void _show(_GlassTextFieldState owner) {
+  /// Делает [owner] тем полем, в которое пишут. [panel] — выдвинуть свою
+  /// клавиатуру; без неё (поле со своей панелью на экране) поле только
+  /// получает нажатия настоящей клавиатуры.
+  void _show(_GlassTextFieldState owner, {bool panel = true}) {
     if (_owner == owner) return;
-    final overlay = Overlay.maybeOf(owner.context, rootOverlay: true);
-    if (overlay == null) return;
+    OverlayState? overlay;
+    if (panel) {
+      overlay = Overlay.maybeOf(owner.context, rootOverlay: true);
+      if (overlay == null) return;
+    }
 
     final previous = _owner;
-    _owner = owner;
-    _numpadOnLeft = _isOnRightHalf(owner);
-    _height = owner._numpad ? _NumpadPanel.height : _TextPanel.height;
-    if (_entry == null) {
-      _entry = OverlayEntry(builder: (_) => const _KeyboardHost());
-      overlay.insert(_entry!);
+    if (previous == null) {
       HardwareKeyboard.instance.addHandler(_onHardwareKey);
+    }
+    _owner = owner;
+    if (panel) {
+      _numpadOnLeft = _isOnRightHalf(owner);
+      _height = owner._numpad ? _NumpadPanel.height : _TextPanel.height;
+      if (_entry == null) {
+        _entry = OverlayEntry(builder: (_) => const _KeyboardHost());
+        overlay!.insert(_entry!);
+      }
+    } else {
+      _entry?.remove();
+      _entry?.dispose();
+      _entry = null;
+      _height = 0;
     }
     previous?._onKeyboardChanged();
     owner._onKeyboardChanged();
@@ -120,11 +139,17 @@ class GlassKeyboardController extends ChangeNotifier {
     }
 
     final keys = HardwareKeyboard.instance;
-    if (keys.isControlPressed || keys.isMetaPressed || keys.isAltPressed) {
+    final key = event.logicalKey;
+    if (keys.isControlPressed || keys.isMetaPressed) {
+      // Вставка из буфера: поле без фокуса само её не увидит.
+      if (key == LogicalKeyboardKey.keyV && event is KeyDownEvent) {
+        _paste(owner);
+        return true;
+      }
       return false;
     }
+    if (keys.isAltPressed) return false;
 
-    final key = event.logicalKey;
     if (key == LogicalKeyboardKey.escape) {
       hide();
       return true;
@@ -135,15 +160,24 @@ class GlassKeyboardController extends ChangeNotifier {
       return true;
     }
     if (key == LogicalKeyboardKey.backspace) {
-      owner._backspace();
+      owner._hardwareBackspace();
       return true;
     }
     final ch = event.character;
     if (ch == null || ch.isEmpty) return false;
     final code = ch.codeUnitAt(0);
     if (code < 0x20 || code == 0x7f) return false;
-    owner._insert(ch);
+    owner._hardwareInsert(ch);
     return true;
+  }
+
+  Future<void> _paste(_GlassTextFieldState owner) async {
+    final data = await Clipboard.getData(Clipboard.kTextPlain);
+    final text = data?.text;
+    if (text == null || text.isEmpty) return;
+    if (_owner != owner || !owner.mounted) return;
+    // Одной строкой: перенос из буфера в поле суммы или телефона не нужен.
+    owner._hardwareInsert(text.replaceAll(RegExp(r'[\r\n]+'), ' ').trim());
   }
 }
 
@@ -187,6 +221,89 @@ class GlassKeyboardAvoider extends StatelessWidget {
       },
     );
   }
+}
+
+/// Поднимает содержимое ровно настолько, чтобы поле, в которое пишут, не
+/// оказалось под своей буквенной клавиатурой. Для экранов-карточек посреди
+/// окна (вход, первый запуск), которым нечего листать:
+///
+/// ```dart
+/// GlassKeyboardLift(child: card)
+/// ```
+///
+/// Цифровой панели не касается: она встаёт в угол, противоположный полю.
+class GlassKeyboardLift extends StatefulWidget {
+  const GlassKeyboardLift({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  State<GlassKeyboardLift> createState() => _GlassKeyboardLiftState();
+}
+
+class _GlassKeyboardLiftState extends State<GlassKeyboardLift> {
+  static const double _margin = 12;
+
+  double _lift = 0;
+  final GlobalKey _inner = GlobalKey();
+
+  @override
+  void initState() {
+    super.initState();
+    GlassKeyboardController.instance.addListener(_onKeyboard);
+  }
+
+  @override
+  void dispose() {
+    GlassKeyboardController.instance.removeListener(_onKeyboard);
+    super.dispose();
+  }
+
+  void _onKeyboard() {
+    // После кадра: поле и клавиатура должны успеть встать на места.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
+
+  void _measure() {
+    if (!mounted) return;
+    final keyboard = GlassKeyboardController.instance;
+    final owner = keyboard._owner;
+    var lift = 0.0;
+    if (owner != null &&
+        owner.mounted &&
+        keyboard.isShown &&
+        !owner._numpad &&
+        owner.context.findAncestorStateOfType<_GlassKeyboardLiftState>() ==
+            this) {
+      final box = owner.context.findRenderObject();
+      final outer = context.findRenderObject();
+      final inner = _inner.currentContext?.findRenderObject();
+      if (box is RenderBox &&
+          box.hasSize &&
+          outer is RenderBox &&
+          inner is RenderBox) {
+        // Где низ поля был бы без подъёма: место поля внутри содержимого
+        // плюс место самого содержимого — сдвиг (и его анимация) в расчёт
+        // не попадает.
+        final bottom =
+            outer.localToGlobal(Offset.zero).dy +
+            box.localToGlobal(Offset(0, box.size.height), ancestor: inner).dy;
+        final screen = MediaQuery.sizeOf(context).height;
+        final over = bottom - (screen - keyboard.height) + _margin;
+        if (over > 0) lift = over;
+      }
+    }
+    if (lift != _lift) setState(() => _lift = lift);
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedContainer(
+    duration: const Duration(milliseconds: 150),
+    curve: Curves.easeOut,
+    transform: Matrix4.translationValues(0, -_lift, 0),
+    child: KeyedSubtree(key: _inner, child: widget.child),
+  );
 }
 
 /// Текстовое поле кассы со своей экранной клавиатурой.
@@ -252,6 +369,8 @@ class GlassTextField extends StatefulWidget {
     this.autovalidateMode,
     this.helperText,
     this.suffixText,
+    this.onInlineKey,
+    this.onInlineBackspace,
   }) : _search = false;
 
   /// Поле поиска: лупа слева, крестик «стереть» справа, высота 48.
@@ -293,7 +412,9 @@ class GlassTextField extends StatefulWidget {
        validator = null,
        autovalidateMode = null,
        helperText = null,
-       suffixText = null;
+       suffixText = null,
+       onInlineKey = null,
+       onInlineBackspace = null;
 
   final TextEditingController controller;
 
@@ -370,6 +491,15 @@ class GlassTextField extends StatefulWidget {
 
   /// Неизменяемый хвост поля: «%».
   final String? suffixText;
+
+  /// Поле со своей панелью на экране ([GlassFieldKeyboard.inline]): знак с
+  /// настоящей клавиатуры, когда поле не в фокусе. Экран обрабатывает его
+  /// так же, как клавишу своей панели (первая цифра заменяет подставленную
+  /// сумму и т. п.). Null — знак просто вставляется в поле.
+  final ValueChanged<String>? onInlineKey;
+
+  /// То же для Backspace. Null — стирается последний знак.
+  final VoidCallback? onInlineBackspace;
 
   final bool _search;
 
@@ -486,8 +616,28 @@ class _GlassTextFieldState extends State<GlassTextField> {
     _open();
   }
 
+  /// Фокус, оставшийся в другом поле, перехватил бы настоящую клавиатуру:
+  /// экранная писала бы сюда, а она — туда. Снимаем его.
+  void _dropForeignFocus() {
+    final focus = FocusManager.instance.primaryFocus;
+    if (focus == null || focus == _focus) return;
+    final ctx = focus.context;
+    if (ctx == null) return;
+    if (ctx.widget is EditableText ||
+        ctx.findAncestorWidgetOfExactType<EditableText>() != null) {
+      focus.unfocus();
+    }
+  }
+
   void _open() {
-    if (!_usesKeyboard || _inline) return;
+    if (!_usesKeyboard) return;
+    _dropForeignFocus();
+    if (_inline) {
+      // Панель уже на экране — выдвигать нечего; поле только становится
+      // тем, куда пишет настоящая клавиатура.
+      _keyboard._show(this, panel: false);
+      return;
+    }
     // Курсор — в конец: поле без фокуса своего курсора не показывает, а
     // клавиатура пишет туда, где он стоит.
     final c = widget.controller;
@@ -577,6 +727,27 @@ class _GlassTextFieldState extends State<GlassTextField> {
     _apply(old, TextEditingValue.empty);
   }
 
+  /// Знаки с настоящей клавиатуры (и из буфера), когда поле не в фокусе.
+  void _hardwareInsert(String s) {
+    final onKey = widget.onInlineKey;
+    if (_inline && onKey != null) {
+      for (final ch in s.characters) {
+        onKey(ch);
+      }
+      return;
+    }
+    _insert(s);
+  }
+
+  void _hardwareBackspace() {
+    final onBack = widget.onInlineBackspace;
+    if (_inline && onBack != null) {
+      onBack();
+      return;
+    }
+    _backspace();
+  }
+
   /// Значение до нажатия клавиши своей клавиатуры — чтобы прогнать правку
   /// через форматтеры так же, как её прогнал бы `TextField`.
   TextEditingValue? _beforeKey;
@@ -602,7 +773,7 @@ class _GlassTextFieldState extends State<GlassTextField> {
 
   void _done() {
     final text = widget.controller.text;
-    _keyboard.hide();
+    if (!_inline) _keyboard.hide();
     widget.onSubmitted?.call(text);
   }
 
@@ -767,7 +938,9 @@ class _GlassTextFieldState extends State<GlassTextField> {
       // Клавиатура уходит, когда палец подняли мимо поля и мимо неё: по
       // нажатию раньше времени кнопка под пальцем успела бы сдвинуться.
       onTapUpOutside: (_) {
-        if (_active) _keyboard.hide();
+        // Поле со своей панелью на экране остаётся тем, куда пишет настоящая
+        // клавиатура: касание клавиши панели — это касание «мимо поля».
+        if (_active && !_inline) _keyboard.hide();
       },
       child: input,
     );
@@ -872,7 +1045,7 @@ class _TextPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final field = owner.widget;
     final keyboard = GlassKeyboardController.instance;
-    return Listener(
+    final keys = Listener(
       // До того как клавиша поправит контроллер, запоминаем, что в нём было.
       onPointerDown: (_) => owner._rememberBeforeKey(),
       child: GlassKeyboard(
@@ -893,6 +1066,117 @@ class _TextPanel extends StatelessWidget {
         // Под клавиатурой может оказаться что угодно; размытие целого
         // экрана под ней старому POS не по силам.
         blur: false,
+      ),
+    );
+    if (!field.obscureText) return keys;
+    // Пароль: своей строки с набранным у клавиатуры нет, а само поле может
+    // оказаться под ней. Строка над клавишами показывает набранное точками,
+    // «глаз» — как было у системного поля.
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _SecretStrip(
+          key: ObjectKey(owner),
+          controller: field.controller,
+          label: owner._keyboardLabel,
+          labels: _labels(),
+        ),
+        const SizedBox(height: _SecretStrip.gap),
+        keys,
+      ],
+    );
+  }
+}
+
+/// Строка набранного пароля над клавишами: точки и кнопка «показать».
+/// Вместе с отступом занимает ровно столько, сколько строка с набранным у
+/// самой клавиатуры, — высота панели от пароля не зависит.
+class _SecretStrip extends StatefulWidget {
+  const _SecretStrip({
+    super.key,
+    required this.controller,
+    required this.label,
+    required this.labels,
+  });
+
+  final TextEditingController controller;
+  final String? label;
+  final GlassKeyboardLabels labels;
+
+  static const double gap = 6;
+  static const double height =
+      GlassKeyboard.heightWithField - GlassKeyboard.heightKeysOnly - gap;
+
+  @override
+  State<_SecretStrip> createState() => _SecretStripState();
+}
+
+class _SecretStripState extends State<_SecretStrip> {
+  bool _shown = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final label = widget.label;
+    final lang = LanguageProvider.instance.lang;
+    AppLocalizations? l10n;
+    try {
+      l10n = lookupAppLocalizations(
+        lang == 'tm' ? const Locale('tk') : Locale(lang),
+      );
+    } catch (_) {}
+    return GlassSurface(
+      height: _SecretStrip.height,
+      radius: AppRadius.tile,
+      padding: const EdgeInsets.fromLTRB(16, 4, 4, 4),
+      blur: false,
+      child: ListenableBuilder(
+        listenable: widget.controller,
+        builder: (context, _) {
+          final text = widget.controller.text;
+          return Row(
+            children: [
+              if (label != null) ...[
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 220),
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppStyle.label.copyWith(color: AppColors.ink3),
+                  ),
+                ),
+                const SizedBox(width: 10),
+              ],
+              Expanded(
+                child: Text(
+                  _shown ? text : '•' * text.characters.length,
+                  key: const ValueKey('glass-keyboard-secret'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppStyle.title.copyWith(
+                    color: AppColors.ink,
+                    letterSpacing: _shown ? null : 3,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              GlassIconButton(
+                // Значок «глаз» появится в наборе основы; пока — Material.
+                icon: _shown
+                    ? Icons.visibility_outlined
+                    : Icons.visibility_off_outlined,
+                tooltip: _shown
+                    ? (l10n?.payGlassHidePassword ?? 'Hide')
+                    : (l10n?.payGlassShowPassword ?? 'Show'),
+                level: GlassLevel.soft,
+                size: AppLayout.touchMin,
+                blur: false,
+                onPressed: () => setState(() => _shown = !_shown),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -920,13 +1204,14 @@ class _NumpadPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final field = owner.widget;
     final labels = _labels();
-    // Точка есть у любого числового поля, кроме телефона и явного
-    // «без дробей»: где дроби не нужны, их отсеет форматтер поля.
+    // Точка — только у `TextInputType.numberWithOptions(decimal: true)`.
+    // `TextInputType.number` — это `numberWithOptions()` с `decimal: false`:
+    // целое (штуки, приоритет), точки на панели нет, как нет её у телефона.
     final type = field.keyboardType;
     final decimal =
         type != null &&
         type.index == TextInputType.number.index &&
-        type.decimal != false;
+        type.decimal == true;
     final label = owner._keyboardLabel;
 
     return ListenableBuilder(

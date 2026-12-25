@@ -7048,4 +7048,19 @@ class AppLocalizationsTk extends AppLocalizations {
   String payGlassPromoPrice(String amount) {
     return 'Bahasy $amount';
   }
+
+  @override
+  String payGlassDebtTaken(String amount) {
+    return 'Kabul edildi: $amount';
+  }
+
+  @override
+  String get payGlassGuestUnsaved =>
+      'Üýtgetmeler ýatda saklanmady. Ýatda saklaň ýa-da taşlamak üçin «×» bilen ýapyň.';
+
+  @override
+  String get payGlassShowPassword => 'Paroly görkez';
+
+  @override
+  String get payGlassHidePassword => 'Paroly gizle';
 }

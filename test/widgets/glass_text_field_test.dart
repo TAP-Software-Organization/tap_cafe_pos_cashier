@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tap_console/providers/language_provider.dart';
 import 'package:tap_console/theme/app_theme.dart';
+import 'package:tap_console/utils/tokens.dart';
 import 'package:tap_console/widgets/ds/ds.dart';
 import 'package:tap_console/widgets/glass_text_field.dart';
 import 'package:windows_osk_guard/windows_osk_guard.dart';
@@ -37,6 +38,14 @@ Future<void> _pump(
       ),
     ),
   );
+}
+
+/// Стоит ли настоящий фокус в каком-нибудь поле ввода.
+bool _focusInText() {
+  final ctx = FocusManager.instance.primaryFocus?.context;
+  if (ctx == null) return false;
+  return ctx.widget is EditableText ||
+      ctx.findAncestorWidgetOfExactType<EditableText>() != null;
 }
 
 /// Клавиша клавиатуры с такой буквой (а не та же буква в её строке ввода).
@@ -280,7 +289,9 @@ void main() {
       expect(find.byType(GlassKeyboard), findsNothing);
     });
 
-    testWidgets('пароль: строки с набранным у клавиатуры нет', (tester) async {
+    testWidgets('пароль: над клавишами — набранное точками и «показать»', (
+      tester,
+    ) async {
       final c = TextEditingController();
       addTearDown(c.dispose);
       await _pump(
@@ -303,6 +314,31 @@ void main() {
           matching: find.text('ф'),
         ),
         findsOneWidget, // только сама клавиша
+      );
+
+      // Своя строка над клавишами: точки, а по «глазу» — что набрано.
+      final strip = find.byKey(const ValueKey('glass-keyboard-secret'));
+      expect(tester.widget<Text>(strip).data, '•');
+      await tester.tap(_key('ы'));
+      await tester.pump();
+      expect(tester.widget<Text>(strip).data, '••');
+      await tester.tap(find.byTooltip('Показать пароль'));
+      await tester.pump();
+      expect(tester.widget<Text>(strip).data, 'фы');
+      // Нажатие «глаза» клавиатуру не убирает, и в самом поле — по-прежнему
+      // точки.
+      expect(find.byType(GlassKeyboard), findsOneWidget);
+      expect(
+        tester.widget<TextField>(find.byType(TextField)).obscureText,
+        isTrue,
+      );
+      await tester.tap(find.byTooltip('Скрыть пароль'));
+      await tester.pump();
+      expect(tester.widget<Text>(strip).data, '••');
+      // Высота панели от пароля не зависит.
+      expect(
+        GlassKeyboardController.instance.height,
+        GlassKeyboard.heightWithField + AppLayout.screenPad * 2,
       );
     });
   });
@@ -363,6 +399,208 @@ void main() {
       await tester.tap(find.descendant(of: pad, matching: find.text('5')));
       await tester.pump();
       expect(c.text, '1.5');
+    });
+
+    testWidgets('у целого (штуки, приоритет) и у телефона точки нет', (
+      tester,
+    ) async {
+      for (final type in const [
+        TextInputType.number,
+        TextInputType.numberWithOptions(),
+        TextInputType.phone,
+      ]) {
+        final c = TextEditingController();
+        await _pump(
+          tester,
+          GlassTextField(
+            key: ValueKey(type),
+            label: 'Кол-во',
+            controller: c,
+            keyboardType: type,
+          ),
+        );
+        await tester.tap(find.byType(GlassTextField));
+        await tester.pumpAndSettle();
+        final pad = find.byType(GlassNumpad);
+        expect(pad, findsOneWidget);
+        expect(
+          find.descendant(of: pad, matching: find.text('.')),
+          findsNothing,
+        );
+        GlassKeyboardController.instance.hide();
+        await tester.pumpAndSettle();
+        c.dispose();
+      }
+    });
+  });
+
+  group('поле со своей панелью на экране (inline)', () {
+    Widget two(
+      TextEditingController a,
+      TextEditingController b, {
+      ValueChanged<String>? onKey,
+      VoidCallback? onBackspace,
+      ValueChanged<String>? onSubmitted,
+    }) => Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        GlassTextField(
+          key: const ValueKey('sum'),
+          label: 'Сумма',
+          controller: a,
+          keyboard: GlassFieldKeyboard.inline,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          onInlineKey: onKey,
+          onInlineBackspace: onBackspace,
+          onSubmitted: onSubmitted,
+        ),
+        const SizedBox(height: 12),
+        GlassTextField(
+          key: const ValueKey('note'),
+          label: 'Заметка',
+          controller: b,
+          keyboard: GlassFieldKeyboard.none,
+        ),
+      ],
+    );
+
+    testWidgets('после касания пальцем пишет настоящая клавиатура, панель '
+        'не выдвигается, фокуса нет', (tester) async {
+      final a = TextEditingController();
+      final b = TextEditingController();
+      addTearDown(a.dispose);
+      addTearDown(b.dispose);
+      final seen = <String>[];
+      String? submitted;
+      await _pump(
+        tester,
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            GlassTextField(
+              key: const ValueKey('sum'),
+              label: 'Сумма',
+              controller: a,
+              keyboard: GlassFieldKeyboard.inline,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              onChanged: seen.add,
+              onSubmitted: (v) => submitted = v,
+            ),
+          ],
+        ),
+      );
+      // До касания клавиши никуда не идут.
+      await tester.sendKeyEvent(LogicalKeyboardKey.digit7, character: '7');
+      await tester.pump();
+      expect(a.text, '');
+
+      await tester.tap(find.byKey(const ValueKey('sum')));
+      await tester.pumpAndSettle();
+      expect(find.byType(GlassNumpad), findsNothing);
+      expect(find.byType(GlassKeyboard), findsNothing);
+      expect(GlassKeyboardController.instance.isShown, isFalse);
+      expect(GlassKeyboardController.instance.height, 0);
+      expect(_focusInText(), isFalse);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.numpad9, character: '9');
+      await tester.sendKeyEvent(LogicalKeyboardKey.numpad0, character: '0');
+      await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
+      await tester.sendKeyEvent(LogicalKeyboardKey.numpad5, character: '5');
+      await tester.pump();
+      expect(a.text, '95');
+      expect(seen, ['9', '90', '9', '95']);
+
+      // Касание мимо поля (клавиша панели экрана) владельца не меняет.
+      await tester.tapAt(const Offset(900, 600));
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.numpad1, character: '1');
+      await tester.pump();
+      expect(a.text, '951');
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.numpadEnter);
+      await tester.pump();
+      expect(submitted, '951');
+    });
+
+    testWidgets('экран обрабатывает клавиши теми же функциями, что панель', (
+      tester,
+    ) async {
+      final a = TextEditingController(text: '845.50');
+      final b = TextEditingController();
+      addTearDown(a.dispose);
+      addTearDown(b.dispose);
+      final keys = <String>[];
+      var backs = 0;
+      await _pump(
+        tester,
+        two(a, b, onKey: keys.add, onBackspace: () => backs++),
+      );
+      await tester.tap(find.byKey(const ValueKey('sum')));
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.digit9, character: '9');
+      await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
+      await tester.pump();
+      // Поле само ничего не вставило: что делать со знаком, решает экран.
+      expect(keys, ['9']);
+      expect(backs, 1);
+      expect(a.text, '845.50');
+    });
+
+    testWidgets('касание снимает фокус с другого поля: экранная и настоящая '
+        'клавиатуры пишут в одно', (tester) async {
+      final a = TextEditingController();
+      final b = TextEditingController();
+      addTearDown(a.dispose);
+      addTearDown(b.dispose);
+      await _pump(tester, two(a, b));
+      // Фокус стоит в заметке (щёлкнули мышью, набрали).
+      await tester.enterText(
+        find.descendant(
+          of: find.byKey(const ValueKey('note')),
+          matching: find.byType(TextField),
+        ),
+        'чай',
+      );
+      await tester.pump();
+      expect(_focusInText(), isTrue);
+
+      await tester.tap(find.byKey(const ValueKey('sum')));
+      await tester.pumpAndSettle();
+      expect(_focusInText(), isFalse);
+      await tester.sendKeyEvent(LogicalKeyboardKey.digit4, character: '4');
+      await tester.pump();
+      expect(a.text, '4');
+      expect(b.text, 'чай');
+    });
+
+    testWidgets('Ctrl+V вставляет из буфера в поле-владельца', (tester) async {
+      final a = TextEditingController();
+      final b = TextEditingController();
+      addTearDown(a.dispose);
+      addTearDown(b.dispose);
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async => call.method == 'Clipboard.getData'
+            ? <String, dynamic>{'text': '125.5'}
+            : null,
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          null,
+        ),
+      );
+      await _pump(tester, two(a, b));
+      await tester.tap(find.byKey(const ValueKey('sum')));
+      await tester.pumpAndSettle();
+
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyV, character: 'v');
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await tester.pumpAndSettle();
+      expect(a.text, '125.5');
     });
   });
 

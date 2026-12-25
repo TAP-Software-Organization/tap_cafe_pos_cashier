@@ -62,6 +62,9 @@ class PayGlassAmountField extends StatelessWidget {
     this.textAlign = TextAlign.right,
     this.maxLength,
     this.decimal = true,
+    this.onInlineKey,
+    this.onInlineBackspace,
+    this.onSubmitted,
   });
 
   final TextEditingController controller;
@@ -78,6 +81,12 @@ class PayGlassAmountField extends StatelessWidget {
   final TextAlign textAlign;
   final int? maxLength;
   final bool decimal;
+
+  /// Знак и Backspace настоящей клавиатуры, когда поля коснулись пальцем:
+  /// экран обрабатывает их теми же функциями, что клавиши своей панели.
+  final ValueChanged<String>? onInlineKey;
+  final VoidCallback? onInlineBackspace;
+  final ValueChanged<String>? onSubmitted;
 
   @override
   Widget build(BuildContext context) {
@@ -106,6 +115,65 @@ class PayGlassAmountField extends StatelessWidget {
       highlighted: active,
       onTouch: onTouch,
       onChanged: onChanged,
+      onInlineKey: onInlineKey,
+      onInlineBackspace: onInlineBackspace,
+      onSubmitted: onSubmitted,
+    );
+  }
+}
+
+/// Клавиша настоящей клавиатуры для поля суммы: цифра или разделитель
+/// (запятая — тоже точка); всё остальное — null, такая клавиша не нужна.
+String? amountKeyOf(String ch) {
+  if (ch.length != 1) return null;
+  if (ch == '.' || ch == ',') return '.';
+  final code = ch.codeUnitAt(0);
+  return code >= 0x30 && code <= 0x39 ? ch : null;
+}
+
+/// Кнопка, пока идёт её запрос: на месте подписи — крутилка, нажатия не
+/// принимаются. Размер кнопки не меняется.
+class PayGlassBusy extends StatelessWidget {
+  const PayGlassBusy({
+    super.key,
+    required this.busy,
+    required this.child,
+    this.dark = false,
+  });
+
+  final bool busy;
+
+  /// Кнопка чёрная: крутилка белая на чёрном.
+  final bool dark;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!busy) return child;
+    return Stack(
+      alignment: Alignment.center,
+      children: [
+        // Сама кнопка держит размер, но не видна и не нажимается.
+        IgnorePointer(child: Opacity(opacity: 0, child: child)),
+        Positioned.fill(
+          child: DecoratedBox(
+            decoration: ShapeDecoration(
+              color: dark ? AppColors.selected : AppColors.solid,
+              shape: const StadiumBorder(),
+            ),
+            child: Center(
+              child: SizedBox(
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.4,
+                  color: dark ? AppColors.onSelected : AppColors.ink2,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

@@ -2695,5 +2695,9 @@
   "payGlassDebtPick": "Выберите долг в списке",
   "payGlassPromoEveryDay": "Каждый день",
   "payGlassPromoMinOrder": "Заказ от {amount}",
-  "payGlassPromoPrice": "Цена {amount}"
+  "payGlassPromoPrice": "Цена {amount}",
+  "payGlassDebtTaken": "Принято: {amount}",
+  "payGlassGuestUnsaved": "Правки не сохранены. Сохраните их или закройте «×», чтобы отбросить.",
+  "payGlassShowPassword": "Показать пароль",
+  "payGlassHidePassword": "Скрыть пароль"
 }
