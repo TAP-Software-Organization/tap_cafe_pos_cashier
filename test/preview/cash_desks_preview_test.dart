@@ -20,12 +20,12 @@ import 'package:tap_console/widgets/till_cash_sheet.dart';
 ///
 ///   Перерисовать: flutter test test/preview/cash_desks_preview_test.dart --run-skipped --update-goldens
 Future<void> _loadFonts() async {
-  final loader = FontLoader('InterDisplay');
+  final loader = FontLoader('Nunito');
   for (final path in const [
-    'assets/fonts/inter/InterDisplay-Regular.ttf',
-    'assets/fonts/inter/InterDisplay-Medium.ttf',
-    'assets/fonts/inter/InterDisplay-SemiBold.ttf',
-    'assets/fonts/inter/InterDisplay-Bold.ttf',
+    'assets/fonts/nunito/Nunito-SemiBold.ttf',
+    'assets/fonts/nunito/Nunito-Bold.ttf',
+    'assets/fonts/nunito/Nunito-ExtraBold.ttf',
+    'assets/fonts/nunito/Nunito-Black.ttf',
   ]) {
     loader.addFont(
       File(path).readAsBytes().then((b) => ByteData.view(b.buffer)),
@@ -148,7 +148,7 @@ Widget _app(Widget sheet) {
         GlobalCupertinoLocalizations.delegate,
       ],
       supportedLocales: AppLocalizations.supportedLocales,
-      theme: ThemeData(fontFamily: 'InterDisplay'),
+      theme: ThemeData(fontFamily: 'Nunito'),
       home: Scaffold(
         backgroundColor: const Color(0xFF8A8A8A),
         body: Align(alignment: Alignment.centerRight, child: sheet),

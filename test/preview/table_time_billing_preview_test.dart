@@ -24,12 +24,12 @@ import '../support/table_time_fakes.dart';
 ///
 ///   Перерисовать: flutter test test/preview/table_time_billing_preview_test.dart --run-skipped --update-goldens
 Future<void> _loadFonts() async {
-  final loader = FontLoader('InterDisplay');
+  final loader = FontLoader('Nunito');
   for (final path in const [
-    'assets/fonts/inter/InterDisplay-Regular.ttf',
-    'assets/fonts/inter/InterDisplay-Medium.ttf',
-    'assets/fonts/inter/InterDisplay-SemiBold.ttf',
-    'assets/fonts/inter/InterDisplay-Bold.ttf',
+    'assets/fonts/nunito/Nunito-SemiBold.ttf',
+    'assets/fonts/nunito/Nunito-Bold.ttf',
+    'assets/fonts/nunito/Nunito-ExtraBold.ttf',
+    'assets/fonts/nunito/Nunito-Black.ttf',
   ]) {
     loader.addFont(
       File(path).readAsBytes().then((b) => ByteData.view(b.buffer)),

@@ -20,7 +20,7 @@ import 'package:flutter/material.dart';
 /// [tag]. Новые экраны пишутся ими.
 class AppStyle {
   /// Семейство шрифта всей кассы.
-  static const String fontFamily = 'InterDisplay';
+  static const String fontFamily = 'Nunito';
 
   static const FontWeight _regular = FontWeight.w600;
   static const FontWeight _medium = FontWeight.w700;

@@ -27,12 +27,12 @@ import 'package:tap_console/utils/colors.dart';
 ///   Look at it:  flutter test --tags preview --run-skipped
 ///   Redraw it:   flutter test --tags preview --run-skipped --update-goldens
 Future<void> _loadFonts() async {
-  final loader = FontLoader('InterDisplay');
+  final loader = FontLoader('Nunito');
   for (final path in const [
-    'assets/fonts/inter/InterDisplay-Regular.ttf',
-    'assets/fonts/inter/InterDisplay-Medium.ttf',
-    'assets/fonts/inter/InterDisplay-SemiBold.ttf',
-    'assets/fonts/inter/InterDisplay-Bold.ttf',
+    'assets/fonts/nunito/Nunito-SemiBold.ttf',
+    'assets/fonts/nunito/Nunito-Bold.ttf',
+    'assets/fonts/nunito/Nunito-ExtraBold.ttf',
+    'assets/fonts/nunito/Nunito-Black.ttf',
   ]) {
     loader.addFont(
       File(path).readAsBytes().then((b) => ByteData.view(b.buffer)),

@@ -429,7 +429,7 @@ Widget tableTimeApp(
         GlobalCupertinoLocalizations.delegate,
       ],
       supportedLocales: AppLocalizations.supportedLocales,
-      theme: ThemeData(fontFamily: 'InterDisplay'),
+      theme: ThemeData(fontFamily: 'Nunito'),
       home: Scaffold(body: child),
     ),
   );
