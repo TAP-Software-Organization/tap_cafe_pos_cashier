@@ -631,6 +631,62 @@ void main() {
     expect(pills.pills[2].count, '0');
   });
 
+  testWidgets('«Отмены»: слагаемому — ширина по его подписи', (tester) async {
+    await _pump(tester, GlassReportsBox());
+    await openGlassReport(tester, ReportSection.cancellations);
+    final parts = find.byKey(const ValueKey('cancel-parts'));
+    double width(String label) => tester
+        .getSize(
+          find
+              .ancestor(
+                of: find.descendant(of: parts, matching: find.text(label)),
+                matching: find.byType(Expanded),
+              )
+              .first,
+        )
+        .width;
+    // «Отменённые заказы» длиннее «Снятых позиций» — и места ему больше;
+    // поровну оно в свою треть не входило и обрезалось.
+    expect(width('Отменённые заказы'), greaterThan(width('Снятые позиции')));
+    expect(width('За счёт заведения'), greaterThan(width('Снятые позиции')));
+  });
+
+  testWidgets('«Отмены» на 1024: карточки своей высоты, список — до низа '
+      'экрана', (tester) async {
+    tester.view.physicalSize = const Size(1024, 768);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      shellApp(
+        home: GlassShellDemo(
+          key: UniqueKey(),
+          selected: DashboardTab.reports,
+          body: ReportsTabScreen(
+            api: GlassReportsBox(),
+            now: glassReportsNow,
+            stockApi: GlassReportsStock(),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await openGlassReport(tester, ReportSection.cancellations);
+    final hero = tester.getSize(find.byKey(const ValueKey('cancel-hero')));
+    final why = tester.getSize(find.byKey(const ValueKey('cancel-why')));
+    // Две причины — карточка на две строки, а не 196 px с пустотой.
+    expect(hero.height, lessThan(196));
+    expect(why.height, lessThan(140));
+    // Список не уезжает под экран: его карточка кончается у нижнего поля,
+    // отчёт целиком не листается.
+    final list = find.ancestor(
+      of: find.byKey(const ValueKey('cancel-kinds')),
+      matching: find.byType(RgCard),
+    );
+    expect(tester.getBottomLeft(list.first).dy, closeTo(768 - 12, 1));
+    expect(tester.getSize(list.first).height, greaterThanOrEqualTo(280));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('«Журнал»: роль словом, а не кодом', (tester) async {
     await _pump(tester, GlassReportsBox());
     await openGlassReport(tester, ReportSection.journal);

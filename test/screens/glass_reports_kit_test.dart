@@ -177,6 +177,75 @@ void main() {
     });
   });
 
+  group('равенство строкой', () {
+    // В шрифте тестов буква подписи — 13 px, цифра числа — 19 px.
+    const steps = [
+      RgStep('Погашено долгов оплата один', '150.00 m'),
+      RgStep('Получено денег', '11930.00 m', op: '='),
+    ];
+
+    /// Ужато ли число: FittedBox рисует его уже, чем оно есть.
+    bool squeezed(WidgetTester tester, String value) {
+      final text = find.text(value);
+      final box = find.ancestor(of: text, matching: find.byType(FittedBox));
+      return tester.getSize(box.first).width + 0.5 < tester.getSize(text).width;
+    }
+
+    testWidgets('тесно: подпись в две строки, число — целиком и не мельче '
+        'соседних', (tester) async {
+      // Подписи в одну строку: 351 + 190 и поля — в 520 не входят. Раньше
+      // ширину делили по буквам подписи, и «Получено денег» получало
+      // треть ряда — меньше, чем нужно его числу.
+      await _pump(
+        tester,
+        const SizedBox(width: 520, child: RgBridge(fit: true, steps: steps)),
+      );
+      expect(squeezed(tester, '11930.00 m'), isFalse);
+      expect(squeezed(tester, '150.00 m'), isFalse);
+      // Длинная подпись стоит в две строки, без многоточия.
+      final label = tester.renderObject<RenderParagraph>(
+        find.text('Погашено долгов оплата один'),
+      );
+      expect(label.didExceedMaxLines, isFalse);
+      expect(label.size.height, greaterThan(17));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('просторно: подписи в одну строку', (tester) async {
+      await _pump(
+        tester,
+        const SizedBox(width: 760, child: RgBridge(fit: true, steps: steps)),
+      );
+      final label = tester.renderObject<RenderParagraph>(
+        find.text('Погашено долгов оплата один'),
+      );
+      expect(label.size.height, lessThanOrEqualTo(17));
+      expect(squeezed(tester, '11930.00 m'), isFalse);
+    });
+
+    testWidgets('число за чертой считается так же', (tester) async {
+      await _pump(
+        tester,
+        const SizedBox(
+          width: 720,
+          child: RgBridge(
+            fit: true,
+            steps: steps,
+            tail: RgStat(
+              label: 'В долг три заказа',
+              labelLines: 2,
+              value: '700.00 m',
+            ),
+          ),
+        ),
+      );
+      for (final v in ['11930.00 m', '150.00 m', '700.00 m']) {
+        expect(squeezed(tester, v), isFalse, reason: v);
+      }
+      expect(tester.takeException(), isNull);
+    });
+  });
+
   group('название в полосе', () {
     Widget bars({VoidCallback? onTap}) => SizedBox(
       width: 520,

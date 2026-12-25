@@ -583,62 +583,142 @@ class RgBridge extends StatelessWidget {
   final String? title;
   final EdgeInsetsGeometry padding;
 
+  static TextStyle get _labelStyle => rgStyle(13, rgW6, lh: 17);
+  static TextStyle get _valueStyle => rgStyle(19, rgW8, lh: 24);
+  static TextStyle get _opStyle =>
+      rgStyle(22, rgW6, color: AppColors.ink3, lh: 26);
+
+  /// Ширина ячейки [fit]: число целиком, подпись — в одну строку, а когда
+  /// ряду тесно ([tight]) — в две. Раньше ширину делили по числу букв
+  /// подписи, и на экране 1024 короткой подписи с длинным числом («Получено
+  /// денег 11930.00 m») доставалось меньше, чем нужно числу: оно ужималось
+  /// вдвое мельче соседних.
+  static double _need(
+    BuildContext context,
+    String label,
+    String value, {
+    required bool tight,
+  }) {
+    final v = RgFlow._width(context, value, _valueStyle);
+    var l = RgFlow._width(context, label, _labelStyle);
+    if (tight) {
+      // Две строки: лучший перенос по словам — тот, где длинная из двух
+      // строк короче всего.
+      final words = label.split(' ');
+      var best = l;
+      for (var cut = 1; cut < words.length; cut++) {
+        final a = RgFlow._width(
+          context,
+          words.sublist(0, cut).join(' '),
+          _labelStyle,
+        );
+        final b = RgFlow._width(
+          context,
+          words.sublist(cut).join(' '),
+          _labelStyle,
+        );
+        final longer = a > b ? a : b;
+        if (longer < best) best = longer;
+      }
+      l = best;
+    }
+    return (v > l ? v : l) + 2;
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (!fit) return RgCard(padding: padding, child: _row(context, null));
     return RgCard(
       padding: padding,
-      child: Row(
-        children: [
-          if (title != null) ...[
-            RgText(title!, weight: rgW8),
-            const SizedBox(width: AppSpace.g6),
-          ],
-          for (final s in steps) ...[
-            if (s.op != null)
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                child: Text(
-                  s.op!,
-                  style: rgStyle(22, rgW6, color: AppColors.ink3, lh: 26),
-                ),
-              ),
-            Expanded(
-              flex: fit
-                  ? [
-                          s.label.length,
-                          s.value.length + 2,
-                          13,
-                        ].reduce((a, b) => a > b ? a : b) *
-                        10
-                  : 100,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 6),
-                child: RgStat(
-                  label: s.label,
-                  value: s.value,
-                  color: s.color,
-                  labelLines: fit ? 2 : 1,
-                ),
-              ),
-            ),
-          ],
-          if (tail != null) ...[
-            Container(
-              width: 1,
-              height: 40,
-              margin: const EdgeInsets.symmetric(horizontal: 10),
-              color: AppColors.hair,
-            ),
-            Expanded(
-              flex: tailFlex,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 6),
-                child: tail!,
-              ),
-            ),
-          ],
-        ],
+      child: LayoutBuilder(
+        builder: (context, box) => _row(context, box.maxWidth),
       ),
+    );
+  }
+
+  Widget _row(BuildContext context, double? width) {
+    final t = tail;
+    // Что [fit] знает про ячейку за чертой: её подпись и число.
+    final tailStat = t is RgStat ? t : null;
+    var flex = <int>[for (final _ in steps) 100];
+    var tailF = tailFlex;
+    // Поля ячейки и просвет у знака; совсем тесно — вдвое уже.
+    var pad = 6.0;
+    var opPad = 4.0;
+    if (fit && width != null) {
+      var fixed = title == null
+          ? 0.0
+          : RgFlow._width(context, title!, rgStyle(15, rgW8)) + AppSpace.g6;
+      for (final s in steps) {
+        fixed += 12;
+        if (s.op != null) {
+          fixed += 8 + RgFlow._width(context, s.op!, _opStyle);
+        }
+      }
+      if (t != null) fixed += 21 + 12;
+      List<double> needs(bool tight) => [
+        for (final s in steps) _need(context, s.label, s.value, tight: tight),
+        if (tailStat != null)
+          _need(context, tailStat.label, tailStat.value, tight: tight),
+      ];
+      var n = needs(false);
+      if (n.fold<double>(fixed, (a, b) => a + b) > width) {
+        n = needs(true);
+        if (n.fold<double>(fixed, (a, b) => a + b) > width) {
+          pad = 3;
+          opPad = 2;
+        }
+      }
+      flex = [for (var i = 0; i < steps.length; i++) n[i].ceil()];
+      if (tailStat != null) {
+        tailF = n.last.ceil();
+      } else if (t != null) {
+        // Чужая ячейка: её долю задал тот, кто её поставил (в десятых
+        // буквы подписи) — переводим в те же единицы, пиксели.
+        tailF = (tailFlex * 0.72).ceil();
+      }
+    }
+    return Row(
+      children: [
+        if (title != null) ...[
+          RgText(title!, weight: rgW8),
+          const SizedBox(width: AppSpace.g6),
+        ],
+        for (var i = 0; i < steps.length; i++) ...[
+          if (steps[i].op != null)
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: opPad),
+              child: Text(steps[i].op!, style: _opStyle),
+            ),
+          Expanded(
+            flex: flex[i],
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: pad),
+              child: RgStat(
+                label: steps[i].label,
+                value: steps[i].value,
+                color: steps[i].color,
+                labelLines: fit ? 2 : 1,
+              ),
+            ),
+          ),
+        ],
+        if (t != null) ...[
+          Container(
+            width: 1,
+            height: 40,
+            margin: EdgeInsets.symmetric(horizontal: pad < 6 ? 6 : 10),
+            color: AppColors.hair,
+          ),
+          Expanded(
+            flex: tailF,
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: pad),
+              child: t,
+            ),
+          ),
+        ],
+      ],
     );
   }
 }

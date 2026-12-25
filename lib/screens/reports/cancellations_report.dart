@@ -180,32 +180,39 @@ class _CancellationsBodyState extends State<_CancellationsBody> {
             right: false,
           ),
           const SizedBox(height: 6),
+          // Ширина слагаемого — по его подписи: поровну «Отменённые
+          // заказы» в свою треть не входили и обрезались.
           Row(
+            key: const ValueKey('cancel-parts'),
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Expanded(
-                child: part(
+              for (final (i, (label, value, hint)) in [
+                (
                   l10n.rpCancelledOrders,
                   rpMoney(t.n('ordersAmount')),
                   l10n.rpOrdersCount(t.i('orders')),
                 ),
-              ),
-              plus(),
-              Expanded(
-                child: part(
+                (
                   l10n.rpLinesOff,
                   rpMoney(t.n('linesAmount')),
                   l10n.rpLinesCount(t.i('lines')),
                 ),
-              ),
-              plus(),
-              Expanded(
-                child: part(
+                (
                   l10n.rpOnTheHouse,
                   rpMoney(t.n('writeOffsAmount')),
                   l10n.rpBillsCount(t.i('writeOffs')),
                 ),
-              ),
+              ].indexed) ...[
+                if (i > 0) plus(),
+                Expanded(
+                  flex: [
+                    label.length * 10,
+                    value.length * 15,
+                    hint.length * 10,
+                  ].reduce((a, b) => a > b ? a : b),
+                  child: part(label, value, hint),
+                ),
+              ],
             ],
           ),
         ],
@@ -283,6 +290,9 @@ class _CancellationsBodyState extends State<_CancellationsBody> {
     );
 
     return RgFill(
+      // На экране 1024 карточки стоят одна под другой; списку оставлено
+      // столько, чтобы отчёт не листался целиком из-за десятка пикселей.
+      minFill: 280,
       children: [
         // Прежний экран — листу: четыре цифры, причины и три таблицы.
         RpPaperOnly(
@@ -434,9 +444,19 @@ class _CancellationsBodyState extends State<_CancellationsBody> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    SizedBox(height: 196, child: hero),
+                    // Одна под другой — своей высоты, а не 196, как в ряд:
+                    // иначе списку под ними остаётся полторы строки.
+                    SizedBox(
+                      key: const ValueKey('cancel-hero'),
+                      height: 164,
+                      child: hero,
+                    ),
                     const SizedBox(height: AppSpace.g4),
-                    SizedBox(height: 196, child: why),
+                    SizedBox(
+                      key: const ValueKey('cancel-why'),
+                      height: (74.0 + 27 * reasons.length).clamp(104.0, 196.0),
+                      child: why,
+                    ),
                   ],
                 )
               : SizedBox(

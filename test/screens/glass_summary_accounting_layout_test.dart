@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tap_console/providers/language_provider.dart';
 import 'package:tap_console/screens/accounting/accounting_tab_screen.dart';
+import 'package:tap_console/screens/reports/report_glass.dart';
 import 'package:tap_console/models/report_json.dart';
 import 'package:tap_console/screens/accounting/accounting_form.dart';
 import 'package:tap_console/screens/accounting/accounting_kit.dart';
@@ -96,6 +97,43 @@ void main() {
       });
     }
   }
+
+  testWidgets('сводка на 1024: ячейке вторых чисел — ширина по подписи', (
+    tester,
+  ) async {
+    await pumpGlassSummary(tester, size: const Size(1024, 768));
+    final stats = find.byKey(const ValueKey('summary-stats'));
+    double width(String label) => tester
+        .getSize(
+          find
+              .ancestor(
+                of: find.descendant(of: stats, matching: find.text(label)),
+                matching: find.byType(RgStat),
+              )
+              .first,
+        )
+        .width;
+    // Поровну «Отменённых заказов» в свою шестую часть не входило.
+    expect(width('Отменённых заказов'), greaterThan(width('Заказов') * 1.5));
+    expect(width('Обслуживание'), greaterThan(width('Скидки')));
+    expect(tester.takeException(), isNull);
+    // На широком экране ячейки равные, как на макете.
+    await pumpGlassSummary(tester, size: const Size(1366, 768));
+    expect(
+      width('Отменённых заказов'),
+      moreOrLessEquals(width('Заказов'), epsilon: 1),
+    );
+  });
+
+  testWidgets('сводка: название блюда целиком — по касанию', (tester) async {
+    await pumpGlassSummary(tester, size: const Size(1024, 768));
+    const name = 'Шашлык из баранины';
+    expect(find.byTooltip(name), findsOneWidget);
+    await tester.tap(find.text(name));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text(name), findsNWidgets(2));
+    await tester.pumpAndSettle(const Duration(seconds: 3));
+  });
 
   for (final size in _sizes) {
     final tag = '${size.width.round()}×${size.height.round()}';

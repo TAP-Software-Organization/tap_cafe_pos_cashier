@@ -386,9 +386,8 @@ class _SummaryTabScreenState extends State<SummaryTabScreen> {
             ),
         ],
       ),
-      RgStats(
-        key: const ValueKey('summary-stats'),
-        children: [
+      () {
+        final stats = [
           RgStat(label: l10n.reportOrders, value: '${money.orders}'),
           RgStat(
             label: l10n.reportAverageCheck,
@@ -418,8 +417,24 @@ class _SummaryTabScreenState extends State<SummaryTabScreen> {
               value: '${money.cancelledOrders}',
               color: AppColors.tintInk,
             ),
-        ],
-      ),
+        ];
+        return RgStats(
+          key: const ValueKey('summary-stats'),
+          // На узком экране ячейке — ширина по её подписи и числу: поровну
+          // «Отменённых заказов» в свою шестую часть не входит.
+          flex: GlassLayout.of(context).narrow
+              ? [
+                  for (final s in stats)
+                    [
+                      s.label.length * 10,
+                      s.value.length * 15,
+                      60,
+                    ].reduce((a, b) => a > b ? a : b),
+                ]
+              : null,
+          children: stats,
+        );
+      }(),
       if (money.orders == 0)
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: AppSpace.g5),
@@ -498,11 +513,17 @@ class _TopDishes extends StatelessWidget {
                 Row(
                   children: [
                     Expanded(
-                      child: Text(
-                        dish.nameForLang(lang),
-                        style: AppStyle.body.copyWith(color: AppColors.ink),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                      // Название, которое не вошло, — целиком в подсказке
+                      // по касанию: «Шашлык из ба…» блюда не называет.
+                      child: Tooltip(
+                        message: dish.nameForLang(lang),
+                        triggerMode: TooltipTriggerMode.tap,
+                        child: Text(
+                          dish.nameForLang(lang),
+                          style: AppStyle.body.copyWith(color: AppColors.ink),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
                     ),
                     const SizedBox(width: AppSpace.g3),
