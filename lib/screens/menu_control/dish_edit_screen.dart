@@ -632,6 +632,9 @@ class _DishEditScreenState extends State<DishEditScreen> {
   /// Leaving. Nothing is sent until Save, so a typed name is worth one
   /// question — and a screen that was only looked at closes without one.
   void _leave() {
+    // Пока блюдо уходит на бокс, уходить некуда: кнопка возврата остаётся
+    // на месте, но не отвечает.
+    if (_saving) return;
     if (!_dirty) {
       Navigator.of(context).pop();
       return;
@@ -954,7 +957,8 @@ class _DishEditScreenState extends State<DishEditScreen> {
       title: widget.isCreating ? l10n.newDish : l10n.editDish,
       subtitle: name != null && name.isNotEmpty ? name : null,
       backLabel: l10n.menu,
-      onBack: _saving ? null : _leave,
+      // Всегда: исчезни кнопка на время сохранения — заголовок прыгал бы.
+      onBack: _leave,
       padding: const EdgeInsets.symmetric(horizontal: AppLayout.screenPad),
       // Пока блюдо уходит на бокс, это видно в полосе: плитка «Сохранить»
       // крутилки не несёт.

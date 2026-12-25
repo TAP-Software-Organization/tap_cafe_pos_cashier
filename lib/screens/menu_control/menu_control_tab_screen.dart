@@ -14,6 +14,11 @@ import '../menu_tab_screen.dart';
 import 'shared/menu_control_section.dart';
 import 'shared/menu_control_section_switcher.dart';
 
+/// Вкладка «Меню», выбранная последней, — на весь сеанс кассы: ушёл в
+/// «Заказы» и вернулся — раздел открыт там же. Не в настройках устройства:
+/// после перезапуска он снова открывается по правилу `_initialSection`.
+MenuControlSection? _rememberedSection;
+
 /// Раздел «Меню» шторки: настройки меню (категории с блюдами, добавки,
 /// комбо) и «Витрина» — прежняя вкладка «Меню» с выбором блюд в корзину.
 ///
@@ -25,12 +30,30 @@ class MenuControlTabScreen extends StatefulWidget {
   /// Подробности блюда с витрины — их открывает дашборд своей шторкой.
   final ValueChanged<Product>? onShowProductDetails;
 
+  /// Для тестов: забыть вкладку, выбранную в прошлом тесте.
+  @visibleForTesting
+  static void forgetSection() => _rememberedSection = null;
+
   @override
   State<MenuControlTabScreen> createState() => _MenuControlTabScreenState();
 }
 
 class _MenuControlTabScreenState extends State<MenuControlTabScreen> {
-  MenuControlSection? _section;
+  MenuControlSection? _section = _rememberedSection;
+
+  /// На чём раздел открывается впервые. У кого нет `menu.manage`, тот
+  /// пришёл сюда за блюдами — как раньше открывалась вкладка «Меню», так
+  /// теперь открывается «Витрина»; у остальных — «Категории».
+  MenuControlSection _initialSection(
+    AuthUser? user,
+    List<MenuControlSection> visible,
+  ) {
+    final canManage = user?.canManageMenu ?? false;
+    if (!canManage && visible.contains(MenuControlSection.showcase)) {
+      return MenuControlSection.showcase;
+    }
+    return visible.first;
+  }
 
   List<MenuControlSection> _visibleSections(AuthUser? user) => [
     for (final section in visibleMenuSubsections(user))
@@ -53,10 +76,19 @@ class _MenuControlTabScreenState extends State<MenuControlTabScreen> {
 
   void _reloadFoodCosts() {
     if (!mounted) return;
-    if (context.read<AuthProvider>().user?.canViewStock ?? false) {
+    final user = context.read<AuthProvider>().user;
+    if (_wantsFoodCosts(user)) {
       context.read<MenuControlBloc>().add(const MenuControlFetchFoodCosts());
     }
   }
+
+  /// Фудкост стоит рядом с блюдом в настройках меню, поэтому нужен тому,
+  /// кто их видит (`menu.manage` или `menu.set_active`) и кому открыт склад.
+  /// Кассиру на витрине он ни к чему — и раньше, на прежней вкладке «Меню»,
+  /// его не спрашивали.
+  static bool _wantsFoodCosts(AuthUser? user) =>
+      ((user?.canManageMenu ?? false) || (user?.canSetActive ?? false)) &&
+      (user?.canViewStock ?? false);
 
   @override
   void dispose() {
@@ -82,16 +114,20 @@ class _MenuControlTabScreenState extends State<MenuControlTabScreen> {
       // правами на склад: себестоимость — складская цифра, и администратору
       // меню Расул закрыл её 11 декабря. Без прав бокс ответил бы 403, и
       // спрашивать не о чем.
-      if (user?.canViewStock ?? false) {
+      if (_wantsFoodCosts(user)) {
         context.read<MenuControlBloc>().add(const MenuControlFetchFoodCosts());
       }
-      if (user?.canManageTables ?? false) {
+      // Залы и столы тому, кто принимает заказы, уже загрузил дашборд при
+      // входе (`_bootstrapSession`); второй такой же запрос не нужен.
+      if ((user?.canManageTables ?? false) &&
+          !(user?.canCreateOrders ?? false)) {
         context.read<TablesControlBloc>().add(const TablesControlFetchAll());
       }
     });
   }
 
   void _onSectionSelected(MenuControlSection section) {
+    _rememberedSection = section;
     setState(() => _section = section);
     if (section == MenuControlSection.halls) {
       context.read<TablesControlBloc>().add(const TablesControlFetchAll());
@@ -108,7 +144,7 @@ class _MenuControlTabScreenState extends State<MenuControlTabScreen> {
 
     final selected = (_section != null && visible.contains(_section))
         ? _section!
-        : visible.first;
+        : _initialSection(user, visible);
 
     if (_section != selected) {
       WidgetsBinding.instance.addPostFrameCallback((_) {

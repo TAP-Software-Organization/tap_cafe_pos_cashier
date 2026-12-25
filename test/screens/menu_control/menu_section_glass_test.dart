@@ -56,6 +56,8 @@ List<String> _tiles(WidgetTester tester) => [
 ];
 
 void main() {
+  setUp(MenuControlTabScreen.forgetSection);
+
   group('вкладки по правам', () {
     testWidgets('владелец: категории, дополнения, комбо и витрина', (
       tester,
@@ -119,6 +121,54 @@ void main() {
 
       expect(find.byType(MenuTabScreen), findsOneWidget);
       expect(find.text('Лимонад'), findsOneWidget);
+    });
+  });
+
+  group('на чём раздел открывается', () {
+    testWidgets('есть menu.manage — на «Категориях»', (tester) async {
+      await _pump(
+        tester,
+        permissions: const [AppPermissions.menuManage, AppPermissions.menuView],
+      );
+
+      expect(find.byType(MenuTabScreen), findsNothing);
+      expect(find.text('Шашлыки'), findsOneWidget);
+    });
+
+    testWidgets('нет menu.manage — на «Витрине», как раньше открывалась '
+        'вкладка «Меню»', (tester) async {
+      await _pump(
+        tester,
+        permissions: const [
+          AppPermissions.menuSetActive,
+          AppPermissions.ordersCreate,
+        ],
+      );
+
+      expect(_tabs(tester), ['Категории', 'Комбо', 'Витрина']);
+      expect(find.byType(MenuTabScreen), findsOneWidget);
+      expect(find.text('Лимонад'), findsOneWidget);
+
+      // Настройки меню рядом, в одно касание.
+      await tester.tap(find.text('Категории'));
+      await tester.pumpAndSettle();
+      expect(find.text('Шашлыки'), findsOneWidget);
+    });
+
+    testWidgets('выбранная вкладка помнится до конца сеанса', (tester) async {
+      await _pump(tester, permissions: ownerPermissions);
+      await tester.tap(find.text('Комбо'));
+      await tester.pumpAndSettle();
+      expect(find.text('Обед'), findsOneWidget);
+
+      // Ушли в другой раздел и вернулись: экран собран заново.
+      await _pump(tester, permissions: ownerPermissions);
+      expect(find.text('Обед'), findsOneWidget);
+      expect(find.text('Шашлыки'), findsNothing);
+
+      // У кого этой вкладки нет, тот открывает раздел по своему правилу.
+      await _pump(tester, permissions: const [AppPermissions.ordersCreate]);
+      expect(find.byType(MenuTabScreen), findsOneWidget);
     });
   });
 
@@ -226,7 +276,9 @@ void main() {
   });
 
   group('загрузка данных', () {
-    testWidgets('владелец: категории, комбо, дополнения, залы', (tester) async {
+    testWidgets('владелец: категории, комбо, дополнения, фудкост', (
+      tester,
+    ) async {
       final rig = await _pump(tester, permissions: ownerPermissions);
 
       expect(
@@ -241,12 +293,41 @@ void main() {
         rig.control.events.whereType<MenuControlFetchExtras>(),
         isNotEmpty,
       );
-      // Фудкост — только с правом на склад.
       expect(
         rig.control.events.whereType<MenuControlFetchFoodCosts>(),
-        isNotEmpty,
+        hasLength(1),
       );
-      expect(rig.tables.events.whereType<TablesControlFetchAll>(), isNotEmpty);
+      // Залы тому, кто принимает заказы, уже загрузил дашборд при входе:
+      // второго такого же запроса экран не шлёт.
+      expect(rig.tables.events, isEmpty);
+    });
+
+    testWidgets('tables.manage без orders.create — залы грузит сам экран, '
+        'один раз', (tester) async {
+      final rig = await _pump(
+        tester,
+        permissions: const [
+          AppPermissions.menuManage,
+          AppPermissions.tablesManage,
+        ],
+      );
+
+      expect(rig.tables.events, [isA<TablesControlFetchAll>()]);
+    });
+
+    testWidgets('кассир со складом на витрине фудкост не спрашивает', (
+      tester,
+    ) async {
+      final rig = await _pump(
+        tester,
+        permissions: const [
+          AppPermissions.ordersCreate,
+          AppPermissions.stockView,
+        ],
+      );
+
+      expect(find.byType(MenuTabScreen), findsOneWidget);
+      expect(rig.control.events, isEmpty);
     });
 
     testWidgets('кассир на витрине ничего из настроек не запрашивает', (

@@ -22,6 +22,7 @@ import '../support/sections_preview.dart';
 
 void main() {
   setUpAll(loadPreviewFonts);
+  setUp(MenuControlTabScreen.forgetSection);
 
   for (final (size, tag) in const [
     (sectionWide, '1366'),

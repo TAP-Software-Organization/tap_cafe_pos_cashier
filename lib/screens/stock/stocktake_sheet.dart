@@ -271,6 +271,15 @@ class _StocktakeSheetState extends State<StocktakeSheet> {
       backLabel: l10n.stockTab,
       backTileLabel: l10n.secGlassBackToStock,
       onClose: () => Navigator.of(context).pop(false),
+      // Пока документ уходит на бокс, это видно в полосе: плитка в это время
+      // не нажимается, а крутилки сама не несёт.
+      headTrailing: _busy
+          ? const SizedBox(
+              width: 22,
+              height: 22,
+              child: CircularProgressIndicator(strokeWidth: 2.5),
+            )
+          : null,
       actions: [
         // Единственное красное на экране. Пока лист грузится или уходит на
         // бокс, проводить нечего.
