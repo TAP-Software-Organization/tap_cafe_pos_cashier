@@ -5,6 +5,7 @@ import 'package:tap_console/l10n/app_localizations.dart';
 import 'package:tap_console/providers/language_provider.dart';
 import 'package:tap_console/theme/app_theme.dart';
 import 'package:tap_console/utils/glass_prefs.dart';
+import 'package:tap_console/widgets/ds/ds.dart';
 
 // Общее для тестов и снимков группы «Оплата, смена, вход, люди».
 
@@ -45,7 +46,12 @@ Widget glassApp({required Widget home}) {
       GlobalCupertinoLocalizations.delegate,
     ],
     supportedLocales: AppLocalizations.supportedLocales,
-    builder: (context, page) => GlassScope(prefs: prefs, child: page!),
+    // Как в `main.dart`: место под свою клавиатуру отдаётся один раз, над
+    // всеми экранами и диалогами.
+    builder: (context, page) => GlassScope(
+      prefs: prefs,
+      child: GlassKeyboardAvoider(child: page!),
+    ),
     home: home,
   );
 }
