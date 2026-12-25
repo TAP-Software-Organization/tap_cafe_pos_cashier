@@ -86,6 +86,8 @@ class _ReceivingSheetState extends State<ReceivingSheet> {
     _fresh.removeListener(_load);
     _search.dispose();
     _number.dispose();
+    _qtyFocus.dispose();
+    _priceFocus.dispose();
     for (final c in [..._qty.values, ..._price.values]) {
       c.dispose();
     }
@@ -254,10 +256,25 @@ class _ReceivingSheetState extends State<ReceivingSheet> {
     return _controller(_priceActive ? _price : _qty, p.id);
   }
 
-  void _select(StockProductOption p, {bool price = false}) => setState(() {
-    _selectedId = p.id;
-    _priceActive = price;
-  });
+  /// Фокус полей панели набора. Поля — настоящие: аппаратная клавиатура и
+  /// сканер пишут туда, где фокус. После смены строки он оставался в поле
+  /// прежней (цена), хотя активным становилось количество — цифры уходили
+  /// не туда, и обведены были оба.
+  final _qtyFocus = FocusNode();
+  final _priceFocus = FocusNode();
+
+  void _select(StockProductOption p, {bool price = false}) {
+    setState(() {
+      _selectedId = p.id;
+      _priceActive = price;
+    });
+    // Панель набора для первой выбранной строки ещё не собрана — фокус
+    // переводится после кадра.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _selectedId != p.id) return;
+      (_priceActive ? _priceFocus : _qtyFocus).requestFocus();
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -678,6 +695,7 @@ class _ReceivingSheetState extends State<ReceivingSheet> {
                   key: const ValueKey('rcv_qty'),
                   label: l10n.receivingQty,
                   controller: qtyBox!,
+                  focusNode: _qtyFocus,
                   unit: said,
                   active: !_priceActive,
                   enabled: !_busy,
@@ -690,6 +708,7 @@ class _ReceivingSheetState extends State<ReceivingSheet> {
                   key: const ValueKey('rcv_price'),
                   label: l10n.receivingPrice,
                   controller: priceBox!,
+                  focusNode: _priceFocus,
                   active: _priceActive,
                   enabled: !_busy,
                   onTap: () => setState(() => _priceActive = true),

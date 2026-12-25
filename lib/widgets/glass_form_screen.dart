@@ -360,6 +360,7 @@ class GlassFormNumberField extends StatelessWidget {
     this.unit,
     this.enabled = true,
     this.onChanged,
+    this.focusNode,
   });
 
   final String label;
@@ -369,6 +370,9 @@ class GlassFormNumberField extends StatelessWidget {
   final String? unit;
   final bool enabled;
   final ValueChanged<String>? onChanged;
+
+  /// Свой фокус поля — когда экран сам решает, куда пишет клавиатура.
+  final FocusNode? focusNode;
 
   @override
   Widget build(BuildContext context) {
@@ -397,6 +401,7 @@ class GlassFormNumberField extends StatelessWidget {
           height: 56,
           child: TextField(
             controller: controller,
+            focusNode: focusNode,
             enabled: enabled,
             onTap: onTap,
             onChanged: onChanged,

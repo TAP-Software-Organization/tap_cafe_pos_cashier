@@ -203,6 +203,54 @@ void main() {
     expect(line['quantity'], 500.0);
   });
 
+  testWidgets('после смены строки клавиатура пишет в количество новой строки, '
+      'и обведено одно поле', (tester) async {
+    final api = _FakeStock(_options());
+    await _pump(tester, api);
+    TextField field(String key) => tester.widget<TextField>(
+      find.descendant(
+        of: find.byKey(ValueKey(key)),
+        matching: find.byType(TextField),
+      ),
+    );
+
+    // Цена строки «Рис» — с клавиатуры: фокус в поле цены.
+    await tester.tap(find.text('Рис').first);
+    await tester.pump();
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const ValueKey('rcv_price')),
+        matching: find.byType(TextField),
+      ),
+    );
+    await tester.pump();
+    tester.testTextInput.enterText('120');
+    await tester.pump();
+    expect(field('rcv_price').controller!.text, '120');
+    expect(field('rcv_price').focusNode!.hasFocus, isTrue);
+
+    // Касание другой строки: активным становится её количество — туда же
+    // должен уйти и фокус.
+    await tester.tap(find.text('Соль').first);
+    await tester.pump();
+    await tester.pump();
+    expect(field('rcv_qty').focusNode!.hasFocus, isTrue);
+    expect(field('rcv_price').focusNode!.hasFocus, isFalse);
+
+    tester.testTextInput.enterText('5');
+    await tester.pump();
+    expect(field('rcv_qty').controller!.text, '5');
+    expect(field('rcv_price').controller!.text, isEmpty);
+
+    // И ушло это в «Соль», а цена «Риса» осталась при нём.
+    await tester.tap(find.text('Принять'));
+    await tester.pumpAndSettle();
+    // Рис без количества в накладную не идёт — только строка соли.
+    final lines = api.posted.single['lines'] as List;
+    expect(lines.single['productId'], 'p-salt');
+    expect(lines.single['quantity'], 5);
+  });
+
   testWidgets('adds the invoice up as it is typed', (tester) async {
     await _pump(tester, _FakeStock(_options()));
 
