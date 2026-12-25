@@ -108,7 +108,9 @@ class SettingsGroupHead extends StatelessWidget {
         children: [
           Text(
             title,
-            style: const TextStyle(
+            // От стиля набора, а не «голый»: шрифт кассы есть и там, где
+            // тема экрана его не задала.
+            style: AppStyle.body.copyWith(
               fontSize: 16,
               fontWeight: FontWeight.w800,
               color: AppColors.ink,
