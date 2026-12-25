@@ -6,6 +6,7 @@ import '../../models/report_json.dart';
 import '../../models/report_period.dart';
 import '../../providers/language_provider.dart';
 import '../../services/reports_api_service.dart';
+import '../../utils/api_error_message.dart';
 import '../../utils/colors.dart';
 import '../../utils/glass_layout.dart';
 import '../../utils/style.dart';
@@ -13,6 +14,7 @@ import '../../utils/tokens.dart';
 import '../../widgets/ds/ds.dart';
 import 'report_kit.dart';
 import 'sales_report.dart';
+import 'shift_cash_report.dart' show rpSigned;
 
 /// «Общий отчёт» — один лист о периоде: выручка и деньги, оплаты, типы
 /// заказа, гости, блюда, сотрудники, отмены и долги, касса.
@@ -42,12 +44,16 @@ class ComplexReport extends StatelessWidget {
   };
 
   /// Отчёт, без которого лист всё равно читается. Старый бокс его не знает
-  /// (404) или не ответил — блока просто нет.
-  static Future<ReportJson?> _maybe(Future<ReportJson> ask) async {
+  /// (404) — блока просто нет. Любая другая беда (сеть, отказ, сбой бокса)
+  /// — не «нет», а «не загрузилось»: блок говорит об этом и на экране, и на
+  /// листе, иначе лист выглядел бы полным.
+  static Future<ComplexPart> _maybe(Future<ReportJson> ask) async {
     try {
-      return await ask;
+      return ComplexPart(await ask);
+    } on BoxTooOld {
+      return const ComplexPart(null);
     } catch (_) {
-      return null;
+      return const ComplexPart.failed();
     }
   }
 
@@ -86,23 +92,33 @@ class ComplexReport extends StatelessWidget {
   }
 }
 
+/// Ответ одного отчёта: пришёл, бокс его не знает ([data] пуст) или не
+/// загрузился ([failed]).
+class ComplexPart {
+  const ComplexPart(this.data) : failed = false;
+  const ComplexPart.failed() : data = null, failed = true;
+
+  final ReportJson? data;
+  final bool failed;
+}
+
 /// Ответы отчётов, из которых собран лист.
 class ComplexData {
   const ComplexData({
     required this.sales,
-    this.dishes,
-    this.staff,
-    this.cancellations,
-    this.debts,
-    this.cash,
+    this.dishes = const ComplexPart(null),
+    this.staff = const ComplexPart(null),
+    this.cancellations = const ComplexPart(null),
+    this.debts = const ComplexPart(null),
+    this.cash = const ComplexPart(null),
   });
 
   final ReportJson sales;
-  final ReportJson? dishes;
-  final ReportJson? staff;
-  final ReportJson? cancellations;
-  final ReportJson? debts;
-  final ReportJson? cash;
+  final ComplexPart dishes;
+  final ComplexPart staff;
+  final ComplexPart cancellations;
+  final ComplexPart debts;
+  final ComplexPart cash;
 }
 
 /// Строка карточки: подпись, тихое число рядом и значение.
@@ -146,11 +162,16 @@ class ComplexBody extends StatelessWidget {
     final cards = <_Card>[];
 
     // Оплаты: что приняла касса по способам, и что ушло в долг и вернулось.
+    // Касса оплат не принимала — как и «Продажи», показываем способ, который
+    // выбрал гость, и называем карточку этим словом.
     final till = d.sales.l('payments');
     cards.add(
-      _Card(l10n.repGlassPayments, [
+      _Card(till.isNotEmpty ? l10n.repGlassPayments : l10n.rpPaymentsPlanned, [
         for (final r in till)
           _Row(rpMethodLabel(l10n, r.s('method')), rpMoney(r.n('amount'))),
+        if (till.isEmpty)
+          for (final r in d.sales.l('plannedPayments'))
+            _Row(rpMethodLabel(l10n, r.s('method')), rpMoney(r.n('revenue'))),
         _Row(
           l10n.rpOnTab,
           rpMoney(s.n('onTab')),
@@ -195,13 +216,22 @@ class ComplexBody extends StatelessWidget {
         if (charges.isNotEmpty)
           _Row(l10n.rpSourceCharges, rpMoney(rpSum(charges, 'amount'))),
         _Row(l10n.reportDiscounts, rpMoney(s.n('discounts'))),
-        if (s.has('deliveryFees'))
+        if (s.n('deliveryFees') != 0)
           _Row(l10n.repGlassDeliveryFee, rpMoney(s.n('deliveryFees'))),
       ]),
     );
 
-    final dishes = d.dishes?.l('items') ?? const <ReportJson>[];
-    if (dishes.isNotEmpty) {
+    // Не загрузившийся отчёт — карточка с одной строкой об этом.
+    _Row failed([String? what]) => _Row(
+      what == null ? l10n.rpLoadFailed : '$what: ${l10n.rpLoadFailed}',
+      '',
+      color: AppColors.tintInk,
+    );
+
+    final dishes = d.dishes.data?.l('items') ?? const <ReportJson>[];
+    if (d.dishes.failed) {
+      cards.add(_Card(l10n.rpDishes, [failed()]));
+    } else if (dishes.isNotEmpty) {
       cards.add(
         _Card(l10n.rpDishes, unit: l10n.repGlassUnitPieces, [
           for (final r in dishes.take(_top))
@@ -210,8 +240,10 @@ class ComplexBody extends StatelessWidget {
       );
     }
 
-    final waiters = d.staff?.l('waiters') ?? const <ReportJson>[];
-    if (waiters.isNotEmpty) {
+    final waiters = d.staff.data?.l('waiters') ?? const <ReportJson>[];
+    if (d.staff.failed) {
+      cards.add(_Card(l10n.staff, [failed()]));
+    } else if (waiters.isNotEmpty) {
       cards.add(
         _Card(l10n.staff, unit: l10n.repGlassUnitOrders, [
           for (final r in waiters.take(_top - 1))
@@ -231,9 +263,12 @@ class ComplexBody extends StatelessWidget {
       );
     }
 
-    final lost = d.cancellations?.o('totals');
-    final debts = d.debts;
-    if (lost != null || debts != null) {
+    final lost = d.cancellations.data?.o('totals');
+    final debts = d.debts.data;
+    if (lost != null ||
+        debts != null ||
+        d.cancellations.failed ||
+        d.debts.failed) {
       cards.add(
         _Card(l10n.repGlassCancelsDebts, [
           if (lost != null) ...[
@@ -251,6 +286,8 @@ class ComplexBody extends StatelessWidget {
             ),
             _Row(l10n.rpOnTheHouse, rpMoney(lost.n('writeOffsAmount'))),
           ],
+          if (d.cancellations.failed) failed(l10n.rpCancellationsTab),
+          if (d.debts.failed) failed(l10n.debtsTab),
           if (debts != null)
             _Row(
               l10n.rpOwedToCafe,
@@ -267,33 +304,46 @@ class ComplexBody extends StatelessWidget {
   /// ячейками нет: внесения, авансы и изъятия в ряд не входят, и равенство
   /// из четырёх чисел было бы неправдой.
   List<RpStripCell> _till(AppLocalizations l10n) {
-    final cash = d.cash;
-    if (cash == null) return const [];
+    if (d.cash.failed) {
+      return [
+        RpStripCell(
+          label: l10n.rpLoadFailed,
+          value: '—',
+          color: AppColors.tintInk,
+        ),
+      ];
+    }
+    final cash = d.cash.data;
+    // Смен в периоде нет — и кассы нет: нули тут читались бы как «в кассе
+    // пусто».
+    if (cash == null || cash.l('shifts').isEmpty) return const [];
     final t = cash.o('totals');
     final shifts = cash.l('shifts');
-    // «На открытие» — у одной смены. У нескольких это разные ящики в разные
-    // дни, и складывать их нечем и незачем.
+    // «На открытие» и «должно быть» — у одной смены. У нескольких это разные
+    // ящики в разные дни: остаток, перешедший из смены в смену, в сумме
+    // посчитался бы несколько раз.
     final one = shifts.length == 1 ? shifts.single : null;
     return [
       if (one != null && one.has('openingCash'))
         RpStripCell(
           label: l10n.repGlassOpeningCash,
-          value: rpMoney(one.n('openingCash')),
+          value: rpSigned(one.n('openingCash')),
         ),
       if (t.o('system').has('cash'))
         RpStripCell(
           label: l10n.paymentCash,
           value: rpMoney(t.o('system').n('cash')),
         ),
+      // Со знаком, как в отчёте «Касса»: расход — минус.
       if (t.o('till').has('expenses'))
         RpStripCell(
           label: l10n.drawerExpenses,
-          value: rpMoney(t.o('till').n('expenses')),
+          value: rpSigned(-t.o('till').n('expenses')),
         ),
-      if (t.o('expected').has('cash'))
+      if (one != null && one.o('expected').has('cash'))
         RpStripCell(
           label: l10n.repGlassExpectedCash,
-          value: rpMoney(t.o('expected').n('cash')),
+          value: rpMoney(one.o('expected').n('cash')),
           color: AppColors.ok,
         ),
       if (t.has('realMoney'))
@@ -383,7 +433,7 @@ class ComplexBody extends StatelessWidget {
   }
 }
 
-/// Карточки листа сеткой: три в ряд, на узком теле — две.
+/// Карточки листа сеткой: три в ряд, на узком экране — две.
 class _CardGrid extends StatelessWidget {
   const _CardGrid(this.cards);
 
@@ -393,7 +443,9 @@ class _CardGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, c) {
-        final perRow = c.maxWidth >= 600 ? 3 : 2;
+        // Три карточки в ряд — на широком экране; на 1024 и в окне 1138
+        // их две, иначе названия строк обрезаются до «Шашлы…».
+        final perRow = c.maxWidth >= 800 ? 3 : 2;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [

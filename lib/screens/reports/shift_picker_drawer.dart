@@ -193,10 +193,11 @@ String shiftWhen(ReportShift s) {
       '${x.hour.toString().padLeft(2, '0')}:${x.minute.toString().padLeft(2, '0')}';
   final open = '${d(s.openedAt)} ${t(s.openedAt)}';
   final close = s.closedAt;
-  if (close == null) return '$open → …';
+  // Тире, не стрелка: стрелки в шрифте кассы нет.
+  if (close == null) return '$open – …';
   final sameDay =
       close.year == s.openedAt.year &&
       close.month == s.openedAt.month &&
       close.day == s.openedAt.day;
-  return '$open → ${sameDay ? '' : '${d(close)} '}${t(close)}';
+  return '$open – ${sameDay ? '' : '${d(close)} '}${t(close)}';
 }

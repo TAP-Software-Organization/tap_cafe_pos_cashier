@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tap_console/providers/language_provider.dart';
 import 'package:tap_console/screens/accounting/accounting_tab_screen.dart';
+import 'package:tap_console/screens/summary_tab_screen.dart';
 import 'package:tap_console/utils/glass_prefs.dart';
 
 import '../support/glass_summary_acc_fixture.dart';
@@ -41,6 +42,20 @@ void main() {
       debugDisableShadows = false;
       await pumpGlassSummary(tester, size: size);
       await _snap('glass_summary_$tag.png');
+    });
+
+    testWidgets('сводка, пролистана до кухни, $tag', (tester) async {
+      debugDisableShadows = false;
+      await pumpGlassSummary(tester, size: size);
+      await tester.drag(
+        find.descendant(
+          of: find.byType(SummaryTabScreen),
+          matching: find.byType(ListView),
+        ),
+        const Offset(0, -600),
+      );
+      await tester.pumpAndSettle();
+      await _snap('glass_summary_scrolled_$tag.png');
     });
 
     for (final section in AccSection.values) {

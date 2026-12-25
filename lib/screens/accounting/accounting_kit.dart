@@ -71,11 +71,15 @@ class AccLoader extends StatefulWidget {
     required this.load,
     required this.reloadKey,
     required this.builder,
+    this.onReady,
   });
 
   final Future<ReportJson> Function() load;
   final Object reloadKey;
   final Widget Function(BuildContext context, ReportJson data) builder;
+
+  /// Есть ли на экране сам раздел (true) или крутилка и ошибка (false).
+  final ValueChanged<bool>? onReady;
 
   @override
   State<AccLoader> createState() => _AccLoaderState();
@@ -105,6 +109,12 @@ class _AccLoaderState extends State<AccLoader> {
       _loading = true;
       _error = null;
     });
+    // Сообщаем после кадра: нас зовут из initState и didUpdateWidget, а
+    // слушатель перерисовывает плитку.
+    final shown = _data != null;
+    Future.microtask(() {
+      if (mounted && ask == _ask) widget.onReady?.call(shown);
+    });
     try {
       final data = await widget.load();
       if (!mounted || ask != _ask) return;
@@ -112,12 +122,14 @@ class _AccLoaderState extends State<AccLoader> {
         _data = data;
         _loading = false;
       });
+      widget.onReady?.call(true);
     } catch (e) {
       if (!mounted || ask != _ask) return;
       setState(() {
         _error = e;
         _loading = false;
       });
+      widget.onReady?.call(false);
     }
   }
 
@@ -219,7 +231,18 @@ class AccNote extends StatelessWidget {
 /// «Добавить» в правой колонке вкладки: кнопка стоит в оболочке, а форму
 /// открывает раздел — он знает, что добавляют.
 class AccAddSignal extends ChangeNotifier {
+  /// Раздел загрузился и добавлять есть куда. Пока он грузится в первый раз
+  /// или показывает ошибку, плитка выключена — как раньше, когда кнопка
+  /// стояла внутри раздела и без него не рисовалась.
+  final ready = ValueNotifier<bool>(false);
+
   void fire() => notifyListeners();
+
+  @override
+  void dispose() {
+    ready.dispose();
+    super.dispose();
+  }
 }
 
 /// Слушает [AccAddSignal] для раздела и зовёт [onAdd].
@@ -231,7 +254,7 @@ class AccAddListener extends StatefulWidget {
     required this.child,
   });
 
-  final Listenable? signal;
+  final AccAddSignal? signal;
   final VoidCallback onAdd;
   final Widget child;
 

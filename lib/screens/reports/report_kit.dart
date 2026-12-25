@@ -590,43 +590,48 @@ class RpStrip extends StatelessWidget {
       color: c.color,
     );
     final formula = cells.any((c) => c.op != null);
+    final head = title == null
+        ? null
+        : Padding(
+            padding: const EdgeInsets.only(
+              left: AppSpace.g5,
+              right: AppSpace.g2,
+            ),
+            child: Text(
+              title!,
+              style: AppStyle.body.copyWith(
+                color: AppColors.ink,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          );
     return GlassSurface(
       blur: false,
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpace.g3,
         vertical: AppSpace.g2,
       ),
-      child: !formula
-          ? _RpCellRows(
-              minCell: minCell,
-              children: [for (final c in cells) cell(c)],
+      child: Row(
+        children: [
+          ?head,
+          if (!formula)
+            Expanded(
+              child: _RpCellRows(
+                minCell: minCell,
+                children: [for (final c in cells) cell(c)],
+              ),
             )
-          : Row(
-              children: [
-                if (title != null)
-                  Padding(
-                    padding: const EdgeInsets.only(
-                      left: AppSpace.g5,
-                      right: AppSpace.g2,
-                    ),
-                    child: Text(
-                      title!,
-                      style: AppStyle.body.copyWith(
-                        color: AppColors.ink,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ),
-                for (final c in cells) ...[
-                  if (c.op != null)
-                    Text(
-                      c.op!,
-                      style: AppStyle.sum.copyWith(color: AppColors.ink3),
-                    ),
-                  Expanded(child: cell(c)),
-                ],
-              ],
-            ),
+          else
+            for (final c in cells) ...[
+              if (c.op != null)
+                Text(
+                  c.op!,
+                  style: AppStyle.sum.copyWith(color: AppColors.ink3),
+                ),
+              Expanded(child: cell(c)),
+            ],
+        ],
+      ),
     );
   }
 }
@@ -1284,28 +1289,96 @@ class RpTable extends StatefulWidget {
   State<RpTable> createState() => _RpTableState();
 }
 
+/// Стрелки «→» в шрифте кассы нет — на экране вместо неё тире. Данные
+/// виджетов не трогаем: бумага печатает их как раньше.
+String rpScreenText(String text) => text.replaceAll('→', '–');
+
 class _RpTableState extends State<RpTable> {
   late int _shown = widget.limit;
+
+  /// Прокрутка вбок, когда колонкам не хватает ширины.
+  final _sideways = ScrollController();
+
+  static const double _cellPad = 4;
+
+  @override
+  void dispose() {
+    _sideways.dispose();
+    super.dispose();
+  }
+
+  /// Сколько места просит текст ячейки одной строкой. Оценка по числу
+  /// знаков: 13 px Nunito — около 7,6 px на цифру, жирным — 8.
+  static double _need(Object? v) => switch (v) {
+    String s => s.length * 7.6,
+    RpStrong s => s.text.length * 8.0,
+    RpTwoLine t =>
+      (t.main.length > (t.sub?.length ?? 0) ? t.main.length : t.sub!.length) *
+          7.6,
+    Text t => (t.data?.length ?? 0) * 7.6,
+    _ => 0,
+  };
+
+  /// Наименьшая ширина каждой колонки: деньги — одной строкой целиком,
+  /// заголовок — без разрыва посреди слова.
+  List<double> _minWidths(List<List<Object?>> rows) {
+    final out = <double>[];
+    for (var i = 0; i < widget.columns.length; i++) {
+      final c = widget.columns[i];
+      if (c.width != null) {
+        out.add(c.width!);
+        continue;
+      }
+      final word = c.label
+          .split(RegExp(r'[\s/]+'))
+          .fold<int>(0, (m, w) => w.length > m ? w.length : m);
+      var min = word * 7.6;
+      if (c.numeric) {
+        for (final r in rows) {
+          final need = _need(i < r.length ? r[i] : null);
+          if (need > min) min = need;
+        }
+        final totals = widget.totals;
+        if (totals != null && i < totals.length) {
+          final need = (totals[i]?.length ?? 0) * 8.0;
+          if (need > min) min = need;
+        }
+        if (min < 44) min = 44;
+      } else if (min < c.flex * 40) {
+        min = c.flex * 40;
+      }
+      out.add(min + _cellPad * 2 + 4);
+    }
+    return out;
+  }
 
   @override
   Widget build(BuildContext context) {
     final l10n = l10nOf(context);
     if (widget.rows.isEmpty) return RpEmpty(widget.empty ?? l10n.rpNoData);
     final rows = widget.rows.take(_shown).toList();
-    return Column(
+    final min = _minWidths(rows);
+    final total = min.fold<double>(0, (a, b) => a + b);
+
+    Widget lines(List<double> widths, {required bool pinned}) => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
       children: [
         _line(
           [for (final c in widget.columns) c.label],
           AppStyle.caption.copyWith(color: AppColors.ink2),
+          widths,
           last: false,
           header: true,
+          pinned: pinned,
         ),
         for (var i = 0; i < rows.length; i++)
           _line(
             rows[i],
             _rpTableText.copyWith(color: AppColors.ink),
+            widths,
             last: i == rows.length - 1 && widget.totals == null,
+            pinned: pinned,
           ),
         if (widget.totals != null)
           _line(
@@ -1314,8 +1387,48 @@ class _RpTableState extends State<RpTable> {
               color: AppColors.ink,
               fontWeight: FontWeight.w800,
             ),
+            widths,
             last: true,
+            pinned: pinned,
           ),
+      ],
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        LayoutBuilder(
+          builder: (context, c) {
+            if (!c.maxWidth.isFinite || total <= c.maxWidth) {
+              // Колонки входят: лишнее место делится по весам колонок.
+              final spare = c.maxWidth.isFinite ? c.maxWidth - total : 0.0;
+              var flex = 0;
+              for (final col in widget.columns) {
+                if (col.width == null) flex += col.flex;
+              }
+              return lines([
+                for (var i = 0; i < min.length; i++)
+                  widget.columns[i].width != null || flex == 0
+                      ? min[i]
+                      : min[i] + spare * widget.columns[i].flex / flex,
+              ], pinned: false);
+            }
+            // Не входят: таблица листается вбок, первая колонка стоит на
+            // месте — видно, чья это строка. Суммы не ужимаются и не
+            // переносятся.
+            return Scrollbar(
+              controller: _sideways,
+              thumbVisibility: true,
+              child: SingleChildScrollView(
+                key: const ValueKey('rp-table-sideways'),
+                controller: _sideways,
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.only(bottom: AppSpace.g5),
+                child: SizedBox(width: total, child: lines(min, pinned: true)),
+              ),
+            );
+          },
+        ),
         // Рядом с «ещё сто» — «все»: Расул (17 дек 2026) смотрит блюда
         // целиком, вместе с теми, у кого доля в десятые доли процента.
         if (widget.rows.length > _shown)
@@ -1349,37 +1462,70 @@ class _RpTableState extends State<RpTable> {
 
   Widget _line(
     List<Object?> cells,
-    TextStyle style, {
+    TextStyle style,
+    List<double> widths, {
     required bool last,
+    required bool pinned,
     bool header = false,
   }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 10),
-      decoration: BoxDecoration(
-        border: last
-            ? null
-            : const Border(bottom: BorderSide(color: AppColors.hair)),
+    Widget cell(int i) => SizedBox(
+      width: widths[i],
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: _cellPad, vertical: 10),
+        child: _cell(
+          i < cells.length ? cells[i] : null,
+          style,
+          widget.columns[i].numeric,
+          header: header,
+        ),
       ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          for (var i = 0; i < widget.columns.length; i++)
-            () {
-              final cell = Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                child: _cell(
-                  i < cells.length ? cells[i] : null,
-                  style,
-                  widget.columns[i].numeric,
-                  header: header,
-                ),
-              );
-              final width = widget.columns[i].width;
-              return width != null
-                  ? SizedBox(width: width, child: cell)
-                  : Expanded(flex: widget.columns[i].flex, child: cell);
-            }(),
-        ],
+    );
+    final border = BoxDecoration(
+      border: last
+          ? null
+          : const Border(bottom: BorderSide(color: AppColors.hair)),
+    );
+    if (!pinned) {
+      return DecoratedBox(
+        decoration: border,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [for (var i = 0; i < widths.length; i++) cell(i)],
+        ),
+      );
+    }
+    // Первая ячейка едет вместе с прокруткой и потому стоит на месте. В
+    // ряду она последняя (ряд собран справа налево), чтобы рисоваться
+    // поверх уезжающих под неё колонок.
+    final first = AnimatedBuilder(
+      animation: _sideways,
+      builder: (context, child) {
+        final at = _sideways.hasClients ? _sideways.offset : 0.0;
+        return Transform.translate(
+          offset: Offset(at < 0 ? 0 : at, 0),
+          child: child,
+        );
+      },
+      child: DecoratedBox(
+        decoration: const BoxDecoration(
+          color: AppColors.solid,
+          border: Border(right: BorderSide(color: AppColors.hair)),
+        ),
+        child: cell(0),
+      ),
+    );
+    return DecoratedBox(
+      decoration: border,
+      child: IntrinsicHeight(
+        child: Row(
+          textDirection: TextDirection.rtl,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (var i = widths.length - 1; i > 0; i--)
+              Directionality(textDirection: TextDirection.ltr, child: cell(i)),
+            Directionality(textDirection: TextDirection.ltr, child: first),
+          ],
+        ),
       ),
     );
   }
@@ -1390,36 +1536,14 @@ class _RpTableState extends State<RpTable> {
     bool numeric, {
     bool header = false,
   }) {
-    // Заголовок из одного слова в узкой колонке не рвём по буквам
-    // («Удержани-я»): чуть ужимаем, а если не хватает сильно — обрезаем
-    // многоточием. Мельче 12 px слово не становится.
-    if (header && v is String && v.isNotEmpty && !v.contains(' ')) {
-      return LayoutBuilder(
-        builder: (context, c) {
-          final painter = TextPainter(
-            text: TextSpan(text: v, style: style),
-            maxLines: 1,
-            textDirection: Directionality.of(context),
-            textScaler: MediaQuery.textScalerOf(context),
-          )..layout();
-          final width = painter.width;
-          painter.dispose();
-          if (width * 0.92 > c.maxWidth) {
-            return Text(
-              v,
-              maxLines: 1,
-              softWrap: false,
-              overflow: TextOverflow.ellipsis,
-              textAlign: numeric ? TextAlign.right : TextAlign.left,
-              style: style,
-            );
-          }
-          return FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: numeric ? Alignment.centerRight : Alignment.centerLeft,
-            child: Text(v, maxLines: 1, style: style),
-          );
-        },
+    // Ячейка-текст со стрелкой: на экране тире, в виджете — как было.
+    if (v is Text && (v.data?.contains('→') ?? false)) {
+      v = Text(
+        rpScreenText(v.data!),
+        style: v.style,
+        maxLines: v.maxLines,
+        overflow: v.overflow,
+        textAlign: v.textAlign,
       );
     }
     if (v is Widget) {
@@ -1428,11 +1552,30 @@ class _RpTableState extends State<RpTable> {
         child: v,
       );
     }
-    return Text(
-      v == null ? '' : '$v',
-      textAlign: numeric ? TextAlign.right : TextAlign.left,
-      style: style,
-    );
+    final text = v == null ? '' : rpScreenText('$v');
+    if (header) {
+      // Заголовок переносится только по словам и не длиннее двух строк.
+      return Text(
+        text,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        textAlign: numeric ? TextAlign.right : TextAlign.left,
+        style: style,
+      );
+    }
+    if (numeric) {
+      // Число и сумма — всегда одной строкой: «m» на второй строке читается
+      // как другая цифра.
+      return Text(
+        text,
+        maxLines: 1,
+        softWrap: false,
+        overflow: TextOverflow.visible,
+        textAlign: TextAlign.right,
+        style: style,
+      );
+    }
+    return Text(text, textAlign: TextAlign.left, style: style);
   }
 }
 
@@ -1451,14 +1594,17 @@ class RpTwoLine extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
-          main,
+          rpScreenText(main),
           style: _rpTableText.copyWith(
             color: AppColors.ink,
             fontWeight: bold ? FontWeight.w800 : FontWeight.w700,
           ),
         ),
         if (sub != null && sub!.isNotEmpty)
-          Text(sub!, style: AppStyle.caption.copyWith(color: AppColors.ink3)),
+          Text(
+            rpScreenText(sub!),
+            style: AppStyle.caption.copyWith(color: AppColors.ink3),
+          ),
       ],
     );
   }
@@ -1476,6 +1622,8 @@ class RpStrong extends StatelessWidget {
     return Text(
       text,
       textAlign: TextAlign.right,
+      maxLines: 1,
+      softWrap: false,
       style: _rpTableText.copyWith(
         fontWeight: FontWeight.w800,
         color: error ? AppColors.tintInk : AppColors.ink,

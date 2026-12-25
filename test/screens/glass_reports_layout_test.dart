@@ -1,9 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:tap_console/l10n/app_localizations.dart';
+import 'package:tap_console/printing/paper.dart';
+import 'package:tap_console/printing/report_paper.dart';
 import 'package:tap_console/providers/language_provider.dart';
+import 'package:tap_console/screens/reports/complex_report.dart';
 import 'package:tap_console/screens/reports/report_kit.dart';
 import 'package:tap_console/screens/reports/reports_tab_screen.dart';
+import 'package:tap_console/screens/reports/sales_report.dart';
 import 'package:tap_console/utils/glass_prefs.dart';
 import 'package:tap_console/widgets/ds/ds.dart';
 
@@ -27,7 +32,6 @@ void main() {
     testWidgets('каждый раздел отчётов помещается, $tag', (tester) async {
       await pumpGlassReports(tester, size: size);
       for (final s in ReportSection.values) {
-        if (s == ReportSection.tableTime) continue;
         await openGlassReport(tester, s);
         expect(tester.takeException(), isNull, reason: '$s');
         expect(find.text('Не удалось построить отчёт.'), findsNothing);
@@ -70,6 +74,34 @@ void main() {
       }
     });
 
+    testWidgets('склад и долги: каждый вид помещается, $tag', (tester) async {
+      await pumpGlassReports(tester, size: size);
+      await openGlassReport(tester, ReportSection.stock);
+      for (final view in [
+        'Остатки',
+        'Приход',
+        'Инвентаризация',
+        'Движения',
+        'Списания',
+        'Оборотная ведомость',
+      ]) {
+        // Ряд видов листается вбок: кнопку сначала подводим под палец.
+        await tester.ensureVisible(find.text(view).first);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(view).first);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull, reason: view);
+        expect(find.text('Не удалось построить отчёт.'), findsNothing);
+        expect(find.text('Обновите бокс до 1.1.13'), findsNothing);
+      }
+      await openGlassReport(tester, ReportSection.debts);
+      for (final view in ['Погашены', 'Все долги', 'Не погашены']) {
+        await tester.tap(find.text(view));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull, reason: view);
+      }
+    });
+
     testWidgets('экран категории блюд помещается, $tag', (tester) async {
       await pumpGlassReports(tester, size: size);
       await openGlassReport(tester, ReportSection.dishes);
@@ -84,6 +116,51 @@ void main() {
       expect(find.text('Все блюда'), findsNothing);
     });
   }
+
+  testWidgets('«Время столов» — отчёт среди отчётов, на своих данных', (
+    tester,
+  ) async {
+    await pumpGlassReports(tester, size: _sizes.last);
+    await openGlassReport(tester, ReportSection.tableTime);
+    expect(find.textContaining('Стол 1'), findsWidgets);
+    expect(find.text('4410.00 m'), findsWidgets);
+  });
+
+  testWidgets('«Общий отчёт» на 1024: две карточки в ряд, на 1366 — три', (
+    tester,
+  ) async {
+    for (final (size, third) in [(_sizes.last, false), (_sizes.first, true)]) {
+      await pumpGlassReports(tester, size: size);
+      await openGlassReport(tester, ReportSection.complex);
+      final first = tester.getTopLeft(find.text('Оплаты')).dy;
+      expect(tester.getTopLeft(find.text('Типы заказа')).dy, first);
+      final guests = tester.getTopLeft(find.text('Заказы и гости')).dy;
+      expect(guests == first, third, reason: '$size');
+    }
+  });
+
+  testWidgets('таблица, которой тесно, листается вбок, имя стоит на месте', (
+    tester,
+  ) async {
+    await pumpGlassReports(tester, size: _sizes.last);
+    await openGlassReport(tester, ReportSection.staff);
+    final side = find.byKey(const ValueKey('rp-table-sideways'));
+    expect(side, findsWidgets);
+    final name = find.text('Айна').first;
+    final before = tester.getTopLeft(name).dx;
+    await tester.drag(side.first, const Offset(-200, 0));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(name).dx, moreOrLessEquals(before, epsilon: 1));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('подпись периода и таблицы — с тире, без стрелки', (
+    tester,
+  ) async {
+    await pumpGlassReports(tester, size: _sizes.first);
+    expect(find.textContaining('→'), findsNothing);
+    expect(find.textContaining('25.12 09:02 – …'), findsOneWidget);
+  });
 
   testWidgets('«Общий отчёт» стоит первым, но открываются «Продажи»', (
     tester,
@@ -142,6 +219,186 @@ void main() {
     expect(find.text('Отмены и долги'), findsNothing);
     expect(find.text('Должно быть в кассе'), findsNothing);
     expect(find.text('Обновите бокс до 1.1.13'), findsNothing);
+  });
+
+  group('«Общий отчёт»: касса и недогруженные блоки', () {
+    Map<String, Object> withShifts(int n) {
+      final answers = glassReportAnswers();
+      final cash = answers['shift-cash']! as Map<String, dynamic>;
+      final all = cash['shifts'] as List;
+      cash['shifts'] = [for (var i = 0; i < n; i++) all[i % all.length]];
+      return answers;
+    }
+
+    List<String> paper(WidgetTester tester) => [
+      for (final b in harvestPaper(tester.element(find.byType(ComplexBody))))
+        if (b is PaperTitle)
+          b.text
+        else if (b is PaperTable)
+          for (final r in b.rows) r.join(' | '),
+    ];
+
+    testWidgets('смен в периоде нет — «Кассы» нет ни на экране, ни на листе', (
+      tester,
+    ) async {
+      await pumpGlassReports(
+        tester,
+        size: _sizes.first,
+        answers: withShifts(0),
+      );
+      await openGlassReport(tester, ReportSection.complex);
+      expect(find.text('Касса'), findsNothing);
+      expect(find.text('Расходы из кассы'), findsNothing);
+      expect(paper(tester), isNot(contains('Касса')));
+    });
+
+    testWidgets('одна смена: открытие и «должно быть» — её, со знаками', (
+      tester,
+    ) async {
+      await pumpGlassReports(
+        tester,
+        size: _sizes.first,
+        answers: withShifts(1),
+      );
+      await openGlassReport(tester, ReportSection.complex);
+      expect(find.text('В кассе на открытие'), findsOneWidget);
+      expect(find.text('+1380.00 m'), findsOneWidget);
+      // Расход — с минусом, как в отчёте «Касса».
+      expect(find.text('−620.00 m'), findsOneWidget);
+      // Из самой смены (8280), а не из суммы по периоду (13660).
+      expect(find.text('Должно быть в кассе'), findsOneWidget);
+      expect(find.text('8280.00 m'), findsOneWidget);
+      expect(find.text('13660.00 m'), findsNothing);
+      expect(paper(tester), contains('Должно быть в кассе | 8280.00 m'));
+    });
+
+    testWidgets('три смены: «должно быть в кассе» и «на открытие» не пишем', (
+      tester,
+    ) async {
+      await pumpGlassReports(
+        tester,
+        size: _sizes.first,
+        answers: withShifts(3),
+      );
+      await openGlassReport(tester, ReportSection.complex);
+      expect(find.text('Касса'), findsOneWidget);
+      expect(find.text('Должно быть в кассе'), findsNothing);
+      expect(find.text('В кассе на открытие'), findsNothing);
+      expect(find.text('13660.00 m'), findsNothing);
+      expect(paper(tester).join('\n'), isNot(contains('Должно быть')));
+    });
+
+    testWidgets('отчёт не загрузился — блок говорит об этом, и лист тоже', (
+      tester,
+    ) async {
+      await pumpGlassReports(
+        tester,
+        size: _sizes.first,
+        failing: const {'staff', 'shift-cash'},
+      );
+      await openGlassReport(tester, ReportSection.complex);
+      // Карточка сотрудников стоит, но вместо строк — пометка.
+      expect(find.text('Сотрудники'), findsWidgets);
+      expect(find.text('Мерген'), findsNothing);
+      expect(find.text('Не удалось построить отчёт.'), findsNWidgets(2));
+      final sheet = paper(tester);
+      expect(sheet, contains('Сотрудники'));
+      expect(sheet, contains('Касса'));
+      expect(
+        sheet.where((l) => l.startsWith('Не удалось построить отчёт.')),
+        hasLength(2),
+      );
+      // Остальное на месте.
+      expect(find.text('Шашлык из баранины'), findsOneWidget);
+    });
+
+    testWidgets('не загрузились отмены — долги в той же карточке остались', (
+      tester,
+    ) async {
+      await pumpGlassReports(
+        tester,
+        size: _sizes.first,
+        failing: const {'cancellations'},
+      );
+      await openGlassReport(tester, ReportSection.complex);
+      expect(find.text('Отмены: Не удалось построить отчёт.'), findsOneWidget);
+      expect(find.text('Должны кафе'), findsOneWidget);
+    });
+
+    testWidgets('касса оплат не принимала — способ, который выбрал гость', (
+      tester,
+    ) async {
+      final answers = glassReportAnswers();
+      final sales = answers['sales']! as Map<String, dynamic>;
+      sales['payments'] = <Object>[];
+      sales['plannedPayments'] = [
+        {'method': 'CASH', 'orders': 86, 'revenue': 12480},
+      ];
+      (sales['summary'] as Map<String, dynamic>)['deliveryFees'] = 0;
+      await pumpGlassReports(tester, size: _sizes.first, answers: answers);
+      await openGlassReport(tester, ReportSection.complex);
+      expect(find.text('Способ оплаты (как выбрал гость)'), findsOneWidget);
+      expect(find.text('Оплаты'), findsNothing);
+      expect(find.text('Наличные'), findsWidgets);
+      // Нулевая плата за доставку строкой не стоит.
+      expect(find.text('Доставка, плата'), findsNothing);
+    });
+  });
+
+  testWidgets('печать «Продаж»: закрытые вкладки на листе, порядок прежний', (
+    tester,
+  ) async {
+    await pumpGlassReports(tester, size: _sizes.first);
+    final blocks = harvestPaper(tester.element(find.byType(SalesReport)));
+    // Сначала цифры — одиннадцать, в том же порядке, что были карточками.
+    final facts = blocks.first as PaperFacts;
+    expect(facts.items.map((f) => f.$1).toList(), [
+      'Выручка',
+      'Заказы',
+      'Средний чек',
+      'Гости',
+      'Скидки',
+      'Оплачено на кассе',
+      'В долг',
+      'Погашено долгов',
+      'Получено денег',
+      'Отменённые заказы',
+      'За счёт заведения',
+    ]);
+    expect(facts.items.first.$2, '12480.00 m');
+    // Потом панели: все девять, хотя на экране открыта одна вкладка.
+    final l10n = lookupAppLocalizations(const Locale('ru'));
+    expect(
+      [
+        for (final b in blocks)
+          if (b is PaperTitle) b.text,
+      ],
+      [
+        l10n.rpSources,
+        l10n.rpChargesByService,
+        l10n.rpDiscountsByService,
+        l10n.rpRevenueByDay,
+        l10n.reportGroupHours,
+        l10n.reportGroupWeekdays,
+        l10n.rpByChannel,
+        l10n.rpPaymentsTaken,
+        l10n.rpDayByDay,
+      ],
+    );
+    // У каждой панели — своя таблица, сразу за заголовком.
+    expect(blocks, hasLength(19));
+    for (var i = 1; i < blocks.length; i += 2) {
+      expect(blocks[i], isA<PaperTitle>());
+      expect(blocks[i + 1], isA<PaperTable>());
+    }
+    // Каналы лежат на закрытой вкладке — и всё равно на листе.
+    final channels =
+        blocks[blocks.indexWhere(
+                  (b) => b is PaperTitle && b.text == l10n.rpByChannel,
+                ) +
+                1]
+            as PaperTable;
+    expect(channels.rows.first.first, 'В зале · 58');
   });
 
   testWidgets('касса: «В кассе на открытие» — число бокса, как есть', (

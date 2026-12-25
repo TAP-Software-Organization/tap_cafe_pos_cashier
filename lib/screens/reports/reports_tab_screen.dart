@@ -13,6 +13,7 @@ import '../../providers/language_provider.dart';
 import '../../providers/setup_provider.dart';
 import '../../services/reports_api_service.dart';
 import '../../services/stock_api_service.dart';
+import '../../services/table_time_api_service.dart';
 import '../../utils/colors.dart';
 import '../../utils/glass_layout.dart';
 import '../../utils/period_picker.dart';
@@ -25,6 +26,7 @@ import 'debts_report.dart';
 import 'delivery_report.dart';
 import 'dishes_report.dart';
 import 'journal_report.dart';
+import 'report_kit.dart';
 import 'sales_report.dart';
 import 'shift_cash_report.dart';
 import 'shift_picker_drawer.dart';
@@ -67,6 +69,7 @@ class ReportsTabScreen extends StatefulWidget {
     this.now,
     this.initialPeriod,
     this.stockApi,
+    this.tableTimeApi,
   });
 
   final ReportsApiService? api;
@@ -86,6 +89,9 @@ class ReportsTabScreen extends StatefulWidget {
   /// The stock routes, for tests — deliveries and stocktakes are documents,
   /// not reports, and come from there.
   final StockApiService? stockApi;
+
+  /// The table-time routes, for tests; the till's own service otherwise.
+  final TableTimeApiService? tableTimeApi;
 
   @override
   State<ReportsTabScreen> createState() => _ReportsTabScreenState();
@@ -505,6 +511,7 @@ class _ReportsTabScreenState extends State<ReportsTabScreen> {
       ReportSection.tableTime => TableTimeReportView(
         period: _period,
         reloadKey: reloadKey,
+        api: widget.tableTimeApi,
       ),
       ReportSection.debts => DebtsReport(api: _api, reloadKey: _refresh),
       ReportSection.delivery => DeliveryReport(
@@ -623,8 +630,10 @@ class _ReportsTabScreenState extends State<ReportsTabScreen> {
                           vertical: AppSpace.g1,
                         ),
                         child: Text(
+                          // На экране тире вместо «→»: стрелки в шрифте
+                          // кассы нет. На лист идёт подпись как была.
                           usesPeriod
-                              ? _periodLabel(l10n)
+                              ? rpScreenText(_periodLabel(l10n))
                               : l10n.rpDebtsPeriodNote,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,

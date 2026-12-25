@@ -38,7 +38,6 @@ void main() {
 
   for (final (size, tag) in const [(_wide, '1366'), (_narrow, '1024')]) {
     for (final s in ReportSection.values) {
-      if (s == ReportSection.tableTime) continue;
       testWidgets('отчёт ${s.name}, $tag', (tester) async {
         debugDisableShadows = false;
         await pumpGlassReports(tester, size: size);

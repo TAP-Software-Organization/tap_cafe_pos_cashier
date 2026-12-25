@@ -97,7 +97,9 @@ class _SummaryTabScreenState extends State<SummaryTabScreen> {
                           onRefresh: () => provider.load(),
                           child: ListView(
                             physics: const AlwaysScrollableScrollPhysics(),
-                            padding: const EdgeInsets.only(bottom: AppSpace.g3),
+                            // Запас снизу: «Кухня» на 768 px уходит под край,
+                            // и по отступу видно, где страница кончается.
+                            padding: const EdgeInsets.only(bottom: AppSpace.g8),
                             children: [
                               if (provider.error != null)
                                 Padding(

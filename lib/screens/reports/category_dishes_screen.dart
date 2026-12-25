@@ -9,7 +9,9 @@ import '../../printing/report_paper.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/language_provider.dart';
 import '../../providers/setup_provider.dart';
+import '../../utils/colors.dart';
 import '../../utils/glass_layout.dart';
+import '../../utils/style.dart';
 import '../../utils/tokens.dart';
 import '../../widgets/ds/ds.dart';
 import 'report_kit.dart';
@@ -134,13 +136,40 @@ class _BodyState extends State<_Body> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          GlassTopBar(
-            title: widget.category,
-            subtitle: widget.folder == null
-                ? widget.periodLabel
-                : '${widget.folder} · ${widget.periodLabel}',
-            backLabel: l10n.repGlassAllDishes,
-            onBack: back,
+          // Заголовок — отдельным текстом (не одной строкой с подписью,
+          // как в общей полосе): его находят по названию категории.
+          SizedBox(
+            height: AppLayout.headerHeight,
+            child: Row(
+              children: [
+                GlassBackButton(label: l10n.repGlassAllDishes, onPressed: back),
+                const SizedBox(width: 14),
+                Flexible(
+                  child: Text(
+                    widget.category,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppStyle.title.copyWith(color: AppColors.ink),
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Text(
+                    rpScreenText(
+                      widget.folder == null
+                          ? widget.periodLabel
+                          : '${widget.folder} · ${widget.periodLabel}',
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppStyle.label.copyWith(
+                      color: AppColors.ink2,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
           Expanded(
             child: Row(

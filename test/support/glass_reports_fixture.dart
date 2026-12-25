@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tap_console/models/dashboard_tab.dart';
+import 'package:tap_console/models/receiving.dart';
 import 'package:tap_console/models/report_json.dart';
 import 'package:tap_console/models/report_period.dart';
 import 'package:tap_console/models/summary_report.dart';
 import 'package:tap_console/screens/reports/reports_tab_screen.dart';
+import 'package:tap_console/models/table_time.dart';
 import 'package:tap_console/services/reports_api_service.dart';
+import 'package:tap_console/services/stock_api_service.dart';
+import 'package:tap_console/services/table_time_api_service.dart';
 import 'package:tap_console/utils/api_error_message.dart';
 
 import 'glass_shell.dart';
@@ -13,10 +17,13 @@ import 'glass_shell.dart';
 /// Подставной бокс для снимков и проверок раскладки отчётов «Стекла»:
 /// цифры — как на макетах `GlassRep*.png`.
 class GlassReportsBox extends ReportsApiService {
-  GlassReportsBox({Map<String, Object>? answers})
+  GlassReportsBox({Map<String, Object>? answers, this.failing = const {}})
     : answers = answers ?? glassReportAnswers();
 
   final Map<String, Object> answers;
+
+  /// Отчёты, на которых бокс «падает»: не 404, а сбой — сеть, отказ.
+  final Set<String> failing;
   final asked = <(String, Map<String, String>)>[];
 
   @override
@@ -29,11 +36,94 @@ class GlassReportsBox extends ReportsApiService {
     Map<String, String> query = const {},
   }) async {
     asked.add((report, query));
+    if (failing.contains(report)) throw Exception('connection reset');
     final a = answers[report];
     if (a == null) throw const BoxTooOld('Failed to load the report');
     if (a is List) return ReportJson({'items': a});
     return ReportJson(a as Map<String, dynamic>);
   }
+}
+
+/// Накладные и пересчёты склада — документы, их отдают свои маршруты.
+class GlassReportsStock extends StockApiService {
+  @override
+  Future<List<SupplyInvoiceSummary>> invoices({
+    String? supplierId,
+    String? storagePlaceId,
+    DateTime? from,
+    DateTime? to,
+    int? take,
+    int? skip,
+  }) async => (skip ?? 0) > 0
+      ? const []
+      : [
+          SupplyInvoiceSummary(
+            id: 'i1',
+            receivedAt: DateTime(2026, 12, 25, 9, 20),
+            total: 1250,
+            lines: 7,
+            number: 'НК-41',
+            supplier: 'Süýt öýi',
+            placeNameEn: 'Store',
+            placeNameRu: 'Склад',
+            receivedBy: 'Айна',
+          ),
+        ];
+
+  @override
+  Future<List<StockCountSummary>> counts({
+    String? storagePlaceId,
+    DateTime? from,
+    DateTime? to,
+    int? take,
+    int? skip,
+  }) async => (skip ?? 0) > 0
+      ? const []
+      : [
+          StockCountSummary(
+            id: 'c1',
+            status: 'POSTED',
+            countedAt: DateTime(2026, 12, 24, 23, 40),
+            typedLines: 41,
+            differences: 3,
+            placeNameEn: 'Store',
+            placeNameRu: 'Склад',
+            countedBy: 'Мерген',
+          ),
+        ];
+}
+
+/// «Время столов»: три стола бильярдной.
+class GlassReportsTableTime extends TableTimeApiService {
+  @override
+  Future<TableTimeReport> report({DateTime? from, DateTime? to}) async =>
+      TableTimeReport.fromJson({
+        'total': {
+          'minutes': 1260,
+          'timeRevenue': '2520.00',
+          'foodRevenue': '1890.00',
+          'revenue': '4410.00',
+        },
+        'rows': [
+          for (final (n, m, t, f) in const [
+            ('Стол 1', 540, 1080, 960),
+            ('Стол 2', 420, 840, 610),
+            ('Стол 3', 300, 600, 320),
+          ])
+            {
+              'tableId': n,
+              'tableName': n,
+              'hallName': 'Бильярд',
+              'sessions': m ~/ 90,
+              'minutes': m,
+              'occupancy': m ~/ 9,
+              'timeRevenue': '$t.00',
+              'foodRevenue': '$f.00',
+              'revenue': '${t + f}.00',
+              'perHour': '${((t + f) * 60 / m).toStringAsFixed(2)}',
+            },
+        ],
+      });
 }
 
 final glassReportsNow = DateTime(2026, 12, 25, 19, 42);
@@ -705,6 +795,23 @@ Map<String, Object> glassReportAnswers() {
         },
       ],
     },
+    'stock/movements': {
+      'total': 1,
+      'rows': [
+        {
+          'id': 'm1',
+          'occurredAt': _utc(25, 9, 0),
+          'qtyDelta': '-500',
+          'valueDelta': '0',
+          'reason': 'WASTE',
+          'wasteReason': 'SPOILED',
+          'note': null,
+          'product': product,
+          'storagePlace': place,
+          'createdByUser': {'id': 'u2', 'username': 'Айна'},
+        },
+      ],
+    },
     'stock/balances': [
       {'product': product, 'place': place, 'onHand': '11400', 'value': '1026'},
     ],
@@ -718,11 +825,12 @@ Future<GlassReportsBox> pumpGlassReports(
   Map<String, Object>? answers,
   ReportPeriod? period,
   bool settle = true,
+  Set<String> failing = const {},
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
-  final box = GlassReportsBox(answers: answers);
+  final box = GlassReportsBox(answers: answers, failing: failing);
   await tester.pumpWidget(
     shellApp(
       home: GlassShellDemo(
@@ -732,6 +840,9 @@ Future<GlassReportsBox> pumpGlassReports(
           api: box,
           now: glassReportsNow,
           initialPeriod: period,
+          showTableTime: true,
+          stockApi: GlassReportsStock(),
+          tableTimeApi: GlassReportsTableTime(),
         ),
       ),
     ),

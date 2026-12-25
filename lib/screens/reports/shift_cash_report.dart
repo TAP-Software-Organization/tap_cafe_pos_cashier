@@ -119,6 +119,10 @@ String _signed(double v) {
   return v < 0 ? '−${rpMoney(-v)}' : '+${rpMoney(v)}';
 }
 
+/// То же для отчётов, которые показывают деньги кассы рядом («Общий
+/// отчёт»): знак ставится одним способом.
+String rpSigned(double v) => _signed(v);
+
 Color? _tone(double? v) => v == null || v.abs() < 0.005
     ? null
     : (v < 0 ? AppColors.textError : AppColors.textWarning);

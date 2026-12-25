@@ -32,7 +32,7 @@ class ExpensesSection extends StatefulWidget {
 
   /// «Добавить» из правой колонки вкладки. Без него (раздел стоит сам по
   /// себе) кнопка остаётся в разделе.
-  final Listenable? addSignal;
+  final AccAddSignal? addSignal;
 
   /// YYYY-MM.
   final String month;
@@ -49,7 +49,15 @@ class _ExpensesSectionState extends State<ExpensesSection> {
   bool _deleted = false;
 
   Future<void> _edit(ReportJson? expense) async {
-    final cats = await widget.api.categories();
+    final ReportJson cats;
+    try {
+      cats = await widget.api.categories();
+    } catch (err) {
+      // Бокс не ответил: говорим об этом, а не молчим с необработанной
+      // ошибкой.
+      if (mounted) accToast(context, err);
+      return;
+    }
     if (!mounted) return;
     final saved = await showDsDrawer<bool>(
       context: context,
@@ -98,6 +106,7 @@ class _ExpensesSectionState extends State<ExpensesSection> {
 
   Widget _list(AppLocalizations l10n) {
     return AccLoader(
+      onReady: (ok) => widget.addSignal?.ready.value = ok,
       load: () => widget.api.expenses(widget.month, deleted: _deleted),
       reloadKey: Object.hash(widget.reloadKey, _deleted),
       builder: (context, data) {
@@ -427,10 +436,16 @@ class RecurringSection extends StatelessWidget {
   final VoidCallback onChanged;
 
   /// «Добавить» из правой колонки вкладки; без него кнопка стоит в разделе.
-  final Listenable? addSignal;
+  final AccAddSignal? addSignal;
 
   Future<void> _add(BuildContext context) async {
-    final cats = await api.categories();
+    final ReportJson cats;
+    try {
+      cats = await api.categories();
+    } catch (err) {
+      if (context.mounted) accToast(context, err);
+      return;
+    }
     if (!context.mounted) return;
     final saved = await showDsDrawer<bool>(
       context: context,
@@ -463,6 +478,7 @@ class RecurringSection extends StatelessWidget {
 
   Widget _list(BuildContext context, AppLocalizations l10n) {
     return AccLoader(
+      onReady: (ok) => addSignal?.ready.value = ok,
       load: () => api.templates(),
       reloadKey: reloadKey,
       builder: (context, data) {

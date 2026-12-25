@@ -738,7 +738,7 @@ void main() {
       // Новый экран: заголовок называет папку и категорию, в таблице только
       // её блюдо, и его доля считается от категории.
       expect(find.textContaining('Drinks · '), findsOneWidget);
-      expect(find.textContaining('Coffee'), findsWidgets);
+      expect(find.text('Coffee'), findsWidgets);
       expect(find.text('Latte'), findsWidgets);
       expect(find.text('Cola'), findsNothing);
       expect(find.text('Plov'), findsNothing);

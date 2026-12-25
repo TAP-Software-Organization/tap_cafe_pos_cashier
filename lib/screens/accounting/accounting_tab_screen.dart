@@ -200,12 +200,17 @@ class _AccountingTabScreenState extends State<AccountingTabScreen> {
             child: GlassActionColumn(
               children: [
                 if (widget.canManage && addKey != null)
-                  GlassActionTile.wide(
-                    key: ValueKey(addKey),
-                    label: l10n.repGlassAdd,
-                    icon: Icons.add,
-                    tone: GlassTileTone.primary,
-                    onPressed: _add.fire,
+                  // Раздел не загрузился — добавлять некуда: плитка стоит
+                  // выключенной.
+                  ValueListenableBuilder<bool>(
+                    valueListenable: _add.ready,
+                    builder: (context, ready, _) => GlassActionTile.wide(
+                      key: ValueKey(addKey),
+                      label: l10n.repGlassAdd,
+                      icon: Icons.add,
+                      tone: GlassTileTone.primary,
+                      onPressed: ready ? _add.fire : null,
+                    ),
                   ),
                 GlassActionTile.wide(
                   label: l10n.reportRefresh,
