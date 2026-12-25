@@ -8,9 +8,9 @@ import '../utils/api_error_message.dart';
 import '../utils/colors.dart';
 import '../utils/money.dart';
 import '../utils/style.dart';
-import '../utils/tokens.dart';
 import 'confirm_dialog.dart';
 import 'ds/ds.dart';
+import 'glass_order_window_parts.dart';
 
 /// Оплаты заказа, и у каждой принятой — «Отменить».
 ///
@@ -113,58 +113,67 @@ class _VoidPaymentDrawerState extends State<VoidPaymentDrawer> {
     final l10n = l10nOf(context);
     final payments = _payments;
 
-    return DsDrawerSheet(
-      title: l10n.voidPaymentTitle,
-      subtitle: '#${widget.order.publicNumber}',
+    return GlassOrderWindow(
+      title: glassOrderWindowTitle(l10n, widget.order),
+      subtitle: glassOrderWindowSubtitle(l10n, widget.order),
+      check: GlassWindowCheck(order: widget.order),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          GlassWindowHead(
+            title: l10n.voidPaymentTitle,
+            subtitle: l10n.orderWinGlassVoidHint,
+          ),
+          const SizedBox(height: 14),
           if (_error != null) ...[
-            Container(
-              padding: const EdgeInsets.all(AppSpace.s3),
-              decoration: BoxDecoration(
-                color: AppColors.backgroundErrorSoft,
-                borderRadius: BorderRadius.circular(AppRadius.inner),
-              ),
-              child: Text(
-                _error!,
-                style: AppStyle.paraSm.copyWith(color: AppColors.textError),
-              ),
-            ),
-            const SizedBox(height: AppSpace.s3),
+            GlassWindowNote(text: _error!),
+            const SizedBox(height: 12),
           ],
-          if (payments == null)
-            const Padding(
-              padding: EdgeInsets.all(AppSpace.s5),
-              child: Center(child: CircularProgressIndicator()),
-            )
-          else if (payments.isEmpty)
-            Text(
-              l10n.voidPaymentNone,
-              style: AppStyle.paraSm.copyWith(color: AppColors.textTertiary),
-            )
-          else
-            for (final p in payments)
-              Padding(
-                padding: const EdgeInsets.only(bottom: AppSpace.s2),
-                child: _PaymentRow(
-                  method: _method(p['type'] as String?),
-                  amount: double.tryParse('${p['amount']}') ?? 0,
-                  who: p['createdByName'] as String?,
-                  when: _when(p['createdAt']),
-                  status: '${p['status']}'.toUpperCase(),
-                  busy: _voiding == '${p['id']}',
-                  onVoid: _voiding == null ? () => _void(p) : null,
-                ),
-              ),
+          Expanded(
+            child: payments == null
+                ? const Center(child: CircularProgressIndicator())
+                : payments.isEmpty
+                ? Align(
+                    alignment: Alignment.topLeft,
+                    child: Text(
+                      l10n.voidPaymentNone,
+                      style: AppStyle.body.copyWith(
+                        color: AppColors.ink3,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  )
+                : SingleChildScrollView(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (final (index, p) in payments.indexed) ...[
+                          if (index > 0) const GlassHair(),
+                          _PaymentRow(
+                            cash: '${p['type']}'.toUpperCase() == 'CASH',
+                            method: _method(p['type'] as String?),
+                            amount: double.tryParse('${p['amount']}') ?? 0,
+                            who: p['createdByName'] as String?,
+                            when: _when(p['createdAt']),
+                            status: '${p['status']}'.toUpperCase(),
+                            busy: _voiding == '${p['id']}',
+                            onVoid: _voiding == null ? () => _void(p) : null,
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+          ),
         ],
       ),
     );
   }
 }
 
+/// Строка оплаты: способ и кто принял слева, сумма и «Отменить» справа.
 class _PaymentRow extends StatelessWidget {
   const _PaymentRow({
+    required this.cash,
     required this.method,
     required this.amount,
     required this.who,
@@ -174,6 +183,7 @@ class _PaymentRow extends StatelessWidget {
     required this.onVoid,
   });
 
+  final bool cash;
   final String method;
   final double amount;
   final String? who;
@@ -192,56 +202,77 @@ class _PaymentRow extends StatelessWidget {
       if (status == 'VOIDED') l10n.voidPaymentVoided,
       if (status == 'REFUNDED') l10n.voidPaymentRefunded,
     ].join(' · ');
+    final ink = captured ? AppColors.ink : AppColors.ink3;
 
-    return GlassSurface(
-      level: captured ? GlassLevel.soft : GlassLevel.strong,
-      radius: AppRadius.tile,
-      blur: false,
-      padding: const EdgeInsets.fromLTRB(16, 10, 10, 10),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: AppLayout.control),
+    return SizedBox(
+      height: 76,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6),
         child: Row(
           children: [
+            Container(
+              width: 44,
+              height: 44,
+              alignment: Alignment.center,
+              decoration: const BoxDecoration(
+                color: AppColors.soft2,
+                shape: BoxShape.circle,
+              ),
+              child: GlassGlyph.of(
+                cash ? Icons.payments_outlined : Icons.credit_card,
+                size: 20,
+                color: captured ? AppColors.ink2 : AppColors.ink3,
+              ),
+            ),
+            const SizedBox(width: 14),
             Expanded(
               child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
                     '$method · ${Money.format(amount)}',
-                    style: AppStyle.body.copyWith(
-                      color: captured ? AppColors.ink : AppColors.ink3,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontFamily: AppStyle.fontFamily,
+                      fontSize: 17,
+                      height: 22 / 17,
                       fontWeight: FontWeight.w800,
+                      color: ink,
                       decoration: status == 'VOIDED'
                           ? TextDecoration.lineThrough
                           : null,
                     ),
                   ),
-                  if (meta.isNotEmpty)
+                  if (meta.isNotEmpty) ...[
+                    const SizedBox(height: 1),
                     Text(
                       meta,
-                      style: AppStyle.caption.copyWith(color: AppColors.ink3),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppStyle.caption.copyWith(
+                        color: AppColors.ink3,
+                        height: 16 / 13,
+                      ),
                     ),
+                  ],
                 ],
               ),
             ),
             // Опасное — красным текстом на светлом, не заливкой.
-            if (captured && busy)
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 20),
-                child: SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2),
+            if (captured) ...[
+              const SizedBox(width: 12),
+              SizedBox(
+                width: 168,
+                child: GlassWindowTile(
+                  label: l10n.voidPaymentAction,
+                  icon: Icons.close,
+                  danger: true,
+                  height: 52,
+                  busy: busy,
+                  onPressed: onVoid,
                 ),
-              )
-            else if (captured) ...[
-              const SizedBox(width: AppSpace.g3),
-              GlassPill(
-                label: l10n.voidPaymentAction,
-                tone: GlassPillTone.danger,
-                blur: false,
-                onPressed: onVoid,
               ),
             ],
           ],
@@ -251,19 +282,19 @@ class _PaymentRow extends StatelessWidget {
   }
 }
 
-/// Открывает шторку — одну.
+/// Открывает окно — одно.
 ///
 /// Нажатия, накопившиеся, пока тяжёлая карточка перерисовывалась, приходили
-/// в старое дерево, и каждое открывало свою шторку поверх предыдущей. Пока
+/// в старое дерево, и каждое открывало своё окно поверх предыдущего. Пока
 /// поверх карточки уже что-то открыто, её маршрут не верхний — нажатие
-/// ничего не делает. Без общего флага: шторка, закрытая как угодно, не
+/// ничего не делает. Без общего флага: окно, закрытое как угодно, не
 /// оставит его поднятым.
 Future<void> showVoidPayment(
   BuildContext context, {
   required PosOrder order,
 }) async {
   if (ModalRoute.of(context)?.isCurrent == false) return;
-  await showDsDrawer<void>(
+  await showGlassOrderWindow<void>(
     context: context,
     builder: (_) => VoidPaymentDrawer(order: order),
   );
