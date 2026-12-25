@@ -125,7 +125,7 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('split-plus-a')));
     await tester.pumpAndSettle();
-    expect(find.text('1/2'), findsOneWidget);
+    expect(find.text('1 из 2'), findsOneWidget);
     await _confirm(tester);
 
     expect(orders.sent, [(itemId: 'a', quantity: 1)]);
