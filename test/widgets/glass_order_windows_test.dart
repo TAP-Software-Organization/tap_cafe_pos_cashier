@@ -156,7 +156,11 @@ void main() {
       await tester.enterText(input('tariff-min'), '30');
       await tester.enterText(input('tariff-rounding'), '15');
       // Воскресенье снять, один стол VIP выбрать.
+      // На низком окне колонка полей листается: день сначала на вид.
+      await tester.ensureVisible(find.byKey(const ValueKey('tariff-day-6')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('tariff-day-6')));
+      await tester.pumpAndSettle();
       await tester.ensureVisible(
         find.byKey(const ValueKey('tariff-scope-table-h2-2')),
       );
