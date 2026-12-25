@@ -2848,5 +2848,7 @@
         "type": "String"
       }
     }
-  }
+  },
+  "orderTilesActionGone": "Bu hereket sargyt üçin häzir elýeterli däl",
+  "orderTilesOrderClosed": "Sargyt eýýäm ýapyldy"
 }

@@ -13097,6 +13097,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{kind} No. {number}'**
   String orderTilesTitle(String kind, String number);
+
+  /// No description provided for @orderTilesActionGone.
+  ///
+  /// In en, this message translates to:
+  /// **'This action is not available for the order now'**
+  String get orderTilesActionGone;
+
+  /// No description provided for @orderTilesOrderClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'The order is already closed'**
+  String get orderTilesOrderClosed;
 }
 
 class _AppLocalizationsDelegate

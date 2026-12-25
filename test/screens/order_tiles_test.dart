@@ -1024,6 +1024,32 @@ void main() {
 
       expect(screen.box.said, ['addItems']);
       expect(find.byType(BillPickerDrawer), findsNothing);
+      // И сказано почему, а не тишина.
+      expect(find.text('Заказ уже закрыт'), findsOneWidget);
+    });
+
+    testWidgets('сохранённое сняло само действие — сказано, что его нет', (
+      tester,
+    ) async {
+      final screen = await openOrderTiles(
+        tester,
+        deliveryOrder(),
+        delivery: run(DeliveryRunStatus.assigned),
+      );
+      await _addDish(tester);
+      // Пока сохраняли, курьер уже отдал деньги с другой кассы.
+      screen.box.onCall = (_, _) => screen.box.order = deliveryOrder(paid: 120);
+
+      await _tap(tester, 'order-tile-courier-paid');
+      await _tap(tester, 'order-unsaved-save');
+
+      expect(screen.box.said, ['addItems']);
+      expect(find.textContaining('Принять'), findsNothing);
+      expect(
+        find.text('Это действие для заказа сейчас недоступно'),
+        findsOneWidget,
+      );
+      expect(_screen, findsOneWidget);
     });
 
     testWidgets('бокс отказал в сохранении — действие не делается, правки '

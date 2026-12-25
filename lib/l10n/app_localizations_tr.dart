@@ -7499,4 +7499,11 @@ class AppLocalizationsTr extends AppLocalizations {
   String orderTilesTitle(String kind, String number) {
     return '$kind No. $number';
   }
+
+  @override
+  String get orderTilesActionGone =>
+      'This action is not available for the order now';
+
+  @override
+  String get orderTilesOrderClosed => 'The order is already closed';
 }

@@ -7580,4 +7580,11 @@ class AppLocalizationsRu extends AppLocalizations {
   String orderTilesTitle(String kind, String number) {
     return '$kind № $number';
   }
+
+  @override
+  String get orderTilesActionGone =>
+      'Это действие для заказа сейчас недоступно';
+
+  @override
+  String get orderTilesOrderClosed => 'Заказ уже закрыт';
 }

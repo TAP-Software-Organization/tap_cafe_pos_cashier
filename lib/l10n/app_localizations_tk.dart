@@ -7407,4 +7407,11 @@ class AppLocalizationsTk extends AppLocalizations {
   String orderTilesTitle(String kind, String number) {
     return '$kind № $number';
   }
+
+  @override
+  String get orderTilesActionGone =>
+      'Bu hereket sargyt üçin häzir elýeterli däl';
+
+  @override
+  String get orderTilesOrderClosed => 'Sargyt eýýäm ýapyldy';
 }

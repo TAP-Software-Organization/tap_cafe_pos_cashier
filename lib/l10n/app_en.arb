@@ -4237,5 +4237,7 @@
         "type": "String"
       }
     }
-  }
+  },
+  "orderTilesActionGone": "This action is not available for the order now",
+  "orderTilesOrderClosed": "The order is already closed"
 }

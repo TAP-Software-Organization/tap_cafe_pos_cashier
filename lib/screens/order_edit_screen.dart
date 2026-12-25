@@ -863,6 +863,18 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
     final before = fresh ?? provider.orderById(id);
     final actions = _actionsFor(fresh ?? _orderNow);
     if (!can(actions)) {
+      // Молча не отказываем: кассир нажал плитку и ждёт её окна. Заказ за
+      // это время закрыли, или сохранённые правки сняли само действие.
+      final l10n = l10nOfRead(context);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            actions.order.isSettled
+                ? l10n.orderTilesOrderClosed
+                : l10n.orderTilesActionGone,
+          ),
+        ),
+      );
       setState(() {});
       return;
     }
