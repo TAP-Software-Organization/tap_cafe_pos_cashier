@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 import '../l10n/app_l10n.dart';
 import '../l10n/app_localizations.dart';
@@ -7,6 +6,7 @@ import '../models/models.dart';
 import '../providers/language_provider.dart';
 import '../utils/bill_discounts.dart';
 import '../utils/colors.dart';
+import '../utils/date_locale.dart';
 import '../utils/glass_layout.dart';
 import '../utils/money.dart';
 import '../utils/style.dart';
@@ -82,7 +82,7 @@ String glassOrderWindowSubtitle(AppLocalizations l10n, PosOrder order) {
   return [
     if (table.isNotEmpty) '№ ${order.publicNumber}',
     if (table.isNotEmpty) _kindLabel(l10n, order),
-    if (at != null) DateFormat('HH:mm').format(at),
+    if (at != null) cashierDateFormat('HH:mm').format(at),
     if ((order.customerName ?? '').trim().isNotEmpty)
       order.customerName!.trim(),
   ].join(' · ');
@@ -734,7 +734,7 @@ class GlassWindowCheck extends StatelessWidget {
         _CheckCaption(
           label: [
             l10n.billPickerRound(round),
-            if (at != null) DateFormat('HH:mm').format(at),
+            if (at != null) cashierDateFormat('HH:mm').format(at),
           ].join(' · '),
           value: Money.amount(
             items.fold<double>(0, (s, i) => s + i.totalPrice),

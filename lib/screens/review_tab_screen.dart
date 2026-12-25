@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 import '../l10n/app_l10n.dart';
 import '../l10n/app_localizations.dart';
@@ -7,6 +6,7 @@ import '../services/review_api_service.dart';
 import '../utils/api_error_message.dart';
 import '../utils/cancel_reasons.dart';
 import '../utils/colors.dart';
+import '../utils/date_locale.dart';
 import '../utils/glass_layout.dart';
 import '../utils/money.dart';
 import '../utils/style.dart';
@@ -324,7 +324,7 @@ class _ReviewRow extends StatelessWidget {
     final l10n = l10nOf(context);
     final when = item.at == null
         ? ''
-        : DateFormat('dd.MM HH:mm').format(item.at!);
+        : cashierDateFormat('dd.MM HH:mm').format(item.at!);
     final details = reviewDetails(l10n, item);
     final mark = item.review;
     final checked = mark?.status == 'CHECKED';

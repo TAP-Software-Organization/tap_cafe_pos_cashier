@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../l10n/app_l10n.dart';
@@ -12,6 +11,7 @@ import '../providers/auth_provider.dart';
 import '../services/debts_api_service.dart';
 import '../utils/api_error_message.dart';
 import '../utils/colors.dart';
+import '../utils/date_locale.dart';
 import '../utils/glass_layout.dart';
 import '../utils/money.dart';
 import '../utils/style.dart';
@@ -471,7 +471,7 @@ class _DebtRow extends StatelessWidget {
     final l10n = l10nOf(context);
     final when = debt.createdAt == null
         ? ''
-        : DateFormat('dd.MM.yyyy HH:mm').format(debt.createdAt!);
+        : cashierDateFormat('dd.MM.yyyy HH:mm').format(debt.createdAt!);
     final quiet = AppStyle.caption.copyWith(
       color: AppColors.ink3,
       fontWeight: FontWeight.w600,
