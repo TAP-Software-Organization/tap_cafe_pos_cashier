@@ -800,47 +800,50 @@ class _DishEditScreenState extends State<DishEditScreen> {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _leave();
       },
-      child: Scaffold(
-        backgroundColor: AppColors.backgroundDefault,
-        body: SafeArea(
-          child: Column(
-            children: [
-              _header(l10n),
-              Expanded(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(AppSpace.s5),
-                  child: LayoutBuilder(
-                    builder: (context, constraints) {
-                      final panels = _panels(l10n);
-                      // Two columns on a tablet held the long way, one when
-                      // there is no room for two — the panels are the same.
-                      if (constraints.maxWidth < 900) {
-                        return Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            for (final panel in panels.left + panels.right)
-                              Padding(
-                                padding: const EdgeInsets.only(
-                                  bottom: AppSpace.s4,
+      child: GlassBackground(
+        child: Scaffold(
+          // Фон-сияние рисует GlassBackground вокруг экрана.
+          backgroundColor: Colors.transparent,
+          body: SafeArea(
+            child: Column(
+              children: [
+                _header(l10n),
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.all(AppSpace.s5),
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        final panels = _panels(l10n);
+                        // Two columns on a tablet held the long way, one when
+                        // there is no room for two — the panels are the same.
+                        if (constraints.maxWidth < 900) {
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              for (final panel in panels.left + panels.right)
+                                Padding(
+                                  padding: const EdgeInsets.only(
+                                    bottom: AppSpace.s4,
+                                  ),
+                                  child: panel,
                                 ),
-                                child: panel,
-                              ),
+                            ],
+                          );
+                        }
+                        return Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(child: _column(panels.left)),
+                            const SizedBox(width: AppSpace.s4),
+                            Expanded(child: _column(panels.right)),
                           ],
                         );
-                      }
-                      return Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(child: _column(panels.left)),
-                          const SizedBox(width: AppSpace.s4),
-                          Expanded(child: _column(panels.right)),
-                        ],
-                      );
-                    },
+                      },
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

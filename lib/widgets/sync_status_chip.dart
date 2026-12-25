@@ -81,27 +81,28 @@ class _SyncStatusChipState extends State<SyncStatusChip> {
         ? l10n.syncPending(pending)
         : l10n.syncOnline;
 
+    // Точка и слово, без плашки: «● На связи». Нет связи — слово красное:
+    // это как раз то, что кассиру надо заметить.
     return Tooltip(
       message: status?.lastError ?? label,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        decoration: BoxDecoration(
-          color: AppColors.backgroundSecondary,
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: AppColors.borderDefault),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 8,
-              height: 8,
-              decoration: BoxDecoration(color: colour, shape: BoxShape.circle),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 8,
+            height: 8,
+            decoration: BoxDecoration(color: colour, shape: BoxShape.circle),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            label,
+            maxLines: 1,
+            style: AppStyle.label.copyWith(
+              color: status != null && !online ? colour : AppColors.ink2,
+              fontWeight: FontWeight.w600,
             ),
-            const SizedBox(width: 6),
-            Text(label, style: AppStyle.paraXs.copyWith(color: colour)),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

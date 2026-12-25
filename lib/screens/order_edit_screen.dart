@@ -500,85 +500,90 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
     final canCreate =
         context.watch<AuthProvider>().user?.canCreateOrders ?? false;
 
-    return Scaffold(
-      key: _scaffoldKey,
-      backgroundColor: AppColors.lightBackground,
-      drawerEnableOpenDragGesture: false,
-      // Поля стоят в шапке, и прятать под клавиатурой на этом экране нечего;
-      // а пересчёт раскладки на каждом кадре её выезда делал её рывками.
-      resizeToAvoidBottomInset: false,
-      onDrawerChanged: (isOpen) {
-        if (isOpen || !mounted || _selectedProduct == null) return;
-        setState(() => _selectedProduct = null);
-      },
-      drawer: _selectedProduct == null
-          ? null
-          : ProductDetailDrawer(
-              product: _selectedProduct!,
-              onClose: () {
-                _scaffoldKey.currentState?.closeDrawer();
-                setState(() => _selectedProduct = null);
-              },
-              onAddToCart:
-                  (quantity, modificatorIds, comboSlotSelections, variantId) {
-                    if (!canCreate) return;
-                    _add(
-                      CartItem(
-                        product: _selectedProduct!,
-                        quantity: quantity,
-                        modificatorIds: modificatorIds,
-                        comboSlotSelections: comboSlotSelections,
-                        variantId: variantId,
-                      ),
-                    );
-                    _scaffoldKey.currentState?.closeDrawer();
-                    setState(() => _selectedProduct = null);
-                  },
-            ),
-      body: SafeArea(
-        child: Column(
-          children: [
-            _EditHeader(
-              title: l10n.editOrderTitle(order.publicNumber),
-              subtitle: [
-                orderTypeLabel(l10n, _type),
-                ?order.tableName,
-              ].join(' · '),
-              isDelivery: _type == OrderType.delivery,
-              phone: _phone,
-              address: _address,
-              price: _price,
-              note: _note,
-              region: _region,
-              // Точку гость поставил сам — службе её и хватит.
-              onRegion: order.hasMapPoint
-                  ? null
-                  : (r) => setState(() => _region = r),
-              feeToCafe: _region == null && !_wasByService ? _feeToCafe : null,
-              onFeeToCafe: (v) => setState(() => _feeToCafe = v),
-              onChanged: () => setState(() {}),
-              onClose: () => Navigator.of(context).pop(),
-            ),
-            Expanded(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Expanded(
-                    child: MenuPicker(
-                      compact: true,
-                      onShowProductDetails: _showProduct,
-                      quantities: _addedQuantities,
-                      onAdded: _addProduct,
-                      onRemoved: (product) => _changeAddedBy(product, -1),
-                      onIncremented: (product) => _changeAddedBy(product, 1),
-                      onDecremented: (product) => _changeAddedBy(product, -1),
-                    ),
-                  ),
-                  _sidebar(context, order),
-                ],
+    return GlassBackground(
+      child: Scaffold(
+        key: _scaffoldKey,
+        // Фон-сияние рисует GlassBackground вокруг экрана.
+        backgroundColor: Colors.transparent,
+        drawerEnableOpenDragGesture: false,
+        // Поля стоят в шапке, и прятать под клавиатурой на этом экране нечего;
+        // а пересчёт раскладки на каждом кадре её выезда делал её рывками.
+        resizeToAvoidBottomInset: false,
+        onDrawerChanged: (isOpen) {
+          if (isOpen || !mounted || _selectedProduct == null) return;
+          setState(() => _selectedProduct = null);
+        },
+        drawer: _selectedProduct == null
+            ? null
+            : ProductDetailDrawer(
+                product: _selectedProduct!,
+                onClose: () {
+                  _scaffoldKey.currentState?.closeDrawer();
+                  setState(() => _selectedProduct = null);
+                },
+                onAddToCart:
+                    (quantity, modificatorIds, comboSlotSelections, variantId) {
+                      if (!canCreate) return;
+                      _add(
+                        CartItem(
+                          product: _selectedProduct!,
+                          quantity: quantity,
+                          modificatorIds: modificatorIds,
+                          comboSlotSelections: comboSlotSelections,
+                          variantId: variantId,
+                        ),
+                      );
+                      _scaffoldKey.currentState?.closeDrawer();
+                      setState(() => _selectedProduct = null);
+                    },
               ),
-            ),
-          ],
+        body: SafeArea(
+          child: Column(
+            children: [
+              _EditHeader(
+                title: l10n.editOrderTitle(order.publicNumber),
+                subtitle: [
+                  orderTypeLabel(l10n, _type),
+                  ?order.tableName,
+                ].join(' · '),
+                isDelivery: _type == OrderType.delivery,
+                phone: _phone,
+                address: _address,
+                price: _price,
+                note: _note,
+                region: _region,
+                // Точку гость поставил сам — службе её и хватит.
+                onRegion: order.hasMapPoint
+                    ? null
+                    : (r) => setState(() => _region = r),
+                feeToCafe: _region == null && !_wasByService
+                    ? _feeToCafe
+                    : null,
+                onFeeToCafe: (v) => setState(() => _feeToCafe = v),
+                onChanged: () => setState(() {}),
+                onClose: () => Navigator.of(context).pop(),
+              ),
+              Expanded(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      child: MenuPicker(
+                        compact: true,
+                        onShowProductDetails: _showProduct,
+                        quantities: _addedQuantities,
+                        onAdded: _addProduct,
+                        onRemoved: (product) => _changeAddedBy(product, -1),
+                        onIncremented: (product) => _changeAddedBy(product, 1),
+                        onDecremented: (product) => _changeAddedBy(product, -1),
+                      ),
+                    ),
+                    _sidebar(context, order),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

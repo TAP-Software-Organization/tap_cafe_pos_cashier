@@ -75,6 +75,13 @@ class ConsoleTabInfo {
     }
   }
 
+  /// Подпись под значком закрытой шторки. Та же, что полная, кроме
+  /// «Настроек системы»: два слова под значок не входят.
+  static String railLabelFor(BuildContext context, DashboardTab tab) =>
+      tab == DashboardTab.printers
+      ? l10nOf(context).navShortSystem
+      : labelFor(context, tab);
+
   static String subtitleFor(BuildContext context, DashboardTab tab) {
     final l10n = l10nOf(context);
     switch (tab) {
@@ -108,11 +115,15 @@ class ConsoleTabInfo {
   }
 }
 
-/// The console's left navigation rail: brand, section list, signed-in user.
+/// Шторка разделов кассы.
 ///
-/// Replaces the pill of top tabs. On a 1280×800 tablet the vertical list fits
-/// six sections without scrolling or truncating translated labels, which the
-/// horizontal strip could not.
+/// Закрыта (так по умолчанию): стеклянная полоса 88 px — значок и подпись
+/// под ним, выбранный пункт — белая плашка с красным значком. Кнопкой
+/// сверху её раскрывают в широкий список с полными названиями; тогда внизу
+/// видно, кто вошёл. Что выбрал кассир, помнит устройство
+/// (`GlassPrefs.navExpanded`) — этим занимается экран, а не шторка.
+///
+/// Состав и порядок разделов задаёт [visibleTabs]; шторка их только рисует.
 class ConsoleSidebar extends StatelessWidget {
   const ConsoleSidebar({
     super.key,
@@ -129,260 +140,502 @@ class ConsoleSidebar extends StatelessWidget {
   final List<DashboardTab> visibleTabs;
   final ValueChanged<DashboardTab> onTabSelected;
 
-  /// Collapsed, the rail keeps the icons and drops every label, giving the
-  /// content another ~200px — which the orders grid uses for another column.
+  /// Раскрыта в широкий список. Закрытая оставляет содержимому ещё ~176 px
+  /// — их занимает лишняя колонка столов.
   final bool expanded;
   final VoidCallback onToggleExpanded;
 
   final int ordersBadge;
   final VoidCallback? onLogout;
 
+  /// Зазор между пунктами: 3 px в полосе, 2 px в списке.
+  static const double _railGap = 3;
+  static const double _listGap = 2;
+
   @override
   Widget build(BuildContext context) {
-    final l10n = l10nOf(context);
-    final user = context.watch<AuthProvider>().user;
+    final width = expanded
+        ? AppLayout.sidebarWidth
+        : AppLayout.sidebarRailWidth;
 
-    // The content is laid out at its target width (244 expanded, 56 collapsed)
-    // and the container clips it, so the rows never see the in-between widths
-    // the animation passes through. Without this a nav item's icon and its
-    // unread badge did not fit the narrowing rail for a frame or two, and the
-    // overflow stripes flashed on every expand.
-    final hPad = expanded ? AppSpace.s3 : AppSpace.s2;
-    final contentWidth =
-        (expanded ? AppLayout.sidebarWidth : AppLayout.sidebarRailWidth) -
-        hPad * 2;
-
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 180),
-      curve: Curves.easeOut,
-      width: expanded ? AppLayout.sidebarWidth : AppLayout.sidebarRailWidth,
-      clipBehavior: Clip.hardEdge,
-      decoration: const BoxDecoration(
-        color: AppColors.backgroundTertiary,
-        border: Border(right: BorderSide(color: AppColors.borderDefault)),
+    // Содержимое раскладывается сразу в конечную ширину, а стекло его
+    // обрезает: строки не видят промежуточных ширин, через которые идёт
+    // анимация. Иначе значок и счётчик кадр-другой не помещались в
+    // сужающуюся шторку, и на каждом раскрытии мелькали полосы переполнения.
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppLayout.screenPad,
+        AppLayout.screenPad,
+        0,
+        AppLayout.screenPad,
       ),
-      padding: EdgeInsets.symmetric(
-        // Collapsed, the 36px brand tile plus two 12px pads plus the right
-        // border came to one pixel more than the rail.
-        horizontal: hPad,
-        vertical: AppSpace.s4,
-      ),
-      child: OverflowBox(
-        alignment: Alignment.topLeft,
-        minWidth: contentWidth,
-        maxWidth: contentWidth,
-        child: SizedBox(
-          width: contentWidth,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _SidebarBrand(expanded: expanded),
-              const SizedBox(height: AppSpace.s5),
-              if (expanded)
-                Padding(
-                  padding: const EdgeInsets.only(left: AppSpace.s3, bottom: 6),
-                  child: Text(
-                    l10n.navSectionConsole.toUpperCase(),
-                    style: AppStyle.sub2xs.copyWith(color: AppColors.textFaint),
-                  ),
-                ),
-              Expanded(
-                child: ListView(
-                  padding: EdgeInsets.zero,
-                  children: [
-                    for (final tab in visibleTabs)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 2),
-                        child: _NavItem(
-                          icon: ConsoleTabInfo.iconFor(tab),
-                          label: ConsoleTabInfo.labelFor(context, tab),
-                          expanded: expanded,
-                          selected: tab == selectedTab,
-                          badge: tab == DashboardTab.orders && ordersBadge > 0
-                              ? ordersBadge
-                              : null,
-                          onTap: () => onTabSelected(tab),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              _NavItem(
-                icon: expanded ? Icons.chevron_left : Icons.chevron_right,
-                label: l10n.collapseMenu,
-                expanded: expanded,
-                selected: false,
-                onTap: onToggleExpanded,
-              ),
-              const Divider(
-                height: AppSpace.s5,
-                color: AppColors.borderDefault,
-              ),
-              _SidebarUser(
-                name: user?.username ?? '—',
-                phone: user?.phone ?? '',
-                expanded: expanded,
-                onLogout: onLogout,
-                logoutLabel: l10n.logout,
-              ),
-            ],
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        curve: Curves.easeOut,
+        width: width,
+        child: GlassSurface(
+          radius: AppRadius.card,
+          clip: true,
+          child: OverflowBox(
+            alignment: Alignment.topLeft,
+            minWidth: width,
+            maxWidth: width,
+            child: SizedBox(
+              width: width,
+              child: expanded ? _list(context) : _rail(context),
+            ),
           ),
         ),
       ),
     );
   }
-}
 
-class _SidebarBrand extends StatelessWidget {
-  const _SidebarBrand({required this.expanded});
+  int? _badge(DashboardTab tab) =>
+      tab == DashboardTab.orders && ordersBadge > 0 ? ordersBadge : null;
 
-  final bool expanded;
+  /// Высота пункта: обычная, а если пункты не помещаются — меньше, но не
+  /// ниже 44 px. Владелец видит все тринадцать разделов; на экране 768 px
+  /// они входят без прокрутки только по 44.
+  static double _itemHeight({
+    required double available,
+    required int count,
+    required double gap,
+    required double normal,
+  }) {
+    if (count <= 0 || !available.isFinite) return normal;
+    final fits = (available - gap * (count - 1)) / count;
+    return fits.clamp(AppLayout.touchMin, normal);
+  }
 
-  @override
-  Widget build(BuildContext context) {
-    // The design puts the branch under the brand name; the session carries the
-    // signed-in role, not a branch label, so that is what goes here.
-    final role = context.watch<AuthProvider>().user?.roleName;
-    return Padding(
-      padding: EdgeInsets.symmetric(horizontal: expanded ? 6 : 0),
-      child: Row(
-        children: [
-          const ZakazetAppIcon(size: 36, radius: AppRadius.r10),
-          if (expanded) ...[
-            const SizedBox(width: AppSpace.s3),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    'Zakazet',
-                    style: AppStyle.labelSm.copyWith(
-                      color: AppColors.textPrimary,
-                    ),
-                  ),
-                  if (role != null && role.isNotEmpty)
-                    Text(
-                      role,
-                      style: AppStyle.b4Regular.copyWith(
-                        color: AppColors.textTertiary,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                ],
+  // --------------------------------------------------------- закрытая
+
+  Widget _rail(BuildContext context) {
+    final l10n = l10nOf(context);
+    final user = context.watch<AuthProvider>().user;
+    final count = visibleTabs.length;
+
+    return LayoutBuilder(
+      builder: (context, box) {
+        // Обычно: кнопка в зоне 60 px, пункты по 48 с зазором 3, выход 48.
+        // Владелец видит все тринадцать разделов, и на невысоком окне они
+        // так не входят. Тогда сжимается всё, кроме самих пунктов: они
+        // остаются не ниже 44 px, а уходят зазоры и поля. Листаться список
+        // начинает, только когда и этого мало.
+        var top = AppLayout.headerHeight;
+        var bottomGap = AppSpace.g3;
+        var logoutHeight = AppLayout.control;
+        var gap = _railGap;
+        var height = _itemHeight(
+          available: box.maxHeight - top - logoutHeight - bottomGap * 2,
+          count: count,
+          gap: gap,
+          normal: AppLayout.control,
+        );
+        final needed =
+            top +
+            logoutHeight +
+            bottomGap * 2 +
+            height * count +
+            gap * (count - 1);
+        if (box.maxHeight.isFinite && needed > box.maxHeight && count > 1) {
+          top = AppLayout.touchMin + 2;
+          bottomGap = 4;
+          logoutHeight = AppLayout.touchMin;
+          height = AppLayout.touchMin;
+          final spare =
+              box.maxHeight -
+              top -
+              logoutHeight -
+              bottomGap * 2 -
+              height * count;
+          gap = (spare / (count - 1)).clamp(0.0, _railGap);
+        }
+
+        return Column(
+          children: [
+            SizedBox(
+              height: top,
+              child: Center(
+                child: _ToggleButton(
+                  icon: Icons.chevron_right,
+                  tooltip: l10n.expandMenu,
+                  onPressed: onToggleExpanded,
+                  level: GlassLevel.strong,
+                ),
               ),
             ),
+            Expanded(
+              child: ListView.separated(
+                padding: EdgeInsets.zero,
+                itemCount: count,
+                separatorBuilder: (_, _) => SizedBox(height: gap),
+                itemBuilder: (context, i) {
+                  final tab = visibleTabs[i];
+                  return Center(
+                    child: _RailItem(
+                      height: height,
+                      icon: Icon(ConsoleTabInfo.iconFor(tab), size: 21),
+                      label: ConsoleTabInfo.railLabelFor(context, tab),
+                      tooltip: ConsoleTabInfo.labelFor(context, tab),
+                      selected: tab == selectedTab,
+                      badge: _badge(tab),
+                      onTap: () => onTabSelected(tab),
+                    ),
+                  );
+                },
+              ),
+            ),
+            SizedBox(height: bottomGap),
+            // Кто вошёл — инициалами на кнопке выхода; полное имя — в
+            // подсказке и в раскрытой шторке.
+            _RailItem(
+              height: logoutHeight,
+              icon: _Initials(name: user?.username ?? '—', size: 26),
+              label: l10n.logout,
+              tooltip: '${user?.username ?? '—'} · ${l10n.logout}',
+              selected: false,
+              onTap: onLogout ?? () {},
+            ),
+            SizedBox(height: bottomGap),
           ],
+        );
+      },
+    );
+  }
+
+  // --------------------------------------------------------- раскрытая
+
+  Widget _list(BuildContext context) {
+    final l10n = l10nOf(context);
+    final user = context.watch<AuthProvider>().user;
+    final name = user?.username ?? '—';
+    // The design puts the branch under the brand name; the session carries the
+    // signed-in role, not a branch label, so the role and the phone go under
+    // the name of whoever is signed in.
+    final about = [
+      if (user?.roleName.isNotEmpty ?? false) user!.roleName,
+      if (user?.phone.isNotEmpty ?? false) user!.phone,
+    ].join(' · ');
+
+    return Padding(
+      padding: const EdgeInsets.all(10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 2, 4, 8),
+            child: Row(
+              children: [
+                const ZakazetAppIcon(size: 36, radius: AppRadius.chip),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    'Zakazet',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppStyle.sum.copyWith(
+                      color: AppColors.ink,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                ),
+                _ToggleButton(
+                  icon: Icons.chevron_left,
+                  tooltip: l10n.collapseMenu,
+                  onPressed: onToggleExpanded,
+                  level: GlassLevel.soft,
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: LayoutBuilder(
+              builder: (context, box) {
+                final height = _itemHeight(
+                  available: box.maxHeight,
+                  count: visibleTabs.length,
+                  gap: _listGap,
+                  normal: 46,
+                );
+                return ListView.separated(
+                  padding: EdgeInsets.zero,
+                  itemCount: visibleTabs.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: _listGap),
+                  itemBuilder: (context, i) {
+                    final tab = visibleTabs[i];
+                    return _ListItem(
+                      height: height,
+                      icon: ConsoleTabInfo.iconFor(tab),
+                      label: ConsoleTabInfo.labelFor(context, tab),
+                      selected: tab == selectedTab,
+                      badge: _badge(tab),
+                      onTap: () => onTabSelected(tab),
+                    );
+                  },
+                );
+              },
+            ),
+          ),
+          const SizedBox(height: 8),
+          const GlassHair(),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, 10, 0, 2),
+            child: Row(
+              children: [
+                _Initials(name: name, size: 40),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppStyle.body.copyWith(
+                          color: AppColors.ink,
+                          fontWeight: FontWeight.w800,
+                          height: 18 / 15,
+                        ),
+                      ),
+                      if (about.isNotEmpty)
+                        Text(
+                          about,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppStyle.caption.copyWith(
+                            color: AppColors.ink3,
+                            height: 16 / 13,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                DsIconButton(
+                  icon: Icons.logout,
+                  tooltip: l10n.logout,
+                  color: AppColors.ink2,
+                  onPressed: onLogout ?? () {},
+                ),
+              ],
+            ),
+          ),
         ],
       ),
     );
   }
 }
 
-class _NavItem extends StatelessWidget {
-  const _NavItem({
+/// Кнопка «раскрыть / свернуть» вверху шторки: 44×36.
+class _ToggleButton extends StatelessWidget {
+  const _ToggleButton({
+    required this.icon,
+    required this.tooltip,
+    required this.onPressed,
+    required this.level,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onPressed;
+  final GlassLevel level;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: Semantics(
+        button: true,
+        label: tooltip,
+        // Видимая кнопка 44×36, как в макете; зона нажатия — 44×44.
+        child: SizedBox(
+          width: AppLayout.touchMin,
+          height: AppLayout.touchMin,
+          child: Center(
+            child: GlassSurface(
+              level: level,
+              radius: AppRadius.chip,
+              width: 44,
+              height: 36,
+              onTap: onPressed,
+              child: Center(child: Icon(icon, size: 20, color: AppColors.ink)),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Пункт закрытой шторки: значок и подпись под ним, 76 px шириной.
+class _RailItem extends StatelessWidget {
+  const _RailItem({
+    required this.height,
     required this.icon,
     required this.label,
-    required this.expanded,
+    required this.tooltip,
     required this.selected,
     required this.onTap,
     this.badge,
   });
 
-  final IconData icon;
+  final double height;
+  final Widget icon;
   final String label;
-  final bool expanded;
+  final String tooltip;
   final bool selected;
   final VoidCallback onTap;
   final int? badge;
 
   @override
   Widget build(BuildContext context) {
-    final fg = selected ? AppColors.primary900 : AppColors.textSecondary;
-    final item = Material(
-      color: selected ? AppColors.backgroundBrandSoft : Colors.transparent,
-      borderRadius: BorderRadius.circular(AppRadius.r10),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(AppRadius.r10),
-        child: Container(
-          height: 46,
-          padding: const EdgeInsets.symmetric(horizontal: AppSpace.s3),
-          child: Row(
-            mainAxisAlignment: expanded
-                ? MainAxisAlignment.start
-                : MainAxisAlignment.center,
+    final fg = selected ? AppColors.tintInk : AppColors.ink2;
+    final radius = BorderRadius.circular(AppRadius.inner);
+
+    Widget item = Container(
+      width: 76,
+      height: height,
+      decoration: BoxDecoration(
+        color: selected ? AppColors.solid : null,
+        borderRadius: radius,
+        boxShadow: selected ? AppShadow.railItem : null,
+      ),
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: radius,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(
-                icon,
-                size: 20,
-                color: selected ? AppColors.primary800 : AppColors.textFaint,
+              IconTheme.merge(
+                data: IconThemeData(color: fg),
+                child: icon,
               ),
-              if (expanded) ...[
-                const SizedBox(width: AppSpace.s3),
-                Expanded(
+              const SizedBox(height: 2),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 2),
+                // Подпись под значком — единственное место, кроме цветного
+                // блока состояния, где текст 12 px. Длинное слово
+                // («Buhgalteriýa») ужимается, а не обрезается.
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
                   child: Text(
                     label,
-                    style: AppStyle.labelSm.copyWith(color: fg),
                     maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              ],
-              // Collapsed, the count would not fit beside the icon; the badge
-              // rides the icon's corner instead so an unread order still
-              // shows.
-              if (badge != null && expanded)
-                Container(
-                  constraints: const BoxConstraints(minWidth: 22),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 7,
-                    vertical: 2,
-                  ),
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: selected
-                        ? AppColors.backgroundBrand
-                        : AppColors.backgroundSecondary,
-                    borderRadius: BorderRadius.circular(AppRadius.full),
-                  ),
-                  child: Text(
-                    badge! > 99 ? '99+' : '$badge',
-                    style: AppStyle.b4Semibold.copyWith(
-                      color: selected
-                          ? AppColors.textOnBrand
-                          : AppColors.textSecondary,
+                    style: AppStyle.tag.copyWith(
+                      color: fg,
+                      fontWeight: selected ? FontWeight.w800 : FontWeight.w700,
                     ),
                   ),
                 ),
+              ),
             ],
           ),
         ),
       ),
     );
 
-    // Collapsed, the label is the only thing telling the sections apart and
-    // it is gone — so it moves into a tooltip.
-    return expanded ? item : Tooltip(message: label, child: item);
+    final count = badge;
+    if (count != null) {
+      item = Stack(
+        clipBehavior: Clip.none,
+        children: [
+          item,
+          Positioned(
+            top: 2,
+            right: 8,
+            child: GlassCountBadge(
+              label: count > 99 ? '99+' : '$count',
+              size: 20,
+            ),
+          ),
+        ],
+      );
+    }
+
+    return Tooltip(
+      message: tooltip,
+      child: Semantics(
+        button: true,
+        selected: selected ? true : null,
+        child: item,
+      ),
+    );
   }
 }
 
-class _SidebarUser extends StatelessWidget {
-  const _SidebarUser({
-    required this.name,
-    required this.phone,
-    required this.expanded,
-    required this.logoutLabel,
-    this.onLogout,
+/// Пункт раскрытой шторки: значок, полное название, счётчик справа.
+class _ListItem extends StatelessWidget {
+  const _ListItem({
+    required this.height,
+    required this.icon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    this.badge,
   });
 
-  final bool expanded;
+  final double height;
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  final int? badge;
+
+  @override
+  Widget build(BuildContext context) {
+    final fg = selected ? AppColors.tintInk : AppColors.ink;
+    final radius = BorderRadius.circular(AppRadius.inner);
+    final count = badge;
+
+    return Semantics(
+      button: true,
+      selected: selected ? true : null,
+      child: Material(
+        color: selected ? AppColors.tint : Colors.transparent,
+        borderRadius: radius,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: radius,
+          child: Container(
+            height: height,
+            padding: const EdgeInsets.symmetric(horizontal: AppSpace.g5),
+            child: Row(
+              children: [
+                Icon(icon, size: 21, color: fg),
+                const SizedBox(width: AppSpace.g5),
+                Expanded(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppStyle.body.copyWith(
+                      color: fg,
+                      fontWeight: selected ? FontWeight.w800 : FontWeight.w700,
+                    ),
+                  ),
+                ),
+                if (count != null) ...[
+                  const SizedBox(width: 8),
+                  GlassCountBadge(label: count > 99 ? '99+' : '$count'),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Кружок с инициалами того, кто вошёл.
+class _Initials extends StatelessWidget {
+  const _Initials({required this.name, required this.size});
 
   final String name;
-  final String phone;
-  final String logoutLabel;
-  final VoidCallback? onLogout;
+  final double size;
 
   String get _initials {
     final parts = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty);
@@ -392,60 +645,24 @@ class _SidebarUser extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 6),
-          child: Row(
-            mainAxisAlignment: expanded
-                ? MainAxisAlignment.start
-                : MainAxisAlignment.center,
-            children: [
-              Tooltip(
-                message: name,
-                child: DsAvatar(initials: _initials, size: 36),
-              ),
-              if (expanded) ...[
-                const SizedBox(width: AppSpace.s3),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        name,
-                        style: AppStyle.labelSm.copyWith(
-                          color: AppColors.textPrimary,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      if (phone.isNotEmpty)
-                        Text(
-                          phone,
-                          style: AppStyle.b4Regular.copyWith(
-                            color: AppColors.textTertiary,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                    ],
-                  ),
-                ),
-              ],
-            ],
-          ),
+    final small = size < 32;
+    return Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: const BoxDecoration(
+        color: AppColors.soft2,
+        shape: BoxShape.circle,
+      ),
+      child: Text(
+        _initials,
+        maxLines: 1,
+        style: (small ? AppStyle.tag : AppStyle.b1Bold).copyWith(
+          color: AppColors.ink,
+          fontSize: small ? 12 : 16,
+          height: 1,
         ),
-        const SizedBox(height: AppSpace.s3),
-        _NavItem(
-          icon: Icons.logout,
-          label: logoutLabel,
-          expanded: expanded,
-          selected: false,
-          onTap: onLogout ?? () {},
-        ),
-      ],
+      ),
     );
   }
 }

@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../models/dashboard_tab.dart';
 import '../providers/language_provider.dart';
+import '../services/sync_api_service.dart';
 import '../utils/colors.dart';
 import '../utils/style.dart';
 import '../utils/tokens.dart';
@@ -12,10 +13,10 @@ import 'shift_status_chip.dart';
 import 'sync_status_chip.dart';
 import 'till_cash_sheet.dart';
 
-/// The console's page header: which section you are in, the shift state, the
-/// interface language and the basket.
+/// Верхняя полоса раздела, 60 px: заголовок и подзаголовок слева; справа
+/// касса, смена, язык, корзина, связь с сервером и часы.
 ///
-/// This is what the old top bar becomes once navigation moves to the sidebar.
+/// Своей заливки у полосы нет — она лежит прямо на сиянии.
 class ConsoleHeader extends StatelessWidget {
   const ConsoleHeader({
     super.key,
@@ -23,10 +24,14 @@ class ConsoleHeader extends StatelessWidget {
     this.onLanguageChanged,
     this.basketCount,
     this.onBasketPressed,
+    this.syncApi,
   });
 
   final DashboardTab tab;
   final VoidCallback? onLanguageChanged;
+
+  /// Подменяется в тестах, чтобы полоса не ходила в сеть.
+  final SyncApiService? syncApi;
 
   /// Null hides the basket button entirely — cashiers who cannot create orders
   /// have nothing to put in it.
@@ -35,67 +40,137 @@ class ConsoleHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return SizedBox(
       height: AppLayout.headerHeight,
-      padding: const EdgeInsets.symmetric(horizontal: AppSpace.s6),
-      decoration: const BoxDecoration(
-        color: AppColors.backgroundTertiary,
-        border: Border(bottom: BorderSide(color: AppColors.borderDefault)),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
+      child: LayoutBuilder(
+        builder: (context, box) {
+          // На узком экране с раскрытой шторкой всё в ряд не входит.
+          // Уходит то, без чего работать можно: сначала часы, потом
+          // подзаголовок. Кнопки остаются всегда.
+          final showClock = box.maxWidth >= 860;
+          final showSubtitle = box.maxWidth >= 720;
+
+          final actions = ConsoleStatusActions(
+            onLanguageChanged: onLanguageChanged,
+            basketCount: basketCount,
+            onBasketPressed: onBasketPressed,
+            showClock: showClock,
+            syncApi: syncApi,
+          );
+
+          return Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppLayout.screenPad,
+            ),
+            child: Row(
               children: [
-                Text(
-                  ConsoleTabInfo.labelFor(context, tab),
-                  style: AppStyle.h4Semibold.copyWith(
-                    color: AppColors.textPrimary,
+                Expanded(
+                  child: Text.rich(
+                    TextSpan(
+                      children: [
+                        TextSpan(
+                          text: ConsoleTabInfo.labelFor(context, tab),
+                          style: AppStyle.title.copyWith(color: AppColors.ink),
+                        ),
+                        if (showSubtitle) ...[
+                          const WidgetSpan(child: SizedBox(width: 14)),
+                          TextSpan(
+                            text: ConsoleTabInfo.subtitleFor(context, tab),
+                            style: AppStyle.label.copyWith(
+                              color: AppColors.ink2,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                 ),
-                Text(
-                  ConsoleTabInfo.subtitleFor(context, tab),
-                  style: AppStyle.paraXs.copyWith(
-                    color: AppColors.textTertiary,
+                const SizedBox(width: 12),
+                // Не шире половины полосы с запасом: если подписи на
+                // туркменском окажутся длиннее, ряд прокрутится, а не
+                // переполнится.
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: box.maxWidth * 0.78),
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    reverse: true,
+                    clipBehavior: Clip.none,
+                    child: actions,
                   ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                 ),
               ],
             ),
-          ),
-          // Whether the box is still talking to the server it syncs to.
-          // A box keeps taking orders with the link down, so nothing on the
-          // till ever looked wrong and a cafe could run all evening while
-          // the website heard about none of it.
-          const SizedBox(width: AppSpace.s3),
-          const SyncStatusChip(),
-          // Адрес сервера жил и здесь — плашкой с ip. Он никуда не делся:
-          // «Системные настройки» → «Адрес сервера», та же панель, с теми же
-          // проверками. В шапке он занимал место каждую смену ради того, что
-          // трогают раз в жизни кассы, и на экране входа он всё равно
-          // остаётся — там настройки недоступны.
-          const SizedBox(width: AppSpace.s4),
-          // «Касса»: расход и аванс — только с accounting.till_cash и при
-          // открытой смене; иначе её нет вовсе, и место не занято.
-          const TillCashButton(),
-          const ShiftStatusChip(),
-          const SizedBox(width: AppSpace.s3),
-          _LanguageButton(onChanged: onLanguageChanged),
-          if (basketCount != null) ...[
-            const SizedBox(width: AppSpace.s2),
-            DsIconButton(
-              icon: Icons.shopping_basket_outlined,
-              onPressed: onBasketPressed,
-              badgeCount: basketCount,
-            ),
-          ],
-        ],
+          );
+        },
       ),
+    );
+  }
+}
+
+/// Правая часть верхней полосы: касса, смена, язык, корзина, связь с
+/// сервером, часы.
+///
+/// Отдельным виджетом, чтобы экран со своей верхней полосой (`GlassTopBar`
+/// с собственным заголовком — «Заказы», экран заказа) показывал справа то
+/// же самое, что и разделы: `GlassTopBar(actions: [ConsoleStatusActions()])`.
+class ConsoleStatusActions extends StatelessWidget {
+  const ConsoleStatusActions({
+    super.key,
+    this.onLanguageChanged,
+    this.basketCount,
+    this.onBasketPressed,
+    this.showClock = true,
+    this.showLanguage = true,
+    this.syncApi,
+  });
+
+  final VoidCallback? onLanguageChanged;
+
+  /// Null — кнопки корзины нет.
+  final int? basketCount;
+  final VoidCallback? onBasketPressed;
+  final bool showClock;
+  final bool showLanguage;
+
+  /// Подменяется в тестах, чтобы полоса не ходила в сеть.
+  final SyncApiService? syncApi;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        // «Касса»: расход и аванс — только с accounting.till_cash и при
+        // открытой смене; иначе её нет вовсе, и место не занято.
+        const TillCashButton(),
+        const ShiftStatusChip(),
+        if (showLanguage) ...[
+          const SizedBox(width: 10),
+          _LanguageButton(onChanged: onLanguageChanged),
+        ],
+        if (basketCount != null) ...[
+          const SizedBox(width: 6),
+          DsIconButton(
+            icon: Icons.shopping_basket_outlined,
+            color: AppColors.ink,
+            onPressed: onBasketPressed,
+            badgeCount: basketCount,
+          ),
+        ],
+        // Whether the box is still talking to the server it syncs to. A box
+        // keeps taking orders with the link down, so nothing on the till
+        // ever looked wrong and a cafe could run all evening while the
+        // website heard about none of it.
+        //
+        // Адрес сервера жил и здесь — плашкой с ip. Он никуда не делся:
+        // «Системные настройки» → «Адрес сервера».
+        const SizedBox(width: 14),
+        SyncStatusChip(api: syncApi),
+        if (showClock) ...[const SizedBox(width: 12), const GlassClock()],
+      ],
     );
   }
 }
@@ -122,9 +197,8 @@ class _LanguageButton extends StatelessWidget {
         return DsButton(
           label: _label(provider.lang),
           icon: Icons.language,
-          // The same height as the shift button it stands next to. At the
-          // default it was 44 against that one's 36, which read as two rows
-          // of controls in a header that has one.
+          // The same height as the shift button it stands next to: two
+          // heights read as two rows of controls in a header that has one.
           size: DsButtonSize.sm,
           onPressed: () {
             provider.cycleLanguage();

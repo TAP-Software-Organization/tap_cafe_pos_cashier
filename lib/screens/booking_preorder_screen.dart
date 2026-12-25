@@ -131,200 +131,204 @@ class _BookingPreorderScreenState extends State<BookingPreorderScreen> {
     final lang = LanguageProvider.instance.lang;
     final booking = widget.booking;
 
-    return Scaffold(
-      key: _scaffoldKey,
-      backgroundColor: AppColors.lightBackground,
-      drawerEnableOpenDragGesture: false,
-      resizeToAvoidBottomInset: false,
-      onDrawerChanged: (isOpen) {
-        if (isOpen || !mounted || _selectedProduct == null) return;
-        setState(() => _selectedProduct = null);
-      },
-      drawer: _selectedProduct == null
-          ? null
-          : ProductDetailDrawer(
-              product: _selectedProduct!,
-              onClose: () {
-                _scaffoldKey.currentState?.closeDrawer();
-                setState(() => _selectedProduct = null);
-              },
-              onAddToCart:
-                  (quantity, modificatorIds, comboSlotSelections, variantId) {
-                    _add(
-                      CartItem(
-                        product: _selectedProduct!,
-                        quantity: quantity,
-                        modificatorIds: modificatorIds,
-                        comboSlotSelections: comboSlotSelections,
-                        variantId: variantId,
-                      ),
-                    );
-                    _scaffoldKey.currentState?.closeDrawer();
-                    setState(() => _selectedProduct = null);
-                  },
-            ),
-      body: SafeArea(
-        child: Column(
-          children: [
-            Container(
-              color: AppColors.white,
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpace.s4,
-                vertical: AppSpace.s3,
-              ),
-              child: Row(
-                children: [
-                  IconButton(
-                    icon: const Icon(Icons.close),
-                    onPressed: () => Navigator.of(context).pop(),
-                  ),
-                  const SizedBox(width: AppSpace.s2),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          l10n.bookingPreorderTitle(booking.customerName),
-                          style: AppStyle.labelSm.copyWith(
-                            color: AppColors.textPrimary,
-                          ),
-                        ),
-                        Text(
-                          l10n.bookingPreorderHint,
-                          style: AppStyle.paraXs.copyWith(
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Expanded(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Expanded(
-                    child: MenuPicker(
-                      compact: true,
-                      onShowProductDetails: _showProduct,
-                      quantities: _addedQuantities,
-                      onAdded: (product, [modificatorIds]) => _add(
+    return GlassBackground(
+      child: Scaffold(
+        key: _scaffoldKey,
+        // Фон-сияние рисует GlassBackground вокруг экрана.
+        backgroundColor: Colors.transparent,
+        drawerEnableOpenDragGesture: false,
+        resizeToAvoidBottomInset: false,
+        onDrawerChanged: (isOpen) {
+          if (isOpen || !mounted || _selectedProduct == null) return;
+          setState(() => _selectedProduct = null);
+        },
+        drawer: _selectedProduct == null
+            ? null
+            : ProductDetailDrawer(
+                product: _selectedProduct!,
+                onClose: () {
+                  _scaffoldKey.currentState?.closeDrawer();
+                  setState(() => _selectedProduct = null);
+                },
+                onAddToCart:
+                    (quantity, modificatorIds, comboSlotSelections, variantId) {
+                      _add(
                         CartItem(
-                          product: product,
-                          quantity: 1,
-                          modificatorIds: modificatorIds ?? const [],
+                          product: _selectedProduct!,
+                          quantity: quantity,
+                          modificatorIds: modificatorIds,
+                          comboSlotSelections: comboSlotSelections,
+                          variantId: variantId,
                         ),
-                      ),
-                      onRemoved: (product) => _changeBy(product, -1),
-                      onIncremented: (product) => _changeBy(product, 1),
-                      onDecremented: (product) => _changeBy(product, -1),
+                      );
+                      _scaffoldKey.currentState?.closeDrawer();
+                      setState(() => _selectedProduct = null);
+                    },
+              ),
+        body: SafeArea(
+          child: Column(
+            children: [
+              Container(
+                color: AppColors.white,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpace.s4,
+                  vertical: AppSpace.s3,
+                ),
+                child: Row(
+                  children: [
+                    IconButton(
+                      icon: const Icon(Icons.close),
+                      onPressed: () => Navigator.of(context).pop(),
                     ),
-                  ),
-                  Container(
-                    width: 320,
-                    decoration: const BoxDecoration(
-                      color: AppColors.white,
-                      border: Border(
-                        left: BorderSide(color: AppColors.borderDefault),
-                      ),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Expanded(
-                          child: ListView(
-                            padding: const EdgeInsets.all(AppSpace.s4),
-                            children: [
-                              if (_existing.isEmpty && _added.isEmpty)
-                                Text(
-                                  l10n.bookingPreorderEmpty,
-                                  style: AppStyle.paraXs.copyWith(
-                                    color: AppColors.textTertiary,
-                                  ),
-                                ),
-                              for (final line in _existing)
-                                _Line(
-                                  name: line.nameForLang(lang),
-                                  quantity: line.quantity,
-                                  price: line.total,
-                                  struck: _removed.contains(line.id),
-                                  onRemove: _saving || line.id.isEmpty
-                                      ? null
-                                      : () => setState(() {
-                                          if (!_removed.remove(line.id)) {
-                                            _removed.add(line.id);
-                                          }
-                                        }),
-                                ),
-                              for (var i = 0; i < _added.length; i++)
-                                _Line(
-                                  name: _added[i].product.name,
-                                  detail: _added[i].variantNameForLang(lang),
-                                  quantity: _added[i].quantity,
-                                  price: _added[i].lineTotal,
-                                  isNew: true,
-                                  onDecrement: _saving
-                                      ? null
-                                      : () => _changeAt(i, -1),
-                                  onIncrement: _saving
-                                      ? null
-                                      : () => _changeAt(i, 1),
-                                  onRemove: _saving
-                                      ? null
-                                      : () =>
-                                            setState(() => _added.removeAt(i)),
-                                ),
-                            ],
-                          ),
-                        ),
-                        Container(
-                          padding: const EdgeInsets.all(AppSpace.s4),
-                          decoration: const BoxDecoration(
-                            border: Border(
-                              top: BorderSide(color: AppColors.borderDefault),
+                    const SizedBox(width: AppSpace.s2),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            l10n.bookingPreorderTitle(booking.customerName),
+                            style: AppStyle.labelSm.copyWith(
+                              color: AppColors.textPrimary,
                             ),
                           ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: Text(
-                                      l10n.bookingPreorder,
-                                      style: AppStyle.paraXs.copyWith(
-                                        color: AppColors.textSecondary,
-                                      ),
-                                    ),
-                                  ),
-                                  Text(
-                                    Money.format(_total),
-                                    style: AppStyle.labelSm.copyWith(
-                                      color: AppColors.textPrimary,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: AppSpace.s3),
-                              DsButton.primary(
-                                label: l10n.save,
-                                expand: true,
-                                busy: _saving,
-                                onPressed: _dirty && !_saving ? _save : null,
-                              ),
-                            ],
+                          Text(
+                            l10n.bookingPreorderHint,
+                            style: AppStyle.paraXs.copyWith(
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      child: MenuPicker(
+                        compact: true,
+                        onShowProductDetails: _showProduct,
+                        quantities: _addedQuantities,
+                        onAdded: (product, [modificatorIds]) => _add(
+                          CartItem(
+                            product: product,
+                            quantity: 1,
+                            modificatorIds: modificatorIds ?? const [],
                           ),
                         ),
-                      ],
+                        onRemoved: (product) => _changeBy(product, -1),
+                        onIncremented: (product) => _changeBy(product, 1),
+                        onDecremented: (product) => _changeBy(product, -1),
+                      ),
                     ),
-                  ),
-                ],
+                    Container(
+                      width: 320,
+                      decoration: const BoxDecoration(
+                        color: AppColors.white,
+                        border: Border(
+                          left: BorderSide(color: AppColors.borderDefault),
+                        ),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Expanded(
+                            child: ListView(
+                              padding: const EdgeInsets.all(AppSpace.s4),
+                              children: [
+                                if (_existing.isEmpty && _added.isEmpty)
+                                  Text(
+                                    l10n.bookingPreorderEmpty,
+                                    style: AppStyle.paraXs.copyWith(
+                                      color: AppColors.textTertiary,
+                                    ),
+                                  ),
+                                for (final line in _existing)
+                                  _Line(
+                                    name: line.nameForLang(lang),
+                                    quantity: line.quantity,
+                                    price: line.total,
+                                    struck: _removed.contains(line.id),
+                                    onRemove: _saving || line.id.isEmpty
+                                        ? null
+                                        : () => setState(() {
+                                            if (!_removed.remove(line.id)) {
+                                              _removed.add(line.id);
+                                            }
+                                          }),
+                                  ),
+                                for (var i = 0; i < _added.length; i++)
+                                  _Line(
+                                    name: _added[i].product.name,
+                                    detail: _added[i].variantNameForLang(lang),
+                                    quantity: _added[i].quantity,
+                                    price: _added[i].lineTotal,
+                                    isNew: true,
+                                    onDecrement: _saving
+                                        ? null
+                                        : () => _changeAt(i, -1),
+                                    onIncrement: _saving
+                                        ? null
+                                        : () => _changeAt(i, 1),
+                                    onRemove: _saving
+                                        ? null
+                                        : () => setState(
+                                            () => _added.removeAt(i),
+                                          ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.all(AppSpace.s4),
+                            decoration: const BoxDecoration(
+                              border: Border(
+                                top: BorderSide(color: AppColors.borderDefault),
+                              ),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        l10n.bookingPreorder,
+                                        style: AppStyle.paraXs.copyWith(
+                                          color: AppColors.textSecondary,
+                                        ),
+                                      ),
+                                    ),
+                                    Text(
+                                      Money.format(_total),
+                                      style: AppStyle.labelSm.copyWith(
+                                        color: AppColors.textPrimary,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: AppSpace.s3),
+                                DsButton.primary(
+                                  label: l10n.save,
+                                  expand: true,
+                                  busy: _saving,
+                                  onPressed: _dirty && !_saving ? _save : null,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

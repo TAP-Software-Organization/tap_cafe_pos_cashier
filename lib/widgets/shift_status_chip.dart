@@ -42,10 +42,31 @@ class ShiftStatusChip extends StatelessWidget {
         final l10n = l10nOf(context);
         final mayAct = isOpen ? canClose : canOpen;
 
-        final badge = DsBadge(
-          label: isOpen ? l10n.shiftOpen : l10n.shiftClosed,
-          tone: isOpen ? DsTone.success : DsTone.neutral,
-          showDot: true,
+        // Стеклянная таблетка 44 px с точкой состояния: зелёная — смена
+        // открыта, серая — закрыта.
+        final badge = GlassSurface(
+          radius: AppLayout.touchMin / 2,
+          height: AppLayout.touchMin,
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 8,
+                height: 8,
+                decoration: BoxDecoration(
+                  color: isOpen ? AppColors.ok : AppColors.textFaint,
+                  shape: BoxShape.circle,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                isOpen ? l10n.shiftOpen : l10n.shiftClosed,
+                maxLines: 1,
+                style: AppStyle.label.copyWith(color: AppColors.ink),
+              ),
+            ],
+          ),
         );
 
         if (!mayAct || state.isSaving) return badge;
@@ -84,12 +105,16 @@ class ShiftClosedBanner extends StatelessWidget {
 
         return Container(
           width: double.infinity,
-          margin: const EdgeInsets.fromLTRB(24, 16, 24, 0),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          margin: const EdgeInsets.fromLTRB(
+            AppLayout.screenPad,
+            0,
+            AppLayout.screenPad,
+            AppSpace.g3,
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
           decoration: BoxDecoration(
-            color: AppColors.backgroundWarningSoft,
-            borderRadius: BorderRadius.circular(AppRadius.r12),
-            border: Border.all(color: AppColors.warning200),
+            color: AppColors.waitSoft,
+            borderRadius: BorderRadius.circular(AppRadius.tile),
           ),
           child: Row(
             children: [

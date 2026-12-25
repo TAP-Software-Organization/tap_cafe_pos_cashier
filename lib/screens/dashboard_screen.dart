@@ -18,7 +18,7 @@ import 'package:tap_console/blocs/tables_control/tables_control_bloc.dart';
 import 'package:tap_console/blocs/tables_control/tables_control_event.dart';
 import 'package:tap_console/l10n/app_l10n.dart';
 import 'package:tap_console/models/models.dart';
-import 'package:tap_console/utils/colors.dart';
+import 'package:tap_console/utils/glass_prefs.dart';
 import 'package:tap_console/utils/tokens.dart';
 import 'package:tap_console/widgets/ds/ds.dart';
 import 'package:tap_console/widgets/menu_cart_sidebar.dart';
@@ -59,9 +59,10 @@ class DashboardScreen extends StatefulWidget {
 class _DashboardScreenState extends State<DashboardScreen> {
   DashboardTab? _selectedTab;
 
-  /// The rail starts open; a cashier working the orders grid collapses it for
-  /// another column of tables.
-  bool _navExpanded = true;
+  /// Шторка разделов закрыта, пока её не раскроют: полоса со значками
+  /// оставляет залу ещё колонку столов. Что выбрал кассир, помнит
+  /// устройство — завтра касса откроется так же.
+  bool _navExpanded = GlassPrefs.instance.navExpanded;
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   Product? _selectedProduct;
   int _lastHandledStaffEventSeq = 0;
@@ -483,7 +484,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
           },
           child: Scaffold(
             key: _scaffoldKey,
-            backgroundColor: AppColors.lightBackground,
+            // Фон рисует GlassBackground в теле: сияние одно на весь экран,
+            // шторка и полоса лежат прямо на нём.
+            backgroundColor: Colors.transparent,
             drawerEnableOpenDragGesture: false,
             // A drawer can also be shut by the scrim or the back button, and
             // neither runs the close handler. Without this the dish stayed
@@ -525,78 +528,84 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         },
                   )
                 : null,
-            body: Stack(
-              children: [
-                Positioned.fill(
-                  child: Row(
-                    children: [
-                      ConsoleSidebar(
-                        expanded: _navExpanded,
-                        onToggleExpanded: () =>
-                            setState(() => _navExpanded = !_navExpanded),
-                        selectedTab: selectedTab,
-                        visibleTabs: visibleTabs,
-                        onTabSelected: _onTabSelected,
-                        ordersBadge: orderProvider.ordersBadge,
-                        onLogout: () => confirmLogout(context),
-                      ),
-                      Expanded(
-                        child: Column(
-                          children: [
-                            // На «Заказах» шапки нет (Расул, 19 дек 2026):
-                            // там и так две строки над столами — своя панель
-                            // и эта, — а зал кассир читает глазами и целиком.
-                            // Корзина и смена остаются в любом другом
-                            // разделе, в том числе в открытом счёте.
-                            if (selectedTab != DashboardTab.orders)
-                              ConsoleHeader(
-                                tab: selectedTab,
-                                onLanguageChanged: _refreshDataForLanguage,
-                                // The basket is a drawer now rather than a
-                                // permanent rail, so it only exists for people
-                                // who can actually place an order.
-                                basketCount: showCart
-                                    ? cartState.items.length
-                                    : null,
-                                onBasketPressed: showCart
-                                    ? () => context.read<CartBloc>().add(
-                                        CartUpdateIsExpanded(true),
-                                      )
-                                    : null,
-                              ),
-                            const LicenceBanner(),
-                            const ShiftClosedBanner(),
-                            Expanded(child: _buildTabContent(selectedTab)),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                if (showCart && (cartState.isExpanded ?? false)) ...[
+            body: GlassBackground(
+              child: Stack(
+                children: [
                   Positioned.fill(
-                    child: GestureDetector(
-                      onTap: () => context.read<CartBloc>().add(
-                        CartUpdateIsExpanded(false),
+                    child: Row(
+                      children: [
+                        ConsoleSidebar(
+                          expanded: _navExpanded,
+                          onToggleExpanded: () {
+                            setState(() => _navExpanded = !_navExpanded);
+                            unawaited(
+                              GlassPrefs.instance.setNavExpanded(_navExpanded),
+                            );
+                          },
+                          selectedTab: selectedTab,
+                          visibleTabs: visibleTabs,
+                          onTabSelected: _onTabSelected,
+                          ordersBadge: orderProvider.ordersBadge,
+                          onLogout: () => confirmLogout(context),
+                        ),
+                        Expanded(
+                          child: Column(
+                            children: [
+                              // На «Заказах» шапки нет (Расул, 19 дек 2026):
+                              // там и так две строки над столами — своя панель
+                              // и эта, — а зал кассир читает глазами и целиком.
+                              // Корзина и смена остаются в любом другом
+                              // разделе, в том числе в открытом счёте.
+                              if (selectedTab != DashboardTab.orders)
+                                ConsoleHeader(
+                                  tab: selectedTab,
+                                  onLanguageChanged: _refreshDataForLanguage,
+                                  // The basket is a drawer now rather than a
+                                  // permanent rail, so it only exists for people
+                                  // who can actually place an order.
+                                  basketCount: showCart
+                                      ? cartState.items.length
+                                      : null,
+                                  onBasketPressed: showCart
+                                      ? () => context.read<CartBloc>().add(
+                                          CartUpdateIsExpanded(true),
+                                        )
+                                      : null,
+                                ),
+                              const LicenceBanner(),
+                              const ShiftClosedBanner(),
+                              Expanded(child: _buildTabContent(selectedTab)),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (showCart && (cartState.isExpanded ?? false)) ...[
+                    Positioned.fill(
+                      child: GestureDetector(
+                        onTap: () => context.read<CartBloc>().add(
+                          CartUpdateIsExpanded(false),
+                        ),
+                        child: const ColoredBox(color: AppLayout.scrim),
                       ),
-                      child: const ColoredBox(color: AppLayout.scrim),
                     ),
-                  ),
-                  Positioned(
-                    top: 0,
-                    right: 0,
-                    bottom: 0,
-                    child: MenuCartSidebar(
-                      onTrackOrderPressed: () {
-                        if (user?.canViewOrders ?? false) {
-                          setState(() => _selectedTab = DashboardTab.orders);
-                          context.read<OrderProvider>().clearOrdersBadge();
-                        }
-                      },
+                    Positioned(
+                      top: 0,
+                      right: 0,
+                      bottom: 0,
+                      child: MenuCartSidebar(
+                        onTrackOrderPressed: () {
+                          if (user?.canViewOrders ?? false) {
+                            setState(() => _selectedTab = DashboardTab.orders);
+                            context.read<OrderProvider>().clearOrdersBadge();
+                          }
+                        },
+                      ),
                     ),
-                  ),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
         );

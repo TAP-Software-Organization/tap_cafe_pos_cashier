@@ -23,6 +23,7 @@ import '../widgets/delivery_region_field.dart';
 import '../widgets/menu_cart_sidebar.dart';
 import '../widgets/menu_picker.dart';
 import '../widgets/product_detail_drawer.dart';
+import 'package:tap_console/widgets/ds/glass_surface.dart';
 
 /// Быстрый заказ: меню слева, открытая корзина справа, на весь экран.
 ///
@@ -99,77 +100,80 @@ class _QuickOrderScreenState extends State<QuickOrderScreen> {
     final canCreate =
         context.watch<AuthProvider>().user?.canCreateOrders ?? false;
 
-    return Scaffold(
-      key: _scaffoldKey,
-      backgroundColor: AppColors.lightBackground,
-      drawerEnableOpenDragGesture: false,
-      // Не ужиматься под клавиатуру.
-      //
-      // Поля стоят в шапке, и прятать под клавиатурой на этом экране нечего.
-      // А пока экран ужимался, каждый кадр её выезда менял размеры окна и
-      // заставлял пересчитать раскладку целиком — сетку блюд, корзину и
-      // дашборд под ними. Клавиатура от этого выползала рывками: она ждала
-      // не себя, а нас.
-      resizeToAvoidBottomInset: false,
-      // Ящик закрывают и шторкой, и кнопкой «назад», и ни то ни другое не
-      // зовёт обработчик закрытия: без этого блюдо осталось бы выбранным за
-      // закрытым ящиком.
-      onDrawerChanged: (isOpen) {
-        if (isOpen || !mounted || _selectedProduct == null) return;
-        setState(() => _selectedProduct = null);
-      },
-      drawer: _selectedProduct == null
-          ? null
-          : ProductDetailDrawer(
-              product: _selectedProduct!,
-              onClose: () {
-                _scaffoldKey.currentState?.closeDrawer();
-                setState(() => _selectedProduct = null);
-              },
-              onAddToCart:
-                  (quantity, modificatorIds, comboSlotSelections, variantId) {
-                    if (!canCreate) return;
-                    final product = _selectedProduct!;
-                    for (int i = 0; i < quantity; i++) {
-                      context.read<CartBloc>().add(
-                        CartAddProduct(
-                          product: product,
-                          quantity: 1,
-                          modificatorIds: modificatorIds,
-                          comboSlotSelections: comboSlotSelections,
-                          variantId: variantId,
-                        ),
-                      );
-                    }
-                    _scaffoldKey.currentState?.closeDrawer();
-                    setState(() => _selectedProduct = null);
-                  },
-            ),
-      body: SafeArea(
-        child: Column(
-          children: [
-            _Header(title: l10n.newOrder, onClose: _close),
-            Expanded(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Expanded(
-                    child: MenuPicker(
-                      compact: true,
-                      onShowProductDetails: _showProduct,
-                    ),
-                  ),
-                  MenuCartSidebar(
-                    expandedWidth: 300,
-                    onTrackOrderPressed: () {
-                      _close();
-                      widget.onTrackOrder?.call();
+    return GlassBackground(
+      child: Scaffold(
+        key: _scaffoldKey,
+        // Фон-сияние рисует GlassBackground вокруг экрана.
+        backgroundColor: Colors.transparent,
+        drawerEnableOpenDragGesture: false,
+        // Не ужиматься под клавиатуру.
+        //
+        // Поля стоят в шапке, и прятать под клавиатурой на этом экране нечего.
+        // А пока экран ужимался, каждый кадр её выезда менял размеры окна и
+        // заставлял пересчитать раскладку целиком — сетку блюд, корзину и
+        // дашборд под ними. Клавиатура от этого выползала рывками: она ждала
+        // не себя, а нас.
+        resizeToAvoidBottomInset: false,
+        // Ящик закрывают и шторкой, и кнопкой «назад», и ни то ни другое не
+        // зовёт обработчик закрытия: без этого блюдо осталось бы выбранным за
+        // закрытым ящиком.
+        onDrawerChanged: (isOpen) {
+          if (isOpen || !mounted || _selectedProduct == null) return;
+          setState(() => _selectedProduct = null);
+        },
+        drawer: _selectedProduct == null
+            ? null
+            : ProductDetailDrawer(
+                product: _selectedProduct!,
+                onClose: () {
+                  _scaffoldKey.currentState?.closeDrawer();
+                  setState(() => _selectedProduct = null);
+                },
+                onAddToCart:
+                    (quantity, modificatorIds, comboSlotSelections, variantId) {
+                      if (!canCreate) return;
+                      final product = _selectedProduct!;
+                      for (int i = 0; i < quantity; i++) {
+                        context.read<CartBloc>().add(
+                          CartAddProduct(
+                            product: product,
+                            quantity: 1,
+                            modificatorIds: modificatorIds,
+                            comboSlotSelections: comboSlotSelections,
+                            variantId: variantId,
+                          ),
+                        );
+                      }
+                      _scaffoldKey.currentState?.closeDrawer();
+                      setState(() => _selectedProduct = null);
                     },
-                  ),
-                ],
               ),
-            ),
-          ],
+        body: SafeArea(
+          child: Column(
+            children: [
+              _Header(title: l10n.newOrder, onClose: _close),
+              Expanded(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      child: MenuPicker(
+                        compact: true,
+                        onShowProductDetails: _showProduct,
+                      ),
+                    ),
+                    MenuCartSidebar(
+                      expandedWidth: 300,
+                      onTrackOrderPressed: () {
+                        _close();
+                        widget.onTrackOrder?.call();
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

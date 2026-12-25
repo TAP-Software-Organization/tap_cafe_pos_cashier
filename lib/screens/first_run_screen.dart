@@ -57,49 +57,52 @@ class _FirstRunScreenState extends State<FirstRunScreen> {
     final l10n = l10nOf(context);
     final setup = context.watch<SetupProvider>();
 
-    return Scaffold(
-      backgroundColor: AppColors.backgroundDefault,
-      // The same badge the login screen carries. Without it this screen can
-      // strand a development build: it is shown precisely when the box cannot
-      // be reached or has no branch, and until now there was no way from here
-      // to see which box that even was, let alone point at another.
-      floatingActionButtonLocation: FloatingActionButtonLocation.startFloat,
-      // On a shipped build too: this screen is shown precisely when the box
-      // cannot be reached, and the person looking at it is the one who has to
-      // say where the box went.
-      floatingActionButton: ValueListenableBuilder<String>(
-        valueListenable: ApiConfig.changes,
-        builder: (context, host, _) => DevServerChip(
-          host: host,
-          onTap: () => showDevServerPanel(
-            context,
-            current: host,
-            source: ApiConfig.source,
-            onSave: (value) async {
-              await ApiConfig.setBaseUrl(value);
-              // A different box is a different answer to "does this
-              // belong to anyone" — ask it again rather than leave the
-              // old box's verdict on screen.
-              if (context.mounted) {
-                await context.read<SetupProvider>().check();
-              }
-            },
+    return GlassBackground(
+      child: Scaffold(
+        // Фон-сияние рисует GlassBackground вокруг экрана.
+        backgroundColor: Colors.transparent,
+        // The same badge the login screen carries. Without it this screen can
+        // strand a development build: it is shown precisely when the box cannot
+        // be reached or has no branch, and until now there was no way from here
+        // to see which box that even was, let alone point at another.
+        floatingActionButtonLocation: FloatingActionButtonLocation.startFloat,
+        // On a shipped build too: this screen is shown precisely when the box
+        // cannot be reached, and the person looking at it is the one who has to
+        // say where the box went.
+        floatingActionButton: ValueListenableBuilder<String>(
+          valueListenable: ApiConfig.changes,
+          builder: (context, host, _) => DevServerChip(
+            host: host,
+            onTap: () => showDevServerPanel(
+              context,
+              current: host,
+              source: ApiConfig.source,
+              onSave: (value) async {
+                await ApiConfig.setBaseUrl(value);
+                // A different box is a different answer to "does this
+                // belong to anyone" — ask it again rather than leave the
+                // old box's verdict on screen.
+                if (context.mounted) {
+                  await context.read<SetupProvider>().check();
+                }
+              },
+            ),
           ),
         ),
-      ),
-      body: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(AppSpace.s6),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 520),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              mainAxisSize: MainAxisSize.min,
-              children: switch (setup.stage) {
-                SetupStage.needsBranch => _branchStep(context, setup),
-                SetupStage.done => _doneStep(context, setup),
-                _ => _ownerStep(context, setup, l10n),
-              },
+        body: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(AppSpace.s6),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 520),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                mainAxisSize: MainAxisSize.min,
+                children: switch (setup.stage) {
+                  SetupStage.needsBranch => _branchStep(context, setup),
+                  SetupStage.done => _doneStep(context, setup),
+                  _ => _ownerStep(context, setup, l10n),
+                },
+              ),
             ),
           ),
         ),
