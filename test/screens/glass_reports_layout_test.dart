@@ -79,12 +79,15 @@ void main() {
         'Списания',
         'Оборотная ведомость',
       ]) {
-        // Ряд видов листается вбок: кнопку сначала подводим под палец.
-        await tester.ensureVisible(find.text(view).first);
-        await tester.pumpAndSettle();
-        await tester.tap(find.text(view).first);
-        await tester.pumpAndSettle();
+        await openStockView(tester, view);
         expect(tester.takeException(), isNull, reason: view);
+        // У вида — своё главное число (у «Движений» его нет) и таблица до
+        // низа экрана.
+        expect(
+          find.byKey(const ValueKey('stock-hero')),
+          view == 'Движения' ? findsNothing : findsOneWidget,
+          reason: view,
+        );
         expect(find.text('Не удалось построить отчёт.'), findsNothing);
         expect(find.text('Обновите бокс до 1.1.13'), findsNothing);
       }

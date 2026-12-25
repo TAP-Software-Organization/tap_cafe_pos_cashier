@@ -685,8 +685,9 @@ class RgFlow extends StatelessWidget {
         need += gap + _width(context, s.op!, rgStyle(20, rgW6, lh: 24));
       }
     }
-    if (tail != null)
+    if (tail != null) {
       need += 1 + 2 * gap + _cellWidth(context, tail, numberSize);
+    }
     return need <= width;
   }
 
@@ -1388,9 +1389,15 @@ class _RgTableState extends State<RgTable> {
       alignment: c.right ? Alignment.centerRight : Alignment.centerLeft,
       child: child ?? const SizedBox.shrink(),
     );
-    return c.width != null
-        ? SizedBox(width: c.width! * _scale, child: aligned)
-        : Expanded(flex: c.flex, child: aligned);
+    if (c.width != null) {
+      return SizedBox(width: c.width! * _scale, child: aligned);
+    }
+    // Таблица листается вбок: её ширина — ровно сумма наименьших ширин, и
+    // тянущийся столбец (кроме первого, он стоит на месте) занимает свою.
+    if (_pin) {
+      return SizedBox(width: widget.minFlexWidth * c.flex, child: aligned);
+    }
+    return Expanded(flex: c.flex, child: aligned);
   }
 
   Widget _row(int i) {
@@ -1946,6 +1953,7 @@ class RgSegment<T> extends StatelessWidget {
     required this.onChanged,
     this.extra = const [],
     this.moreKey,
+    this.padding,
   });
 
   final List<RgPill<T>> items;
@@ -1953,6 +1961,9 @@ class RgSegment<T> extends StatelessWidget {
   final T value;
   final ValueChanged<T> onChanged;
   final Key? moreKey;
+
+  /// Поля подписи варианта; null — 20, на узком экране 13.
+  final double? padding;
 
   @override
   Widget build(BuildContext context) {
@@ -1964,7 +1975,7 @@ class RgSegment<T> extends StatelessWidget {
       child: RgPills<T>(
         flat: true,
         height: 44,
-        padding: narrow ? 13 : 20,
+        padding: narrow ? 13 : (padding ?? 20),
         gap: 4,
         value: value,
         onChanged: onChanged,

@@ -72,6 +72,22 @@ void main() {
       await _snap('glass_rep_complex_till_$tag.png');
     });
 
+    for (final (view, name) in const [
+      ('Остатки', 'balances'),
+      ('Приход', 'receipts'),
+      ('Инвентаризация', 'counts'),
+      ('Движения', 'movements'),
+      ('Списания', 'waste'),
+    ]) {
+      testWidgets('склад, $name, $tag', (tester) async {
+        debugDisableShadows = false;
+        await pumpGlassReports(tester, size: size);
+        await openGlassReport(tester, ReportSection.stock);
+        await openStockView(tester, view);
+        await _snap('glass_rep_stock_${name}_$tag.png');
+      });
+    }
+
     testWidgets('блюда одной категории, $tag', (tester) async {
       debugDisableShadows = false;
       await pumpGlassReports(tester, size: size);

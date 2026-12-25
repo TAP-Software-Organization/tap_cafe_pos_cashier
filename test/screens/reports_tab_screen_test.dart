@@ -12,6 +12,7 @@ import 'package:tap_console/screens/reports/reports_tab_screen.dart';
 import 'package:tap_console/models/receiving.dart';
 import 'package:tap_console/services/reports_api_service.dart';
 import 'package:tap_console/services/stock_api_service.dart';
+import 'package:tap_console/widgets/ds/ds.dart';
 import 'package:tap_console/utils/api_error_message.dart';
 
 /// A box that answers the reports from prepared JSON and remembers what it
@@ -1101,15 +1102,34 @@ void main() {
     expect(find.text('Молоко'), findsWidgets);
     expect(find.text('11.4 л'), findsOneWidget);
 
-    await open('Остатки');
+    // Виды склада — сегментом; что не вошло в ряд, лежит под последней
+    // таблеткой сегмента.
+    Future<void> view(String label) async {
+      final seg = find.byKey(const ValueKey('stock-views'));
+      final tab = find.descendant(of: seg, matching: find.text(label));
+      if (tab.hitTestable().evaluate().isEmpty) {
+        await tester.tap(
+          find.descendant(of: seg, matching: find.byType(GlassPill)).last,
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(label).last);
+      } else {
+        await tester.tap(tab.hitTestable().first);
+      }
+      await tester.pumpAndSettle();
+      expect(find.text('Обновите бокс до 1.1.13'), findsNothing);
+      expect(find.text('Не удалось построить отчёт.'), findsNothing);
+    }
+
+    await view('Остатки');
     expect(find.text('Бар'), findsOneWidget);
     // 4 l on hand against a 5 l minimum.
     expect(find.text('4 л'), findsOneWidget);
 
-    await open('Движения');
+    await view('Движения');
     expect(find.text('-0.5 л'), findsOneWidget);
 
-    await open('Списания');
+    await view('Списания');
     expect(find.text('Испортилось'), findsWidgets);
   });
 

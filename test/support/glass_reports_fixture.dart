@@ -11,6 +11,7 @@ import 'package:tap_console/services/reports_api_service.dart';
 import 'package:tap_console/services/stock_api_service.dart';
 import 'package:tap_console/services/table_time_api_service.dart';
 import 'package:tap_console/utils/api_error_message.dart';
+import 'package:tap_console/widgets/ds/ds.dart';
 
 import 'glass_shell.dart';
 
@@ -918,4 +919,21 @@ Future<void> openGlassReport(
       await tester.pump(const Duration(milliseconds: 50));
     }
   }
+}
+
+/// Открыть вид отчёта «Склад» по его названию в сегменте. На узком экране
+/// вид может лежать в списке под последней таблеткой сегмента.
+Future<void> openStockView(WidgetTester tester, String label) async {
+  final seg = find.byKey(const ValueKey('stock-views'));
+  final tab = find.descendant(of: seg, matching: find.text(label));
+  if (tab.hitTestable().evaluate().isEmpty) {
+    await tester.tap(
+      find.descendant(of: seg, matching: find.byType(GlassPill)).last,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(label).last);
+  } else {
+    await tester.tap(tab.hitTestable().first);
+  }
+  await tester.pumpAndSettle();
 }

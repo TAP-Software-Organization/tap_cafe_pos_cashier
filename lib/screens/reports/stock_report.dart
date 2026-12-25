@@ -10,9 +10,10 @@ import '../../services/reports_api_service.dart';
 import '../../services/stock_api_service.dart';
 import '../../utils/colors.dart';
 import '../../utils/style.dart';
-import '../../utils/tokens.dart';
 import '../../widgets/ds/ds.dart';
+import '../../utils/glass_layout.dart';
 import '../stock/movement_history_sheet.dart' show movementWord, wasteWord;
+import 'report_glass.dart';
 import 'report_kit.dart';
 
 /// Which of the stock reports is showing.
@@ -51,46 +52,36 @@ class _StockReportState extends State<StockReport> {
   Widget build(BuildContext context) {
     final l10n = l10nOf(context);
     final at = widget.period.instantQuery;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    // Макет GlassRepStock: виды — сегментом под рядом периода, ниже —
+    // главное число вида и его таблица до низа экрана.
+    return RgFill(
       children: [
-        Align(
-          alignment: Alignment.centerLeft,
-          child: DsSegment<StockReportView>(
-            compact: true,
-            value: _view,
-            onChanged: (v) => setState(() => _view = v),
-            items: [
-              DsSegmentItem(
-                value: StockReportView.turnover,
-                label: l10n.rpStockTurnover,
+        Row(
+          children: [
+            Expanded(
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: RgSegment<StockReportView>(
+                  key: const ValueKey('stock-views'),
+                  padding: 16,
+                  value: _view,
+                  onChanged: (v) => setState(() => _view = v),
+                  items: [
+                    RgPill(StockReportView.turnover, l10n.rpStockTurnover),
+                    RgPill(StockReportView.balances, l10n.rpStockBalances),
+                    // Приход и инвентаризация — то же, что оборот, но со
+                    // стороны бумаг: кто привёз и кто считал (Расул, 21 дек
+                    // 2026).
+                    RgPill(StockReportView.receipts, l10n.rpStockReceipts),
+                    RgPill(StockReportView.counts, l10n.rpStockCounts),
+                    RgPill(StockReportView.movements, l10n.rpStockMovements),
+                    RgPill(StockReportView.waste, l10n.rpStockWaste),
+                  ],
+                ),
               ),
-              DsSegmentItem(
-                value: StockReportView.balances,
-                label: l10n.rpStockBalances,
-              ),
-              // Приход и инвентаризация — то же, что оборот, но со стороны
-              // бумаг: кто привёз и кто считал (Расул, 21 дек 2026).
-              DsSegmentItem(
-                value: StockReportView.receipts,
-                label: l10n.rpStockReceipts,
-              ),
-              DsSegmentItem(
-                value: StockReportView.counts,
-                label: l10n.rpStockCounts,
-              ),
-              DsSegmentItem(
-                value: StockReportView.movements,
-                label: l10n.rpStockMovements,
-              ),
-              DsSegmentItem(
-                value: StockReportView.waste,
-                label: l10n.rpStockWaste,
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
-        const SizedBox(height: AppSpace.s4),
         switch (_view) {
           StockReportView.turnover => ReportLoader(
             key: const ValueKey('turnover'),
@@ -200,8 +191,803 @@ String _qty(AppLocalizations l10n, ReportJson product, double v) {
 
 String _product(ReportJson p, String lang) => p.name(lang);
 
+// ---------------------------------------------------------------- экран
+//
+// Ниже — то, что кассир видит. Лист печатается из прежних [RpKpi] /
+// [RpPanel] / [RpTable] (классы `…Paper` в конце файла): они лежат в
+// [RpPaperOnly] и на экране не рисуются.
+
+/// Число в ячейке таблицы; прочерк — серым.
+Widget _n(String text, {Color? color, bool strong = false, double size = 15}) =>
+    text == '—'
+    ? const RgDash()
+    : RgNum(
+        text,
+        size: size,
+        weight: strong ? rgW8 : rgW7,
+        color: color ?? AppColors.ink,
+      );
+
+/// Главное число вида: слева подпись 16/700, число 44/800 и пояснение,
+/// справа — вторые числа в ряд (со знаками, когда это равенство).
+class _StockHero extends StatelessWidget {
+  const _StockHero({
+    super.key,
+    required this.label,
+    required this.value,
+    this.note,
+    this.steps = const [],
+    this.equals = false,
+    this.color = AppColors.ink,
+  });
+
+  final String label;
+  final String value;
+  final String? note;
+  final List<RgStep> steps;
+
+  /// Вторые числа складываются в главное: перед ними «=».
+  final bool equals;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final narrow = GlassLayout.of(context).narrow;
+    final size = narrow ? 34.0 : 44.0;
+    final n = note;
+    return RgCard(
+      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 92),
+        child: Row(
+          children: [
+            Expanded(
+              flex: 5,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  RgText(label, size: 16, color: AppColors.ink2, lh: 20),
+                  const SizedBox(height: 2),
+                  RgNum(
+                    value,
+                    size: size,
+                    weight: rgW8,
+                    color: color,
+                    lh: size + 6,
+                    right: false,
+                  ),
+                  if (n != null && n.isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    RgText(
+                      n,
+                      size: 13,
+                      weight: rgW6,
+                      color: AppColors.ink3,
+                      lh: 17,
+                      maxLines: 3,
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            if (steps.isNotEmpty) ...[
+              SizedBox(width: narrow ? 12 : 20),
+              if (equals) ...[
+                Text(
+                  '=',
+                  style: rgStyle(22, rgW6, color: AppColors.ink3, lh: 26),
+                ),
+                SizedBox(width: narrow ? 10 : 14),
+              ],
+              Expanded(
+                flex: steps.length > 2 ? 6 : 4,
+                child: RgFlow(steps: steps, numberSize: 19),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Карточка с таблицей до низа экрана; над таблицей — заголовок или вкладки.
+class _StockCard extends StatelessWidget {
+  const _StockCard({required this.child, this.head, this.note});
+
+  final Widget child;
+  final Widget? head;
+
+  /// Строка под заголовком: «показаны только последние записи».
+  final String? note;
+
+  @override
+  Widget build(BuildContext context) {
+    return RgCard(
+      padding: const EdgeInsets.all(18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (head != null) ...[head!, const SizedBox(height: 8)],
+          if (note != null) ...[
+            RgText(
+              note!,
+              size: 13,
+              weight: rgW6,
+              color: AppColors.waitInk,
+              maxLines: 2,
+            ),
+            const SizedBox(height: 8),
+          ],
+          Expanded(child: child),
+        ],
+      ),
+    );
+  }
+}
+
+/// Полосы доли списком: причина или товар, сумма и доля от всего.
+class _StockBars extends StatelessWidget {
+  const _StockBars(this.rows, {super.key, this.color = AppColors.tintInk});
+
+  /// Подпись, тихое число, сумма.
+  final List<(String, String?, double)> rows;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    if (rows.isEmpty) {
+      return Align(
+        alignment: Alignment.topLeft,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
+          child: RgText(
+            l10nOf(context).rpNoData,
+            size: 14,
+            weight: rgW6,
+            color: AppColors.ink3,
+          ),
+        ),
+      );
+    }
+    var peak = 0.0;
+    var all = 0.0;
+    for (final r in rows) {
+      if (r.$3 > peak) peak = r.$3;
+      all += r.$3;
+    }
+    return ListView.builder(
+      padding: EdgeInsets.zero,
+      itemExtent: 48,
+      itemCount: rows.length,
+      itemBuilder: (context, i) => RgBarRow(
+        label: rows[i].$1,
+        sub: rows[i].$2,
+        share: peak <= 0 ? 0 : rows[i].$3 / peak,
+        value: rpMoney(rows[i].$3),
+        pct: all <= 0 ? null : '${(rows[i].$3 / all * 100).round()}%',
+        color: color,
+      ),
+    );
+  }
+}
+
 class _Turnover extends StatelessWidget {
   const _Turnover(this.d, {required this.waste});
+
+  final ReportJson d;
+  final ReportJson waste;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = l10nOf(context);
+    final lang = LanguageProvider.instance.lang;
+    final items = d.l('items');
+    // Те же условия столбцов, что на листе.
+    double other(ReportJson r) =>
+        r.n('transferIn') + r.n('returns') - r.n('transferOut');
+    bool used(String key) => items.any((r) => r.n(key) != 0);
+    final showProduction = used('production');
+    final showProductionOut = used('productionOut');
+    final showOther = items.any((r) => other(r) != 0);
+    final showAdjust = used('adjust');
+    final end = d.at('to');
+    final noBooksYet =
+        rpSum(items, 'openingValue') == 0 &&
+        !items.any((r) => r.n('opening') != 0);
+
+    final opening = rpSum(items, 'openingValue');
+    final incoming = rpSum(items, 'incomingValue');
+    final outgoing = rpSum(items, 'outgoingValue');
+    final closing = rpSum(items, 'closingValue');
+    // «Начало + приход − расход = конец» — только когда суммы бокса так и
+    // складываются: перемещения и инвентаризация в эти три числа не входят.
+    final adds = (opening + incoming - outgoing - closing).abs() < 0.005;
+    String? op(String sign) => adds ? sign : null;
+
+    String q(ReportJson r, double v) => _qty(l10n, r.o('product'), v);
+    Widget qty(ReportJson r, double v, {Color? color}) =>
+        _n(q(r, v), color: v != 0 ? color : null);
+    const w = 88.0;
+
+    return RgFill(
+      children: [
+        RpPaperOnly(child: _TurnoverPaper(d, waste: waste)),
+        _StockHero(
+          key: const ValueKey('stock-hero'),
+          label: l10n.rpStockAtEnd,
+          value: rpMoney(closing),
+          note: [
+            if (end != null) l10n.rpStockAsOf(rpWhen(end)),
+            l10n.rpTurnoverHint,
+          ].join(' · '),
+          equals: adds,
+          steps: [
+            RgStep(
+              noBooksYet
+                  ? '${l10n.rpStockAtStart} · ${l10n.rpStockNoBooksYet}'
+                  : l10n.rpStockAtStart,
+              rpMoney(opening),
+            ),
+            RgStep(
+              l10n.rpCameIn,
+              rpMoney(incoming),
+              op: op('+'),
+              color: incoming != 0 ? AppColors.ok : AppColors.ink,
+            ),
+            RgStep(
+              '${l10n.rpWentOut} · ${l10n.rpWrittenOff.toLowerCase()} '
+              '${rpMoney(rpSum(items, 'wasteValue'))}',
+              rpMoney(outgoing),
+              op: op('−'),
+            ),
+          ],
+        ),
+        _StockCard(
+          child: RgTable(
+            key: const ValueKey('stock-turnover'),
+            empty: l10n.rpNoStockMovements,
+            rowHeight: 46,
+            totalHeight: 44,
+            headHeight: 30,
+            minFlexWidth: 150,
+            columns: [
+              RgCol(l10n.rpProduct),
+              RgCol(l10n.rpAtStart, width: w, right: true),
+              RgCol(l10n.rpBought, width: w, right: true),
+              if (showProduction) RgCol(l10n.rpProduced, width: w, right: true),
+              RgCol(l10n.rpUsedInSales, width: w, right: true),
+              if (showProductionOut)
+                RgCol(l10n.rpIntoProduction, width: w, right: true),
+              RgCol(l10n.rpWrittenOff, width: w, right: true),
+              if (showOther) RgCol(l10n.rpMovesReturns, width: w, right: true),
+              if (showAdjust) RgCol(l10n.rpStocktake, width: 118, right: true),
+              RgCol(l10n.rpAtEnd, width: w, right: true),
+              RgCol(l10n.rpValue, width: 96, right: true),
+            ],
+            rows: [
+              for (final r in items)
+                RgRow([
+                  RgText(_product(r.o('product'), lang), weight: rgW8),
+                  qty(r, r.n('opening')),
+                  qty(r, r.n('purchase'), color: AppColors.ok),
+                  if (showProduction) qty(r, r.n('production')),
+                  qty(r, r.n('sale')),
+                  if (showProductionOut) qty(r, r.n('productionOut')),
+                  qty(r, r.n('waste'), color: AppColors.tintInk),
+                  if (showOther) qty(r, other(r)),
+                  if (showAdjust) qty(r, r.n('adjust')),
+                  qty(r, r.n('closing')),
+                  _n(rpMoney(r.n('closingValue')), strong: true),
+                ]),
+            ],
+            total: [
+              RgText(l10n.rpTotal, weight: rgW8),
+              null,
+              null,
+              if (showProduction) null,
+              null,
+              if (showProductionOut) null,
+              null,
+              if (showOther) null,
+              if (showAdjust) null,
+              null,
+              _n(rpMoney(closing), strong: true),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _Balances extends StatelessWidget {
+  const _Balances(this.rows);
+
+  final List<ReportJson> rows;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = l10nOf(context);
+    final lang = LanguageProvider.instance.lang;
+    final low = rows.where(_BalancesPaper._low).length;
+    return RgFill(
+      children: [
+        RpPaperOnly(child: _BalancesPaper(rows)),
+        _StockHero(
+          key: const ValueKey('stock-hero'),
+          label: l10n.rpStockValue,
+          value: rpMoney(rpSum(rows, 'value')),
+          note: l10n.rpBalancesHint,
+          steps: [
+            RgStep(
+              l10n.rpBelowMinimum,
+              '$low',
+              color: low > 0 ? AppColors.tintInk : AppColors.ink,
+            ),
+          ],
+        ),
+        _StockCard(
+          child: RgTable(
+            key: const ValueKey('stock-balances'),
+            empty: l10n.rpNoStockMovements,
+            rowHeight: 46,
+            totalHeight: 44,
+            headHeight: 30,
+            minFlexWidth: 150,
+            columns: [
+              RgCol(l10n.rpProduct),
+              RgCol(l10n.rpStoragePlace, width: 170),
+              RgCol(l10n.rpOnHand, width: 104, right: true),
+              RgCol(l10n.rpMinimum, width: 104, right: true),
+              RgCol(l10n.rpValue, width: 110, right: true),
+            ],
+            rows: [
+              for (final r in rows)
+                RgRow([
+                  RgText(_product(r.o('product'), lang), weight: rgW8),
+                  RgText(
+                    r.has('place') ? r.o('place').name(lang) : '—',
+                    weight: rgW6,
+                    color: AppColors.ink2,
+                  ),
+                  _n(
+                    _qty(l10n, r.o('product'), r.n('onHand')),
+                    strong: _BalancesPaper._low(r),
+                    color: _BalancesPaper._low(r) ? AppColors.tintInk : null,
+                  ),
+                  _n(
+                    r.o('product').has('minQty')
+                        ? _qty(l10n, r.o('product'), r.o('product').n('minQty'))
+                        : '—',
+                    color: AppColors.ink2,
+                  ),
+                  _n(rpMoney(r.n('value')), strong: true),
+                ]),
+            ],
+            total: [
+              RgText(l10n.rpTotal, weight: rgW8),
+              null,
+              null,
+              null,
+              _n(rpMoney(rpSum(rows, 'value')), strong: true),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _Receipts extends StatefulWidget {
+  const _Receipts(this.items);
+
+  final List<SupplyInvoiceSummary> items;
+
+  @override
+  State<_Receipts> createState() => _ReceiptsState();
+}
+
+class _ReceiptsState extends State<_Receipts> {
+  /// Открыты поставщики, а не сами накладные.
+  bool _suppliers = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = l10nOf(context);
+    final lang = LanguageProvider.instance.lang;
+    final items = widget.items;
+    // Отменённая накладная стоит в списке, но в деньги не входит — как на
+    // листе.
+    final live = [
+      for (final i in items)
+        if (i.cancelled == null) i,
+    ];
+    final total = live.fold<double>(0, (sum, i) => sum + i.total);
+    final lines = live.fold<int>(0, (sum, i) => sum + i.lines);
+    final bySupplier = <String, double>{};
+    for (final i in live) {
+      final name = i.supplier ?? l10n.rpNoSupplier;
+      bySupplier[name] = (bySupplier[name] ?? 0) + i.total;
+    }
+    final suppliers = bySupplier.entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+    Widget who(String? text) => RgText(
+      text ?? '—',
+      weight: rgW6,
+      color: text == null ? AppColors.ink3 : AppColors.ink2,
+    );
+
+    return RgFill(
+      children: [
+        RpPaperOnly(child: _ReceiptsPaper(items)),
+        _StockHero(
+          key: const ValueKey('stock-hero'),
+          label: l10n.invoicesHistoryTotal,
+          value: rpMoney(total),
+          steps: [
+            RgStep(l10n.rpReceiptsCount, '${live.length}'),
+            RgStep(l10n.rpReceiptLines, '$lines'),
+          ],
+        ),
+        _StockCard(
+          note: items.length >= _cap ? l10n.rpJournalTruncated : null,
+          head: Row(
+            children: [
+              RgPills<bool>(
+                key: const ValueKey('stock-receipts-tabs'),
+                flat: true,
+                value: _suppliers,
+                onChanged: (v) => setState(() => _suppliers = v),
+                pills: [
+                  RgPill(false, l10n.rpStockReceipts, count: '${items.length}'),
+                  RgPill(true, l10n.rpBySupplier, count: '${suppliers.length}'),
+                ],
+              ),
+              const Spacer(),
+            ],
+          ),
+          child: _suppliers
+              ? _StockBars(key: const ValueKey('stock-suppliers'), [
+                  for (final e in suppliers) (e.key, null, e.value),
+                ], color: AppColors.ok)
+              : RgTable(
+                  key: const ValueKey('stock-receipts'),
+                  empty: l10n.rpNoReceipts,
+                  rowHeight: 46,
+                  totalHeight: 44,
+                  headHeight: 30,
+                  minFlexWidth: 140,
+                  columns: [
+                    RgCol(l10n.rpDate, width: 96),
+                    RgCol(l10n.rpReceiptNumber, width: 80),
+                    RgCol(l10n.receivingSupplier),
+                    RgCol(l10n.rpStoragePlace, width: 130),
+                    RgCol(l10n.rpReceivedBy, width: 120),
+                    RgCol(l10n.rpReceiptLines, width: 70, right: true),
+                    RgCol(l10n.rpAmount, width: 104, right: true),
+                  ],
+                  rows: [
+                    for (final i in items)
+                      RgRow([
+                        RgText(rpWhen(i.receivedAt), color: AppColors.ink2),
+                        who(i.number),
+                        RgText(
+                          i.supplier ?? '—',
+                          weight: rgW8,
+                          color: i.cancelled != null
+                              ? AppColors.ink3
+                              : AppColors.ink,
+                        ),
+                        who(i.place(lang)),
+                        who(i.receivedBy),
+                        _n('${i.lines}'),
+                        i.cancelled != null
+                            ? RgText(
+                                l10n.rpCancelledReceipt,
+                                weight: rgW6,
+                                color: AppColors.ink3,
+                                strike: true,
+                              )
+                            : _n(rpMoney(i.total), strong: true),
+                      ]),
+                  ],
+                  total: [
+                    RgText(l10n.rpTotal, weight: rgW8),
+                    null,
+                    null,
+                    null,
+                    null,
+                    _n('$lines', strong: true),
+                    _n(rpMoney(total), strong: true),
+                  ],
+                ),
+        ),
+      ],
+    );
+  }
+}
+
+class _Counts extends StatelessWidget {
+  const _Counts(this.items);
+
+  final List<StockCountSummary> items;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = l10nOf(context);
+    final lang = LanguageProvider.instance.lang;
+    final counted = [
+      for (final c in items)
+        if (c.isPosted) c,
+    ];
+    final lines = counted.fold<int>(0, (sum, c) => sum + c.typedLines);
+    final diffs = counted.fold<int>(0, (sum, c) => sum + c.differences);
+    return RgFill(
+      children: [
+        RpPaperOnly(child: _CountsPaper(items)),
+        _StockHero(
+          key: const ValueKey('stock-hero'),
+          label: l10n.rpCountsMade,
+          value: '${counted.length}',
+          steps: [
+            RgStep(l10n.rpCountedLines, '$lines'),
+            RgStep(
+              l10n.rpCountDiffs,
+              '$diffs',
+              color: diffs > 0 ? AppColors.tintInk : AppColors.ok,
+            ),
+          ],
+        ),
+        _StockCard(
+          note: items.length >= _cap ? l10n.rpJournalTruncated : null,
+          child: RgTable(
+            key: const ValueKey('stock-counts'),
+            empty: l10n.rpNoCounts,
+            rowHeight: 46,
+            totalHeight: 44,
+            headHeight: 30,
+            minFlexWidth: 140,
+            columns: [
+              RgCol(l10n.rpDate, width: 150),
+              RgCol(l10n.rpStoragePlace),
+              RgCol(l10n.rpCountedBy, width: 150),
+              RgCol(l10n.countsHistoryLines, width: 80, right: true),
+              RgCol(l10n.rpCountDiffs, width: 120, right: true),
+            ],
+            rows: [
+              for (final c in items)
+                RgRow([
+                  c.isPosted
+                      ? RgText(rpWhen(c.countedAt), color: AppColors.ink2)
+                      : RgText(
+                          '${rpWhen(c.countedAt)} · ${l10n.rpCountOpen}',
+                          weight: rgW6,
+                          color: AppColors.ink3,
+                        ),
+                  RgText(
+                    c.place(lang) ?? l10n.countsHistoryAllPlaces,
+                    weight: rgW8,
+                  ),
+                  RgText(
+                    c.countedBy ?? '—',
+                    weight: rgW6,
+                    color: AppColors.ink2,
+                  ),
+                  _n('${c.typedLines}'),
+                  c.differences == 0
+                      ? RgNum(l10n.rpCountAgreed, color: AppColors.ok)
+                      : _n(
+                          '${c.differences}',
+                          strong: true,
+                          color: AppColors.tintInk,
+                        ),
+                ]),
+            ],
+            total: [
+              RgText(l10n.rpTotal, weight: rgW8),
+              null,
+              null,
+              _n('$lines', strong: true),
+              _n('$diffs', strong: true),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _Movements extends StatelessWidget {
+  const _Movements(this.d);
+
+  final ReportJson d;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = l10nOf(context);
+    final lang = LanguageProvider.instance.lang;
+    final rows = d.l('rows');
+    final total = d.i('total');
+    return RgFill(
+      children: [
+        RpPaperOnly(child: _MovementsPaper(d)),
+        _StockCard(
+          head: RgHead(
+            title: l10n.rpStockMovements,
+            sub: total > rows.length
+                ? l10n.rpShownOf(rows.length, total)
+                : null,
+          ),
+          child: RgTable(
+            key: const ValueKey('stock-movements'),
+            empty: l10n.rpNoStockMovements,
+            rowHeight: 52,
+            headHeight: 30,
+            minFlexWidth: 180,
+            columns: [
+              RgCol(l10n.rpWhen, width: 96),
+              RgCol(l10n.rpProduct),
+              RgCol(l10n.rpStoragePlace, width: 120),
+              RgCol(l10n.rpReason, width: 150),
+              RgCol(l10n.rpQty, width: 88, right: true),
+              RgCol(l10n.rpValue, width: 92, right: true),
+              RgCol(l10n.rpBy, width: 100),
+            ],
+            rows: [
+              for (final r in rows)
+                RgRow([
+                  RgText(rpWhen(r.at('occurredAt')), color: AppColors.ink2),
+                  RgTwo(
+                    _product(r.o('product'), lang),
+                    r.s('note'),
+                    weight: rgW8,
+                  ),
+                  RgText(
+                    r.has('storagePlace')
+                        ? r.o('storagePlace').name(lang)
+                        : '—',
+                    weight: rgW6,
+                    color: AppColors.ink2,
+                  ),
+                  RgTwo(
+                    movementWord(l10n, r.s('reason') ?? '', r.n('qtyDelta')),
+                    r.s('wasteReason') == null
+                        ? null
+                        : wasteWord(l10n, r.s('wasteReason')!),
+                    weight: rgW6,
+                  ),
+                  RgNum(
+                    '${r.n('qtyDelta') > 0 ? '+' : ''}'
+                    '${_qty(l10n, r.o('product'), r.n('qtyDelta'))}',
+                    weight: rgW8,
+                    color: r.n('qtyDelta') < 0
+                        ? AppColors.tintInk
+                        : AppColors.ok,
+                  ),
+                  _n(r.n('valueDelta') == 0 ? '—' : rpMoney(r.n('valueDelta'))),
+                  RgText(
+                    r.o('createdByUser').s('username') ??
+                        r.o('createdByUser').s('phone') ??
+                        '—',
+                    weight: rgW6,
+                    color: AppColors.ink2,
+                  ),
+                ]),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _Waste extends StatefulWidget {
+  const _Waste(this.d);
+
+  final ReportJson d;
+
+  @override
+  State<_Waste> createState() => _WasteState();
+}
+
+class _WasteState extends State<_Waste> {
+  /// 0 — список списаний, 1 — по причинам, 2 — больше всего списано.
+  int _tab = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = l10nOf(context);
+    final lang = LanguageProvider.instance.lang;
+    final d = widget.d;
+    final byProduct = d.l('byProduct');
+    final byReason = d.l('byReason');
+    String reason(ReportJson r) => r.s('reason') == null
+        ? l10n.rpNotStated
+        : wasteWord(l10n, r.s('reason')!);
+    final total = rpSum(byReason, 'value');
+    return RgFill(
+      children: [
+        RpPaperOnly(child: _WastePaper(d)),
+        _StockHero(
+          key: const ValueKey('stock-hero'),
+          label: l10n.rpWrittenOff,
+          value: rpMoney(total),
+          color: total > 0 ? AppColors.tintInk : AppColors.ink,
+        ),
+        _StockCard(
+          head: Row(
+            children: [
+              Expanded(
+                child: RgPills<int>(
+                  key: const ValueKey('stock-waste-tabs'),
+                  flat: true,
+                  value: _tab,
+                  onChanged: (v) => setState(() => _tab = v),
+                  pills: [
+                    RgPill(0, l10n.rpStockWaste),
+                    RgPill(1, l10n.rpWasteByReason),
+                    RgPill(2, l10n.rpMostWrittenOff),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          child: switch (_tab) {
+            1 => _StockBars(key: const ValueKey('stock-waste-reasons'), [
+              for (final r in byReason) (reason(r), null, r.n('value')),
+            ]),
+            // Столько же строк, сколько на листе.
+            2 => _StockBars(key: const ValueKey('stock-waste-top'), [
+              for (final r in byProduct.take(8))
+                (
+                  _product(r.o('product'), lang),
+                  _qty(l10n, r.o('product'), r.n('quantity')),
+                  r.n('value'),
+                ),
+            ]),
+            _ => RgTable(
+              key: const ValueKey('stock-waste'),
+              empty: l10n.rpNoData,
+              rowHeight: 46,
+              totalHeight: 44,
+              headHeight: 30,
+              minFlexWidth: 150,
+              columns: [
+                RgCol(l10n.rpProduct),
+                RgCol(l10n.rpReason, width: 170),
+                RgCol(l10n.rpQty, width: 104, right: true),
+                RgCol(l10n.rpValue, width: 110, right: true),
+              ],
+              rows: [
+                for (final r in byProduct)
+                  RgRow([
+                    RgText(_product(r.o('product'), lang), weight: rgW8),
+                    RgText(reason(r), weight: rgW6, color: AppColors.ink2),
+                    _n(_qty(l10n, r.o('product'), r.n('quantity'))),
+                    _n(rpMoney(r.n('value')), strong: true),
+                  ]),
+              ],
+              total: [
+                RgText(l10n.rpTotal, weight: rgW8),
+                null,
+                null,
+                _n(rpMoney(rpSum(byProduct, 'value')), strong: true),
+              ],
+            ),
+          },
+        ),
+      ],
+    );
+  }
+}
+
+// ----------------------------------------------------------------- лист
+
+class _TurnoverPaper extends StatelessWidget {
+  const _TurnoverPaper(this.d, {required this.waste});
 
   final ReportJson d;
   final ReportJson waste;
@@ -389,8 +1175,8 @@ class _WasteBars extends StatelessWidget {
 /// looks wrong. A cancelled note is kept in the table and left out of the
 /// money: it happened, and hiding it would leave a gap in the numbering
 /// nobody could explain.
-class _Receipts extends StatelessWidget {
-  const _Receipts(this.items);
+class _ReceiptsPaper extends StatelessWidget {
+  const _ReceiptsPaper(this.items);
 
   final List<SupplyInvoiceSummary> items;
 
@@ -500,8 +1286,8 @@ class _Receipts extends StatelessWidget {
 /// The number that matters is how much disagreed with the books: a count
 /// where everything agreed is a good night, and a count that moved a lot of
 /// lines is where the shortage was.
-class _Counts extends StatelessWidget {
-  const _Counts(this.items);
+class _CountsPaper extends StatelessWidget {
+  const _CountsPaper(this.items);
 
   final List<StockCountSummary> items;
 
@@ -584,8 +1370,8 @@ class _Counts extends StatelessWidget {
   }
 }
 
-class _Waste extends StatelessWidget {
-  const _Waste(this.d);
+class _WastePaper extends StatelessWidget {
+  const _WastePaper(this.d);
 
   final ReportJson d;
 
@@ -640,8 +1426,8 @@ class _Waste extends StatelessWidget {
   }
 }
 
-class _Balances extends StatelessWidget {
-  const _Balances(this.rows);
+class _BalancesPaper extends StatelessWidget {
+  const _BalancesPaper(this.rows);
 
   final List<ReportJson> rows;
 
@@ -718,8 +1504,8 @@ class _Balances extends StatelessWidget {
   }
 }
 
-class _Movements extends StatelessWidget {
-  const _Movements(this.d);
+class _MovementsPaper extends StatelessWidget {
+  const _MovementsPaper(this.d);
 
   final ReportJson d;
 

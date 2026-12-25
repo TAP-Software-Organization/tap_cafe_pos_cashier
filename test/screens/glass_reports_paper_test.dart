@@ -95,6 +95,23 @@ void main() {
     });
   }
 
+  // Склад: у каждого из шести видов свой лист (оборотная ведомость — лист
+  // раздела выше). Эталоны сняты до перекладки экрана «Склад» на «Стекло».
+  for (final (view, name) in const [
+    ('Остатки', 'balances'),
+    ('Приход', 'receipts'),
+    ('Инвентаризация', 'counts'),
+    ('Движения', 'movements'),
+    ('Списания', 'waste'),
+  ]) {
+    testWidgets('лист склада «$name» прежний', (tester) async {
+      await pumpGlassReports(tester, size: const Size(1366, 768));
+      await openGlassReport(tester, ReportSection.stock);
+      await openStockView(tester, view);
+      check('stock_$name', await printedPaper(tester));
+    });
+  }
+
   // Блюда одной категории: свой лист — заголовок с названием категории,
   // период, цифры категории и её таблица. Печатается той же «Печатью».
   testWidgets('лист категории блюд прежний', (tester) async {
