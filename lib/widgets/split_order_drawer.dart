@@ -324,10 +324,12 @@ class _SplitOrderDrawerState extends State<SplitOrderDrawer> {
 Future<void> showSplitOrder(
   BuildContext context, {
   required PosOrder order,
+  String? backLabel,
 }) async {
   if (ModalRoute.of(context)?.isCurrent == false) return;
   await showGlassOrderWindow<void>(
     context: context,
+    backLabel: backLabel,
     builder: (_) => SplitOrderDrawer(order: order),
   );
 }

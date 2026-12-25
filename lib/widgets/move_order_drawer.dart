@@ -34,9 +34,11 @@ Future<OrderType?> showMoveOrderDrawer(
   BuildContext context, {
   required PosOrder order,
   MergeTargetsLoader? loadMergeTargets,
+  String? backLabel,
 }) {
   return showGlassOrderWindow<OrderType?>(
     context: context,
+    backLabel: backLabel,
     builder: (_) =>
         MoveOrderDrawer(order: order, loadMergeTargets: loadMergeTargets),
   );

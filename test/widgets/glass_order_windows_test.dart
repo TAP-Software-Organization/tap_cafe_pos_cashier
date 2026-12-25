@@ -7,6 +7,7 @@ import 'package:tap_console/widgets/courier_drawers.dart';
 import 'package:tap_console/widgets/ds/ds.dart';
 import 'package:tap_console/widgets/glass_order_window_parts.dart';
 import 'package:tap_console/widgets/order_view_sheet.dart';
+import 'package:tap_console/widgets/split_order_drawer.dart';
 
 import '../support/glass_order_demo.dart';
 import '../support/glass_order_windows.dart';
@@ -209,6 +210,35 @@ void main() {
       await tester.pumpAndSettle();
       expect(api.deleted, ['r1']);
       expect(saved, isTrue);
+    });
+
+    testWidgets('кнопка возврата: «Назад», а с backLabel — куда вернёмся, '
+        '$at', (tester) async {
+      late BuildContext root;
+      await pumpGlassOrder(
+        tester,
+        size: size,
+        orders: DemoOrders(),
+        home: (context) {
+          root = context;
+          return const Scaffold();
+        },
+      );
+      final top = find.byKey(const ValueKey('order-window-top-back'));
+      showSplitOrder(root, order: demoRoundsOrder());
+      await tester.pumpAndSettle();
+      expect(tester.widget<GlassBackButton>(top).label, 'Назад');
+      await tester.tap(top);
+      await tester.pumpAndSettle();
+      expect(find.byType(GlassOrderWindow), findsNothing);
+
+      showSplitOrder(root, order: demoRoundsOrder(), backLabel: 'Заказы');
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(tester.widget<GlassBackButton>(top).label, 'Заказы');
+      await tester.tap(top);
+      await tester.pumpAndSettle();
+      expect(find.byType(GlassOrderWindow), findsNothing);
     });
 
     testWidgets('просмотр заказа: комментарий виден целиком, $at', (

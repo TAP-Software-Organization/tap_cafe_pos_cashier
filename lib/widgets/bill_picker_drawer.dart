@@ -908,10 +908,12 @@ class _RoundCard extends StatelessWidget {
 Future<void> showBillPicker(
   BuildContext context, {
   required PosOrder order,
+  String? backLabel,
 }) async {
   if (ModalRoute.of(context)?.isCurrent == false) return;
   await showGlassOrderWindow<void>(
     context: context,
+    backLabel: backLabel,
     builder: (_) => BillPickerDrawer(order: order),
   );
 }

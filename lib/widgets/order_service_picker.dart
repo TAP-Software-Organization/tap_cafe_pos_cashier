@@ -398,9 +398,11 @@ Future<bool> showOrderServicePicker(
   Set<String> applied = const {},
   String? note,
   String? tableId,
+  String? backLabel,
 }) async {
   final changed = await showGlassOrderWindow<bool>(
     context: context,
+    backLabel: backLabel,
     builder: (_) => OrderServicePicker(
       orderId: orderId,
       applied: applied,

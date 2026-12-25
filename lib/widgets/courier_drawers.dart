@@ -29,16 +29,19 @@ import 'order_delivery_panel.dart' show deliveryStatusChipKind;
 ///    (только у доставки, где курьер платит при получении);
 ///  * [delivery] — кто везёт сейчас: блок «Сейчас на заказе»;
 ///  * [onUnassign] — «Снять с заказа»: кнопка есть, только если есть что
-///    вызвать. Окно зовёт колбэк и закрывается без выбора.
+///    вызвать. Окно зовёт колбэк и закрывается без выбора;
+///  * [backLabel] — куда вернёт кнопка в полосе; по умолчанию «Назад».
 Future<String?> showAssignCourierDrawer({
   required BuildContext context,
   required List<Courier> couriers,
   PosOrder? order,
   CourierDelivery? delivery,
   VoidCallback? onUnassign,
+  String? backLabel,
 }) {
   return showGlassOrderWindow<String>(
     context: context,
+    backLabel: backLabel,
     builder: (_) => AssignCourierWindow(
       couriers: couriers,
       order: order,

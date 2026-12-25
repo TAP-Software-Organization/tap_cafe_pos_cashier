@@ -189,6 +189,8 @@ class _TableTariffsSheetState extends State<TableTariffsSheet> {
       api: widget.api,
       tariff: tariff,
       places: _places,
+      // Возвращаемся к списку правил — так кнопка и подписана.
+      backLabel: l10nOfRead(context).ttTariffs,
     );
     if (saved ?? false) {
       _changed = true;
@@ -331,8 +333,10 @@ Future<bool?> showTableTariffEditor(
   required TableTimeApiService api,
   TableTariff? tariff,
   List<TableTimeTile> places = const [],
+  String? backLabel,
 }) => showGlassOrderWindow<bool>(
   context: context,
+  backLabel: backLabel,
   builder: (_) => TableTariffEditor(api: api, tariff: tariff, places: places),
 );
 
@@ -676,7 +680,9 @@ class _TariffSheetState extends State<TableTariffEditor> {
     );
 
     return GlassOrderWindow(
-      title: l10n.ttTariffs,
+      // «Тарифы» — на кнопке возврата, когда пришли из списка правил;
+      // полоса называет раздел.
+      title: l10n.ttTariffsSection,
       backTileLabel: l10n.back,
       backEnabled: !_busy,
       child: Column(
@@ -756,8 +762,10 @@ class _TariffSheetState extends State<TableTariffEditor> {
 /// какие из них свободны прямо сейчас.
 Future<TableTimeTile?> showMoveTargetDrawer(
   BuildContext context,
-  List<TableTimeTile> free,
-) => showGlassOrderWindow<TableTimeTile>(
+  List<TableTimeTile> free, {
+  String? backLabel,
+}) => showGlassOrderWindow<TableTimeTile>(
   context: context,
+  backLabel: backLabel,
   builder: (_) => _MoveSheet(tables: free),
 );

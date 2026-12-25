@@ -387,9 +387,11 @@ class _PaymentRow extends StatelessWidget {
 Future<void> showOrderMoneyDialog(
   BuildContext context, {
   required PosOrder order,
+  String? backLabel,
 }) {
   return showGlassOrderWindow<void>(
     context: context,
+    backLabel: backLabel,
     builder: (_) => OrderMoneyDialog(order: order),
   );
 }

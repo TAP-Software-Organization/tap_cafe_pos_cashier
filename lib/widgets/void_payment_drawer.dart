@@ -292,10 +292,12 @@ class _PaymentRow extends StatelessWidget {
 Future<void> showVoidPayment(
   BuildContext context, {
   required PosOrder order,
+  String? backLabel,
 }) async {
   if (ModalRoute.of(context)?.isCurrent == false) return;
   await showGlassOrderWindow<void>(
     context: context,
+    backLabel: backLabel,
     builder: (_) => VoidPaymentDrawer(order: order),
   );
 }

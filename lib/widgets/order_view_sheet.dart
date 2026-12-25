@@ -21,9 +21,11 @@ Future<void> showOrderViewSheet(
   BuildContext context, {
   required String orderId,
   OrdersApiService? api,
+  String? backLabel,
 }) {
   return showGlassOrderWindow<void>(
     context: context,
+    backLabel: backLabel,
     builder: (_) => OrderViewSheet(orderId: orderId, api: api),
   );
 }

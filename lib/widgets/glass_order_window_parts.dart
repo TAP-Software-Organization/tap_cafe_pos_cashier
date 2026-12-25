@@ -25,19 +25,47 @@ import 'ds/ds.dart';
 /// Тот же навигатор и та же судьба результата, что у прежней шторки
 /// (`showDsDrawer`): корневой навигатор, `pop(value)` отдаёт значение.
 /// Касанием мимо не закрывается — мимо окна ничего нет.
+///
+/// [backLabel] — подпись кнопки возврата в верхней полосе: название того,
+/// куда окно вернёт («Заказы», «Тарифы»). Не задана — «Назад».
 Future<T?> showGlassOrderWindow<T>({
   required BuildContext context,
   required WidgetBuilder builder,
+  String? backLabel,
 }) {
   return showGeneralDialog<T>(
     context: context,
     barrierDismissible: false,
     barrierColor: Colors.transparent,
     transitionDuration: const Duration(milliseconds: 160),
-    pageBuilder: (context, _, _) => builder(context),
+    pageBuilder: (context, _, _) => backLabel == null
+        ? builder(context)
+        : GlassWindowBackLabel(
+            label: backLabel,
+            child: Builder(builder: builder),
+          ),
     transitionBuilder: (context, animation, _, child) =>
         FadeTransition(opacity: animation, child: child),
   );
+}
+
+/// Куда вернёт окно — подпись его кнопки возврата. Кладёт тот, кто окно
+/// открыл ([showGlassOrderWindow]); каркас читает сам.
+class GlassWindowBackLabel extends InheritedWidget {
+  const GlassWindowBackLabel({
+    super.key,
+    required this.label,
+    required super.child,
+  });
+
+  final String label;
+
+  static String? of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<GlassWindowBackLabel>()?.label;
+
+  @override
+  bool updateShouldNotify(GlassWindowBackLabel oldWidget) =>
+      oldWidget.label != label;
 }
 
 /// Заголовок окна по заказу: «Стол 7» или «Доставка № 214».
@@ -136,7 +164,7 @@ class GlassOrderWindow extends StatelessWidget {
                         opacity: backEnabled ? 1 : 0.45,
                         child: GlassBackButton(
                           key: const ValueKey('order-window-top-back'),
-                          label: l10n.back,
+                          label: GlassWindowBackLabel.of(context) ?? l10n.back,
                           onPressed: back,
                         ),
                       ),
