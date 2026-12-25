@@ -248,6 +248,25 @@ void main() {
       expect(screen.box.argsOf('updateOrderDetails')['customerName'], 'Мерген');
     });
 
+    testWidgets('бокс отказал в имени гостя — отказ сказан, а не потерян', (
+      tester,
+    ) async {
+      final screen = await openOrderTiles(tester, tileOrder(guest: 'Аман'));
+      screen.box.refuse = 'updateOrderDetails';
+      await _tap(tester, 'order-tile-guest');
+      await tester.enterText(find.byType(TextField).last, 'Мерген');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Сохранить').last);
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(screen.box.said, isEmpty);
+      expect(find.text('Бокс отказал'), findsOneWidget);
+      // Экран на месте, имя прежнее.
+      expect(_screen, findsOneWidget);
+      expect(tester.widget<GlassPill>(_key('order-tile-guest')).label, 'Аман');
+    });
+
     testWidgets('итог открывает окно платежей заказа', (tester) async {
       await openOrderTiles(tester, tileOrder(billed: true));
       await _tap(tester, 'order-tile-money');

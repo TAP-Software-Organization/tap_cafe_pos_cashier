@@ -414,16 +414,28 @@ class OrderActions {
 
   Future<void> editGuestName() async {
     final orders = context.read<OrderProvider>();
+    final messenger = ScaffoldMessenger.of(context);
     final typed = await showDialog<String>(
       context: context,
       builder: (_) => _GuestNameDialog(initial: order.customerName ?? ''),
     );
     if (typed == null) return;
-    await orders.updateOrderDetails(
-      orderId: order.id,
-      // Пустая строка стирает имя: бокс отличает её от «не присылали».
-      customerName: typed,
-    );
+    try {
+      await orders.updateOrderDetails(
+        orderId: order.id,
+        // Пустая строка стирает имя: бокс отличает её от «не присылали».
+        customerName: typed,
+      );
+    } catch (error) {
+      // Отказ бокса — его словами, как у отмены заказа: имя не записано, и
+      // кассир должен это прочитать, а не увидеть прежнее имя без объяснений.
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(apiErrorMessage(error)),
+          backgroundColor: AppColors.textError,
+        ),
+      );
+    }
   }
 
   // ------------------------------------------------------------- отмена
