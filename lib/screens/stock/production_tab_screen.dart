@@ -451,6 +451,7 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
     required String? Function(T) categoryOf,
     required String? Function(T) placeOf,
     required bool Function(T) alertOf,
+    bool withAll = false,
   }) {
     final knownPlaces = {for (final p in _places) p.id};
     String placeKey(T row) {
@@ -490,9 +491,11 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
     if (rest != null && rest.isNotEmpty) {
       groups.add(_ShelfGroup('', l10n.catalogGroupRest, rest));
     }
+    // С общей строкой «Все» ([withAll]) ничего не выбрано — значит весь
+    // склад, и так экран открывается; без неё выбрана первая группа.
     final selected =
         groups.where((g) => g.key == _groupKey).firstOrNull ??
-        groups.firstOrNull;
+        (withAll ? null : groups.firstOrNull);
     return _Shelf(
       places: places,
       place: place,
@@ -501,6 +504,7 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
       flat: lone && places.isEmpty,
       all: inPlace,
       alertOf: alertOf,
+      hasAll: withAll,
     );
   }
 
@@ -530,6 +534,23 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
         child: ListView(
           padding: EdgeInsets.zero,
           children: [
+            // «Все» — как в инвентаризации: сортировка, отбор и итог по
+            // всему складу, а не по одной группе.
+            if (shelf.hasAll)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 3),
+                child: GlassMasterRow(
+                  key: const ValueKey('shelf_all'),
+                  label: l10n.stockFilterAll,
+                  selected: shelf.selected == null,
+                  count: '${shelf.all.length}',
+                  alert: switch (shelf.all.where(shelf.alertOf).length) {
+                    0 => null,
+                    final n => '$n',
+                  },
+                  onTap: () => setState(() => _groupKey = null),
+                ),
+              ),
             for (final g in shelf.groups)
               Padding(
                 padding: const EdgeInsets.only(bottom: 3),
@@ -673,6 +694,7 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
       categoryOf: (b) => group[b.id],
       placeOf: (b) => home[b.id],
       alertOf: (b) => b.low || b.onHand <= 0,
+      withAll: true,
     );
     // Below zero means the kitchen used something the books never saw arrive
     // — nearly always a batch somebody cooked without recording it. Worth a
@@ -684,7 +706,8 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
         ? negative
         : query || shelf.flat
         ? shelf.all
-        : (shelf.selected?.rows ?? const <StockBalance>[]);
+        // «Все» — весь склад (выбранное место), группа — только она.
+        : (shelf.selected?.rows ?? shelf.all);
     final shown = source
         .where((b) => _hit(b.nameEn, b.nameRu, b.nameTm))
         .where(
@@ -769,12 +792,49 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
                 const SizedBox(width: 6),
               ],
             ),
-          for (final b in shown) _balanceRow(l10n, lang, b, canMove),
+          // «Все» по названию — под заголовками групп, которые можно
+          // свернуть. Поиск, отбор и сортировка по числу отвечают строками
+          // без заголовков: найденное не прячется под свёрнутой группой, а
+          // «меньше всего» — это по всему складу, а не внутри группы.
+          if (_grouped(shelf, query)) ...[
+            for (final g in shelf.groups) ...[
+              _ShelfHeading(
+                key: ValueKey('shelf_heading_${g.key}'),
+                title: g.title,
+                count: g.rows.length,
+                folded: _isFolded(g.key),
+                onTap: () => setState(() {
+                  if (!_folded.remove(g.key)) _folded.add(g.key);
+                }),
+              ),
+              if (!_isFolded(g.key))
+                for (final b in g.rows) _balanceRow(l10n, lang, b, canMove),
+            ],
+          ] else
+            for (final b in shown) _balanceRow(l10n, lang, b, canMove),
         ],
       );
     }
     return _panes(l10n, shelf, header, list);
   }
+
+  /// Группы, которые кассир свернул в общем списке «Все». Живёт только
+  /// пока экран открыт: вернулся в склад — всё снова раскрыто.
+  final Set<String> _folded = <String>{};
+
+  bool _isFolded(String key) => _folded.contains(key);
+
+  /// Идёт ли список «Остатков» под заголовками групп: только в строке
+  /// «Все», в порядке по названию и пока ничего не ищут и не отбирают.
+  bool _grouped(_Shelf<StockBalance> shelf, bool query) =>
+      shelf.hasAll &&
+      shelf.selected == null &&
+      !shelf.flat &&
+      shelf.groups.length > 1 &&
+      !query &&
+      !_onlyNegative &&
+      _filter == _BalanceFilter.all &&
+      _sort == _BalanceSort.name;
 
   /// Строка макета GlassStock: название, серым «На сумму …», состояние
   /// таблеткой, количество крупно. Касание — журнал движений позиции.
@@ -1136,7 +1196,12 @@ class _Shelf<T> {
     required this.flat,
     required this.all,
     required this.alertOf,
+    this.hasAll = false,
   });
+
+  /// Первой строкой слева стоит «Все» — весь склад (выбранное место);
+  /// [selected] тогда null.
+  final bool hasAll;
 
   /// Места, в которых что-то лежит: id и название. Пусто — оси мест нет.
   final List<(String, String)> places;
@@ -1152,6 +1217,64 @@ class _Shelf<T> {
   /// Всё, что лежит в выбранном месте.
   final List<T> all;
   final bool Function(T) alertOf;
+}
+
+/// Заголовок группы в общем списке «Все»: название, сколько позиций и
+/// стрелка — касание сворачивает и разворачивает группу.
+class _ShelfHeading extends StatelessWidget {
+  const _ShelfHeading({
+    super.key,
+    required this.title,
+    required this.count,
+    required this.folded,
+    required this.onTap,
+  });
+
+  final String title;
+  final int count;
+  final bool folded;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    expanded: !folded,
+    child: InkWell(
+      onTap: onTap,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: AppLayout.touchMin),
+        padding: const EdgeInsets.fromLTRB(6, 10, 12, 4),
+        child: Row(
+          children: [
+            GlassGlyph(
+              folded ? GlassIcons.chevR : GlassIcons.chevD,
+              size: 18,
+              color: AppColors.ink2,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppStyle.label.copyWith(
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.ink,
+                ),
+              ),
+            ),
+            Text(
+              '$count',
+              style: AppStyle.label.copyWith(
+                fontWeight: FontWeight.w700,
+                color: AppColors.ink3,
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 }
 
 class _ShelfGroup<T> {
