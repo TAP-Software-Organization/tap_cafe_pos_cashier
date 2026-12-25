@@ -791,7 +791,8 @@ void main() {
 
     await _pickRegion(tester, 'region-none');
     expect(find.byKey(const ValueKey('edit-delivery-price')), findsOneWidget);
-    expect(find.text('25.50'), findsNothing);
+    // Тариф службы остаётся на плитке района, но в поле цены его нет.
+    expect(find.widgetWithText(TextField, '25.50'), findsNothing);
     await _save(tester);
 
     expect(box.bodies.single, {'deliveryRegionId': null});
