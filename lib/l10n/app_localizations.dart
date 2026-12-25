@@ -12431,6 +12431,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'More'**
   String get glassMore;
+
+  /// No description provided for @secGlassRailManage.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage'**
+  String get secGlassRailManage;
+
+  /// No description provided for @secGlassRailReview.
+  ///
+  /// In en, this message translates to:
+  /// **'To review'**
+  String get secGlassRailReview;
+
+  /// No description provided for @secGlassRailAccounting.
+  ///
+  /// In en, this message translates to:
+  /// **'Accounting'**
+  String get secGlassRailAccounting;
+
+  /// No description provided for @secGlassRailPromotions.
+  ///
+  /// In en, this message translates to:
+  /// **'Promos'**
+  String get secGlassRailPromotions;
+
+  /// No description provided for @secGlassNavSubMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Categories, dishes, extras and combos'**
+  String get secGlassNavSubMenu;
+
+  /// No description provided for @secGlassMenuShowcase.
+  ///
+  /// In en, this message translates to:
+  /// **'Showcase'**
+  String get secGlassMenuShowcase;
 }
 
 class _AppLocalizationsDelegate

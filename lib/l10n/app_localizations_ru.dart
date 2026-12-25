@@ -7149,4 +7149,22 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get glassMore => 'Ещё';
+
+  @override
+  String get secGlassRailManage => 'Управл.';
+
+  @override
+  String get secGlassRailReview => 'Проверка';
+
+  @override
+  String get secGlassRailAccounting => 'Бухгалт.';
+
+  @override
+  String get secGlassRailPromotions => 'Акции';
+
+  @override
+  String get secGlassNavSubMenu => 'Категории, блюда, добавки и комбо';
+
+  @override
+  String get secGlassMenuShowcase => 'Витрина';
 }

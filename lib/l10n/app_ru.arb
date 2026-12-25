@@ -2685,5 +2685,11 @@
   "kbCursorRight": "Курсор вправо",
   "navShortSystem": "Настройки",
   "expandMenu": "Раскрыть меню",
-  "glassMore": "Ещё"
+  "glassMore": "Ещё",
+  "secGlassRailManage": "Управл.",
+  "secGlassRailReview": "Проверка",
+  "secGlassRailAccounting": "Бухгалт.",
+  "secGlassRailPromotions": "Акции",
+  "secGlassNavSubMenu": "Категории, блюда, добавки и комбо",
+  "secGlassMenuShowcase": "Витрина"
 }

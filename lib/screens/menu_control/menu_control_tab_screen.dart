@@ -9,10 +9,21 @@ import '../../providers/auth_provider.dart';
 import 'categories/categories_tab.dart';
 import 'combos/combos_tab.dart';
 import 'extras/extras_tab.dart';
+import '../../utils/tokens.dart';
+import '../menu_tab_screen.dart';
 import 'shared/menu_control_section.dart';
+import 'shared/menu_control_section_switcher.dart';
 
+/// Раздел «Меню» шторки: настройки меню (категории с блюдами, добавки,
+/// комбо) и «Витрина» — прежняя вкладка «Меню» с выбором блюд в корзину.
+///
+/// Кто какую вкладку видит, решает `visibleMenuSubsections` — те же условия,
+/// что были у прежних экранов.
 class MenuControlTabScreen extends StatefulWidget {
-  const MenuControlTabScreen({super.key});
+  const MenuControlTabScreen({super.key, this.onShowProductDetails});
+
+  /// Подробности блюда с витрины — их открывает дашборд своей шторкой.
+  final ValueChanged<Product>? onShowProductDetails;
 
   @override
   State<MenuControlTabScreen> createState() => _MenuControlTabScreenState();
@@ -21,15 +32,15 @@ class MenuControlTabScreen extends StatefulWidget {
 class _MenuControlTabScreenState extends State<MenuControlTabScreen> {
   MenuControlSection? _section;
 
-  List<MenuControlSection> _visibleSections(AuthUser? user) {
-    final canManage = user?.canManageMenu ?? false;
-    final canSetActive = user?.canSetActive ?? false;
-    return [
-      if (canManage || canSetActive) MenuControlSection.categories,
-      if (canManage) MenuControlSection.extras,
-      if (canManage || canSetActive) MenuControlSection.combos,
-    ];
-  }
+  List<MenuControlSection> _visibleSections(AuthUser? user) => [
+    for (final section in visibleMenuSubsections(user))
+      switch (section) {
+        MenuSubsection.categories => MenuControlSection.categories,
+        MenuSubsection.extras => MenuControlSection.extras,
+        MenuSubsection.combos => MenuControlSection.combos,
+        MenuSubsection.showcase => MenuControlSection.showcase,
+      },
+  ];
 
   /// Фудкост считается по техкартам и закупочным ценам — и то и другое
   /// правят на складе, не уходя из кассы. Пока на это никто не слушал, цифра
@@ -125,6 +136,36 @@ class _MenuControlTabScreenState extends State<MenuControlTabScreen> {
         // Halls and tables moved under Staff — they are about who works where,
         // not about what the kitchen sells. Unreachable from here now.
         return const SizedBox.shrink();
+      case MenuControlSection.showcase:
+        // Прежняя вкладка «Меню» как была. Переключатель над ней нужен
+        // только тому, у кого есть и другие вкладки: кассир с одной
+        // витриной видит экран таким же, каким видел.
+        final showcase = MenuTabScreen(
+          onShowProductDetails: widget.onShowProductDetails,
+        );
+        if (visible.length < 2) return showcase;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppLayout.screenPad,
+                0,
+                AppLayout.screenPad,
+                AppSpace.g3,
+              ),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: MenuControlSectionSwitcher(
+                  selected: MenuControlSection.showcase,
+                  onSelected: _onSectionSelected,
+                  visibleSections: visible,
+                ),
+              ),
+            ),
+            Expanded(child: showcase),
+          ],
+        );
     }
   }
 }

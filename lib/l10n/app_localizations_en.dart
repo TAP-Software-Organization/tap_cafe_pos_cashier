@@ -7095,4 +7095,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get glassMore => 'More';
+
+  @override
+  String get secGlassRailManage => 'Manage';
+
+  @override
+  String get secGlassRailReview => 'To review';
+
+  @override
+  String get secGlassRailAccounting => 'Accounting';
+
+  @override
+  String get secGlassRailPromotions => 'Promos';
+
+  @override
+  String get secGlassNavSubMenu => 'Categories, dishes, extras and combos';
+
+  @override
+  String get secGlassMenuShowcase => 'Showcase';
 }

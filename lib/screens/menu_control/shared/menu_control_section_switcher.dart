@@ -39,6 +39,8 @@ class MenuControlSectionSwitcher extends StatelessWidget {
         return l10nOf(context).combos;
       case MenuControlSection.halls:
         return l10nOf(context).halls;
+      case MenuControlSection.showcase:
+        return l10nOf(context).secGlassMenuShowcase;
     }
   }
 }

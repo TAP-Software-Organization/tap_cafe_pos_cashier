@@ -7011,4 +7011,23 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get glassMore => 'Ýene';
+
+  @override
+  String get secGlassRailManage => 'Dolandyr.';
+
+  @override
+  String get secGlassRailReview => 'Barlagda';
+
+  @override
+  String get secGlassRailAccounting => 'Buhgalter';
+
+  @override
+  String get secGlassRailPromotions => 'Aksiýalar';
+
+  @override
+  String get secGlassNavSubMenu =>
+      'Kategoriýalar, tagamlar, goşmaçalar we kombolar';
+
+  @override
+  String get secGlassMenuShowcase => 'Witrina';
 }

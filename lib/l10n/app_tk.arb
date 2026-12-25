@@ -2696,5 +2696,11 @@
   "kbCursorRight": "Kursor saga",
   "navShortSystem": "Sazlamalar",
   "expandMenu": "Menýuny açmak",
-  "glassMore": "Ýene"
+  "glassMore": "Ýene",
+  "secGlassRailManage": "Dolandyr.",
+  "secGlassRailReview": "Barlagda",
+  "secGlassRailAccounting": "Buhgalter",
+  "secGlassRailPromotions": "Aksiýalar",
+  "secGlassNavSubMenu": "Kategoriýalar, tagamlar, goşmaçalar we kombolar",
+  "secGlassMenuShowcase": "Witrina"
 }

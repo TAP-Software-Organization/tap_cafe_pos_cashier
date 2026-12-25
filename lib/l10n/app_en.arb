@@ -3973,5 +3973,11 @@
   "kbCursorRight": "Cursor right",
   "navShortSystem": "Settings",
   "expandMenu": "Open the menu",
-  "glassMore": "More"
+  "glassMore": "More",
+  "secGlassRailManage": "Manage",
+  "secGlassRailReview": "To review",
+  "secGlassRailAccounting": "Accounting",
+  "secGlassRailPromotions": "Promos",
+  "secGlassNavSubMenu": "Categories, dishes, extras and combos",
+  "secGlassMenuShowcase": "Showcase"
 }

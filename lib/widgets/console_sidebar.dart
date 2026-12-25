@@ -30,7 +30,6 @@ class ConsoleTabInfo {
     DashboardTab.settings: ConsoleTabInfo(Icons.storefront_outlined),
     DashboardTab.printers: ConsoleTabInfo(Icons.settings_outlined),
     DashboardTab.stock: ConsoleTabInfo(Icons.inventory_2_outlined),
-    DashboardTab.staff: ConsoleTabInfo(Icons.groups_outlined),
     DashboardTab.promotions: ConsoleTabInfo(Icons.sell_outlined),
     DashboardTab.debts: ConsoleTabInfo(Icons.assignment_ind_outlined),
     DashboardTab.review: ConsoleTabInfo(Icons.fact_check_outlined),
@@ -56,15 +55,13 @@ class ConsoleTabInfo {
       case DashboardTab.guests:
         return l10n.guestsTab;
       case DashboardTab.settings:
-        // The menu, the halls and the cafe's own money — not the hardware,
-        // which is what "settings" had come to mean next door.
+        // Люди, залы и столы — не техника: «настройками» по соседству
+        // называется именно она.
         return l10n.manageTab;
       case DashboardTab.printers:
         return l10n.systemSettings;
       case DashboardTab.stock:
         return l10n.stockTab;
-      case DashboardTab.staff:
-        return l10n.staff;
       case DashboardTab.promotions:
         return l10n.promotions;
       case DashboardTab.debts:
@@ -76,12 +73,46 @@ class ConsoleTabInfo {
     }
   }
 
-  /// Подпись под значком закрытой шторки. Та же, что полная, кроме
-  /// «Настроек системы»: два слова под значок не входят.
-  static String railLabelFor(BuildContext context, DashboardTab tab) =>
-      tab == DashboardTab.printers
-      ? l10nOf(context).navShortSystem
-      : labelFor(context, tab);
+  /// Подпись под значком закрытой шторки.
+  ///
+  /// Под значком текст 12 px и ужиматься не должен, а места там 72 px в
+  /// обычной полосе и 66 px в узкой (экран уже 1200). Что не входит,
+  /// получает короткую подпись; полное название остаётся в подсказке и в
+  /// раскрытой шторке:
+  ///
+  ///  * «Настройки системы» — всегда «Настройки»;
+  ///  * «На проверке» и «Бухгалтерия» — короткие в обеих полосах;
+  ///  * «Управление» и «Акции» (англ. Promotions) — короткие только в узкой.
+  ///
+  /// Что подписи действительно входят на трёх языках, проверяет
+  /// `test/widgets/sidebar_rail_labels_test.dart` настоящим шрифтом.
+  static String railLabelFor(
+    BuildContext context,
+    DashboardTab tab, {
+    bool narrow = false,
+  }) {
+    final l10n = l10nOf(context);
+    switch (tab) {
+      case DashboardTab.printers:
+        return l10n.navShortSystem;
+      case DashboardTab.review:
+        return l10n.secGlassRailReview;
+      case DashboardTab.accounting:
+        return l10n.secGlassRailAccounting;
+      case DashboardTab.settings:
+        return narrow ? l10n.secGlassRailManage : labelFor(context, tab);
+      case DashboardTab.promotions:
+        return narrow ? l10n.secGlassRailPromotions : labelFor(context, tab);
+      case DashboardTab.summary:
+      case DashboardTab.reports:
+      case DashboardTab.menu:
+      case DashboardTab.orders:
+      case DashboardTab.guests:
+      case DashboardTab.stock:
+      case DashboardTab.debts:
+        return labelFor(context, tab);
+    }
+  }
 
   static String subtitleFor(BuildContext context, DashboardTab tab) {
     final l10n = l10nOf(context);
@@ -91,19 +122,19 @@ class ConsoleTabInfo {
       case DashboardTab.reports:
         return l10n.navSubReports;
       case DashboardTab.menu:
-        return l10n.navSubMenu;
+        return l10n.secGlassNavSubMenu;
       case DashboardTab.orders:
         return l10n.navSubOrders;
       case DashboardTab.guests:
         return l10n.navSubGuests;
       case DashboardTab.settings:
-        return l10n.navSubSettings;
+        // «Люди, роли, залы и столы» — подпись прежнего раздела
+        // «Сотрудники», который и стал «Управлением».
+        return l10n.navSubStaff;
       case DashboardTab.printers:
         return l10n.navSubSystem;
       case DashboardTab.stock:
         return l10n.navSubStock;
-      case DashboardTab.staff:
-        return l10n.navSubStaff;
       case DashboardTab.promotions:
         return l10n.navSubPromotions;
       case DashboardTab.debts:
@@ -195,7 +226,7 @@ class ConsoleSidebar extends StatelessWidget {
       tab == DashboardTab.orders && ordersBadge > 0 ? ordersBadge : null;
 
   /// Высота пункта: обычная, а если пункты не помещаются — меньше, но не
-  /// ниже 44 px. Владелец видит все тринадцать разделов; на экране 768 px
+  /// ниже 44 px. Владелец видит все двенадцать разделов; на экране 768 px
   /// они входят без прокрутки только по 44.
   static double _itemHeight({
     required double available,
@@ -220,7 +251,7 @@ class ConsoleSidebar extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, box) {
         // Обычно: кнопка в зоне 60 px, пункты по 48 с зазором 3, выход 48.
-        // Владелец видит все тринадцать разделов, и на невысоком окне они
+        // Владелец видит все двенадцать разделов, и на невысоком окне они
         // так не входят. Тогда сжимается всё, кроме самих пунктов: они
         // остаются не ниже 44 px, а уходят зазоры и поля. Листаться список
         // начинает, только когда и этого мало.
@@ -279,7 +310,11 @@ class ConsoleSidebar extends StatelessWidget {
                       width: itemWidth,
                       height: height,
                       icon: Icon(ConsoleTabInfo.iconFor(tab), size: 21),
-                      label: ConsoleTabInfo.railLabelFor(context, tab),
+                      label: ConsoleTabInfo.railLabelFor(
+                        context,
+                        tab,
+                        narrow: railWidth < AppLayout.sidebarRailWidth,
+                      ),
                       tooltip: ConsoleTabInfo.labelFor(context, tab),
                       selected: tab == selectedTab,
                       badge: _badge(tab),
@@ -522,10 +557,11 @@ class _RailItem extends StatelessWidget {
               ),
               const SizedBox(height: 2),
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 2),
+                padding: const EdgeInsets.symmetric(horizontal: 1),
                 // Подпись под значком — единственное место, кроме цветного
-                // блока состояния, где текст 12 px. Длинное слово
-                // («Buhgalteriýa») ужимается, а не обрезается.
+                // блока состояния, где текст 12 px. Подписи подобраны так,
+                // чтобы входить без ужатия (`ConsoleTabInfo.railLabelFor`);
+                // FittedBox — страховка для имени, которого мы не знаем.
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Text(
