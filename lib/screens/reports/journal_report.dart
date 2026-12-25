@@ -255,7 +255,7 @@ class _JournalTable extends StatelessWidget {
                     RpTwoLine(who(r), role(r)),
                     r.has('amount')
                         ? RpTwoLine(
-                            rpMoney(r.n('amount')),
+                            rpPaperMoney(r.n('amount')),
                             journalMethodOf(r['details'], lang),
                           )
                         : '—',

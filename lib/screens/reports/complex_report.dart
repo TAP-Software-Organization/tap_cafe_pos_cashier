@@ -163,7 +163,9 @@ class ComplexBody extends StatelessWidget {
 
   final ComplexData d;
 
-  List<_Card> _cards(AppLocalizations l10n) {
+  /// [money] — как писать сумму: экрану [rpMoney], листу [rpPaperMoney]
+  /// (на бумаге сумма всегда с двумя знаками).
+  List<_Card> _cards(AppLocalizations l10n, String Function(num) money) {
     final lang = LanguageProvider.instance.lang;
     final s = d.sales.o('summary');
     final cards = <_Card>[];
@@ -175,13 +177,13 @@ class ComplexBody extends StatelessWidget {
     cards.add(
       _Card(till.isNotEmpty ? l10n.repGlassPayments : l10n.rpPaymentsPlanned, [
         for (final r in till)
-          _Row(rpMethodLabel(l10n, r.s('method')), rpMoney(r.n('amount'))),
+          _Row(rpMethodLabel(l10n, r.s('method')), money(r.n('amount'))),
         if (till.isEmpty)
           for (final r in d.sales.l('plannedPayments'))
-            _Row(rpMethodLabel(l10n, r.s('method')), rpMoney(r.n('revenue'))),
+            _Row(rpMethodLabel(l10n, r.s('method')), money(r.n('revenue'))),
         _Row(
           l10n.rpOnTab,
-          rpMoney(s.n('onTab')),
+          money(s.n('onTab')),
           sub: '${s.i('onTabOrders')}',
           // Карточка без единицы в заголовке: число подписано словом.
           screenSub: l10n.rpOrdersCount(s.i('onTabOrders')),
@@ -189,10 +191,10 @@ class ComplexBody extends StatelessWidget {
         ),
         _Row(
           l10n.rpDebtsRepaid,
-          rpMoney(s.n('debtsRepaid')),
+          money(s.n('debtsRepaid')),
           color: s.n('debtsRepaid') > 0 ? AppColors.ok : null,
         ),
-        _Row(l10n.rpRefunds, rpMoney(s.n('refunds'))),
+        _Row(l10n.rpRefunds, money(s.n('refunds'))),
       ]),
     );
 
@@ -203,12 +205,12 @@ class ComplexBody extends StatelessWidget {
           for (final r in channels)
             _Row(
               rpChannelLabel(l10n, r.s('type')),
-              rpMoney(r.n('revenue')),
+              money(r.n('revenue')),
               sub: '${r.i('orders')}',
             ),
           _Row(
             l10n.repGlassAllSections,
-            rpMoney(s.n('revenue')),
+            money(s.n('revenue')),
             sub: '${s.i('orders')}',
             strong: true,
           ),
@@ -225,12 +227,12 @@ class ComplexBody extends StatelessWidget {
           '${s.i('guests')}',
           screenLabel: l10n.repGlassGuestsCount,
         ),
-        _Row(l10n.reportAverageCheck, rpMoney(s.n('avgCheck'))),
+        _Row(l10n.reportAverageCheck, money(s.n('avgCheck'))),
         if (charges.isNotEmpty)
-          _Row(l10n.rpSourceCharges, rpMoney(rpSum(charges, 'amount'))),
-        _Row(l10n.reportDiscounts, rpMoney(s.n('discounts'))),
+          _Row(l10n.rpSourceCharges, money(rpSum(charges, 'amount'))),
+        _Row(l10n.reportDiscounts, money(s.n('discounts'))),
         if (s.n('deliveryFees') != 0)
-          _Row(l10n.repGlassDeliveryFee, rpMoney(s.n('deliveryFees'))),
+          _Row(l10n.repGlassDeliveryFee, money(s.n('deliveryFees'))),
       ]),
     );
 
@@ -248,7 +250,7 @@ class ComplexBody extends StatelessWidget {
       cards.add(
         _Card(l10n.rpDishes, unit: l10n.repGlassUnitPieces, [
           for (final r in dishes.take(_top))
-            _Row(r.name(lang), rpMoney(r.n('revenue')), sub: '${r.i('qty')}'),
+            _Row(r.name(lang), money(r.n('revenue')), sub: '${r.i('qty')}'),
         ]),
       );
     }
@@ -262,13 +264,13 @@ class ComplexBody extends StatelessWidget {
           for (final r in waiters.take(_top - 1))
             _Row(
               r.s('name') ?? r.s('phone') ?? l10n.rpNobodyRecorded,
-              rpMoney(r.n('revenue')),
+              money(r.n('revenue')),
               sub: '${r.i('orders')}',
             ),
           // Итог — тот же, что в подвале таблицы официантов.
           _Row(
             l10n.repGlassAllSections,
-            rpMoney(rpSum(waiters, 'revenue')),
+            money(rpSum(waiters, 'revenue')),
             sub: '${rpSum(waiters, 'orders').round()}',
             strong: true,
           ),
@@ -287,24 +289,24 @@ class ComplexBody extends StatelessWidget {
           if (lost != null) ...[
             _Row(
               l10n.rpCancelledOrders,
-              rpMoney(lost.n('ordersAmount')),
+              money(lost.n('ordersAmount')),
               sub: '${lost.i('orders')}',
               color: lost.n('ordersAmount') > 0 ? AppColors.tintInk : null,
             ),
             _Row(
               l10n.rpLinesOff,
-              rpMoney(lost.n('linesAmount')),
+              money(lost.n('linesAmount')),
               sub: '${lost.i('lines')}',
               color: lost.n('linesAmount') > 0 ? AppColors.tintInk : null,
             ),
-            _Row(l10n.rpOnTheHouse, rpMoney(lost.n('writeOffsAmount'))),
+            _Row(l10n.rpOnTheHouse, money(lost.n('writeOffsAmount'))),
           ],
           if (d.cancellations.failed) failed(l10n.rpCancellationsTab),
           if (d.debts.failed) failed(l10n.debtsTab),
           if (debts != null)
             _Row(
               l10n.rpOwedToCafe,
-              rpMoney(debts.n('totalOwed')),
+              money(debts.n('totalOwed')),
               sub: '${debts.i('openCount')}',
             ),
         ]),
@@ -316,7 +318,7 @@ class ComplexBody extends StatelessWidget {
   /// «Касса»: что отчёт кассы прислал итогом за период. Знаков между
   /// ячейками нет: внесения, авансы и изъятия в ряд не входят, и равенство
   /// из четырёх чисел было бы неправдой.
-  List<RpStripCell> _till(AppLocalizations l10n) {
+  List<RpStripCell> _till(AppLocalizations l10n, String Function(num) money) {
     if (d.cash.failed) {
       return [
         RpStripCell(
@@ -340,27 +342,27 @@ class ComplexBody extends StatelessWidget {
       if (one != null && one.has('openingCash'))
         RpStripCell(
           label: l10n.repGlassOpeningCash,
-          value: rpSigned(one.n('openingCash')),
+          value: rpSigned(one.n('openingCash'), money: money),
         ),
       if (t.o('system').has('cash'))
         RpStripCell(
           label: l10n.paymentCash,
-          value: rpMoney(t.o('system').n('cash')),
+          value: money(t.o('system').n('cash')),
         ),
       // Со знаком, как в отчёте «Касса»: расход — минус.
       if (t.o('till').has('expenses'))
         RpStripCell(
           label: l10n.drawerExpenses,
-          value: rpSigned(-t.o('till').n('expenses')),
+          value: rpSigned(-t.o('till').n('expenses'), money: money),
         ),
       if (one != null && one.o('expected').has('cash'))
         RpStripCell(
           label: l10n.repGlassExpectedCash,
-          value: rpMoney(one.o('expected').n('cash')),
+          value: money(one.o('expected').n('cash')),
           color: AppColors.ok,
         ),
       if (t.has('realMoney'))
-        RpStripCell(label: l10n.rpRealMoney, value: rpMoney(t.n('realMoney'))),
+        RpStripCell(label: l10n.rpRealMoney, value: money(t.n('realMoney'))),
     ];
   }
 
@@ -424,8 +426,11 @@ class ComplexBody extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = l10nOf(context);
     final s = d.sales.o('summary');
-    final cards = _cards(l10n);
-    final till = _till(l10n);
+    final cards = _cards(l10n, rpMoney);
+    final till = _till(l10n, rpMoney);
+    // Те же карточки и та же касса для листа — суммы с двумя знаками.
+    final paperCards = _cards(l10n, rpPaperMoney);
+    final paperTill = _till(l10n, rpPaperMoney);
     final equation = _equation(l10n);
     // Полоса кассы: равенство одной смены, а когда его нет — те же числа,
     // что на листе, без знаков между ними.
@@ -449,16 +454,16 @@ class ComplexBody extends StatelessWidget {
               children: [
                 RpKpi(
                   label: l10n.reportTurnover,
-                  value: rpMoney(s.n('revenue')),
+                  value: rpPaperMoney(s.n('revenue')),
                 ),
                 RpKpi(label: l10n.rpOrders, value: '${s.i('orders')}'),
                 RpKpi(
                   label: l10n.rpMoneyReceived,
-                  value: rpMoney(s.n('moneyIn')),
+                  value: rpPaperMoney(s.n('moneyIn')),
                 ),
               ],
             ),
-            for (final c in cards)
+            for (final c in paperCards)
               RpPanel(
                 title: c.title,
                 child: Column(
@@ -472,11 +477,13 @@ class ComplexBody extends StatelessWidget {
                   ],
                 ),
               ),
-            if (till.isNotEmpty)
+            if (paperTill.isNotEmpty)
               RpPanel(
                 title: l10n.repGlassTill,
                 child: Column(
-                  children: [for (final c in till) RpLine(c.label, c.value)],
+                  children: [
+                    for (final c in paperTill) RpLine(c.label, c.value),
+                  ],
                 ),
               ),
           ],

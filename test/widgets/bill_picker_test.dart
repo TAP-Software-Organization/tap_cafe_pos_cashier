@@ -161,7 +161,7 @@ void main() {
 
       // The dishes are there to be read...
       expect(_s.text('Капучино'), findsOneWidget);
-      expect(_s.text('2 × 10.00'), findsOneWidget);
+      expect(_s.text('2 × 10'), findsOneWidget);
       // ...and there is nothing to press on them. A stepper promised a split
       // the printer cannot make.
       expect(_s.byIcon(Icons.add), findsNothing);
@@ -262,9 +262,9 @@ void main() {
       await _pump(tester, order: _order(servicePercent: 10));
 
       // 50 of food, 10% service — the figure the paper will carry.
-      expect(_s.textContaining('50.00'), findsWidgets);
+      expect(_s.textContaining('50'), findsWidgets);
       expect(_s.text('Сервис 10%'), findsOneWidget);
-      expect(_s.textContaining('55.00'), findsWidgets);
+      expect(_s.textContaining('55'), findsWidgets);
     });
 
     testWidgets('picking nothing leaves nothing to print', (tester) async {
@@ -305,14 +305,14 @@ void main() {
       await _pump(tester, order: _order(bookingFee: 20));
 
       expect(_s.text('Плата за бронь'), findsOneWidget);
-      expect(_s.text('20.00'), findsOneWidget);
+      expect(_s.text('20'), findsOneWidget);
     });
 
     testWidgets('adds it to what the paper will say', (tester) async {
       // 50 of food and 20 for the table.
       await _pump(tester, order: _order(bookingFee: 20));
 
-      expect(_s.text('70.00 m'), findsOneWidget);
+      expect(_s.text('70 m'), findsOneWidget);
     });
 
     testWidgets('says nothing about it when the table was not charged', (
@@ -334,7 +334,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(provider.bookingFees, [0]);
-      expect(_s.text('50.00 m'), findsOneWidget);
+      expect(_s.text('50 m'), findsOneWidget);
     });
 
     testWidgets('putting it back charges it again', (tester) async {
@@ -346,7 +346,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(provider.bookingFees, [0, 20]);
-      expect(_s.text('70.00 m'), findsOneWidget);
+      expect(_s.text('70 m'), findsOneWidget);
     });
   });
 
@@ -380,7 +380,7 @@ void main() {
       await _pump(tester, order: _order(services: [time(100), percent(20)]));
 
       // 50 еды и 100 игры: минус пятая часть от 150 — к оплате 120.
-      expect(_s.textContaining('120.00'), findsWidgets);
+      expect(_s.textContaining('120'), findsWidgets);
     });
 
     testWidgets('доля ушедшего гостя из базы вычтена', (tester) async {
@@ -392,7 +392,7 @@ void main() {
       );
 
       // Игры осталось 60, еды 50: половина от 110 — к оплате 55.
-      expect(_s.textContaining('55.00'), findsWidgets);
+      expect(_s.textContaining('55'), findsWidgets);
     });
   });
 }

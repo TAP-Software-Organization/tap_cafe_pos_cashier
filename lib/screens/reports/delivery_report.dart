@@ -62,6 +62,8 @@ class _DeliveryBodyState extends State<_DeliveryBody> {
     final byFee = d.l('byFee');
     final hasCouriers = byCourier.any((r) => r.s('courierId') != null);
     String dash(double v) => v == 0 ? '—' : rpMoney(v);
+    // То же для листа: сумма на бумаге всегда с двумя знаками.
+    String paperDash(double v) => v == 0 ? '—' : rpPaperMoney(v);
     String day(ReportJson r) {
       final t = rpYmd(r.s('date'));
       return t == null ? (r.s('date') ?? '') : rpDayMonth(t);
@@ -204,7 +206,7 @@ class _DeliveryBodyState extends State<_DeliveryBody> {
                 children: [
                   RpKpi(
                     label: l10n.rpDeliveryFees,
-                    value: rpMoney(s.n('fees')),
+                    value: rpPaperMoney(s.n('fees')),
                     cur: s.n('fees'),
                     prev: p.n('fees'),
                     hint: l10n.rpVsPrevious,
@@ -217,7 +219,7 @@ class _DeliveryBodyState extends State<_DeliveryBody> {
                   ),
                   RpKpi(
                     label: l10n.rpAvgDeliveryFee,
-                    value: rpMoney(s.n('avgFee')),
+                    value: rpPaperMoney(s.n('avgFee')),
                     cur: s.n('avgFee'),
                     prev: p.n('avgFee'),
                   ),
@@ -227,14 +229,14 @@ class _DeliveryBodyState extends State<_DeliveryBody> {
                   ),
                   RpKpi(
                     label: l10n.rpCouriersEarned,
-                    value: rpMoney(s.n('courierFees')),
+                    value: rpPaperMoney(s.n('courierFees')),
                     cur: s.n('courierFees'),
                     prev: p.n('courierFees'),
                     invert: true,
                   ),
                   RpKpi(
                     label: l10n.rpLeftToCafe,
-                    value: rpMoney(s.n('cafeKeeps')),
+                    value: rpPaperMoney(s.n('cafeKeeps')),
                     cur: s.n('cafeKeeps'),
                     prev: p.n('cafeKeeps'),
                   ),
@@ -242,12 +244,12 @@ class _DeliveryBodyState extends State<_DeliveryBody> {
                     label: l10n.rpClosed,
                     value: '${s.i('closedOrders')} / ${s.i('orders')}',
                     hint: s.i('openOrders') > 0
-                        ? '${l10n.rpStillOpen}: ${rpMoney(s.n('openFees'))}'
+                        ? '${l10n.rpStillOpen}: ${rpPaperMoney(s.n('openFees'))}'
                         : null,
                   ),
                   RpKpi(
                     label: l10n.rpCancelledDeliveries,
-                    value: rpMoney(s.n('cancelledFees')),
+                    value: rpPaperMoney(s.n('cancelledFees')),
                     hint: l10n.rpOrdersCount(s.i('cancelledOrders')),
                   ),
                 ],
@@ -282,24 +284,27 @@ class _DeliveryBodyState extends State<_DeliveryBody> {
                         Text(_courier(l10n, r)),
                         '${r.i('orders')}',
                         '${r.i('delivered')}',
-                        RpStrong(rpMoney(r.n('fees'))),
-                        dash(r.n('courierFees')),
-                        rpMoney(r.n('cafeKeeps')),
-                        dash(r.n('cashCollected')),
+                        RpStrong(rpPaperMoney(r.n('fees'))),
+                        paperDash(r.n('courierFees')),
+                        rpPaperMoney(r.n('cafeKeeps')),
+                        paperDash(r.n('cashCollected')),
                         r.n('cashOnHand') == 0
                             ? '—'
-                            : RpStrong(rpMoney(r.n('cashOnHand')), error: true),
+                            : RpStrong(
+                                rpPaperMoney(r.n('cashOnHand')),
+                                error: true,
+                              ),
                       ],
                   ],
                   totals: [
                     l10n.rpTotal,
                     '${rpSum(byCourier, 'orders').round()}',
                     '${rpSum(byCourier, 'delivered').round()}',
-                    rpMoney(rpSum(byCourier, 'fees')),
-                    rpMoney(rpSum(byCourier, 'courierFees')),
-                    rpMoney(rpSum(byCourier, 'cafeKeeps')),
-                    rpMoney(rpSum(byCourier, 'cashCollected')),
-                    rpMoney(rpSum(byCourier, 'cashOnHand')),
+                    rpPaperMoney(rpSum(byCourier, 'fees')),
+                    rpPaperMoney(rpSum(byCourier, 'courierFees')),
+                    rpPaperMoney(rpSum(byCourier, 'cafeKeeps')),
+                    rpPaperMoney(rpSum(byCourier, 'cashCollected')),
+                    rpPaperMoney(rpSum(byCourier, 'cashOnHand')),
                   ],
                 ),
               ),
@@ -321,17 +326,17 @@ class _DeliveryBodyState extends State<_DeliveryBody> {
                         [
                           day(r),
                           '${r.i('orders')}',
-                          RpStrong(rpMoney(r.n('fees'))),
-                          dash(r.n('courierFees')),
-                          rpMoney(r.n('cafeKeeps')),
+                          RpStrong(rpPaperMoney(r.n('fees'))),
+                          paperDash(r.n('courierFees')),
+                          rpPaperMoney(r.n('cafeKeeps')),
                         ],
                     ],
                     totals: [
                       l10n.rpTotal,
                       '${rpSum(byDay, 'orders').round()}',
-                      rpMoney(rpSum(byDay, 'fees')),
-                      rpMoney(rpSum(byDay, 'courierFees')),
-                      rpMoney(rpSum(byDay, 'cafeKeeps')),
+                      rpPaperMoney(rpSum(byDay, 'fees')),
+                      rpPaperMoney(rpSum(byDay, 'courierFees')),
+                      rpPaperMoney(rpSum(byDay, 'cafeKeeps')),
                     ],
                   ),
                 ),
@@ -347,15 +352,17 @@ class _DeliveryBodyState extends State<_DeliveryBody> {
                     rows: [
                       for (final r in byFee)
                         [
-                          r.n('fee') == 0 ? l10n.rpFree : rpMoney(r.n('fee')),
+                          r.n('fee') == 0
+                              ? l10n.rpFree
+                              : rpPaperMoney(r.n('fee')),
                           '${r.i('orders')}',
-                          RpStrong(rpMoney(r.n('amount'))),
+                          RpStrong(rpPaperMoney(r.n('amount'))),
                         ],
                     ],
                     totals: [
                       l10n.rpTotal,
                       '${rpSum(byFee, 'orders').round()}',
-                      rpMoney(rpSum(byFee, 'amount')),
+                      rpPaperMoney(rpSum(byFee, 'amount')),
                     ],
                   ),
                 ),
@@ -394,9 +401,16 @@ class _DeliveryBodyState extends State<_DeliveryBody> {
                     const TextSpan(text: ' '),
                     WidgetSpan(
                       alignment: PlaceholderAlignment.middle,
-                      child: KeyedSubtree(
-                        key: const ValueKey('delivery-couriers-delta'),
-                        child: delta,
+                      // Не выше строки пояснения (13/17): с короткой суммой
+                      // («220 m») прирост переносится на вторую строку
+                      // один, и значок в 18 px раздвигал её — карточка
+                      // переполнялась на 2 px.
+                      child: SizedBox(
+                        height: 15,
+                        child: KeyedSubtree(
+                          key: const ValueKey('delivery-couriers-delta'),
+                          child: delta,
+                        ),
                       ),
                     ),
                   ],

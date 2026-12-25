@@ -533,7 +533,7 @@ void main() {
       expect(
         find.descendant(
           of: _key('order-glass-row-guest-pays'),
-          matching: find.text('135.00 m'),
+          matching: find.text('135 m'),
         ),
         findsOneWidget,
       );
@@ -542,7 +542,7 @@ void main() {
       await _tap(tester, 'order-tile-courier-paid');
       // Сначала вопрос с суммой — молча деньги не записываются.
       expect(screen.box.said, isEmpty);
-      await tester.tap(find.text('Принять 120.00 m'));
+      await tester.tap(find.text('Принять 120 m'));
       await tester.pumpAndSettle();
 
       expect(screen.box.said, ['payOrder']);
@@ -598,7 +598,7 @@ void main() {
       );
       screen.box.refuse = 'payOrder';
       await _tap(tester, 'order-tile-courier-paid');
-      await tester.tap(find.text('Принять 120.00 m'));
+      await tester.tap(find.text('Принять 120 m'));
       await tester.pumpAndSettle();
 
       expect(screen.box.said, isEmpty);
@@ -693,7 +693,7 @@ void main() {
       );
       await _tap(tester, 'order-tile-card-received');
       expect(screen.box.said, isEmpty);
-      await tester.tap(find.text('Принять 135.00 m'));
+      await tester.tap(find.text('Принять 135 m'));
       await tester.pumpAndSettle();
 
       expect(screen.box.said, ['payOrder']);
@@ -918,11 +918,11 @@ void main() {
       await _tap(tester, 'order-tile-courier-paid');
       // Ни вопроса про деньги, ни оплаты — сначала правки.
       expect(_unsaved, findsOneWidget);
-      expect(find.text('Принять 120.00 m'), findsNothing);
+      expect(find.text('Принять 120 m'), findsNothing);
       expect(screen.box.said, isEmpty);
 
       await _tap(tester, 'order-unsaved-cancel');
-      expect(find.text('Принять 120.00 m'), findsNothing);
+      expect(find.text('Принять 120 m'), findsNothing);
       expect(screen.box.said, isEmpty);
     });
 
@@ -946,8 +946,8 @@ void main() {
 
       expect(screen.box.said, ['addItems']);
       // Спрашивают уже новую сумму, а не ту, что была на экране до правок.
-      expect(find.text('Принять 120.00 m'), findsNothing);
-      await tester.tap(find.text('Принять 215.00 m'));
+      expect(find.text('Принять 120 m'), findsNothing);
+      await tester.tap(find.text('Принять 215 m'));
       await tester.pumpAndSettle();
 
       expect(screen.box.said, ['addItems', 'payOrder']);
@@ -980,8 +980,8 @@ void main() {
       expect(screen.orders.orderById('o1')!.total, 135.0);
       expect(screen.box.reads, 1);
       // Окно денег — с новой суммой, а не с той, что в списке.
-      expect(find.text('Принять 120.00 m'), findsNothing);
-      await tester.tap(find.text('Принять 215.00 m'));
+      expect(find.text('Принять 120 m'), findsNothing);
+      await tester.tap(find.text('Принять 215 m'));
       await tester.pumpAndSettle();
 
       expect(screen.box.said, ['addItems', 'payOrder']);
@@ -1424,7 +1424,7 @@ void main() {
       await tester.ensureVisible(_key('food-returned'));
       await tester.tap(_key('food-returned'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Вернуть 120.00 m'));
+      await tester.tap(find.text('Вернуть 120 m'));
       await tester.pumpAndSettle();
 
       expect(screen.box.said, ['courierReturned']);

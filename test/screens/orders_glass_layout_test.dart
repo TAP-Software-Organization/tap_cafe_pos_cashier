@@ -86,7 +86,7 @@ void main() {
       await openOrdersSection(tester, 'floor');
       await tester.tap(find.text('Основной').first);
       await tester.pump();
-      await tester.tap(find.text('160.00 m'), warnIfMissed: false);
+      await tester.tap(find.text('160 m'), warnIfMissed: false);
       await tester.pump();
       await tester.pump();
       expect(find.text('Счета стола'), findsOneWidget);
@@ -156,7 +156,7 @@ void main() {
     tester,
   ) async {
     final asked = await _open(tester);
-    await tester.tap(find.text('160.00 m'), warnIfMissed: false);
+    await tester.tap(find.text('160 m'), warnIfMissed: false);
     await tester.pump();
     await tester.pump();
 
@@ -182,7 +182,7 @@ void main() {
     expect(find.byKey(const ValueKey('orders-new-order')), findsNothing);
 
     await openOrdersSection(tester, 'floor');
-    await tester.tap(find.text('160.00 m'), warnIfMissed: false);
+    await tester.tap(find.text('160 m'), warnIfMissed: false);
     await tester.pump();
     await tester.pump();
     expect(find.byKey(const ValueKey('orders-new-order')), findsNothing);
@@ -211,7 +211,7 @@ void main() {
     await tester.pump();
     expect(find.text('Свободен'), findsNothing);
     expect(find.text('Забронирован'), findsNothing);
-    expect(find.text('160.00 m'), findsOneWidget);
+    expect(find.text('160 m'), findsOneWidget);
 
     // Второе нажатие возвращает зал целиком.
     await tester.tap(find.byKey(const ValueKey('floor-tool-busy')));
@@ -228,7 +228,7 @@ void main() {
     await tester.enterText(find.byType(TextField), 'стол 12');
     await tester.pump();
     expect(find.text('48.75 m'), findsOneWidget);
-    expect(find.text('160.00 m'), findsNothing);
+    expect(find.text('160 m'), findsNothing);
 
     await tester.enterText(find.byType(TextField), 'такого нет');
     await tester.pump();
@@ -247,7 +247,7 @@ void main() {
       findsOneWidget,
     );
 
-    await tester.tap(find.text('160.00 m'), warnIfMissed: false);
+    await tester.tap(find.text('160 m'), warnIfMissed: false);
     await tester.pumpAndSettle();
     expect(find.byType(JoinTablesDrawer), findsOneWidget);
     // Счёт стола не открылся: экран всё ещё на плане.
@@ -269,9 +269,9 @@ void main() {
     await _open(tester, size: const Size(2200, 900));
     await tester.tap(find.text('Терраса'));
     await tester.pump();
-    expect(find.text('268.00 m'), findsOneWidget);
+    expect(find.text('268 m'), findsOneWidget);
 
-    await tester.tap(find.text('268.00 m'), warnIfMissed: false);
+    await tester.tap(find.text('268 m'), warnIfMissed: false);
     await tester.pump();
     await tester.pump();
     await tester.tap(find.byType(GlassBackButton));
@@ -279,8 +279,8 @@ void main() {
     await tester.pump();
 
     // Снова «Терраса», а не первый зал.
-    expect(find.text('268.00 m'), findsOneWidget);
-    expect(find.text('160.00 m'), findsNothing);
+    expect(find.text('268 m'), findsOneWidget);
+    expect(find.text('160 m'), findsNothing);
     await _close(tester);
   });
 
@@ -319,7 +319,7 @@ void main() {
 
           // У стола слева ещё и кнопка возврата.
           await openOrdersSection(tester, 'floor');
-          await tester.tap(find.text('160.00 m'), warnIfMissed: false);
+          await tester.tap(find.text('160 m'), warnIfMissed: false);
           await tester.pump();
           await tester.pump();
           expect(find.byType(GlassBackButton), findsOneWidget);
@@ -401,7 +401,7 @@ void main() {
     await tester.pumpWidget(ordersDemoApp(provider: orders));
     await tester.pump();
     // Кассир смотрит на «Основной»; баннер зовёт к столу на «Террасе».
-    expect(find.text('160.00 m'), findsOneWidget);
+    expect(find.text('160 m'), findsOneWidget);
     orders.focusOrder(orderId: 'x', tableId: 't22');
     await tester.pump();
     await tester.pump();
@@ -411,8 +411,8 @@ void main() {
     await tester.tap(find.byType(GlassBackButton));
     await tester.pump();
     await tester.pump();
-    expect(find.text('268.00 m'), findsOneWidget);
-    expect(find.text('160.00 m'), findsNothing);
+    expect(find.text('268 m'), findsOneWidget);
+    expect(find.text('160 m'), findsNothing);
     await tester.pump(const Duration(seconds: 7));
     await _close(tester);
   });
@@ -422,17 +422,17 @@ void main() {
   ) async {
     await _open(tester);
     // Открыт «Основной»; стол 22 стоит на «Террасе».
-    expect(find.text('268.00 m'), findsNothing);
+    expect(find.text('268 m'), findsNothing);
     await tester.tap(find.byKey(const ValueKey('floor-tool-search')));
     await tester.pump();
     await tester.enterText(find.byType(TextField), 'стол 22');
     await tester.pump();
 
-    expect(find.text('268.00 m'), findsOneWidget);
+    expect(find.text('268 m'), findsOneWidget);
     expect(find.textContaining('Терраса · '), findsOneWidget);
 
     // Нажатие открывает именно этот стол, в его зале.
-    await tester.tap(find.text('268.00 m'), warnIfMissed: false);
+    await tester.tap(find.text('268 m'), warnIfMissed: false);
     await tester.pump();
     await tester.pump();
     final bar = tester.widget<GlassTopBar>(find.byType(GlassTopBar));

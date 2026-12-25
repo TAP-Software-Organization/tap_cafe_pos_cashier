@@ -173,7 +173,8 @@ List<PaperBlock> harvestPaper(BuildContext context) {
               PaperCol('', flex: 4, numeric: true),
             ],
             rows: [
-              for (final d in c.data) [d.label, (c.figure ?? rpMoney)(d.value)],
+              for (final d in c.data)
+                [d.label, (c.figure ?? rpPaperMoney)(d.value)],
             ],
             headless: true,
           ),

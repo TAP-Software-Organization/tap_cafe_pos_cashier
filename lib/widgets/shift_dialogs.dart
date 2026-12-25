@@ -491,7 +491,7 @@ class _ExpectedCashPanelState extends State<ExpectedCashPanel> {
                 key: const ValueKey('counted-card'),
                 controller: widget.cardController!,
                 label: l10n.countedCard,
-                hintText: Money.amount(expectedCard),
+                hintText: Money.input(expectedCard),
                 inputFormatters: _amountOnly,
                 fontSize: 26,
                 height: 62,

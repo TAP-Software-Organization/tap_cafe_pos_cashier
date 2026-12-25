@@ -149,7 +149,7 @@ void main() {
     await pump(tester, full());
 
     // Money carries its currency; the console does not group thousands.
-    expect(find.textContaining('1240.00'), findsOneWidget);
+    expect(find.textContaining('1240 m'), findsOneWidget);
     expect(find.text('42'), findsOneWidget);
     expect(find.textContaining('29.52'), findsOneWidget);
   });
@@ -260,7 +260,7 @@ void main() {
     expect(api.askedDashboard, ['today']);
     expect(find.text('Получено денег'), findsOneWidget);
     expect(find.text('1310.50 m'), findsOneWidget);
-    expect(find.text('в т.ч. погашенные долги: 54.00 m'), findsOneWidget);
+    expect(find.text('в т.ч. погашенные долги: 54 m'), findsOneWidget);
   });
 
   testWidgets('an older box: no «Получено денег», the rest as before', (
@@ -269,7 +269,7 @@ void main() {
     await pump(tester, full());
 
     expect(find.text('Получено денег'), findsNothing);
-    expect(find.textContaining('1240.00'), findsOneWidget);
+    expect(find.textContaining('1240 m'), findsOneWidget);
   });
 
   testWidgets('the week asks the box\'s Сводка for the last 7 days', (

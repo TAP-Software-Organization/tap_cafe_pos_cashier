@@ -316,7 +316,7 @@ class AddExtraDrawerState extends State<AddExtraDrawer> {
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
-                                  '${widget.productPrice} ${Money.currency}',
+                                  '${Money.amountOf(widget.productPrice)} ${Money.currency}',
                                   style: AppStyle.b1Semibold.copyWith(
                                     color: AppColors.textBrand,
                                   ),

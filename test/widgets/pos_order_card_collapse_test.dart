@@ -117,7 +117,7 @@ void main() {
     // Строки заказа, разбор денег и кнопки уходят — ради этого карточку и
     // сворачивают. Остаётся одна сумма в шапке: в списке «Стекло» строка
     // заказа называет, на сколько он (макет GlassDelivery).
-    expect(find.text('24.00 m'), findsOneWidget);
+    expect(find.text('24 m'), findsOneWidget);
     expect(find.text('Итого'), findsNothing);
     expect(find.text('Комментарий'), findsNothing);
     // Полоски с названиями блюд под строкой больше нет — её нет на макете

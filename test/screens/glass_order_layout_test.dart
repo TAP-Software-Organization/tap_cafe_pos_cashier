@@ -714,7 +714,7 @@ void main() {
       home: (_) => OrderEditScreen(order: demoOrder(orderType: 'DELIVERY')),
     );
     // Цена поездки, какая она на коробке, — под адресом.
-    expect(find.textContaining('Без района · 23.00 m'), findsOneWidget);
+    expect(find.textContaining('Без района · 23 m'), findsOneWidget);
 
     await _details(tester, open: true);
     await tester.ensureVisible(find.byKey(const ValueKey('region-2')));
@@ -723,7 +723,7 @@ void main() {
     await _details(tester, open: false);
     // Район новый — старой цены рядом с ним нет.
     expect(find.text('Беркарар'), findsOneWidget);
-    expect(find.textContaining('Беркарар · 23.00 m'), findsNothing);
+    expect(find.textContaining('Беркарар · 23 m'), findsNothing);
 
     await _details(tester, open: true);
     await tester.tap(find.text('С собой'));
@@ -746,11 +746,11 @@ void main() {
     );
     demo.cart.add(CartAddProduct(product: demo.dishes.first, quantity: 2));
     await tester.pumpAndSettle();
-    expect(find.text('95.00 m за порцию · 190.00 m'), findsOneWidget);
+    expect(find.text('95 m за порцию · 190 m'), findsOneWidget);
 
     demo.cart.add(CartAddProduct(product: demo.dishes[3]));
     await tester.pumpAndSettle();
-    expect(find.text('60.00 m за порцию'), findsOneWidget);
+    expect(find.text('60 m за порцию'), findsOneWidget);
   });
 
   testWidgets('пустой чек: с тарифом района итог не пишем, без него — ноль', (
@@ -763,12 +763,12 @@ void main() {
       home: (_) => const QuickOrderScreen(orderType: OrderType.delivery),
     );
     expect(find.text('Итого'), findsOneWidget);
-    expect(find.text('0.00 m'), findsWidgets);
+    expect(find.text('0 m'), findsWidgets);
 
     await tester.tap(find.byKey(const ValueKey('region-4')));
     await tester.pumpAndSettle();
     expect(find.text('Итого'), findsNothing);
-    expect(find.text('23.00 m'), findsOneWidget);
+    expect(find.text('23 m'), findsOneWidget);
 
     demo.cart.add(CartAddProduct(product: demo.dishes.first));
     await tester.pumpAndSettle();

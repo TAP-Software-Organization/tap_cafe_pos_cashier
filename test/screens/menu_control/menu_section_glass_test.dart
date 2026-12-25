@@ -406,7 +406,7 @@ void main() {
       expect(master.count, '1');
       expect(master.selected, isTrue);
       // Строка комбо: цена, выключатель и «Изменить».
-      expect(find.text('120.00 m'), findsOneWidget);
+      expect(find.text('120 m'), findsOneWidget);
       expect(find.byType(DsSwitch), findsOneWidget);
       expect(find.text('Изменить'), findsOneWidget);
 

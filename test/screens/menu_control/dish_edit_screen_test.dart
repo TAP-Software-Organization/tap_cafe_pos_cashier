@@ -212,7 +212,7 @@ void main() {
     final price = tester.widget<GlassMasterRow>(
       find.widgetWithText(GlassMasterRow, _ru.secGlassDishPrice),
     );
-    expect(price.count, '11.00');
+    expect(price.count, '11');
     await tester.tap(find.text(_ru.secGlassDishPrice));
     await tester.pumpAndSettle();
     expect(find.widgetWithText(TextField, '11.00'), findsOneWidget);

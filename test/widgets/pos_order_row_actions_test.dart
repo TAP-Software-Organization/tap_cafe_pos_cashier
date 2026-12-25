@@ -152,13 +152,13 @@ void main() {
     // Кнопка принимает деньги курьера — и подписана про деньги, теми же
     // словами, что в панели доставки. «Отдать курьеру» она не называется:
     // еду она не отдаёт.
-    expect(find.text('Курьер оплатил 120.00 m'), findsOneWidget);
+    expect(find.text('Курьер оплатил 120 m'), findsOneWidget);
     expect(find.text('Отдать курьеру'), findsNothing);
     await tester.tap(_courierPaid);
     await tester.pumpAndSettle();
     // Тот же вопрос, что задаёт панель доставки.
-    expect(find.text('Принять 120.00 m от курьера?'), findsOneWidget);
-    await tester.tap(find.text('Принять 120.00 m'));
+    expect(find.text('Принять 120 m от курьера?'), findsOneWidget);
+    await tester.tap(find.text('Принять 120 m'));
     await tester.pumpAndSettle();
 
     final payment = harness.ordersApi.payments.single;
@@ -187,9 +187,9 @@ void main() {
       );
       expect(find.textContaining('kw. 4\nКурьер: Merdan'), findsOneWidget);
       // Прежние слова окна остались.
-      expect(find.text('Принять 120.00 m от курьера?'), findsOneWidget);
+      expect(find.text('Принять 120 m от курьера?'), findsOneWidget);
       expect(
-        find.textContaining('Merdan возьмёт с гостя 135.00 m'),
+        find.textContaining('Merdan возьмёт с гостя 135 m'),
         findsOneWidget,
       );
     },
@@ -245,8 +245,8 @@ void main() {
     expect(tester.takeException(), isNull);
     await tester.tap(_courierPaid);
     await tester.pumpAndSettle();
-    expect(find.text('Принять 120.00 m от курьера?'), findsOneWidget);
-    await tester.tap(find.text('Принять 120.00 m'));
+    expect(find.text('Принять 120 m от курьера?'), findsOneWidget);
+    await tester.tap(find.text('Принять 120 m'));
     await tester.pumpAndSettle();
 
     expect(harness.ordersApi.payments.single.amount, 120);
@@ -283,7 +283,7 @@ void main() {
     await tester.tap(_courierPaid, warnIfMissed: false);
     await tester.pumpAndSettle();
 
-    expect(find.text('Принять 120.00 m от курьера?'), findsNothing);
+    expect(find.text('Принять 120 m от курьера?'), findsNothing);
     expect(harness.ordersApi.payments, isEmpty);
     // И «Оплатить» рядом тоже нет: права те же, что в карточке.
     expect(_otherPay, findsNothing);
@@ -301,7 +301,7 @@ void main() {
     expect(find.text('Курьер сдал деньги'), findsOneWidget);
     await tester.tap(_courierPaid);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Принять 120.00 m'));
+    await tester.tap(find.text('Принять 120 m'));
     await tester.pumpAndSettle();
 
     expect(harness.ordersApi.payments.single.amount, 120);
@@ -336,7 +336,7 @@ void main() {
 
     await tester.tap(_cardReceived);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Принять 135.00 m'));
+    await tester.tap(find.text('Принять 135 m'));
     await tester.pumpAndSettle();
 
     final payment = harness.ordersApi.payments.single;
@@ -574,7 +574,7 @@ void main() {
 
     await tester.tap(_courierPaid);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Принять 120.00 m'));
+    await tester.tap(find.text('Принять 120 m'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 800));
 

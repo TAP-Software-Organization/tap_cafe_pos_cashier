@@ -1176,11 +1176,7 @@ class PosOrderCard extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (order.hasMoneyBreakdown) ...[
-              _moneyRow(
-                context,
-                l10n.subtotal,
-                order.subtotal.toStringAsFixed(2),
-              ),
+              _moneyRow(context, l10n.subtotal, Money.amount(order.subtotal)),
               // A line per promotion, named. "Скидка" alone told a guest that
               // something had happened to the price and not what.
               for (final line in discountLines(
@@ -1197,7 +1193,7 @@ class PosOrderCard extends StatelessWidget {
                 _moneyRow(
                   context,
                   line.label,
-                  '-${line.amount.toStringAsFixed(2)}',
+                  '-${Money.amount(line.amount)}',
                   color: AppColors.ok,
                 ),
               if (order.deliveryFee > 0)
@@ -1221,7 +1217,7 @@ class PosOrderCard extends StatelessWidget {
                   order.serviceChargePercent != null
                       ? '${l10n.serviceCharge} ${order.serviceChargePercent!.toStringAsFixed(0)}%'
                       : l10n.serviceCharge,
-                  order.serviceCharge.toStringAsFixed(2),
+                  Money.amount(order.serviceCharge),
                 ),
               // Каждая услуга своей строкой, а не одной суммой: «итого на 240
               // больше» кассир не объяснит гостю, а «VIP-комната 200» и

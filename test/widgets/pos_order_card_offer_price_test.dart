@@ -111,18 +111,18 @@ void main() {
   ) async {
     await _pump(tester, _order(discountAmount: '2.00'));
 
-    expect(_inDishRow('8.00 m'), findsOneWidget);
-    expect(_inDishRow('10.00 m'), findsOneWidget);
+    expect(_inDishRow('8 m'), findsOneWidget);
+    expect(_inDishRow('10 m'), findsOneWidget);
   });
 
   testWidgets('and strikes the old price, not the new one', (tester) async {
     await _pump(tester, _order(discountAmount: '2.00'));
 
     expect(
-      _priceCell(tester, '10.00 m').style?.decoration,
+      _priceCell(tester, '10 m').style?.decoration,
       TextDecoration.lineThrough,
     );
-    expect(_priceCell(tester, '8.00 m').style?.decoration, isNull);
+    expect(_priceCell(tester, '8 m').style?.decoration, isNull);
   });
 
   testWidgets('a dish no offer reached shows one price, unstruck', (
@@ -130,9 +130,9 @@ void main() {
   ) async {
     await _pump(tester, _order());
 
-    expect(_inDishRow('10.00 m'), findsOneWidget);
-    expect(_inDishRow('8.00 m'), findsNothing);
-    expect(_priceCell(tester, '10.00 m').style?.decoration, isNull);
+    expect(_inDishRow('10 m'), findsOneWidget);
+    expect(_inDishRow('8 m'), findsNothing);
+    expect(_priceCell(tester, '10 m').style?.decoration, isNull);
   });
 
   /// A cancelled line is already crossed out for being cancelled. Pairing two
@@ -145,9 +145,9 @@ void main() {
       _order(discountAmount: '2.00', itemStatus: 'CANCELLED', billed: false),
     );
 
-    expect(_inDishRow('8.00 m'), findsNothing);
+    expect(_inDishRow('8 m'), findsNothing);
     expect(
-      _priceCell(tester, '10.00 m').style?.decoration,
+      _priceCell(tester, '10 m').style?.decoration,
       TextDecoration.lineThrough,
     );
   });

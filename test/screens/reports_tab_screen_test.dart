@@ -306,16 +306,16 @@ void main() {
       // «Получено денег» — крупным итогом и итогом равенства под ним:
       // оплачено + погашенные долги − возвраты.
       expect(find.text('Получено денег'), findsNWidgets(2));
-      expect(find.text('1134.00 m'), findsNWidgets(2));
+      expect(find.text('1134 m'), findsNWidgets(2));
       expect(find.text('Оплачено на кассе'), findsOneWidget);
-      expect(find.text('1100.00 m'), findsOneWidget);
+      expect(find.text('1100 m'), findsOneWidget);
       // «В долг» — рядом с равенством, за чертой, вместе с числом заказов.
       expect(find.textContaining('В долг · '), findsOneWidget);
       expect(find.text('140.50 m'), findsOneWidget);
       expect(find.textContaining('Погашено долгов'), findsOneWidget);
-      expect(find.text('54.00 m'), findsOneWidget);
+      expect(find.text('54 m'), findsOneWidget);
       expect(find.text('Возвраты'), findsOneWidget);
-      expect(find.text('20.00 m'), findsOneWidget);
+      expect(find.text('20 m'), findsOneWidget);
       // +24% on the 1000 before.
       expect(find.textContaining('24%'), findsOneWidget);
     });
@@ -326,7 +326,7 @@ void main() {
       // The till's own payments, not what the guests said they would use.
       expect(find.text('Принятые оплаты'), findsOneWidget);
       expect(find.text('Наличные'), findsOneWidget);
-      expect(find.text('800.00 m'), findsOneWidget);
+      expect(find.text('800 m'), findsOneWidget);
       // Каналы — на соседней вкладке той же карточки.
       expect(find.text('В зале'), findsNothing);
       await openTab(tester, 'По каналам');
@@ -420,7 +420,7 @@ void main() {
     testWidgets('an empty answer does not break the screen', (tester) async {
       await pump(tester, {'sales': <String, dynamic>{}});
 
-      expect(find.text('0.00 m'), findsWidgets);
+      expect(find.text('0 m'), findsWidgets);
       await openTab(tester, 'По дням');
       expect(find.text('За этот период продаж нет'), findsOneWidget);
     });
@@ -708,7 +708,7 @@ void main() {
       // Категория без папки стоит сама по себе, как и до папок.
       expect(inPanel('Mains'), findsOneWidget);
       // 150 + 100 — сумма папки, а не её самой большой категории.
-      expect(find.text('250.00 m'), findsOneWidget);
+      expect(find.text('250 m'), findsOneWidget);
     });
 
     testWidgets('по категориям: папка разворачивается в свои категории', (
@@ -816,7 +816,7 @@ void main() {
       expect(box.asked.last.$1, 'debts');
       expect(box.asked.last.$2, {'status': 'open'});
       expect(find.text('Aman'), findsOneWidget);
-      expect(find.text('54.00 m'), findsWidgets);
+      expect(find.text('54 m'), findsWidgets);
       expect(find.text('№12'), findsOneWidget);
     });
   });
@@ -1083,7 +1083,7 @@ void main() {
     expect(find.text('Заказ № 7'), findsWidgets);
     expect(find.text('1 × Чай'), findsOneWidget);
     // В строке списка и в «Итого» под ним.
-    expect(find.text('106.00 m'), findsWidgets);
+    expect(find.text('106 m'), findsWidgets);
 
     await open('Журнал');
     expect(find.text('Принята оплата'), findsOneWidget);
@@ -1319,13 +1319,13 @@ void main() {
             .widget<Text>(
               find.descendant(
                 of: find.byKey(const ValueKey('shift-unexplained')),
-                matching: find.text('−40.00 m'),
+                matching: find.text('−40 m'),
               ),
             )
             .data,
-        '−40.00 m',
+        '−40 m',
       );
-      expect(find.text('1160.00 m'), findsWidgets);
+      expect(find.text('1160 m'), findsWidgets);
       expect(find.text('не вводили'), findsOneWidget);
       expect(find.textContaining('хлеб'), findsOneWidget);
     });
@@ -1448,7 +1448,7 @@ void main() {
       expect(find.text('51'), findsWidgets);
       // Средний чек считается здесь: 8855.50 на 51 счёт.
       expect(find.text('173.64 m'), findsOneWidget);
-      expect(find.text('8799.00 m'), findsOneWidget);
+      expect(find.text('8799 m'), findsOneWidget);
       expect(find.text('Обслуживание'), findsOneWidget);
       expect(find.text('Выручка'), findsWidgets);
       expect(find.text('8855.50 m'), findsOneWidget);
@@ -1463,8 +1463,8 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('cash-tab-sales')));
       await tester.pumpAndSettle();
 
-      expect(find.text('1 · 345.00 m · 4 порции'), findsOneWidget);
-      expect(find.text('3 порции · 155.00 m'), findsOneWidget);
+      expect(find.text('1 · 345 m · 4 порции'), findsOneWidget);
+      expect(find.text('3 порции · 155 m'), findsOneWidget);
     });
 
     /// Строки, которых в этом кафе не бывает, молчат: «Время столов 0.00» в
@@ -1498,7 +1498,7 @@ void main() {
       expect(find.byKey(const ValueKey('cash-tab-sales')), findsNothing);
       expect(find.text('Чеков'), findsNothing);
       // А деньги на месте.
-      expect(find.text('1160.00 m'), findsWidgets);
+      expect(find.text('1160 m'), findsWidgets);
     });
 
     testWidgets('an older box: says which box has the report', (tester) async {
@@ -1599,7 +1599,7 @@ void main() {
       expect(find.text('Какие смены показать'), findsOneWidget);
       // The shift that came out 45 short says so in the list, which is what
       // a manager picking one is looking at.
-      expect(find.text('-45.00 m'), findsOneWidget);
+      expect(find.text('-45 m'), findsOneWidget);
       expect(find.text('сошлось'), findsOneWidget);
       // Время смены экран пишет в поясе кассы, а сборка идёт по UTC: ждём то
       // же время в поясе машины, а не ашхабадские 21:00.
@@ -1723,7 +1723,7 @@ void main() {
 
       expect(find.text('НК-41'), findsOneWidget);
       // Принято всего, и то же самое по единственному поставщику.
-      expect(find.text('1550.00 m'), findsWidgets);
+      expect(find.text('1550 m'), findsWidgets);
       expect(find.text('Süýt öýi'), findsWidgets);
       expect(find.text('Аман'), findsWidgets);
       // Период спрошен днями того же отчёта, мгновениями.
@@ -1782,7 +1782,7 @@ void main() {
       // Три страницы: 200, 200 и неполные 50 — на неполной остановились.
       expect(api.skips, [0, 200, 400]);
       // Все 450 накладных по 10 — сложились целиком, без обрезки.
-      expect(find.text('4500.00 m'), findsWidgets);
+      expect(find.text('4500 m'), findsWidgets);
     });
 
     testWidgets('пусто: говорит, что за период ничего не было', (tester) async {

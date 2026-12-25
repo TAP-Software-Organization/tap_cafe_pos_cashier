@@ -119,15 +119,20 @@ String _kind(AppLocalizations l10n, String? kind) => switch (kind) {
   _ => l10n.reconKindOther,
 };
 
-/// Signed money: `+12.00 m` / `−12.00 m` / `0.00 m`.
-String _signed(double v) {
-  if (v.abs() < 0.005) return rpMoney(0);
-  return v < 0 ? '−${rpMoney(-v)}' : '+${rpMoney(v)}';
+/// Signed money for the screen: `+12 m` / `−12.50 m` / `0 m`.
+String _signed(double v, {String Function(num) money = rpMoney}) {
+  if (v.abs() < 0.005) return money(0);
+  return v < 0 ? '−${money(-v)}' : '+${money(v)}';
 }
+
+/// То же для листа: `+12.00 m` / `−12.00 m` / `0.00 m` — на бумаге сумма
+/// всегда с двумя знаками.
+String _paperSigned(double v) => _signed(v, money: rpPaperMoney);
 
 /// То же для отчётов, которые показывают деньги кассы рядом («Общий
 /// отчёт»): знак ставится одним способом.
-String rpSigned(double v) => _signed(v);
+String rpSigned(double v, {String Function(num) money = rpMoney}) =>
+    _signed(v, money: money);
 
 Color? _tone(double? v) => v == null || v.abs() < 0.005
     ? null
@@ -277,21 +282,21 @@ class _ShiftCashBodyState extends State<ShiftCashBody> {
                 children: [
                   RpKpi(
                     label: l10n.rpSystemTotal,
-                    value: rpMoney(t.o('system').n('total')),
+                    value: rpPaperMoney(t.o('system').n('total')),
                     hint: l10n.rpShiftsCount(t.i('shifts')),
                   ),
                   RpKpi(
                     label: l10n.rpCountedCash,
-                    value: rpMoney(t.o('counted').n('cash')),
+                    value: rpPaperMoney(t.o('counted').n('cash')),
                   ),
                   RpKpi(
                     label: l10n.rpTillShortSurplus,
-                    value: _signed(unexplained),
+                    value: _paperSigned(unexplained),
                     tone: unexplained < -0.004 ? DsTone.error : DsTone.neutral,
                   ),
                   RpKpi(
                     label: l10n.rpRealMoney,
-                    value: rpMoney(t.n('realMoney')),
+                    value: rpPaperMoney(t.n('realMoney')),
                     tone: DsTone.brand,
                   ),
                 ],
@@ -326,17 +331,17 @@ class _ShiftCashBodyState extends State<ShiftCashBody> {
                         [
                           rpDayMonth(rpYmd(day.s('day')) ?? DateTime(2000)),
                           '${day.i('shifts')}',
-                          rpMoney(day.o('system').n('total')),
-                          _signed(day.o('unexplained').n('total')),
-                          RpStrong(rpMoney(day.n('realMoney'))),
+                          rpPaperMoney(day.o('system').n('total')),
+                          _paperSigned(day.o('unexplained').n('total')),
+                          RpStrong(rpPaperMoney(day.n('realMoney'))),
                         ],
                     ],
                     totals: [
                       l10n.rpTotal,
                       '${t.i('shifts')}',
-                      rpMoney(t.o('system').n('total')),
-                      _signed(unexplained),
-                      rpMoney(t.n('realMoney')),
+                      rpPaperMoney(t.o('system').n('total')),
+                      _paperSigned(unexplained),
+                      rpPaperMoney(t.n('realMoney')),
                     ],
                   ),
                 ),
@@ -1119,7 +1124,15 @@ class SalesLines extends StatelessWidget {
   final ReportJson s;
 
   /// Строки продаж смены — данными: из них и лист, и вкладка «Продажи».
-  static List<RpLine> linesOf(AppLocalizations l10n, ReportJson s) {
+  ///
+  /// [paper] — суммы для листа: всегда с двумя знаками, как на чеке. Экран
+  /// показывает те же строки в своём виде («12 m»).
+  static List<RpLine> linesOf(
+    AppLocalizations l10n,
+    ReportJson s, {
+    bool paper = false,
+  }) {
+    final String Function(num) money = paper ? rpPaperMoney : rpMoney;
     if (!s.has('sales')) return const [];
     final v = s.o('sales');
     final bills = v.i('bills');
@@ -1129,35 +1142,35 @@ class SalesLines extends StatelessWidget {
       RpLine(l10n.rpShiftBills, '$bills', indent: true),
       RpLine(
         l10n.rpShiftAverage,
-        rpMoney(bills > 0 ? revenue / bills : 0),
+        money(bills > 0 ? revenue / bills : 0),
         indent: true,
       ),
-      RpLine(l10n.rpShiftDishes, rpMoney(v.n('dishes')), indent: true),
+      RpLine(l10n.rpShiftDishes, money(v.n('dishes')), indent: true),
       if (v.n('tableTime') != 0)
-        RpLine(l10n.rpShiftTableTime, rpMoney(v.n('tableTime')), indent: true),
+        RpLine(l10n.rpShiftTableTime, money(v.n('tableTime')), indent: true),
       if (v.n('serviceCharges') != 0)
+        RpLine(l10n.rpShiftService, money(v.n('serviceCharges')), indent: true),
+      if (v.n('delivery') != 0)
+        RpLine(l10n.rpDelivery, money(v.n('delivery')), indent: true),
+      if (v.n('booking') != 0)
+        RpLine(l10n.rpShiftBooking, money(v.n('booking')), indent: true),
+      if (v.n('tax') != 0)
+        RpLine(l10n.rpShiftTax, money(v.n('tax')), indent: true),
+      if (v.n('discounts') != 0)
         RpLine(
-          l10n.rpShiftService,
-          rpMoney(v.n('serviceCharges')),
+          l10n.rpShiftDiscounts,
+          _signed(-v.n('discounts'), money: money),
           indent: true,
         ),
-      if (v.n('delivery') != 0)
-        RpLine(l10n.rpDelivery, rpMoney(v.n('delivery')), indent: true),
-      if (v.n('booking') != 0)
-        RpLine(l10n.rpShiftBooking, rpMoney(v.n('booking')), indent: true),
-      if (v.n('tax') != 0)
-        RpLine(l10n.rpShiftTax, rpMoney(v.n('tax')), indent: true),
-      if (v.n('discounts') != 0)
-        RpLine(l10n.rpShiftDiscounts, _signed(-v.n('discounts')), indent: true),
-      RpLine(l10n.rpShiftRevenue, rpMoney(revenue), strong: true),
+      RpLine(l10n.rpShiftRevenue, money(revenue), strong: true),
       if (v.n('onCredit') != 0)
-        RpLine(l10n.rpShiftOnCredit, rpMoney(v.n('onCredit')), indent: true),
+        RpLine(l10n.rpShiftOnCredit, money(v.n('onCredit')), indent: true),
       RpLine(l10n.rpShiftCancels, '', strong: true),
       RpLine(
         l10n.rpShiftCancelled,
         v.i('cancelledCount') == 0
             ? '0'
-            : '${v.i('cancelledCount')} · ${rpMoney(v.n('cancelledTotal'))}'
+            : '${v.i('cancelledCount')} · ${money(v.n('cancelledTotal'))}'
                   ' · ${l10n.rpShiftPortions(v.i('cancelledItemsCount'))}',
         indent: true,
         color: v.i('cancelledCount') == 0 ? null : AppColors.textWarning,
@@ -1167,7 +1180,7 @@ class SalesLines extends StatelessWidget {
         v.i('voidedItemsCount') == 0
             ? '0'
             : '${l10n.rpShiftPortions(v.i('voidedItemsCount'))}'
-                  ' · ${rpMoney(v.n('voidedItemsTotal'))}',
+                  ' · ${money(v.n('voidedItemsTotal'))}',
         indent: true,
         color: v.i('voidedItemsCount') == 0 ? null : AppColors.textWarning,
       ),
@@ -1176,7 +1189,8 @@ class SalesLines extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final lines = linesOf(l10nOf(context), s);
+    // Виджетом эти строки лежат только в наборе для листа.
+    final lines = linesOf(l10nOf(context), s, paper: true);
     if (lines.isEmpty) return const SizedBox.shrink();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1206,11 +1220,11 @@ class CashLines extends StatelessWidget {
     final unexplained = s.o('unexplained').n('total');
 
     final rows = <Widget>[
-      RpLine(l10n.rpSystemTotal, rpMoney(sys.n('total')), strong: true),
-      RpLine(l10n.paymentCash, rpMoney(sys.n('cash')), indent: true),
-      RpLine(l10n.paymentCard, rpMoney(sys.n('card')), indent: true),
+      RpLine(l10n.rpSystemTotal, rpPaperMoney(sys.n('total')), strong: true),
+      RpLine(l10n.paymentCash, rpPaperMoney(sys.n('cash')), indent: true),
+      RpLine(l10n.paymentCard, rpPaperMoney(sys.n('card')), indent: true),
       if (sys.n('other') != 0)
-        RpLine(l10n.rpOtherMethods, rpMoney(sys.n('other')), indent: true),
+        RpLine(l10n.rpOtherMethods, rpPaperMoney(sys.n('other')), indent: true),
       RpLine(l10n.rpTillMoney, '', strong: true),
       // С чем ящик открыли (Расул, 25 дек 2026). Число — как его прислал
       // бокс; на лист строка не идёт, он остаётся прежним.
@@ -1221,55 +1235,67 @@ class CashLines extends StatelessWidget {
           indent: true,
           key: const ValueKey('shift-opening-cash'),
         ),
-      RpLine(l10n.drawerCashIn, _signed(till.n('cashIn')), indent: true),
-      RpLine(l10n.drawerExpenses, _signed(-till.n('expenses')), indent: true),
-      RpLine(l10n.drawerAdvances, _signed(-till.n('advances')), indent: true),
-      RpLine(l10n.drawerCashOut, _signed(-till.n('cashOut')), indent: true),
+      RpLine(l10n.drawerCashIn, _paperSigned(till.n('cashIn')), indent: true),
+      RpLine(
+        l10n.drawerExpenses,
+        _paperSigned(-till.n('expenses')),
+        indent: true,
+      ),
+      RpLine(
+        l10n.drawerAdvances,
+        _paperSigned(-till.n('advances')),
+        indent: true,
+      ),
+      RpLine(
+        l10n.drawerCashOut,
+        _paperSigned(-till.n('cashOut')),
+        indent: true,
+      ),
       RpLine(l10n.rpExpected, '', strong: true),
-      RpLine(l10n.rpDrawerCash, rpMoney(exp.n('cash')), indent: true),
-      RpLine(l10n.rpCardTerminal, rpMoney(exp.n('card')), indent: true),
+      RpLine(l10n.rpDrawerCash, rpPaperMoney(exp.n('cash')), indent: true),
+      RpLine(l10n.rpCardTerminal, rpPaperMoney(exp.n('card')), indent: true),
       RpLine(l10n.rpCounted, '', strong: true),
       RpLine(
         l10n.rpDrawerCash,
-        cnt.has('cash') ? rpMoney(cnt.n('cash')) : l10n.rpNotCounted,
+        cnt.has('cash') ? rpPaperMoney(cnt.n('cash')) : l10n.rpNotCounted,
         indent: true,
       ),
       RpLine(
         l10n.rpCardTerminal,
-        cnt.has('card') ? rpMoney(cnt.n('card')) : l10n.rpNotCounted,
+        cnt.has('card') ? rpPaperMoney(cnt.n('card')) : l10n.rpNotCounted,
         indent: true,
       ),
       RpLine(
         l10n.cashDifference,
-        _signed(diff.n('total')),
+        _paperSigned(diff.n('total')),
         strong: true,
         color: _tone(diff.n('total')),
       ),
       RpLine(
         l10n.paymentCash,
-        diffCash == null ? '—' : _signed(diffCash),
+        diffCash == null ? '—' : _paperSigned(diffCash),
         indent: true,
         color: _tone(diffCash),
       ),
       RpLine(
         l10n.paymentCard,
-        diffCard == null ? '—' : _signed(diffCard),
+        diffCard == null ? '—' : _paperSigned(diffCard),
         indent: true,
         color: _tone(diffCard),
       ),
       RpLine(
         l10n.rpExplained,
-        _signed(s.o('explained').n('total')),
+        _paperSigned(s.o('explained').n('total')),
         indent: true,
       ),
       RpLine(
         l10n.rpTillShortSurplus,
-        _signed(unexplained),
+        _paperSigned(unexplained),
         indent: true,
         color: _tone(unexplained),
         key: const ValueKey('shift-unexplained'),
       ),
-      RpLine(l10n.rpRealMoney, rpMoney(s.n('realMoney')), strong: true),
+      RpLine(l10n.rpRealMoney, rpPaperMoney(s.n('realMoney')), strong: true),
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

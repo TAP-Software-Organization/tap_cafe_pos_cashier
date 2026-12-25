@@ -120,7 +120,7 @@ void main() {
       await tester.pumpAndSettle();
 
       await _type(tester, '5360');
-      expect(find.text('Недостача -20.00 m'), findsOneWidget);
+      expect(find.text('Недостача -20 m'), findsOneWidget);
 
       // Касание поля терминала переводит панель на него.
       await tester.tap(find.byKey(const ValueKey('counted-card')));

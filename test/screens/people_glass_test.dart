@@ -145,11 +145,11 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('debt-row-1')));
     await tester.pumpAndSettle();
-    expect(find.text('Принять 350.00 m'), findsOneWidget);
+    expect(find.text('Принять 350 m'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('debt-row-3')));
     await tester.pumpAndSettle();
-    expect(find.text('Принять 300.00 m'), findsOneWidget);
+    expect(find.text('Принять 300 m'), findsOneWidget);
 
     // Первая цифра заменяет подставленный остаток; больше остатка — нельзя.
     Finder key(String k) =>
@@ -158,22 +158,22 @@ void main() {
       await tester.tap(key(k));
     }
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Принять 900.00 m'), warnIfMissed: false);
+    await tester.tap(find.text('Принять 900 m'), warnIfMissed: false);
     await tester.pumpAndSettle();
     expect(box.repaid, isEmpty);
 
     await tester.tap(find.bySemanticsLabel('Стереть'));
     await tester.tap(find.text('Карта'));
     await tester.pumpAndSettle();
-    final take = tester.getCenter(find.text('Принять 90.00 m'));
-    await tester.tap(find.text('Принять 90.00 m'));
+    final take = tester.getCenter(find.text('Принять 90 m'));
+    await tester.tap(find.text('Принять 90 m'));
     await tester.pumpAndSettle();
     expect(box.repaid.single, ('3', 'CARD', 90.0));
 
     // Часть принята: панель снова пустая, с подтверждением; второе касание
     // в ту же точку ничего не шлёт.
     expect(find.byKey(const ValueKey('debt-panel-empty')), findsOneWidget);
-    expect(find.text('Принято: 90.00 m'), findsOneWidget);
+    expect(find.text('Принято: 90 m'), findsOneWidget);
     expect(find.textContaining('Принять'), findsNothing);
     await tester.tapAt(take);
     await tester.pumpAndSettle();
@@ -192,8 +192,8 @@ void main() {
     );
     await tester.tap(find.byKey(const ValueKey('debt-row-1')));
     await tester.pumpAndSettle();
-    final take = tester.getCenter(find.text('Принять 350.00 m'));
-    await tester.tap(find.text('Принять 350.00 m'));
+    final take = tester.getCenter(find.text('Принять 350 m'));
+    await tester.tap(find.text('Принять 350 m'));
     await tester.pumpAndSettle();
     expect(box.repaid.single, ('1', 'CASH', 350.0));
 
@@ -202,7 +202,7 @@ void main() {
     expect(find.byKey(const ValueKey('debt-row-1')), findsNothing);
     expect(find.byKey(const ValueKey('debt-row-2')), findsOneWidget);
     expect(find.byKey(const ValueKey('debt-panel-empty')), findsOneWidget);
-    expect(find.text('Принято: 350.00 m'), findsOneWidget);
+    expect(find.text('Принято: 350 m'), findsOneWidget);
     expect(find.textContaining('Принять'), findsNothing);
     expect(find.text('Перенести'), findsNothing);
     await tester.tapAt(take);
@@ -223,7 +223,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // Оба касания — до того, как нарисован кадр с выключенной кнопкой.
-    final take = tester.getCenter(find.text('Принять 350.00 m'));
+    final take = tester.getCenter(find.text('Принять 350 m'));
     await tester.tapAt(take);
     await tester.tapAt(take);
     await tester.pump();
@@ -245,7 +245,7 @@ void main() {
     box.gate!.complete();
     await tester.pumpAndSettle();
     expect(find.textContaining('касса закрыта'), findsOneWidget);
-    expect(find.text('Принять 350.00 m'), findsOneWidget);
+    expect(find.text('Принять 350 m'), findsOneWidget);
     expect(box.repaid, hasLength(1));
   });
 
@@ -456,12 +456,12 @@ void main() {
     expect(find.text('Пн–Чт · 22:00–02:00'), findsOneWidget);
     expect(find.text('25.12 — 31.12'), findsOneWidget);
     expect(find.text('Каждый день'), findsNWidgets(4));
-    expect(find.text('Заказ от 500.00 m'), findsOneWidget);
+    expect(find.text('Заказ от 500 m'), findsOneWidget);
     // Что даёт акция: суммы — через Money.
     expect(find.text('−10 % · на заказ'), findsOneWidget);
-    expect(find.text('−15 % (макс 150.00 m) · на заказ'), findsOneWidget);
-    expect(find.text('Цена 65.00 m · на позиции'), findsOneWidget);
-    expect(find.text('−50.00 m · на заказ'), findsOneWidget);
+    expect(find.text('−15 % (макс 150 m) · на заказ'), findsOneWidget);
+    expect(find.text('Цена 65 m · на позиции'), findsOneWidget);
+    expect(find.text('−50 m · на заказ'), findsOneWidget);
     // «Выкл» и «эксклюзив» — метками, а не хвостом строки.
     expect(find.text('эксклюзив'), findsOneWidget);
     expect(find.text('выкл'), findsNWidgets(2));

@@ -128,19 +128,19 @@ class _TableTimeReportViewState extends State<TableTimeReportView> {
                 children: [
                   RpKpi(
                     label: l10n.ttReportTotal,
-                    value: rpMoney(report.revenue),
+                    value: rpPaperMoney(report.revenue),
                     tone: DsTone.brand,
                   ),
                   RpKpi(
                     label: l10n.ttReportTime,
-                    value: rpMoney(report.timeRevenue),
+                    value: rpPaperMoney(report.timeRevenue),
                     hint: share == null
                         ? null
                         : l10n.ttReportShareOfTime(share),
                   ),
                   RpKpi(
                     label: l10n.ttReportFood,
-                    value: rpMoney(report.foodRevenue),
+                    value: rpPaperMoney(report.foodRevenue),
                   ),
                   RpKpi(
                     label: l10n.ttReportHours,
@@ -186,9 +186,9 @@ class _TableTimeReportViewState extends State<TableTimeReportView> {
                         '${row.sessions}',
                         humanMinutes(l10n, row.minutes),
                         '${row.occupancy}%',
-                        rpMoney(row.timeRevenue),
-                        rpMoney(row.foodRevenue),
-                        RpStrong(rpMoney(row.revenue)),
+                        rpPaperMoney(row.timeRevenue),
+                        rpPaperMoney(row.foodRevenue),
+                        RpStrong(rpPaperMoney(row.revenue)),
                       ],
                   ],
                   totals: [
@@ -196,9 +196,9 @@ class _TableTimeReportViewState extends State<TableTimeReportView> {
                     '${rows.fold<int>(0, (sum, r) => sum + r.sessions)}',
                     humanMinutes(l10n, report.minutes),
                     null,
-                    rpMoney(report.timeRevenue),
-                    rpMoney(report.foodRevenue),
-                    rpMoney(report.revenue),
+                    rpPaperMoney(report.timeRevenue),
+                    rpPaperMoney(report.foodRevenue),
+                    rpPaperMoney(report.revenue),
                   ],
                 ),
               ),

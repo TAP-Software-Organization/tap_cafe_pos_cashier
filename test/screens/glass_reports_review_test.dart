@@ -151,15 +151,15 @@ void main() {
       await openGlassReport(tester, ReportSection.dishes);
       await tester.tap(find.text('Шашлыки').first);
       await tester.pumpAndSettle();
-      expect(find.text('3610.00 m'), findsWidgets);
+      expect(find.text('3610 m'), findsWidgets);
       final today = await printedPaper(tester);
       expect(today, contains('3610.00 m'));
 
       await _period(tester, 'Прошлая');
       // Категория осталась открытой, но цифры — прошлой смены.
       expect(find.text('Шашлык из баранины'), findsWidgets);
-      expect(find.text('1111.00 m'), findsWidgets);
-      expect(find.text('3610.00 m'), findsNothing);
+      expect(find.text('1111 m'), findsWidgets);
+      expect(find.text('3610 m'), findsNothing);
       final paper = await printedPaper(tester);
       expect(paper, startsWith('# Шашлыки\n# 24.12'));
       expect(paper, contains('1111.00 m'));
@@ -204,8 +204,8 @@ void main() {
       expect(inDay('2026-12-25', 'не вводили'), findsOneWidget);
       expect(inDay('2026-12-25', 'сошлось'), findsNothing);
       // Ноль разницы у непересчитанного дня числом не стоит.
-      expect(inDay('2026-12-25', '0.00 m'), findsNothing);
-      expect(inDay('2026-12-24', '−20.00 m'), findsOneWidget);
+      expect(inDay('2026-12-25', '0 m'), findsNothing);
+      expect(inDay('2026-12-24', '−20 m'), findsOneWidget);
       expect(inDay('2026-12-24', 'не вводили'), findsNothing);
     });
 
@@ -426,11 +426,11 @@ void main() {
     final tile = find.byKey(const ValueKey('cash-shift-s-24'));
     if (tile.evaluate().isNotEmpty) {
       expect(
-        find.descendant(of: tile, matching: find.textContaining('20.00')),
+        find.descendant(of: tile, matching: find.textContaining('20 m')),
         findsOneWidget,
       );
       expect(
-        find.descendant(of: tile, matching: find.textContaining('70.00')),
+        find.descendant(of: tile, matching: find.textContaining('70 m')),
         findsNothing,
       );
     }
@@ -585,7 +585,7 @@ void main() {
     final total = find.byKey(const ValueKey('cancel-total'));
     await tester.ensureVisible(total);
     expect(
-      find.descendant(of: total, matching: find.text('460.00 m')),
+      find.descendant(of: total, matching: find.text('460 m')),
       findsOneWidget,
     );
     expect(find.text('Итого'), findsOneWidget);

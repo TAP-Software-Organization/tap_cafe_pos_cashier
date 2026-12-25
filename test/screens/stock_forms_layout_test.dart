@@ -230,7 +230,7 @@ void main() {
         await key('0');
         await key('0');
         await tester.pumpAndSettle();
-        expect(find.text('800.00 m'), findsWidgets);
+        expect(find.text('800 m'), findsWidgets);
         expect(tester.takeException(), isNull);
       });
 

@@ -133,12 +133,12 @@ void main() {
     );
 
     // Позиция стоит 1 за грамм, в карте сто граммов.
-    expect(find.textContaining('себестоимость: 100.00'), findsOneWidget);
+    expect(find.textContaining('себестоимость: 100'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField).first, '250');
     await tester.pumpAndSettle();
 
     // Правишь граммовку — цена меняется, ждать сохранения незачем.
-    expect(find.textContaining('себестоимость: 250.00'), findsOneWidget);
+    expect(find.textContaining('себестоимость: 250'), findsOneWidget);
   });
 }

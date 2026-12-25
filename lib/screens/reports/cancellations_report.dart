@@ -302,22 +302,22 @@ class _CancellationsBodyState extends State<_CancellationsBody> {
                 children: [
                   RpKpi(
                     label: l10n.rpCancelledOrders,
-                    value: rpMoney(t.n('ordersAmount')),
+                    value: rpPaperMoney(t.n('ordersAmount')),
                     hint: l10n.rpOrdersCount(t.i('orders')),
                   ),
                   RpKpi(
                     label: l10n.rpLinesOff,
-                    value: rpMoney(t.n('linesAmount')),
+                    value: rpPaperMoney(t.n('linesAmount')),
                     hint: l10n.rpLinesCount(t.i('lines')),
                   ),
                   RpKpi(
                     label: l10n.rpOnTheHouse,
-                    value: rpMoney(t.n('writeOffsAmount')),
+                    value: rpPaperMoney(t.n('writeOffsAmount')),
                     hint: l10n.rpBillsCount(t.i('writeOffs')),
                   ),
                   RpKpi(
                     label: l10n.rpLostTotal,
-                    value: rpMoney(
+                    value: rpPaperMoney(
                       t.n('ordersAmount') +
                           t.n('linesAmount') +
                           t.n('writeOffsAmount'),
@@ -356,7 +356,7 @@ class _CancellationsBodyState extends State<_CancellationsBody> {
                         rpWhen(r.at('createdAt')),
                         r.s('reason') ?? '—',
                         r.s('by') ?? '—',
-                        rpMoney(r.n('total')),
+                        rpPaperMoney(r.n('total')),
                       ],
                   ],
                   totals: [
@@ -364,7 +364,7 @@ class _CancellationsBodyState extends State<_CancellationsBody> {
                     null,
                     null,
                     null,
-                    rpMoney(rpSum(orders, 'total')),
+                    rpPaperMoney(rpSum(orders, 'total')),
                   ],
                 ),
               ),
@@ -392,7 +392,7 @@ class _CancellationsBodyState extends State<_CancellationsBody> {
                         RpTwoLine(_reason(l10n, r.s('reason')), r.s('note')),
                         rpWhen(r.at('at')),
                         r.s('by') ?? '—',
-                        rpMoney(r.n('amount')),
+                        rpPaperMoney(r.n('amount')),
                       ],
                   ],
                   totals: [
@@ -401,7 +401,7 @@ class _CancellationsBodyState extends State<_CancellationsBody> {
                     null,
                     null,
                     null,
-                    rpMoney(rpSum(items, 'amount')),
+                    rpPaperMoney(rpSum(items, 'amount')),
                   ],
                 ),
               ),
@@ -423,7 +423,7 @@ class _CancellationsBodyState extends State<_CancellationsBody> {
                         rpWhen(r.at('at')),
                         r.s('reason') ?? '—',
                         r.s('by') ?? '—',
-                        rpMoney(r.n('amount')),
+                        rpPaperMoney(r.n('amount')),
                       ],
                   ],
                   totals: [
@@ -431,7 +431,7 @@ class _CancellationsBodyState extends State<_CancellationsBody> {
                     null,
                     null,
                     null,
-                    rpMoney(rpSum(writeOffs, 'amount')),
+                    rpPaperMoney(rpSum(writeOffs, 'amount')),
                   ],
                 ),
               ),

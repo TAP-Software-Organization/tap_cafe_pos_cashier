@@ -19,6 +19,14 @@ import '../../widgets/ds/ds.dart';
 
 String rpMoney(num v) => Money.format(v);
 
+/// Сумма для печатного листа: всегда два знака — `12.00 m`.
+///
+/// Экран нулевые копейки прячет ([rpMoney]), бумага — нет: лист читают как
+/// чек, и колонка сумм на нём стоит ровно. Всё, что печать забирает из
+/// дерева ([RpPaperOnly], [RpKpi], [RpLine], [RpTable], [RpBarList],
+/// [RpColumns]), считает суммы этой функцией.
+String rpPaperMoney(num v) => '${v.toStringAsFixed(2)} ${Money.currency}';
+
 /// `07.12`
 String rpDayMonth(DateTime t) =>
     '${t.day.toString().padLeft(2, '0')}.${t.month.toString().padLeft(2, '0')}';
@@ -969,7 +977,7 @@ class RpBarList extends StatefulWidget {
   const RpBarList({
     super.key,
     required this.rows,
-    this.format = rpMoney,
+    this.format = rpPaperMoney,
     this.empty,
   });
 

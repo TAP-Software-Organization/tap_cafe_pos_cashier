@@ -57,10 +57,10 @@ void main() {
       SettleGuestSheet(orderId: 'o12', api: api, orders: FakeOrdersApi()),
     );
 
-    expect(find.text('Время: 60.00 ÷ 2 = 30.00'), findsOneWidget);
+    expect(find.text('Время: 60 ÷ 2 = 30'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('settle-parts-3')));
     await tester.pumpAndSettle();
-    expect(find.text('Время: 60.00 ÷ 3 = 20.00'), findsOneWidget);
+    expect(find.text('Время: 60 ÷ 3 = 20'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('settle-guest-confirm')));
     await tester.pumpAndSettle();
@@ -80,7 +80,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // Доля одного — 12, уходят двое, бумага одна: 24.
-    expect(find.text('Время: 60.00 ÷ 5 × 2 = 24.00'), findsOneWidget);
+    expect(find.text('Время: 60 ÷ 5 × 2 = 24'), findsOneWidget);
     expect(find.byKey(const ValueKey('settle-each-bill')), findsNothing);
 
     await tester.tap(find.byKey(const ValueKey('settle-guest-confirm')));
@@ -102,7 +102,7 @@ void main() {
     await tester.tap(find.text('2 врозь'));
     await tester.pumpAndSettle();
 
-    expect(find.text('2 чека, в каждом 12.00'), findsOneWidget);
+    expect(find.text('2 чека, в каждом 12'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('settle-guest-confirm')));
     await tester.pumpAndSettle();
     expect(api.calls, ['settle parts=5 payer=null leaving=2 bills=2 lines=[]']);
@@ -140,7 +140,7 @@ void main() {
       SettleGuestSheet(orderId: 'o12', api: api, orders: FakeOrdersApi()),
     );
 
-    expect(find.text('Время: 60.00 ÷ 4 = 15.00'), findsOneWidget);
+    expect(find.text('Время: 60 ÷ 4 = 15'), findsOneWidget);
   });
 
   testWidgets('игра без числа гостей — делят как раньше', (tester) async {
@@ -150,7 +150,7 @@ void main() {
       SettleGuestSheet(orderId: 'o12', api: api, orders: FakeOrdersApi()),
     );
 
-    expect(find.text('Время: 60.00 ÷ 2 = 30.00'), findsOneWidget);
+    expect(find.text('Время: 60 ÷ 2 = 30'), findsOneWidget);
   });
 
   testWidgets('партии записаны — рассчитывают игрока', (tester) async {
@@ -162,7 +162,7 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('settle-payer-Мурат')));
     await tester.pumpAndSettle();
-    expect(find.text('Партии · Мурат: 50.00'), findsOneWidget);
+    expect(find.text('Партии · Мурат: 50'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('settle-guest-confirm')));
     await tester.pumpAndSettle();
     expect(api.calls, [
@@ -259,7 +259,7 @@ void main() {
     );
     expect(find.textContaining('VIP 1'), findsOneWidget);
     expect(
-      find.text('Гость 1 рассчитался · счёт №5 · −30.00 · ждёт оплаты'),
+      find.text('Гость 1 рассчитался · счёт №5 · −30 · ждёт оплаты'),
       findsOneWidget,
     );
     await tester.pumpWidget(const SizedBox());
@@ -449,7 +449,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Стол 3 · 85.00 m'), findsOneWidget);
+    expect(find.text('Стол 3 · 85 m'), findsOneWidget);
     expect(cart.state.billOrderId, 'o12');
   });
 
@@ -478,8 +478,8 @@ void main() {
 
     // Обе суммы видны сразу, без переключения счетов: кассир выбирает по
     // сумме. Вопрос и подпись у «+» — тоже на виду.
-    expect(find.text('85.00 m · Попросили счёт'), findsOneWidget);
-    expect(find.text('20.00 m'), findsOneWidget);
+    expect(find.text('85 m · Попросили счёт'), findsOneWidget);
+    expect(find.text('20 m'), findsOneWidget);
     expect(find.text('№12'), findsOneWidget);
     expect(find.text('№13'), findsOneWidget);
     expect(

@@ -116,7 +116,7 @@ void main() {
     expect(find.text('15.12 14:05'), findsOneWidget);
     expect(find.text('Хлебозавод'), findsOneWidget);
     expect(find.text('№ A-17'), findsOneWidget);
-    expect(find.text('1000.00'), findsOneWidget);
+    expect(find.text('1000'), findsOneWidget);
     expect(find.text('1 строк · Склад · принял: kladovshchik'), findsOneWidget);
   });
 
@@ -161,9 +161,9 @@ void main() {
     expect(api.opened, ['inv-1']);
     expect(find.text('Багет'), findsOneWidget);
     // Так, как принимали: десять килограммов по сто, а не граммы.
-    expect(find.text('10 кг × 100.00'), findsOneWidget);
+    expect(find.text('10 кг × 100'), findsOneWidget);
     expect(find.text('10000 г'), findsOneWidget);
-    expect(find.text('1000.00'), findsWidgets);
+    expect(find.text('1000'), findsWidgets);
   });
 
   testWidgets('приходов ещё не было — так и написано', (tester) async {
@@ -197,7 +197,7 @@ void main() {
     expect(find.text('отменён'), findsOneWidget);
     expect(find.textContaining('owner'), findsOneWidget);
     expect(find.textContaining('внесли дважды'), findsOneWidget);
-    final total = tester.widget<Text>(find.text('570.00'));
+    final total = tester.widget<Text>(find.text('570'));
     expect(total.style?.decoration, TextDecoration.lineThrough);
   });
 
@@ -218,7 +218,7 @@ void main() {
       ),
     );
     expect(find.text('отменён'), findsNothing);
-    expect(find.text('570.00'), findsOneWidget);
+    expect(find.text('570'), findsOneWidget);
   });
 
   group('фильтры (Расул, 18 дек 2026)', () {

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../utils/money.dart';
 import '../../l10n/app_l10n.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/report_json.dart';
@@ -356,7 +357,7 @@ class _ExpenseFormState extends State<ExpenseForm> {
   late final _amount = TextEditingController(
     text: widget.expense == null
         ? ''
-        : widget.expense!.n('amount').toStringAsFixed(2),
+        : Money.input(widget.expense!.n('amount')),
   );
   late final _paidOn = TextEditingController(
     text: accDayLabel(

@@ -151,7 +151,7 @@ void main() {
       );
 
       expect(find.textContaining('Плата за бронь'), findsOneWidget);
-      expect(find.text('15.00 m'), findsOneWidget);
+      expect(find.text('15 m'), findsOneWidget);
     });
 
     testWidgets('names the offer in the console_s language', (tester) async {
@@ -608,7 +608,7 @@ void main() {
 
     await _pump(tester, order, const Size(1280, 900));
 
-    expect(find.text('64.00 m'), findsOneWidget);
+    expect(find.text('64 m'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -625,8 +625,8 @@ void main() {
 
     await _pump(tester, order, const Size(1280, 900));
 
-    expect(find.text('40.00 m'), findsOneWidget);
-    expect(find.text('60.00 m'), findsOneWidget);
+    expect(find.text('40 m'), findsOneWidget);
+    expect(find.text('60 m'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

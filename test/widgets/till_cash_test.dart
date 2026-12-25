@@ -206,7 +206,7 @@ void main() {
       await tester.enterText(fields.at(0), '100');
       await tester.enterText(fields.at(1), 'аванс');
       await tester.pump();
-      await tester.tap(find.text('Выдать 100.00 m из кассы'));
+      await tester.tap(find.text('Выдать 100 m из кассы'));
       await tester.pump();
       expect(api.sent, isEmpty);
       expect(find.text('Кому выдать аванс'), findsOneWidget);
@@ -243,7 +243,7 @@ void main() {
 
       cash.text = '515.25';
       await tester.pump();
-      expect(find.text('Недостача -5.00 m'), findsOneWidget);
+      expect(find.text('Недостача -5 m'), findsOneWidget);
 
       cash.text = '520.25';
       await tester.pump();
@@ -304,7 +304,7 @@ void main() {
           '390',
         );
         await tester.pump();
-        expect(find.text('Недостача -10.00 m'), findsOneWidget);
+        expect(find.text('Недостача -10 m'), findsOneWidget);
       },
     );
 

@@ -117,10 +117,10 @@ void main() {
     ) async {
       await _pump(tester, order: _order(total: 100, paid: 40));
 
-      expect(find.text('100.00 m'), findsOneWidget); // total
-      expect(find.text('40.00 m'), findsOneWidget); // taken so far
+      expect(find.text('100 m'), findsOneWidget); // total
+      expect(find.text('40 m'), findsOneWidget); // taken so far
       // The remainder is both in the summary and preset in the field.
-      expect(find.text('60.00 m'), findsWidgets);
+      expect(find.text('60 m'), findsWidgets);
     });
 
     testWidgets('the amount defaults to the remainder, not the total', (
@@ -280,7 +280,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(p.captured.map((c) => c.type), ['CASH', 'CARD']);
-      expect(find.textContaining('Наличные 40.00'), findsOneWidget);
+      expect(find.textContaining('Наличные 40'), findsOneWidget);
     });
 
     testWidgets('a refusal is shown, and nothing is lost', (tester) async {
@@ -304,7 +304,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('Сдача'), findsOneWidget);
-        expect(find.textContaining('Принять 100.00'), findsOneWidget);
+        expect(find.textContaining('Принять 100'), findsOneWidget);
 
         await tester.tap(find.textContaining('Принять'));
         await tester.pumpAndSettle();
@@ -323,7 +323,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Пойдёт в счёт'), findsOneWidget);
-      expect(find.textContaining('К оплате 60.00'), findsOneWidget);
+      expect(find.textContaining('К оплате 60'), findsOneWidget);
       expect(find.text('Сдача'), findsNothing);
     });
 
@@ -363,7 +363,7 @@ void main() {
       await tester.tap(find.text('Закрыть без оплаты'));
       await tester.pumpAndSettle();
 
-      expect(find.textContaining('60.00 m не будут получены'), findsOneWidget);
+      expect(find.textContaining('60 m не будут получены'), findsOneWidget);
       expect(find.text('Причина'), findsOneWidget);
     });
 
@@ -388,7 +388,7 @@ void main() {
         'Админ ресторана поел в долг',
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.textContaining('Списать 60.00'));
+      await tester.tap(find.textContaining('Списать 60'));
       await tester.pumpAndSettle();
 
       expect(p.closedWithReason, 'Админ ресторана поел в долг');

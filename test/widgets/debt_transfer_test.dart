@@ -237,8 +237,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Перенести'), findsNothing);
       expect(find.text('Отвязать'), findsNothing);
-      // Оплата — панелью справа: «Принять 15.00 m».
-      expect(find.text('Принять 15.00 m'), findsOneWidget);
+      // Оплата — панелью справа: «Принять 15 m».
+      expect(find.text('Принять 15 m'), findsOneWidget);
     });
 
     testWidgets(
@@ -300,7 +300,7 @@ void main() {
 
       await tester.tap(find.text('Aýna'));
       await tester.pump();
-      await tester.tap(find.text('Перенести 15.00 m'));
+      await tester.tap(find.text('Перенести 15 m'));
       await tester.pump();
       expect(api.calls, isEmpty);
 
@@ -309,7 +309,7 @@ void main() {
         'вычесть из зарплаты',
       );
       await tester.pump();
-      await tester.tap(find.text('Перенести 15.00 m'));
+      await tester.tap(find.text('Перенести 15 m'));
       await tester.pumpAndSettle();
       expect(api.calls.single, {
         'call': 'transfer',

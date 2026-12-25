@@ -229,12 +229,15 @@ class _DebtsBody extends StatelessWidget {
                 children: [
                   RpKpi(
                     label: l10n.rpOwedToCafe,
-                    value: rpMoney(d.n('totalOwed')),
+                    value: rpPaperMoney(d.n('totalOwed')),
                     hint: l10n.rpAllOpenDebts,
                     tone: DsTone.error,
                   ),
                   RpKpi(label: l10n.rpOpenDebts, value: '${d.i('openCount')}'),
-                  RpKpi(label: l10n.rpRepaidShown, value: rpMoney(shownRepaid)),
+                  RpKpi(
+                    label: l10n.rpRepaidShown,
+                    value: rpPaperMoney(shownRepaid),
+                  ),
                 ],
               ),
               RpPanel(
@@ -272,19 +275,21 @@ class _DebtsBody extends StatelessWidget {
                                 ? '№${r.i('orderNumber')}'
                                 : '—',
                             rpWhen(r.at('createdAt')),
-                            rpMoney(r.n('amount')),
+                            rpPaperMoney(r.n('amount')),
                             r.n('repaidAmount') > 0
                                 ? Tooltip(
                                     message: [
                                       for (final p in r.l('payments'))
-                                        '${rpWhen(p.at('createdAt'))} · ${rpMoney(p.n('amount'))} · ${p.s('type') == 'CARD' ? l10n.rpMethodCard : l10n.rpMethodCash}',
+                                        '${rpWhen(p.at('createdAt'))} · ${rpPaperMoney(p.n('amount'))} · ${p.s('type') == 'CARD' ? l10n.rpMethodCard : l10n.rpMethodCash}',
                                     ].join('\n'),
-                                    child: Text(rpMoney(r.n('repaidAmount'))),
+                                    child: Text(
+                                      rpPaperMoney(r.n('repaidAmount')),
+                                    ),
                                   )
                                 : '—',
                             r.n('remaining') > 0
                                 ? RpStrong(
-                                    rpMoney(r.n('remaining')),
+                                    rpPaperMoney(r.n('remaining')),
                                     error: true,
                                   )
                                 : '—',
@@ -296,9 +301,9 @@ class _DebtsBody extends StatelessWidget {
                         l10n.rpTotal,
                         null,
                         null,
-                        rpMoney(rpSum(rows, 'amount')),
-                        rpMoney(shownRepaid),
-                        rpMoney(shownOwed),
+                        rpPaperMoney(rpSum(rows, 'amount')),
+                        rpPaperMoney(shownRepaid),
+                        rpPaperMoney(shownOwed),
                         null,
                         null,
                       ],

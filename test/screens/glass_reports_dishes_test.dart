@@ -110,7 +110,7 @@ void main() {
       }
     }
     // В ячейке — то же, что было в строке: штуки, сумма и доля.
-    for (final t in ['73 шт', '6190.00 m', '57%']) {
+    for (final t in ['73 шт', '6190 m', '57%']) {
       expect(
         find.descendant(of: cat('Шашлыки'), matching: find.text(t)),
         findsOneWidget,

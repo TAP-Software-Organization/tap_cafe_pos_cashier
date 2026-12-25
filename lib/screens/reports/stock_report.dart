@@ -1038,23 +1038,23 @@ class _TurnoverPaper extends StatelessWidget {
           children: [
             RpKpi(
               label: l10n.rpStockAtEnd,
-              value: rpMoney(rpSum(items, 'closingValue')),
+              value: rpPaperMoney(rpSum(items, 'closingValue')),
               hint: end == null ? null : l10n.rpStockAsOf(rpWhen(end)),
               tone: DsTone.brand,
             ),
             RpKpi(
               label: l10n.rpCameIn,
-              value: rpMoney(rpSum(items, 'incomingValue')),
+              value: rpPaperMoney(rpSum(items, 'incomingValue')),
             ),
             RpKpi(
               label: l10n.rpWentOut,
-              value: rpMoney(rpSum(items, 'outgoingValue')),
+              value: rpPaperMoney(rpSum(items, 'outgoingValue')),
               hint:
-                  '${l10n.rpWrittenOff}: ${rpMoney(rpSum(items, 'wasteValue'))}',
+                  '${l10n.rpWrittenOff}: ${rpPaperMoney(rpSum(items, 'wasteValue'))}',
             ),
             RpKpi(
               label: l10n.rpStockAtStart,
-              value: rpMoney(rpSum(items, 'openingValue')),
+              value: rpPaperMoney(rpSum(items, 'openingValue')),
               hint: noBooksYet
                   ? l10n.rpStockNoBooksYet
                   : start == null
@@ -1099,7 +1099,7 @@ class _TurnoverPaper extends StatelessWidget {
                   if (showOther) q(r, other(r)),
                   if (showAdjust) q(r, r.n('adjust')),
                   q(r, r.n('closing')),
-                  RpStrong(rpMoney(r.n('closingValue'))),
+                  RpStrong(rpPaperMoney(r.n('closingValue'))),
                 ],
             ],
             totals: [
@@ -1113,7 +1113,7 @@ class _TurnoverPaper extends StatelessWidget {
               if (showOther) null,
               if (showAdjust) null,
               null,
-              rpMoney(rpSum(items, 'closingValue')),
+              rpPaperMoney(rpSum(items, 'closingValue')),
             ],
           ),
         ),
@@ -1205,7 +1205,7 @@ class _ReceiptsPaper extends StatelessWidget {
           children: [
             RpKpi(
               label: l10n.invoicesHistoryTotal,
-              value: rpMoney(total),
+              value: rpPaperMoney(total),
               tone: DsTone.brand,
             ),
             RpKpi(label: l10n.rpReceiptsCount, value: '${live.length}'),
@@ -1262,7 +1262,7 @@ class _ReceiptsPaper extends StatelessWidget {
                             decoration: TextDecoration.lineThrough,
                           ),
                         )
-                      : RpStrong(rpMoney(i.total)),
+                      : RpStrong(rpPaperMoney(i.total)),
                 ],
             ],
             totals: [
@@ -1272,7 +1272,7 @@ class _ReceiptsPaper extends StatelessWidget {
               null,
               null,
               '$lines',
-              rpMoney(total),
+              rpPaperMoney(total),
             ],
           ),
         ),
@@ -1386,7 +1386,7 @@ class _WastePaper extends StatelessWidget {
           children: [
             RpKpi(
               label: l10n.rpWrittenOff,
-              value: rpMoney(rpSum(d.l('byReason'), 'value')),
+              value: rpPaperMoney(rpSum(d.l('byReason'), 'value')),
               tone: DsTone.error,
             ),
           ],
@@ -1410,14 +1410,14 @@ class _WastePaper extends StatelessWidget {
                       ? l10n.rpNotStated
                       : wasteWord(l10n, r.s('reason')!),
                   _qty(l10n, r.o('product'), r.n('quantity')),
-                  RpStrong(rpMoney(r.n('value'))),
+                  RpStrong(rpPaperMoney(r.n('value'))),
                 ],
             ],
             totals: [
               l10n.rpTotal,
               null,
               null,
-              rpMoney(rpSum(byProduct, 'value')),
+              rpPaperMoney(rpSum(byProduct, 'value')),
             ],
           ),
         ),
@@ -1441,7 +1441,7 @@ class _BalancesPaper extends StatelessWidget {
           children: [
             RpKpi(
               label: l10n.rpStockValue,
-              value: rpMoney(rpSum(rows, 'value')),
+              value: rpPaperMoney(rpSum(rows, 'value')),
               tone: DsTone.brand,
             ),
             RpKpi(
@@ -1477,7 +1477,7 @@ class _BalancesPaper extends StatelessWidget {
                   r.o('product').has('minQty')
                       ? _qty(l10n, r.o('product'), r.o('product').n('minQty'))
                       : '—',
-                  RpStrong(rpMoney(r.n('value'))),
+                  RpStrong(rpPaperMoney(r.n('value'))),
                 ],
             ],
             totals: [
@@ -1485,7 +1485,7 @@ class _BalancesPaper extends StatelessWidget {
               null,
               null,
               null,
-              rpMoney(rpSum(rows, 'value')),
+              rpPaperMoney(rpSum(rows, 'value')),
             ],
           ),
         ),
@@ -1554,7 +1554,7 @@ class _MovementsPaper extends StatelessWidget {
                       : AppColors.textSuccess,
                 ),
               ),
-              r.n('valueDelta') == 0 ? '—' : rpMoney(r.n('valueDelta')),
+              r.n('valueDelta') == 0 ? '—' : rpPaperMoney(r.n('valueDelta')),
               r.o('createdByUser').s('username') ??
                   r.o('createdByUser').s('phone') ??
                   '—',

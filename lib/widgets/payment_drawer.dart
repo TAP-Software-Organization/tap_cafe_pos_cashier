@@ -586,7 +586,7 @@ class _PaymentDrawerState extends State<PaymentDrawer> {
                   keyboardType: const TextInputType.numberWithOptions(
                     decimal: true,
                   ),
-                  hintText: Money.amount(_due),
+                  hintText: Money.input(_due),
                   textAlign: TextAlign.right,
                   style: AppStyle.total.copyWith(
                     fontSize: 36,

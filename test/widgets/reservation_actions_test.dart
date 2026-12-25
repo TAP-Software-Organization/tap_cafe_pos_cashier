@@ -283,8 +283,8 @@ void main() {
       expect(inDialog(find.text('2 ×')), findsOneWidget);
       expect(inDialog(find.text('без лука')), findsOneWidget);
       expect(inDialog(find.text('Салат')), findsOneWidget);
-      expect(inDialog(find.text('90.00 m')), findsOneWidget);
-      expect(inDialog(find.text('118.00 m')), findsOneWidget);
+      expect(inDialog(find.text('90 m')), findsOneWidget);
+      expect(inDialog(find.text('118 m')), findsOneWidget);
       // Только для чтения: в окне одна кнопка — закрыть.
       expect(inDialog(find.byType(GlassPill)), findsOneWidget);
       expect(inDialog(find.byType(TextField)), findsNothing);
@@ -312,7 +312,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Плов'), findsOneWidget);
-      expect(find.text('118.00 m'), findsOneWidget);
+      expect(find.text('118 m'), findsOneWidget);
     });
 
     testWidgets('у брони без предзаказа смотреть нечего', (tester) async {

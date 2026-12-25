@@ -112,7 +112,7 @@ Future<void> _confirm(WidgetTester tester, String orderId) async {
   await tester.tap(_moneyButton(orderId));
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 400));
-  await tester.tap(find.text('Принять 200.00 m'));
+  await tester.tap(find.text('Принять 200 m'));
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 400));
 }
@@ -161,7 +161,7 @@ void main() {
     await tester.tap(_moneyButton('a'), warnIfMissed: false);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
-    expect(find.text('Принять 200.00 m от курьера?'), findsNothing);
+    expect(find.text('Принять 200 m от курьера?'), findsNothing);
     expect(orders.paid, ['a']);
     // И карточку мимоходом не раскрывает: занятая кнопка гасит касание.
     expect(find.byKey(const ValueKey('delivery-panel')), findsNothing);

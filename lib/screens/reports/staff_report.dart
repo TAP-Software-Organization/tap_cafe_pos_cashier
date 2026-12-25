@@ -52,6 +52,8 @@ class _StaffBody extends StatelessWidget {
     final waiters = d.l('waiters');
     final cashiers = d.l('cashiers');
     String dash(double v) => v == 0 ? '—' : rpMoney(v);
+    // То же для листа: сумма на бумаге всегда с двумя знаками.
+    String paperDash(double v) => v == 0 ? '—' : rpPaperMoney(v);
 
     Widget v(String text, {bool strong = false, bool bad = false}) =>
         text == '—'
@@ -185,23 +187,23 @@ class _StaffBody extends StatelessWidget {
                       [
                         Text(_who(l10n, r)),
                         '${r.i('payments')}',
-                        rpMoney(r.n('cash')),
-                        rpMoney(r.n('card')),
-                        dash(r.n('giftCard')),
-                        dash(r.n('debtsRepaid')),
-                        dash(r.n('refunds')),
-                        RpStrong(rpMoney(_received(r))),
+                        rpPaperMoney(r.n('cash')),
+                        rpPaperMoney(r.n('card')),
+                        paperDash(r.n('giftCard')),
+                        paperDash(r.n('debtsRepaid')),
+                        paperDash(r.n('refunds')),
+                        RpStrong(rpPaperMoney(_received(r))),
                       ],
                   ],
                   totals: [
                     l10n.rpTotal,
                     '${rpSum(cashiers, 'payments').round()}',
-                    rpMoney(rpSum(cashiers, 'cash')),
-                    rpMoney(rpSum(cashiers, 'card')),
-                    rpMoney(rpSum(cashiers, 'giftCard')),
-                    rpMoney(rpSum(cashiers, 'debtsRepaid')),
-                    rpMoney(rpSum(cashiers, 'refunds')),
-                    rpMoney(
+                    rpPaperMoney(rpSum(cashiers, 'cash')),
+                    rpPaperMoney(rpSum(cashiers, 'card')),
+                    rpPaperMoney(rpSum(cashiers, 'giftCard')),
+                    rpPaperMoney(rpSum(cashiers, 'debtsRepaid')),
+                    rpPaperMoney(rpSum(cashiers, 'refunds')),
+                    rpPaperMoney(
                       cashiers.fold<double>(0, (t, r) => t + _received(r)),
                     ),
                   ],
@@ -227,12 +229,12 @@ class _StaffBody extends StatelessWidget {
                         Text(_who(l10n, r)),
                         '${r.i('orders')}',
                         '${r.i('guests')}',
-                        rpMoney(r.n('avgCheck')),
-                        dash(r.n('discounts')),
+                        rpPaperMoney(r.n('avgCheck')),
+                        paperDash(r.n('discounts')),
                         r.i('cancelled') == 0
                             ? '—'
                             : RpStrong('${r.i('cancelled')}', error: true),
-                        rpMoney(r.n('revenue')),
+                        rpPaperMoney(r.n('revenue')),
                       ],
                   ],
                   totals: [
@@ -240,9 +242,9 @@ class _StaffBody extends StatelessWidget {
                     '${rpSum(waiters, 'orders').round()}',
                     '${rpSum(waiters, 'guests').round()}',
                     null,
-                    rpMoney(rpSum(waiters, 'discounts')),
+                    rpPaperMoney(rpSum(waiters, 'discounts')),
                     '${rpSum(waiters, 'cancelled').round()}',
-                    rpMoney(rpSum(waiters, 'revenue')),
+                    rpPaperMoney(rpSum(waiters, 'revenue')),
                   ],
                 ),
               ),

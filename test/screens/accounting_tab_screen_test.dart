@@ -19,7 +19,7 @@ void main() {
       expect(find.text('12.2026'), findsOneWidget);
       expect(find.text('Аренда зала'), findsOneWidget);
       expect(find.text('Моющее'), findsOneWidget);
-      expect(find.textContaining('9580.00'), findsWidgets);
+      expect(find.textContaining('9580 m'), findsWidgets);
     });
 
     testWidgets('a payout\'s expense is locked, the others can be changed', (
@@ -112,7 +112,7 @@ void main() {
         'to': '2026-12-09',
       });
       // 25 000 − 9 200 − 9 580 − 20
-      expect(find.textContaining('6200.00'), findsWidgets);
+      expect(find.textContaining('6200 m'), findsWidgets);
       expect(find.text('Аренда'), findsWidgets);
       expect(find.textContaining('2 проданных'), findsOneWidget);
     });
@@ -122,7 +122,7 @@ void main() {
       (tester) async {
         final box = await pumpAccounting(tester, section: AccSection.payroll);
         expect(find.text('Аманов Мерет'), findsWidgets);
-        expect(find.textContaining('1700.00'), findsWidgets);
+        expect(find.textContaining('1700 m'), findsWidgets);
         // Никто не выбран, пока строки не коснулись: «Выплатить» молчит.
         await tester.tap(find.text('Выплатить'), warnIfMissed: false);
         await tester.pumpAndSettle();

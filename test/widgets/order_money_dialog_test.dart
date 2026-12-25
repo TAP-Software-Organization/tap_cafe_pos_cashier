@@ -78,7 +78,7 @@ void main() {
       _order({'discountTotal': '24.80', 'taxTotal': '16.32', 'taxPercent': 10}),
     );
 
-    expect(find.text('188.00 m'), findsOneWidget); // subtotal
+    expect(find.text('188 m'), findsOneWidget); // subtotal
     expect(find.text('-24.80 m'), findsOneWidget); // discount
     expect(find.textContaining('10%'), findsOneWidget); // service charge
     // Total, and again as what is still owed on an untouched bill.
@@ -101,7 +101,7 @@ void main() {
     );
 
     expect(find.text('Счастливые часы'), findsOneWidget);
-    expect(find.text('-20.00 m'), findsOneWidget);
+    expect(find.text('-20 m'), findsOneWidget);
     // What the offers do not explain stays on a plain line, so the figures
     // still add up to the discount beside them.
     expect(find.text('-4.80 m'), findsOneWidget);
@@ -195,7 +195,7 @@ void main() {
     );
 
     expect(find.textContaining('Плата за бронь'), findsOneWidget);
-    expect(find.text('15.00 m'), findsOneWidget);
+    expect(find.text('15 m'), findsOneWidget);
   });
 
   testWidgets('an order with no booking shows no such line', (tester) async {
@@ -221,7 +221,7 @@ void main() {
       ],
     );
 
-    expect(find.text('100.00 m'), findsOneWidget);
+    expect(find.text('100 m'), findsOneWidget);
     expect(find.text('79.52 m'), findsOneWidget);
     expect(find.textContaining('•••• 4242'), findsOneWidget);
     expect(find.textContaining('Наличные'), findsOneWidget);
@@ -242,7 +242,7 @@ void main() {
       ],
     );
 
-    expect(find.textContaining('200.00'), findsOneWidget);
+    expect(find.textContaining('200'), findsOneWidget);
     expect(find.textContaining('20.48'), findsOneWidget);
   });
 
@@ -255,7 +255,7 @@ void main() {
       ],
     );
 
-    final amount = tester.widget<Text>(find.text('50.00 m'));
+    final amount = tester.widget<Text>(find.text('50 m'));
     expect(amount.style?.decoration, TextDecoration.lineThrough);
   });
 

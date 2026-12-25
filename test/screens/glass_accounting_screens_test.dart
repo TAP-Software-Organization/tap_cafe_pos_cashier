@@ -271,10 +271,10 @@ void main() {
       // Вид движения и сколько их — подписью, сумма — числом под ней.
       var x = -1.0;
       for (final (label, value) in const [
-        ('Расход из кассы · × 1', '80.00 m'),
-        ('Аванс · × 1', '500.00 m'),
-        ('Внесение · × 2', '300.00 m'),
-        ('Изъятие · × 2', '0.00 m'),
+        ('Расход из кассы · × 1', '80 m'),
+        ('Аванс · × 1', '500 m'),
+        ('Внесение · × 2', '300 m'),
+        ('Изъятие · × 2', '0 m'),
       ]) {
         final cell = find.descendant(of: totals, matching: find.text(label));
         expect(cell, findsOneWidget, reason: label);
@@ -313,11 +313,11 @@ void main() {
         findsOneWidget,
       );
       final back = tester.widget<Text>(
-        find.descendant(of: table, matching: find.text('-1500.00 m')),
+        find.descendant(of: table, matching: find.text('-1500 m')),
       );
       expect(back.style!.color, AppColors.tintInk);
       final taken = tester.widget<Text>(
-        find.descendant(of: table, matching: find.text('1500.00 m')),
+        find.descendant(of: table, matching: find.text('1500 m')),
       );
       expect(taken.style!.color, AppColors.ink);
       expect(
@@ -386,7 +386,7 @@ void main() {
         _in('acc-template-t1', find.text('с 10.2026, пока не остановят')),
         findsOneWidget,
       );
-      expect(_in('acc-template-t1', find.text('8000.00 m')), findsOneWidget);
+      expect(_in('acc-template-t1', find.text('8000 m')), findsOneWidget);
       expect(_in('acc-template-t1', find.text('Остановить')), findsOneWidget);
       // Остановленный: метка вместо комментария, кнопки нет, строка серая.
       expect(_in('acc-template-t2', find.text('Остановлен')), findsOneWidget);
@@ -397,7 +397,7 @@ void main() {
         findsOneWidget,
       );
       final sum = tester.widget<Text>(
-        _in('acc-template-t2', find.text('400.00 m')),
+        _in('acc-template-t2', find.text('400 m')),
       );
       expect(sum.style!.color, AppColors.ink3);
     });
@@ -470,16 +470,16 @@ void main() {
         box: _Box(answers: {'/accounting/profit': withDiff(20)}),
       );
       // 25 000 − 9 200 = 15 800; − 0 − 0 − 9 580 + 20 = 6 240.
-      expect(_in('acc-profit-total', find.text('6240.00 m')), findsOneWidget);
+      expect(_in('acc-profit-total', find.text('6240 m')), findsOneWidget);
       expect(find.text('с 01.12.2026 по 09.12.2026'), findsOneWidget);
-      for (final v in ['25000.00 m', '9200.00 m', '15800.00 m', '9580.00 m']) {
+      for (final v in ['25000 m', '9200 m', '15800 m', '9580 m']) {
         expect(sign(v), findsOneWidget, reason: v);
       }
       expect(sign('='), findsNWidgets(2));
       expect(sign('−'), findsNWidgets(4));
       expect(sign('+'), findsOneWidget);
       // Излишек — обычным цветом.
-      expect(tester.widget<Text>(sign('20.00 m')).style!.color, AppColors.ink);
+      expect(tester.widget<Text>(sign('20 m')).style!.color, AppColors.ink);
       // Дни — слева, расходы по статьям — справа, обе карточки до низа.
       final days = find.byKey(const ValueKey('acc-profit-rows'));
       final cats = find.byKey(const ValueKey('acc-profit-categories'));
@@ -493,15 +493,15 @@ void main() {
         findsOneWidget,
       );
       expect(
-        find.descendant(of: days, matching: find.text('-1000.00 m')),
+        find.descendant(of: days, matching: find.text('-1000 m')),
         findsOneWidget,
       );
       for (final t in [
         'Аренда',
-        '8000.00 m',
+        '8000 m',
         'Прочее',
-        'из них из кассы: 80.00 m',
-        'из них авансы: 500.00 m',
+        'из них из кассы: 80 m',
+        'из них авансы: 500 m',
       ]) {
         expect(
           find.descendant(of: cats, matching: find.text(t)),
@@ -521,14 +521,8 @@ void main() {
         section: AccSection.profit,
       );
       // Числа те же: 25 000 − 9 200 − 9 580 − 20 = 6 200.
-      expect(_in('acc-profit-total', find.text('6200.00 m')), findsOneWidget);
-      for (final v in [
-        '25000.00 m',
-        '9200.00 m',
-        '15800.00 m',
-        '9580.00 m',
-        '6200.00 m',
-      ]) {
+      expect(_in('acc-profit-total', find.text('6200 m')), findsOneWidget);
+      for (final v in ['25000 m', '9200 m', '15800 m', '9580 m', '6200 m']) {
         expect(sign(v), findsOneWidget, reason: v);
       }
       for (final s in ['=', '−', '+']) {
@@ -536,7 +530,7 @@ void main() {
       }
       // Недостача — красным, со своим минусом.
       expect(
-        tester.widget<Text>(sign('-20.00 m')).style!.color,
+        tester.widget<Text>(sign('-20 m')).style!.color,
         AppColors.tintInk,
       );
     });
@@ -553,7 +547,7 @@ void main() {
           },
         ),
       );
-      expect(sign('-17780.00 m'), findsOneWidget);
+      expect(sign('-17780 m'), findsOneWidget);
       expect(sign('='), findsNWidgets(2));
       expect(sign('−'), findsNWidgets(4));
       expect(sign('+'), findsOneWidget);
@@ -574,7 +568,7 @@ void main() {
           },
         ),
       );
-      expect(sign('7000.00 m'), findsOneWidget);
+      expect(sign('7000 m'), findsOneWidget);
       for (final s in ['=', '−', '+']) {
         expect(sign(s), findsNothing, reason: s);
       }
@@ -613,9 +607,9 @@ void main() {
         tester
             .widget<RgNum>(find.byKey(const ValueKey('acc-payroll-left')))
             .text,
-        '1700.00 m',
+        '1700 m',
       );
-      for (final v in ['3000.00 m', '200.00 m', '0.00 m', '500.00 m']) {
+      for (final v in ['3000 m', '200 m', '0 m', '500 m']) {
         expect(flow(v), findsOneWidget, reason: v);
       }
       expect(flow('+'), findsOneWidget);

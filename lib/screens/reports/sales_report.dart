@@ -141,7 +141,7 @@ class _SalesBodyState extends State<_SalesBody> {
       children: [
         RpKpi(
           label: l10n.reportTurnover,
-          value: rpMoney(s.n('revenue')),
+          value: rpPaperMoney(s.n('revenue')),
           cur: s.n('revenue'),
           prev: p.n('revenue'),
           // Начислено по счетам, без платы за поездку: её забирает
@@ -157,7 +157,7 @@ class _SalesBodyState extends State<_SalesBody> {
         ),
         RpKpi(
           label: l10n.reportAverageCheck,
-          value: rpMoney(s.n('avgCheck')),
+          value: rpPaperMoney(s.n('avgCheck')),
           cur: s.n('avgCheck'),
           prev: p.n('avgCheck'),
         ),
@@ -169,39 +169,41 @@ class _SalesBodyState extends State<_SalesBody> {
         ),
         RpKpi(
           label: l10n.reportDiscounts,
-          value: rpMoney(s.n('discounts')),
+          value: rpPaperMoney(s.n('discounts')),
           cur: s.n('discounts'),
           prev: p.n('discounts'),
           invert: true,
         ),
         RpKpi(
           label: l10n.rpPaidAtTill,
-          value: rpMoney(s.n('paid')),
-          hint: refunds > 0 ? '${l10n.rpRefunds}: ${rpMoney(refunds)}' : null,
+          value: rpPaperMoney(s.n('paid')),
+          hint: refunds > 0
+              ? '${l10n.rpRefunds}: ${rpPaperMoney(refunds)}'
+              : null,
         ),
         RpKpi(
           label: l10n.rpOnTab,
-          value: rpMoney(s.n('onTab')),
+          value: rpPaperMoney(s.n('onTab')),
           hint: l10n.rpOrdersCount(s.i('onTabOrders')),
         ),
         RpKpi(
           label: l10n.rpDebtsRepaid,
-          value: rpMoney(s.n('debtsRepaid')),
+          value: rpPaperMoney(s.n('debtsRepaid')),
           hint: l10n.rpPaymentsCount(s.i('debtsRepaidCount')),
         ),
         RpKpi(
           label: l10n.rpMoneyReceived,
-          value: rpMoney(s.n('moneyIn')),
+          value: rpPaperMoney(s.n('moneyIn')),
           hint: l10n.rpMoneyReceivedHint,
         ),
         RpKpi(
           label: l10n.rpCancelledOrders,
-          value: rpMoney(s.n('cancelledAmount')),
+          value: rpPaperMoney(s.n('cancelledAmount')),
           hint: l10n.rpOrdersCount(s.i('cancelledOrders')),
         ),
         RpKpi(
           label: l10n.rpOnTheHouse,
-          value: rpMoney(s.n('writeOffs')),
+          value: rpPaperMoney(s.n('writeOffs')),
           cur: s.n('writeOffs'),
           prev: p.n('writeOffs'),
           invert: true,
@@ -396,22 +398,22 @@ class _SalesBodyState extends State<_SalesBody> {
                             : _dayLabel(r.s('date'), weekday: context),
                         '${r.i('orders')}',
                         '${r.i('guests')}',
-                        rpMoney(r.n('discounts')),
-                        rpMoney(
+                        rpPaperMoney(r.n('discounts')),
+                        rpPaperMoney(
                           r.i('orders') == 0
                               ? 0
                               : r.n('revenue') / r.i('orders'),
                         ),
-                        RpStrong(rpMoney(r.n('revenue'))),
+                        RpStrong(rpPaperMoney(r.n('revenue'))),
                       ],
                   ],
                   totals: [
                     l10n.rpTotal,
                     '${rpSum(byDay, 'orders').round()}',
                     '${rpSum(byDay, 'guests').round()}',
-                    rpMoney(rpSum(byDay, 'discounts')),
+                    rpPaperMoney(rpSum(byDay, 'discounts')),
                     null,
-                    rpMoney(rpSum(byDay, 'revenue')),
+                    rpPaperMoney(rpSum(byDay, 'revenue')),
                   ],
                 ),
               ),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../utils/money.dart';
 import '../../l10n/app_l10n.dart';
 import '../../l10n/app_localizations.dart';
 import '../../l10n/role_names.dart';
@@ -514,7 +515,7 @@ class _PayrollEntryFormState extends State<PayrollEntryForm> {
   late final String _id = newMovementId();
   late final _amount = TextEditingController(
     text: widget.kind == 'PAYOUT' && widget.person.n('left') > 0
-        ? widget.person.n('left').toStringAsFixed(2)
+        ? Money.input(widget.person.n('left'))
         : '',
   );
   late final _date = TextEditingController(

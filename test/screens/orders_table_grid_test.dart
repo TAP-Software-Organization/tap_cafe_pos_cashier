@@ -124,7 +124,7 @@ void main() {
     // Свободный, занятый и записанный столы — все на месте.
     expect(find.text('Свободен'), findsOneWidget);
     expect(find.text('Забронирован'), findsOneWidget);
-    expect(find.text('0.00 m'), findsOneWidget);
+    expect(find.text('0 m'), findsOneWidget);
   });
 
   /// The floor answers "what is on table 4". It cannot answer "where is that
@@ -328,7 +328,7 @@ void main() {
 
     // "Открыть" was the line clipped at the edge of every busy card.
     expect(find.text('Открыть'), findsNothing);
-    expect(find.text('0.00 m'), findsOneWidget);
+    expect(find.text('0 m'), findsOneWidget);
   });
 
   testWidgets('a table with no name shows a dash, and reads cleanly', (

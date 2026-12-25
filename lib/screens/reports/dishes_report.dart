@@ -504,7 +504,7 @@ class _DishesBodyState extends State<_DishesBody> {
                 children: [
                   RpKpi(
                     label: l10n.rpDishRevenue,
-                    value: rpMoney(totals.n('revenue')),
+                    value: rpPaperMoney(totals.n('revenue')),
                     hint: l10n.rpAfterLineDiscounts,
                   ),
                   RpKpi(
@@ -519,7 +519,7 @@ class _DishesBodyState extends State<_DishesBody> {
                   ),
                   RpKpi(
                     label: l10n.rpLineDiscounts,
-                    value: rpMoney(totals.n('discount')),
+                    value: rpPaperMoney(totals.n('discount')),
                   ),
                 ],
               ),
@@ -596,9 +596,11 @@ class _DishesBodyState extends State<_DishesBody> {
                         Text(catName(r)),
                         '${r.i('qty')}',
                         '${r.i('orders')}',
-                        rpMoney(r.n('avgPrice')),
-                        r.n('discount') > 0 ? rpMoney(r.n('discount')) : '—',
-                        RpStrong(rpMoney(r.n('revenue'))),
+                        rpPaperMoney(r.n('avgPrice')),
+                        r.n('discount') > 0
+                            ? rpPaperMoney(r.n('discount'))
+                            : '—',
+                        RpStrong(rpPaperMoney(r.n('revenue'))),
                         '${(r.n('share') * 100).toStringAsFixed(1)}%',
                       ],
                   ],
@@ -609,8 +611,8 @@ class _DishesBodyState extends State<_DishesBody> {
                     '${rpSum(items, 'qty').round()}',
                     null,
                     null,
-                    rpMoney(rpSum(items, 'discount')),
-                    rpMoney(rpSum(items, 'revenue')),
+                    rpPaperMoney(rpSum(items, 'discount')),
+                    rpPaperMoney(rpSum(items, 'revenue')),
                     null,
                   ],
                 ),

@@ -163,7 +163,7 @@ void main() {
     await pumpGlassReports(tester, size: _sizes.last);
     await openGlassReport(tester, ReportSection.tableTime);
     expect(find.textContaining('Стол 1'), findsWidgets);
-    expect(find.text('4410.00 m'), findsWidgets);
+    expect(find.text('4410 m'), findsWidgets);
   });
 
   testWidgets('«Общий отчёт» на 1024: две карточки в ряд, на 1366 — три', (
@@ -312,24 +312,24 @@ void main() {
           find.descendant(of: strip, matching: find.text(text));
       // 1380 + 7200 − 300 = 8280: числа смены, без своих знаков.
       expect(inStrip('На открытие'), findsOneWidget);
-      expect(inStrip('1380.00 m'), findsOneWidget);
+      expect(inStrip('1380 m'), findsOneWidget);
       expect(inStrip('Наличные'), findsOneWidget);
-      expect(inStrip('7200.00 m'), findsOneWidget);
+      expect(inStrip('7200 m'), findsOneWidget);
       expect(inStrip('Расходы из кассы'), findsOneWidget);
-      expect(inStrip('300.00 m'), findsOneWidget);
+      expect(inStrip('300 m'), findsOneWidget);
       expect(inStrip('Должно быть в кассе'), findsOneWidget);
-      expect(inStrip('8280.00 m'), findsOneWidget);
+      expect(inStrip('8280 m'), findsOneWidget);
       expect(op('+'), findsOneWidget);
       expect(op('−'), findsOneWidget);
       expect(op('='), findsOneWidget);
       // «Реальные деньги» в равенство не входят, но на экране стоят: за
       // чертой, правее итога равенства, без знака перед ними.
       expect(inStrip('Реальные деньги'), findsOneWidget);
-      expect(inStrip('11930.00 m'), findsOneWidget);
+      expect(inStrip('11930 m'), findsOneWidget);
       final divider = find.byKey(const ValueKey('complex-till-divider'));
       expect(divider, findsOneWidget);
       expect(
-        tester.getTopLeft(inStrip('8280.00 m')).dx,
+        tester.getTopLeft(inStrip('8280 m')).dx,
         lessThan(tester.getTopLeft(divider).dx),
       );
       expect(
@@ -343,9 +343,9 @@ void main() {
       expect(paper(tester), contains('Должно быть в кассе | 8280.00 m'));
       // Те же числа у этой смены в отчёте «Касса и смены».
       await openGlassReport(tester, ReportSection.cash);
-      expect(find.text('+1380.00 m'), findsOneWidget);
-      expect(find.text('−300.00 m'), findsOneWidget);
-      expect(find.text('8280.00 m'), findsWidgets);
+      expect(find.text('+1380 m'), findsOneWidget);
+      expect(find.text('−300 m'), findsOneWidget);
+      expect(find.text('8280 m'), findsWidgets);
     });
 
     testWidgets('одна смена с внесением и изъятием: они встают в равенство', (
@@ -363,7 +363,7 @@ void main() {
       );
       await openGlassReport(tester, ReportSection.complex);
       final strip = find.byKey(const ValueKey('complex-till'));
-      for (final text in ['Внесения', '500.00 m', 'Изъятия', '2000.00 m']) {
+      for (final text in ['Внесения', '500 m', 'Изъятия', '2000 m']) {
         expect(
           find.descendant(of: strip, matching: find.text(text)),
           findsOneWidget,
@@ -395,7 +395,7 @@ void main() {
         answers: glassReportAnswersOneShift(expected: '8300.00'),
       );
       await openGlassReport(tester, ReportSection.complex);
-      expect(find.text('8300.00 m'), findsOneWidget);
+      expect(find.text('8300 m'), findsOneWidget);
       for (final sign in ['+', '−', '=']) {
         expect(op(sign), findsNothing, reason: sign);
       }
@@ -414,13 +414,13 @@ void main() {
       );
       await openGlassReport(tester, ReportSection.complex);
       expect(find.text('В кассе на открытие'), findsOneWidget);
-      expect(find.text('+1380.00 m'), findsOneWidget);
+      expect(find.text('+1380 m'), findsOneWidget);
       // Расход — с минусом, как в отчёте «Касса».
-      expect(find.text('−620.00 m'), findsOneWidget);
+      expect(find.text('−620 m'), findsOneWidget);
       // Из самой смены (8280), а не из суммы по периоду (13660).
       expect(find.text('Должно быть в кассе'), findsOneWidget);
-      expect(find.text('8280.00 m'), findsOneWidget);
-      expect(find.text('13660.00 m'), findsNothing);
+      expect(find.text('8280 m'), findsOneWidget);
+      expect(find.text('13660 m'), findsNothing);
       expect(paper(tester), contains('Должно быть в кассе | 8280.00 m'));
       // Внесения и изъятия этой смены в «должно быть» не сходятся — знаков
       // между числами нет.
@@ -439,7 +439,7 @@ void main() {
       expect(find.text('Касса'), findsOneWidget);
       expect(find.text('Должно быть в кассе'), findsNothing);
       expect(find.text('В кассе на открытие'), findsNothing);
-      expect(find.text('13660.00 m'), findsNothing);
+      expect(find.text('13660 m'), findsNothing);
       expect(paper(tester).join('\n'), isNot(contains('Должно быть')));
       expect(op('+'), findsNothing);
       expect(op('='), findsNothing);
@@ -567,13 +567,13 @@ void main() {
     final line = find.byKey(const ValueKey('shift-opening-cash'));
     expect(line, findsOneWidget);
     expect(
-      find.descendant(of: line, matching: find.text('+1380.00 m')),
+      find.descendant(of: line, matching: find.text('+1380 m')),
       findsOneWidget,
     );
     await tester.tap(find.byKey(const ValueKey('cash-shift-s-24')));
     await tester.pumpAndSettle();
     expect(
-      find.descendant(of: line, matching: find.text('+300.00 m')),
+      find.descendant(of: line, matching: find.text('+300 m')),
       findsOneWidget,
     );
   });
@@ -596,18 +596,18 @@ void main() {
       // Открытая смена помечена, закрытая показывает ту же разницу, что в
       // шапке, — необъяснённую.
       expect(find.text('идёт'), findsOneWidget);
-      expect(find.text('−20.00 m'), findsWidgets);
+      expect(find.text('−20 m'), findsWidgets);
       // «Продажи» выбранной смены.
       await tester.tap(find.byKey(const ValueKey('cash-tab-sales')));
       await tester.pumpAndSettle();
       expect(find.text('Чеков'), findsOneWidget);
-      expect(find.text('2 · 255.00 m · 5 порций'), findsOneWidget);
+      expect(find.text('2 · 255 m · 5 порций'), findsOneWidget);
       expect(tester.takeException(), isNull);
       // «По дням»: день и итог периода теми же тремя числами.
       await tester.tap(find.byKey(const ValueKey('cash-by-days')));
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('cash-day-2026-12-24')), findsOneWidget);
-      expect(find.text('23330.00 m'), findsWidgets);
+      expect(find.text('23330 m'), findsWidgets);
       expect(find.byKey(const ValueKey('report-open-shift')), findsNothing);
       await tester.tap(find.byKey(const ValueKey('cash-by-shifts')));
       await tester.pumpAndSettle();

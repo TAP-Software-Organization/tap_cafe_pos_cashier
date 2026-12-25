@@ -388,7 +388,7 @@ void main() {
             await DeliveryMoves.attempt(a.context, action) == null,
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Принять 120.00 m'));
+      await tester.tap(find.text('Принять 120 m'));
       await tester.pumpAndSettle();
       await done;
 

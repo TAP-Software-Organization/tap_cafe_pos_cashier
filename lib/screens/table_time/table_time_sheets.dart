@@ -379,9 +379,14 @@ class _TariffSheetState extends State<TableTariffEditor> {
     text: widget.tariff?.name ?? '',
   );
   late final TextEditingController _price = TextEditingController(
+    // Целая цена — без копеек, как и была; с копейками — как есть. Раньше
+    // поле округляло: тариф 62.50 открывался как «63» и так и сохранялся.
     text: widget.tariff == null
         ? ''
-        : widget.tariff!.pricePerHour.toStringAsFixed(0),
+        : widget.tariff!.pricePerHour ==
+              widget.tariff!.pricePerHour.roundToDouble()
+        ? widget.tariff!.pricePerHour.toStringAsFixed(0)
+        : Money.input(widget.tariff!.pricePerHour),
   );
   late final TextEditingController _from = TextEditingController(
     text: _hhmm(widget.tariff?.fromMinute ?? 0),

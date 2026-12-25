@@ -63,7 +63,7 @@ class CategoryDishesView extends StatelessWidget {
                   children: [
                     RpKpi(
                       label: l10n.rpDishRevenue,
-                      value: rpMoney(revenue),
+                      value: rpPaperMoney(revenue),
                       hint: l10n.rpAfterLineDiscounts,
                     ),
                     RpKpi(
@@ -73,7 +73,7 @@ class CategoryDishesView extends StatelessWidget {
                     RpKpi(label: l10n.rpDishesSold, value: '${items.length}'),
                     RpKpi(
                       label: l10n.rpLineDiscounts,
-                      value: rpMoney(rpSum(items, 'discount')),
+                      value: rpPaperMoney(rpSum(items, 'discount')),
                     ),
                   ],
                 ),
@@ -109,9 +109,11 @@ class CategoryDishesView extends StatelessWidget {
                           ),
                           '${r.i('qty')}',
                           '${r.i('orders')}',
-                          rpMoney(r.n('avgPrice')),
-                          r.n('discount') > 0 ? rpMoney(r.n('discount')) : '—',
-                          RpStrong(rpMoney(r.n('revenue'))),
+                          rpPaperMoney(r.n('avgPrice')),
+                          r.n('discount') > 0
+                              ? rpPaperMoney(r.n('discount'))
+                              : '—',
+                          RpStrong(rpPaperMoney(r.n('revenue'))),
                           // Of the category, not of the whole report:
                           // this screen is about what sells inside it.
                           revenue == 0
@@ -125,8 +127,8 @@ class CategoryDishesView extends StatelessWidget {
                       '${rpSum(items, 'qty').round()}',
                       null,
                       null,
-                      rpMoney(rpSum(items, 'discount')),
-                      rpMoney(revenue),
+                      rpPaperMoney(rpSum(items, 'discount')),
+                      rpPaperMoney(revenue),
                       null,
                     ],
                   ),

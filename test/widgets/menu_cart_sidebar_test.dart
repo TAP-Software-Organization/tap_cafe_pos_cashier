@@ -228,7 +228,7 @@ void main() {
       await _pump(tester, expanded: true, lines: 2);
 
       expect(find.text('Итого'), findsOneWidget);
-      expect(find.text('56.00 m'), findsOneWidget);
+      expect(find.text('56 m'), findsOneWidget);
     });
 
     testWidgets('someone who cannot take orders gets no send button', (
@@ -325,8 +325,8 @@ void main() {
       // Two of the same dish are one line, not two.
       expect(find.text('Латте'), findsOneWidget);
       expect(find.text('2 ×'), findsOneWidget);
-      expect(find.text('56.00'), findsOneWidget);
-      expect(find.text('56.00 m'), findsOneWidget);
+      expect(find.text('56'), findsOneWidget);
+      expect(find.text('56 m'), findsOneWidget);
     });
 
     testWidgets('a failure says why instead of congratulating', (tester) async {
@@ -471,9 +471,9 @@ void main() {
       cart.add(const CartUpdateDeliveryAddress('Горогly 143'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Доставка · 63 310313 · 15.00 m'), findsOneWidget);
+      expect(find.text('Доставка · 63 310313 · 15 m'), findsOneWidget);
       // И на кнопке — сумма бокса, с поездкой внутри.
-      expect(find.text('43.00 m'), findsOneWidget);
+      expect(find.text('43 m'), findsOneWidget);
     });
   });
 
@@ -500,7 +500,7 @@ void main() {
       // The breakdown reads as a bill does: what the dishes came to, what
       // came off and why.
       expect(find.text('Подытог'), findsOneWidget);
-      expect(find.text('56.00 m'), findsOneWidget);
+      expect(find.text('56 m'), findsOneWidget);
       expect(find.text('20% на кофе'), findsOneWidget);
       expect(find.text('-11.20 m'), findsOneWidget);
       // And the figure on the button the cashier presses is the server's.
@@ -527,7 +527,7 @@ void main() {
 
       // No row of zeroes above the one figure that matters.
       expect(find.text('Подытог'), findsNothing);
-      expect(find.text('56.00 m'), findsOneWidget);
+      expect(find.text('56 m'), findsOneWidget);
     });
 
     testWidgets('falls back to its own sum when the server is unreachable', (
@@ -536,7 +536,7 @@ void main() {
       await _pump(tester, expanded: true, lines: 2, api: _FakeOrdersApi());
       await tester.pumpAndSettle();
 
-      expect(find.text('56.00 m'), findsOneWidget);
+      expect(find.text('56 m'), findsOneWidget);
       expect(find.text('Подытог'), findsNothing);
     });
   });
@@ -569,7 +569,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.textContaining('Ещё 144.00 m'), findsOneWidget);
+      expect(find.textContaining('Ещё 144 m'), findsOneWidget);
     });
 
     testWidgets('says how many more earn the free one', (tester) async {

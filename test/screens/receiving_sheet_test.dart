@@ -499,7 +499,7 @@ void main() {
 
       // В строке таблицы — одной серой строкой.
       expect(
-        find.text('Остаток: 2 мешок · Последняя цена: 120.00 m / мешок'),
+        find.text('Остаток: 2 мешок · Последняя цена: 120 m / мешок'),
         findsOneWidget,
       );
       // Единицы и «Подставить» — в карточке выбранной строки.
@@ -507,7 +507,7 @@ void main() {
       await tester.pumpAndSettle();
       // 50 000 g is two sacks; 0.0048 a gram is 120 a sack.
       expect(find.text('Остаток: 2 мешок'), findsOneWidget);
-      expect(find.text('Последняя цена: 120.00 m / мешок'), findsOneWidget);
+      expect(find.text('Последняя цена: 120 m / мешок'), findsOneWidget);
 
       await tester.tap(find.text('г'));
       await tester.pumpAndSettle();

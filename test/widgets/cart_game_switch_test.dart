@@ -50,7 +50,7 @@ Product _tea() {
 }
 
 final _switch = find.byKey(const ValueKey('cart-game-switch'));
-final _send = find.text('28.00 m').last;
+final _send = find.text('28 m').last;
 
 Future<CartBloc> _cart(
   WidgetTester tester, {
@@ -88,7 +88,7 @@ void main() {
     final time = FakeTableTime();
     await _cart(tester, table: _stol1, orders: orders, time: time);
 
-    expect(find.text('Бильярд · 50.00 в час'), findsOneWidget);
+    expect(find.text('Бильярд · 50 в час'), findsOneWidget);
     expect(tester.widget<DsSwitch>(find.byType(DsSwitch)).value, isFalse);
     await tester.tap(_switch);
     await tester.pumpAndSettle();
