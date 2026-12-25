@@ -161,6 +161,7 @@ class TillPrintersPanelState extends State<TillPrintersPanel> {
   /// Окно нового принтера кассы — по плитке «Принтер кассы».
   Future<void> startCreating() => showDialog<bool>(
     context: context,
+    barrierDismissible: false,
     builder: (_) => _TillPrinterForm(onSave: _save),
   );
 
@@ -378,6 +379,7 @@ class _TillPrinterRowState extends State<_TillPrinterRow> {
   Future<void> _edit() async {
     final saved = await showDialog<bool>(
       context: context,
+      barrierDismissible: false,
       builder: (_) => _TillPrinterForm(
         printer: widget.printer,
         onSave: widget.onSave,
@@ -560,6 +562,7 @@ class _TillPrinterFormState extends State<_TillPrinterForm> {
     final l10n = l10nOf(context);
     const gap = SizedBox(height: AppSpace.g6);
     return SettingsFormWindow(
+      busy: _isSaving,
       title: _isCreating ? l10n.addTillPrinter : widget.printer!.name,
       leadingButton: _isCreating || widget.onDelete == null
           ? null

@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
+import 'package:tap_console/providers/setup_provider.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tap_console/models/models.dart';
@@ -69,6 +72,7 @@ List<String> _master(WidgetTester tester) => [
 void main() {
   _everyTab();
   _tiles();
+  _windows();
   _previews();
 
   testWidgets('разделы — списком слева, выбранный — чёрный', (tester) async {
@@ -246,6 +250,12 @@ class _Tables implements TablesApiService {
 }
 
 class _Stations implements PrintersApiService {
+  /// Что удалили — общее на тест, чистится в `_windows`.
+  static final deleted = <String>[];
+
+  @override
+  Future<void> delete(String id) async => deleted.add(id);
+
   @override
   Future<List<Printer>> fetchAll() async => const [
     Printer(
@@ -448,6 +458,179 @@ void _everyTab() {
       }
     });
   }
+}
+
+class _Setup extends SetupProvider {
+  int opened = 0;
+
+  @override
+  void openSetup() => opened++;
+}
+
+/// Окна настроек: закрываются только своим решением, а удаление и передача
+/// кассы — только после подтверждения.
+void _windows() {
+  Finder pencilOf(String printer) => find.descendant(
+    of: find.ancestor(
+      of: find.text(printer),
+      matching: find.byType(SettingsPrinterRow),
+    ),
+    matching: find.byTooltip('Изменить'),
+  );
+
+  testWidgets('«Удалить» из окна правки принтера: сперва вопрос, удаление — '
+      'только после подтверждения', (tester) async {
+    _Stations.deleted.clear();
+    await _pumpOwner(tester, sectionWide);
+
+    await tester.ensureVisible(pencilOf('Кальянная'));
+    await tester.tap(pencilOf('Кальянная'));
+    await _wait(tester);
+    expect(find.byType(SettingsFormWindow), findsOneWidget);
+
+    await tester.tap(find.text('Удалить'));
+    await _wait(tester);
+    expect(find.byType(SettingsFormWindow), findsNothing);
+    expect(
+      find.text('Вы уверены, что хотите удалить "Кальянная"?'),
+      findsOneWidget,
+    );
+    expect(_Stations.deleted, isEmpty);
+
+    await tester.tap(find.text('Отмена'));
+    await _wait(tester);
+    expect(_Stations.deleted, isEmpty);
+
+    await tester.tap(pencilOf('Кальянная'));
+    await _wait(tester);
+    await tester.tap(find.text('Удалить'));
+    await _wait(tester);
+    await tester.tap(find.text('Удалить').last);
+    await _wait(tester);
+    expect(_Stations.deleted, ['k3']);
+  });
+
+  testWidgets('«Передать кассу»: окно с предупреждением; «Отмена» ничего не '
+      'делает, кнопка окна открывает привязку', (tester) async {
+    final setup = _Setup();
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    await pumpSection(
+      tester,
+      size: sectionWide,
+      tab: DashboardTab.printers,
+      providers: [ChangeNotifierProvider<SetupProvider>.value(value: setup)],
+      body: const SystemSettingsTabScreen(
+        sellsTableTime: true,
+        tabBuilder: _fakeTab,
+      ),
+      settle: false,
+    );
+    await _wait(tester);
+
+    await tester.tap(find.text('Передать кассу'));
+    await _wait(tester);
+    expect(find.byType(SettingsFormWindow), findsOneWidget);
+    expect(find.textContaining('уже привязана к филиалу'), findsOneWidget);
+    await tester.tap(find.text('Отмена'));
+    await _wait(tester);
+    expect(find.byType(SettingsFormWindow), findsNothing);
+    expect(setup.opened, 0);
+
+    await tester.tap(find.text('Передать кассу'));
+    await _wait(tester);
+    await tester.tap(
+      find.descendant(
+        of: find.byType(SettingsFormWindow),
+        matching: find.text('Передать кассу'),
+      ),
+    );
+    await _wait(tester);
+    expect(find.byType(SettingsFormWindow), findsNothing);
+    expect(setup.opened, 1);
+  });
+
+  testWidgets(
+    'окно правки: касание мимо и Esc не закрывают; «назад» у нетронутого '
+    'закрывает, после правки — спрашивает',
+    (tester) async {
+      await _pumpOwner(tester, sectionWide);
+      await tester.tap(find.text('Добавить принтер'));
+      await _wait(tester);
+
+      await tester.tapAt(const Offset(4, 4));
+      await _wait(tester);
+      expect(find.byType(SettingsFormWindow), findsOneWidget);
+
+      // Esc тоже не закрывает: у окна без закрытия по касанию мимо его нет.
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await _wait(tester);
+      expect(find.byType(SettingsFormWindow), findsOneWidget);
+
+      // Системное «назад» у нетронутого окна закрывает его сразу.
+      await tester.binding.handlePopRoute();
+      await _wait(tester);
+      expect(find.byType(SettingsFormWindow), findsNothing);
+
+      await tester.tap(find.text('Добавить принтер'));
+      await _wait(tester);
+      final field = find.descendant(
+        of: find.byType(SettingsFormWindow),
+        matching: find.byType(TextField),
+      );
+      await tester.tap(field.first);
+      await tester.enterText(field.first, 'Новый');
+      await tester.pump();
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pump();
+
+      await tester.binding.handlePopRoute();
+      await _wait(tester);
+      expect(find.text('Выйти без сохранения?'), findsOneWidget);
+      await tester.tap(find.text('Остаться'));
+      await _wait(tester);
+      expect(find.byType(SettingsFormWindow), findsOneWidget);
+      expect(find.text('Новый'), findsOneWidget);
+
+      await tester.binding.handlePopRoute();
+      await _wait(tester);
+      await tester.tap(find.text('Выйти').last);
+      await _wait(tester);
+      expect(find.byType(SettingsFormWindow), findsNothing);
+    },
+  );
+
+  testWidgets('во время сохранения окно не закрывается ни Esc, ни «назад», ни '
+      'касанием мимо', (tester) async {
+    await tester.pumpWidget(
+      sectionApp(
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () => showDialog<void>(
+                context: context,
+                barrierDismissible: false,
+                builder: (_) => const SettingsFormWindow(
+                  title: 'Принтер',
+                  busy: true,
+                  buttons: [],
+                  children: [],
+                ),
+              ),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await _wait(tester);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.binding.handlePopRoute();
+    await tester.tapAt(const Offset(4, 4));
+    await _wait(tester);
+    expect(find.byType(SettingsFormWindow), findsOneWidget);
+    expect(find.text('Выйти без сохранения?'), findsNothing);
+  });
 }
 
 void _tiles() {

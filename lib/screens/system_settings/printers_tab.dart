@@ -276,6 +276,7 @@ class _PrintersControlTabScreenState extends State<PrintersControlTabScreen> {
   }) {
     showDialog<bool>(
       context: context,
+      barrierDismissible: false,
       builder: (_) => _PrinterForm(
         isCreating: true,
         // A new printer opens on whichever role this user can actually
@@ -318,6 +319,7 @@ class _PrintersControlTabScreenState extends State<PrintersControlTabScreen> {
     final l10n = l10nOfRead(context);
     showDialog<void>(
       context: context,
+      barrierDismissible: false,
       builder: (window) => SettingsFormWindow(
         title: l10n.loginOtherTenant,
         subtitle: l10n.setupHandoverSubtitle,
@@ -677,6 +679,7 @@ class _PrinterRowState extends State<_PrinterRow> {
   Future<void> _edit() async {
     final saved = await showDialog<bool>(
       context: context,
+      barrierDismissible: false,
       builder: (_) => _PrinterForm(
         role: widget.role,
         printer: widget.printer,
@@ -1057,6 +1060,7 @@ class _PrinterFormState extends State<_PrinterForm> {
         : widget.printer!.name;
 
     return SettingsFormWindow(
+      busy: _isSaving,
       title: title,
       leadingButton: widget.isCreating || widget.onDelete == null
           ? null

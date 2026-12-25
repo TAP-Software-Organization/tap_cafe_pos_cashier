@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../l10n/app_l10n.dart';
+import '../../../widgets/confirm_dialog.dart';
 import '../../../utils/colors.dart';
 import '../../../utils/glass_layout.dart';
 import '../../../utils/style.dart';
@@ -639,7 +641,7 @@ class SettingsButton extends StatelessWidget {
 }
 
 /// Стеклянное окно формы: заголовок, лист с полями и строка кнопок.
-class SettingsFormWindow extends StatelessWidget {
+class SettingsFormWindow extends StatefulWidget {
   const SettingsFormWindow({
     super.key,
     required this.title,
@@ -648,6 +650,7 @@ class SettingsFormWindow extends StatelessWidget {
     this.subtitle,
     this.leadingButton,
     this.maxWidth = 620,
+    this.busy = false,
   });
 
   final String title;
@@ -661,65 +664,127 @@ class SettingsFormWindow extends StatelessWidget {
   final Widget? leadingButton;
   final double maxWidth;
 
+  /// Идёт сохранение: окно не закрывается («назад»), пока оно не
+  /// кончилось. Кнопки выключает сама форма.
+  final bool busy;
+
+  @override
+  State<SettingsFormWindow> createState() => _SettingsFormWindowState();
+}
+
+/// Окно открывают с `barrierDismissible: false`: ни касание мимо, ни Esc
+/// его не закрывают. Остаётся системное «назад» — во время сохранения оно
+/// не действует, а если поля уже трогали, спрашивает «Выйти без
+/// сохранения?», чтобы набранное не терялось молча. «Отмена» закрывает сразу — это
+/// сказанное словами решение.
+class _SettingsFormWindowState extends State<SettingsFormWindow> {
+  /// Поля окна трогали — касанием или клавишей.
+  bool _touched = false;
+
+  void _touch() {
+    if (!_touched) setState(() => _touched = true);
+  }
+
+  Future<void> _askToLeave() async {
+    final l10n = l10nOfRead(context);
+    final navigator = Navigator.of(context);
+    final leave = await showConfirmDialog(
+      context: context,
+      title: l10n.discardChangesTitle,
+      message: l10n.discardChangesMessage,
+      cancelLabel: l10n.keepEditing,
+      confirmLabel: l10n.discardChanges,
+    );
+    if (leave == true && mounted && !widget.busy) navigator.pop();
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Dialog(
-      backgroundColor: Colors.transparent,
-      elevation: 0,
-      insetPadding: const EdgeInsets.all(AppSpace.g7),
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: maxWidth),
-        child: GlassSurface(
-          level: GlassLevel.solid,
-          radius: AppRadius.card,
-          padding: const EdgeInsets.all(AppSpace.g7),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                title,
-                style: AppStyle.sum.copyWith(
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.ink,
+    final title = widget.title;
+    final subtitle = widget.subtitle;
+    final children = widget.children;
+    final buttons = widget.buttons;
+    final leadingButton = widget.leadingButton;
+    final maxWidth = widget.maxWidth;
+    return PopScope(
+      canPop: !widget.busy && !_touched,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop || widget.busy) return;
+        _askToLeave();
+      },
+      child: Dialog(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        insetPadding: const EdgeInsets.all(AppSpace.g7),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: maxWidth),
+          child: GlassSurface(
+            level: GlassLevel.solid,
+            radius: AppRadius.card,
+            padding: const EdgeInsets.all(AppSpace.g7),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  title,
+                  style: AppStyle.sum.copyWith(
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.ink,
+                  ),
                 ),
-              ),
-              if (subtitle != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 4),
-                  child: Text(
-                    subtitle!,
-                    style: AppStyle.label.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.ink2,
+                if (subtitle != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(
+                      subtitle,
+                      style: AppStyle.label.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.ink2,
+                      ),
+                    ),
+                  ),
+                const SizedBox(height: AppSpace.g6),
+                Flexible(
+                  // Что в полях что-то меняли, окно узнаёт по касанию или
+                  // клавише внутри них — формам об этом говорить не нужно.
+                  child: Focus(
+                    canRequestFocus: false,
+                    skipTraversal: true,
+                    onKeyEvent: (_, event) {
+                      if (event.logicalKey != LogicalKeyboardKey.escape) {
+                        _touch();
+                      }
+                      return KeyEventResult.ignored;
+                    },
+                    child: Listener(
+                      onPointerDown: (_) => _touch(),
+                      child: SingleChildScrollView(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: children,
+                        ),
+                      ),
                     ),
                   ),
                 ),
-              const SizedBox(height: AppSpace.g6),
-              Flexible(
-                child: SingleChildScrollView(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: children,
-                  ),
-                ),
-              ),
-              const SizedBox(height: AppSpace.g7),
-              Row(
-                children: [
-                  ?leadingButton,
-                  Expanded(
-                    child: Wrap(
-                      alignment: WrapAlignment.end,
-                      spacing: AppSpace.g3,
-                      runSpacing: AppSpace.g3,
-                      children: buttons,
+                const SizedBox(height: AppSpace.g7),
+                Row(
+                  children: [
+                    ?leadingButton,
+                    Expanded(
+                      child: Wrap(
+                        alignment: WrapAlignment.end,
+                        spacing: AppSpace.g3,
+                        runSpacing: AppSpace.g3,
+                        children: buttons,
+                      ),
                     ),
-                  ),
-                ],
-              ),
-            ],
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ),
