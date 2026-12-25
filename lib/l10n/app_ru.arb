@@ -2714,5 +2714,7 @@
   "secGlassCountReasonMissing": "Укажите причину",
   "secGlassHallRename": "Переименовать",
   "secGlassHallNoWaiter": "Официант не назначен",
-  "secGlassHallTables": "{count, plural, one{{count} стол} few{{count} стола} many{{count} столов} other{{count} столов}}"
+  "secGlassHallTables": "{count, plural, one{{count} стол} few{{count} стола} many{{count} столов} other{{count} столов}}",
+  "secGlassDishMain": "Основное",
+  "secGlassDishPrice": "Цена и порции"
 }

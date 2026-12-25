@@ -169,9 +169,17 @@ void main() {
     (Size(1366, 768), '1366'),
     (Size(1024, 768), '1024'),
   ]) {
-    testWidgets('блюдо целиком, $tag', (tester) async {
+    testWidgets('блюдо: основное, $tag', (tester) async {
       await _draw(tester, language: 'ru', size: size, product: _dish());
       await _snap('glass_dish_edit_$tag.png');
+    });
+
+    testWidgets('блюдо: цена и порции, $tag', (tester) async {
+      await _draw(tester, language: 'ru', size: size, product: _dish());
+      await tester.tap(find.text('Цена и порции'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      await _snap('glass_dish_edit_price_$tag.png');
     });
   }
 

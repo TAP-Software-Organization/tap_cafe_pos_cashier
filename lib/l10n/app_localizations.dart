@@ -12605,6 +12605,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, one{{count} table} other{{count} tables}}'**
   String secGlassHallTables(int count);
+
+  /// No description provided for @secGlassDishMain.
+  ///
+  /// In en, this message translates to:
+  /// **'Main'**
+  String get secGlassDishMain;
+
+  /// No description provided for @secGlassDishPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Price and portions'**
+  String get secGlassDishPrice;
 }
 
 class _AppLocalizationsDelegate

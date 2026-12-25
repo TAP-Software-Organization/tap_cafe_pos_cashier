@@ -7187,4 +7187,10 @@ class AppLocalizationsTr extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get secGlassDishMain => 'Main';
+
+  @override
+  String get secGlassDishPrice => 'Price and portions';
 }

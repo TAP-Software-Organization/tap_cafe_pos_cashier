@@ -4007,5 +4007,7 @@
   "secGlassHallRename": "Rename",
   "secGlassHallNoWaiter": "No waiter assigned",
   "secGlassHallTables": "{count, plural, one{{count} table} other{{count} tables}}",
-  "@secGlassHallTables": {"placeholders": {"count": {"type": "int"}}}
+  "@secGlassHallTables": {"placeholders": {"count": {"type": "int"}}},
+  "secGlassDishMain": "Main",
+  "secGlassDishPrice": "Price and portions"
 }

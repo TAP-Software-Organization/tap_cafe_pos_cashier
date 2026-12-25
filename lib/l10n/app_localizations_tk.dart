@@ -7109,4 +7109,10 @@ class AppLocalizationsTk extends AppLocalizations {
   String secGlassHallTables(int count) {
     return '$count stol';
   }
+
+  @override
+  String get secGlassDishMain => 'Esasy';
+
+  @override
+  String get secGlassDishPrice => 'Baha we porsiýalar';
 }

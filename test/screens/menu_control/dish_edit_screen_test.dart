@@ -153,7 +153,7 @@ Future<void> _openFirstDish(WidgetTester tester) async {
 Finder _categoryChips() => find.descendant(
   of: find.ancestor(
     of: find.text(_ru.dishWhereShown),
-    matching: find.byType(DsPanel),
+    matching: find.byType(DishEditPanel),
   ),
   matching: find.byType(DsTagChip),
 );
@@ -208,6 +208,13 @@ void main() {
     );
     // Название и цена приехали в поля, а не только в заголовок.
     expect(find.widgetWithText(TextField, 'Блюдо 1'), findsOneWidget);
+    // Цена — серым числом у своего раздела и в поле, когда раздел открыт.
+    final price = tester.widget<GlassMasterRow>(
+      find.widgetWithText(GlassMasterRow, _ru.secGlassDishPrice),
+    );
+    expect(price.count, '11.00');
+    await tester.tap(find.text(_ru.secGlassDishPrice));
+    await tester.pumpAndSettle();
     expect(find.widgetWithText(TextField, '11.00'), findsOneWidget);
   });
 
@@ -216,6 +223,10 @@ void main() {
   ) async {
     await _pump(tester);
     await _openFirstDish(tester);
+
+    // Категории — свой раздел в списке слева.
+    await tester.tap(find.widgetWithText(GlassMasterRow, _ru.dishWhereShown));
+    await tester.pumpAndSettle();
 
     // Двадцать четыре категории больше не висят стеной: видна только та, в
     // которой блюдо лежит.
@@ -227,7 +238,7 @@ void main() {
       find.descendant(
         of: find.ancestor(
           of: find.text(_ru.dishWhereShown),
-          matching: find.byType(DsPanel),
+          matching: find.byType(DishEditPanel),
         ),
         matching: find.text(_ru.addAction),
       ),
