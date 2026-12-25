@@ -18,6 +18,7 @@ import '../../utils/style.dart';
 import '../../utils/table_time_format.dart';
 import '../../utils/tokens.dart';
 import '../../widgets/ds/ds.dart';
+import '../../widgets/glass_order_window_parts.dart';
 import 'order_game_band.dart';
 import 'table_time_billing.dart';
 import 'table_time_sheets.dart' show confirmTableAction;
@@ -242,11 +243,11 @@ class _OrderGamesPanelState extends State<OrderGamesPanel> {
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpace.s5,
-        vertical: AppSpace.s3,
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      decoration: BoxDecoration(
+        color: AppColors.timeSoft,
+        borderRadius: BorderRadius.circular(AppRadius.r14),
       ),
-      color: AppColors.backgroundSecondary,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -257,14 +258,12 @@ class _OrderGamesPanelState extends State<OrderGamesPanel> {
                 if (r.payers.isNotEmpty) r,
             ].indexed)
               Padding(
-                padding: const EdgeInsets.only(left: 24, top: AppSpace.s1),
+                padding: const EdgeInsets.only(left: 30, top: AppSpace.s1),
                 child: Text(
                   '${l10n.ttRoundN(i + 1)} · ${round.payers.join(', ')} · '
                   '${humanMinutes(l10n, round.minutes)} · '
                   '${Money.format(round.amount)}',
-                  style: AppStyle.paraXs.copyWith(
-                    color: AppColors.textSecondary,
-                  ),
+                  style: AppStyle.caption.copyWith(color: AppColors.ink2),
                 ),
               ),
             const SizedBox(height: AppSpace.s3),
@@ -278,12 +277,10 @@ class _OrderGamesPanelState extends State<OrderGamesPanel> {
               padding: const EdgeInsets.only(bottom: AppSpace.s1),
               child: Row(
                 children: [
-                  Icon(
-                    guest.paid ? Icons.check_circle_outline : Icons.schedule,
-                    size: 16,
-                    color: guest.paid
-                        ? AppColors.textSuccess
-                        : AppColors.textWarning,
+                  GlassGlyph.of(
+                    guest.paid ? Icons.check : Icons.schedule,
+                    size: 18,
+                    color: guest.paid ? AppColors.ok : AppColors.waitInk,
                   ),
                   const SizedBox(width: AppSpace.s2),
                   Expanded(
@@ -296,7 +293,10 @@ class _OrderGamesPanelState extends State<OrderGamesPanel> {
                         ),
                         if (!guest.paid) l10n.ttGuestNotPaid,
                       ].join(' · '),
-                      style: AppStyle.b2Medium,
+                      style: AppStyle.body.copyWith(
+                        color: AppColors.ink,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                 ],
@@ -309,16 +309,18 @@ class _OrderGamesPanelState extends State<OrderGamesPanel> {
           if (_error != null) ...[
             Text(
               _error!,
-              style: AppStyle.paraXs.copyWith(color: AppColors.textError),
+              style: AppStyle.caption.copyWith(
+                color: AppColors.tintInk,
+                fontWeight: FontWeight.w700,
+              ),
             ),
             const SizedBox(height: AppSpace.s2),
           ],
           if (maySell && games.games.isNotEmpty && !onStrip && due > 0.004)
-            DsButton(
+            GlassWindowSoftPill(
               key: const ValueKey('order-settle-guest'),
               label: l10n.ttSettleGuest,
-              icon: Icons.person_remove_outlined,
-              size: DsButtonSize.sm,
+              icon: Icons.person_outline,
               onPressed: _busy
                   ? null
                   : () => showSettleGuest(
@@ -351,18 +353,17 @@ class _OrderGamesPanelState extends State<OrderGamesPanel> {
 
   Widget _playing(AppLocalizations l10n, OrderGame game, bool maySell) {
     final live = _live(game);
-    const digits = [FontFeature.tabularFigures()];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
-            Icon(
-              game.running ? Icons.timer_outlined : Icons.pause_circle_outline,
-              size: 16,
-              color: AppColors.tableBusy,
+            GlassGlyph.of(
+              Icons.timer_outlined,
+              size: 20,
+              color: game.running ? AppColors.time : AppColors.ink3,
             ),
-            const SizedBox(width: AppSpace.s2),
+            const SizedBox(width: 10),
             Expanded(
               child: Text(
                 [
@@ -370,39 +371,45 @@ class _OrderGamesPanelState extends State<OrderGamesPanel> {
                   TimeOfDay.fromDateTime(game.startedAt).format(context),
                   game.running ? l10n.ttSessionNow : l10n.ttPaused,
                 ].join(' · '),
-                style: AppStyle.b2Medium,
+                style: AppStyle.body.copyWith(
+                  color: AppColors.ink,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
+            const SizedBox(width: 8),
             Text(
               formatClock(live.seconds),
-              style: AppStyle.b1Semibold.copyWith(fontFeatures: digits),
+              maxLines: 1,
+              softWrap: false,
+              style: AppStyle.sum.copyWith(color: AppColors.ink),
             ),
             const SizedBox(width: AppSpace.s4),
             Text(
               Money.format(live.amount),
-              style: AppStyle.b1Semibold.copyWith(fontFeatures: digits),
+              maxLines: 1,
+              softWrap: false,
+              style: AppStyle.sum.copyWith(color: AppColors.ink),
             ),
           ],
         ),
         if (maySell && game.tableId != widget.stripTableId) ...[
           const SizedBox(height: AppSpace.s2),
           Padding(
-            padding: const EdgeInsets.only(left: 24),
+            padding: const EdgeInsets.only(left: 30),
             child: Wrap(
               spacing: AppSpace.s2,
               runSpacing: AppSpace.s2,
               children: [
-                DsButton(
+                GlassWindowSoftPill(
                   label: l10n.ttStopGame,
-                  variant: DsButtonVariant.danger,
-                  icon: Icons.stop_circle_outlined,
-                  size: DsButtonSize.sm,
+                  danger: true,
+                  icon: Icons.stop_outlined,
                   onPressed: _busy ? null : () => _stop(game),
                 ),
-                DsButton(
+                GlassWindowSoftPill(
                   label: l10n.ttRoundOver,
-                  icon: Icons.flag_outlined,
-                  size: DsButtonSize.sm,
+                  icon: Icons.check,
                   onPressed: _busy
                       ? null
                       : () => showRoundDrawer(
@@ -412,10 +419,9 @@ class _OrderGamesPanelState extends State<OrderGamesPanel> {
                           onDone: _changed,
                         ),
                 ),
-                DsButton(
+                GlassWindowSoftPill(
                   label: l10n.ttToOtherBill,
                   icon: Icons.receipt_long_outlined,
-                  size: DsButtonSize.sm,
                   onPressed: _busy ? null : () => _toOtherBill(game),
                 ),
               ],
