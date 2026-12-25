@@ -340,4 +340,26 @@ void main() {
     // Order-scope promotions must send an empty target list, not omit it.
     expect(payload['targets'], isEmpty);
   });
+
+  testWidgets('money and percent fields get a decimal point on the pad; '
+      'counts and priority stay whole', (tester) async {
+    await _pumpEditor(tester);
+    TextInputType? typeOf(String label) => tester
+        .widget<GlassTextField>(find.widgetWithText(GlassTextField, label))
+        .keyboardType;
+
+    expect(typeOf('Discount percent *')?.decimal, isTrue);
+    expect(typeOf('Max discount amount (optional)')?.decimal, isTrue);
+    await tester.tap(find.text('Fixed discount'));
+    await tester.pumpAndSettle();
+    expect(typeOf('Discount amount *')?.decimal, isTrue);
+
+    await _scrollTo(tester, find.text('Advanced'));
+    await tester.tap(find.text('Advanced'));
+    await tester.pumpAndSettle();
+    await _scrollTo(tester, find.text('Priority'));
+    expect(typeOf('Min order amount')?.decimal, isTrue);
+    expect(typeOf('Usage limit')?.decimal, isFalse);
+    expect(typeOf('Priority')?.decimal, isFalse);
+  });
 }

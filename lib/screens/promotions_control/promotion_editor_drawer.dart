@@ -649,7 +649,9 @@ class _PromotionEditorDrawerState extends State<PromotionEditorDrawer> {
                   Expanded(
                     child: GlassTextField(
                       controller: _minOrder,
-                      keyboardType: TextInputType.number,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
                       label: l10n.promoMinOrderField,
                     ),
                   ),
@@ -693,7 +695,7 @@ class _PromotionEditorDrawerState extends State<PromotionEditorDrawer> {
         return [
           GlassTextField(
             controller: _percent,
-            keyboardType: TextInputType.number,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
             label: l10n.promoPercentField,
             suffixText: '%',
             validator: required,
@@ -702,7 +704,7 @@ class _PromotionEditorDrawerState extends State<PromotionEditorDrawer> {
           const SizedBox(height: 12),
           GlassTextField(
             controller: _maxDiscount,
-            keyboardType: TextInputType.number,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
             label: l10n.promoMaxDiscountField,
           ),
         ];
@@ -710,7 +712,7 @@ class _PromotionEditorDrawerState extends State<PromotionEditorDrawer> {
         return [
           GlassTextField(
             controller: _amount,
-            keyboardType: TextInputType.number,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
             label: l10n.promoAmountField,
             validator: required,
             onChanged: (_) => setState(() {}),
@@ -720,7 +722,7 @@ class _PromotionEditorDrawerState extends State<PromotionEditorDrawer> {
         return [
           GlassTextField(
             controller: _amount,
-            keyboardType: TextInputType.number,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
             label: l10n.promoNewPriceField,
             validator: required,
             onChanged: (_) => setState(() {}),
@@ -1496,7 +1498,9 @@ class _TargetRowState extends State<_TargetRow> {
                 controller: _percent,
                 label: l10n.promoGetPercentField,
                 helperText: l10n.promoFreeHint,
-                keyboardType: TextInputType.number,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
                 textAlign: TextAlign.center,
                 fillColor: AppColors.soft,
                 onChanged: (v) => draft.discountPercent = double.tryParse(v),
