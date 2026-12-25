@@ -377,9 +377,30 @@ class _DeliveryBodyState extends State<_DeliveryBody> {
               value: rpMoney(s.n('cafeKeeps')),
               color: AppColors.ok,
               lead: rpDelta(s.n('cafeKeeps'), p.n('cafeKeeps')),
-              note: rgNote(
-                '${l10n.rpCouriersEarned}: '
-                '**${rpMoney(s.n('courierFees'))}**',
+              // «Заработали курьеры» — со своим приростом: рост здесь
+              // плохая новость, как и на листе.
+              note: TextSpan(
+                children: [
+                  rgNote(
+                    '${l10n.rpCouriersEarned}: '
+                    '**${rpMoney(s.n('courierFees'))}**',
+                  ),
+                  if (rpDelta(
+                        s.n('courierFees'),
+                        p.n('courierFees'),
+                        invert: true,
+                      )
+                      case final Widget delta) ...[
+                    const TextSpan(text: ' '),
+                    WidgetSpan(
+                      alignment: PlaceholderAlignment.middle,
+                      child: KeyedSubtree(
+                        key: const ValueKey('delivery-couriers-delta'),
+                        child: delta,
+                      ),
+                    ),
+                  ],
+                ],
               ),
             ),
           ],

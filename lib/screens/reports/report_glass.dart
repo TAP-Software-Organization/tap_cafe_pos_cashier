@@ -3,6 +3,7 @@ import 'package:flutter/rendering.dart';
 
 import '../../l10n/app_l10n.dart';
 import '../../utils/colors.dart';
+import '../../utils/glass_layout.dart';
 import '../../utils/style.dart';
 import '../../utils/tokens.dart';
 import '../../widgets/ds/ds.dart';
@@ -1504,7 +1505,12 @@ class RgBarRow extends StatelessWidget {
                 SizedBox(width: tight ? 8 : 14),
                 SizedBox(
                   width: tight ? 76 : 96,
-                  child: RgNum(sub!, size: 13, weight: rgW6, color: AppColors.ink3),
+                  child: RgNum(
+                    sub!,
+                    size: 13,
+                    weight: rgW6,
+                    color: AppColors.ink3,
+                  ),
                 ),
               ],
               SizedBox(width: tight ? 8 : 14),
@@ -1516,7 +1522,12 @@ class RgBarRow extends StatelessWidget {
                 SizedBox(width: tight ? 6 : 14),
                 SizedBox(
                   width: tight ? 36 : 44,
-                  child: RgNum(pct!, size: 13, weight: rgW6, color: AppColors.ink3),
+                  child: RgNum(
+                    pct!,
+                    size: 13,
+                    weight: rgW6,
+                    color: AppColors.ink3,
+                  ),
                 ),
               ],
             ],
@@ -1580,12 +1591,22 @@ class RgColumns extends StatelessWidget {
         final barW = (cell * 0.56).clamp(6.0, 40.0);
         // Числа над всеми столбиками, пока им хватает ширины; теснее —
         // только над самым высоким. Подписи тогда через одну или реже.
-        final allValues = cell >= 64;
+        var widestValue = 0;
+        var widestLabel = 0;
+        for (final c in data) {
+          final t = c.text?.length ?? 0;
+          if (t > widestValue) widestValue = t;
+          for (final part in c.label.split('\n')) {
+            if (part.length > widestLabel) widestLabel = part.length;
+          }
+        }
+        final allValues = cell >= widestValue * 9.5 + 8;
         final lines = data.any((c) => c.label.contains('\n')) ? 2 : 1;
-        final every = (44 / cell).ceil().clamp(1, 1000);
+        final every = ((widestLabel * 8.5 + 10) / cell).ceil().clamp(1, 1000);
         Widget over(Widget child) => SizedBox(
           width: cell,
           child: OverflowBox(
+            minWidth: 0,
             maxWidth: double.infinity,
             minHeight: 0,
             maxHeight: double.infinity,
@@ -1611,7 +1632,8 @@ class RgColumns extends StatelessWidget {
                             children: [
                               SizedBox(
                                 height: labelH,
-                                child: (allValues || i == peakAt) &&
+                                child:
+                                    (allValues || i == peakAt) &&
                                         data[i].text != null &&
                                         data[i].value > 0
                                     ? over(
@@ -1690,6 +1712,46 @@ class RgColumns extends StatelessWidget {
           ],
         );
       },
+    );
+  }
+}
+
+/// Сегмент макета: одна стеклянная таблетка, внутри — варианты без подложки,
+/// выбранный чёрный («Сегодня / Неделя / Месяц», вкладки бухгалтерии).
+class RgSegment<T> extends StatelessWidget {
+  const RgSegment({
+    super.key,
+    required this.items,
+    required this.value,
+    required this.onChanged,
+    this.extra = const [],
+    this.moreKey,
+  });
+
+  final List<RgPill<T>> items;
+  final List<RgPill<T>> extra;
+  final T value;
+  final ValueChanged<T> onChanged;
+  final Key? moreKey;
+
+  @override
+  Widget build(BuildContext context) {
+    final narrow = GlassLayout.of(context).narrow;
+    return GlassSurface(
+      blur: false,
+      radius: AppRadius.pill,
+      padding: const EdgeInsets.all(4),
+      child: RgPills<T>(
+        flat: true,
+        height: 44,
+        padding: narrow ? 13 : 20,
+        gap: 4,
+        value: value,
+        onChanged: onChanged,
+        pills: items,
+        extra: extra,
+        moreKey: moreKey,
+      ),
     );
   }
 }

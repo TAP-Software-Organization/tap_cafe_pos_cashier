@@ -1081,7 +1081,8 @@ void main() {
     // Отмены — одним списком: заказ назван словом, позиция — «N × блюдо».
     expect(find.text('Заказ № 7'), findsWidgets);
     expect(find.text('1 × Чай'), findsOneWidget);
-    expect(find.text('106.00 m'), findsOneWidget);
+    // В строке списка и в «Итого» под ним.
+    expect(find.text('106.00 m'), findsWidgets);
 
     await open('Журнал');
     expect(find.text('Принята оплата'), findsOneWidget);
@@ -1466,11 +1467,14 @@ void main() {
         'sales': sales(),
         'shifts': {'shifts': shiftList()},
       });
-      // На макете «Сегодня» — календарный день; смены за день лежат под
-      // «Выбрать…».
-      await tester.tap(find.text('Выбрать…'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Смены за день'));
+      // В кафе со сменами «Сегодня» — смены этого дня, как было в режиме
+      // «По сменам»; календарный день лежит под «Выбрать…».
+      await tester.tap(
+        find.descendant(
+          of: find.byKey(const ValueKey('report-period')),
+          matching: find.text('Сегодня'),
+        ),
+      );
       await tester.pumpAndSettle();
       expect(box.asked.last.$2, {'shiftIds': 's-day,s-evening'});
       expect(find.textContaining('Смен: 2'), findsOneWidget);
@@ -1509,17 +1513,15 @@ void main() {
       expect(box.asked.last.$2, {'shiftIds': 's-night,s-evening'});
     });
 
-    testWidgets('«Сегодня» switches the reports back to dates', (tester) async {
+    testWidgets('«Сегодня, календарный день» switches the reports back to '
+        'dates', (tester) async {
       final box = await pump(tester, {
         'sales': sales(),
         'shifts': {'shifts': shiftList()},
       });
-      await tester.tap(
-        find.descendant(
-          of: find.byKey(const ValueKey('report-period')),
-          matching: find.text('Сегодня'),
-        ),
-      );
+      await tester.tap(find.text('Выбрать…'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Сегодня, календарный день'));
       await tester.pumpAndSettle();
       expect(box.asked.last.$2, {'from': '2026-12-08', 'to': '2026-12-08'});
       // The day presets are back, and the hours button with them.

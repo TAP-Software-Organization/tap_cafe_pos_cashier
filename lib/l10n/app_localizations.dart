@@ -12671,6 +12671,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'To accounting'**
   String get repGlassToAccounting;
+
+  /// No description provided for @repGlassCalendarToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today, calendar day'**
+  String get repGlassCalendarToday;
+
+  /// No description provided for @repGlassCalendarYesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday, calendar day'**
+  String get repGlassCalendarYesterday;
+
+  /// No description provided for @repGlassShiftsOfDate.
+  ///
+  /// In en, this message translates to:
+  /// **'shifts of {date}'**
+  String repGlassShiftsOfDate(String date);
+
+  /// No description provided for @repGlassCalendarDay.
+  ///
+  /// In en, this message translates to:
+  /// **'{label}, calendar day'**
+  String repGlassCalendarDay(String label);
+
+  /// No description provided for @repGlassDebtClosedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'repaid {when}'**
+  String repGlassDebtClosedOn(String when);
+
+  /// No description provided for @repGlassDebtPaymentOn.
+  ///
+  /// In en, this message translates to:
+  /// **'payment {when}'**
+  String repGlassDebtPaymentOn(String when);
+
+  /// No description provided for @repGlassRevenueByHour.
+  ///
+  /// In en, this message translates to:
+  /// **'Revenue by hour'**
+  String get repGlassRevenueByHour;
+
+  /// No description provided for @repGlassRevenueByWeekday.
+  ///
+  /// In en, this message translates to:
+  /// **'Revenue by weekday'**
+  String get repGlassRevenueByWeekday;
 }
 
 class _AppLocalizationsDelegate

@@ -199,6 +199,23 @@ class _JournalTable extends StatelessWidget {
       r.s('actorRole'),
       journalDeviceLabel(r.s('device'), lang),
     ].whereType<String>().where((s) => s.isNotEmpty).join(' · ');
+    // На экране роль — словом («Официант»), и устройство рядом только
+    // тогда, когда оно не повторяет роль. На лист идёт [role], как было.
+    String screenRole(ReportJson r) {
+      final raw = r.s('actorRole');
+      final name = raw == null || raw.isEmpty
+          ? null
+          : localizedRoleName(context, raw);
+      final device = journalDeviceLabel(r.s('device'), lang);
+      final same =
+          device.toLowerCase() == raw?.toLowerCase() ||
+          device.toLowerCase() == name?.toLowerCase();
+      return [
+        name,
+        if (!same) device,
+      ].whereType<String>().where((s) => s.isNotEmpty).join(' · ');
+    }
+
     String details(ReportJson r) => journalDetailsText(r['details'], lang);
 
     return Column(
@@ -292,7 +309,7 @@ class _JournalTable extends StatelessWidget {
                             journalActionLabel(r.s('action') ?? '', lang),
                             weight: rgW8,
                           ),
-                          RgTwo(who(r), role(r)),
+                          RgTwo(who(r), screenRole(r)),
                           r.has('amount')
                               ? Column(
                                   mainAxisSize: MainAxisSize.min,

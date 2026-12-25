@@ -7140,4 +7140,36 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get repGlassToAccounting => 'Buhgalteriýa';
+
+  @override
+  String get repGlassCalendarToday => 'Şu gün, senenama güni';
+
+  @override
+  String get repGlassCalendarYesterday => 'Düýn, senenama güni';
+
+  @override
+  String repGlassShiftsOfDate(String date) {
+    return '$date smenalary';
+  }
+
+  @override
+  String repGlassCalendarDay(String label) {
+    return '$label, senenama güni';
+  }
+
+  @override
+  String repGlassDebtClosedOn(String when) {
+    return '$when üzüldi';
+  }
+
+  @override
+  String repGlassDebtPaymentOn(String when) {
+    return 'töleg $when';
+  }
+
+  @override
+  String get repGlassRevenueByHour => 'Sagatlar boýunça girdeji';
+
+  @override
+  String get repGlassRevenueByWeekday => 'Hepde günleri boýunça girdeji';
 }

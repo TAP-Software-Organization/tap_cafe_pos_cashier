@@ -4017,5 +4017,17 @@
   "repGlassLinesAndSum": "lines · amount",
   "repGlassFind": "Find",
   "repGlassTableTimeHint": "Top earners first; the bar is the table's revenue",
-  "repGlassToAccounting": "To accounting"
+  "repGlassToAccounting": "To accounting",
+  "repGlassCalendarToday": "Today, calendar day",
+  "repGlassCalendarYesterday": "Yesterday, calendar day",
+  "repGlassShiftsOfDate": "shifts of {date}",
+  "@repGlassShiftsOfDate": {"placeholders": {"date": {"type": "String"}}},
+  "repGlassCalendarDay": "{label}, calendar day",
+  "@repGlassCalendarDay": {"placeholders": {"label": {"type": "String"}}},
+  "repGlassDebtClosedOn": "repaid {when}",
+  "@repGlassDebtClosedOn": {"placeholders": {"when": {"type": "String"}}},
+  "repGlassDebtPaymentOn": "payment {when}",
+  "@repGlassDebtPaymentOn": {"placeholders": {"when": {"type": "String"}}},
+  "repGlassRevenueByHour": "Revenue by hour",
+  "repGlassRevenueByWeekday": "Revenue by weekday"
 }

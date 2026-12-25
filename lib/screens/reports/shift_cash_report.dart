@@ -204,8 +204,21 @@ class _ShiftCashBodyState extends State<ShiftCashBody> {
     _announce();
   }
 
+  /// Кто последним назвал вкладке смену: отчёт ушёл с экрана (ошибка,
+  /// другой период) — и названная им смена уходит вместе с ним, если её
+  /// уже не назвал заново следующий.
+  static final _owners = Expando<Object>();
+
   @override
   void dispose() {
+    final out = widget.selected;
+    if (out != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!identical(_owners[out], this)) return;
+        _owners[out] = null;
+        out.value = null;
+      });
+    }
     _list.dispose();
     super.dispose();
   }
@@ -217,6 +230,7 @@ class _ShiftCashBodyState extends State<ShiftCashBody> {
     if (out == null) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
+      _owners[out] = this;
       final s = _byDays ? null : _shift;
       final next = s == null ? null : ReportShift.fromJson(s.raw);
       if (out.value?.id != next?.id) out.value = next;
@@ -529,9 +543,11 @@ class _ShiftCashBodyState extends State<ShiftCashBody> {
       key: ValueKey('cash-shift-${s.s('id')}'),
       top: _span(s),
       sub: s.o('openedBy').s('name') ?? s.o('closedBy').s('name') ?? '—',
+      // Та же разница, что в шапке и у дней: необъяснённая («недостача /
+      // излишек»), а не разница до объяснений.
       mark: _mark(
         context,
-        counted ? s.o('difference').n('total') : null,
+        counted ? s.o('unexplained').n('total') : null,
         running: running,
       ),
       on: on,
@@ -546,7 +562,14 @@ class _ShiftCashBodyState extends State<ShiftCashBody> {
       key: ValueKey('cash-day-${day.s('day')}'),
       top: rpDayMonth(rpYmd(day.s('day')) ?? DateTime(2000)),
       sub: l10n.rpShiftsCount(day.i('shifts')),
-      mark: _mark(context, day.o('unexplained').n('total')),
+      // День без пересчёта «сошлось» не получает: ноль там — не сверка, а
+      // её отсутствие.
+      mark: _mark(
+        context,
+        day.o('counted').has('cash') || day.o('counted').has('card')
+            ? day.o('unexplained').n('total')
+            : null,
+      ),
       on: on,
       last: last,
       onTap: () => _set(() => _day = day.s('day')),
@@ -849,11 +872,19 @@ class _ShiftDetail extends StatelessWidget {
         label: l10n.rpExplained,
         value: _signed(s.o('explained').n('total')),
       ),
-      RgStat(
-        key: const ValueKey('shift-unexplained'),
-        label: l10n.rpTillShortSurplus,
-        value: _signed(unexplained),
-        color: _tone(unexplained) ?? AppColors.ink,
+      // Правило сверки — подсказкой у самой разницы: в режиме смен текста
+      // под итогом нет.
+      Tooltip(
+        key: const ValueKey('shift-rule-hint'),
+        message: l10n.rpShiftCashRule,
+        triggerMode: TooltipTriggerMode.tap,
+        showDuration: const Duration(seconds: 8),
+        child: RgStat(
+          key: const ValueKey('shift-unexplained'),
+          label: l10n.rpTillShortSurplus,
+          value: _signed(unexplained),
+          color: _tone(unexplained) ?? AppColors.ink,
+        ),
       ),
       RgStat(
         label: l10n.rpRealMoney,

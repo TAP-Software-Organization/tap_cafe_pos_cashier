@@ -1,0 +1,390 @@
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:tap_console/models/dashboard_tab.dart';
+import 'package:tap_console/models/report_json.dart';
+import 'package:tap_console/providers/language_provider.dart';
+import 'package:tap_console/screens/reports/reports_tab_screen.dart';
+import 'package:tap_console/utils/glass_prefs.dart';
+
+import '../support/glass_reports_fixture.dart';
+import '../support/glass_shell.dart';
+import 'glass_reports_paper_test.dart' show printedPaper;
+
+/// Находки проверки по отчётам «Стекла»: каждая — своим тестом.
+
+const _size = Size(1366, 768);
+
+String _iso(int d, int h, [int m = 0]) =>
+    DateTime(2026, 12, d, h, m).toUtc().toIso8601String();
+
+Map<String, Object> _copy(Map<String, Object> a) =>
+    (jsonDecode(jsonEncode(a)) as Map<String, dynamic>).cast<String, Object>();
+
+/// Бокс, который на один и тот же отчёт отвечает по-разному — смотря за
+/// какую смену спросили.
+class _ByShiftBox extends GlassReportsBox {
+  _ByShiftBox({super.answers, required this.other, this.fails = const {}});
+
+  /// Ответы на вопрос про смену `s-24` (прошлую).
+  final Map<String, Object> other;
+
+  /// Отчёты, на которых бокс падает, когда спрошен про прошлую смену.
+  final Set<String> fails;
+
+  @override
+  Future<ReportJson> fetchReport(
+    String report, {
+    Map<String, String> query = const {},
+  }) async {
+    if (query['shiftIds'] == 's-24') {
+      if (fails.contains(report)) {
+        asked.add((report, query));
+        throw Exception('connection reset');
+      }
+      final a = other[report];
+      if (a != null) {
+        asked.add((report, query));
+        return ReportJson(a as Map<String, dynamic>);
+      }
+    }
+    return super.fetchReport(report, query: query);
+  }
+}
+
+Future<void> _pump(WidgetTester tester, GlassReportsBox box) async {
+  tester.view.physicalSize = _size;
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    shellApp(
+      home: GlassShellDemo(
+        key: UniqueKey(),
+        selected: DashboardTab.reports,
+        body: ReportsTabScreen(
+          api: box,
+          now: glassReportsNow,
+          showTableTime: true,
+          stockApi: GlassReportsStock(),
+          tableTimeApi: GlassReportsTableTime(),
+        ),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+Future<void> _period(WidgetTester tester, String label) async {
+  final row = find.byKey(const ValueKey('report-period'));
+  final pill = find.descendant(of: row, matching: find.text(label));
+  if (pill.hitTestable().evaluate().isEmpty) {
+    await tester.tap(find.byKey(const ValueKey('report-period-more')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(label).last);
+  } else {
+    await tester.tap(pill.hitTestable().first);
+  }
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  setUp(() {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    GlassPrefs.instance.resetForTest();
+    LanguageProvider.instance.setLanguage('ru');
+  });
+
+  group('открытая категория блюд и смена периода', () {
+    Map<String, Object> yesterday({bool without = false}) {
+      final a = _copy(glassReportAnswers());
+      final dishes = a['dishes']! as Map<String, dynamic>;
+      final items = (dishes['items'] as List).cast<Map<String, dynamic>>();
+      final cats = (dishes['categories'] as List).cast<Map<String, dynamic>>();
+      if (without) {
+        items.removeWhere((r) => r['category'] == 'Шашлыки');
+        cats.removeWhere((r) => r['category'] == 'Шашлыки');
+      } else {
+        for (final r in items) {
+          if (r['category'] == 'Шашлыки') r['revenue'] = 1111;
+        }
+      }
+      return {'dishes': dishes};
+    }
+
+    testWidgets('текущая смена → категория → прошлая: цифры и лист прошлой', (
+      tester,
+    ) async {
+      await _pump(tester, _ByShiftBox(other: yesterday()));
+      await openGlassReport(tester, ReportSection.dishes);
+      await tester.tap(find.text('Шашлыки').first);
+      await tester.pumpAndSettle();
+      expect(find.text('3610.00 m'), findsWidgets);
+      final today = await printedPaper(tester);
+      expect(today, contains('3610.00 m'));
+
+      await _period(tester, 'Прошлая');
+      // Категория осталась открытой, но цифры — прошлой смены.
+      expect(find.text('Шашлык из баранины'), findsWidgets);
+      expect(find.text('1111.00 m'), findsWidgets);
+      expect(find.text('3610.00 m'), findsNothing);
+      final paper = await printedPaper(tester);
+      expect(paper, startsWith('# Шашлыки\n# 24.12'));
+      expect(paper, contains('1111.00 m'));
+      expect(paper, isNot(contains('3610.00 m')));
+    });
+
+    testWidgets('категории в новых данных нет — она закрывается', (
+      tester,
+    ) async {
+      await _pump(tester, _ByShiftBox(other: yesterday(without: true)));
+      await openGlassReport(tester, ReportSection.dishes);
+      await tester.tap(find.text('Шашлыки').first);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('dishes-categories')), findsNothing);
+
+      await _period(tester, 'Прошлая');
+      expect(find.byKey(const ValueKey('dishes-categories')), findsOneWidget);
+      expect(find.text('Шашлык из баранины'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('«Сегодня» и «Вчера» в кафе со сменами', () {
+    Map<String, Object> night() {
+      final a = glassReportAnswers();
+      a['shifts'] = {
+        'shifts': [
+          // Ночная смена 18:00–02:00: открыта 24.12, на часах уже 25.12.
+          {
+            'id': 's-night',
+            'status': 'OPEN',
+            'openedAt': _iso(24, 18),
+            'closedAt': null,
+            'openedBy': {'id': 'u1', 'name': 'Айна'},
+            'closedBy': null,
+            'reconciled': false,
+          },
+          {
+            'id': 's-day',
+            'status': 'CLOSED',
+            'openedAt': _iso(24, 9),
+            'closedAt': _iso(24, 17, 50),
+            'openedBy': {'id': 'u2', 'name': 'Мерген'},
+            'closedBy': {'id': 'u2', 'name': 'Мерген'},
+            'reconciled': true,
+          },
+          {
+            'id': 's-23',
+            'status': 'CLOSED',
+            'openedAt': _iso(23, 18),
+            'closedAt': _iso(24, 2),
+            'openedBy': {'id': 'u1', 'name': 'Айна'},
+            'closedBy': {'id': 'u1', 'name': 'Айна'},
+            'reconciled': true,
+          },
+        ],
+      };
+      return a;
+    }
+
+    testWidgets('«Сегодня» — смены, открытые в день самой новой, по shiftIds', (
+      tester,
+    ) async {
+      final box = GlassReportsBox(answers: night());
+      await _pump(tester, box);
+      box.asked.clear();
+      await _period(tester, 'Сегодня');
+      // Ночная смена не режется по полуночи: обе смены 24.12 целиком.
+      final q = box.asked.lastWhere((a) => a.$1 == 'sales').$2;
+      expect(q.keys, ['shiftIds']);
+      expect(q['shiftIds']!.split(',').toSet(), {'s-night', 's-day'});
+      expect(find.textContaining('смены за 24.12'), findsOneWidget);
+    });
+
+    testWidgets('«Вчера» — смены предыдущего дня, по shiftIds', (tester) async {
+      final box = GlassReportsBox(answers: night());
+      await _pump(tester, box);
+      box.asked.clear();
+      await _period(tester, 'Вчера');
+      expect(box.asked.lastWhere((a) => a.$1 == 'sales').$2, {
+        'shiftIds': 's-23',
+      });
+      expect(find.textContaining('смены за 23.12'), findsOneWidget);
+    });
+
+    testWidgets('календарный день остался под «Выбрать…» и подписан', (
+      tester,
+    ) async {
+      final box = GlassReportsBox(answers: night());
+      await _pump(tester, box);
+      box.asked.clear();
+      await _period(tester, 'Сегодня, календарный день');
+      expect(box.asked.lastWhere((a) => a.$1 == 'sales').$2, {
+        'from': '2026-12-25',
+        'to': '2026-12-25',
+      });
+      expect(find.textContaining(', календарный день'), findsWidgets);
+
+      box.asked.clear();
+      await _period(tester, 'Вчера, календарный день');
+      expect(box.asked.lastWhere((a) => a.$1 == 'sales').$2, {
+        'from': '2026-12-24',
+        'to': '2026-12-24',
+      });
+    });
+
+    testWidgets('«7 дней» и «30 дней» — календарные from/to', (tester) async {
+      final box = GlassReportsBox(answers: night());
+      await _pump(tester, box);
+      box.asked.clear();
+      await _period(tester, '7 дней');
+      expect(box.asked.lastWhere((a) => a.$1 == 'sales').$2, {
+        'from': '2026-12-19',
+        'to': '2026-12-25',
+      });
+    });
+  });
+
+  testWidgets('«Отчёты за смену» не ведут к смене, которой нет на экране', (
+    tester,
+  ) async {
+    await _pump(tester, _ByShiftBox(other: const {}, fails: {'shift-cash'}));
+    await openGlassReport(tester, ReportSection.cash);
+    expect(find.byKey(const ValueKey('report-open-shift')), findsOneWidget);
+    // Прошлую смену бокс не отдал: на экране ошибка, смены нет — и плитки,
+    // которая открыла бы прежнюю, тоже.
+    await _period(tester, 'Прошлая');
+    expect(find.byKey(const ValueKey('report-open-shift')), findsNothing);
+    // Раздел сменили — плитки нет и там.
+    await _period(tester, 'Текущая смена');
+    expect(find.byKey(const ValueKey('report-open-shift')), findsOneWidget);
+    await openGlassReport(tester, ReportSection.dishes);
+    expect(find.byKey(const ValueKey('report-open-shift')), findsNothing);
+  });
+
+  testWidgets('«Касса»: правило сверки у разницы, в списке та же разница', (
+    tester,
+  ) async {
+    await _pump(tester, GlassReportsBox());
+    await openGlassReport(tester, ReportSection.cash);
+    await _period(tester, '7 дней');
+    final rule = find.byKey(const ValueKey('shift-rule-hint'));
+    // Правило видно и когда открыта смена.
+    if (rule.evaluate().isEmpty) {
+      await tester.tap(find.byKey(const ValueKey('cash-shift-s-24')));
+      await tester.pumpAndSettle();
+    }
+    expect(rule, findsOneWidget);
+    expect(
+      tester.widget<Tooltip>(rule).message,
+      startsWith('Необъяснённая разница'),
+    );
+    // У прошлой смены разница −70, из них −50 объяснено: в списке, как и в
+    // шапке, стоит необъяснённая.
+    final tile = find.byKey(const ValueKey('cash-shift-s-24'));
+    if (tile.evaluate().isNotEmpty) {
+      expect(
+        find.descendant(of: tile, matching: find.textContaining('20.00')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: tile, matching: find.textContaining('70.00')),
+        findsNothing,
+      );
+    }
+  });
+
+  testWidgets('«Долги»: дата закрытия без платежей и последний платёж', (
+    tester,
+  ) async {
+    final a = glassReportAnswers();
+    final rows = ((a['debts']! as Map<String, dynamic>)['debts'] as List)
+        .cast<Map<String, dynamic>>();
+    // Закрыт без платежей (списан).
+    rows[1]
+      ..['remaining'] = '0.00'
+      ..['closedAt'] = _iso(24, 21, 14);
+    // Платежи пришли не по порядку: последний по дате — 23.12 картой.
+    rows[0]['payments'] = [
+      {'createdAt': _iso(23, 22), 'amount': '100.00', 'type': 'CARD'},
+      {'createdAt': _iso(21, 12), 'amount': '50.00', 'type': 'CASH'},
+    ];
+    await _pump(tester, GlassReportsBox(answers: a));
+    await openGlassReport(tester, ReportSection.debts);
+    expect(find.text('погашен 24.12 21:14'), findsOneWidget);
+    expect(find.text('платёж 23.12 · Карта'), findsOneWidget);
+  });
+
+  testWidgets('«Отмены»: счётчики вкладок и «Итого» — из итогов бокса', (
+    tester,
+  ) async {
+    final a = glassReportAnswers();
+    // Бокс прислал список не весь: строк в нём меньше, чем в итогах.
+    ((a['cancellations']! as Map<String, dynamic>)['totals']
+            as Map<String, dynamic>)['lines'] =
+        31;
+    await _pump(tester, GlassReportsBox(answers: a));
+    await openGlassReport(tester, ReportSection.cancellations);
+    final tabs = find.byKey(const ValueKey('cancel-kinds'));
+    expect(
+      find.descendant(of: tabs, matching: find.textContaining('31')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: tabs, matching: find.textContaining('34')),
+      findsOneWidget,
+    );
+    // «Итого» под списком: 255 + 160 + 45.
+    final total = find.byKey(const ValueKey('cancel-total'));
+    await tester.ensureVisible(total);
+    expect(
+      find.descendant(of: total, matching: find.text('460.00 m')),
+      findsOneWidget,
+    );
+    expect(find.text('Итого'), findsOneWidget);
+  });
+
+  testWidgets('«Журнал»: роль словом, а не кодом', (tester) async {
+    await _pump(tester, GlassReportsBox());
+    await openGlassReport(tester, ReportSection.journal);
+    expect(find.textContaining('Официант'), findsWidgets);
+    expect(find.textContaining('WAITER'), findsNothing);
+    expect(find.textContaining('CASHIER'), findsNothing);
+  });
+
+  testWidgets('«Блюда»: доли категорий на экране, строка — в зону касания', (
+    tester,
+  ) async {
+    await _pump(tester, GlassReportsBox());
+    await openGlassReport(tester, ReportSection.dishes);
+    final card = find.byKey(const ValueKey('dishes-categories'));
+    expect(
+      find.descendant(of: card, matching: find.textContaining('%')),
+      findsWidgets,
+    );
+    final row = find.ancestor(
+      of: find.descendant(of: card, matching: find.text('Шашлыки')),
+      matching: find.byType(InkWell),
+    );
+    expect(tester.getSize(row.first).height, greaterThanOrEqualTo(44));
+  });
+
+  testWidgets('«Доставка»: у «Заработали курьеры» есть прирост', (
+    tester,
+  ) async {
+    final a = glassReportAnswers();
+    final d = a['delivery']! as Map<String, dynamic>;
+    (d['summary'] as Map<String, dynamic>)['courierFees'] = 220;
+    (d['previous'] as Map<String, dynamic>)['courierFees'] = 200;
+    await _pump(tester, GlassReportsBox(answers: a));
+    await openGlassReport(tester, ReportSection.delivery);
+    final delta = find.byKey(const ValueKey('delivery-couriers-delta'));
+    expect(delta, findsOneWidget);
+    expect(
+      find.descendant(of: delta, matching: find.text('10%')),
+      findsOneWidget,
+    );
+  });
+}

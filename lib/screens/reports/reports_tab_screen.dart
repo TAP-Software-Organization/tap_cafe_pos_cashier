@@ -56,13 +56,18 @@ enum ReportSection {
 enum _PeriodChoice {
   shiftCurrent,
   shiftPrevious,
+
+  /// Смены дня — те, что открылись в этот день, сколько бы ни шли.
   today,
   yesterday,
   week,
   month,
   custom,
   all,
-  shiftsOfDay,
+
+  /// Календарный день, от полуночи до полуночи.
+  calendarToday,
+  calendarYesterday,
   pickShifts,
 }
 
@@ -115,10 +120,23 @@ class ReportsTabScreen extends StatefulWidget {
 
 class _ReportsTabScreenState extends State<ReportsTabScreen> {
   late final ReportsApiService _api = widget.api ?? ReportsApiService();
-  late ReportPeriod _period =
+  late ReportPeriod _periodNow =
       widget.initialPeriod ??
       ReportPeriod.preset(ReportPreset.today, now: widget.now);
   ReportSection? _section;
+
+  ReportPeriod get _period => _periodNow;
+
+  /// Период сменился — смена, открытая в «Кассе и сменах», уже не та, что
+  /// на экране: плитка «Отчёты за смену» ждёт, пока отчёт назовёт новую.
+  set _period(ReportPeriod p) {
+    _periodNow = p;
+    _cashShift.value = null;
+  }
+
+  /// «Вчера» в кафе со сменами — смены вчерашнего дня. Период помнится,
+  /// чтобы в ряду горела «Вчера», а не «Выбрать…».
+  ReportPeriod? _yesterdayShifts;
 
   /// The shifts to pick from, newest first; empty until the box answers.
   List<ReportShift> _shifts = const [];
@@ -186,7 +204,7 @@ class _ReportsTabScreenState extends State<ReportsTabScreen> {
 
   /// Смена, открытая в «Кассе и сменах»: плитка «Отчёты за смену» справа
   /// ведёт к её продажам.
-  final _cashShift = ValueNotifier<ReportShift?>(null);
+  final _cashShift = _ShiftSlot();
 
   /// «Найти» у долгов: поле поиска в ряду фильтра.
   final _debtsSearch = ValueNotifier<bool>(false);
@@ -339,6 +357,33 @@ class _ReportsTabScreenState extends State<ReportsTabScreen> {
     );
   }
 
+  /// «Вчера» по сменам: смены, открытые в день перед тем, на который
+  /// пришлась самая новая. Таких нет — календарное «вчера».
+  void _pickShiftsOfYesterday() {
+    if (_shifts.isEmpty) {
+      _pickPreset(ReportPreset.yesterday);
+      return;
+    }
+    final last = _shifts.first.openedAt;
+    final day = DateTime(last.year, last.month, last.day - 1);
+    final chosen = [
+      for (final s in _shifts)
+        if (s.openedAt.year == day.year &&
+            s.openedAt.month == day.month &&
+            s.openedAt.day == day.day)
+          s,
+    ];
+    if (chosen.isEmpty) {
+      _pickPreset(ReportPreset.yesterday);
+      return;
+    }
+    setState(() {
+      final p = ReportPeriod.shifts(ShiftPreset.pick, chosen, now: widget.now);
+      _period = p;
+      _yesterdayShifts = p;
+    });
+  }
+
   List<ReportShift> _shiftsOfLastDay() {
     if (_shifts.isEmpty) return const [];
     final day = _shifts.first.openedAt;
@@ -445,6 +490,28 @@ class _ReportsTabScreenState extends State<ReportsTabScreen> {
     return '${_period.label} · ${h.label} ${l10n.rpHoursEveryDay}';
   }
 
+  /// Подпись под рядом периода. Говорит прямо, что выбрано под «Сегодня»
+  /// и «Вчера»: смены этого дня или календарный день. На лист идёт
+  /// [_periodLabel], как раньше.
+  String _screenPeriodLabel(AppLocalizations l10n, bool usesShifts) {
+    final base = _periodLabel(l10n);
+    if (!usesShifts) return base;
+    if (_period.byShifts) {
+      final ofDay =
+          _period.shiftPreset == ShiftPreset.today ||
+          identical(_period, _yesterdayShifts);
+      final shifts = _period.shifts!;
+      if (!ofDay || shifts.isEmpty) return base;
+      return '${l10n.repGlassShiftsOfDate(rpDayMonth(shifts.first.openedAt))}'
+          ' · $base';
+    }
+    return switch (_period.preset) {
+      ReportPreset.today ||
+      ReportPreset.yesterday => l10n.repGlassCalendarDay(base),
+      _ => base,
+    };
+  }
+
   /// Раздел, на котором вкладка открывается. «Общий отчёт» стоит в списке
   /// первым, но открываются отчёты, как и раньше, на «Продажах»: общий лист
   /// собирается из шести отчётов, и просить их у бокса при каждом заходе
@@ -456,6 +523,8 @@ class _ReportsTabScreenState extends State<ReportsTabScreen> {
 
   void _selectSection(ReportSection s) => setState(() {
     _section = s;
+    // Смена из «Кассы и смен» к другому разделу не относится.
+    _cashShift.value = null;
     // The stock reports go by dates whatever the mode
     // (Rasul, 21 Dec 2026: shifts are not needed there) —
     // a sheet of what is in the store is a reading taken at
@@ -488,13 +557,16 @@ class _ReportsTabScreenState extends State<ReportsTabScreen> {
       return switch (_period.shiftPreset ?? ShiftPreset.current) {
         ShiftPreset.current => _PeriodChoice.shiftCurrent,
         ShiftPreset.previous => _PeriodChoice.shiftPrevious,
-        ShiftPreset.today => _PeriodChoice.shiftsOfDay,
-        ShiftPreset.pick => _PeriodChoice.pickShifts,
+        ShiftPreset.today => _PeriodChoice.today,
+        ShiftPreset.pick =>
+          identical(_period, _yesterdayShifts)
+              ? _PeriodChoice.yesterday
+              : _PeriodChoice.pickShifts,
       };
     }
     return switch (_period.preset) {
-      ReportPreset.today => _PeriodChoice.today,
-      ReportPreset.yesterday => _PeriodChoice.yesterday,
+      ReportPreset.today => _PeriodChoice.calendarToday,
+      ReportPreset.yesterday => _PeriodChoice.calendarYesterday,
       ReportPreset.week => _PeriodChoice.week,
       ReportPreset.month => _PeriodChoice.month,
       ReportPreset.all => _PeriodChoice.all,
@@ -506,10 +578,13 @@ class _ReportsTabScreenState extends State<ReportsTabScreen> {
   void _pickChoice(_PeriodChoice c) => switch (c) {
     _PeriodChoice.shiftCurrent => _pickShiftPreset(ShiftPreset.current),
     _PeriodChoice.shiftPrevious => _pickShiftPreset(ShiftPreset.previous),
-    _PeriodChoice.shiftsOfDay => _pickShiftPreset(ShiftPreset.today),
     _PeriodChoice.pickShifts => _pickShiftPreset(ShiftPreset.pick),
-    _PeriodChoice.today => _pickPreset(ReportPreset.today),
-    _PeriodChoice.yesterday => _pickPreset(ReportPreset.yesterday),
+    // В кафе со сменами «Сегодня» и «Вчера» — смены этого дня, как было в
+    // режиме «По сменам»: ночная смена не режется по полуночи.
+    _PeriodChoice.today => _pickShiftPreset(ShiftPreset.today),
+    _PeriodChoice.yesterday => _pickShiftsOfYesterday(),
+    _PeriodChoice.calendarToday => _pickPreset(ReportPreset.today),
+    _PeriodChoice.calendarYesterday => _pickPreset(ReportPreset.yesterday),
     _PeriodChoice.week => _pickPreset(ReportPreset.week),
     _PeriodChoice.month => _pickPreset(ReportPreset.month),
     _PeriodChoice.all => _pickPreset(ReportPreset.all),
@@ -628,7 +703,11 @@ class _ReportsTabScreenState extends State<ReportsTabScreen> {
             extra: [
               RgPill(_PeriodChoice.custom, l10n.rpCustomPeriod),
               RgPill(_PeriodChoice.all, l10n.periodAll),
-              RgPill(_PeriodChoice.shiftsOfDay, l10n.repGlassShiftsOfDay),
+              RgPill(_PeriodChoice.calendarToday, l10n.repGlassCalendarToday),
+              RgPill(
+                _PeriodChoice.calendarYesterday,
+                l10n.repGlassCalendarYesterday,
+              ),
               RgPill(_PeriodChoice.pickShifts, l10n.repGlassPickShifts),
             ],
           )
@@ -686,7 +765,7 @@ class _ReportsTabScreenState extends State<ReportsTabScreen> {
                           child: Text(
                             // На экране тире вместо «→»: стрелки в шрифте
                             // кассы нет. На лист идёт подпись как была.
-                            rpScreenText(_periodLabel(l10n)),
+                            rpScreenText(_screenPeriodLabel(l10n, usesShifts)),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: rgStyle(
@@ -1012,5 +1091,26 @@ class _HoursDialogState extends State<_HoursDialog> {
         ),
       ],
     );
+  }
+}
+
+/// Смена, открытая в «Кассе и сменах». Отчёт называет её после кадра, и
+/// вкладки к тому времени может уже не быть — тогда запись молча
+/// пропускается.
+class _ShiftSlot extends ValueNotifier<ReportShift?> {
+  _ShiftSlot() : super(null);
+
+  bool _gone = false;
+
+  @override
+  set value(ReportShift? v) {
+    if (_gone) return;
+    super.value = v;
+  }
+
+  @override
+  void dispose() {
+    _gone = true;
+    super.dispose();
   }
 }

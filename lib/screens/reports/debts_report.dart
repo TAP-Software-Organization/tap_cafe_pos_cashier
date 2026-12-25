@@ -135,12 +135,26 @@ class _DebtsBody extends StatelessWidget {
 
     String method(ReportJson p) =>
         p.s('type') == 'CARD' ? l10n.rpMethodCard : l10n.rpMethodCash;
+    // Под суммой: когда долг закрыт («погашен 24.12 21:14») или когда и
+    // чем гасили в последний раз («платёж 23.12 · Наличные»). Последний —
+    // по дате, а не по месту в списке: бокс порядок не обещает.
     String? repaidNote(ReportJson r) {
-      if (r.has('closedAt')) return rpWhen(r.at('closedAt'));
-      final pays = r.l('payments');
-      if (pays.isEmpty) return null;
-      final at = pays.last.at('createdAt');
-      return '${at == null ? '—' : rpDayMonth(at)} · ${method(pays.last)}';
+      if (r.has('closedAt')) {
+        return l10n.repGlassDebtClosedOn(rpWhen(r.at('closedAt')));
+      }
+      ReportJson? last;
+      for (final p in r.l('payments')) {
+        final at = p.at('createdAt');
+        final best = last?.at('createdAt');
+        if (last == null ||
+            (at != null && (best == null || at.isAfter(best)))) {
+          last = p;
+        }
+      }
+      if (last == null) return null;
+      final at = last.at('createdAt');
+      return '${l10n.repGlassDebtPaymentOn(at == null ? '—' : rpDayMonth(at))}'
+          ' · ${method(last)}';
     }
 
     final hero = RgCard(
@@ -346,14 +360,16 @@ class _DebtsBody extends StatelessWidget {
                             for (final p in r.l('payments'))
                               '${rpWhen(p.at('createdAt'))} · ${rpMoney(p.n('amount'))} · ${method(p)}',
                           ].join('\n'),
-                          // Под суммой — когда долг закрыт или когда и чем
-                          // гасили в последний раз.
                           child: RgTwo(
                             rpMoney(r.n('repaidAmount')),
                             repaidNote(r),
                             right: true,
                           ),
                         )
+                      // Долг закрыт без платежей (списан): суммы нет, а
+                      // дата закрытия видна, как в прежней колонке «Погашен».
+                      : r.has('closedAt')
+                      ? RgTwo('—', repaidNote(r), right: true, weight: rgW6)
                       : const RgDash(),
                   r.n('remaining') > 0
                       ? RgNum(rpMoney(r.n('remaining')), weight: rgW8)

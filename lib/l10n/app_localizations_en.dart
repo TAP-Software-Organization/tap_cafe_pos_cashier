@@ -7224,4 +7224,36 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get repGlassToAccounting => 'To accounting';
+
+  @override
+  String get repGlassCalendarToday => 'Today, calendar day';
+
+  @override
+  String get repGlassCalendarYesterday => 'Yesterday, calendar day';
+
+  @override
+  String repGlassShiftsOfDate(String date) {
+    return 'shifts of $date';
+  }
+
+  @override
+  String repGlassCalendarDay(String label) {
+    return '$label, calendar day';
+  }
+
+  @override
+  String repGlassDebtClosedOn(String when) {
+    return 'repaid $when';
+  }
+
+  @override
+  String repGlassDebtPaymentOn(String when) {
+    return 'payment $when';
+  }
+
+  @override
+  String get repGlassRevenueByHour => 'Revenue by hour';
+
+  @override
+  String get repGlassRevenueByWeekday => 'Revenue by weekday';
 }

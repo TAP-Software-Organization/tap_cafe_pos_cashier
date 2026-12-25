@@ -457,10 +457,16 @@ class _CancellationsBodyState extends State<_CancellationsBody> {
                 value: _kind,
                 onChanged: (v) => setState(() => _kind = v),
                 pills: [
-                  RgPill(-1, l10n.repGlassAll, count: '${all.length}'),
-                  RgPill(0, l10n.rpLinesOff, count: '${items.length}'),
-                  RgPill(1, l10n.rpCancelledOrders, count: '${orders.length}'),
-                  RgPill(2, l10n.rpOnTheHouse, count: '${writeOffs.length}'),
+                  // Счётчики — из итогов бокса, как и главное число: список
+                  // бокс может прислать не весь, а итог считает по всем.
+                  RgPill(
+                    -1,
+                    l10n.repGlassAll,
+                    count: '${t.i('lines') + t.i('orders') + t.i('writeOffs')}',
+                  ),
+                  RgPill(0, l10n.rpLinesOff, count: '${t.i('lines')}'),
+                  RgPill(1, l10n.rpCancelledOrders, count: '${t.i('orders')}'),
+                  RgPill(2, l10n.rpOnTheHouse, count: '${t.i('writeOffs')}'),
                 ],
               ),
               const SizedBox(height: AppSpace.g3),
@@ -503,6 +509,28 @@ class _CancellationsBodyState extends State<_CancellationsBody> {
                         ),
                         RgNum(rpMoney(e.amount), size: 16, weight: rgW8),
                       ]),
+                  ],
+                  // «Итого» под списком — сумма выбранной вкладки, из тех
+                  // же итогов бокса.
+                  total: [
+                    RgText(l10n.rpTotal, weight: rgW8),
+                    null,
+                    null,
+                    null,
+                    RgNum(
+                      key: const ValueKey('cancel-total'),
+                      rpMoney(switch (_kind) {
+                        0 => t.n('linesAmount'),
+                        1 => t.n('ordersAmount'),
+                        2 => t.n('writeOffsAmount'),
+                        _ =>
+                          t.n('ordersAmount') +
+                              t.n('linesAmount') +
+                              t.n('writeOffsAmount'),
+                      }),
+                      size: 16,
+                      weight: rgW8,
+                    ),
                   ],
                 ),
               ),

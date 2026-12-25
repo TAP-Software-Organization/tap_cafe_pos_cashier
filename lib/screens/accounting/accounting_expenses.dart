@@ -50,7 +50,21 @@ class _ExpensesSectionState extends State<ExpensesSection> {
   bool _deleted = false;
 
   /// Расходы месяца, как их отдал бокс: форма показывает их под собой.
+  /// Записываются по ответу бокса вместе с месяцем, за который он ответил;
+  /// пока бокс не ответил за выбранный месяц, под формой списка нет.
   ReportJson? _loaded;
+  String? _loadedMonth;
+
+  Future<ReportJson> _load() async {
+    final month = widget.month;
+    final deleted = _deleted;
+    final data = await widget.api.expenses(month, deleted: deleted);
+    if (mounted && month == widget.month && deleted == _deleted) {
+      _loaded = deleted ? null : data;
+      _loadedMonth = deleted ? null : month;
+    }
+    return data;
+  }
 
   Future<void> _edit(ReportJson? expense) async {
     final ReportJson cats;
@@ -73,7 +87,7 @@ class _ExpensesSectionState extends State<ExpensesSection> {
           expense: expense,
           month: widget.month,
           now: widget.now,
-          loaded: _deleted ? null : _loaded,
+          loaded: !_deleted && _loadedMonth == widget.month ? _loaded : null,
         ),
       ),
     );
@@ -115,11 +129,10 @@ class _ExpensesSectionState extends State<ExpensesSection> {
   Widget _list(AppLocalizations l10n) {
     return AccLoader(
       onReady: (ok) => widget.addSignal?.ready.value = ok,
-      load: () => widget.api.expenses(widget.month, deleted: _deleted),
+      load: _load,
       reloadKey: Object.hash(widget.reloadKey, _deleted),
       builder: (context, data) {
         final rows = data.l('expenses');
-        _loaded = data;
         return RgFill(
           children: [
             // Макет GlassAccounting: итог месяца крупно, справа «Расходы /
@@ -382,6 +395,7 @@ class _ExpenseFormState extends State<ExpenseForm> {
       (_period.text.trim().isEmpty || _periodValue != null);
 
   Future<void> _save() async {
+    if (_busy) return;
     setState(() {
       _busy = true;
       _error = null;
@@ -479,6 +493,8 @@ class _ExpenseFormState extends State<ExpenseForm> {
             controller: _comment,
             keyboardLabel: l10n.accComment,
             maxLength: 500,
+            minLines: 1,
+            maxLines: 3,
             radius: AppRadius.tile,
             contentPadding: const EdgeInsets.symmetric(
               horizontal: 16,
@@ -824,6 +840,7 @@ class _TemplateFormState extends State<TemplateForm> {
       (_end.text.trim().isEmpty || accParseMonth(_end.text) != null);
 
   Future<void> _save() async {
+    if (_busy) return;
     setState(() {
       _busy = true;
       _error = null;
@@ -915,6 +932,8 @@ class _TemplateFormState extends State<TemplateForm> {
             controller: _comment,
             keyboardLabel: l10n.accComment,
             maxLength: 500,
+            minLines: 1,
+            maxLines: 2,
             radius: AppRadius.tile,
             contentPadding: const EdgeInsets.symmetric(
               horizontal: 16,

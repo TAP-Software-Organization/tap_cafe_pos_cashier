@@ -7278,4 +7278,36 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get repGlassToAccounting => 'К бухгалтерии';
+
+  @override
+  String get repGlassCalendarToday => 'Сегодня, календарный день';
+
+  @override
+  String get repGlassCalendarYesterday => 'Вчера, календарный день';
+
+  @override
+  String repGlassShiftsOfDate(String date) {
+    return 'смены за $date';
+  }
+
+  @override
+  String repGlassCalendarDay(String label) {
+    return '$label, календарный день';
+  }
+
+  @override
+  String repGlassDebtClosedOn(String when) {
+    return 'погашен $when';
+  }
+
+  @override
+  String repGlassDebtPaymentOn(String when) {
+    return 'платёж $when';
+  }
+
+  @override
+  String get repGlassRevenueByHour => 'Выручка по часам';
+
+  @override
+  String get repGlassRevenueByWeekday => 'Выручка по дням недели';
 }

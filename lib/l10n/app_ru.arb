@@ -2725,5 +2725,13 @@
   "repGlassLinesAndSum": "позиций · сумма",
   "repGlassFind": "Найти",
   "repGlassTableTimeHint": "Сверху столы, которые приносят больше; полоса — выручка стола",
-  "repGlassToAccounting": "К бухгалтерии"
+  "repGlassToAccounting": "К бухгалтерии",
+  "repGlassCalendarToday": "Сегодня, календарный день",
+  "repGlassCalendarYesterday": "Вчера, календарный день",
+  "repGlassShiftsOfDate": "смены за {date}",
+  "repGlassCalendarDay": "{label}, календарный день",
+  "repGlassDebtClosedOn": "погашен {when}",
+  "repGlassDebtPaymentOn": "платёж {when}",
+  "repGlassRevenueByHour": "Выручка по часам",
+  "repGlassRevenueByWeekday": "Выручка по дням недели"
 }

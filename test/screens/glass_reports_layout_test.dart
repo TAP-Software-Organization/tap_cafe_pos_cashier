@@ -474,9 +474,10 @@ void main() {
         find.byKey(const ValueKey('cash-tab-money')),
       );
       expect(list.dx, lessThan(detail.dx));
-      // Открытая смена помечена, закрытая показывает разницу.
+      // Открытая смена помечена, закрытая показывает ту же разницу, что в
+      // шапке, — необъяснённую.
       expect(find.text('идёт'), findsOneWidget);
-      expect(find.text('−70.00 m'), findsWidgets);
+      expect(find.text('−20.00 m'), findsWidgets);
       // «Продажи» выбранной смены.
       await tester.tap(find.byKey(const ValueKey('cash-tab-sales')));
       await tester.pumpAndSettle();
@@ -506,19 +507,20 @@ void main() {
       for (final item in [
         'Свой период',
         'Всё время',
-        'Смены за день',
+        'Сегодня, календарный день',
+        'Вчера, календарный день',
         'Выбрать смены',
       ]) {
         expect(find.text(item), findsOneWidget, reason: item);
       }
-      await tester.tap(find.text('Смены за день'));
+      await tester.tap(find.text('Сегодня, календарный день'));
       await tester.pumpAndSettle();
-      expect(box.asked.last.$2.containsKey('shiftIds'), isTrue);
+      expect(box.asked.last.$2.containsKey('from'), isTrue);
       // Выбранное из списка написано на самой таблетке.
       expect(
         find.descendant(
           of: find.byKey(const ValueKey('report-period-more')),
-          matching: find.text('Смены за день'),
+          matching: find.text('Сегодня, календарный день'),
         ),
         findsOneWidget,
       );

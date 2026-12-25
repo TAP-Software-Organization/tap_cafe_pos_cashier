@@ -2736,5 +2736,13 @@
   "repGlassLinesAndSum": "pozisiýa · jemi",
   "repGlassFind": "Tap",
   "repGlassTableTimeHint": "Köp gazanýan stollar ýokarda; zolak — stoluň girdejisi",
-  "repGlassToAccounting": "Buhgalteriýa"
+  "repGlassToAccounting": "Buhgalteriýa",
+  "repGlassCalendarToday": "Şu gün, senenama güni",
+  "repGlassCalendarYesterday": "Düýn, senenama güni",
+  "repGlassShiftsOfDate": "{date} smenalary",
+  "repGlassCalendarDay": "{label}, senenama güni",
+  "repGlassDebtClosedOn": "{when} üzüldi",
+  "repGlassDebtPaymentOn": "töleg {when}",
+  "repGlassRevenueByHour": "Sagatlar boýunça girdeji",
+  "repGlassRevenueByWeekday": "Hepde günleri boýunça girdeji"
 }

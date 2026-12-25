@@ -324,6 +324,7 @@ class _PayrollEntryFormState extends State<PayrollEntryForm> {
       (!_needsWhy || _comment.text.trim().isNotEmpty);
 
   Future<void> _save() async {
+    if (_busy) return;
     setState(() {
       _busy = true;
       _error = null;
@@ -426,6 +427,8 @@ class _PayrollEntryFormState extends State<PayrollEntryForm> {
             keyboardLabel: l10n.accComment,
             hintText: _needsWhy ? l10n.accSayWhy : null,
             maxLength: 500,
+            minLines: 1,
+            maxLines: 2,
             radius: AppRadius.tile,
             contentPadding: const EdgeInsets.symmetric(
               horizontal: 16,

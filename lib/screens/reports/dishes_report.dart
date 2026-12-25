@@ -77,16 +77,27 @@ class _Folder {
   int get qty => rows.fold(0, (s, c) => s + c.i('qty'));
 }
 
+/// Какая категория открыта. Только ключ: строки и название берутся из
+/// текущего ответа бокса при каждой перерисовке, чтобы после смены периода
+/// или «Обновить» на экране и на листе были цифры этого периода, а не
+/// снимок прежнего.
 class _OpenCategory {
   const _OpenCategory({
-    required this.name,
+    required this.id,
+    required this.category,
     required this.folder,
-    required this.items,
   });
 
-  final String name;
+  final String? id;
+  final String? category;
   final String? folder;
-  final List<ReportJson> items;
+
+  /// Matched by the category's id where the box sends one. An older box
+  /// sends only the name, and a dish whose category was deleted has
+  /// neither — there the nameless rows are what the nameless row opens.
+  bool holds(ReportJson r) => id != null
+      ? r.s('categoryId') == id
+      : (r.s('category') ?? '') == (category ?? '');
 }
 
 class _DishesBodyState extends State<_DishesBody> {
@@ -165,29 +176,14 @@ class _DishesBodyState extends State<_DishesBody> {
     List<ReportJson> all, {
     String? folder,
   }) {
-    // Matched by the category's id where the box sends one. An older box
-    // sends only the name, and a dish whose category was deleted has
-    // neither — there the nameless rows are what the nameless row opens.
-    final id = c.s('categoryId');
-    final name = c.s('category');
-    final items = all
-        .where(
-          (r) => id != null
-              ? r.s('categoryId') == id
-              : (r.s('category') ?? '') == (name ?? ''),
-        )
-        .toList();
-    final lang = LanguageProvider.instance.lang;
     // Категория открывается на месте отчёта, в той же рамке: список
     // отчётов, период и печать остаются под рукой (макет
     // GlassRepDishesCategory).
     setState(
       () => _opened = _OpenCategory(
-        name: name == null
-            ? l10nOf(context).rpNoCategory
-            : c.name(lang, base: 'category'),
+        id: c.s('categoryId'),
+        category: c.s('category'),
         folder: folder,
-        items: items,
       ),
     );
   }
@@ -216,13 +212,19 @@ class _DishesBodyState extends State<_DishesBody> {
 
     final opened = _opened;
     if (opened != null) {
-      return CategoryDishesView(
-        category: opened.name,
-        folder: opened.folder,
-        items: opened.items,
-        periodLabel: widget.period.label,
-        onBack: () => setState(() => _opened = null),
-      );
+      final cat = cats.where(opened.holds).firstOrNull;
+      if (cat == null) {
+        // В новых данных этой категории нет — показываем отчёт целиком.
+        _opened = null;
+      } else {
+        return CategoryDishesView(
+          category: catName(cat),
+          folder: opened.folder,
+          items: all.where(opened.holds).toList(),
+          periodLabel: widget.period.label,
+          onBack: () => setState(() => _opened = null),
+        );
+      }
     }
 
     final picked = _category == null
@@ -234,19 +236,28 @@ class _DishesBodyState extends State<_DishesBody> {
       for (final k in const ['A', 'B', 'C']) rpSum(abc(k), 'revenue'),
     ].fold<double>(0, (m, v) => v > m ? v : m);
 
-    Widget catRow(RpBar r, double max, {bool inner = false}) {
+    // Доля строки: категории и папки — от всей выручки списка, категории
+    // внутри папки — от папки (как на прежнем экране и на листе).
+    final catTotal = bars.fold<double>(0, (a, r) => a + r.value.abs());
+    Widget catRow(RpBar r, double max, double total, {bool inner = false}) {
       final folder = r.children.isNotEmpty;
       final open = _unfolded.contains(r.label);
-      return InkWell(
+      final share = total == 0
+          ? ''
+          : '${(r.value / total * 100).toStringAsFixed(0)}%';
+      // На макете строка 30 px, но по ней попадают пальцем: высота — зона
+      // касания кассы, 44.
+      return _TouchRow(
+        height: AppLayout.touchMin,
+        tooltip: share.isEmpty ? null : '${r.label} · $share',
         onTap: folder
             ? () => setState(
                 () => open ? _unfolded.remove(r.label) : _unfolded.add(r.label),
               )
             : r.onOpen,
         borderRadius: BorderRadius.circular(AppRadius.chip),
-        child: SizedBox(
-          height: 30,
-          child: Row(
+        child: LayoutBuilder(
+          builder: (context, box) => Row(
             children: [
               if (inner) const SizedBox(width: 14),
               Expanded(
@@ -273,6 +284,20 @@ class _DishesBodyState extends State<_DishesBody> {
                 width: 84,
                 child: RgNum(rpMoney(r.value), size: 14, weight: rgW8),
               ),
+              // Доля — где ей хватает места (1366); на узком экране она в
+              // подсказке строки.
+              if (box.maxWidth >= 400) ...[
+                const SizedBox(width: 6),
+                SizedBox(
+                  width: 36,
+                  child: RgNum(
+                    share,
+                    size: 13,
+                    weight: rgW6,
+                    color: AppColors.ink3,
+                  ),
+                ),
+              ],
               const SizedBox(width: 10),
               GlassGlyph.of(
                 folder
@@ -308,7 +333,7 @@ class _DishesBodyState extends State<_DishesBody> {
               color: AppColors.ink3,
             ),
           for (final r in bars) ...[
-            catRow(r, top),
+            catRow(r, top, catTotal),
             if (r.children.isNotEmpty && _unfolded.contains(r.label))
               for (final c in r.children)
                 catRow(
@@ -317,6 +342,7 @@ class _DishesBodyState extends State<_DishesBody> {
                     0,
                     (m, x) => x.value > m ? x.value : m,
                   ),
+                  r.value.abs(),
                   inner: true,
                 ),
           ],
@@ -753,5 +779,32 @@ class DishTable extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+/// Строка-кнопка списка категорий: высотой в зону касания, с подсказкой.
+class _TouchRow extends StatelessWidget {
+  const _TouchRow({
+    required this.height,
+    required this.child,
+    required this.borderRadius,
+    this.onTap,
+    this.tooltip,
+  });
+
+  final double height;
+  final Widget child;
+  final BorderRadius borderRadius;
+  final VoidCallback? onTap;
+  final String? tooltip;
+
+  @override
+  Widget build(BuildContext context) {
+    final row = InkWell(
+      onTap: onTap,
+      borderRadius: borderRadius,
+      child: SizedBox(height: height, child: child),
+    );
+    return tooltip == null ? row : Tooltip(message: tooltip!, child: row);
   }
 }
