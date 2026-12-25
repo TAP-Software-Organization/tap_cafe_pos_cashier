@@ -319,6 +319,20 @@ void main() {
       expect(op('+'), findsOneWidget);
       expect(op('−'), findsOneWidget);
       expect(op('='), findsOneWidget);
+      // «Реальные деньги» в равенство не входят, но на экране стоят: за
+      // чертой, правее итога равенства, без знака перед ними.
+      expect(inStrip('Реальные деньги'), findsOneWidget);
+      expect(inStrip('11930.00 m'), findsOneWidget);
+      final divider = find.byKey(const ValueKey('complex-till-divider'));
+      expect(divider, findsOneWidget);
+      expect(
+        tester.getTopLeft(inStrip('8280.00 m')).dx,
+        lessThan(tester.getTopLeft(divider).dx),
+      );
+      expect(
+        tester.getTopLeft(divider).dx,
+        lessThan(tester.getTopLeft(inStrip('Реальные деньги')).dx),
+      );
       // Чего в смене не было, того в равенстве нет.
       expect(inStrip('Внесения'), findsNothing);
       expect(inStrip('Изъятия'), findsNothing);
@@ -356,6 +370,16 @@ void main() {
       expect(op('+'), findsNWidgets(2));
       expect(op('−'), findsNWidgets(2));
       expect(op('='), findsOneWidget);
+      // Шесть шагов и «Реальные деньги» в один ряд на 1024 не входят:
+      // равенство перенесено на вторую строку, слева направо по порядку.
+      Offset at(String text) => tester.getTopLeft(
+        find.descendant(of: strip, matching: find.text(text)),
+      );
+      expect(at('Изъятия').dy, greaterThan(at('На открытие').dy + 20));
+      expect(at('Наличные').dy, closeTo(at('На открытие').dy, 12));
+      expect(at('Должно быть в кассе').dy, closeTo(at('Изъятия').dy, 12));
+      expect(at('Реальные деньги').dy, closeTo(at('Изъятия').dy, 12));
+      expect(at('Должно быть в кассе').dx, lessThan(at('Реальные деньги').dx));
       expect(tester.takeException(), isNull);
     });
 
@@ -372,6 +396,9 @@ void main() {
       for (final sign in ['+', '−', '=']) {
         expect(op(sign), findsNothing, reason: sign);
       }
+      // Без равенства «Реальные деньги» — обычная ячейка ряда, черты нет.
+      expect(find.text('Реальные деньги'), findsOneWidget);
+      expect(find.byKey(const ValueKey('complex-till-divider')), findsNothing);
     });
 
     testWidgets('одна смена без равенства: открытие и «должно быть» — её', (

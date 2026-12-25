@@ -53,6 +53,25 @@ void main() {
       });
     }
 
+    testWidgets('общий отчёт, низ: касса с внесением и изъятием, $tag', (
+      tester,
+    ) async {
+      debugDisableShadows = false;
+      await pumpGlassReports(
+        tester,
+        size: size,
+        answers: glassReportAnswersOneShift(
+          cashIn: '500.00',
+          cashOut: '2000.00',
+          expected: '6780.00',
+        ),
+      );
+      await openGlassReport(tester, ReportSection.complex);
+      await tester.ensureVisible(find.byKey(const ValueKey('complex-till')));
+      await tester.pumpAndSettle();
+      await _snap('glass_rep_complex_till_$tag.png');
+    });
+
     testWidgets('блюда одной категории, $tag', (tester) async {
       debugDisableShadows = false;
       await pumpGlassReports(tester, size: size);

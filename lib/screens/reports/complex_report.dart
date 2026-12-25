@@ -429,16 +429,16 @@ class ComplexBody extends StatelessWidget {
     final equation = _equation(l10n);
     // Полоса кассы: равенство одной смены, а когда его нет — те же числа,
     // что на листе, без знаков между ними.
-    final strip = equation != null
-        ? _TillStrip(title: l10n.repGlassTill, steps: equation)
-        : till.isEmpty
-        ? null
-        : _TillStrip(
-            title: l10n.repGlassTill,
-            steps: [
-              for (final c in till) RgStep(c.label, c.value, color: c.color),
-            ],
-          );
+    final steps =
+        equation ??
+        [for (final c in till) RgStep(c.label, c.value, color: c.color)];
+    // «Реальные деньги» в равенство не входят, но кассир сверяет именно это
+    // число: в режиме равенства оно стоит отдельной ячейкой за чертой. Число
+    // то же, что на листе.
+    final totals = d.cash.data?.o('totals');
+    final real = equation != null && totals != null && totals.has('realMoney')
+        ? RgStep(l10n.rpRealMoney, rpMoney(totals.n('realMoney')))
+        : null;
 
     final top = <Widget>[
       // Лист: те же цифры простыми строками, по порядку экрана.
@@ -512,8 +512,32 @@ class ComplexBody extends StatelessWidget {
     ];
     // Полоса кассы занимает остаток экрана, как на макете; без неё лист —
     // просто колонка карточек.
-    if (strip == null) return RpBody(children: top);
-    return RgFill(minFill: 66, children: [...top, strip]);
+    if (steps.isEmpty) return RpBody(children: top);
+    return LayoutBuilder(
+      builder: (context, c) {
+        // Шесть шагов равенства и число за чертой в один ряд на экране 1024
+        // не входят: тогда полоса в две строки и выше.
+        final twoRows = !_TillStrip.fits(
+          context,
+          c.maxWidth,
+          title: l10n.repGlassTill,
+          steps: steps,
+          tail: real,
+        );
+        return RgFill(
+          minFill: twoRows ? 112 : 66,
+          children: [
+            ...top,
+            _TillStrip(
+              title: l10n.repGlassTill,
+              steps: steps,
+              tail: real,
+              twoRows: twoRows,
+            ),
+          ],
+        );
+      },
+    );
   }
 }
 
@@ -557,60 +581,172 @@ class _Hero extends StatelessWidget {
   }
 }
 
-/// Полоса «Касса»: слово, затем числа в ряд; у равенства перед числом знак.
+/// Полоса «Касса»: слово, затем числа в ряд; у равенства перед числом знак,
+/// а число, которое в равенство не входит, стоит за чертой.
 class _TillStrip extends StatelessWidget {
-  const _TillStrip({required this.title, required this.steps});
+  const _TillStrip({
+    required this.title,
+    required this.steps,
+    this.tail,
+    this.twoRows = false,
+  });
 
   final String title;
   final List<RgStep> steps;
+  final RgStep? tail;
+  final bool twoRows;
+
+  static const _pad = 20.0;
+  static const _gap = AppSpace.g6;
+  static const _divider = 1.0 + 2 * _gap;
+
+  static double _width(BuildContext context, String text, TextStyle style) {
+    final p = TextPainter(
+      text: TextSpan(text: text, style: style),
+      textDirection: TextDirection.ltr,
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
+    )..layout();
+    final w = p.width;
+    p.dispose();
+    return w;
+  }
+
+  static double _cellWidth(BuildContext context, RgStep s) {
+    final label = _width(context, s.label, rgStyle(13, rgW6, lh: 17));
+    final value = _width(context, s.value, rgStyle(18, rgW8, lh: 22));
+    return label > value ? label : value;
+  }
+
+  /// Входит ли полоса в одну строку шириной [width] без обрезанных подписей.
+  static bool fits(
+    BuildContext context,
+    double width, {
+    required String title,
+    required List<RgStep> steps,
+    RgStep? tail,
+  }) {
+    var need = 2 * _pad + _width(context, title, rgStyle(15, rgW8));
+    for (final s in steps) {
+      need += _gap + _cellWidth(context, s);
+      if (s.op != null) {
+        need += _gap + _width(context, s.op!, rgStyle(20, rgW6, lh: 24));
+      }
+    }
+    if (tail != null) need += _divider + _cellWidth(context, tail);
+    return need <= width;
+  }
+
+  /// Ячейка шириной по своему тексту; тесно — ужимаются все в равной доле,
+  /// а не длинная подпись одна.
+  Widget _cell(BuildContext context, RgStep s) {
+    return Flexible(
+      flex: _cellWidth(context, s).ceil().clamp(1, 100000),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          RgText(
+            s.label,
+            size: 13,
+            weight: rgW6,
+            color: AppColors.ink3,
+            lh: 17,
+          ),
+          const SizedBox(height: 1),
+          RgNum(
+            s.value,
+            size: 18,
+            weight: rgW8,
+            color: s.color,
+            lh: 22,
+            right: false,
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Шаги одной строки: знак, затем подпись с числом.
+  List<Widget> _line(
+    BuildContext context,
+    Iterable<RgStep> part, {
+    required bool lead,
+  }) {
+    final out = <Widget>[];
+    for (final s in part) {
+      if (out.isNotEmpty || lead) out.add(const SizedBox(width: _gap));
+      if (s.op != null) {
+        out
+          ..add(
+            Text(
+              s.op!,
+              style: rgStyle(20, rgW6, color: AppColors.ink3, lh: 24),
+            ),
+          )
+          ..add(const SizedBox(width: _gap));
+      }
+      out.add(_cell(context, s));
+    }
+    return out;
+  }
+
+  List<Widget> _tail(BuildContext context) {
+    final t = tail;
+    if (t == null) return const [];
+    return [
+      Container(
+        key: const ValueKey('complex-till-divider'),
+        width: 1,
+        height: 36,
+        margin: const EdgeInsets.symmetric(horizontal: _gap),
+        color: AppColors.hair,
+      ),
+      KeyedSubtree(
+        key: const ValueKey('complex-till-real'),
+        child: _cell(context, t),
+      ),
+    ];
+  }
 
   @override
   Widget build(BuildContext context) {
+    final name = RgText(title, weight: rgW8);
+    final half = (steps.length + 1) ~/ 2;
     return RgCard(
       key: const ValueKey('complex-till'),
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: _pad, vertical: 8),
       child: Align(
         alignment: Alignment.centerLeft,
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            RgText(title, weight: rgW8),
-            for (final s in steps) ...[
-              const SizedBox(width: AppSpace.g6),
-              if (s.op != null) ...[
-                Text(
-                  s.op!,
-                  style: rgStyle(20, rgW6, color: AppColors.ink3, lh: 24),
-                ),
-                const SizedBox(width: AppSpace.g6),
-              ],
-              Flexible(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    RgText(
-                      s.label,
-                      size: 13,
-                      weight: rgW6,
-                      color: AppColors.ink3,
-                      lh: 17,
-                    ),
-                    const SizedBox(height: 1),
-                    RgNum(
-                      s.value,
-                      size: 18,
-                      weight: rgW8,
-                      color: s.color,
-                      lh: 22,
-                      right: false,
-                    ),
-                  ],
-                ),
+        child: !twoRows
+            ? Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  name,
+                  ..._line(context, steps, lead: true),
+                  ..._tail(context),
+                ],
+              )
+            : Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      name,
+                      ..._line(context, steps.take(half), lead: true),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpace.g3),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      ..._line(context, steps.skip(half), lead: false),
+                      ..._tail(context),
+                    ],
+                  ),
+                ],
               ),
-            ],
-          ],
-        ),
       ),
     );
   }
