@@ -305,12 +305,19 @@ class PosOrderCard extends StatelessWidget {
               : actions.assignCourier,
         );
       case DeliveryNextMove.courierPaid:
-        // Курьер уже уехал — «сдал деньги»; ещё здесь — «отдать курьеру»,
-        // и чёрная она, когда это следующий шаг: еда готова, курьер назван.
+        // На любой стадии эта кнопка делает одно: ПРИНИМАЕТ у курьера
+        // наличные за заказ в открытую смену. Еду она курьеру не отдаёт и
+        // ничего про выдачу не записывает — поэтому подпись говорит про
+        // деньги, а не «Отдать курьеру», как на макете. Курьер ещё здесь —
+        // «Курьер оплатил X», теми же словами, что кнопка панели; уже уехал
+        // без оплаты — «Курьер сдал деньги». Чёрная — когда это следующий
+        // шаг: еда готова, курьер назван.
         return stage == DeliveryStage.takenUnpaid
             ? courierPaid(l10n.ordersGlassCourierMoney, _RowTone.glass)
             : courierPaid(
-                l10n.ordersGlassHandToCourier,
+                l10n.courierPaidAction(
+                  Money.format(DeliveryMoney.of(order).toPay),
+                ),
                 stage == DeliveryStage.courierToPay
                     ? _RowTone.selected
                     : _RowTone.glass,
@@ -393,9 +400,26 @@ class PosOrderCard extends StatelessWidget {
 
     if (delivery != null) {
       if (actions.hasLiveActions) {
-        main = _deliveryRowMain(context, actions, mainWidth);
-        // «Другая оплата»: гость расплатился у стойки, а не курьеру.
-        if (actions.canPay) second = pay();
+        // «Другая оплата»: гость расплатился у стойки, а не курьеру. Случай
+        // редкий, а рядом стоит ход с деньгами курьера — поэтому она не
+        // вторая «Оплатить» во весь рост, а значок с подсказкой: на виду,
+        // но слабее главного хода. Главная кнопка забирает её место.
+        if (actions.canPay) {
+          second = GlassIconButton(
+            key: const ValueKey('order-row-pay'),
+            icon: Icons.credit_card,
+            tooltip: l10n.otherPayment,
+            color: AppColors.ink2,
+            blur: false,
+            onPressed: busy ? null : actions.pay,
+          );
+        }
+        final block = mainWidth + AppSpace.g5 + secondWidth;
+        main = _deliveryRowMain(
+          context,
+          actions,
+          second == null ? block : block - AppLayout.control - AppSpace.g5,
+        );
       }
     } else {
       // Выдать пакет — ход стойки; он переживает оплату.

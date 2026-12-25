@@ -5,6 +5,7 @@ import 'package:tap_console/models/app_permissions.dart';
 import 'package:tap_console/models/courier_delivery.dart';
 import 'package:tap_console/models/pos_order.dart';
 import 'package:tap_console/utils/api_error_message.dart';
+import 'package:tap_console/widgets/payment_drawer.dart';
 import 'package:tap_console/widgets/pos_order_card.dart';
 
 import 'delivery_test_kit.dart';
@@ -12,7 +13,7 @@ import 'delivery_test_kit.dart';
 /// Кнопки в строке списка доставки («Стекло», макет GlassDelivery).
 ///
 /// Строка не открывает карточку вместо действия: «Назначить курьера»,
-/// «Отдать курьеру», «Курьер сдал деньги» и «Доставлен» делают то же, что
+/// «Курьер оплатил X», «Курьер сдал деньги» и «Доставлен» делают то же, что
 /// эти кнопки в панели доставки раскрытой карточки, — с тем же вопросом,
 /// теми же правами и тем же вызовом бокса.
 Future<DeliveryHarness> _pump(
@@ -90,6 +91,7 @@ PosOrder _counterOrder({
 });
 
 final _main = find.byKey(const ValueKey('order-row-main'));
+final _otherPay = find.byKey(const ValueKey('order-row-pay'));
 final _assign = find.byKey(const ValueKey('order-row-assign'));
 final _courierPaid = find.byKey(const ValueKey('order-row-courier-paid'));
 final _delivered = find.byKey(const ValueKey('order-row-delivered'));
@@ -133,7 +135,7 @@ void main() {
     expect(find.text('Открыть'), findsOneWidget);
   });
 
-  testWidgets('готов, курьер назван: «Отдать курьеру» берёт его деньги', (
+  testWidgets('готов, курьер назван: «Курьер оплатил X» берёт его деньги', (
     tester,
   ) async {
     final harness = await _pump(
@@ -142,7 +144,11 @@ void main() {
       delivery: run(DeliveryRunStatus.assigned),
     );
 
-    expect(find.text('Отдать курьеру'), findsOneWidget);
+    // Кнопка принимает деньги курьера — и подписана про деньги, теми же
+    // словами, что в панели доставки. «Отдать курьеру» она не называется:
+    // еду она не отдаёт.
+    expect(find.text('Курьер оплатил 120.00 m'), findsOneWidget);
+    expect(find.text('Отдать курьеру'), findsNothing);
     await tester.tap(_courierPaid);
     await tester.pumpAndSettle();
     // Тот же вопрос, что задаёт панель доставки.
@@ -254,7 +260,7 @@ void main() {
     expect(find.text('Принять 120.00 m от курьера?'), findsNothing);
     expect(harness.ordersApi.payments, isEmpty);
     // И «Оплатить» рядом тоже нет: права те же, что в карточке.
-    expect(find.text('Оплатить'), findsNothing);
+    expect(_otherPay, findsNothing);
   });
 
   testWidgets('в пути без оплаты: «Курьер сдал деньги» — та же оплата', (
@@ -311,6 +317,36 @@ void main() {
     expect(payment.type, 'CARD');
     expect(payment.amount, 135);
   });
+
+  // «Другая оплата» доставки — редкий случай рядом с деньгами курьера:
+  // в строке она значок с подсказкой, а не вторая «Оплатить» во весь рост.
+  testWidgets(
+    '«Другая оплата» в строке доставки — значок, слабее главного хода',
+    (tester) async {
+      await _pump(
+        tester,
+        deliveryOrder(),
+        delivery: run(DeliveryRunStatus.assigned),
+      );
+
+      expect(_otherPay, findsOneWidget);
+      expect(find.text('Оплатить'), findsNothing, reason: 'подписи нет');
+      expect(find.byTooltip('Другая оплата'), findsOneWidget);
+      // Главный ход шире и стоит левее.
+      expect(
+        tester.getSize(_courierPaid).width,
+        greaterThan(tester.getSize(_otherPay).width * 3),
+      );
+      expect(
+        tester.getTopLeft(_courierPaid).dx,
+        lessThan(tester.getTopLeft(_otherPay).dx),
+      );
+
+      await tester.tap(_otherPay);
+      await tester.pumpAndSettle();
+      expect(find.byType(PaymentDrawer), findsOneWidget);
+    },
+  );
 
   group('«с собой»: «Выдать» в строке', () {
     // Отменить «выдан» в кассе нечем, а строка живая: одно касание мимо —
