@@ -2688,5 +2688,9 @@
   "glassMore": "Ещё",
   "payGlassToOrder": "К заказу",
   "payGlassBillCaption": "Заказ #{number} · позиций: {count}",
-  "payGlassPin": "PIN-код"
+  "payGlassPin": "PIN-код",
+  "payGlassAlreadyPaid": "Уже оплачено",
+  "payGlassDebtsTapHint": "Касание строки выбирает долг",
+  "payGlassDebtPartHint": "Можно принять часть — остаток останется долгом",
+  "payGlassDebtPick": "Выберите долг в списке"
 }

@@ -72,7 +72,8 @@ class _PaymentDrawerState extends State<PaymentDrawer> {
   @override
   void initState() {
     super.initState();
-    _receivedController.text = Money.amount(_suggested);
+    // В поле — два знака как есть: это ввод, а не показ суммы.
+    _receivedController.text = _suggested.toStringAsFixed(2);
     _loadPayments();
   }
 
@@ -127,7 +128,7 @@ class _PaymentDrawerState extends State<PaymentDrawer> {
   bool get _canWriteOff => !_busy && _writeOff.text.trim().length >= 3;
 
   void _setReceived(double value) {
-    _receivedController.text = Money.amount(value);
+    _receivedController.text = value.toStringAsFixed(2);
     // Подставленную сумму первая же цифра панели заменяет целиком.
     _fresh = true;
     _target = _Target.received;
@@ -358,6 +359,8 @@ class _PaymentDrawerState extends State<PaymentDrawer> {
                   subtitle: _subtitle,
                   backLabel: l10n.payGlassToOrder,
                   onBack: () => Navigator.of(context).maybePop(),
+                  // Справа — только часы: связь этот экран не опрашивает.
+                  actions: const [GlassClock()],
                 ),
                 Expanded(
                   child: Row(
@@ -431,27 +434,27 @@ class _PaymentDrawerState extends State<PaymentDrawer> {
 
     final tiles = <Widget>[
       _MethodTile(
-        icon: Icons.payments_outlined,
+        glyph: GlassIcons.cash,
         label: l10n.paymentCash,
         selected: !_closingShort && _method == _Method.cash,
         onTap: () => pick(_Method.cash),
       ),
       _MethodTile(
-        icon: Icons.credit_card,
+        glyph: GlassIcons.card,
         label: l10n.paymentCard,
         selected: !_closingShort && _method == _Method.card,
         onTap: () => pick(_Method.card),
       ),
       if (_mayPutOnTab)
         _MethodTile(
-          icon: Icons.assignment_ind_outlined,
+          glyph: GlassIcons.file,
           label: l10n.putOnTab,
           onTap: _busy ? null : _putOnTab,
         ),
       // Выход для счёта, который не оплатят. Редкий случай, и стоит кафе
       // денег, поэтому последним.
       _MethodTile(
-        icon: Icons.money_off,
+        glyph: GlassIcons.ban,
         label: l10n.writeOffOpen,
         selected: _closingShort,
         onTap: () => setState(() {
@@ -658,7 +661,7 @@ class _PaymentDrawerState extends State<PaymentDrawer> {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(
+              const GlassGlyph.of(
                 Icons.info_outline,
                 size: 20,
                 color: AppColors.waitInk,
@@ -1024,42 +1027,49 @@ class _DueCard extends StatelessWidget {
               ],
             ),
           ),
-          if (order.amountPaid > 0) ...[
-            const SizedBox(width: AppSpace.g5),
-            Flexible(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                mainAxisSize: MainAxisSize.min,
-                children: [
+          const SizedBox(width: AppSpace.g5),
+          // «Уже оплачено» стоит всегда, как на макете: ноль — тоже ответ.
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 230),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  l10n.payGlassAlreadyPaid,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppStyle.label.copyWith(
+                    color: AppColors.ink3,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  Money.format(order.amountPaid),
+                  maxLines: 1,
+                  style: AppStyle.sum.copyWith(
+                    color: AppColors.ink2,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                // Какими частями, а не только сколько: 20 наличными и 20
+                // картой — другой разговор с гостем, чем 40 картой.
+                if (order.amountPaid > 0 && cash > 0 && card > 0)
                   Text(
-                    l10n.paymentPaid,
-                    maxLines: 1,
+                    '${l10n.paymentCash} ${Money.amount(cash)} · '
+                    '${l10n.paymentCard} ${Money.amount(card)}',
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: AppStyle.label.copyWith(
+                    textAlign: TextAlign.right,
+                    style: AppStyle.caption.copyWith(
                       color: AppColors.ink3,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
-                  Text(
-                    Money.format(order.amountPaid),
-                    maxLines: 1,
-                    style: AppStyle.sum.copyWith(color: AppColors.ok),
-                  ),
-                  // Какими частями, а не только сколько: 20 наличными и 20
-                  // картой — другой разговор с гостем, чем 40 картой.
-                  if (cash > 0 && card > 0)
-                    Text(
-                      '${l10n.paymentCash} ${Money.amount(cash)} · '
-                      '${l10n.paymentCard} ${Money.amount(card)}',
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.right,
-                      style: AppStyle.caption.copyWith(color: AppColors.ink3),
-                    ),
-                ],
-              ),
+              ],
             ),
-          ],
+          ),
         ],
       ),
     );
@@ -1069,13 +1079,13 @@ class _DueCard extends StatelessWidget {
 /// Способ оплаты — плитка; выбранная чёрная.
 class _MethodTile extends StatelessWidget {
   const _MethodTile({
-    required this.icon,
+    required this.glyph,
     required this.label,
     required this.onTap,
     this.selected = false,
   });
 
-  final IconData icon;
+  final GlassIcons glyph;
   final String label;
   final bool selected;
   final VoidCallback? onTap;
@@ -1085,6 +1095,7 @@ class _MethodTile extends StatelessWidget {
     final fg = selected
         ? AppColors.onSelected
         : (onTap == null ? AppColors.textFaint : AppColors.ink);
+    final narrow = GlassLayout.of(context).narrow;
     return Semantics(
       button: true,
       selected: selected ? true : null,
@@ -1098,16 +1109,16 @@ class _MethodTile extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, size: 26, color: fg),
-            const SizedBox(height: 4),
+            GlassGlyph(glyph, size: 26, color: fg),
+            SizedBox(height: narrow ? 4 : 6),
             Text(
               label,
-              maxLines: 3,
+              maxLines: narrow ? 3 : 2,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
-              style: AppStyle.caption.copyWith(
+              style: (narrow ? AppStyle.caption : AppStyle.body).copyWith(
                 color: fg,
-                height: 15 / 13,
+                height: narrow ? 15 / 13 : 17 / 15,
                 fontWeight: selected ? FontWeight.w800 : FontWeight.w700,
               ),
             ),
@@ -1223,7 +1234,11 @@ class _ErrorNote extends StatelessWidget {
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Icon(Icons.error_outline, size: 20, color: AppColors.tintInk),
+        const GlassGlyph.of(
+          Icons.error_outline,
+          size: 20,
+          color: AppColors.tintInk,
+        ),
         const SizedBox(width: AppSpace.g3),
         Expanded(
           child: Text(

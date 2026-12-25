@@ -7160,4 +7160,17 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get payGlassPin => 'PIN-код';
+
+  @override
+  String get payGlassAlreadyPaid => 'Уже оплачено';
+
+  @override
+  String get payGlassDebtsTapHint => 'Касание строки выбирает долг';
+
+  @override
+  String get payGlassDebtPartHint =>
+      'Можно принять часть — остаток останется долгом';
+
+  @override
+  String get payGlassDebtPick => 'Выберите долг в списке';
 }

@@ -7022,4 +7022,17 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get payGlassPin => 'PIN-kod';
+
+  @override
+  String get payGlassAlreadyPaid => 'Eýýäm tölenen';
+
+  @override
+  String get payGlassDebtsTapHint => 'Bergini saýlamak üçin setire basyň';
+
+  @override
+  String get payGlassDebtPartHint =>
+      'Bölegini alyp bolýar — galany bergi bolup galýar';
+
+  @override
+  String get payGlassDebtPick => 'Sanawdan bergini saýlaň';
 }

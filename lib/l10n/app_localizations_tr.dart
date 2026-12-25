@@ -7095,4 +7095,17 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get payGlassPin => 'PIN';
+
+  @override
+  String get payGlassAlreadyPaid => 'Already paid';
+
+  @override
+  String get payGlassDebtsTapHint => 'Tap a row to pick the debt';
+
+  @override
+  String get payGlassDebtPartHint =>
+      'A part can be taken — the rest stays a debt';
+
+  @override
+  String get payGlassDebtPick => 'Pick a debt from the list';
 }

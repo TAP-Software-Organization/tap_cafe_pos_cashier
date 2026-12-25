@@ -3977,5 +3977,9 @@
   "payGlassToOrder": "To order",
   "payGlassBillCaption": "Order #{number} · items: {count}",
   "@payGlassBillCaption": {"placeholders": {"number": {"type": "int"}, "count": {"type": "int"}}},
-  "payGlassPin": "PIN"
+  "payGlassPin": "PIN",
+  "payGlassAlreadyPaid": "Already paid",
+  "payGlassDebtsTapHint": "Tap a row to pick the debt",
+  "payGlassDebtPartHint": "A part can be taken — the rest stays a debt",
+  "payGlassDebtPick": "Pick a debt from the list"
 }

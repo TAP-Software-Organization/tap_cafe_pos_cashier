@@ -2699,5 +2699,9 @@
   "glassMore": "Ýene",
   "payGlassToOrder": "Sargyda",
   "payGlassBillCaption": "Sargyt #{number} · pozisiýa: {count}",
-  "payGlassPin": "PIN-kod"
+  "payGlassPin": "PIN-kod",
+  "payGlassAlreadyPaid": "Eýýäm tölenen",
+  "payGlassDebtsTapHint": "Bergini saýlamak üçin setire basyň",
+  "payGlassDebtPartHint": "Bölegini alyp bolýar — galany bergi bolup galýar",
+  "payGlassDebtPick": "Sanawdan bergini saýlaň"
 }

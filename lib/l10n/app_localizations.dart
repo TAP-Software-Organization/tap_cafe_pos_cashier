@@ -12449,6 +12449,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'PIN'**
   String get payGlassPin;
+
+  /// No description provided for @payGlassAlreadyPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Already paid'**
+  String get payGlassAlreadyPaid;
+
+  /// No description provided for @payGlassDebtsTapHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a row to pick the debt'**
+  String get payGlassDebtsTapHint;
+
+  /// No description provided for @payGlassDebtPartHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A part can be taken — the rest stays a debt'**
+  String get payGlassDebtPartHint;
+
+  /// No description provided for @payGlassDebtPick.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a debt from the list'**
+  String get payGlassDebtPick;
 }
 
 class _AppLocalizationsDelegate
