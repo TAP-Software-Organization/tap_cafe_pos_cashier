@@ -14,7 +14,6 @@ import 'screens/first_run_screen.dart';
 import 'screens/login_screen.dart';
 import 'config/api_config.dart';
 import 'utils/glass_prefs.dart';
-import 'widgets/ds/glass_text_field.dart';
 import 'utils/keyboard_dismissal.dart';
 import 'utils/osk_log.dart';
 import 'package:windows_osk_guard/windows_osk_guard.dart';
@@ -210,18 +209,10 @@ class _AppTree extends StatelessWidget {
             // GlassScope раздаёт вниз, размывать ли фон под стеклом: все
             // стеклянные поверхности перестраиваются, когда выключатель в
             // настройках щёлкнули.
-            //
-            // GlassKeyboardAvoider — одна на всю кассу: пока показана своя
-            // клавиатура, экраны, диалоги и шторки видят её высоту в
-            // `MediaQuery.viewInsets.bottom` и уступают ей место так же, как
-            // уступали бы системной. Такие же обёртки ниже по дереву второй
-            // раз ничего не сдвигают.
             builder: (context, child) => GlassScope(
               child: GlobalTouchKeyboardGuard(
                 key: GlobalTouchKeyboardGuard.globalKey,
-                child: GlassKeyboardAvoider(
-                  child: child ?? const SizedBox.shrink(),
-                ),
+                child: child ?? const SizedBox.shrink(),
               ),
             ),
             navigatorObservers: [_AppTree._keyboardGuard],

@@ -21,7 +21,6 @@ import 'package:tap_console/services/tables_api_service.dart';
 import 'package:tap_console/theme/app_theme.dart';
 import 'package:tap_console/utils/glass_prefs.dart';
 import 'package:tap_console/utils/menu_id_registry.dart';
-import 'package:tap_console/widgets/ds/ds.dart';
 
 /// Подставные данные экрана заказа в облике «Стекло»: меню из трёх
 /// разделов, кассир с правами и обёртка приложения. Общие для тестов
@@ -204,11 +203,7 @@ Future<GlassOrderDemo> pumpGlassOrder(
           GlobalCupertinoLocalizations.delegate,
         ],
         supportedLocales: AppLocalizations.supportedLocales,
-        // Как в `main.dart`: место под свою клавиатуру отдаётся один раз.
-        builder: (context, page) => GlassScope(
-          prefs: prefs,
-          child: GlassKeyboardAvoider(child: page!),
-        ),
+        builder: (context, page) => GlassScope(prefs: prefs, child: page!),
         home: Builder(builder: home),
       ),
     ),

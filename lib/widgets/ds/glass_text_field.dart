@@ -227,10 +227,13 @@ class GlassKeyboardAvoider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Выше уже стоит такая же (одна на всю кассу — в `MaterialApp.builder`):
-    // место под клавиатуру отдано. Вторая сдвинула бы содержимое ещё раз —
-    // `Scaffold` между ними высоту клавиатуры уже «съел», и здесь её снова
-    // не видно.
+    // Выше уже стоит такая же (экран заказа и окно поверх него): место под
+    // клавиатуру отдано. Вторая сдвинула бы содержимое ещё раз — `Scaffold`
+    // между ними высоту клавиатуры уже «съел», и здесь её снова не видно.
+    //
+    // Общей обёртки на всю кассу (в `MaterialApp.builder`) нет намеренно:
+    // экраны-карточки (вход, первый запуск) поднимает `GlassKeyboardLift`, и
+    // с общей обёрткой они уезжали бы дважды. Обёртку ставит сам экран.
     if (context.dependOnInheritedWidgetOfExactType<_GlassKeyboardAvoided>() !=
         null) {
       return child;
