@@ -122,13 +122,30 @@ Future<_FakeOrders> _pump(
   return provider;
 }
 
+/// Окно «Счёт»: слева рабочая карточка, справа — чек заказа, в нём те же
+/// блюда и суммы. Утверждения здесь — о рабочей карточке.
+class _Sheet {
+  const _Sheet();
+
+  Finder _in(Finder inner) => find.descendant(
+    of: find.byKey(const ValueKey('order-window-sheet')),
+    matching: inner,
+  );
+
+  Finder text(String text) => _in(find.text(text));
+  Finder textContaining(String text) => _in(find.textContaining(text));
+  Finder byIcon(IconData icon) => _in(find.byIcon(icon));
+}
+
+const _s = _Sheet();
+
 void main() {
   /// Two coffees at 10 and one cake at 30, all on one trip to the table.
   group('a bill covers whole rounds', () {
     testWidgets('opens with everything unbilled picked', (tester) async {
       final provider = await _pump(tester);
 
-      await tester.tap(find.textContaining('Напечатать счёт на заказ'));
+      await tester.tap(_s.textContaining('Напечатать счёт на заказ'));
       await tester.pumpAndSettle();
 
       // The whole order goes as no selection at all — the plain "bill this
@@ -143,12 +160,12 @@ void main() {
       await _pump(tester);
 
       // The dishes are there to be read...
-      expect(find.text('Капучино'), findsOneWidget);
-      expect(find.text('2 × 10.00'), findsOneWidget);
+      expect(_s.text('Капучино'), findsOneWidget);
+      expect(_s.text('2 × 10.00'), findsOneWidget);
       // ...and there is nothing to press on them. A stepper promised a split
       // the printer cannot make.
-      expect(find.byIcon(Icons.add), findsNothing);
-      expect(find.byIcon(Icons.remove), findsNothing);
+      expect(_s.byIcon(Icons.add), findsNothing);
+      expect(_s.byIcon(Icons.remove), findsNothing);
     });
 
     testWidgets('a cancelled dish is struck through, not chosen', (
@@ -165,8 +182,8 @@ void main() {
       );
 
       // Still listed — a total short of the menu price needs explaining.
-      expect(find.text('Чизкейк'), findsOneWidget);
-      expect(find.textContaining('1 отменено'), findsOneWidget);
+      expect(_s.text('Чизкейк'), findsOneWidget);
+      expect(_s.textContaining('1 отменено'), findsOneWidget);
     });
   });
 
@@ -181,17 +198,17 @@ void main() {
     testWidgets('each trip is its own card with its own total', (tester) async {
       await _pump(tester, order: twoRounds());
 
-      expect(find.textContaining('Заказ 1'), findsWidgets);
-      expect(find.textContaining('Заказ 2'), findsWidgets);
+      expect(_s.textContaining('Заказ 1'), findsWidgets);
+      expect(_s.textContaining('Заказ 2'), findsWidgets);
     });
 
     testWidgets('one press takes a trip off the bill', (tester) async {
       final provider = await _pump(tester, order: twoRounds());
 
       // Both start picked; dropping the first leaves the second.
-      await tester.tap(find.textContaining('Заказ 1').first);
+      await tester.tap(_s.textContaining('Заказ 1').first);
       await tester.pumpAndSettle();
-      await tester.tap(find.textContaining('Напечатать счёт на заказ 2'));
+      await tester.tap(_s.textContaining('Напечатать счёт на заказ 2'));
       await tester.pumpAndSettle();
 
       expect(provider.sent, isNotNull);
@@ -205,10 +222,10 @@ void main() {
     ) async {
       await _pump(tester, order: twoRounds(alreadyBilled: 2));
 
-      expect(find.byIcon(Icons.lock_outline), findsOneWidget);
-      expect(find.text('счёт уже напечатан'), findsOneWidget);
+      expect(_s.byIcon(Icons.lock_outline), findsOneWidget);
+      expect(_s.text('счёт уже напечатан'), findsOneWidget);
       // It cannot be picked, so the button speaks for the other round alone.
-      expect(find.textContaining('Напечатать счёт на заказ 2'), findsOneWidget);
+      expect(_s.textContaining('Напечатать счёт на заказ 2'), findsOneWidget);
     });
 
     testWidgets('asking again for a printed round is a button of its own', (
@@ -216,7 +233,7 @@ void main() {
     ) async {
       final provider = await _pump(tester, order: twoRounds(alreadyBilled: 2));
 
-      await tester.tap(find.text('Напечатать повторно'));
+      await tester.tap(_s.text('Напечатать повторно'));
       await tester.pumpAndSettle();
 
       // Only that round, and only whole lines of it.
@@ -228,15 +245,15 @@ void main() {
     ) async {
       final provider = await _pump(tester, order: twoRounds());
 
-      await tester.tap(find.text('Все заказы одним счётом'));
+      await tester.tap(_s.text('Все заказы одним счётом'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Напечатать один счёт на всё'));
+      await tester.tap(_s.text('Напечатать один счёт на всё'));
       await tester.pumpAndSettle();
 
       // The whole order, so no selection is sent at all.
       expect(provider.sent, isNull);
-      expect(find.text('Всё'), findsNothing);
-      expect(find.text('Ничего'), findsNothing);
+      expect(_s.text('Всё'), findsNothing);
+      expect(_s.text('Ничего'), findsNothing);
     });
   });
 
@@ -245,19 +262,21 @@ void main() {
       await _pump(tester, order: _order(servicePercent: 10));
 
       // 50 of food, 10% service — the figure the paper will carry.
-      expect(find.textContaining('50.00'), findsWidgets);
-      expect(find.text('Сервис 10%'), findsOneWidget);
-      expect(find.textContaining('55.00'), findsWidgets);
+      expect(_s.textContaining('50.00'), findsWidgets);
+      expect(_s.text('Сервис 10%'), findsOneWidget);
+      expect(_s.textContaining('55.00'), findsWidgets);
     });
 
     testWidgets('picking nothing leaves nothing to print', (tester) async {
       await _pump(tester);
 
-      await tester.tap(find.textContaining('Заказ 1').first);
+      await tester.tap(_s.textContaining('Заказ 1').first);
       await tester.pumpAndSettle();
 
-      expect(find.text('Ничего не выбрано'), findsOneWidget);
-      final button = tester.widget<DsButton>(find.byType(DsButton).last);
+      expect(_s.text('Ничего не выбрано'), findsOneWidget);
+      final button = tester.widget<GlassPrimaryButton>(
+        find.byKey(const ValueKey('bill-picker-print')),
+      );
       expect(button.onPressed, isNull);
     });
 
@@ -266,13 +285,13 @@ void main() {
     ) async {
       await _pump(tester, fails: 'принтер недоступен');
 
-      await tester.tap(find.textContaining('Напечатать счёт на заказ'));
+      await tester.tap(_s.textContaining('Напечатать счёт на заказ'));
       await tester.pumpAndSettle();
 
-      expect(find.textContaining('принтер недоступен'), findsOneWidget);
+      expect(_s.textContaining('принтер недоступен'), findsOneWidget);
       // The drawer stays open with the choice intact, so the cashier can try
       // again rather than rebuild it.
-      expect(find.text('Все заказы одним счётом'), findsOneWidget);
+      expect(_s.text('Все заказы одним счётом'), findsOneWidget);
     });
   });
 
@@ -285,15 +304,15 @@ void main() {
     ) async {
       await _pump(tester, order: _order(bookingFee: 20));
 
-      expect(find.text('Плата за бронь'), findsOneWidget);
-      expect(find.text('20.00'), findsOneWidget);
+      expect(_s.text('Плата за бронь'), findsOneWidget);
+      expect(_s.text('20.00'), findsOneWidget);
     });
 
     testWidgets('adds it to what the paper will say', (tester) async {
       // 50 of food and 20 for the table.
       await _pump(tester, order: _order(bookingFee: 20));
 
-      expect(find.text('70.00 m'), findsOneWidget);
+      expect(_s.text('70.00 m'), findsOneWidget);
     });
 
     testWidgets('says nothing about it when the table was not charged', (
@@ -301,7 +320,7 @@ void main() {
     ) async {
       await _pump(tester);
 
-      expect(find.text('Плата за бронь'), findsNothing);
+      expect(_s.text('Плата за бронь'), findsNothing);
     });
 
     testWidgets('taking the tick off waives it on the order, not just here', (
@@ -311,23 +330,23 @@ void main() {
       // is the wrong bill.
       final provider = await _pump(tester, order: _order(bookingFee: 20));
 
-      await tester.tap(find.byType(Checkbox).first);
+      await tester.tap(find.byKey(const ValueKey('bill-booking-fee')));
       await tester.pumpAndSettle();
 
       expect(provider.bookingFees, [0]);
-      expect(find.text('50.00 m'), findsOneWidget);
+      expect(_s.text('50.00 m'), findsOneWidget);
     });
 
     testWidgets('putting it back charges it again', (tester) async {
       final provider = await _pump(tester, order: _order(bookingFee: 20));
-      await tester.tap(find.byType(Checkbox).first);
+      await tester.tap(find.byKey(const ValueKey('bill-booking-fee')));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byType(Checkbox).first);
+      await tester.tap(find.byKey(const ValueKey('bill-booking-fee')));
       await tester.pumpAndSettle();
 
       expect(provider.bookingFees, [0, 20]);
-      expect(find.text('70.00 m'), findsOneWidget);
+      expect(_s.text('70.00 m'), findsOneWidget);
     });
   });
 
@@ -361,7 +380,7 @@ void main() {
       await _pump(tester, order: _order(services: [time(100), percent(20)]));
 
       // 50 еды и 100 игры: минус пятая часть от 150 — к оплате 120.
-      expect(find.textContaining('120.00'), findsWidgets);
+      expect(_s.textContaining('120.00'), findsWidgets);
     });
 
     testWidgets('доля ушедшего гостя из базы вычтена', (tester) async {
@@ -373,7 +392,7 @@ void main() {
       );
 
       // Игры осталось 60, еды 50: половина от 110 — к оплате 55.
-      expect(find.textContaining('55.00'), findsWidgets);
+      expect(_s.textContaining('55.00'), findsWidgets);
     });
   });
 }

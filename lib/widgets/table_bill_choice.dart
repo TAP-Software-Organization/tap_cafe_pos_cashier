@@ -8,8 +8,7 @@ import '../services/orders_api_service.dart';
 import '../utils/colors.dart';
 import '../utils/money.dart';
 import '../utils/style.dart';
-import '../utils/tokens.dart';
-import 'glass_order_parts.dart';
+import 'ds/ds.dart';
 
 /// На какой счёт занятого стола пойдут блюда.
 ///
@@ -114,69 +113,80 @@ class _TableBillChoiceState extends State<TableBillChoice> {
     final bloc = context.read<CartBloc>();
     final picked = cart.newBill ? null : cart.billOrderId ?? main.id;
 
-    return Column(
+    final bills = [
+      main,
+      for (final b in _bills)
+        if (b.id != main.id) b,
+    ];
+    final chosen = bills.where((b) => b.id == picked).firstOrNull;
+    // Под таблетками — что за счёт выбран: чей стол, сколько к оплате.
+    final caption = cart.newBill
+        ? l10n.billChoiceNewHint
+        : chosen == null
+        ? ''
+        : [
+            if (chosen.tableId != _tableId) ?chosen.tableName,
+            Money.format(chosen.amountDue),
+            if (chosen.billRequested) l10n.billAsked,
+          ].join(' · ');
+
+    return Padding(
       key: const ValueKey('table-bill-choice'),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          l10n.billChoiceTitle,
-          style: AppStyle.caption.copyWith(
-            color: AppColors.ink3,
-            fontWeight: FontWeight.w800,
-          ),
+      padding: const EdgeInsets.only(top: 8, bottom: 10),
+      child: Semantics(
+        label: l10n.billChoiceTitle,
+        container: true,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // Счета стола таблетками, как в чеке на макете: «Счёт 1»,
+            // «Счёт 2» и «+» — новый.
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final bill in bills)
+                  GlassPill(
+                    key: ValueKey('bill-choice-${bill.id}'),
+                    label: l10n.orderWinGlassBillNo(bill.publicNumber),
+                    tooltip: l10n.billChoiceAdd(bill.publicNumber),
+                    height: 40,
+                    horizontalPadding: 16,
+                    tone: GlassPillTone.strong,
+                    blur: false,
+                    selected: picked == bill.id,
+                    onPressed: () => bloc.add(_pick(bill)),
+                  ),
+                GlassPill(
+                  key: const ValueKey('bill-choice-new'),
+                  label: cart.newBill ? l10n.billChoiceNew : null,
+                  icon: Icons.add,
+                  tooltip: l10n.billChoiceNew,
+                  height: 40,
+                  horizontalPadding: 16,
+                  tone: GlassPillTone.strong,
+                  blur: false,
+                  selected: cart.newBill,
+                  onPressed: () => bloc.add(const CartPickBill(newBill: true)),
+                ),
+              ],
+            ),
+            if (caption.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: Text(
+                  caption,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppStyle.caption.copyWith(color: AppColors.ink3),
+                ),
+              ),
+            ],
+          ],
         ),
-        const SizedBox(height: AppSpace.s2),
-        for (final bill in [
-          main,
-          for (final b in _bills)
-            if (b.id != main.id) b,
-        ]) ...[
-          _Choice(
-            key: ValueKey('bill-choice-${bill.id}'),
-            title: l10n.billChoiceAdd(bill.publicNumber),
-            caption: [
-              if (bill.tableId != _tableId) ?bill.tableName,
-              Money.format(bill.amountDue),
-              if (bill.billRequested) l10n.billAsked,
-            ].join(' · '),
-            selected: picked == bill.id,
-            onTap: () => bloc.add(_pick(bill)),
-          ),
-        ],
-        _Choice(
-          key: const ValueKey('bill-choice-new'),
-          title: l10n.billChoiceNew,
-          caption: l10n.billChoiceNewHint,
-          selected: cart.newBill,
-          onTap: () => bloc.add(const CartPickBill(newBill: true)),
-        ),
-        const SizedBox(height: 10),
-      ],
-    );
-  }
-}
-
-class _Choice extends StatelessWidget {
-  const _Choice({
-    super.key,
-    required this.title,
-    required this.caption,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String title;
-  final String caption;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return GlassChoiceRow(
-      title: title,
-      subtitle: caption,
-      selected: selected,
-      onTap: onTap,
+      ),
     );
   }
 }
