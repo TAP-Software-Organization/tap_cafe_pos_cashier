@@ -269,7 +269,9 @@ class DishRow extends StatelessWidget {
                     },
             ),
           ],
-          if (canManageMenu) ...[
+          // В режиме «Порядок» строку только двигают: «Изменить» и «⋯»
+          // уступают место стрелкам и ручке — иначе на 1024 строке тесно.
+          if (canManageMenu && !reorderMode) ...[
             const SizedBox(width: 12),
             GlassPill(
               label: l10nOf(context).edit,
