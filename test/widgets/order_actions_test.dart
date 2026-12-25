@@ -429,8 +429,7 @@ void main() {
 
       final done = a.assignCourier();
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Merdan'));
-      await tester.pumpAndSettle();
+      await pickCourierInWindow(tester, merdan);
       await done;
       await tester.pump();
 

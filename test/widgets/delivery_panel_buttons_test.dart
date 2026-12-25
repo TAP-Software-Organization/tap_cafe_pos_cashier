@@ -383,8 +383,7 @@ void main() {
 
       await tester.tap(find.byKey(const ValueKey('failed-reassign')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Aman'));
-      await tester.pumpAndSettle();
+      await pickCourierInWindow(tester, aman);
 
       expect(
         find.text(
@@ -409,8 +408,7 @@ void main() {
 
       await tester.tap(find.byKey(const ValueKey('failed-reassign')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Merdan').last);
-      await tester.pumpAndSettle();
+      await pickCourierInWindow(tester, merdan);
 
       expect(harness.ordersApi.returns, isEmpty);
       expect(harness.couriersApi.assigned, [(orderId: 'o1', courierId: 'c1')]);

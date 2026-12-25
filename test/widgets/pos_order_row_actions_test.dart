@@ -118,8 +118,7 @@ void main() {
     expect(find.text('Назначить курьера'), findsOneWidget);
     await tester.tap(_assign);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Merdan'));
-    await tester.pumpAndSettle();
+    await pickCourierInWindow(tester, merdan);
 
     expect(harness.couriersApi.assigned.single.courierId, merdan.id);
     expect(opened, 0, reason: 'кнопка действует, а не раскрывает карточку');
