@@ -280,8 +280,11 @@ class PosOrderCard extends StatelessWidget {
     final l10n = l10nOf(context);
     final stage = actions.stage;
 
+    final busy = _rowBusy(context);
+
     Widget courierPaid(String label, _RowTone tone) => _RowMove(
       key: const ValueKey('order-row-courier-paid'),
+      orderId: order.id,
       label: label,
       tone: tone,
       width: width,
@@ -297,7 +300,7 @@ class PosOrderCard extends StatelessWidget {
           label: l10n.ordersGlassAssignCourier,
           tone: _RowTone.selected,
           width: width,
-          onPressed: (actions.couriers?.isSaving ?? false)
+          onPressed: busy || (actions.couriers?.isSaving ?? false)
               ? null
               : actions.assignCourier,
         );
@@ -315,6 +318,7 @@ class PosOrderCard extends StatelessWidget {
       case DeliveryNextMove.cardReceived:
         return _RowMove(
           key: const ValueKey('order-row-card-received'),
+          orderId: order.id,
           label: l10n.cardPaymentReceivedAction,
           tone: _RowTone.selected,
           width: width,
@@ -325,6 +329,7 @@ class PosOrderCard extends StatelessWidget {
       case DeliveryNextMove.delivered:
         return _RowMove(
           key: const ValueKey('order-row-delivered'),
+          orderId: order.id,
           label: l10n.markDeliveredAction,
           tone: _RowTone.glass,
           width: width,
@@ -342,6 +347,11 @@ class PosOrderCard extends StatelessWidget {
     }
   }
 
+  /// По этому заказу уже идёт ход с деньгами: пока бокс не ответил, ни одна
+  /// кнопка строки не нажимается — куда бы строка за это время ни переехала.
+  bool _rowBusy(BuildContext context) =>
+      OrderMovesScope.maybeOf(context)?.isBusy(order.id) ?? false;
+
   /// Кнопки строки: главное действие и второе рядом. Доступность и сами
   /// действия — те же, что у кнопок раскрытой карточки ([OrderActions]).
   List<Widget> _rowButtons(BuildContext context, _DeliveryView? delivery) {
@@ -349,6 +359,7 @@ class PosOrderCard extends StatelessWidget {
     final g = GlassLayout.of(context);
     final actions = _actions(context, delivery);
     final status = order.orderStatus.toUpperCase();
+    final busy = _rowBusy(context);
     final mainWidth = g.narrow ? 132.0 : 178.0;
     final secondWidth = g.narrow ? 100.0 : 128.0;
 
@@ -374,7 +385,7 @@ class PosOrderCard extends StatelessWidget {
       label: l10n.payOrder,
       icon: Icons.credit_card,
       width: secondWidth,
-      onPressed: actions.pay,
+      onPressed: busy ? null : actions.pay,
     );
 
     Widget? main;
@@ -396,7 +407,7 @@ class PosOrderCard extends StatelessWidget {
               ? _RowTone.selected
               : _RowTone.glass,
           width: mainWidth,
-          onPressed: actions.handOver,
+          onPressed: busy ? null : actions.handOver,
         );
       }
       // Сначала счёт, потом оплата — тот же порядок, что в карточке.
@@ -408,7 +419,7 @@ class PosOrderCard extends StatelessWidget {
           label: l10n.ordersGlassBill,
           icon: Icons.receipt_long,
           width: secondWidth,
-          onPressed: actions.printBill,
+          onPressed: busy ? null : actions.printBill,
         );
       }
       // Закрытый заказ: копию чека гость просит и после оплаты.
@@ -418,7 +429,7 @@ class PosOrderCard extends StatelessWidget {
           label: l10n.ordersGlassReceipt,
           icon: Icons.print_outlined,
           width: secondWidth,
-          onPressed: actions.reprintClosed,
+          onPressed: busy ? null : actions.reprintClosed,
         );
       }
     }
@@ -2272,10 +2283,14 @@ class _RowButton extends StatelessWidget {
       _RowTone.glass => AppColors.ink,
     };
     final radius = BorderRadius.circular(AppRadius.pill);
-    return Opacity(
-      // Кнопка, которую сейчас нажать нельзя, остаётся на месте — блёклой.
-      opacity: onPressed == null ? 0.45 : 1,
-      child: _body(fg, radius),
+    if (onPressed != null) return _body(fg, radius);
+    // Кнопка, которую сейчас нажать нельзя, остаётся на месте — блёклой. И
+    // касание гасит сама: иначе оно проваливалось в строку и раскрывало
+    // карточку, будто кнопка сработала.
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () {},
+      child: Opacity(opacity: 0.45, child: _body(fg, radius)),
     );
   }
 
@@ -2362,6 +2377,7 @@ class _RowButton extends StatelessWidget {
 class _RowMove extends StatefulWidget {
   const _RowMove({
     super.key,
+    required this.orderId,
     required this.label,
     required this.width,
     required this.tone,
@@ -2370,6 +2386,8 @@ class _RowMove extends StatefulWidget {
     required this.go,
   });
 
+  /// Чей это ход: «занято» держится по заказу, а не по строке.
+  final String orderId;
   final String label;
   final double width;
   final _RowTone tone;
@@ -2386,13 +2404,22 @@ class _RowMove extends StatefulWidget {
 }
 
 class _RowMoveState extends State<_RowMove> {
-  bool _busy = false;
+  /// «Занято», когда выше строки ходы никто не ведёт (карточка вне списка).
+  bool _ownBusy = false;
 
   Future<bool> _run(Future<void> Function() action) async {
+    // Окно с вопросом могло пережить строку: список перестроился, пока
+    // кассир читал.
+    if (!mounted) return false;
     final messenger = ScaffoldMessenger.of(context);
-    setState(() => _busy = true);
+    final moves = OrderMovesScope.read(context);
+    final id = widget.orderId;
+    // По этому заказу ход уже в пути — второй не уходит.
+    if (moves != null ? !moves.begin(id) : _ownBusy) return false;
+    if (moves == null) setState(() => _ownBusy = true);
     final error = await DeliveryMoves.attempt(context, action);
-    if (mounted) setState(() => _busy = false);
+    moves?.end(id);
+    if (moves == null && mounted) setState(() => _ownBusy = false);
     if (error != null) {
       messenger.showSnackBar(
         SnackBar(
@@ -2408,12 +2435,15 @@ class _RowMoveState extends State<_RowMove> {
 
   @override
   Widget build(BuildContext context) {
+    final busy =
+        _ownBusy ||
+        (OrderMovesScope.maybeOf(context)?.isBusy(widget.orderId) ?? false);
     final button = _RowButton(
       label: widget.label,
       width: widget.width,
       tone: widget.tone,
-      icon: _busy ? Icons.hourglass_empty : null,
-      onPressed: widget.allowed && !_busy
+      icon: busy ? Icons.hourglass_empty : null,
+      onPressed: widget.allowed && !busy
           ? () => widget.go(context, _run)
           : null,
     );

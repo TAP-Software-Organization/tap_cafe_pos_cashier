@@ -13,6 +13,7 @@ import '../services/sync_api_service.dart';
 import '../utils/api_error_message.dart';
 import '../widgets/confirm_dialog.dart';
 import '../widgets/delivery_stage.dart';
+import '../widgets/order_delivery_panel.dart';
 import '../widgets/pos_order_card.dart';
 import '../utils/money.dart';
 import '../utils/tokens.dart';
@@ -202,6 +203,11 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
   /// всё равно называет номер, стол, время и состояние — всё, по чему
   /// заказ ищут глазами. Открывают тот, с которым собираются работать.
   final Set<String> _expanded = {};
+
+  /// По каким заказам идёт ход с деньгами. Тоже по id и тоже здесь, а не в
+  /// строке: пока бокс отвечает, список успевает пересортироваться, и
+  /// «занято» на месте строки досталось бы соседнему заказу.
+  final OrderMoves _moves = OrderMoves();
   int _handledFocusSeq = 0;
 
   /// A focus request is waiting for the floor plan to load before it can be
@@ -230,6 +236,7 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
     _searchDebounce?.cancel();
     _focusFade?.cancel();
     _scrollController.dispose();
+    _moves.dispose();
     super.dispose();
   }
 
@@ -973,6 +980,17 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
       );
     }
 
+    return OrderMovesScope(
+      moves: _moves,
+      child: _orderListBody(provider, runs, orders),
+    );
+  }
+
+  Widget _orderListBody(
+    OrderProvider provider,
+    CouriersState? runs,
+    List<PosOrder> orders,
+  ) {
     return Column(
       children: [
         if (runs != null && _onlyCourierPaid) _buildCourierPaidHeader(orders),
@@ -984,6 +1002,13 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.all(8),
               itemCount: orders.length,
+              // Строка едет за своим заказом вместе с тем, что в ней
+              // происходит: список пересортировывается от каждого события.
+              findItemIndexCallback: (key) {
+                if (key is! ValueKey<String>) return null;
+                final at = orders.indexWhere((o) => o.id == key.value);
+                return at < 0 ? null : at;
+              },
               // Волосок между свёрнутыми строками; раскрытая карточка сама
               // себе рамка, и черта рядом с ней — лишняя.
               separatorBuilder: (context, index) {
@@ -1010,28 +1035,31 @@ class _OrdersControlTabScreenState extends State<OrdersControlTabScreen> {
                   ),
                 );
                 return KeyedSubtree(
-                  key: focused ? _focusedCardKey : null,
-                  child: focused
-                      // A ring rather than a different card: the
-                      // cashier is looking for one bill among
-                      // several, and it should still look like the
-                      // others once they have found it.
-                      ? DecoratedBox(
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(
-                              AppRadius.tile + 3,
+                  key: ValueKey<String>(id),
+                  child: KeyedSubtree(
+                    key: focused ? _focusedCardKey : null,
+                    child: focused
+                        // A ring rather than a different card: the
+                        // cashier is looking for one bill among
+                        // several, and it should still look like the
+                        // others once they have found it.
+                        ? DecoratedBox(
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(
+                                AppRadius.tile + 3,
+                              ),
+                              border: Border.all(
+                                color: AppColors.brand,
+                                width: 3,
+                              ),
                             ),
-                            border: Border.all(
-                              color: AppColors.brand,
-                              width: 3,
+                            child: Padding(
+                              padding: const EdgeInsets.all(3),
+                              child: card,
                             ),
-                          ),
-                          child: Padding(
-                            padding: const EdgeInsets.all(3),
-                            child: card,
-                          ),
-                        )
-                      : card,
+                          )
+                        : card,
+                  ),
                 );
               },
             ),

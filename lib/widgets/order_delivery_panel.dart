@@ -85,6 +85,59 @@ class _DeliveryStageBuilderState extends State<DeliveryStageBuilder> {
   }
 }
 
+/// По каким заказам на экране сейчас идёт ход с деньгами.
+///
+/// Держится по id заказа и выше строк списка: список пересортировывается от
+/// каждого события, строка переезжает, а «занято» должно остаться на своём
+/// заказе, а не на месте, где он стоял. Пока заказ занят, второй ход по
+/// нему не начинается — ни из строки, ни из панели в раскрытой карточке.
+class OrderMoves extends ChangeNotifier {
+  final Set<String> _busy = <String>{};
+  bool _disposed = false;
+
+  bool isBusy(String orderId) => _busy.contains(orderId);
+
+  /// Занять заказ. false — по нему уже идёт ход, второй начинать нельзя.
+  bool begin(String orderId) {
+    if (!_busy.add(orderId)) return false;
+    _changed();
+    return true;
+  }
+
+  void end(String orderId) {
+    if (_busy.remove(orderId)) _changed();
+  }
+
+  void _changed() {
+    // Ответ бокса может прийти, когда экран уже закрыли.
+    if (!_disposed) notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+}
+
+/// Отдаёт [OrderMoves] строкам и панелям под собой.
+class OrderMovesScope extends InheritedNotifier<OrderMoves> {
+  const OrderMovesScope({
+    super.key,
+    required OrderMoves moves,
+    required super.child,
+  }) : super(notifier: moves);
+
+  /// Подписывает [context]: кнопки перестраиваются, когда заказ занят или
+  /// освободился. Null — выше никто ходы не ведёт (карточка вне списка).
+  static OrderMoves? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<OrderMovesScope>()?.notifier;
+
+  /// То же без подписки — из обработчика нажатия.
+  static OrderMoves? read(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<OrderMovesScope>()?.notifier;
+}
+
 /// Как запускается ход с деньгами: [action] идёт под «занято», а отказ
 /// показывается там, где нажали. true — ход прошёл.
 typedef DeliveryRunner = Future<bool> Function(Future<void> Function() action);
@@ -302,6 +355,10 @@ class _OrderDeliveryPanelState extends State<OrderDeliveryPanel> {
 
   PosOrder get _order => widget.order;
 
+  /// Нажимать нельзя: идёт ход этой панели — или ход по этому же заказу,
+  /// начатый из строки списка до того, как карточку раскрыли.
+  bool _locked = false;
+
   @override
   void dispose() {
     _ticker?.cancel();
@@ -327,6 +384,9 @@ class _OrderDeliveryPanelState extends State<OrderDeliveryPanel> {
     final delivery = couriers.deliveryFor(_order.id);
 
     _keepTicking(stage == DeliveryStage.paidOnTheWay);
+    _locked =
+        _busy != null ||
+        (OrderMovesScope.maybeOf(context)?.isBusy(_order.id) ?? false);
 
     if (stage == DeliveryStage.cancelled) return const SizedBox.shrink();
     if (stage == DeliveryStage.delivered) {
@@ -686,7 +746,7 @@ class _OrderDeliveryPanelState extends State<OrderDeliveryPanel> {
           label: l10n.courierPaidAction(Money.format(money.toPay)),
           next: primary,
           busy: _busy == _Busy.pay,
-          onPressed: allowed && _busy == null ? _courierPaid : null,
+          onPressed: allowed && !_locked ? _courierPaid : null,
         ),
       ),
       const SizedBox(height: AppSpace.s1),
@@ -711,7 +771,7 @@ class _OrderDeliveryPanelState extends State<OrderDeliveryPanel> {
           label: l10n.markDeliveredAction,
           icon: Icons.check,
           busy: _busy == _Busy.delivered,
-          onPressed: allowed && _busy == null ? _markDelivered : null,
+          onPressed: allowed && !_locked ? _markDelivered : null,
         ),
       ),
       const SizedBox(height: AppSpace.s1),
@@ -740,7 +800,7 @@ class _OrderDeliveryPanelState extends State<OrderDeliveryPanel> {
           label: l10n.cardPaymentReceivedAction,
           next: true,
           busy: _busy == _Busy.card,
-          onPressed: allowed && _busy == null ? _cardReceived : null,
+          onPressed: allowed && !_locked ? _cardReceived : null,
         ),
       ),
       const SizedBox(height: AppSpace.s1),
@@ -775,7 +835,7 @@ class _OrderDeliveryPanelState extends State<OrderDeliveryPanel> {
           label: l10n.foodReturned,
           danger: true,
           busy: _busy == _Busy.foodBack,
-          onPressed: canReturn && _busy == null ? _foodReturned : null,
+          onPressed: canReturn && !_locked ? _foodReturned : null,
         ),
       ),
       const SizedBox(height: AppSpace.s1),
@@ -793,7 +853,7 @@ class _OrderDeliveryPanelState extends State<OrderDeliveryPanel> {
           key: const ValueKey('failed-reassign'),
           label: l10n.reassignCourier,
           busy: _busy == _Busy.reassign,
-          onPressed: canHandOn && _busy == null ? _reassignAfterFailure : null,
+          onPressed: canHandOn && !_locked ? _reassignAfterFailure : null,
         ),
       ),
       const SizedBox(height: AppSpace.s2),
@@ -907,11 +967,16 @@ class _OrderDeliveryPanelState extends State<OrderDeliveryPanel> {
   /// after all, the stage moves on by itself and the button goes away —
   /// which is the guard against paying twice.
   Future<bool> _run(_Busy what, Future<void> Function() action) async {
+    if (!mounted) return false;
+    final moves = OrderMovesScope.read(context);
+    final id = _order.id;
+    if (moves != null && !moves.begin(id)) return false;
     setState(() {
       _busy = what;
       _error = null;
     });
     final error = await DeliveryMoves.attempt(context, action);
+    moves?.end(id);
     if (mounted) {
       setState(() {
         _error = error;

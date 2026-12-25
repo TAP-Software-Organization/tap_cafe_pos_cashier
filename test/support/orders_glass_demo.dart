@@ -67,14 +67,22 @@ class DemoStaff extends StaffControlBloc {
 }
 
 class DemoCouriers extends CouriersBloc {
+  DemoCouriers([this._runs]);
+
+  /// Свои доставки вместо макетных — тесту, которому нужны два заказа на
+  /// одной стадии.
+  final CouriersState? _runs;
+
   @override
   void add(CouriersEvent event) {}
 
   // Как на макете доставки: у готовящегося заказа курьера ещё нет, готовый
   // ждёт Доврана, а Керим уже в пути и денег не сдал.
   @override
-  CouriersState get state => const CouriersState(
-    couriers: [_dovran, _kerim],
+  CouriersState get state => _runs ?? _mockRuns;
+
+  static const _mockRuns = CouriersState(
+    couriers: [demoCourier, _kerim],
     byOrder: {
       'd214': CourierDelivery(orderId: 'd214'),
       'd213': CourierDelivery(orderId: 'd213'),
@@ -82,7 +90,7 @@ class DemoCouriers extends CouriersBloc {
       'd209': CourierDelivery(
         orderId: 'd209',
         status: DeliveryRunStatus.assigned,
-        courier: _dovran,
+        courier: demoCourier,
       ),
       'd208': CourierDelivery(
         orderId: 'd208',
@@ -93,7 +101,7 @@ class DemoCouriers extends CouriersBloc {
   );
 }
 
-const _dovran = Courier(
+const demoCourier = Courier(
   id: 'c1',
   phone: '+99365700001',
   name: 'Довран',
@@ -685,6 +693,7 @@ Widget ordersDemoApp({
   OrdersDemoAsked? asked,
   bool mayCreate = true,
   DemoOrders? provider,
+  CouriersState? runs,
   // Боевая правая часть верхней полосы — с кнопкой языка и часами; подменена
   // только сеть.
   bool liveTopBar = false,
@@ -712,7 +721,7 @@ Widget ordersDemoApp({
         create: (_) => DemoFloor(floor ?? demoFloor()),
       ),
       BlocProvider<StaffControlBloc>(create: (_) => DemoStaff()),
-      BlocProvider<CouriersBloc>(create: (_) => DemoCouriers()),
+      BlocProvider<CouriersBloc>(create: (_) => DemoCouriers(runs)),
       BlocProvider<ShiftBloc>(create: (_) => OpenShift()),
     ],
     child: MaterialApp(
