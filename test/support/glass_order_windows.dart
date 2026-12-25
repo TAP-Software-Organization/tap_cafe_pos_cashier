@@ -1,9 +1,21 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tap_console/blocs/tables_control/tables_control.dart';
 import 'package:tap_console/models/models.dart';
+import 'package:tap_console/models/table_time.dart';
+import 'package:tap_console/screens/table_time/table_time_sheets.dart';
+import 'package:tap_console/services/orders_api_service.dart';
+import 'package:tap_console/services/settings_api_service.dart';
+import 'package:tap_console/services/tables_api_service.dart';
+import 'package:tap_console/widgets/bill_picker_drawer.dart';
+import 'package:tap_console/widgets/glass_order_window_parts.dart';
 import 'package:tap_console/widgets/courier_drawers.dart';
 import 'package:tap_console/widgets/ds/ds.dart';
 import 'package:tap_console/widgets/move_order_drawer.dart';
+import 'package:tap_console/widgets/order_money_dialog.dart';
+import 'package:tap_console/widgets/order_service_picker.dart';
+import 'package:tap_console/widgets/order_view_sheet.dart';
 import 'package:tap_console/widgets/split_order_drawer.dart';
 import 'package:tap_console/widgets/void_payment_drawer.dart';
 
@@ -12,8 +24,43 @@ import 'glass_order_demo.dart';
 /// Окна заказа, которые открываются своей функцией поверх любого экрана.
 /// Имя — оно же часть имени снимка.
 final glassOrderWindows = <String, Future<void> Function(BuildContext)>{
-  'split': (context) => showSplitOrder(context, order: demoOrder(lines: 7)),
+  'split': (context) => showSplitOrder(context, order: demoRoundsOrder()),
+  'bill': (context) =>
+      showBillPicker(context, order: demoRoundsOrder(firstPrinted: true)),
+  'money': (context) => showOrderMoneyDialog(context, order: demoRoundsOrder()),
+  'services': (context) => showGlassOrderWindow<bool>(
+    context: context,
+    builder: (_) => OrderServicePicker(
+      orderId: 'o1',
+      applied: const {'s1'},
+      settings: DemoServices(),
+    ),
+  ),
+  'view': (context) =>
+      showOrderViewSheet(context, orderId: 'o1', api: DemoOrderApi()),
+  'game_move': (context) => showMoveTargetDrawer(context, [
+    for (var i = 1; i <= 7; i++)
+      TableTimeTile(
+        tableId: 'b$i',
+        tableName: 'Бильярд $i',
+        hallId: 'h3',
+        hallName: 'Бильярд',
+        sellsTime: true,
+      ),
+  ]),
   'move': (context) => showMoveOrderDrawer(context, order: demoOrder()),
+  // Четыре зала и двадцать столов, как на макете `GlassMove.png`.
+  'move_hall': (context) {
+    final bloc = TablesControlBloc(apiService: DemoFloor())
+      ..add(const TablesControlFetchAll());
+    return showGlassOrderWindow<void>(
+      context: context,
+      builder: (_) => BlocProvider<TablesControlBloc>.value(
+        value: bloc,
+        child: MoveOrderDrawer(order: demoRoundsOrder()),
+      ),
+    ).whenComplete(bloc.close);
+  },
   // Заказ «с собой»: и столы, и заказы, в которые его можно влить.
   'move_merge': (context) => showMoveOrderDrawer(
     context,
@@ -61,6 +108,23 @@ final glassOrderWindows = <String, Future<void> Function(BuildContext)>{
   ),
 };
 
+/// Что нажать в окне перед снимком, чтобы оно стояло как на макете.
+final glassWindowPose = <String, Future<void> Function(WidgetTester)>{
+  'move_hall': (tester) async {
+    await tester.tap(find.byKey(const ValueKey('move-table-t11')));
+  },
+  'split': (tester) async {
+    await tester.tap(find.byKey(const ValueKey('split-round-2')));
+    await tester.tap(find.byKey(const ValueKey('split-plus-i1')));
+  },
+  'bill': (tester) async {
+    await tester.tap(find.text('Все заказы одним счётом'));
+  },
+  'courier': (tester) async {
+    await tester.tap(find.byKey(const ValueKey('courier-pick-c0')));
+  },
+};
+
 /// Поднимает пустой экран с сиянием и открывает над ним окно [name].
 Future<void> pumpGlassWindow(
   WidgetTester tester, {
@@ -82,4 +146,151 @@ Future<void> pumpGlassWindow(
   );
   glassOrderWindows[name]!(root);
   await tester.pumpAndSettle();
+}
+
+/// Заказ стола из двух заходов со своим временем — как чек на макетах
+/// `GlassSplit.png`, `GlassMove.png`, `GlassBill.png`.
+PosOrder demoRoundsOrder({bool firstPrinted = false}) {
+  Map<String, dynamic> line(
+    String id,
+    String name,
+    int quantity,
+    double price,
+    int round, {
+    bool served = false,
+  }) => {
+    'id': id,
+    'roundNumber': round,
+    'itemType': 'DISH',
+    'nameSnapshot': name,
+    'nameRuSnapshot': name,
+    'quantity': quantity,
+    'unitPrice': price.toStringAsFixed(2),
+    'totalPrice': (price * quantity).toStringAsFixed(2),
+    'status': 'COOKING',
+    'served': served,
+    'billedQuantity': firstPrinted && round == 1 ? quantity : 0,
+    'lockedAt': round == 1
+        ? '2026-12-25T13:50:00.000Z'
+        : '2026-12-25T14:31:00.000Z',
+    'createdAt': round == 1
+        ? '2026-12-25T13:50:00.000Z'
+        : '2026-12-25T14:31:00.000Z',
+  };
+  return PosOrder.fromJson({
+    'id': 'o1',
+    'orderNumber': 214,
+    'orderType': 'DINE_IN',
+    'orderStatus': 'COOKING',
+    'tableId': 't-vip-2',
+    'table': {'name': 'VIP 2'},
+    'items': [
+      line('i1', 'Шашлык куриный', 2, 55, 1, served: true),
+      line('i2', 'Салат «Цезарь» с курицей', 1, 65, 1, served: true),
+      line('i3', 'Лаваш', 2, 5, 1, served: true),
+      line('i4', 'Чай зелёный, чайник', 1, 25, 1, served: true),
+      line('i5', 'Шашлык из баранины', 1, 95, 2),
+      line('i6', 'Люля-кебаб', 1, 60, 2),
+      line('i7', 'Овощи на мангале', 1, 35, 2),
+    ],
+    'subtotal': '400.00',
+    'discountTotal': '20.00',
+    'taxTotal': '38.00',
+    'taxPercent': 10,
+    'bookingFee': '100.00',
+    'total': '518.00',
+    'createdAt': '2026-12-25T13:50:00.000Z',
+  });
+}
+
+/// Четыре зала; в первом двадцать столов в тех же состояниях, что на макете.
+class DemoFloor extends TablesApiService {
+  static const _halls = ['Основной', 'Терраса', 'VIP', 'Бильярд'];
+
+  // Стол → состояние первого зала: f свободен, b занят, r бронь.
+  static const _main = 'fbbrbfbbfbfbfbfbfrbf';
+  static const _seats = [4, 2, 4, 4, 2, 2, 4, 6, 4, 4, 4, 2, 6, 4, 4, 8];
+
+  @override
+  Future<List<RestaurantHall>> fetchHalls() async => [
+    for (final (i, name) in _halls.indexed)
+      RestaurantHall.fromJson({'id': 'h$i', 'branchId': 'b1', 'name': name}),
+  ];
+
+  @override
+  Future<List<RestaurantTable>> fetchTables({String? hallId}) async => [
+    for (var i = 0; i < _main.length; i++)
+      RestaurantTable.fromJson({
+        'id': 't${i + 1}',
+        'hallId': 'h0',
+        'name': 'Стол ${i + 1}',
+        'seats': i == 19 ? 8 : _seats[i % _seats.length],
+        'status': switch (_main[i]) {
+          'b' => 'OCCUPIED',
+          'r' => 'RESERVED',
+          _ => 'FREE',
+        },
+        'openOrdersCount': _main[i] == 'b' ? 1 : 0,
+      }),
+    for (final (hall, count, busy) in const [(1, 8, 2), (2, 8, 1), (3, 12, 2)])
+      for (var i = 0; i < count; i++)
+        RestaurantTable.fromJson({
+          'id': 't-$hall-$i',
+          'hallId': 'h$hall',
+          'name': '${_halls[hall]} ${i + 1}',
+          'seats': 4,
+          'status': i < busy ? 'OCCUPIED' : 'FREE',
+          'openOrdersCount': i < busy ? 1 : 0,
+        }),
+  ];
+}
+
+/// Справочник услуг филиала для окна «Услуги заказа».
+class DemoServices extends SettingsApiService {
+  @override
+  Future<List<ServiceChargeRow>> fetchServiceCharges() async => const [
+    ServiceChargeRow(
+      id: 's1',
+      name: 'Обслуживание',
+      chargeType: 'PERCENT',
+      amount: 10,
+      isAuto: true,
+    ),
+    ServiceChargeRow(
+      id: 's2',
+      name: 'VIP-комната',
+      chargeType: 'FIXED',
+      amount: 50,
+    ),
+    ServiceChargeRow(
+      id: 's3',
+      name: 'Пробковый сбор',
+      chargeType: 'FIXED',
+      amount: 30,
+    ),
+    ServiceChargeRow(
+      id: 's4',
+      name: 'Персонал',
+      direction: 'DISCOUNT',
+      chargeType: 'PERCENT',
+      amount: 20,
+    ),
+  ];
+}
+
+/// Заказ и его оплаты для окна просмотра заказа.
+class DemoOrderApi extends OrdersApiService {
+  @override
+  Future<PosOrder> fetchOrder(String orderId) async => demoRoundsOrder();
+
+  @override
+  Future<List<Map<String, dynamic>>> listPayments(String orderId) async => [
+    {
+      'id': 'p1',
+      'type': 'CASH',
+      'amount': '200.00',
+      'status': 'CAPTURED',
+      'createdAt': '2026-12-25T14:40:00.000Z',
+    },
+  ];
 }

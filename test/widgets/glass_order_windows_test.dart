@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tap_console/models/models.dart';
+import 'package:tap_console/widgets/courier_drawers.dart';
 import 'package:tap_console/widgets/ds/ds.dart';
+import 'package:tap_console/widgets/glass_order_window_parts.dart';
 
 import '../support/glass_order_demo.dart';
 import '../support/glass_order_windows.dart';
@@ -15,7 +18,19 @@ void main() {
       testWidgets('окно «$name» помещается в $at', (tester) async {
         await pumpGlassWindow(tester, size: size, name: name);
         expect(tester.takeException(), isNull);
-        expect(find.byType(DsDrawerSheet), findsOneWidget);
+        // Окно — на весь экран, не шторка: рабочая карточка и возврат.
+        expect(find.byType(GlassOrderWindow), findsOneWidget);
+        expect(find.byType(DsDrawerSheet), findsNothing);
+        expect(find.byKey(const ValueKey('order-window-back')), findsOneWidget);
+      });
+
+      testWidgets('окно «$name» в рабочем положении помещается в $at', (
+        tester,
+      ) async {
+        await pumpGlassWindow(tester, size: size, name: name);
+        await glassWindowPose[name]?.call(tester);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
       });
     }
 
@@ -28,9 +43,73 @@ void main() {
       expect(tester.takeException(), isNull);
       // Одна главная кнопка на окно, и теперь она живая.
       final confirm = tester.widget<GlassPrimaryButton>(
-        find.byType(GlassPrimaryButton),
+        find.byKey(const ValueKey('split-order-confirm')),
       );
       expect(confirm.onPressed, isNotNull);
+      expect(find.byType(GlassPrimaryButton), findsOneWidget);
+    });
+
+    testWidgets('«Курьер»: отметить и «Назначить» отдаёт курьера, $at', (
+      tester,
+    ) async {
+      String? picked = 'нет ответа';
+      late BuildContext root;
+      await pumpGlassOrder(
+        tester,
+        size: size,
+        home: (context) {
+          root = context;
+          return const Scaffold();
+        },
+      );
+      showAssignCourierDrawer(
+        context: root,
+        couriers: const [
+          Courier(
+            id: 'c1',
+            phone: '+99365000001',
+            name: 'Довран',
+            vehicle: CourierVehicle.bike,
+            isActive: true,
+            isOnline: true,
+            isAvailable: true,
+          ),
+        ],
+      ).then((id) => picked = id);
+      await tester.pumpAndSettle();
+      // Пока никто не отмечен, назначать некого.
+      final button = find.byKey(const ValueKey('courier-pick-confirm'));
+      expect(tester.widget<GlassPrimaryButton>(button).onPressed, isNull);
+      await tester.tap(find.text('Довран'));
+      await tester.pumpAndSettle();
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      expect(picked, 'c1');
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('«Курьер»: возврат закрывает окно без выбора, $at', (
+      tester,
+    ) async {
+      String? picked = 'нет ответа';
+      late BuildContext root;
+      await pumpGlassOrder(
+        tester,
+        size: size,
+        home: (context) {
+          root = context;
+          return const Scaffold();
+        },
+      );
+      showAssignCourierDrawer(
+        context: root,
+        couriers: const [],
+      ).then((id) => picked = id);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('order-window-back')));
+      await tester.pumpAndSettle();
+      expect(picked, isNull);
+      expect(find.byType(GlassOrderWindow), findsNothing);
     });
 
     testWidgets('«Пересадить»: выбор «Доставка» с адресом помещается в $at', (
@@ -45,6 +124,44 @@ void main() {
         find.byType(GlassPrimaryButton),
       );
       expect(move.onPressed, isNull);
+    });
+
+    testWidgets('«Пересадить»: бронь на виду, но не выбирается, $at', (
+      tester,
+    ) async {
+      await pumpGlassWindow(tester, size: size, name: 'move_hall');
+      // Стол 4 забронирован: плитка есть, касание ничего не выбирает.
+      await tester.tap(
+        find.byKey(const ValueKey('move-table-t4')),
+        warnIfMissed: false,
+      );
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<GlassPrimaryButton>(find.byType(GlassPrimaryButton))
+            .onPressed,
+        isNull,
+      );
+      // Свободный стол выбирается, и кнопка оживает.
+      await tester.tap(find.byKey(const ValueKey('move-table-t11')));
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<GlassPrimaryButton>(find.byType(GlassPrimaryButton))
+            .onPressed,
+        isNotNull,
+      );
+      expect(find.textContaining('Стол 11 · Основной'), findsOneWidget);
+      // Вкладка другого зала показывает его столы.
+      // На узком окне залы, что не вошли в ряд, лежат под «Ещё».
+      if (find.text('Терраса').evaluate().isEmpty) {
+        await tester.tap(find.text('Ещё'));
+        await tester.pumpAndSettle();
+      }
+      await tester.tap(find.text('Терраса').last);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('move-table-t-1-2')), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
   }
 }
