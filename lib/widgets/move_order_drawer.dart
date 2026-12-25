@@ -13,6 +13,7 @@ import '../utils/style.dart';
 import '../utils/tokens.dart';
 import 'delivery_region_field.dart';
 import 'ds/ds.dart';
+import 'glass_order_parts.dart';
 import 'menu_cart_sidebar.dart' show orderTypeLabel;
 
 /// Где теперь заказ: какой стол, или без стола — «С собой», «Доставка»,
@@ -265,28 +266,12 @@ class _MoveOrderDrawerState extends State<MoveOrderDrawer> {
           required String title,
           String? subtitle,
           required MoveTarget target,
-        }) => ListTile(
+        }) => GlassChoiceRow(
           key: key,
           selected: selected,
-          enabled: !_busy,
-          contentPadding: EdgeInsets.zero,
-          leading: Icon(
-            selected ? Icons.radio_button_checked : Icons.radio_button_off,
-            color: selected ? AppColors.ink : AppColors.textTertiary,
-          ),
-          title: Text(
-            title,
-            style: AppStyle.labelSm.copyWith(color: AppColors.textPrimary),
-          ),
-          subtitle: subtitle == null
-              ? null
-              : Text(
-                  subtitle,
-                  style: AppStyle.paraXs.copyWith(
-                    color: AppColors.textTertiary,
-                  ),
-                ),
-          onTap: () => setState(() => _picked = target),
+          title: title,
+          subtitle: subtitle,
+          onTap: _busy ? null : () => setState(() => _picked = target),
         );
 
         return DsDrawerSheet(
@@ -294,17 +279,22 @@ class _MoveOrderDrawerState extends State<MoveOrderDrawer> {
           subtitle: '#${widget.order.publicNumber}',
           onClose: () => Navigator.of(context).pop(),
           footer: Row(
-            mainAxisAlignment: MainAxisAlignment.end,
             children: [
-              DsButton(
+              GlassPill(
                 label: l10n.cancel,
+                height: AppLayout.buttonPrimary,
+                tone: GlassPillTone.strong,
+                blur: false,
                 onPressed: _busy ? null : () => Navigator.of(context).pop(),
               ),
-              const SizedBox(width: AppSpace.s2),
-              DsButton.primary(
-                label: l10n.moveAction,
-                busy: _busy,
-                onPressed: picked == null || _needsAddress ? null : _move,
+              const SizedBox(width: AppSpace.g4),
+              Expanded(
+                child: GlassPrimaryButton(
+                  label: l10n.moveAction,
+                  icon: Icons.swap_horiz,
+                  busy: _busy,
+                  onPressed: picked == null || _needsAddress ? null : _move,
+                ),
               ),
             ],
           ),
@@ -314,7 +304,7 @@ class _MoveOrderDrawerState extends State<MoveOrderDrawer> {
             children: [
               Text(
                 l10n.moveOrderAnywhereHint,
-                style: AppStyle.paraXs.copyWith(color: AppColors.textSecondary),
+                style: AppStyle.caption.copyWith(color: AppColors.ink2),
               ),
               if (_error != null) ...[
                 const SizedBox(height: AppSpace.s3),
@@ -331,11 +321,35 @@ class _MoveOrderDrawerState extends State<MoveOrderDrawer> {
                   color: AppColors.textSecondary,
                 ),
               ),
-              for (final kind in targets.kinds)
-                option(
-                  selected: picked is MoveToKind && picked.kind == kind,
-                  title: orderTypeLabel(l10n, kind),
-                  target: MoveToKind(kind),
+              const SizedBox(height: AppSpace.g3),
+              // «С собой», «Доставка», «Персонал» — в ряд, как на макете.
+              if (targets.kinds.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: AppSpace.g3),
+                  child: Row(
+                    children: [
+                      for (final (i, kind) in targets.kinds.indexed) ...[
+                        if (i > 0) const SizedBox(width: AppSpace.g3),
+                        Expanded(
+                          child: GlassPill(
+                            label: orderTypeLabel(l10n, kind),
+                            height: AppLayout.buttonPrimary,
+                            horizontalPadding: 6,
+                            expand: true,
+                            blur: false,
+                            tone: GlassPillTone.strong,
+                            selected:
+                                picked is MoveToKind && picked.kind == kind,
+                            onPressed: _busy
+                                ? null
+                                : () => setState(
+                                    () => _picked = MoveToKind(kind),
+                                  ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
                 ),
               // Доставке нужен адрес — тот же, что спрашивают при новой
               // доставке. Телефон правят потом, в деталях заказа.

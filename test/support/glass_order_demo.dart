@@ -204,9 +204,11 @@ Map<String, dynamic> _demoLine(
   String name,
   int quantity,
   double price,
-  String status,
-) => {
+  String status, [
+  int round = 1,
+]) => {
   'id': id,
+  'roundNumber': round,
   'itemType': 'DISH',
   'nameSnapshot': name,
   'nameRuSnapshot': name,
@@ -237,7 +239,7 @@ PosOrder demoOrder({String orderType = 'DINE_IN', int lines = 4}) {
     'orderStatus': 'COOKING',
     'items': [
       for (final (id, name, qty, price, status) in all.take(lines))
-        _demoLine(id, name, qty, price, status),
+        _demoLine(id, name, qty, price, status, id.compareTo('i4') > 0 ? 2 : 1),
     ],
     'total': '300.00',
     'deliveryFee': delivery ? '23.00' : '0.00',
@@ -247,4 +249,35 @@ PosOrder demoOrder({String orderType = 'DINE_IN', int lines = 4}) {
     'note': delivery ? 'Домофон не работает, позвонить' : 'без лука',
     'createdAt': '2026-12-25T18:00:00.000Z',
   });
+}
+
+/// Провайдер заказов, у которого есть оплаты для окна отмены оплаты.
+class DemoOrders extends OrderProvider {
+  @override
+  Future<List<Map<String, dynamic>>> paymentsFor(String orderId) async => [
+    {
+      'id': 'p1',
+      'type': 'CASH',
+      'amount': '200.00',
+      'status': 'CAPTURED',
+      'createdByName': 'Айна',
+      'createdAt': '2026-12-25T19:20:00.000Z',
+    },
+    {
+      'id': 'p2',
+      'type': 'CARD',
+      'amount': '100.00',
+      'status': 'CAPTURED',
+      'createdByName': 'Айна',
+      'createdAt': '2026-12-25T19:21:00.000Z',
+    },
+    {
+      'id': 'p3',
+      'type': 'CARD',
+      'amount': '45.00',
+      'status': 'VOIDED',
+      'createdByName': 'Мерген',
+      'createdAt': '2026-12-25T19:05:00.000Z',
+    },
+  ];
 }

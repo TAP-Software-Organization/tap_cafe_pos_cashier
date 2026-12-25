@@ -10,6 +10,7 @@ import '../utils/money.dart';
 import '../utils/style.dart';
 import '../utils/tokens.dart';
 import 'ds/ds.dart';
+import 'glass_order_parts.dart';
 
 /// Выносит часть заказа в новый заказ.
 ///
@@ -136,7 +137,7 @@ class _SplitOrderDrawerState extends State<SplitOrderDrawer> {
               padding: const EdgeInsets.all(AppSpace.s3),
               decoration: BoxDecoration(
                 color: AppColors.backgroundErrorSoft,
-                borderRadius: BorderRadius.circular(AppRadius.r10),
+                borderRadius: BorderRadius.circular(AppRadius.inner),
               ),
               child: Text(
                 _error ?? l10n.splitOrderKeepOne,
@@ -146,32 +147,31 @@ class _SplitOrderDrawerState extends State<SplitOrderDrawer> {
             const SizedBox(height: AppSpace.s3),
           ],
           Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Expanded(
                 child: Text(
                   nothing
                       ? l10n.splitOrderNothingPicked
                       : l10n.billPickerDishes(_pickedUnits),
-                  style: AppStyle.labelSm.copyWith(
-                    color: AppColors.textSecondary,
+                  style: AppStyle.caption.copyWith(
+                    color: AppColors.ink2,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ),
+              const SizedBox(width: AppSpace.g3),
               Text(
                 Money.format(_pickedFood),
-                style: AppStyle.h4Semibold.copyWith(
-                  color: AppColors.textPrimary,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
+                style: AppStyle.total.copyWith(color: AppColors.ink),
               ),
             ],
           ),
           const SizedBox(height: AppSpace.s3),
-          DsButton.primary(
+          GlassPrimaryButton(
             key: const ValueKey('split-order-confirm'),
             label: l10n.splitOrderConfirm,
-            icon: Icons.call_split,
-            expand: true,
+            icon: Icons.vertical_split_outlined,
             busy: _busy,
             onPressed: nothing || everything || _busy ? null : _split,
           ),
@@ -181,124 +181,76 @@ class _SplitOrderDrawerState extends State<SplitOrderDrawer> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           for (final entry in _rounds.entries) ...[
-            Container(
-              decoration: BoxDecoration(
-                color: _roundPicked(entry.value)
-                    ? AppColors.soft
-                    : AppColors.white,
-                borderRadius: BorderRadius.circular(AppRadius.r14),
-                border: Border.all(
-                  color: _roundPicked(entry.value)
-                      ? AppColors.ink
-                      : AppColors.borderDefault,
-                ),
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  InkWell(
-                    key: ValueKey('split-round-${entry.key}'),
-                    onTap: _busy ? null : () => _toggleRound(entry.value),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 12,
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            _roundPicked(entry.value)
-                                ? Icons.check_box
-                                : Icons.check_box_outline_blank,
-                            size: 22,
-                            color: _roundPicked(entry.value)
-                                ? AppColors.ink
-                                : AppColors.textTertiary,
-                          ),
-                          const SizedBox(width: AppSpace.s3),
-                          Expanded(
-                            child: Text(
-                              l10n.billPickerRound(entry.key),
-                              style: AppStyle.labelSm.copyWith(
-                                color: AppColors.textPrimary,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                        ],
+            // Подача: отметка выбирает её целиком.
+            InkWell(
+              key: ValueKey('split-round-${entry.key}'),
+              borderRadius: BorderRadius.circular(AppRadius.inner),
+              onTap: _busy ? null : () => _toggleRound(entry.value),
+              child: SizedBox(
+                height: AppLayout.control,
+                child: Row(
+                  children: [
+                    const SizedBox(width: 4),
+                    GlassTick(on: _roundPicked(entry.value)),
+                    const SizedBox(width: AppSpace.g5),
+                    Expanded(
+                      child: Text(
+                        l10n.billPickerRound(entry.key),
+                        style: AppStyle.body.copyWith(
+                          color: AppColors.ink,
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
                     ),
-                  ),
-                  for (final item in entry.value)
-                    Padding(
-                      padding: const EdgeInsets.only(
-                        left: 14,
-                        right: 6,
-                        bottom: 6,
-                      ),
-                      child: Row(
+                  ],
+                ),
+              ),
+            ),
+            for (final (index, item) in entry.value.indexed) ...[
+              if (index > 0) const GlassHair(),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(4, 6, 0, 6),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
                         children: [
-                          Expanded(
-                            child: Text(
-                              item.nameForLang(lang),
-                              style: AppStyle.paraSm.copyWith(
-                                color: AppColors.textSecondary,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
+                          Text(
+                            item.nameForLang(lang),
+                            style: AppStyle.body.copyWith(color: AppColors.ink),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
                           ),
                           Text(
                             Money.amount(item.unitPrice),
-                            style: AppStyle.paraSm.copyWith(
-                              color: AppColors.textTertiary,
-                              fontFeatures: const [
-                                FontFeature.tabularFigures(),
-                              ],
+                            style: AppStyle.caption.copyWith(
+                              color: AppColors.ink3,
                             ),
-                          ),
-                          const SizedBox(width: AppSpace.s2),
-                          DsIconButton(
-                            key: ValueKey('split-minus-${item.id}'),
-                            icon: Icons.remove,
-                            size: 36,
-                            onPressed: _busy || (_picked[item.id] ?? 0) == 0
-                                ? null
-                                : () => _step(item, -1),
-                          ),
-                          SizedBox(
-                            width: 48,
-                            child: Text(
-                              '${_picked[item.id] ?? 0}/${item.quantity}',
-                              textAlign: TextAlign.center,
-                              style: AppStyle.labelSm.copyWith(
-                                color: (_picked[item.id] ?? 0) > 0
-                                    ? AppColors.textPrimary
-                                    : AppColors.textTertiary,
-                                fontFeatures: const [
-                                  FontFeature.tabularFigures(),
-                                ],
-                              ),
-                            ),
-                          ),
-                          DsIconButton(
-                            key: ValueKey('split-plus-${item.id}'),
-                            icon: Icons.add,
-                            size: 36,
-                            onPressed:
-                                _busy ||
-                                    (_picked[item.id] ?? 0) >= item.quantity
-                                ? null
-                                : () => _step(item, 1),
                           ),
                         ],
                       ),
                     ),
-                ],
+                    const SizedBox(width: AppSpace.g3),
+                    GlassQtyStepper(
+                      quantity: _picked[item.id] ?? 0,
+                      label: '${_picked[item.id] ?? 0}/${item.quantity}',
+                      dim: (_picked[item.id] ?? 0) == 0,
+                      downKey: ValueKey('split-minus-${item.id}'),
+                      upKey: ValueKey('split-plus-${item.id}'),
+                      onDown: _busy || (_picked[item.id] ?? 0) == 0
+                          ? null
+                          : () => _step(item, -1),
+                      onUp: _busy || (_picked[item.id] ?? 0) >= item.quantity
+                          ? null
+                          : () => _step(item, 1),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(height: 10),
+            ],
+            const SizedBox(height: AppSpace.g5),
           ],
         ],
       ),

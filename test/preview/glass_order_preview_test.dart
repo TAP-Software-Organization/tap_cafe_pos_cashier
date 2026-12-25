@@ -10,6 +10,7 @@ import 'package:tap_console/screens/quick_order_screen.dart';
 import 'package:tap_console/widgets/menu_product_card.dart';
 
 import '../support/glass_order_demo.dart';
+import '../support/glass_order_windows.dart';
 import '../support/preview_fonts.dart';
 
 /// Экран нового заказа в облике «Стекло» картинками — сравнить глазами с
@@ -113,6 +114,26 @@ Future<void> _window(
 
 void main() {
   setUpAll(loadPreviewFonts);
+
+  for (final name in glassOrderWindows.keys) {
+    for (final (size, tag) in const [(_wide, '1366'), (_narrow, '1024')]) {
+      testWidgets('окно «$name», $tag', (tester) async {
+        debugDisableShadows = false;
+        try {
+          await pumpGlassWindow(tester, size: size, name: name);
+          if (name == 'split') {
+            await tester.tap(find.byKey(const ValueKey('split-round-2')));
+            await tester.tap(find.byKey(const ValueKey('split-plus-i1')));
+            await tester.pumpAndSettle();
+          }
+        } catch (_) {
+          debugDisableShadows = true;
+          rethrow;
+        }
+        await _snap('glass_window_${name}_$tag.png');
+      });
+    }
+  }
 
   testWidgets('окно «Пересадить», 1366', (tester) async {
     await _window(

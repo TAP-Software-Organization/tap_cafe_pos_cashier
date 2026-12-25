@@ -21,7 +21,21 @@ class GlassQtyStepper extends StatelessWidget {
     required this.onDown,
     required this.onUp,
     this.downIcon = Icons.remove,
+    this.label,
+    this.downKey,
+    this.upKey,
+    this.dim = false,
   });
+
+  /// Своя подпись вместо числа: «1/2» в окне «Разделить».
+  final String? label;
+
+  /// Ключи половин — для окон, где у каждой строки свои «−» и «+».
+  final Key? downKey;
+  final Key? upKey;
+
+  /// Подпись потише: в строке ещё ничего не выбрано.
+  final bool dim;
 
   final int quantity;
   final VoidCallback? onDown;
@@ -37,30 +51,31 @@ class GlassQtyStepper extends StatelessWidget {
     return GlassSurface(
       level: GlassLevel.solid,
       radius: AppLayout.touchMin / 2,
-      width: width,
+      width: label == null ? width : width + 16,
       height: AppLayout.touchMin,
       blur: false,
       child: Row(
         children: [
-          _half(downIcon, onDown),
+          _half(downIcon, onDown, downKey),
           Expanded(
             child: Text(
-              '$quantity',
+              label ?? '$quantity',
               textAlign: TextAlign.center,
               maxLines: 1,
               style: AppStyle.body.copyWith(
-                color: AppColors.ink,
+                color: dim ? AppColors.ink3 : AppColors.ink,
                 fontWeight: FontWeight.w800,
               ),
             ),
           ),
-          _half(Icons.add, onUp),
+          _half(Icons.add, onUp, upKey),
         ],
       ),
     );
   }
 
-  Widget _half(IconData icon, VoidCallback? onTap) => InkResponse(
+  Widget _half(IconData icon, VoidCallback? onTap, [Key? key]) => InkResponse(
+    key: key,
     onTap: onTap,
     radius: 24,
     child: SizedBox(
@@ -236,4 +251,112 @@ InputDecoration glassFieldDecoration({
     enabledBorder: border(AppColors.hair),
     focusedBorder: border(AppColors.ink, 1.5),
   );
+}
+
+/// Квадратная отметка выбора: чёрная с галочкой, когда выбрано.
+class GlassTick extends StatelessWidget {
+  const GlassTick({super.key, required this.on, this.size = 26});
+
+  final bool on;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: on ? AppColors.ink : AppColors.solid,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(
+          color: on ? AppColors.ink : AppColors.ink3,
+          width: 1.5,
+        ),
+      ),
+      child: on
+          ? Icon(Icons.check, size: size - 8, color: AppColors.onSelected)
+          : null,
+    );
+  }
+}
+
+/// Строка выбора в окне: выбранная — чёрная, остальные — светлые. Высота
+/// не меньше 52 px.
+class GlassChoiceRow extends StatelessWidget {
+  const GlassChoiceRow({
+    super.key,
+    required this.title,
+    required this.selected,
+    this.subtitle,
+    this.icon,
+    this.trailing,
+    this.onTap,
+  });
+
+  final String title;
+  final String? subtitle;
+  final IconData? icon;
+  final Widget? trailing;
+  final bool selected;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final fg = selected
+        ? AppColors.onSelected
+        : (onTap == null ? AppColors.ink3 : AppColors.ink);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpace.g2),
+      child: GlassSurface(
+        level: selected ? GlassLevel.selected : GlassLevel.soft,
+        radius: AppRadius.inner,
+        blur: false,
+        onTap: onTap,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 36),
+          child: Row(
+            children: [
+              if (icon != null) ...[
+                Icon(icon, size: 20, color: fg),
+                const SizedBox(width: AppSpace.g4),
+              ],
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppStyle.body.copyWith(color: fg),
+                    ),
+                    if (subtitle != null && subtitle!.isNotEmpty)
+                      Text(
+                        subtitle!,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppStyle.caption.copyWith(
+                          color: selected
+                              ? AppColors.onSelectedMuted
+                              : AppColors.ink3,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              if (trailing != null) ...[
+                const SizedBox(width: AppSpace.g3),
+                trailing!,
+              ] else if (selected) ...[
+                const SizedBox(width: AppSpace.g3),
+                const Icon(Icons.check, size: 20, color: AppColors.onSelected),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

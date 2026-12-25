@@ -40,33 +40,62 @@ Future<String?> showAssignCourierDrawer({
                   for (final courier in couriers)
                     Padding(
                       padding: const EdgeInsets.only(bottom: AppSpace.s2),
-                      child: DsRow(
+                      child: GlassSurface(
+                        level: GlassLevel.soft,
+                        radius: AppRadius.tile,
+                        blur: false,
                         onTap: () => Navigator.of(sheetContext).pop(courier.id),
-                        children: [
-                          Icon(
-                            vehicleIcon(courier.vehicle),
-                            size: 20,
-                            color: AppColors.textSecondary,
-                          ),
-                          const SizedBox(width: AppSpace.s3),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(courier.name, style: AppStyle.b2Semibold),
-                                const SizedBox(height: 2),
-                                Text(
-                                  vehicleLabel(sheetContext, courier.vehicle),
-                                  style: AppStyle.b3Medium.copyWith(
-                                    color: AppColors.textSecondary,
-                                  ),
-                                ),
-                              ],
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 10,
+                        ),
+                        child: Row(
+                          children: [
+                            // Чем курьер ездит — в кружке слева.
+                            Container(
+                              width: AppLayout.touchMin,
+                              height: AppLayout.touchMin,
+                              alignment: Alignment.center,
+                              decoration: const BoxDecoration(
+                                color: AppColors.soft2,
+                                shape: BoxShape.circle,
+                              ),
+                              child: Icon(
+                                vehicleIcon(courier.vehicle),
+                                size: 20,
+                                color: AppColors.ink2,
+                              ),
                             ),
-                          ),
-                          courierPresenceBadge(sheetContext, courier),
-                        ],
+                            const SizedBox(width: AppSpace.g5),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    courier.name,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: AppStyle.body.copyWith(
+                                      color: AppColors.ink,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                  Text(
+                                    vehicleLabel(sheetContext, courier.vehicle),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: AppStyle.caption.copyWith(
+                                      color: AppColors.ink3,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: AppSpace.g3),
+                            courierPresenceBadge(sheetContext, courier),
+                          ],
+                        ),
                       ),
                     ),
                 ],
