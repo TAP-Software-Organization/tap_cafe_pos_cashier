@@ -28,15 +28,19 @@ import '../../widgets/ds/ds.dart';
 /// и для правки существующей — полей мало, а два почти одинаковых экрана
 /// расходятся на первой же правке.
 class ServiceChargesBlock extends StatefulWidget {
-  const ServiceChargesBlock({super.key});
+  const ServiceChargesBlock({super.key, this.api, this.tablesApi});
+
+  /// Подставные сервисы — для тестов раскладки. Null — настоящие, как было.
+  final SettingsApiService? api;
+  final TablesApiService? tablesApi;
 
   @override
   State<ServiceChargesBlock> createState() => _ServiceChargesBlockState();
 }
 
 class _ServiceChargesBlockState extends State<ServiceChargesBlock> {
-  final SettingsApiService _api = SettingsApiService();
-  final TablesApiService _tables = TablesApiService();
+  late final SettingsApiService _api = widget.api ?? SettingsApiService();
+  late final TablesApiService _tables = widget.tablesApi ?? TablesApiService();
 
   final TextEditingController _name = TextEditingController();
   final TextEditingController _amount = TextEditingController();

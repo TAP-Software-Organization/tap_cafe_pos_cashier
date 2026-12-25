@@ -97,9 +97,13 @@ final _rows = [
   _move(id: 'w-2', qty: -500, wasteReason: 'BROKEN', nameRu: 'Стакан'),
 ];
 
-Future<void> _pump(WidgetTester tester, _FakeStock api) async {
+Future<void> _pump(
+  WidgetTester tester,
+  _FakeStock api, {
+  Size size = const Size(1600, 1800),
+}) async {
   LanguageProvider.instance.setLanguage('ru');
-  tester.view.physicalSize = const Size(1600, 1800);
+  tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
 
@@ -226,4 +230,38 @@ void main() {
 
     expect(api.asked.last['skip'], 2);
   });
+
+  // Облик «Стекло»: журнал — лист в карточке, возврат слева вверху и
+  // плиткой внизу справа. Три окна кассы.
+  for (final size in const [
+    Size(1366, 768),
+    Size(1138, 710),
+    Size(1024, 768),
+  ]) {
+    testWidgets('без переполнений: '
+        '${size.width.toInt()}×${size.height.toInt()}', (tester) async {
+      await _pump(
+        tester,
+        _FakeStock(
+          places: const [
+            StoragePlaceOption(
+              id: 'pl1',
+              nameEn: 'Kitchen',
+              nameRu: 'Кухня',
+              isDefault: true,
+            ),
+            StoragePlaceOption(
+              id: 'pl2',
+              nameEn: 'Bar',
+              nameRu: 'Бар',
+              isDefault: false,
+            ),
+          ],
+        ),
+        size: size,
+      );
+      expect(tester.takeException(), isNull);
+      expect(find.text('Фарш'), findsOneWidget);
+    });
+  }
 }

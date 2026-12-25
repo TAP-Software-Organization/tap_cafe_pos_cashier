@@ -21,6 +21,10 @@ import '../../widgets/ds/ds.dart';
 ///
 /// Старый бокс списка не знает (404) — тогда панели нет совсем, и касса
 /// печатает счета на принтере филиала, как раньше.
+/// Уже этой ширины строка принтера кассы убирает колонку адреса под
+/// название.
+const double _compactBelow = 700;
+
 class TillPrintersPanel extends StatefulWidget {
   const TillPrintersPanel({
     super.key,
@@ -443,79 +447,111 @@ class _TillPrinterRowState extends State<_TillPrinterRow> {
         ? (l10n.printerOnline, DsTone.success)
         : (l10n.printerNoIp, DsTone.warning);
 
-    return Row(
-      children: [
-        DsIconTile(
-          icon: Icons.point_of_sale_outlined,
-          tone: p.isActive ? DsTone.brand : DsTone.neutral,
-        ),
-        const SizedBox(width: AppSpace.s3),
-        Expanded(
-          flex: 3,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                p.name,
-                style: AppStyle.labelSm.copyWith(color: AppColors.textPrimary),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+    // В узкой карточке (раздел настроек на экране 1024) отдельной колонке
+    // адреса места нет: бейджи и кнопки выталкивали её за край. Тогда адрес
+    // встаёт в строку под названием — те же сведения, на строку ниже.
+    return LayoutBuilder(
+      builder: (context, box) {
+        final compact = box.maxWidth < _compactBelow;
+        // Пометки строки: «эта касса», «курьер» и состояние.
+        final marks = <Widget>[
+          if (widget.isThisTill)
+            DsBadge(label: l10n.thisTillBadge, tone: DsTone.brand),
+          if (p.isCourier) DsBadge(label: l10n.courierBadge, tone: DsTone.info),
+          DsBadge(label: label, tone: tone, showDot: true),
+        ];
+        return Row(
+          children: [
+            DsIconTile(
+              icon: Icons.point_of_sale_outlined,
+              tone: p.isActive ? DsTone.brand : DsTone.neutral,
+            ),
+            const SizedBox(width: AppSpace.s3),
+            Expanded(
+              flex: 3,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    p.name,
+                    style: AppStyle.labelSm.copyWith(
+                      color: AppColors.textPrimary,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  Text(
+                    [
+                      _languageLabel(p.language),
+                      l10n.paperWidthMm(p.paperWidth),
+                      if (p.printerModel == 'zywell') 'Zywell',
+                      if (compact) p.address.isEmpty ? '—' : p.address,
+                    ].join(' · '),
+                    maxLines: compact ? 1 : null,
+                    overflow: compact ? TextOverflow.ellipsis : null,
+                    style: AppStyle.paraXs.copyWith(
+                      color: AppColors.textTertiary,
+                    ),
+                  ),
+                  if (compact)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Wrap(
+                        spacing: AppSpace.s2,
+                        runSpacing: 4,
+                        children: marks,
+                      ),
+                    ),
+                ],
               ),
-              Text(
-                [
-                  _languageLabel(p.language),
-                  l10n.paperWidthMm(p.paperWidth),
-                  if (p.printerModel == 'zywell') 'Zywell',
-                ].join(' · '),
-                style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
+            ),
+            if (!compact)
+              Expanded(
+                flex: 3,
+                child: Text(
+                  p.address.isEmpty ? '—' : p.address,
+                  style: AppStyle.paraSm.copyWith(
+                    color: AppColors.textSecondary,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ),
+            // В широкой строке пометки стоят перед кнопками; в узкой они
+            // ушли под название.
+            if (!compact)
+              for (final (i, mark) in marks.indexed) ...[
+                if (i > 0) const SizedBox(width: AppSpace.s2),
+                mark,
+              ],
+            if (p.hasPrinter) ...[
+              const SizedBox(width: AppSpace.s3),
+              DsButton(
+                label: l10n.testPrinter,
+                size: DsButtonSize.sm,
+                onPressed: _isTesting ? null : _handleTest,
               ),
             ],
-          ),
-        ),
-        Expanded(
-          flex: 3,
-          child: Text(
-            p.address.isEmpty ? '—' : p.address,
-            style: AppStyle.paraSm.copyWith(
-              color: AppColors.textSecondary,
-              fontFeatures: const [FontFeature.tabularFigures()],
+            const SizedBox(width: AppSpace.s3),
+            DsButton(
+              label: l10n.edit,
+              size: DsButtonSize.sm,
+              onPressed: widget.canManage
+                  ? () => setState(() => _isEditing = true)
+                  : null,
             ),
-          ),
-        ),
-        if (widget.isThisTill) ...[
-          DsBadge(label: l10n.thisTillBadge, tone: DsTone.brand),
-          const SizedBox(width: AppSpace.s2),
-        ],
-        if (p.isCourier) ...[
-          DsBadge(label: l10n.courierBadge, tone: DsTone.info),
-          const SizedBox(width: AppSpace.s2),
-        ],
-        DsBadge(label: label, tone: tone, showDot: true),
-        if (p.hasPrinter) ...[
-          const SizedBox(width: AppSpace.s3),
-          DsButton(
-            label: l10n.testPrinter,
-            size: DsButtonSize.sm,
-            onPressed: _isTesting ? null : _handleTest,
-          ),
-        ],
-        const SizedBox(width: AppSpace.s3),
-        DsButton(
-          label: l10n.edit,
-          size: DsButtonSize.sm,
-          onPressed: widget.canManage
-              ? () => setState(() => _isEditing = true)
-              : null,
-        ),
-        const SizedBox(width: AppSpace.s2),
-        DsIconButton(
-          icon: Icons.delete_outline,
-          tooltip: widget.canManage ? l10n.delete : l10n.needsSettingsRight,
-          color: widget.canManage ? AppColors.textError : AppColors.textFaint,
-          onPressed: widget.canManage ? widget.onDelete : null,
-        ),
-      ],
+            const SizedBox(width: AppSpace.s2),
+            DsIconButton(
+              icon: Icons.delete_outline,
+              tooltip: widget.canManage ? l10n.delete : l10n.needsSettingsRight,
+              color: widget.canManage
+                  ? AppColors.textError
+                  : AppColors.textFaint,
+              onPressed: widget.canManage ? widget.onDelete : null,
+            ),
+          ],
+        );
+      },
     );
   }
 

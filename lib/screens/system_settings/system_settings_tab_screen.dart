@@ -59,6 +59,14 @@ class _SystemSettingsTabScreenState extends State<SystemSettingsTabScreen> {
     await context.read<AuthProvider>().logout();
   }
 
+  /// Ширина списка разделов слева: 252 px по макету `GlassSettings`, на
+  /// экране уже 1200 — 196, чтобы карточке раздела осталось 708 px.
+  ///
+  /// Считается от [GlassLayout.narrow] здесь, в одном месте: своего поля под
+  /// неё в `GlassLayout` нет (это файл основы, его группа разделов не
+  /// правит). Появится — заменить этой строкой.
+  static double _masterWidth(GlassLayout g) => g.narrow ? 196 : 252;
+
   @override
   Widget build(BuildContext context) {
     final user = context.watch<AuthProvider>().user;
@@ -128,7 +136,7 @@ class _SystemSettingsTabScreenState extends State<SystemSettingsTabScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SizedBox(
-            width: g.narrow ? 196 : 252,
+            width: _masterWidth(g),
             child: GlassCard(
               padding: const EdgeInsets.all(AppSpace.g4),
               child: ListView.separated(

@@ -3,6 +3,7 @@ import '../../utils/money.dart';
 
 import '../../l10n/app_l10n.dart';
 import '../../services/settings_api_service.dart';
+import '../../services/tables_api_service.dart';
 import '../../utils/colors.dart';
 import '../../utils/style.dart';
 import '../../widgets/buttons.dart';
@@ -19,7 +20,14 @@ class ServiceChargeTab extends StatefulWidget {
     super.key,
     required this.onSectionSelected,
     required this.visibleSections,
+    this.api,
+    this.tablesApi,
   });
+
+  /// Подставные сервисы — для тестов раскладки. Null (так везде в кассе) —
+  /// настоящие, как было.
+  final SettingsApiService? api;
+  final TablesApiService? tablesApi;
 
   final ValueChanged<SystemSettingsSection> onSectionSelected;
   final List<SystemSettingsSection> visibleSections;
@@ -29,7 +37,7 @@ class ServiceChargeTab extends StatefulWidget {
 }
 
 class _ServiceChargeTabState extends State<ServiceChargeTab> {
-  final SettingsApiService _api = SettingsApiService();
+  late final SettingsApiService _api = widget.api ?? SettingsApiService();
   final TextEditingController _bookingFee = TextEditingController();
 
   BranchSettings? _settings;
@@ -224,7 +232,10 @@ class _ServiceChargeTabState extends State<ServiceChargeTab> {
                       const SizedBox(height: 24),
                       Container(height: 1, color: AppColors.borderDefault),
                       const SizedBox(height: 24),
-                      const ServiceChargesBlock(),
+                      ServiceChargesBlock(
+                        api: widget.api,
+                        tablesApi: widget.tablesApi,
+                      ),
                     ],
                   ),
                 ),

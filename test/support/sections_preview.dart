@@ -172,6 +172,7 @@ Future<void> pumpBare(
   List<String> permissions = ownerPermissions,
   List<SingleChildWidget> providers = const [],
   bool soft = false,
+  bool settle = true,
 }) async {
   LanguageProvider.instance.setLanguage('ru');
   GlassPrefs.instance.resetForTest();
@@ -189,7 +190,11 @@ Future<void> pumpBare(
       ),
     ),
   );
-  await tester.pumpAndSettle();
+  if (settle) {
+    await tester.pumpAndSettle();
+  } else {
+    await tester.pump();
+  }
 }
 
 /// Снимает экран в файл и возвращает тени как были: тест, который оставил

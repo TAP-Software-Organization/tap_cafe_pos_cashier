@@ -6,7 +6,9 @@ import '../../l10n/app_localizations.dart';
 import '../../providers/providers.dart';
 import '../../models/models.dart';
 import '../../services/printers_api_service.dart';
+import '../../services/receipt_printers_api_service.dart';
 import '../../services/settings_api_service.dart';
+import '../../services/till_printer_choice.dart';
 import '../../utils/colors.dart';
 import '../../utils/style.dart';
 import '../../widgets/confirm_dialog.dart';
@@ -32,10 +34,21 @@ class PrintersControlTabScreen extends StatefulWidget {
     super.key,
     required this.onSectionSelected,
     required this.visibleSections,
+    this.api,
+    this.settingsApi,
+    this.tillApi,
+    this.tillChoice,
   });
 
   final ValueChanged<SystemSettingsSection> onSectionSelected;
   final List<SystemSettingsSection> visibleSections;
+
+  /// Подставные сервисы — для тестов раскладки. Null (так везде в кассе) —
+  /// настоящие, как было.
+  final PrintersApiService? api;
+  final SettingsApiService? settingsApi;
+  final ReceiptPrintersApiService? tillApi;
+  final TillPrinterChoice? tillChoice;
 
   @override
   State<PrintersControlTabScreen> createState() =>
@@ -43,8 +56,9 @@ class PrintersControlTabScreen extends StatefulWidget {
 }
 
 class _PrintersControlTabScreenState extends State<PrintersControlTabScreen> {
-  final PrintersApiService _api = PrintersApiService();
-  final SettingsApiService _settingsApi = SettingsApiService();
+  late final PrintersApiService _api = widget.api ?? PrintersApiService();
+  late final SettingsApiService _settingsApi =
+      widget.settingsApi ?? SettingsApiService();
 
   List<Printer> _stations = [];
   BranchSettings? _settings;
@@ -261,6 +275,8 @@ class _PrintersControlTabScreenState extends State<PrintersControlTabScreen> {
                 // чем сюда приходит кассир. На старом боксе панели нет.
                 TillPrintersPanel(
                   canManage: canManageReceipt,
+                  api: widget.tillApi,
+                  choice: widget.tillChoice,
                   onSupportKnown: (known) {
                     if (mounted && known != _hasTillPrinters) {
                       setState(() => _hasTillPrinters = known);
@@ -804,116 +820,152 @@ class _PrinterRowState extends State<_PrinterRow> {
             ? (l10n.printerOnline, DsTone.success)
             : (l10n.printerNoIp, DsTone.warning));
 
-    return Row(
-      children: [
-        DsIconTile(
-          icon: receipt ? Icons.receipt_long_outlined : Icons.print_outlined,
-          tone: active ? DsTone.brand : DsTone.neutral,
-        ),
-        const SizedBox(width: AppSpace.s3),
-        Expanded(
-          flex: 3,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                name,
-                style: AppStyle.labelSm.copyWith(color: AppColors.textPrimary),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              Text(
-                [
-                  receipt
-                      ? l10n.printerRoleReceipt
-                      : '${l10n.printerRoleKitchen} · ${l10n.dishesCount(widget.printer!.dishCount)}',
-                  _languageLabel(
-                    receipt ? widget.receiptLanguage : widget.printer!.language,
-                  ),
-                  if (widget.supportsPaperWidth)
-                    l10n.paperWidthMm(_storedPaperWidth),
-                  if (widget.supportsPrinterModel &&
-                      _storedPrinterModel == 'zywell')
-                    'Zywell',
-                  if (!receipt)
-                    switch (widget.printer!.ticketMode) {
-                      TicketMode.printer => l10n.ticketModePrinter,
-                      TicketMode.screen => l10n.ticketModeScreen,
-                      TicketMode.both => l10n.ticketModeBoth,
-                    },
-                ].join(' · '),
-                style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
-              ),
-            ],
-          ),
-        ),
-        Expanded(
-          flex: 3,
-          child: Text(
-            address,
-            style: AppStyle.paraSm.copyWith(
-              color: AppColors.textSecondary,
-              fontFeatures: const [FontFeature.tabularFigures()],
-            ),
-          ),
-        ),
-        // A station with dishes but no address is the one state that is
-        // actively losing tickets during service — the runtime treats it as
-        // "nothing to print" and moves on, so this screen is where it has to
-        // be caught.
-        if (!receipt &&
-            !hasIp &&
-            !onScreenOnly &&
-            active &&
-            widget.printer!.dishCount > 0)
-          Padding(
-            padding: const EdgeInsets.only(right: AppSpace.s3),
-            child: Text(
+    // В узкой карточке (раздел настроек на экране 1024) отдельной колонке
+    // адреса места нет: бейджи и кнопки выталкивали её за край. Тогда адрес
+    // встаёт в строку под названием — те же сведения, на строку ниже.
+    return LayoutBuilder(
+      builder: (context, box) {
+        final compact = box.maxWidth < 700;
+        // Пометки строки: предупреждение, «раздача», «бар» и состояние.
+        final marks = <Widget>[
+          // A station with dishes but no address is the one state that is
+          // actively losing tickets during service — the runtime treats it
+          // as "nothing to print" and moves on, so this screen is where it
+          // has to be caught.
+          if (!receipt &&
+              !hasIp &&
+              !onScreenOnly &&
+              active &&
+              widget.printer!.dishCount > 0)
+            Text(
               l10n.stationDishesNotPrinting(widget.printer!.dishCount),
               style: AppStyle.paraXs.copyWith(color: AppColors.textWarning),
-              textAlign: TextAlign.right,
+              textAlign: compact ? TextAlign.left : TextAlign.right,
             ),
-          ),
-        // Стол раздачи получает все блюда заказа — это видно в списке сразу,
-        // не открывая станцию.
-        if (!receipt && widget.printer!.printsAll == true) ...[
-          DsBadge(label: l10n.passStationBadge, tone: DsTone.brand),
-          const SizedBox(width: AppSpace.s2),
-        ],
-        if (!receipt && widget.printer!.isBar == true) ...[
-          DsBadge(label: l10n.barStationBadge, tone: DsTone.brand),
-          const SizedBox(width: AppSpace.s2),
-        ],
-        DsBadge(label: label, tone: tone, showDot: true),
-        if (hasIp) ...[
-          const SizedBox(width: AppSpace.s3),
-          DsButton(
-            label: l10n.testPrinter,
-            size: DsButtonSize.sm,
-            onPressed: _isTesting ? null : _handleTest,
-          ),
-        ],
-        // Shown even to someone who may not use them, disabled and with the
-        // reason beside them. Hiding the pair outright left no way to tell a
-        // missing feature from a missing right — the receipt printer looked
-        // like it simply could not be deleted.
-        const SizedBox(width: AppSpace.s3),
-        DsButton(
-          label: l10n.edit,
-          size: DsButtonSize.sm,
-          onPressed: widget.canManage
-              ? () => setState(() => _isEditing = true)
-              : null,
-        ),
-        const SizedBox(width: AppSpace.s2),
-        DsIconButton(
-          icon: Icons.delete_outline,
-          tooltip: widget.canManage ? l10n.delete : l10n.needsSettingsRight,
-          color: widget.canManage ? AppColors.textError : AppColors.textFaint,
-          onPressed: widget.canManage ? widget.onDelete : null,
-        ),
-      ],
+          // Стол раздачи получает все блюда заказа — это видно в списке
+          // сразу, не открывая станцию.
+          if (!receipt && widget.printer!.printsAll == true)
+            DsBadge(label: l10n.passStationBadge, tone: DsTone.brand),
+          if (!receipt && widget.printer!.isBar == true)
+            DsBadge(label: l10n.barStationBadge, tone: DsTone.brand),
+          DsBadge(label: label, tone: tone, showDot: true),
+        ];
+        return Row(
+          children: [
+            DsIconTile(
+              icon: receipt
+                  ? Icons.receipt_long_outlined
+                  : Icons.print_outlined,
+              tone: active ? DsTone.brand : DsTone.neutral,
+            ),
+            const SizedBox(width: AppSpace.s3),
+            Expanded(
+              flex: 3,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    name,
+                    style: AppStyle.labelSm.copyWith(
+                      color: AppColors.textPrimary,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  Text(
+                    [
+                      receipt
+                          ? l10n.printerRoleReceipt
+                          : '${l10n.printerRoleKitchen} · ${l10n.dishesCount(widget.printer!.dishCount)}',
+                      _languageLabel(
+                        receipt
+                            ? widget.receiptLanguage
+                            : widget.printer!.language,
+                      ),
+                      if (widget.supportsPaperWidth)
+                        l10n.paperWidthMm(_storedPaperWidth),
+                      if (widget.supportsPrinterModel &&
+                          _storedPrinterModel == 'zywell')
+                        'Zywell',
+                      if (!receipt)
+                        switch (widget.printer!.ticketMode) {
+                          TicketMode.printer => l10n.ticketModePrinter,
+                          TicketMode.screen => l10n.ticketModeScreen,
+                          TicketMode.both => l10n.ticketModeBoth,
+                        },
+                      if (compact) address,
+                    ].join(' · '),
+                    maxLines: compact ? 1 : null,
+                    overflow: compact ? TextOverflow.ellipsis : null,
+                    style: AppStyle.paraXs.copyWith(
+                      color: AppColors.textTertiary,
+                    ),
+                  ),
+                  if (compact)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Wrap(
+                        spacing: AppSpace.s2,
+                        runSpacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: marks,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            if (!compact)
+              Expanded(
+                flex: 3,
+                child: Text(
+                  address,
+                  style: AppStyle.paraSm.copyWith(
+                    color: AppColors.textSecondary,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ),
+            // В широкой строке пометки стоят перед кнопками; в узкой они
+            // ушли под название (см. `marks` выше).
+            if (!compact) ...[
+              for (final (i, mark) in marks.indexed) ...[
+                if (i > 0) const SizedBox(width: AppSpace.s2),
+                mark,
+              ],
+            ],
+            if (hasIp) ...[
+              const SizedBox(width: AppSpace.s3),
+              DsButton(
+                label: l10n.testPrinter,
+                size: DsButtonSize.sm,
+                onPressed: _isTesting ? null : _handleTest,
+              ),
+            ],
+            // Shown even to someone who may not use them, disabled and with the
+            // reason beside them. Hiding the pair outright left no way to tell a
+            // missing feature from a missing right — the receipt printer looked
+            // like it simply could not be deleted.
+            const SizedBox(width: AppSpace.s3),
+            DsButton(
+              label: l10n.edit,
+              size: DsButtonSize.sm,
+              onPressed: widget.canManage
+                  ? () => setState(() => _isEditing = true)
+                  : null,
+            ),
+            const SizedBox(width: AppSpace.s2),
+            DsIconButton(
+              icon: Icons.delete_outline,
+              tooltip: widget.canManage ? l10n.delete : l10n.needsSettingsRight,
+              color: widget.canManage
+                  ? AppColors.textError
+                  : AppColors.textFaint,
+              onPressed: widget.canManage ? widget.onDelete : null,
+            ),
+          ],
+        );
+      },
     );
   }
 
