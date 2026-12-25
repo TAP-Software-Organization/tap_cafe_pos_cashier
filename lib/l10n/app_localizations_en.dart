@@ -7095,4 +7095,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get glassMore => 'More';
+
+  @override
+  String get payGlassToOrder => 'To order';
+
+  @override
+  String payGlassBillCaption(int number, int count) {
+    return 'Order #$number · items: $count';
+  }
 }

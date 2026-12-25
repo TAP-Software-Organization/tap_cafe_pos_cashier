@@ -2685,5 +2685,7 @@
   "kbCursorRight": "Курсор вправо",
   "navShortSystem": "Настройки",
   "expandMenu": "Раскрыть меню",
-  "glassMore": "Ещё"
+  "glassMore": "Ещё",
+  "payGlassToOrder": "К заказу",
+  "payGlassBillCaption": "Заказ #{number} · позиций: {count}"
 }

@@ -7149,4 +7149,12 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get glassMore => 'Ещё';
+
+  @override
+  String get payGlassToOrder => 'К заказу';
+
+  @override
+  String payGlassBillCaption(int number, int count) {
+    return 'Заказ #$number · позиций: $count';
+  }
 }

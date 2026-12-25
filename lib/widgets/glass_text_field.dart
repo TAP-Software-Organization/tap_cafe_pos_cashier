@@ -21,6 +21,11 @@ enum GlassFieldKeyboard {
   /// Цифровая панель `GlassNumpad` в правом нижнем углу.
   numpad,
 
+  /// Своя панель стоит на самом экране (сумма на оплате и на смене): палец
+  /// поле не фокусирует и ничего не выдвигает, экран узнаёт о касании из
+  /// `onTouch` и сам направляет в это поле свою `GlassNumpad`.
+  inline,
+
   /// Никакой: поле ведёт себя как обычный `TextField`.
   none,
 }
@@ -222,6 +227,11 @@ class GlassTextField extends StatefulWidget {
     this.style,
     this.keyboardOnMouse = false,
     this.width,
+    this.onTouch,
+    this.highlighted,
+    this.contentPadding,
+    this.radius = AppRadius.inner,
+    this.fillColor,
   }) : _search = false;
 
   /// Поле поиска: лупа слева, крестик «стереть» справа, высота 48.
@@ -252,7 +262,12 @@ class GlassTextField extends StatefulWidget {
        prefixIcon = null,
        suffixIcon = null,
        textAlign = TextAlign.start,
-       style = null;
+       style = null,
+       onTouch = null,
+       highlighted = null,
+       contentPadding = null,
+       radius = AppRadius.inner,
+       fillColor = null;
 
   final TextEditingController controller;
 
@@ -303,6 +318,17 @@ class GlassTextField extends StatefulWidget {
   /// Ширина поля; null — сколько даст родитель.
   final double? width;
 
+  /// Поля коснулись (пальцем или мышью). Нужен экранам со своей панелью
+  /// ([GlassFieldKeyboard.inline]): по нему решают, в какое поле она пишет.
+  final VoidCallback? onTouch;
+
+  /// Обвести поле чёрным, как то, в которое пишут. Null — поле решает само
+  /// (пишет своя клавиатура или стоит фокус).
+  final bool? highlighted;
+  final EdgeInsetsGeometry? contentPadding;
+  final double radius;
+  final Color? fillColor;
+
   final bool _search;
 
   @override
@@ -335,6 +361,8 @@ class _GlassTextFieldState extends State<GlassTextField> {
   bool get _numpad => _kind == GlassFieldKeyboard.numpad;
 
   bool get _usesKeyboard => widget.enabled && _kind != GlassFieldKeyboard.none;
+
+  bool get _inline => _kind == GlassFieldKeyboard.inline;
 
   String? get _keyboardLabel {
     final own = widget.keyboardLabel;
@@ -392,6 +420,7 @@ class _GlassTextFieldState extends State<GlassTextField> {
   // ------------------------------------------------------------- касание
 
   void _onTouch(TapDownDetails details) {
+    widget.onTouch?.call();
     final mouse =
         details.kind == PointerDeviceKind.mouse ||
         details.kind == PointerDeviceKind.trackpad;
@@ -406,7 +435,7 @@ class _GlassTextFieldState extends State<GlassTextField> {
   }
 
   void _open() {
-    if (!_usesKeyboard) return;
+    if (!_usesKeyboard || _inline) return;
     // Курсор — в конец: поле без фокуса своего курсора не показывает, а
     // клавиатура пишет туда, где он стоит.
     final c = widget.controller;
@@ -529,7 +558,7 @@ class _GlassTextFieldState extends State<GlassTextField> {
 
   OutlineInputBorder _border(Color color, [double width = 1]) =>
       OutlineInputBorder(
-        borderRadius: BorderRadius.circular(AppRadius.inner),
+        borderRadius: BorderRadius.circular(widget.radius),
         borderSide: BorderSide(color: color, width: width),
       );
 
@@ -537,7 +566,7 @@ class _GlassTextFieldState extends State<GlassTextField> {
   Widget build(BuildContext context) {
     final search = widget._search;
     final enabled = widget.enabled;
-    final active = _active;
+    final active = widget.highlighted ?? _active;
     final textStyle =
         widget.style ?? AppStyle.body.copyWith(color: AppColors.ink);
 
@@ -578,7 +607,8 @@ class _GlassTextFieldState extends State<GlassTextField> {
         isDense: true,
         counterText: '',
         filled: true,
-        fillColor: enabled ? AppColors.solid : AppColors.soft,
+        fillColor:
+            widget.fillColor ?? (enabled ? AppColors.solid : AppColors.soft),
         hintText: widget.hintText,
         hintStyle: textStyle.copyWith(color: AppColors.textFaint),
         errorText: widget.errorText,
@@ -591,14 +621,18 @@ class _GlassTextFieldState extends State<GlassTextField> {
             ? const BoxConstraints(minWidth: 42)
             : null,
         suffixIcon: hasSuffix ? const SizedBox(width: 48, height: 48) : null,
-        contentPadding: EdgeInsets.symmetric(
-          horizontal: search ? 0 : AppSpace.g6,
-          vertical: 14,
-        ),
+        contentPadding:
+            widget.contentPadding ??
+            EdgeInsets.symmetric(
+              horizontal: search ? 0 : AppSpace.g6,
+              vertical: 14,
+            ),
         border: resting,
         enabledBorder: resting,
         disabledBorder: _border(AppColors.borderDefault),
-        focusedBorder: _border(AppColors.borderFocus, 2),
+        focusedBorder: widget.highlighted == false
+            ? resting
+            : _border(AppColors.borderFocus, 2),
         errorBorder: _border(AppColors.textError, active ? 2 : 1),
         focusedErrorBorder: _border(AppColors.textError, 2),
       ),
@@ -641,7 +675,9 @@ class _GlassTextFieldState extends State<GlassTextField> {
           // Мышь прошла насквозь и щёлкнула по полю: клавиатуру показываем
           // только если так просили.
           onPointerDown: (e) {
-            if (_mouseOver && widget.keyboardOnMouse) _open();
+            if (!_mouseOver) return;
+            widget.onTouch?.call();
+            if (widget.keyboardOnMouse) _open();
           },
           child: input,
         ),

@@ -12431,6 +12431,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'More'**
   String get glassMore;
+
+  /// No description provided for @payGlassToOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'To order'**
+  String get payGlassToOrder;
+
+  /// No description provided for @payGlassBillCaption.
+  ///
+  /// In en, this message translates to:
+  /// **'Order #{number} · items: {count}'**
+  String payGlassBillCaption(int number, int count);
 }
 
 class _AppLocalizationsDelegate

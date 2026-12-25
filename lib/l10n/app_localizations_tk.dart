@@ -7011,4 +7011,12 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get glassMore => 'Ýene';
+
+  @override
+  String get payGlassToOrder => 'Sargyda';
+
+  @override
+  String payGlassBillCaption(int number, int count) {
+    return 'Sargyt #$number · pozisiýa: $count';
+  }
 }

@@ -3973,5 +3973,8 @@
   "kbCursorRight": "Cursor right",
   "navShortSystem": "Settings",
   "expandMenu": "Open the menu",
-  "glassMore": "More"
+  "glassMore": "More",
+  "payGlassToOrder": "To order",
+  "payGlassBillCaption": "Order #{number} · items: {count}",
+  "@payGlassBillCaption": {"placeholders": {"number": {"type": "int"}, "count": {"type": "int"}}}
 }

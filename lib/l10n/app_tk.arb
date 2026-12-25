@@ -2696,5 +2696,7 @@
   "kbCursorRight": "Kursor saga",
   "navShortSystem": "Sazlamalar",
   "expandMenu": "Menýuny açmak",
-  "glassMore": "Ýene"
+  "glassMore": "Ýene",
+  "payGlassToOrder": "Sargyda",
+  "payGlassBillCaption": "Sargyt #{number} · pozisiýa: {count}"
 }
