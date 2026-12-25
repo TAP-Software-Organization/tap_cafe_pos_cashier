@@ -10,7 +10,7 @@ import '../utils/money.dart';
 import '../utils/style.dart';
 import '../utils/tokens.dart';
 import 'ds/ds.dart';
-import 'glass_order_parts.dart';
+import 'glass_order_window_parts.dart';
 
 /// Выносит часть заказа в новый заказ.
 ///
@@ -104,7 +104,9 @@ class _SplitOrderDrawerState extends State<SplitOrderDrawer> {
             if (entry.value > 0) (itemId: entry.key, quantity: entry.value),
         ],
       );
-      navigator.pop();
+      // Окно могли закрыть, пока бокс отвечал: чужой маршрут не снимаем.
+      // К новому счёту ведём всё равно — он уже есть.
+      if (mounted) navigator.pop();
       messenger.showSnackBar(SnackBar(content: Text(done)));
       // Straight to the new bill: at its table beside the main one, or — from
       // an older box, which leaves it on no table — in «Все заказы».
@@ -124,154 +126,210 @@ class _SplitOrderDrawerState extends State<SplitOrderDrawer> {
     final lang = LanguageProvider.instance.lang;
     final nothing = _pickedUnits == 0;
     final everything = !nothing && _takesEverything;
+    final hint = l10n.splitOrderHint;
 
-    return DsDrawerSheet(
-      title: l10n.splitOrder,
-      subtitle: '#${widget.order.publicNumber} · ${l10n.splitOrderHint}',
-      footer: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (_error != null || everything) ...[
-            Container(
-              padding: const EdgeInsets.all(AppSpace.s3),
-              decoration: BoxDecoration(
-                color: AppColors.backgroundErrorSoft,
-                borderRadius: BorderRadius.circular(AppRadius.inner),
-              ),
-              child: Text(
-                _error ?? l10n.splitOrderKeepOne,
-                style: AppStyle.paraSm.copyWith(color: AppColors.textError),
-              ),
-            ),
-            const SizedBox(height: AppSpace.s3),
-          ],
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Expanded(
-                child: Text(
-                  nothing
-                      ? l10n.splitOrderNothingPicked
-                      : l10n.billPickerDishes(_pickedUnits),
-                  style: AppStyle.caption.copyWith(
-                    color: AppColors.ink2,
-                    fontWeight: FontWeight.w700,
+    final rows = <Widget>[];
+    for (final (roundIndex, entry) in _rounds.entries.indexed) {
+      if (roundIndex > 0) rows.add(const SizedBox(height: 8));
+      // Подача: отметка выбирает её целиком.
+      rows.add(
+        InkWell(
+          key: ValueKey('split-round-${entry.key}'),
+          borderRadius: BorderRadius.circular(AppRadius.inner),
+          onTap: _busy ? null : () => _toggleRound(entry.value),
+          child: SizedBox(
+            height: 48,
+            child: Row(
+              children: [
+                const SizedBox(width: 6),
+                GlassWindowTick(on: _roundPicked(entry.value)),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    l10n.billPickerRound(entry.key),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppStyle.body.copyWith(
+                      color: AppColors.ink,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(width: AppSpace.g3),
-              Text(
-                Money.format(_pickedFood),
-                style: AppStyle.total.copyWith(color: AppColors.ink),
-              ),
-            ],
+              ],
+            ),
           ),
-          const SizedBox(height: AppSpace.s3),
-          GlassPrimaryButton(
-            key: const ValueKey('split-order-confirm'),
-            label: l10n.splitOrderConfirm,
-            icon: Icons.vertical_split_outlined,
-            busy: _busy,
-            onPressed: nothing || everything || _busy ? null : _split,
+        ),
+      );
+      for (final (index, item) in entry.value.indexed) {
+        final picked = _picked[item.id] ?? 0;
+        if (index > 0) rows.add(const GlassHair());
+        rows.add(
+          Container(
+            height: 56,
+            padding: const EdgeInsets.only(left: 46, right: 6),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        item.nameForLang(lang),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppStyle.body.copyWith(
+                          color: AppColors.ink,
+                          fontWeight: picked > 0
+                              ? FontWeight.w800
+                              : FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 1),
+                      Text(
+                        Money.amount(item.unitPrice),
+                        maxLines: 1,
+                        style: AppStyle.caption.copyWith(
+                          color: AppColors.ink3,
+                          height: 16 / 13,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 16),
+                GlassWindowStepper(
+                  label: l10n.orderWinGlassOf(picked, item.quantity),
+                  active: picked > 0,
+                  downKey: ValueKey('split-minus-${item.id}'),
+                  upKey: ValueKey('split-plus-${item.id}'),
+                  onDown: _busy || picked == 0 ? null : () => _step(item, -1),
+                  onUp: _busy || picked >= item.quantity
+                      ? null
+                      : () => _step(item, 1),
+                ),
+                const SizedBox(width: 16),
+                SizedBox(
+                  width: 84,
+                  child: Text(
+                    picked > 0 ? Money.amount(item.unitPrice * picked) : '—',
+                    maxLines: 1,
+                    softWrap: false,
+                    textAlign: TextAlign.right,
+                    style: TextStyle(
+                      fontFamily: AppStyle.fontFamily,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                      color: picked > 0 ? AppColors.ink : AppColors.ink3,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
-        ],
-      ),
+        );
+      }
+    }
+
+    return GlassOrderWindow(
+      title: glassOrderWindowTitle(l10n, widget.order),
+      subtitle: glassOrderWindowSubtitle(l10n, widget.order),
+      check: GlassWindowCheck(order: widget.order),
+      backEnabled: !_busy,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          for (final entry in _rounds.entries) ...[
-            // Подача: отметка выбирает её целиком.
-            InkWell(
-              key: ValueKey('split-round-${entry.key}'),
-              borderRadius: BorderRadius.circular(AppRadius.inner),
-              onTap: _busy ? null : () => _toggleRound(entry.value),
-              child: SizedBox(
-                height: AppLayout.control,
-                child: Row(
-                  children: [
-                    const SizedBox(width: 4),
-                    GlassTick(on: _roundPicked(entry.value)),
-                    const SizedBox(width: AppSpace.g5),
-                    Expanded(
-                      child: Text(
-                        l10n.billPickerRound(entry.key),
-                        style: AppStyle.body.copyWith(
-                          color: AppColors.ink,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+          GlassWindowHead(
+            title: l10n.splitOrder,
+            subtitle: hint.isEmpty
+                ? hint
+                : hint[0].toUpperCase() + hint.substring(1),
+          ),
+          const SizedBox(height: 16),
+          Expanded(
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: rows,
               ),
             ),
-            for (final (index, item) in entry.value.indexed) ...[
-              if (index > 0) const GlassHair(),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(4, 6, 0, 6),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            item.nameForLang(lang),
-                            style: AppStyle.body.copyWith(color: AppColors.ink),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          Text(
-                            Money.amount(item.unitPrice),
-                            style: AppStyle.caption.copyWith(
-                              color: AppColors.ink3,
-                            ),
-                          ),
-                        ],
+          ),
+          if (_error != null || everything) ...[
+            const SizedBox(height: 10),
+            GlassWindowNote(text: _error ?? l10n.splitOrderKeepOne),
+          ],
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                flex: 10,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      GlassWindowLabel(
+                        nothing
+                            ? l10n.splitOrderNothingPicked
+                            : '${l10n.orderWinGlassSplitInto} · '
+                                  '${l10n.billPickerDishes(_pickedUnits)}',
                       ),
-                    ),
-                    const SizedBox(width: AppSpace.g3),
-                    GlassQtyStepper(
-                      quantity: _picked[item.id] ?? 0,
-                      label: '${_picked[item.id] ?? 0}/${item.quantity}',
-                      dim: (_picked[item.id] ?? 0) == 0,
-                      downKey: ValueKey('split-minus-${item.id}'),
-                      upKey: ValueKey('split-plus-${item.id}'),
-                      onDown: _busy || (_picked[item.id] ?? 0) == 0
-                          ? null
-                          : () => _step(item, -1),
-                      onUp: _busy || (_picked[item.id] ?? 0) >= item.quantity
-                          ? null
-                          : () => _step(item, 1),
-                    ),
-                  ],
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          Money.format(_pickedFood),
+                          maxLines: 1,
+                          softWrap: false,
+                          style: const TextStyle(
+                            fontFamily: AppStyle.fontFamily,
+                            fontSize: 30,
+                            height: 34 / 30,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.ink,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                flex: 13,
+                child: GlassPrimaryButton(
+                  key: const ValueKey('split-order-confirm'),
+                  label: l10n.splitOrderConfirm,
+                  icon: Icons.vertical_split_outlined,
+                  busy: _busy,
+                  onPressed: nothing || everything || _busy ? null : _split,
                 ),
               ),
             ],
-            const SizedBox(height: AppSpace.g5),
-          ],
+          ),
         ],
       ),
     );
   }
 }
 
-/// Открывает шторку — одну.
+/// Открывает окно — одно.
 ///
 /// Нажатия, накопившиеся, пока тяжёлая карточка перерисовывалась, приходили
-/// в старое дерево, и каждое открывало свою шторку поверх предыдущей. Пока
+/// в старое дерево, и каждое открывало своё окно поверх предыдущего. Пока
 /// поверх карточки уже что-то открыто, её маршрут не верхний — нажатие
-/// ничего не делает. Без общего флага: шторка, закрытая как угодно, не
+/// ничего не делает. Без общего флага: окно, закрытое как угодно, не
 /// оставит его поднятым.
 Future<void> showSplitOrder(
   BuildContext context, {
   required PosOrder order,
+  String? backLabel,
 }) async {
   if (ModalRoute.of(context)?.isCurrent == false) return;
-  await showDsDrawer<void>(
+  await showGlassOrderWindow<void>(
     context: context,
+    backLabel: backLabel,
     builder: (_) => SplitOrderDrawer(order: order),
   );
 }

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../l10n/app_l10n.dart';
@@ -11,6 +10,7 @@ import '../utils/money.dart';
 import '../utils/style.dart';
 import '../utils/tokens.dart';
 import 'ds/ds.dart';
+import 'glass_order_window_parts.dart';
 
 /// Everything about the money on one bill: how it was arrived at and how it
 /// was settled.
@@ -69,231 +69,166 @@ class _OrderMoneyDialogState extends State<OrderMoneyDialog> {
   Widget build(BuildContext context) {
     final l10n = l10nOf(context);
     final order = widget.order;
+    final lang = LanguageProvider.instance.lang;
 
-    return Dialog(
-      backgroundColor: AppColors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppRadius.r20),
-      ),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 520, maxHeight: 720),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpace.s5,
-                AppSpace.s5,
-                AppSpace.s4,
-                AppSpace.s4,
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          l10n.moneyDialogTitle,
-                          style: AppStyle.h4Semibold.copyWith(
-                            color: AppColors.textPrimary,
-                          ),
-                        ),
-                        Text(
-                          [
-                            '#${order.publicNumber}',
-                            if (order.tableName != null) order.tableName!,
-                          ].join(' · '),
-                          style: AppStyle.paraSm.copyWith(
-                            color: AppColors.textTertiary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  DsIconButton(
-                    icon: Icons.close,
-                    onPressed: () => Navigator.of(context).pop(),
-                  ),
-                ],
-              ),
-            ),
-            Flexible(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpace.s5,
-                  0,
-                  AppSpace.s5,
-                  AppSpace.s5,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _Section(label: l10n.moneyDialogHowMuch),
-                    _MoneyRow(
-                      label: l10n.subtotal,
-                      value: Money.format(order.subtotal),
-                    ),
-                    // A line per promotion, named, exactly as the card and
-                    // the printed bill do it. This dialog is where a cashier
-                    // comes to answer "what is this discount?", and until now
-                    // it was the one place that still would not say.
-                    for (final line in discountLines(
-                      discountTotal: order.discountTotal,
-                      promotions: [
-                        for (final p in order.promotions)
-                          AppliedPromotion(
-                            name: p.nameForLang(LanguageProvider.instance.lang),
-                            amount: p.amount,
-                          ),
-                      ],
-                      plainLabel: l10n.discount,
-                    ))
-                      _MoneyRow(
-                        label: line.label,
-                        value: '-${Money.format(line.amount)}',
-                        color: AppColors.textSuccess,
-                      ),
-                    if (order.deliveryFee > 0)
-                      _MoneyRow(
-                        label: l10n.orderTypeDelivery,
-                        value: Money.format(order.deliveryFee),
-                      ),
-                    // Same reason as on the card: the figure is in the total
-                    // either way, and a cashier asked to read it out should be
-                    // able to see where it came from.
-                    if (order.bookingFee > 0)
-                      _MoneyRow(
-                        label: l10n.bookingFee,
-                        value: Money.format(order.bookingFee),
-                      ),
-                    if (order.serviceCharge > 0)
-                      _MoneyRow(
-                        label: order.serviceChargePercent != null
-                            ? '${l10n.serviceCharge} '
-                                  '${order.serviceChargePercent!.toStringAsFixed(0)}%'
-                            : l10n.serviceCharge,
-                        value: Money.format(order.serviceCharge),
-                      ),
-                    // Услуги филиала — здесь по той же причине, по какой они
-                    // есть на карточке: разбивка, в которой итог больше суммы
-                    // своих строк, хуже, чем никакой. Этот диалог открывают
-                    // как раз тогда, когда гость спросил «за что».
-                    for (final service in order.serviceCharges)
-                      _MoneyRow(
-                        label: _serviceLabel(service),
-                        value: service.isDiscount
-                            ? '-${Money.format(service.total)}'
-                            : Money.format(service.total),
-                        color: service.isDiscount
-                            ? AppColors.textSuccess
-                            : null,
-                      ),
-                    const SizedBox(height: AppSpace.s2),
-                    const Divider(height: 1, color: AppColors.borderDefault),
-                    const SizedBox(height: AppSpace.s2),
-                    _MoneyRow(
-                      label: l10n.paymentTotal,
-                      value: Money.format(order.total),
-                      emphasis: true,
-                    ),
-
-                    const SizedBox(height: AppSpace.s5),
-                    _Section(label: l10n.moneyDialogHowPaid),
-                    if (_payments == null)
-                      const Padding(
-                        padding: EdgeInsets.symmetric(vertical: AppSpace.s4),
-                        child: Center(
-                          child: SizedBox(
-                            height: 20,
-                            width: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          ),
-                        ),
-                      )
-                    else if (_payments!.isEmpty)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                          vertical: AppSpace.s3,
-                        ),
-                        child: Text(
-                          _error ?? l10n.moneyDialogNothingPaid,
-                          style: AppStyle.paraSm.copyWith(
-                            color: _error != null
-                                ? AppColors.textError
-                                : AppColors.textTertiary,
-                          ),
-                        ),
-                      )
-                    else
-                      for (final payment in _payments!)
-                        _PaymentRow(payment: payment),
-
-                    const SizedBox(height: AppSpace.s4),
-                    _MoneyRow(
-                      label: l10n.paymentPaid,
-                      value: Money.format(order.amountPaid),
-                      color: AppColors.textSuccess,
-                    ),
-                    if (order.writeOffAmount > 0)
-                      _MoneyRow(
-                        label: l10n.moneyDialogWrittenOff,
-                        value: Money.format(order.writeOffAmount),
-                        color: AppColors.textWarning,
-                      ),
-                    // What is still owed is the total less what came in *and*
-                    // less what was given up: a written-off bill is settled,
-                    // and showing it as outstanding would have the branch
-                    // chasing money it decided not to collect.
-                    if (order.amountDue - order.writeOffAmount > 0.001)
-                      _MoneyRow(
-                        label: l10n.paymentDue,
-                        value: Money.format(
-                          order.amountDue - order.writeOffAmount,
-                        ),
-                        color: AppColors.textError,
-                        emphasis: true,
-                      ),
-
-                    // Written last and in full: it is the one line here that
-                    // is somebody's decision rather than arithmetic.
-                    if (order.writeOffReason != null) ...[
-                      const SizedBox(height: AppSpace.s4),
-                      Container(
-                        padding: const EdgeInsets.all(AppSpace.s3),
-                        decoration: BoxDecoration(
-                          color: AppColors.backgroundWarningSoft,
-                          borderRadius: BorderRadius.circular(AppRadius.r10),
-                        ),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Icon(
-                              Icons.money_off,
-                              size: 18,
-                              color: AppColors.textWarning,
-                            ),
-                            const SizedBox(width: AppSpace.s2),
-                            Expanded(
-                              child: Text(
-                                order.writeOffReason!,
-                                style: AppStyle.paraSm.copyWith(
-                                  color: AppColors.textWarning,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ),
-          ],
+    final howMuch = <Widget>[
+      _Section(label: l10n.moneyDialogHowMuch),
+      _MoneyRow(label: l10n.subtotal, value: Money.format(order.subtotal)),
+      // A line per promotion, named, exactly as the card and the printed
+      // bill do it. This window is where a cashier comes to answer "what is
+      // this discount?", and until now it was the one place that still would
+      // not say.
+      for (final line in discountLines(
+        discountTotal: order.discountTotal,
+        promotions: [
+          for (final p in order.promotions)
+            AppliedPromotion(name: p.nameForLang(lang), amount: p.amount),
+        ],
+        plainLabel: l10n.discount,
+      ))
+        _MoneyRow(
+          label: line.label,
+          value: '-${Money.format(line.amount)}',
+          color: AppColors.ok,
         ),
+      if (order.deliveryFee > 0)
+        _MoneyRow(
+          label: l10n.orderTypeDelivery,
+          value: Money.format(order.deliveryFee),
+        ),
+      // Same reason as on the card: the figure is in the total either way,
+      // and a cashier asked to read it out should be able to see where it
+      // came from.
+      if (order.bookingFee > 0)
+        _MoneyRow(
+          label: l10n.bookingFee,
+          value: Money.format(order.bookingFee),
+        ),
+      if (order.serviceCharge > 0)
+        _MoneyRow(
+          label: order.serviceChargePercent != null
+              ? '${l10n.serviceCharge} '
+                    '${order.serviceChargePercent!.toStringAsFixed(0)}%'
+              : l10n.serviceCharge,
+          value: Money.format(order.serviceCharge),
+        ),
+      // Услуги филиала — здесь по той же причине, по какой они есть на
+      // карточке: разбивка, в которой итог больше суммы своих строк, хуже,
+      // чем никакой. Это окно открывают как раз тогда, когда гость спросил
+      // «за что».
+      for (final service in order.serviceCharges)
+        _MoneyRow(
+          label: _serviceLabel(service),
+          value: service.isDiscount
+              ? '-${Money.format(service.total)}'
+              : Money.format(service.total),
+          color: service.isDiscount ? AppColors.ok : null,
+        ),
+      const SizedBox(height: 8),
+      const GlassHair(),
+      const SizedBox(height: 8),
+      _MoneyRow(
+        label: l10n.paymentTotal,
+        value: Money.format(order.total),
+        emphasis: true,
+      ),
+    ];
+
+    final howPaid = <Widget>[
+      _Section(label: l10n.moneyDialogHowPaid),
+      if (_payments == null)
+        const Padding(
+          padding: EdgeInsets.symmetric(vertical: AppSpace.s4),
+          child: Center(
+            child: SizedBox(
+              height: 20,
+              width: 20,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            ),
+          ),
+        )
+      else if (_payments!.isEmpty)
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: AppSpace.s3),
+          child: Text(
+            _error ?? l10n.moneyDialogNothingPaid,
+            style: AppStyle.body.copyWith(
+              fontWeight: FontWeight.w600,
+              color: _error != null ? AppColors.tintInk : AppColors.ink3,
+            ),
+          ),
+        )
+      else
+        for (final payment in _payments!) _PaymentRow(payment: payment),
+      const SizedBox(height: 8),
+      _MoneyRow(
+        label: l10n.paymentPaid,
+        value: Money.format(order.amountPaid),
+        color: AppColors.ok,
+      ),
+      if (order.writeOffAmount > 0)
+        _MoneyRow(
+          label: l10n.moneyDialogWrittenOff,
+          value: Money.format(order.writeOffAmount),
+          color: AppColors.waitInk,
+        ),
+      // What is still owed is the total less what came in *and* less what
+      // was given up: a written-off bill is settled, and showing it as
+      // outstanding would have the branch chasing money it decided not to
+      // collect.
+      if (order.amountDue - order.writeOffAmount > 0.001)
+        _MoneyRow(
+          label: l10n.paymentDue,
+          value: Money.format(order.amountDue - order.writeOffAmount),
+          color: AppColors.tintInk,
+          emphasis: true,
+        ),
+      // Written last and in full: it is the one line here that is somebody's
+      // decision rather than arithmetic.
+      if (order.writeOffReason != null) ...[
+        const SizedBox(height: 12),
+        GlassWindowNote(
+          text: order.writeOffReason!,
+          warning: true,
+          maxLines: null,
+        ),
+      ],
+    ];
+
+    Widget column(List<Widget> children) => SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: children,
+      ),
+    );
+
+    return GlassOrderWindow(
+      title: glassOrderWindowTitle(l10n, order),
+      subtitle: glassOrderWindowSubtitle(l10n, order),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          GlassWindowHead(
+            title: l10n.moneyDialogTitle,
+            subtitle: [
+              '#${order.publicNumber}',
+              if (order.tableName != null) order.tableName!,
+            ].join(' · '),
+          ),
+          const SizedBox(height: 16),
+          Expanded(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(child: column(howMuch)),
+                const SizedBox(width: 20),
+                Container(width: 1, color: AppColors.hair),
+                const SizedBox(width: 20),
+                Expanded(child: column(howPaid)),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -306,17 +241,12 @@ class _Section extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: AppSpace.s2),
-    child: Text(
-      label.toUpperCase(),
-      style: AppStyle.b3Semibold.copyWith(
-        color: AppColors.textFaint,
-        letterSpacing: 12 * 0.06,
-      ),
-    ),
+    padding: const EdgeInsets.only(bottom: 6),
+    child: GlassWindowLabel(label),
   );
 }
 
+/// Строка разбора: 36 px, подпись 15/600 серым, значение 15/700; итог — 28/800.
 class _MoneyRow extends StatelessWidget {
   const _MoneyRow({
     required this.label,
@@ -331,17 +261,25 @@ class _MoneyRow extends StatelessWidget {
   final bool emphasis;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 4),
+  Widget build(BuildContext context) => ConstrainedBox(
+    constraints: const BoxConstraints(minHeight: 36),
     child: Row(
       children: [
         // The label gives way, never the figure.
         Expanded(
           child: Text(
             label,
-            style: (emphasis ? AppStyle.labelSm : AppStyle.paraSm).copyWith(
-              color: color ?? AppColors.textSecondary,
-            ),
+            style: emphasis
+                ? TextStyle(
+                    fontFamily: AppStyle.fontFamily,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: color ?? AppColors.ink,
+                  )
+                : AppStyle.body.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: color ?? AppColors.ink2,
+                  ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
@@ -349,9 +287,10 @@ class _MoneyRow extends StatelessWidget {
         const SizedBox(width: AppSpace.s2),
         Text(
           value,
-          style: (emphasis ? AppStyle.h4Semibold : AppStyle.labelSm).copyWith(
-            color: color ?? AppColors.textPrimary,
-            fontFeatures: const [FontFeature.tabularFigures()],
+          maxLines: 1,
+          softWrap: false,
+          style: (emphasis ? AppStyle.total : AppStyle.body).copyWith(
+            color: color ?? AppColors.ink,
           ),
         ),
       ],
@@ -375,64 +314,70 @@ class _PaymentRow extends StatelessWidget {
     final lastFour = payment['cardLastFour'] as String?;
     final given = _num('givenAmount');
     final change = _num('changeAmount');
+    final ink = voided ? AppColors.ink3 : AppColors.ink;
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 6),
-      padding: const EdgeInsets.all(AppSpace.s3),
-      decoration: BoxDecoration(
-        color: AppColors.backgroundDefault,
-        borderRadius: BorderRadius.circular(AppRadius.r10),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(
-            isCash ? Icons.payments_outlined : Icons.credit_card,
-            size: 18,
-            color: voided ? AppColors.textFaint : AppColors.textSecondary,
-          ),
-          const SizedBox(width: AppSpace.s2),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  [
-                    isCash ? l10n.paymentCash : l10n.paymentCard,
-                    if (lastFour != null && lastFour.isNotEmpty)
-                      '•••• $lastFour',
-                    if (voided) '(${payment['status']})',
-                  ].join(' · '),
-                  style: AppStyle.labelSm.copyWith(
-                    color: voided
-                        ? AppColors.textTertiary
-                        : AppColors.textPrimary,
-                  ),
-                ),
-                // Only when the guest handed over more than the bill took —
-                // otherwise it is the same number twice.
-                if (isCash && change > 0)
-                  Text(
-                    '${l10n.paymentReceived} ${Money.amount(given)} · '
-                    '${l10n.paymentChange} ${Money.amount(change)}',
-                    style: AppStyle.paraXs.copyWith(
-                      color: AppColors.textTertiary,
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: GlassSurface(
+        level: GlassLevel.strong,
+        radius: AppRadius.inner,
+        blur: false,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 30),
+          child: Row(
+            children: [
+              GlassGlyph.of(
+                isCash ? Icons.payments_outlined : Icons.credit_card,
+                size: 18,
+                color: voided ? AppColors.ink3 : AppColors.ink2,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      [
+                        isCash ? l10n.paymentCash : l10n.paymentCard,
+                        if (lastFour != null && lastFour.isNotEmpty)
+                          '•••• $lastFour',
+                        if (voided) '(${payment['status']})',
+                      ].join(' · '),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppStyle.label.copyWith(
+                        color: ink,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
-                  ),
-              ],
-            ),
+                    // Only when the guest handed over more than the bill
+                    // took — otherwise it is the same number twice.
+                    if (isCash && change > 0)
+                      Text(
+                        '${l10n.paymentReceived} ${Money.amount(given)} · '
+                        '${l10n.paymentChange} ${Money.amount(change)}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppStyle.caption.copyWith(color: AppColors.ink3),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: AppSpace.s2),
+              Text(
+                Money.format(_num('amount')),
+                maxLines: 1,
+                softWrap: false,
+                style: AppStyle.body.copyWith(
+                  color: ink,
+                  decoration: voided ? TextDecoration.lineThrough : null,
+                ),
+              ),
+            ],
           ),
-          const SizedBox(width: AppSpace.s2),
-          Text(
-            Money.format(_num('amount')),
-            style: AppStyle.labelSm.copyWith(
-              color: voided ? AppColors.textTertiary : AppColors.textPrimary,
-              decoration: voided ? TextDecoration.lineThrough : null,
-              fontFeatures: const [FontFeature.tabularFigures()],
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -442,9 +387,11 @@ class _PaymentRow extends StatelessWidget {
 Future<void> showOrderMoneyDialog(
   BuildContext context, {
   required PosOrder order,
+  String? backLabel,
 }) {
-  return showDialog<void>(
+  return showGlassOrderWindow<void>(
     context: context,
+    backLabel: backLabel,
     builder: (_) => OrderMoneyDialog(order: order),
   );
 }

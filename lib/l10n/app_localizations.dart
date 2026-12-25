@@ -12677,6 +12677,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count} more'**
   String orderGlassMoreRegions(int count);
+
+  /// No description provided for @orderWinGlassToOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'To order'**
+  String get orderWinGlassToOrder;
+
+  /// No description provided for @orderWinGlassMoveToTable.
+  ///
+  /// In en, this message translates to:
+  /// **'To a table'**
+  String get orderWinGlassMoveToTable;
+
+  /// No description provided for @orderWinGlassMoveWhere.
+  ///
+  /// In en, this message translates to:
+  /// **'Where to'**
+  String get orderWinGlassMoveWhere;
+
+  /// No description provided for @orderWinGlassMovePick.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a table or an order type'**
+  String get orderWinGlassMovePick;
+
+  /// No description provided for @orderWinGlassBooked.
+  ///
+  /// In en, this message translates to:
+  /// **'booked'**
+  String get orderWinGlassBooked;
+
+  /// No description provided for @orderWinGlassSeats.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} seat} other{{count} seats}}'**
+  String orderWinGlassSeats(int count);
+
+  /// No description provided for @orderWinGlassOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{picked} of {total}'**
+  String orderWinGlassOf(int picked, int total);
+
+  /// No description provided for @orderWinGlassSplitInto.
+  ///
+  /// In en, this message translates to:
+  /// **'To the new bill'**
+  String get orderWinGlassSplitInto;
+
+  /// No description provided for @orderWinGlassVoidHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A voided payment comes off the order; the order becomes unpaid again'**
+  String get orderWinGlassVoidHint;
+
+  /// No description provided for @orderWinGlassBillNo.
+  ///
+  /// In en, this message translates to:
+  /// **'Bill №{number}'**
+  String orderWinGlassBillNo(int number);
+
+  /// No description provided for @orderWinGlassCourierNow.
+  ///
+  /// In en, this message translates to:
+  /// **'On the order now'**
+  String get orderWinGlassCourierNow;
+
+  /// No description provided for @orderWinGlassAssignedAt.
+  ///
+  /// In en, this message translates to:
+  /// **'named at {time}'**
+  String orderWinGlassAssignedAt(String time);
+
+  /// No description provided for @orderWinGlassCourierPays.
+  ///
+  /// In en, this message translates to:
+  /// **'Courier pays at pickup'**
+  String get orderWinGlassCourierPays;
+
+  /// No description provided for @orderWinGlassFromGuest.
+  ///
+  /// In en, this message translates to:
+  /// **'Collects from the guest'**
+  String get orderWinGlassFromGuest;
+
+  /// No description provided for @orderWinGlassFeeToCourier.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery fee the courier takes from the guest'**
+  String get orderWinGlassFeeToCourier;
 }
 
 class _AppLocalizationsDelegate

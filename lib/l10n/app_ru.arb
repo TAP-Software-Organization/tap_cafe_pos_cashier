@@ -2726,5 +2726,51 @@
   "orderGlassCookBy": "Приготовить к {time}",
   "orderGlassPerUnit": "{price} за порцию",
   "orderGlassFeeFromBranch": "В счёт придёт стоимость доставки по цене филиала",
-  "orderGlassMoreRegions": "Ещё {count}"
+  "orderGlassMoreRegions": "Ещё {count}",
+  "orderWinGlassToOrder": "К заказу",
+  "orderWinGlassMoveToTable": "За стол",
+  "orderWinGlassMoveWhere": "Куда",
+  "orderWinGlassMovePick": "Выберите стол или вид заказа",
+  "orderWinGlassBooked": "бронь",
+  "orderWinGlassSeats": "{count, plural, one{{count} место} few{{count} места} other{{count} мест}}",
+  "@orderWinGlassSeats": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "orderWinGlassOf": "{picked} из {total}",
+  "@orderWinGlassOf": {
+    "placeholders": {
+      "picked": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "orderWinGlassSplitInto": "В новый счёт",
+  "orderWinGlassVoidHint": "Отменённая оплата снимается с заказа — он снова станет неоплаченным",
+  "orderWinGlassBillNo": "Счёт №{number}",
+  "@orderWinGlassBillNo": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "orderWinGlassCourierNow": "Сейчас на заказе",
+  "orderWinGlassAssignedAt": "назначен в {time}",
+  "@orderWinGlassAssignedAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "orderWinGlassCourierPays": "Курьер заплатит при получении",
+  "orderWinGlassFromGuest": "С гостя возьмёт",
+  "orderWinGlassFeeToCourier": "Доставку курьер берёт с гостя"
 }

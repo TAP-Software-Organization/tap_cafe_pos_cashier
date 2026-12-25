@@ -474,7 +474,18 @@ void main() {
       cart: cart,
     );
 
+    // Обе суммы видны сразу, без переключения счетов: кассир выбирает по
+    // сумме. Вопрос и подпись у «+» — тоже на виду.
     expect(find.text('85.00 m · Попросили счёт'), findsOneWidget);
+    expect(find.text('20.00 m'), findsOneWidget);
+    expect(find.text('№12'), findsOneWidget);
+    expect(find.text('№13'), findsOneWidget);
+    expect(
+      find.text('За столом уже есть счёт. Куда записать блюда?'),
+      findsOneWidget,
+    );
+    expect(find.text('Новый счёт'), findsOneWidget);
+    expect(tester.takeException(), isNull);
     await tester.tap(find.byKey(const ValueKey('bill-choice-o13')));
     await tester.pump(const Duration(milliseconds: 50));
     expect(cart.state.billOrderId, 'o13');

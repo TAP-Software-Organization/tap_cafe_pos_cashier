@@ -4040,5 +4040,51 @@
         "type": "int"
       }
     }
-  }
+  },
+  "orderWinGlassToOrder": "To order",
+  "orderWinGlassMoveToTable": "To a table",
+  "orderWinGlassMoveWhere": "Where to",
+  "orderWinGlassMovePick": "Pick a table or an order type",
+  "orderWinGlassBooked": "booked",
+  "orderWinGlassSeats": "{count, plural, one{{count} seat} other{{count} seats}}",
+  "@orderWinGlassSeats": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "orderWinGlassOf": "{picked} of {total}",
+  "@orderWinGlassOf": {
+    "placeholders": {
+      "picked": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "orderWinGlassSplitInto": "To the new bill",
+  "orderWinGlassVoidHint": "A voided payment comes off the order; the order becomes unpaid again",
+  "orderWinGlassBillNo": "Bill №{number}",
+  "@orderWinGlassBillNo": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "orderWinGlassCourierNow": "On the order now",
+  "orderWinGlassAssignedAt": "named at {time}",
+  "@orderWinGlassAssignedAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "orderWinGlassCourierPays": "Courier pays at pickup",
+  "orderWinGlassFromGuest": "Collects from the guest",
+  "orderWinGlassFeeToCourier": "Delivery fee the courier takes from the guest"
 }

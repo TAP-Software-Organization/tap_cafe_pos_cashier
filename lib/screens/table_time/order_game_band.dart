@@ -7,6 +7,7 @@ import '../../utils/money.dart';
 import '../../utils/style.dart';
 import '../../utils/table_time_format.dart';
 import '../../utils/tokens.dart';
+import '../../widgets/ds/ds.dart';
 
 /// Игра — в карточке своего счёта.
 ///
@@ -26,11 +27,11 @@ class OrderGameBand extends StatelessWidget {
     if (sessions.isEmpty) return const SizedBox.shrink();
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpace.s5,
-        vertical: AppSpace.s3,
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      decoration: BoxDecoration(
+        color: AppColors.timeSoft,
+        borderRadius: BorderRadius.circular(AppRadius.r14),
       ),
-      color: AppColors.backgroundSecondary,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -66,16 +67,12 @@ class PastGameRow extends StatelessWidget {
       children: [
         Row(
           children: [
-            Icon(
-              row.endedAt == null
-                  ? Icons.timer_outlined
-                  : Icons.timer_off_outlined,
-              size: 16,
-              color: row.endedAt == null
-                  ? AppColors.tableBusy
-                  : AppColors.textTertiary,
+            GlassGlyph.of(
+              Icons.timer_outlined,
+              size: 20,
+              color: row.endedAt == null ? AppColors.time : AppColors.ink3,
             ),
-            const SizedBox(width: AppSpace.s2),
+            const SizedBox(width: 10),
             Expanded(
               child: Text(
                 row.endedAt == null
@@ -85,10 +82,19 @@ class PastGameRow extends StatelessWidget {
                             at(row.startedAt),
                             at(row.endedAt!),
                           ),
-                style: AppStyle.b2Medium,
+                style: AppStyle.body.copyWith(
+                  color: AppColors.ink,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
-            Text(Money.format(row.amount), style: AppStyle.b2Medium),
+            const SizedBox(width: 8),
+            Text(
+              Money.format(row.amount),
+              maxLines: 1,
+              softWrap: false,
+              style: AppStyle.body.copyWith(color: AppColors.ink),
+            ),
           ],
         ),
         const SizedBox(height: AppSpace.s1),
@@ -96,7 +102,7 @@ class PastGameRow extends StatelessWidget {
         // отыгравший пять минут при минималке в полчаса, спрашивает
         // ровно об этом, и «30 мин» в ответ выглядит обманом.
         Padding(
-          padding: const EdgeInsets.only(left: 24),
+          padding: const EdgeInsets.only(left: 30),
           child: Text(
             [
               l10n.ttPlayed(humanMinutes(l10n, row.minutesPlayed)),
@@ -104,7 +110,7 @@ class PastGameRow extends StatelessWidget {
                 l10n.ttBilledFor(humanMinutes(l10n, row.minutesBilled)),
               if (row.pausedMinutes > 0) l10n.ttPausedFor(row.pausedMinutes),
             ].join(' · '),
-            style: AppStyle.paraXs.copyWith(color: AppColors.textTertiary),
+            style: AppStyle.caption.copyWith(color: AppColors.ink3),
           ),
         ),
         // Отрезки по тарифам: игра, начатая днём и кончившаяся вечером,
@@ -112,12 +118,12 @@ class PastGameRow extends StatelessWidget {
         if (row.spans.length > 1)
           for (final span in row.spans)
             Padding(
-              padding: const EdgeInsets.only(left: 24, top: AppSpace.s1),
+              padding: const EdgeInsets.only(left: 30, top: AppSpace.s1),
               child: Text(
                 '${span.name} · ${humanMinutes(l10n, span.minutes)} · '
                 '${l10n.ttPerHour(Money.format(span.pricePerHour))} · '
                 '${Money.format(span.amount)}',
-                style: AppStyle.paraXs.copyWith(color: AppColors.textSecondary),
+                style: AppStyle.caption.copyWith(color: AppColors.ink2),
               ),
             ),
       ],

@@ -124,7 +124,7 @@ void main() {
 
     await tester.tap(_rowVoid);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Назад'));
+    await tester.tap(find.text('Назад').last);
     await tester.pumpAndSettle();
 
     expect(orders.voided, isEmpty);

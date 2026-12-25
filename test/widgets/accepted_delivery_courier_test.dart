@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:tap_console/models/pos_order.dart';
-import 'package:tap_console/widgets/ds/ds.dart';
 import 'package:tap_console/widgets/order_courier_block.dart';
+import 'package:tap_console/widgets/order_delivery_panel.dart';
 import 'package:tap_console/widgets/pos_order_card.dart';
 
 import 'delivery_test_kit.dart';
@@ -43,8 +43,8 @@ void main() {
       await _pump(tester, deliveryOrder(status: 'OPEN', inTheKitchen: false));
 
       expect(_assign, findsOneWidget);
-      expect(tester.widget<DsButton>(_assign).onPressed, isNotNull);
-      expect(tester.widget<DsButton>(_assign).busy, isFalse);
+      expect(tester.widget<GlassPanelPill>(_assign).onPressed, isNotNull);
+      expect(tester.widget<GlassPanelPill>(_assign).busy, isFalse);
     });
 
     testWidgets('and pressing it names the courier', (tester) async {
@@ -56,6 +56,9 @@ void main() {
       await tester.tap(_assign);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Merdan'));
+      await tester.pumpAndSettle();
+      // Окно курьера: отметить строку, потом «Назначить».
+      await tester.tap(find.byKey(const ValueKey('courier-pick-confirm')));
       await tester.pumpAndSettle();
 
       expect(harness.couriersApi.assigned.single.courierId, merdan.id);

@@ -7,6 +7,7 @@ import '../blocs/couriers/couriers_state.dart';
 import '../l10n/app_l10n.dart';
 import '../models/app_permissions.dart';
 import '../models/courier_delivery.dart';
+import '../models/pos_order.dart';
 import '../providers/auth_provider.dart';
 import '../utils/colors.dart';
 import '../utils/style.dart';
@@ -14,6 +15,7 @@ import '../utils/tokens.dart';
 import 'courier_drawers.dart';
 import 'courier_labels.dart';
 import 'ds/ds.dart';
+import 'order_delivery_panel.dart' show GlassPanelPill, deliveryStatusChipKind;
 
 /// Who is carrying this delivery order, on the order's own card.
 ///
@@ -21,9 +23,12 @@ import 'ds/ds.dart';
 /// arrive — and those states come back by sync, which is why there is nothing
 /// here to press once a run is under way.
 class OrderCourierBlock extends StatefulWidget {
-  const OrderCourierBlock({super.key, required this.orderId});
+  const OrderCourierBlock({super.key, required this.orderId, this.order});
 
   final String orderId;
+
+  /// Сам заказ, если он под рукой: окно курьера покажет его чек и суммы.
+  final PosOrder? order;
 
   @override
   State<OrderCourierBlock> createState() => _OrderCourierBlockState();
@@ -57,9 +62,8 @@ class _OrderCourierBlockState extends State<OrderCourierBlock> {
           child: Container(
             padding: const EdgeInsets.all(AppSpace.s3),
             decoration: BoxDecoration(
-              color: AppColors.backgroundSecondary,
-              borderRadius: BorderRadius.circular(AppRadius.r10),
-              border: Border.all(color: AppColors.borderDefault),
+              color: AppColors.soft,
+              borderRadius: BorderRadius.circular(AppRadius.inner),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -77,12 +81,13 @@ class _OrderCourierBlockState extends State<OrderCourierBlock> {
   List<Widget> _waiting(BuildContext context, CouriersState state) {
     final l10n = l10nOf(context);
     return [
-      _line(l10n.waitingForCourier, AppColors.textSecondary),
+      _line(l10n.waitingForCourier, AppColors.ink2),
       const SizedBox(height: AppSpace.s2),
-      DsButton.primary(
+      GlassPanelPill(
+        key: const ValueKey('courier-block-assign'),
         label: l10n.assignCourier,
-        size: DsButtonSize.sm,
-        expand: true,
+        icon: Icons.local_shipping_outlined,
+        next: true,
         busy: state.isSaving,
         onPressed: () => _pick(context, state),
       ),
@@ -100,41 +105,49 @@ class _OrderCourierBlockState extends State<OrderCourierBlock> {
     return [
       Row(
         children: [
-          const Icon(
-            Icons.delivery_dining_outlined,
+          const GlassGlyph.of(
+            Icons.local_shipping_outlined,
             size: 18,
-            color: AppColors.textTertiary,
+            color: AppColors.ink2,
           ),
-          const SizedBox(width: AppSpace.s2),
+          const SizedBox(width: 10),
           Expanded(
             child: Text(
               delivery.courier!.name,
-              style: AppStyle.labelSm.copyWith(color: AppColors.textPrimary),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppStyle.label.copyWith(
+                color: AppColors.ink,
+                fontWeight: FontWeight.w800,
+              ),
             ),
           ),
-          if (status != null)
-            DsBadge(
-              label: deliveryStatusLabel(context, status),
-              tone: deliveryStatusTone(status),
+          if (status != null) ...[
+            const SizedBox(width: 8),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 120),
+              child: GlassChip(
+                label: deliveryStatusLabel(context, status),
+                kind: deliveryStatusChipKind(status),
+              ),
             ),
+          ],
         ],
       ),
       // Once the courier has set off, the run is theirs: the till has nothing
       // left to offer, and whatever happens next arrives by sync.
       if (status != null && status.isBeforeTheRoad) ...[
         const SizedBox(height: AppSpace.s2),
-        DsButton(
+        GlassPanelPill(
+          key: const ValueKey('courier-block-reassign'),
           label: l10n.reassignCourier,
-          size: DsButtonSize.sm,
-          expand: true,
           onPressed: () => _pick(context, state),
         ),
         const SizedBox(height: AppSpace.s2),
-        DsButton(
+        GlassPanelPill(
+          key: const ValueKey('courier-block-unassign'),
           label: l10n.unassignCourier,
-          variant: DsButtonVariant.danger,
-          size: DsButtonSize.sm,
-          expand: true,
+          danger: true,
           onPressed: () => context.read<CouriersBloc>().add(
             CouriersUnassign(widget.orderId),
           ),
@@ -145,23 +158,35 @@ class _OrderCourierBlockState extends State<OrderCourierBlock> {
 
   Widget _line(String text, Color color) => Row(
     children: [
-      const Icon(
-        Icons.delivery_dining_outlined,
+      const GlassGlyph.of(
+        Icons.local_shipping_outlined,
         size: 18,
-        color: AppColors.textTertiary,
+        color: AppColors.ink2,
       ),
-      const SizedBox(width: AppSpace.s2),
+      const SizedBox(width: 10),
       Expanded(
-        child: Text(text, style: AppStyle.labelSm.copyWith(color: color)),
+        child: Text(text, style: AppStyle.label.copyWith(color: color)),
       ),
     ],
   );
 
   Future<void> _pick(BuildContext context, CouriersState state) async {
     final bloc = context.read<CouriersBloc>();
+    final delivery = state.deliveryFor(widget.orderId);
+    final status = delivery?.status;
+    // «Снять с заказа» в окне — тогда же, когда кнопка есть в блоке.
+    final canUnassign =
+        (delivery?.hasCourier ?? false) &&
+        status != null &&
+        status.isBeforeTheRoad;
     final courierId = await showAssignCourierDrawer(
       context: context,
       couriers: state.assignable,
+      order: widget.order,
+      delivery: delivery,
+      onUnassign: canUnassign
+          ? () => bloc.add(CouriersUnassign(widget.orderId))
+          : null,
     );
     if (courierId == null) return;
     bloc.add(CouriersAssign(orderId: widget.orderId, courierId: courierId));

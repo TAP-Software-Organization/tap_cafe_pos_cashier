@@ -14,6 +14,7 @@ import 'package:tap_console/screens/staff_control/courier_row.dart';
 import 'package:tap_console/services/couriers_api_service.dart';
 import 'package:tap_console/widgets/ds/ds.dart';
 import 'package:tap_console/widgets/order_courier_block.dart';
+import 'package:tap_console/widgets/order_delivery_panel.dart';
 
 Courier _courier({
   bool isOnline = true,
@@ -160,7 +161,7 @@ void main() {
       );
 
       expect(find.text('Waiting for a courier'), findsOneWidget);
-      expect(find.widgetWithText(DsButton, 'Assign'), findsOneWidget);
+      expect(find.widgetWithText(GlassPanelPill, 'Assign'), findsOneWidget);
     });
 
     testWidgets('a named courier is shown waiting on their answer', (
@@ -182,11 +183,11 @@ void main() {
       expect(find.text('Waiting for their answer'), findsOneWidget);
       // Not yet on the road, so the desk can still change its mind.
       expect(
-        find.widgetWithText(DsButton, 'Hand to someone else'),
+        find.widgetWithText(GlassPanelPill, 'Hand to someone else'),
         findsOneWidget,
       );
       expect(
-        find.widgetWithText(DsButton, 'Take off the order'),
+        find.widgetWithText(GlassPanelPill, 'Take off the order'),
         findsOneWidget,
       );
     });
@@ -208,7 +209,7 @@ void main() {
 
       expect(find.text('Declined'), findsOneWidget);
       expect(
-        find.widgetWithText(DsButton, 'Hand to someone else'),
+        find.widgetWithText(GlassPanelPill, 'Hand to someone else'),
         findsOneWidget,
       );
     });
@@ -230,6 +231,7 @@ void main() {
 
       expect(find.text('On the road'), findsOneWidget);
       expect(find.byType(DsButton), findsNothing);
+      expect(find.byType(GlassPanelPill), findsNothing);
     });
 
     testWidgets('an arrived run is read-only too', (tester) async {
@@ -247,6 +249,7 @@ void main() {
 
       expect(find.text('Delivered'), findsOneWidget);
       expect(find.byType(DsButton), findsNothing);
+      expect(find.byType(GlassPanelPill), findsNothing);
     });
 
     testWidgets('someone who cannot assign sees no block at all', (
@@ -267,6 +270,7 @@ void main() {
 
       expect(find.text('Merdan'), findsNothing);
       expect(find.byType(DsButton), findsNothing);
+      expect(find.byType(GlassPanelPill), findsNothing);
     });
   });
 }

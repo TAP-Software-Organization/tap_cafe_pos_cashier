@@ -12,6 +12,7 @@ import '../utils/money.dart';
 import '../utils/style.dart';
 import '../utils/tokens.dart';
 import 'ds/ds.dart';
+import 'glass_order_window_parts.dart';
 
 /// Picks which rounds go on this bill.
 ///
@@ -292,6 +293,8 @@ class _BillPickerDrawerState extends State<BillPickerDrawer> {
                     (itemId: item.id, quantity: item.quantity),
               ],
       );
+      // Окно могли закрыть, пока бокс отвечал: чужой маршрут не снимаем.
+      if (!mounted) return;
       navigator.pop();
     } catch (e) {
       if (!mounted) return;
@@ -315,177 +318,250 @@ class _BillPickerDrawerState extends State<BillPickerDrawer> {
   @override
   Widget build(BuildContext context) {
     final l10n = l10nOf(context);
+    final lang = LanguageProvider.instance.lang;
     final chosen = _chosen;
+    final table = widget.order.tableName?.trim() ?? '';
 
-    return DsDrawerSheet(
-      title: l10n.billPickerTitle,
-      subtitle: '#${widget.order.publicNumber} · ${l10n.billPickerByRounds}',
-      footer: Column(
-        mainAxisSize: MainAxisSize.min,
+    final paper = <Widget>[
+      // What the paper will say, before it says it.
+      _SumLine(
+        label: chosen.isEmpty
+            ? l10n.billPickerNothingPicked
+            : '${_whoLabel(l10n, chosen)} · '
+                  '${l10n.billPickerDishes(_chosenDishes)}',
+        value: Money.amount(_food),
+      ),
+      if (widget.order.serviceChargePercent != null)
+        _SumLine(
+          label: l10n.billPickerService(
+            widget.order.serviceChargePercent!.round(),
+          ),
+          value: Money.amount(_service),
+        ),
+      if (_discount > 0)
+        _SumLine(
+          label: l10n.billPickerDiscountShare,
+          value: '−${Money.amount(_discount)}',
+          color: AppColors.ok,
+        ),
+      // Своей строкой, как и на карточке: кассир должен видеть, из чего
+      // сложилась бумага, до того как её напечатает.
+      for (final service in widget.order.serviceCharges)
+        if (_amountOf(service) > 0)
+          _SumLine(
+            label: service.isPercent
+                ? '${service.nameForLang(lang)} ${service.amount.round()}%'
+                : service.nameForLang(lang),
+            value: service.isDiscount
+                ? '−${Money.amount(_amountOf(service))}'
+                : Money.amount(_amountOf(service)),
+            color: service.isDiscount ? AppColors.ok : null,
+          ),
+      // The table charge, with a tick. It used not to appear on this
+      // screen at all, so a cashier printing a bill could neither see it
+      // nor take it off.
+      if (_bookingFee > 0 && _isWholeOrder)
+        Semantics(
+          checked: _chargeBooking,
+          child: InkWell(
+            key: const ValueKey('bill-booking-fee'),
+            borderRadius: BorderRadius.circular(AppRadius.inner),
+            onTap: _savingBooking
+                ? null
+                : () => _toggleBooking(!_chargeBooking),
+            child: SizedBox(
+              height: 48,
+              child: Row(
+                children: [
+                  GlassWindowTick(on: _chargeBooking),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      l10n.bookingFee,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppStyle.body.copyWith(color: AppColors.ink),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    Money.amount(_bookingFee),
+                    maxLines: 1,
+                    softWrap: false,
+                    style: AppStyle.body.copyWith(
+                      color: _chargeBooking ? AppColors.ink : AppColors.ink3,
+                      decoration: _chargeBooking
+                          ? null
+                          : TextDecoration.lineThrough,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+    ];
+
+    return GlassOrderWindow(
+      title: glassOrderWindowTitle(l10n, widget.order),
+      subtitle: glassOrderWindowSubtitle(l10n, widget.order),
+      check: GlassWindowCheck(order: widget.order),
+      backEnabled: !_busy,
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (_error != null) ...[
-            Container(
-              padding: const EdgeInsets.all(AppSpace.s3),
-              decoration: BoxDecoration(
-                color: AppColors.backgroundErrorSoft,
-                borderRadius: BorderRadius.circular(AppRadius.r10),
-              ),
-              child: Text(
-                _error!,
-                style: AppStyle.paraSm.copyWith(color: AppColors.textError),
-              ),
-            ),
-            const SizedBox(height: AppSpace.s3),
-          ],
-          // What the paper will say, before it says it.
-          _SumLine(
-            label: chosen.isEmpty
-                ? l10n.billPickerNothingPicked
-                : '${_whoLabel(l10n, chosen)} · '
-                      '${l10n.billPickerDishes(_chosenDishes)}',
-            value: Money.amount(_food),
+          GlassWindowHead(
+            title: l10n.billPickerTitle,
+            subtitle: [
+              table.isEmpty ? '№ ${widget.order.publicNumber}' : table,
+              l10n.billPickerByRounds,
+            ].join(' · '),
           ),
-          if (widget.order.serviceChargePercent != null)
-            _SumLine(
-              label: l10n.billPickerService(
-                widget.order.serviceChargePercent!.round(),
+          const SizedBox(height: 12),
+          Expanded(
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // Выбирать нечего: на счёте одно время. Ряд «все заказы
+                  // одним счётом» над пустотой выглядел поломкой.
+                  if (_servicesOnly)
+                    Text(
+                      l10n.billPickerTimeOnly,
+                      style: AppStyle.body.copyWith(
+                        color: AppColors.ink3,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    )
+                  else ...[
+                    // The whole-table case is a row of the same list, not a
+                    // pair of "select all / none" buttons floating above it.
+                    _AllRoundsRow(
+                      on: _all,
+                      total: Money.amount(
+                        _quote(_rounds.where((r) => r.billable.isNotEmpty)),
+                      ),
+                      label: l10n.billPickerAllInOne,
+                      onTap: () => setState(() => _all = !_all),
+                    ),
+                    for (var i = 0; i < _rounds.length; i += 2) ...[
+                      const SizedBox(height: 10),
+                      IntrinsicHeight(
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            for (var j = i; j < i + 2; j++) ...[
+                              if (j > i) const SizedBox(width: 10),
+                              Expanded(
+                                child: j < _rounds.length
+                                    ? _RoundCard(
+                                        round: _rounds[j],
+                                        picked:
+                                            !_all &&
+                                            _picked.contains(_rounds[j].number),
+                                        dimmed: _all,
+                                        busy: _busy,
+                                        onToggle: () =>
+                                            _toggleRound(_rounds[j]),
+                                        onReprint: () =>
+                                            _print(reprint: _rounds[j]),
+                                      )
+                                    : const SizedBox.shrink(),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ],
+                  ],
+                ],
               ),
-              value: Money.amount(_service),
             ),
-          if (_discount > 0)
-            _SumLine(
-              label: l10n.billPickerDiscountShare,
-              value: '−${Money.amount(_discount)}',
-              color: AppColors.textSuccess,
-            ),
-          // Своей строкой, как и на карточке: кассир должен видеть, из чего
-          // сложилась бумага, до того как её напечатает.
-          for (final service in widget.order.serviceCharges)
-            if (_amountOf(service) > 0)
-              _SumLine(
-                label: service.isPercent
-                    ? '${service.nameForLang(LanguageProvider.instance.lang)} '
-                          '${service.amount.round()}%'
-                    : service.nameForLang(LanguageProvider.instance.lang),
-                value: service.isDiscount
-                    ? '−${Money.amount(_amountOf(service))}'
-                    : Money.amount(_amountOf(service)),
-                color: service.isDiscount ? AppColors.textSuccess : null,
-              ),
-          // The table charge, with a tick. It used not to appear on this
-          // screen at all, so a cashier printing a bill could neither see it
-          // nor take it off.
-          if (_bookingFee > 0 && _isWholeOrder)
-            Row(
+          ),
+          if (_error != null) ...[
+            const SizedBox(height: 10),
+            GlassWindowNote(text: _error!, maxLines: 6),
+          ],
+          const SizedBox(height: 12),
+          const GlassHair(),
+          const SizedBox(height: 12),
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                SizedBox(
-                  width: 24,
-                  height: 24,
-                  child: Checkbox(
-                    value: _chargeBooking,
-                    onChanged: _savingBooking
-                        ? null
-                        : (v) => _toggleBooking(v ?? false),
-                  ),
-                ),
-                const SizedBox(width: AppSpace.s2),
                 Expanded(
-                  child: Text(
-                    l10n.bookingFee,
-                    style: AppStyle.paraSm.copyWith(
-                      color: AppColors.textSecondary,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxHeight: 200),
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        mainAxisSize: MainAxisSize.min,
+                        children: paper,
+                      ),
                     ),
                   ),
                 ),
-                Text(
-                  Money.amount(_bookingFee),
-                  style: AppStyle.paraSm.copyWith(
-                    color: _chargeBooking
-                        ? AppColors.textPrimary
-                        : AppColors.textDisabled,
-                    decoration: _chargeBooking
-                        ? null
-                        : TextDecoration.lineThrough,
-                    fontFeatures: const [FontFeature.tabularFigures()],
+                const SizedBox(width: 20),
+                Container(width: 1, color: AppColors.hair),
+                const SizedBox(width: 20),
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.baseline,
+                          textBaseline: TextBaseline.alphabetic,
+                          children: [
+                            Text(
+                              l10n.billPickerOnTheBill,
+                              maxLines: 1,
+                              style: const TextStyle(
+                                fontFamily: AppStyle.fontFamily,
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.ink2,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerRight,
+                                child: Text(
+                                  Money.format(_estimate),
+                                  maxLines: 1,
+                                  softWrap: false,
+                                  style: AppStyle.tableNumber.copyWith(
+                                    color: AppColors.ink,
+                                    fontWeight: FontWeight.w800,
+                                    height: 44 / 40,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      GlassPrimaryButton(
+                        key: const ValueKey('bill-picker-print'),
+                        label: _printLabel(l10n, chosen),
+                        icon: Icons.print_outlined,
+                        busy: _busy,
+                        onPressed: (chosen.isEmpty && !_servicesOnly) || _busy
+                            ? null
+                            : () => _print(),
+                      ),
+                    ],
                   ),
                 ),
               ],
             ),
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 4),
-            child: Divider(height: 1, color: AppColors.borderDefault),
           ),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
-            children: [
-              Expanded(
-                child: Text(
-                  l10n.billPickerOnTheBill,
-                  style: AppStyle.labelSm.copyWith(
-                    color: AppColors.textPrimary,
-                  ),
-                ),
-              ),
-              Text(
-                Money.format(_estimate),
-                style: AppStyle.h4Semibold.copyWith(
-                  color: AppColors.textPrimary,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpace.s3),
-          DsButton.primary(
-            label: _printLabel(l10n, chosen),
-            icon: Icons.print_outlined,
-            expand: true,
-            busy: _busy,
-            onPressed: (chosen.isEmpty && !_servicesOnly) || _busy
-                ? null
-                : () => _print(),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // Выбирать нечего: на счёте одно время. Ряд «все заказы одним
-          // счётом» над пустотой выглядел поломкой.
-          if (_servicesOnly)
-            Padding(
-              padding: const EdgeInsets.only(bottom: AppSpace.s2),
-              child: Text(
-                l10n.billPickerTimeOnly,
-                style: AppStyle.paraSm.copyWith(color: AppColors.textTertiary),
-              ),
-            )
-          else ...[
-            // The whole-table case is a row of the same list, not a pair of
-            // "select all / none" buttons floating above it.
-            _AllRoundsRow(
-              on: _all,
-              total: Money.amount(
-                _quote(_rounds.where((r) => r.billable.isNotEmpty)),
-              ),
-              label: l10n.billPickerAllInOne,
-              onTap: () => setState(() => _all = !_all),
-            ),
-            const SizedBox(height: 10),
-            for (final round in _rounds) ...[
-              _RoundCard(
-                round: round,
-                picked: !_all && _picked.contains(round.number),
-                dimmed: _all,
-                busy: _busy,
-                onToggle: () => _toggleRound(round),
-                onReprint: () => _print(reprint: round),
-              ),
-              const SizedBox(height: 10),
-            ],
-          ],
         ],
       ),
     );
@@ -506,7 +582,7 @@ class _BillPickerDrawerState extends State<BillPickerDrawer> {
   }
 }
 
-/// One line of the running total under the list.
+/// One line of the running total under the list: 36 px, 15/600 и 15/700.
 class _SumLine extends StatelessWidget {
   const _SumLine({required this.label, required this.value, this.color});
 
@@ -516,56 +592,30 @@ class _SumLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 1),
+    return SizedBox(
+      height: 36,
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.baseline,
-        textBaseline: TextBaseline.alphabetic,
         children: [
           Expanded(
             child: Text(
               label,
-              style: AppStyle.paraSm.copyWith(color: AppColors.textTertiary),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
+              style: AppStyle.body.copyWith(
+                color: AppColors.ink2,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
           const SizedBox(width: AppSpace.s3),
           Text(
             value,
-            style: AppStyle.paraSm.copyWith(
-              color: color ?? AppColors.textPrimary,
-              fontFeatures: const [FontFeature.tabularFigures()],
-            ),
+            maxLines: 1,
+            softWrap: false,
+            style: AppStyle.body.copyWith(color: color ?? AppColors.ink),
           ),
         ],
       ),
-    );
-  }
-}
-
-/// The square tick the rows share.
-class _Tick extends StatelessWidget {
-  const _Tick({required this.on});
-
-  final bool on;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 24,
-      height: 24,
-      decoration: BoxDecoration(
-        color: on ? AppColors.ink : AppColors.white,
-        borderRadius: BorderRadius.circular(7),
-        border: Border.all(
-          color: on ? AppColors.ink : AppColors.borderStrong,
-          width: 1.5,
-        ),
-      ),
-      child: on
-          ? const Icon(Icons.check, size: 15, color: AppColors.white)
-          : null,
     );
   }
 }
@@ -586,42 +636,49 @@ class _AllRoundsRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(AppRadius.r12),
-      child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: on ? AppColors.soft : AppColors.backgroundDefault,
-          borderRadius: BorderRadius.circular(AppRadius.r12),
-          border: Border.all(
-            color: on ? AppColors.ink : Colors.transparent,
-            width: 1.5,
-          ),
+    return Material(
+      color: on ? AppColors.soft : AppColors.glassStrong,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.r14),
+        side: BorderSide(
+          color: on ? AppColors.ink : Colors.transparent,
+          width: 2,
         ),
-        child: Row(
-          children: [
-            _Tick(on: on),
-            const SizedBox(width: AppSpace.s3),
-            Expanded(
-              child: Text(
-                label,
-                style: AppStyle.labelSm.copyWith(
-                  color: AppColors.textPrimary,
-                  fontWeight: FontWeight.w700,
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: SizedBox(
+          height: 60,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Row(
+              children: [
+                GlassWindowTick(on: on),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontFamily: AppStyle.fontFamily,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.ink,
+                    ),
+                  ),
                 ),
-              ),
+                const SizedBox(width: AppSpace.s3),
+                Text(
+                  total,
+                  maxLines: 1,
+                  softWrap: false,
+                  style: AppStyle.sum.copyWith(color: AppColors.ink),
+                ),
+              ],
             ),
-            const SizedBox(width: AppSpace.s3),
-            Text(
-              total,
-              style: AppStyle.labelSm.copyWith(
-                color: AppColors.textPrimary,
-                fontWeight: FontWeight.w700,
-                fontFeatures: const [FontFeature.tabularFigures()],
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
@@ -654,172 +711,162 @@ class _RoundCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = l10nOf(context);
     final lang = LanguageProvider.instance.lang;
+    final headInk = round.printed ? AppColors.ink2 : AppColors.ink;
 
     return Opacity(
       opacity: dimmed ? 0.6 : 1,
-      child: Container(
-        decoration: BoxDecoration(
-          color: picked ? AppColors.soft : AppColors.white,
-          borderRadius: BorderRadius.circular(AppRadius.r14),
-          border: Border.all(
-            color: picked ? AppColors.ink : AppColors.borderDefault,
-            width: picked ? 1.5 : 1,
-          ),
-        ),
-        clipBehavior: Clip.antiAlias,
+      child: GlassSurface(
+        level: GlassLevel.strong,
+        radius: AppRadius.r14,
+        blur: false,
+        clip: true,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             InkWell(
               onTap: round.printed || dimmed ? null : onToggle,
-              child: Container(
-                color: round.printed
-                    ? AppColors.backgroundTertiary
-                    : Colors.transparent,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 12,
-                ),
-                child: Row(
-                  children: [
-                    // A round already on paper is locked rather than ticked:
-                    // ticking it again would quietly print a second bill for
-                    // money that has been asked for once.
-                    if (round.printed)
-                      const SizedBox(
-                        width: 24,
-                        height: 24,
-                        child: Icon(
-                          Icons.lock_outline,
-                          size: 16,
-                          color: AppColors.textFaint,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(14, 12, 14, 0),
+                child: SizedBox(
+                  height: 48,
+                  child: Row(
+                    children: [
+                      // A round already on paper is locked rather than
+                      // ticked: ticking it again would quietly print a second
+                      // bill for money that has been asked for once.
+                      Opacity(
+                        opacity: round.printed ? 0.55 : 1,
+                        child: GlassWindowTick(
+                          on: picked,
+                          locked: round.printed,
                         ),
-                      )
-                    else
-                      _Tick(on: picked),
-                    const SizedBox(width: AppSpace.s3),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            _heading(l10n),
-                            style: AppStyle.labelSm.copyWith(
-                              color: round.printed
-                                  ? AppColors.textSecondary
-                                  : AppColors.textPrimary,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          if (round.printed)
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(
-                                  Icons.check,
-                                  size: 13,
-                                  color: AppColors.textSuccess,
-                                ),
-                                const SizedBox(width: 6),
-                                Text(
-                                  l10n.billPickerAlreadyPrinted,
-                                  style: AppStyle.paraXs.copyWith(
-                                    color: AppColors.textSuccess,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ],
-                            )
-                          else
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
                             Text(
-                              _meta(l10n),
-                              style: AppStyle.paraXs.copyWith(
-                                color: AppColors.textTertiary,
+                              _heading(l10n),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppStyle.body.copyWith(
+                                color: headInk,
+                                fontWeight: FontWeight.w800,
                               ),
                             ),
-                        ],
+                            const SizedBox(height: 1),
+                            if (round.printed)
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const GlassGlyph.of(
+                                    Icons.check,
+                                    size: 14,
+                                    color: AppColors.ok,
+                                  ),
+                                  const SizedBox(width: 5),
+                                  Flexible(
+                                    child: Text(
+                                      l10n.billPickerAlreadyPrinted,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: AppStyle.caption.copyWith(
+                                        color: AppColors.ok,
+                                        fontWeight: FontWeight.w700,
+                                        height: 16 / 13,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              )
+                            else
+                              Text(
+                                _meta(l10n),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppStyle.caption.copyWith(
+                                  color: AppColors.ink3,
+                                  height: 16 / 13,
+                                ),
+                              ),
+                          ],
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: AppSpace.s3),
-                    Text(
-                      Money.amount(round.subtotal),
-                      style: AppStyle.labelMd.copyWith(
-                        color: round.printed
-                            ? AppColors.textSecondary
-                            : AppColors.textPrimary,
-                        fontWeight: FontWeight.w700,
-                        fontFeatures: const [FontFeature.tabularFigures()],
+                      const SizedBox(width: 12),
+                      Text(
+                        Money.amount(round.subtotal),
+                        maxLines: 1,
+                        softWrap: false,
+                        style: TextStyle(
+                          fontFamily: AppStyle.fontFamily,
+                          fontSize: 17,
+                          fontWeight: FontWeight.w800,
+                          color: headInk,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
 
-            // The dishes, for reading only. With no control here the drawer
+            // The dishes, for reading only. With no control here the window
             // never offers a split it cannot print.
             Padding(
-              padding: const EdgeInsets.only(
-                left: 50,
-                right: 14,
-                bottom: AppSpace.s3,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (final item in round.items)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 2),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              item.nameForLang(lang),
-                              style: _lineStyle(item),
+              padding: const EdgeInsets.fromLTRB(54, 4, 14, 12),
+              child: Opacity(
+                opacity: 0.7,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final item in round.items)
+                      SizedBox(
+                        height: 30,
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                item.nameForLang(lang),
+                                style: _lineStyle(item),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Text(
+                              '${item.quantity} × ${Money.amount(item.unitPrice)}',
                               maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                              softWrap: false,
+                              style: _lineStyle(item),
                             ),
-                          ),
-                          const SizedBox(width: 10),
-                          Text(
-                            '${item.quantity} × ${Money.amount(item.unitPrice)}',
-                            style: _lineStyle(item).copyWith(
-                              fontFeatures: const [
-                                FontFeature.tabularFigures(),
-                              ],
-                            ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
             ),
 
             // Asking again for a paper that has already been out is sometimes
             // exactly what the cashier wants — so it is said, not forbidden,
             // and it is a button of its own rather than a tick.
-            if (round.printed)
-              InkWell(
-                onTap: busy ? null : onReprint,
-                child: Container(
-                  height: 40,
-                  alignment: Alignment.center,
-                  decoration: const BoxDecoration(
-                    color: AppColors.white,
-                    border: Border(
-                      top: BorderSide(color: AppColors.borderDefault),
-                    ),
-                  ),
-                  child: Text(
-                    l10n.billPickerReprint,
-                    style: AppStyle.b3Semibold.copyWith(
-                      color: AppColors.textBrand,
-                    ),
+            if (round.printed) ...[
+              const Spacer(),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(54, 0, 14, 12),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: GlassWindowSoftPill(
+                    label: l10n.billPickerReprint,
+                    icon: Icons.print_outlined,
+                    height: 48,
+                    onPressed: busy ? null : onReprint,
                   ),
                 ),
               ),
+            ],
           ],
         ),
       ),
@@ -843,26 +890,30 @@ class _RoundCard extends StatelessWidget {
     return off > 0 ? '$dishes · ${l10n.billPickerCancelled(off)}' : dishes;
   }
 
-  TextStyle _lineStyle(PosOrderItem item) => AppStyle.paraSm.copyWith(
-    color: item.billed ? AppColors.textSecondary : AppColors.textFaint,
+  TextStyle _lineStyle(PosOrderItem item) => AppStyle.body.copyWith(
+    fontWeight: FontWeight.w600,
+    height: 18 / 15,
+    color: item.billed ? AppColors.ink2 : AppColors.ink3,
     decoration: item.billed ? null : TextDecoration.lineThrough,
   );
 }
 
-/// Открывает шторку — одну.
+/// Открывает окно — одно.
 ///
 /// Нажатия, накопившиеся, пока тяжёлая карточка перерисовывалась, приходили
-/// в старое дерево, и каждое открывало свою шторку поверх предыдущей. Пока
+/// в старое дерево, и каждое открывало своё окно поверх предыдущего. Пока
 /// поверх карточки уже что-то открыто, её маршрут не верхний — нажатие
-/// ничего не делает. Без общего флага: шторка, закрытая как угодно, не
+/// ничего не делает. Без общего флага: окно, закрытое как угодно, не
 /// оставит его поднятым.
 Future<void> showBillPicker(
   BuildContext context, {
   required PosOrder order,
+  String? backLabel,
 }) async {
   if (ModalRoute.of(context)?.isCurrent == false) return;
-  await showDsDrawer<void>(
+  await showGlassOrderWindow<void>(
     context: context,
+    backLabel: backLabel,
     builder: (_) => BillPickerDrawer(order: order),
   );
 }

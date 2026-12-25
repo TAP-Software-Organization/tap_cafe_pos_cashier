@@ -7153,4 +7153,59 @@ class AppLocalizationsTk extends AppLocalizations {
   String orderGlassMoreRegions(int count) {
     return 'Ýene $count';
   }
+
+  @override
+  String get orderWinGlassToOrder => 'Sargyda';
+
+  @override
+  String get orderWinGlassMoveToTable => 'Stola';
+
+  @override
+  String get orderWinGlassMoveWhere => 'Nirä';
+
+  @override
+  String get orderWinGlassMovePick => 'Stoly ýa-da sargyt görnüşini saýlaň';
+
+  @override
+  String get orderWinGlassBooked => 'bron';
+
+  @override
+  String orderWinGlassSeats(int count) {
+    return '$count orun';
+  }
+
+  @override
+  String orderWinGlassOf(int picked, int total) {
+    return '$total-den $picked';
+  }
+
+  @override
+  String get orderWinGlassSplitInto => 'Täze hasaba';
+
+  @override
+  String get orderWinGlassVoidHint =>
+      'Ýatyrylan töleg sargytdan aýrylýar — sargyt ýene tölenmedik bolýar';
+
+  @override
+  String orderWinGlassBillNo(int number) {
+    return 'Hasap №$number';
+  }
+
+  @override
+  String get orderWinGlassCourierNow => 'Häzir sargytda';
+
+  @override
+  String orderWinGlassAssignedAt(String time) {
+    return '$time bellenildi';
+  }
+
+  @override
+  String get orderWinGlassCourierPays => 'Kurýer alanda töleýär';
+
+  @override
+  String get orderWinGlassFromGuest => 'Myhmandan alar';
+
+  @override
+  String get orderWinGlassFeeToCourier =>
+      'Eltip bermegi kurýer myhmandan alýar';
 }

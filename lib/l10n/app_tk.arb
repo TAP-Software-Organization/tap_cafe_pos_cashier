@@ -2737,5 +2737,51 @@
   "orderGlassCookBy": "{time} taýýarlamaly",
   "orderGlassPerUnit": "{price} bir paý",
   "orderGlassFeeFromBranch": "Hasaba şahamçanyň eltip bermek bahasy goşular",
-  "orderGlassMoreRegions": "Ýene {count}"
+  "orderGlassMoreRegions": "Ýene {count}",
+  "orderWinGlassToOrder": "Sargyda",
+  "orderWinGlassMoveToTable": "Stola",
+  "orderWinGlassMoveWhere": "Nirä",
+  "orderWinGlassMovePick": "Stoly ýa-da sargyt görnüşini saýlaň",
+  "orderWinGlassBooked": "bron",
+  "orderWinGlassSeats": "{count} orun",
+  "@orderWinGlassSeats": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "orderWinGlassOf": "{total}-den {picked}",
+  "@orderWinGlassOf": {
+    "placeholders": {
+      "picked": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "orderWinGlassSplitInto": "Täze hasaba",
+  "orderWinGlassVoidHint": "Ýatyrylan töleg sargytdan aýrylýar — sargyt ýene tölenmedik bolýar",
+  "orderWinGlassBillNo": "Hasap №{number}",
+  "@orderWinGlassBillNo": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "orderWinGlassCourierNow": "Häzir sargytda",
+  "orderWinGlassAssignedAt": "{time} bellenildi",
+  "@orderWinGlassAssignedAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "orderWinGlassCourierPays": "Kurýer alanda töleýär",
+  "orderWinGlassFromGuest": "Myhmandan alar",
+  "orderWinGlassFeeToCourier": "Eltip bermegi kurýer myhmandan alýar"
 }

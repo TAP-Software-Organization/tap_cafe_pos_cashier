@@ -8,8 +8,7 @@ import '../services/orders_api_service.dart';
 import '../utils/colors.dart';
 import '../utils/money.dart';
 import '../utils/style.dart';
-import '../utils/tokens.dart';
-import 'glass_order_parts.dart';
+import 'ds/ds.dart';
 
 /// На какой счёт занятого стола пойдут блюда.
 ///
@@ -114,69 +113,137 @@ class _TableBillChoiceState extends State<TableBillChoice> {
     final bloc = context.read<CartBloc>();
     final picked = cart.newBill ? null : cart.billOrderId ?? main.id;
 
-    return Column(
+    final bills = [
+      main,
+      for (final b in _bills)
+        if (b.id != main.id) b,
+    ];
+
+    return Padding(
       key: const ValueKey('table-bill-choice'),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          l10n.billChoiceTitle,
-          style: AppStyle.caption.copyWith(
-            color: AppColors.ink3,
-            fontWeight: FontWeight.w800,
+      padding: const EdgeInsets.only(top: 8, bottom: 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: Text(
+              l10n.billChoiceTitle,
+              style: AppStyle.caption.copyWith(
+                color: AppColors.ink2,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
           ),
-        ),
-        const SizedBox(height: AppSpace.s2),
-        for (final bill in [
-          main,
-          for (final b in _bills)
-            if (b.id != main.id) b,
-        ]) ...[
-          _Choice(
-            key: ValueKey('bill-choice-${bill.id}'),
-            title: l10n.billChoiceAdd(bill.publicNumber),
-            caption: [
-              if (bill.tableId != _tableId) ?bill.tableName,
-              Money.format(bill.amountDue),
-              if (bill.billRequested) l10n.billAsked,
-            ].join(' · '),
-            selected: picked == bill.id,
-            onTap: () => bloc.add(_pick(bill)),
+          const SizedBox(height: 6),
+          // Счета стола таблетками, как в чеке на макете, и «+» — новый.
+          // В каждой — сколько к оплате: кассир выбирает счёт по сумме, не
+          // переключая их по очереди.
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final bill in bills)
+                _BillPill(
+                  key: ValueKey('bill-choice-${bill.id}'),
+                  title: '№${bill.publicNumber}',
+                  caption: [
+                    if (bill.tableId != _tableId) ?bill.tableName,
+                    Money.format(bill.amountDue),
+                    if (bill.billRequested) l10n.billAsked,
+                  ].join(' · '),
+                  tooltip: l10n.billChoiceAdd(bill.publicNumber),
+                  selected: picked == bill.id,
+                  onPressed: () => bloc.add(_pick(bill)),
+                ),
+              _BillPill(
+                key: const ValueKey('bill-choice-new'),
+                icon: Icons.add,
+                title: l10n.billChoiceNew,
+                selected: cart.newBill,
+                onPressed: () => bloc.add(const CartPickBill(newBill: true)),
+              ),
+            ],
           ),
+          if (cart.newBill) ...[
+            const SizedBox(height: 6),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Text(
+                l10n.billChoiceNewHint,
+                style: AppStyle.caption.copyWith(color: AppColors.ink3),
+              ),
+            ),
+          ],
         ],
-        _Choice(
-          key: const ValueKey('bill-choice-new'),
-          title: l10n.billChoiceNew,
-          caption: l10n.billChoiceNewHint,
-          selected: cart.newBill,
-          onTap: () => bloc.add(const CartPickBill(newBill: true)),
-        ),
-        const SizedBox(height: 10),
-      ],
+      ),
     );
   }
 }
 
-class _Choice extends StatelessWidget {
-  const _Choice({
+/// Таблетка счёта: «№214 · 85.00 m», у чужого стола и запрошенного счёта —
+/// с пометкой. Длинная подпись переносится на вторую строку, а не режется.
+class _BillPill extends StatelessWidget {
+  const _BillPill({
     super.key,
     required this.title,
-    required this.caption,
     required this.selected,
-    required this.onTap,
+    required this.onPressed,
+    this.caption,
+    this.icon,
+    this.tooltip,
   });
 
   final String title;
-  final String caption;
+  final String? caption;
+  final IconData? icon;
+  final String? tooltip;
   final bool selected;
-  final VoidCallback onTap;
+  final VoidCallback onPressed;
 
   @override
   Widget build(BuildContext context) {
-    return GlassChoiceRow(
-      title: title,
-      subtitle: caption,
-      selected: selected,
-      onTap: onTap,
+    final fg = selected ? AppColors.onSelected : AppColors.ink;
+    final muted = selected ? AppColors.onSelectedMuted : AppColors.ink2;
+    final titleStyle = AppStyle.label.copyWith(
+      color: fg,
+      height: 18 / 14,
+      fontWeight: selected ? FontWeight.w800 : FontWeight.w700,
     );
+    final captionStyle = AppStyle.label.copyWith(
+      color: muted,
+      height: 18 / 14,
+      fontWeight: FontWeight.w600,
+    );
+    final pill = Semantics(
+      button: true,
+      selected: selected ? true : null,
+      child: GlassSurface(
+        level: selected ? GlassLevel.selected : GlassLevel.strong,
+        radius: 20,
+        blur: false,
+        onTap: onPressed,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 32),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (icon != null) ...[
+                GlassGlyph.of(icon, size: 18, color: fg),
+                const SizedBox(width: 6),
+              ],
+              Text(title, maxLines: 1, softWrap: false, style: titleStyle),
+              if (caption != null) ...[
+                Text(' · ', style: captionStyle),
+                Flexible(child: Text(caption!, style: captionStyle)),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+    return tooltip == null ? pill : Tooltip(message: tooltip, child: pill);
   }
 }
