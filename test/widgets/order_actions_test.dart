@@ -325,6 +325,56 @@ void main() {
     });
   });
 
+  // «Назначить курьера» — только там, где её показывала панель доставки.
+  // На сорванной доставке курьера меняют через возврат денег первому, и
+  // прямое назначение этот возврат обошло бы.
+  testWidgets('назначить курьера можно не на всякой стадии', (tester) async {
+    final order = deliveryOrder(status: 'READY', paid: 120);
+    final (a, harness) = await _actions(tester, order, delivery: run(null));
+    // Курьера на заказе нет ни на одной стадии — решает только стадия.
+    final nobody = harness.couriers.state.copyWith(
+      byOrder: {order.id: run(null)},
+    );
+
+    const allowed = {
+      DeliveryStage.noCourier,
+      DeliveryStage.cooking,
+      DeliveryStage.courierToPay,
+      DeliveryStage.paidOnline,
+      DeliveryStage.paidWaiting,
+    };
+    for (final stage in DeliveryStage.values) {
+      final actions = OrderActions(
+        a.context,
+        order,
+        stage: stage,
+        couriers: nobody,
+      );
+      expect(
+        actions.canAssignCourier,
+        allowed.contains(stage),
+        reason: '$stage',
+      );
+      if (!allowed.contains(stage)) {
+        expect(
+          actions.deliveryNextMove,
+          isNot(DeliveryNextMove.assign),
+          reason: '$stage',
+        );
+      }
+    }
+    // Сорванная доставка: одного хода нет, выбор — в карточке.
+    expect(
+      OrderActions(
+        a.context,
+        order,
+        stage: DeliveryStage.failed,
+        couriers: nobody,
+      ).deliveryNextMove,
+      DeliveryNextMove.open,
+    );
+  });
+
   group('действия доходят до бокса тем же вызовом', () {
     testWidgets('оплата курьера — наличными на сумму курьера', (tester) async {
       final (a, harness) = await _actions(

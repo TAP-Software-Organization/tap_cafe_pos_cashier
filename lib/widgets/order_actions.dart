@@ -549,11 +549,28 @@ class OrderActions {
   /// Бокс ответил, кто везёт заказ (пусть даже «никто»).
   bool get _knowsRun => (couriers?.knows(order.id) ?? false) && _run != null;
 
-  /// «Назначить курьера»: кассир раздаёт доставки, и курьера ещё нет.
+  /// Стадии, на которых панель доставки предлагает назвать курьера.
+  ///
+  /// Не «сорвалась»: там заказ передают другому только через возврат денег
+  /// первому курьеру («Передать другому» в панели). И не после того, как
+  /// курьер уехал или довёз: дальше доставка его, а что случится — придёт
+  /// синхронизацией.
+  static const assignStages = <DeliveryStage>{
+    DeliveryStage.noCourier,
+    DeliveryStage.cooking,
+    DeliveryStage.courierToPay,
+    DeliveryStage.paidOnline,
+    DeliveryStage.paidWaiting,
+  };
+
+  /// «Назначить курьера»: кассир раздаёт доставки, курьера ещё нет, и стадия
+  /// это допускает ([assignStages]) — на тех же стадиях кнопку показывает
+  /// панель доставки.
   bool get canAssignCourier =>
       hasLiveActions &&
       showsDeliveryPanel &&
       _knowsRun &&
+      assignStages.contains(stage) &&
       DeliveryMoves.offersAssign(_run!, mayAssignCourier);
 
   /// Выбрать курьера из шторки и назначить (или сменить).
