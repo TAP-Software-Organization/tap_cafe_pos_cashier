@@ -144,7 +144,7 @@ void main() {
 
   testWidgets('поиск достаёт блюдо из свёрнутой папки', (tester) async {
     await pump(tester);
-    await tester.enterText(find.byType(TextField), 'зелен');
+    await tester.enterText(find.byType(TextField), 'зелён');
     await tester.pumpAndSettle();
     expect(find.text('Зелёный'), findsOneWidget);
     expect(find.text('Супы'), findsNothing);
@@ -188,6 +188,8 @@ void main() {
       control.state.copyWith(isDeleting: false, error: kCategoryOnlyHidden),
     );
     await tester.pump();
+    // Сообщение рисуется кадром позже, чем приходит состояние.
+    await tester.pump(const Duration(milliseconds: 300));
     expect(find.textContaining('только скрыта'), findsOneWidget);
   });
 }
