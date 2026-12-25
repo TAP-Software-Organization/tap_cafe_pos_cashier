@@ -552,7 +552,13 @@ void _tiles() {
     tester,
   ) async {
     await _pumpOwner(tester, sectionWide);
-    for (final section in ['Сервис', 'Доставка', 'Часы работы']) {
+    // «Сервис»: красная плитка — «Добавить услугу»; «Сохранить» платы за
+    // бронь — чёрная кнопка в её части.
+    await _open(tester, 'Сервис');
+    expect(_tileLabels(tester), ['Добавить услугу']);
+    expect(_redTiles(tester), 1);
+    expect(find.byKey(const ValueKey('booking_fee_save')), findsOneWidget);
+    for (final section in ['Доставка', 'Часы работы']) {
       await _open(tester, section);
       expect(_tileLabels(tester).first, 'Сохранить', reason: section);
       expect(_redTiles(tester), 1, reason: section);

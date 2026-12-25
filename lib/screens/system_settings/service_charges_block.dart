@@ -35,7 +35,14 @@ class ServiceChargesBlock extends StatefulWidget {
     this.api,
     this.tablesApi,
     this.addByTile = false,
+    this.canAddNew,
   });
+
+  /// Можно ли сейчас открыть форму новой услуги: блок загружен, формы нет,
+  /// сохранение не идёт. Экран слушает это и выключает свою плитку
+  /// «Добавить услугу» — иначе она сбрасывала набранное, а посреди
+  /// сохранения услуги на несколько залов меняла значения оставшихся строк.
+  final ValueNotifier<bool>? canAddNew;
 
   /// «Добавить услугу» — плиткой справа от карточки раздела; своей кнопки
   /// под списком тогда нет.
@@ -149,7 +156,17 @@ class ServiceChargesBlockState extends State<ServiceChargesBlock> {
     return out.isEmpty ? null : out.join(' · ');
   }
 
+  bool get _canAddNew => !_loading && !_saving && _editing == null;
+
+  @override
+  void setState(VoidCallback fn) {
+    super.setState(fn);
+    widget.canAddNew?.value = _canAddNew;
+  }
+
   void _openForm([ServiceGroup? group]) {
+    // Посреди сохранения форму не трогаем: её значения уже пишутся.
+    if (_saving) return;
     final row = group?.first;
     setState(() {
       _editing = row?.id ?? '';
@@ -204,6 +221,17 @@ class ServiceChargesBlockState extends State<ServiceChargesBlock> {
       return;
     }
 
+    // Всё, что уйдёт на бокс, снято с формы до первого запроса: сохранение
+    // услуги на несколько залов — цикл запросов, и каждая строка должна
+    // получить одни и те же значения, что бы ни случилось с формой по пути.
+    final direction = _direction;
+    final type = _type;
+    final auto = _auto;
+    final onBooking = _onBooking;
+    final editingRows = _editingRows;
+    final chosen = _where;
+    final floor = _floor;
+
     setState(() {
       _saving = true;
       _error = null;
@@ -211,18 +239,18 @@ class ServiceChargesBlockState extends State<ServiceChargesBlock> {
     try {
       // Стол зала, выбранного целиком, отдельно не пишется — иначе заказ за
       // ним получил бы услугу дважды. Ничего не отмечено — значит везде.
-      var where = normalizeWhere(_where, _floor);
+      var where = normalizeWhere(chosen, floor);
       if (where.isEmpty) where = const ServiceWhere(everywhere: true);
-      final plan = planServiceSave(_editingRows, where);
+      final plan = planServiceSave(editingRows, where);
       Future<void> write(ServiceChargeRow row, [ServicePlace? place]) =>
           _api.updateServiceCharge(
             row.id,
             name: name,
-            direction: _direction,
-            chargeType: _type,
-            isAuto: _auto,
+            direction: direction,
+            chargeType: type,
+            isAuto: auto,
             staffSharePercent: share,
-            onBooking: _onBooking,
+            onBooking: onBooking,
             amount: amount,
             hallId: place?.hallId,
             tableId: place?.tableId,
@@ -238,11 +266,11 @@ class ServiceChargesBlockState extends State<ServiceChargesBlock> {
       for (final place in plan.create) {
         await _api.createServiceCharge(
           name: name,
-          direction: _direction,
-          chargeType: _type,
-          isAuto: _auto,
+          direction: direction,
+          chargeType: type,
+          isAuto: auto,
           staffSharePercent: share,
-          onBooking: _onBooking,
+          onBooking: onBooking,
           amount: amount,
           hallId: place.hallId,
           tableId: place.tableId,
@@ -281,7 +309,9 @@ class ServiceChargesBlockState extends State<ServiceChargesBlock> {
   }
 
   /// Форма новой услуги — по плитке «Добавить услугу» справа.
-  void openNewForm() => _openForm();
+  void openNewForm() {
+    if (_canAddNew) _openForm();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -601,7 +631,8 @@ class ServiceChargesBlockState extends State<ServiceChargesBlock> {
               GlassChoicePill(
                 label: l10n.serviceChargeWholeHall,
                 selected: _where.hallIds.contains(hall.id),
-                onPressed: () => setState(() => _where = toggleHall(_where, hall)),
+                onPressed: () =>
+                    setState(() => _where = toggleHall(_where, hall)),
               ),
             ],
           ),

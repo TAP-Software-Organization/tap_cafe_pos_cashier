@@ -55,6 +55,7 @@ class _ServiceChargeTabState extends State<ServiceChargeTab> {
   @override
   void dispose() {
     _bookingFee.dispose();
+    _canAddCharge.dispose();
     super.dispose();
   }
 
@@ -120,6 +121,9 @@ class _ServiceChargeTabState extends State<ServiceChargeTab> {
 
   final _charges = GlobalKey<ServiceChargesBlockState>();
 
+  /// Блок услуг говорит, можно ли открыть форму новой услуги.
+  final _canAddCharge = ValueNotifier<bool>(false);
+
   @override
   Widget build(BuildContext context) {
     final l10n = l10nOf(context);
@@ -137,17 +141,18 @@ class _ServiceChargeTabState extends State<ServiceChargeTab> {
             loading: _loading,
             actions: [
               if (!_loading) ...[
-                GlassSectionAction(
-                  label: _savingFee ? '…' : l10n.save,
-                  icon: Icons.check,
-                  // Единственное красное на экране: сохраняет плату за бронь.
-                  tone: GlassTileTone.primary,
-                  onPressed: _savingFee ? null : _saveFee,
-                ),
-                GlassSectionAction(
-                  label: l10n.addServiceCharge,
-                  icon: Icons.add,
-                  onPressed: () => _charges.currentState?.openNewForm(),
+                // Единственное красное на экране. Пока у блока открыта
+                // форма или он сохраняет/грузит, плитка выключена.
+                ValueListenableBuilder<bool>(
+                  valueListenable: _canAddCharge,
+                  builder: (context, canAdd, _) => GlassSectionAction(
+                    label: l10n.addServiceCharge,
+                    icon: Icons.add,
+                    tone: GlassTileTone.primary,
+                    onPressed: canAdd
+                        ? () => _charges.currentState?.openNewForm()
+                        : null,
+                  ),
                 ),
               ],
             ],
@@ -172,6 +177,15 @@ class _ServiceChargeTabState extends State<ServiceChargeTab> {
                     label: l10n.bookingFeeField,
                     suffix: Money.currency,
                     onChanged: (_) => setState(() => _feeError = null),
+                  ),
+                  const SizedBox(height: 12),
+                  // «Сохранить» брони — в её части, чёрная: она сохраняет
+                  // только плату за бронь, а не всю вкладку.
+                  SettingsButton(
+                    key: const ValueKey('booking_fee_save'),
+                    label: _savingFee ? '…' : l10n.save,
+                    primary: true,
+                    onPressed: _savingFee ? null : _saveFee,
                   ),
                   if ((_enteredFee ?? 0) == 0) ...[
                     const SizedBox(height: 8),
@@ -198,6 +212,7 @@ class _ServiceChargeTabState extends State<ServiceChargeTab> {
                 api: widget.api,
                 tablesApi: widget.tablesApi,
                 addByTile: true,
+                canAddNew: _canAddCharge,
               ),
             ],
           ),
