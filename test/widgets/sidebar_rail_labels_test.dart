@@ -46,7 +46,11 @@ void main() {
 
           final boxes = find.descendant(
             of: find.byType(ConsoleSidebar),
-            matching: find.byType(FittedBox),
+            // Только подписи: контурный значок тоже лежит в FittedBox, но
+            // вписан целиком (`contain`), а не ужимается.
+            matching: find.byWidgetPredicate(
+              (w) => w is FittedBox && w.fit == BoxFit.scaleDown,
+            ),
           );
           // Двенадцать разделов и «Выйти».
           expect(boxes, findsNWidgets(DashboardTab.values.length + 1));

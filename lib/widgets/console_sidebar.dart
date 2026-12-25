@@ -471,12 +471,19 @@ class ConsoleSidebar extends StatelessWidget {
                     ],
                   ),
                 ),
-                DsIconButton(
+                // На макете GlassDrawer в подвале только имя; выход нужен,
+                // поэтому он остаётся — небольшой кнопкой со значком.
+                GlassIconButton(
                   icon: Icons.logout,
                   tooltip: l10n.logout,
+                  size: AppLayout.touchMin,
+                  iconSize: 20,
+                  level: GlassLevel.strong,
                   color: AppColors.ink2,
+                  blur: false,
                   onPressed: onLogout ?? () {},
                 ),
+                const SizedBox(width: 4),
               ],
             ),
           ),
