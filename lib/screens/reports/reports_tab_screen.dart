@@ -174,10 +174,10 @@ class _ReportsTabScreenState extends State<ReportsTabScreen> {
         final open = shifts.where((s) => s.isOpen).toList();
         _period = open.isEmpty
             ? ReportPeriod.shifts(ShiftPreset.previous, [
-                shifts.first,
+                _newestOf(shifts)!,
               ], now: widget.now)
             : ReportPeriod.shifts(ShiftPreset.current, [
-                open.first,
+                _newestOf(open)!,
               ], now: widget.now);
       }
     });
@@ -324,6 +324,17 @@ class _ReportsTabScreenState extends State<ReportsTabScreen> {
     );
   }
 
+  /// Самая новая смена — та, что открылась позже всех. По времени, а не по
+  /// месту в списке: в список попадает и старая смена, открытая из «Кассы и
+  /// смен», и «Сегодня» не должно стать её днём.
+  static ReportShift? _newestOf(Iterable<ReportShift> shifts) {
+    ReportShift? best;
+    for (final s in shifts) {
+      if (best == null || s.openedAt.isAfter(best.openedAt)) best = s;
+    }
+    return best;
+  }
+
   /// A shift preset is a question about the list the box sent: which of
   /// these is running, which closed last, which belong to today.
   void _pickShiftPreset(ShiftPreset preset) {
@@ -332,8 +343,8 @@ class _ReportsTabScreenState extends State<ReportsTabScreen> {
       return;
     }
     final chosen = switch (preset) {
-      ShiftPreset.current => [..._shifts.where((s) => s.isOpen).take(1)],
-      ShiftPreset.previous => [..._shifts.where((s) => !s.isOpen).take(1)],
+      ShiftPreset.current => [?_newestOf(_shifts.where((s) => s.isOpen))],
+      ShiftPreset.previous => [?_newestOf(_shifts.where((s) => !s.isOpen))],
       // The cafe's day, not the calendar's: every shift that opened on the
       // day the newest one opened on. A night shift that opened yesterday
       // evening belongs to the day it opened, which is how the box's own
@@ -347,7 +358,7 @@ class _ReportsTabScreenState extends State<ReportsTabScreen> {
       if (_shifts.isEmpty) return;
       setState(
         () => _period = ReportPeriod.shifts(ShiftPreset.previous, [
-          _shifts.first,
+          _newestOf(_shifts)!,
         ], now: widget.now),
       );
       return;
@@ -364,7 +375,7 @@ class _ReportsTabScreenState extends State<ReportsTabScreen> {
       _pickPreset(ReportPreset.yesterday);
       return;
     }
-    final last = _shifts.first.openedAt;
+    final last = _newestOf(_shifts)!.openedAt;
     final day = DateTime(last.year, last.month, last.day - 1);
     final chosen = [
       for (final s in _shifts)
@@ -386,7 +397,7 @@ class _ReportsTabScreenState extends State<ReportsTabScreen> {
 
   List<ReportShift> _shiftsOfLastDay() {
     if (_shifts.isEmpty) return const [];
-    final day = _shifts.first.openedAt;
+    final day = _newestOf(_shifts)!.openedAt;
     return [
       for (final s in _shifts)
         if (s.openedAt.year == day.year &&
@@ -407,8 +418,13 @@ class _ReportsTabScreenState extends State<ReportsTabScreen> {
       }
       // The list the picker offers should hold a shift opened from here,
       // or «Выбрать…» would show every shift but the one on the screen.
+      // It goes where its opening time puts it, not on top: the list stays
+      // newest first, as the box sends it.
       if (!_shifts.any((s) => s.id == shift.id)) {
-        _shifts = [shift, ..._shifts];
+        final at = _shifts.indexWhere(
+          (s) => s.openedAt.isBefore(shift.openedAt),
+        );
+        _shifts = [..._shifts]..insert(at < 0 ? _shifts.length : at, shift);
       }
     });
   }

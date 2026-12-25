@@ -1349,6 +1349,91 @@ void main() {
       expect(box.asked.last.$2, {'shiftIds': 's1'});
     });
 
+    /// Старая смена, открытая отсюда, попадает в список смен — но самой
+    /// новой от этого не становится. Пример: открыли смену 03.12 — и
+    /// «Сегодня» показывало смены 03.12.
+    testWidgets('старая смена из «Отчётов за смену» не сбивает «Сегодня», '
+        '«Вчера» и «Прошлую»', (tester) async {
+      final old = report();
+      final shift = (old['shifts'] as List).single as Map<String, dynamic>;
+      shift['id'] = 's-old';
+      shift['openedAt'] = DateTime(
+        2026,
+        12,
+        3,
+        10,
+        2,
+      ).toUtc().toIso8601String();
+      shift['closedAt'] = DateTime(
+        2026,
+        12,
+        3,
+        23,
+        40,
+      ).toUtc().toIso8601String();
+      final box = await pump(tester, {
+        'sales': sales(),
+        'shifts': {'shifts': shiftList()},
+        'shift-cash': old,
+      });
+      await tester.tap(find.text('Касса и смены'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Отчёты за смену').first);
+      await tester.pumpAndSettle();
+      expect(box.asked.last.$2, {'shiftIds': 's-old'});
+
+      Future<void> pick(String label) async {
+        await tester.tap(
+          find.descendant(
+            of: find.byKey(const ValueKey('report-period')),
+            matching: find.text(label),
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      // «Сегодня» — смены дня, когда открылась самая новая (08.12).
+      await pick('Сегодня');
+      expect(box.asked.last.$2, {'shiftIds': 's-day,s-evening'});
+      // «Вчера» — день перед ним (07.12), а не 02.12.
+      await pick('Вчера');
+      expect(box.asked.last.$2, {'shiftIds': 's-night'});
+      // «Прошлая» — последняя закрытая, а не открытая отсюда старая.
+      await pick('Прошлая');
+      expect(box.asked.last.$2, {'shiftIds': 's-day'});
+      await pick('Текущая смена');
+      expect(box.asked.last.$2, {'shiftIds': 's-evening'});
+
+      // В списке «Выбрать смены» старая стоит по времени — последней.
+      await tester.tap(find.text('Выбрать…'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Выбрать смены'));
+      await tester.pumpAndSettle();
+      String two(int n) => '$n'.padLeft(2, '0');
+      Finder row(String iso) {
+        final at = DateTime.parse(iso).toLocal();
+        // Последнее совпадение — строка списка; первое может быть подписью
+        // периода под рядом кнопок.
+        return find
+            .textContaining(
+              '${two(at.day)}.${two(at.month)} '
+              '${two(at.hour)}:${two(at.minute)}',
+            )
+            .last;
+      }
+
+      final oldRow = find.textContaining('03.12 10:02');
+      expect(oldRow, findsOneWidget);
+      expect(
+        tester.getTopLeft(oldRow).dy,
+        greaterThan(tester.getTopLeft(row('2026-12-07T16:00:00.000Z')).dy),
+      );
+      expect(
+        tester.getTopLeft(row('2026-12-08T16:00:00.000Z')).dy,
+        lessThan(tester.getTopLeft(row('2026-12-08T04:00:00.000Z')).dy),
+      );
+    });
+
     /// Расул, 21 дек 2026: «чтобы на экране отчётов кассы за день или смену
     /// вся информация тоже была» — та же, что печатается при закрытии.
     testWidgets('показывает продажи смены, как на ленте', (tester) async {
