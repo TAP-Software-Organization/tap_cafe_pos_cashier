@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../l10n/app_l10n.dart';
+import '../l10n/app_localizations.dart';
 import '../models/cart_item.dart';
 import '../models/models.dart';
 import '../providers/auth_provider.dart';
@@ -19,7 +20,6 @@ import '../utils/order_line_payload.dart';
 import '../utils/phone_input_formatter.dart';
 import '../utils/style.dart';
 import '../utils/tokens.dart';
-import '../widgets/delivery_region_field.dart';
 import '../widgets/ds/ds.dart';
 import '../widgets/glass_order_parts.dart';
 import '../widgets/menu_cart_sidebar.dart' show orderTypeLabel;
@@ -118,6 +118,12 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
 
   Product? _selectedProduct;
   bool _saving = false;
+
+  /// Панель «Детали» открыта на месте меню.
+  bool _detailsOpen = false;
+
+  /// Строка заказа, под которой раскрыты её действия («− n +», «Снять»).
+  String? _openLine;
 
   /// Кому идёт доставка этого заказа. Null — бокс этого не знает, и
   /// переключателя нет.
@@ -557,45 +563,48 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
                     orderTypeLabel(l10n, _type),
                     ?order.tableName,
                   ].join(' · '),
-                  backLabel: l10n.back,
+                  backLabel: l10n.orders,
                   onBack: () => Navigator.of(context).pop(),
                   // Только посмотреть: смена и часы. Ни кнопок, ни опроса сети.
                   actions: const [GlassShiftNote(), GlassClock()],
                 ),
-                _EditHeader(
-                  isDelivery: _type == OrderType.delivery,
-                  phone: _phone,
-                  address: _address,
-                  price: _price,
-                  note: _note,
-                  region: _region,
-                  // Точку гость поставил сам — службе её и хватит.
-                  onRegion: order.hasMapPoint
-                      ? null
-                      : (r) => setState(() => _region = r),
-                  feeToCafe: _region == null && !_wasByService
-                      ? _feeToCafe
-                      : null,
-                  onFeeToCafe: (v) => setState(() => _feeToCafe = v),
-                  onChanged: () => setState(() {}),
-                ),
-                const SizedBox(height: AppSpace.g4),
                 Expanded(
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Expanded(
-                        child: MenuPicker(
-                          compact: true,
-                          glass: true,
-                          onShowProductDetails: _showProduct,
-                          quantities: _addedQuantities,
-                          onAdded: _addProduct,
-                          onRemoved: (product) => _changeAddedBy(product, -1),
-                          onIncremented: (product) =>
-                              _changeAddedBy(product, 1),
-                          onDecremented: (product) =>
-                              _changeAddedBy(product, -1),
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            // Меню остаётся в дереве под панелью «Детали»:
+                            // раздел и страница не теряются.
+                            Offstage(
+                              offstage: _detailsOpen,
+                              child: MenuPicker(
+                                compact: true,
+                                glass: true,
+                                onShowProductDetails: _showProduct,
+                                quantities: _addedQuantities,
+                                onAdded: _addProduct,
+                                onRemoved: (product) =>
+                                    _changeAddedBy(product, -1),
+                                onIncremented: (product) =>
+                                    _changeAddedBy(product, 1),
+                                onDecremented: (product) =>
+                                    _changeAddedBy(product, -1),
+                              ),
+                            ),
+                            if (_detailsOpen)
+                              Padding(
+                                // Панель поднимается над системной клавиатурой.
+                                padding: EdgeInsets.only(
+                                  bottom: MediaQuery.viewInsetsOf(
+                                    context,
+                                  ).bottom,
+                                ),
+                                child: _details(context, order),
+                              ),
+                          ],
                         ),
                       ),
                       SizedBox(width: g.screenPad),
@@ -619,7 +628,7 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
     );
   }
 
-  /// Правая колонка: то, что уезжает своими панелями сразу, мимо
+  /// Правая колонка: «Детали» и то, что уезжает своими панелями сразу, мимо
   /// «Сохранить», — и возврат внизу.
   Widget _actions(BuildContext context, PosOrder order) {
     final l10n = l10nOf(context);
@@ -629,17 +638,24 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
     return GlassActionColumn(
       bottom: GlassActionTile(
         key: const ValueKey('order-glass-back'),
-        label: l10n.back,
+        label: l10n.orderGlassToOrders,
         icon: Icons.arrow_back,
         onPressed: () => Navigator.of(context).pop(),
       ),
       children: [
+        GlassActionTile(
+          key: const ValueKey('order-glass-details'),
+          label: l10n.orderGlassDetails,
+          icon: Icons.tune,
+          tone: _detailsOpen ? GlassTileTone.selected : GlassTileTone.glass,
+          onPressed: () => setState(() => _detailsOpen = !_detailsOpen),
+        ),
         // Услуга и пересадка остаются своими панелями: у каждой свой
         // разговор — за что берут деньги и какой стол свободен.
         GlassActionTile(
           key: const ValueKey('order-glass-service'),
           label: l10n.orderServiceAdd,
-          icon: Icons.local_offer_outlined,
+          icon: Icons.add,
           onPressed: _saving ? null : () => _openServices(context, order),
         ),
         // Пересаживает тот, кому позволено распоряжаться заказом: это
@@ -657,12 +673,294 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
     );
   }
 
-  /// Чек: строки заказа, дописанное, тип заказа — и итог с «Сохранить».
+  /// Цифра с панели под полем телефона — то же, что набор в самом поле.
+  void _setPhone(String localDigits) {
+    if (localDigits.length > TurkmenLocalPhoneFormatter.localDigitsLength) {
+      return;
+    }
+    final text = TurkmenLocalPhoneFormatter.format(localDigits);
+    setState(() {
+      _phone.value = TextEditingValue(
+        text: text,
+        selection: TextSelection.collapsed(offset: text.length),
+      );
+    });
+  }
+
+  /// Панель «Детали» на месте меню: телефон, адрес, район, цена поездки,
+  /// заметка и тип заказа. Ничего не уезжает до «Сохранить».
+  Widget _details(BuildContext context, PosOrder order) {
+    final l10n = l10nOf(context);
+    final isDelivery = _type == OrderType.delivery;
+    final narrow = GlassLayout.of(context).narrow;
+    void changed(String _) => setState(() {});
+    // Точку гость поставил сам — службе её и хватит.
+    final canPickRegion = !order.hasMapPoint;
+    final feeToCafe = _region == null && !_wasByService ? _feeToCafe : null;
+
+    final address = GlassField(
+      key: const ValueKey('edit-address'),
+      label: l10n.deliveryAddressLabel,
+      controller: _address,
+      hint: l10n.deliveryAddressLabel,
+      icon: Icons.location_on_outlined,
+      keyboardMark: true,
+      onChanged: changed,
+    );
+    final price = GlassField(
+      key: const ValueKey('edit-delivery-price'),
+      label: l10n.deliveryPrice,
+      controller: _price,
+      hint: l10n.deliveryPriceFromBranch,
+      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
+      onChanged: changed,
+    );
+
+    return GlassDetailsPanel(
+      title: l10n.orderDetails,
+      subtitle: [orderTypeLabel(l10n, _type), ?order.tableName].join(' · '),
+      doneLabel: l10n.done,
+      onDone: () => setState(() => _detailsOpen = false),
+      backspaceLabel: l10n.kbBackspace,
+      onDigit: (d) => _setPhone(_phone.text.replaceAll(RegExp(r'\D'), '') + d),
+      onBackspace: () {
+        final digits = _phone.text.replaceAll(RegExp(r'\D'), '');
+        if (digits.isNotEmpty) {
+          _setPhone(digits.substring(0, digits.length - 1));
+        }
+      },
+      phone: GlassField(
+        key: const ValueKey('edit-phone'),
+        label: l10n.phone,
+        controller: _phone,
+        hint: '## ######',
+        prefixText: '+993 ',
+        height: 60,
+        big: true,
+        active: true,
+        keyboardType: TextInputType.phone,
+        inputFormatters: [
+          FilteringTextInputFormatter.digitsOnly,
+          TurkmenLocalPhoneFormatter(),
+        ],
+        onChanged: changed,
+      ),
+      fields: [
+        // Тип заказа правится здесь же: это то же самое изменение, что
+        // адрес. Зал держит стол — заказ из зала переносят на другой стол,
+        // а не превращают в доставку.
+        if (_type != OrderType.dineIn)
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              GlassFieldLabel(l10n.orderKind),
+              const SizedBox(height: 6),
+              GlassSegments<OrderType>(
+                value: _type,
+                onChanged: _saving
+                    ? null
+                    : (next) => setState(() => _type = next),
+                items: [
+                  for (final type in const [
+                    OrderType.takeaway,
+                    OrderType.delivery,
+                    OrderType.staff,
+                  ])
+                    (type, orderTypeLabel(l10n, type)),
+                ],
+              ),
+              // Что будет с деньгами — до «Сохранить», а не после.
+              // Доставка либо уходит из счёта, либо приходит в него, и
+              // напечатанный счёт от этого аннулируется. Бесплатную
+              // поездку не объявляем: «уходит из счёта 0.00» — шум.
+              if (_typeChanged &&
+                  (_type == OrderType.delivery || order.deliveryFee > 0)) ...[
+                const SizedBox(height: AppSpace.s2),
+                _Notice(
+                  text: _type == OrderType.delivery
+                      ? l10n.deliveryFeeWillBeAdded
+                      : l10n.deliveryFeeComesOff(
+                          Money.format(order.deliveryFee),
+                        ),
+                  hint: l10n.billReprintHint,
+                ),
+              ],
+              // Курьеру звонить по этому номеру. Для коробки телефон не
+              // обязателен, но доставка без него — это адрес и ни одной
+              // возможности переспросить.
+              if (isDelivery && _phone.text.trim().isEmpty) ...[
+                const SizedBox(height: AppSpace.s2),
+                Text(
+                  l10n.deliveryHasNoPhoneHint,
+                  style: AppStyle.caption.copyWith(
+                    color: AppColors.tintInk,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        if (isDelivery)
+          _region != null
+              ? address
+              : narrow
+              ? Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [address, const SizedBox(height: 12), price],
+                )
+              : Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Expanded(flex: 3, child: address),
+                    const SizedBox(width: 10),
+                    Expanded(flex: 2, child: price),
+                  ],
+                ),
+        if (isDelivery && feeToCafe != null)
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              GlassFieldLabel(l10n.deliveryFeeGoesTo),
+              const SizedBox(height: 6),
+              _FeeToToggle(
+                toCafe: feeToCafe,
+                onChanged: (v) => setState(() => _feeToCafe = v),
+              ),
+            ],
+          ),
+        // Службы нет — блока района нет вовсе.
+        if (isDelivery && canPickRegion)
+          GlassRegionGrid(
+            selected: _region,
+            onChanged: (r) => setState(() => _region = r),
+          ),
+        GlassField(
+          key: const ValueKey('edit-note'),
+          label: l10n.comment,
+          controller: _note,
+          hint: l10n.notesPlaceholder,
+          icon: Icons.chat_bubble_outline,
+          keyboardMark: true,
+          onChanged: changed,
+        ),
+      ],
+    );
+  }
+
+  /// Что сейчас со строкой заказа — второй строкой под именем.
+  (String, Color) _lineStatus(AppLocalizations l10n, PosOrderItem item) {
+    if (item.awaitsCancelDecision) {
+      return (l10n.orderGlassLineCancelAsked, AppColors.tintInk);
+    }
+    if (item.served) return (l10n.statusServed, AppColors.ink3);
+    if (item.kitchenHasIt) {
+      return item.status == 'READY'
+          ? (l10n.orderStatusReady, AppColors.ok)
+          : (l10n.orderStatusCooking, AppColors.ok);
+    }
+    return (l10n.orderGlassLineWaiting, AppColors.ink3);
+  }
+
+  /// Строка заказа: «2 × имя … сумма» и её состояние; по касанию под ней
+  /// раскрываются «− n +» и «Снять».
+  Widget _orderLine(
+    BuildContext context,
+    PosOrderItem item,
+    String lang,
+    bool canCancel,
+  ) {
+    final l10n = l10nOf(context);
+    final quantity = _quantityOf(item);
+    final removing = _removals.containsKey(item.id);
+    final cancel = _removals[item.id];
+    final locked = _saving || !item.isEditable;
+    final open = _openLine == item.id;
+    final (status, statusColor) = _lineStatus(l10n, item);
+    // Строку с кухни снимает тот, кому позволено отменять: для коробки
+    // это отмена, и она спросит то же право. Кнопка, отвечающая отказом,
+    // хуже кнопки, которой нет.
+    final onToggleRemoval = _saving || (item.kitchenHasIt && !canCancel)
+        ? null
+        : () => _toggleRemoval(item);
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        GlassSentLine(
+          key: ValueKey('edit-line-${item.id}'),
+          quantity: quantity,
+          name: item.nameForLang(lang),
+          price: Money.format(item.unitPrice * quantity),
+          struck: removing,
+          selected: open,
+          status: removing
+              ? (cancel?.chargeGuest == true
+                    ? '${l10n.dishComingOff} · ${l10n.keepCharge}'
+                    : l10n.dishComingOff)
+              : status,
+          statusColor: removing ? AppColors.tintInk : statusColor,
+          // Причина — рядом со строкой: кассир, снявший три блюда по
+          // разным причинам, перед «Сохранить» видит, что уедет.
+          note: removing && cancel != null
+              ? [
+                  cancelReasonLabel(l10n, cancel.reason),
+                  ?cancel.note,
+                ].join(' · ')
+              : null,
+          onTap: () => setState(() => _openLine = open ? null : item.id),
+        ),
+        if (open)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(46, 2, 4, 8),
+            child: Row(
+              children: [
+                if (!removing)
+                  GlassQtyStepper(
+                    quantity: quantity,
+                    onDown: locked || quantity <= 1
+                        ? null
+                        : () => _changeLineBy(item, -1),
+                    onUp: locked || quantity >= item.quantity
+                        ? null
+                        : () => _changeLineBy(item, 1),
+                  ),
+                const Spacer(),
+                GlassPill(
+                  label: removing ? l10n.cancel : l10n.removeFromOrder,
+                  tooltip: removing ? l10n.cancel : l10n.removeFromOrder,
+                  icon: removing ? null : Icons.close,
+                  tone: removing ? GlassPillTone.strong : GlassPillTone.danger,
+                  height: AppLayout.touchMin,
+                  horizontalPadding: 14,
+                  blur: false,
+                  onPressed: onToggleRemoval,
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+
+  /// Чек: сведения о заказе, его строки, дописанное — и итог с «Сохранить».
   Widget _check(BuildContext context, PosOrder order) {
     final l10n = l10nOf(context);
     final lang = LanguageProvider.instance.lang;
     final canCancel =
         context.watch<AuthProvider>().user?.canCancelOrders ?? false;
+    void openDetails() => setState(() => _detailsOpen = true);
+    final isDelivery = _type == OrderType.delivery;
+    final phone = _phone.text.trim();
+    final note = _note.text.trim();
+    final address = _address.text.trim();
+    final linesTotal = order.items
+        .where((item) => !item.isCancelled)
+        .fold(0.0, (sum, item) => sum + item.unitPrice * _quantityOf(item));
 
     return GlassSurface(
       radius: AppRadius.card,
@@ -675,150 +973,115 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
             child: ListView(
               padding: EdgeInsets.zero,
               children: [
-                GlassCheckCaption(label: l10n.orderLinesTitle),
+                GlassInfoRow(
+                  icon: Icons.phone_outlined,
+                  title: phone.isEmpty
+                      ? l10n.orderGlassEnterPhone
+                      : '+993 $phone',
+                  onTap: openDetails,
+                ),
+                const SizedBox(height: AppSpace.g2),
+                if (isDelivery) ...[
+                  GlassInfoRow(
+                    icon: Icons.location_on_outlined,
+                    title: address.isEmpty
+                        ? l10n.orderGlassEnterAddress
+                        : address,
+                    subtitle: [
+                      _region?.name ?? l10n.deliveryRegionNone,
+                      if (order.deliveryFee > 0)
+                        Money.format(order.deliveryFee),
+                    ].join(' · '),
+                    onTap: openDetails,
+                  ),
+                  const SizedBox(height: AppSpace.g2),
+                ],
+                GlassInfoRow(
+                  icon: Icons.chat_bubble_outline,
+                  title: note.isEmpty ? l10n.orderGlassNoComment : note,
+                  onTap: openDetails,
+                ),
+                const SizedBox(height: AppSpace.g3),
+                GlassCheckCaption(
+                  label: l10n.orderLinesTitle,
+                  value: Money.format(linesTotal),
+                ),
                 for (final item in order.items)
                   if (!item.isCancelled)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: AppSpace.g3),
-                      child: _LineRow(
-                        name: item.nameForLang(lang),
-                        price: item.unitPrice * _quantityOf(item),
-                        quantity: _quantityOf(item),
-                        maxQuantity: item.quantity,
-                        removing: _removals.containsKey(item.id),
-                        cancel: _removals[item.id],
-                        locked: _saving || !item.isEditable,
-                        onDecrement: () => _changeLineBy(item, -1),
-                        onIncrement: () => _changeLineBy(item, 1),
-                        // Строку с кухни снимает тот, кому позволено
-                        // отменять: для коробки это отмена, и она спросит
-                        // то же право. Кнопка, отвечающая отказом, хуже
-                        // кнопки, которой нет.
-                        onToggleRemoval:
-                            _saving || (item.kitchenHasIt && !canCancel)
-                            ? null
-                            : () => _toggleRemoval(item),
-                      ),
-                    ),
+                    _orderLine(context, item, lang, canCancel),
                 if (_added.isNotEmpty) ...[
-                  const GlassHair(),
-                  const SizedBox(height: AppSpace.g3),
+                  const Padding(
+                    padding: EdgeInsets.only(top: 6, bottom: 2),
+                    child: GlassHair(),
+                  ),
                   GlassCheckCaption(
                     label: l10n.orderGlassNewLines,
+                    value: Money.format(_addedTotal),
                     accent: true,
                   ),
                   for (var index = 0; index < _added.length; index++)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: AppSpace.g3),
-                      child: _LineRow(
-                        name: _added[index].product.name,
-                        detail: _addedDetail(_added[index], lang),
-                        price: _added[index].lineTotal,
-                        quantity: _added[index].quantity,
-                        maxQuantity: 99,
-                        removing: false,
-                        cancel: null,
-                        locked: _saving,
-                        isNew: true,
-                        onDecrement: () => _changeAddedAt(index, -1),
-                        onIncrement: () => _changeAddedAt(index, 1),
-                        onToggleRemoval: _saving
-                            ? null
-                            : () => setState(() => _added.removeAt(index)),
-                      ),
+                    GlassNewLine(
+                      name: _added[index].product.getNameForLang(lang),
+                      sub: [
+                        l10n.orderGlassPerUnit(
+                          Money.format(
+                            _added[index].lineTotal / _added[index].quantity,
+                          ),
+                        ),
+                        ?_addedDetail(_added[index], lang),
+                      ].join(' · '),
+                      quantity: _added[index].quantity,
+                      // У последней порции «−» снимает строку.
+                      onDown: _saving ? null : () => _changeAddedAt(index, -1),
+                      onUp: _saving || _added[index].quantity >= 99
+                          ? null
+                          : () => _changeAddedAt(index, 1),
                     ),
-                ],
-                // Тип заказа правится здесь же: это то же самое изменение,
-                // что адрес, и ради него не стоит отдельной кнопки на
-                // карточке. Зал держит стол — заказ из зала переносят на
-                // другой стол, а не превращают в доставку.
-                if (_type != OrderType.dineIn) ...[
-                  const GlassHair(),
-                  const SizedBox(height: AppSpace.g3),
-                  GlassCheckCaption(label: l10n.orderKind),
-                  DsSegment<OrderType>(
-                    compact: true,
-                    value: _type,
-                    onChanged: _saving
-                        ? (_) {}
-                        : (next) => setState(() => _type = next),
-                    items: [
-                      DsSegmentItem(
-                        value: OrderType.takeaway,
-                        label: orderTypeLabel(l10n, OrderType.takeaway),
-                      ),
-                      DsSegmentItem(
-                        value: OrderType.delivery,
-                        label: orderTypeLabel(l10n, OrderType.delivery),
-                      ),
-                      DsSegmentItem(
-                        value: OrderType.staff,
-                        label: orderTypeLabel(l10n, OrderType.staff),
-                      ),
-                    ],
-                  ),
-                  // Что будет с деньгами — до «Сохранить», а не после.
-                  // Доставка либо уходит из счёта, либо приходит в него, и
-                  // напечатанный счёт от этого аннулируется. Бесплатную
-                  // поездку не объявляем: «уходит из счёта 0.00» — шум.
-                  if (_typeChanged &&
-                      (_type == OrderType.delivery ||
-                          order.deliveryFee > 0)) ...[
-                    const SizedBox(height: AppSpace.s2),
-                    _Notice(
-                      text: _type == OrderType.delivery
-                          ? l10n.deliveryFeeWillBeAdded
-                          : l10n.deliveryFeeComesOff(
-                              Money.format(order.deliveryFee),
-                            ),
-                      hint: l10n.billReprintHint,
-                    ),
-                  ],
-                  // Курьеру звонить по этому номеру. Для коробки телефон не
-                  // обязателен, но доставка без него — это адрес и ни одной
-                  // возможности переспросить.
-                  if (_type == OrderType.delivery &&
-                      _phone.text.trim().isEmpty) ...[
-                    const SizedBox(height: AppSpace.s2),
-                    Text(
-                      l10n.deliveryHasNoPhoneHint,
-                      style: AppStyle.caption.copyWith(
-                        color: AppColors.tintInk,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: AppSpace.g3),
                 ],
               ],
             ),
           ),
           const GlassHair(),
           const SizedBox(height: AppSpace.g4),
-          if (_added.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: GlassSumRow(
-                label: l10n.addDishes,
-                value: Money.addition(_addedTotal),
-                tone: AppColors.tintInk,
-              ),
-            ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: GlassTotalRow(
-              label: l10n.total,
-              value: Money.format(order.total),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (_typeWas == OrderType.delivery && order.deliveryFee > 0)
+                  GlassSumRow(
+                    label: [
+                      l10n.orderTypeDelivery,
+                      ?order.deliveryRegion,
+                    ].join(' · '),
+                    value: Money.format(order.deliveryFee),
+                  ),
+                if (_added.isNotEmpty)
+                  GlassSumRow(
+                    label: l10n.addDishes,
+                    value: Money.addition(_addedTotal),
+                    tone: AppColors.tintInk,
+                  ),
+                GlassTotalRow(
+                  label: l10n.total,
+                  value: Money.format(order.total),
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: AppSpace.g4),
-          GlassPrimaryButton(
-            key: const ValueKey('order-glass-save'),
-            label: l10n.save,
-            icon: Icons.check,
-            busy: _saving,
-            onPressed: _canSave && !_saving ? _save : null,
-          ),
+          // Пока открыта панель «Детали», красная кнопка на экране — её
+          // «Готово»; «Сохранить» возвращается вместе с меню.
+          if (!_detailsOpen) ...[
+            const SizedBox(height: AppSpace.g4),
+            GlassPrimaryButton(
+              key: const ValueKey('order-glass-save'),
+              label: l10n.save,
+              icon: Icons.check,
+              busy: _saving,
+              onPressed: _canSave && !_saving ? _save : null,
+            ),
+          ],
         ],
       ),
     );
@@ -841,136 +1104,6 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
   }
 }
 
-/// Шапка: чей заказ правят — и что в нём поправили.
-///
-/// Поля те же, что на экране нового заказа, и стоят там же: кассир,
-/// принявший этот заказ по телефону, второй раз ищет их на том же месте.
-class _EditHeader extends StatelessWidget {
-  const _EditHeader({
-    required this.isDelivery,
-    required this.phone,
-    required this.address,
-    required this.price,
-    required this.note,
-    required this.onChanged,
-    this.region,
-    this.onRegion,
-    this.feeToCafe,
-    this.onFeeToCafe,
-  });
-
-  final bool isDelivery;
-  final TextEditingController phone;
-  final TextEditingController address;
-  final TextEditingController price;
-  final TextEditingController note;
-  final VoidCallback onChanged;
-
-  /// Кому идёт доставка; null — переключателя нет (бокс старше 1.1.39).
-  final DeliveryRegion? region;
-
-  /// Null — район этому заказу не выбирают.
-  final ValueChanged<DeliveryRegion?>? onRegion;
-  final bool? feeToCafe;
-  final ValueChanged<bool>? onFeeToCafe;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = l10nOf(context);
-    const gap = SizedBox(width: AppSpace.g3);
-
-    final phoneField = SizedBox(
-      width: 190,
-      child: _HeaderField(
-        key: const ValueKey('edit-phone'),
-        controller: phone,
-        hint: '## ######',
-        prefixText: '+993 ',
-        keyboardType: TextInputType.phone,
-        inputFormatters: [
-          FilteringTextInputFormatter.digitsOnly,
-          TurkmenLocalPhoneFormatter(),
-        ],
-        onChanged: (_) => onChanged(),
-      ),
-    );
-    final noteField = Expanded(
-      child: _HeaderField(
-        key: const ValueKey('edit-note'),
-        controller: note,
-        hint: l10n.notesPlaceholder,
-        onChanged: (_) => onChanged(),
-      ),
-    );
-
-    if (!isDelivery) return Row(children: [phoneField, gap, noteField]);
-
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Row(
-          children: [
-            phoneField,
-            gap,
-            Expanded(
-              child: _HeaderField(
-                key: const ValueKey('edit-address'),
-                controller: address,
-                hint: l10n.deliveryAddressLabel,
-                onChanged: (_) => onChanged(),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: AppSpace.g3),
-        Row(
-          children: [
-            // Службы нет — поля района нет вовсе, и места оно не занимает.
-            if (onRegion != null)
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 190 + AppSpace.g3),
-                child: DeliveryRegionField(
-                  selected: region,
-                  padding: const EdgeInsets.only(right: AppSpace.g3),
-                  onChanged: onRegion!,
-                ),
-              ),
-            if (region == null) ...[
-              SizedBox(
-                width: 190,
-                child: _HeaderField(
-                  key: const ValueKey('edit-delivery-price'),
-                  controller: price,
-                  hint: l10n.deliveryPrice,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                  inputFormatters: [
-                    FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
-                  ],
-                  onChanged: (_) => onChanged(),
-                ),
-              ),
-              gap,
-              if (feeToCafe != null) ...[
-                SizedBox(
-                  width: 220,
-                  child: _FeeToToggle(
-                    toCafe: feeToCafe!,
-                    onChanged: (v) => onFeeToCafe?.call(v),
-                  ),
-                ),
-                gap,
-              ],
-            ],
-            noteField,
-          ],
-        ),
-      ],
-    );
-  }
-}
-
 /// Кому идёт плата за доставку этого заказа: два варианта, выбранный залит.
 /// По умолчанию — как в настройках ресторана; кассир меняет для одного заказа.
 class _FeeToToggle extends StatelessWidget {
@@ -990,7 +1123,7 @@ class _FeeToToggle extends StatelessWidget {
           borderRadius: BorderRadius.circular(AppRadius.inner),
           onTap: on ? null : () => onChanged(value),
           child: Container(
-            height: AppLayout.touchMin,
+            height: AppLayout.control,
             padding: const EdgeInsets.symmetric(horizontal: 6),
             alignment: Alignment.center,
             decoration: BoxDecoration(
@@ -1022,40 +1155,6 @@ class _FeeToToggle extends StatelessWidget {
           const SizedBox(width: 4),
           option(l10n.feeToCourierShort, false),
         ],
-      ),
-    );
-  }
-}
-
-class _HeaderField extends StatelessWidget {
-  const _HeaderField({
-    super.key,
-    required this.controller,
-    required this.hint,
-    required this.onChanged,
-    this.prefixText,
-    this.keyboardType,
-    this.inputFormatters,
-  });
-
-  final TextEditingController controller;
-  final String hint;
-  final ValueChanged<String> onChanged;
-  final String? prefixText;
-  final TextInputType? keyboardType;
-  final List<TextInputFormatter>? inputFormatters;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: AppLayout.touchMin,
-      child: TextField(
-        controller: controller,
-        onChanged: onChanged,
-        keyboardType: keyboardType,
-        inputFormatters: inputFormatters,
-        style: AppStyle.label.copyWith(color: AppColors.ink),
-        decoration: glassFieldDecoration(hint: hint, prefixText: prefixText),
       ),
     );
   }
@@ -1239,128 +1338,6 @@ class _CancelLineDialogState extends State<_CancelLineDialog> {
               : null,
         ),
       ],
-    );
-  }
-}
-
-class _LineRow extends StatelessWidget {
-  const _LineRow({
-    required this.name,
-    required this.price,
-    required this.quantity,
-    required this.maxQuantity,
-    required this.removing,
-    required this.cancel,
-    required this.locked,
-    required this.onDecrement,
-    required this.onIncrement,
-    required this.onToggleRemoval,
-    this.detail,
-    this.isNew = false,
-  });
-
-  final String name;
-
-  /// Порция и добавки дописанного блюда, строкой под именем.
-  final String? detail;
-  final double price;
-  final int quantity;
-  final int maxQuantity;
-
-  /// Строку снимут с заказа, когда сохранят.
-  final bool removing;
-
-  /// Решение кассира о снятой строке: причина и платит ли гость. Null —
-  /// спрашивать было нечего: кухня эту строку не видела.
-  final LineCancel? cancel;
-
-  /// Порции не меняются: блюдо уже у гостя, или идёт сохранение.
-  final bool locked;
-
-  final bool isNew;
-  final VoidCallback onDecrement;
-  final VoidCallback onIncrement;
-  final VoidCallback? onToggleRemoval;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = l10nOf(context);
-    final dim = removing ? AppColors.ink3 : AppColors.ink;
-
-    return Padding(
-      padding: const EdgeInsets.only(left: 4),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  name,
-                  style: AppStyle.body.copyWith(
-                    color: dim,
-                    decoration: removing ? TextDecoration.lineThrough : null,
-                  ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                if (detail != null)
-                  Text(
-                    detail!,
-                    style: AppStyle.caption.copyWith(color: AppColors.ink2),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                Text(
-                  Money.format(price),
-                  style: AppStyle.caption.copyWith(color: AppColors.ink3),
-                ),
-                if (removing) ...[
-                  const SizedBox(height: 2),
-                  GlassChip(
-                    label: cancel?.chargeGuest == true
-                        ? '${l10n.dishComingOff} · ${l10n.keepCharge}'
-                        : l10n.dishComingOff,
-                    kind: GlassChipKind.tint,
-                  ),
-                  // Причина — рядом со строкой: кассир, снявший три блюда
-                  // по разным причинам, перед «Сохранить» видит, что уедет.
-                  if (cancel != null) ...[
-                    const SizedBox(height: 2),
-                    Text(
-                      [
-                        cancelReasonLabel(l10n, cancel!.reason),
-                        ?cancel!.note,
-                      ].join(' · '),
-                      style: AppStyle.caption.copyWith(color: AppColors.ink3),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
-                ],
-              ],
-            ),
-          ),
-          const SizedBox(width: AppSpace.g2),
-          if (!removing)
-            GlassQtyStepper(
-              quantity: quantity,
-              onDown: locked || quantity <= 1 ? null : onDecrement,
-              onUp: locked || quantity >= maxQuantity ? null : onIncrement,
-            ),
-          const SizedBox(width: AppSpace.g1),
-          GlassIconButton(
-            icon: removing ? Icons.undo : Icons.close,
-            tooltip: removing ? l10n.cancel : l10n.removeFromOrder,
-            size: AppLayout.touchMin,
-            iconSize: 18,
-            level: GlassLevel.strong,
-            color: removing ? AppColors.ink : AppColors.tintInk,
-            onPressed: onToggleRemoval,
-          ),
-        ],
-      ),
     );
   }
 }

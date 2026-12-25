@@ -37,26 +37,36 @@ Future<void> _newOrder(
   OrderType type,
   String file, {
   bool details = false,
+  bool dishes = true,
 }) async {
   // В тестах тени рисуются без размытия; снимку нужны мягкие.
   debugDisableShadows = false;
+  connectDemoRegions();
   try {
     final demo = await pumpGlassOrder(
       tester,
       size: size,
       home: (_) => QuickOrderScreen(orderType: type),
     );
-    demo.cart
-      ..add(CartAddProduct(product: demo.dishes[0], quantity: 2))
-      ..add(CartAddProduct(product: demo.dishes[3], quantity: 1));
-    if (type == OrderType.delivery) {
+    if (dishes) {
       demo.cart
-        ..add(const CartUpdateCustomerPhone('+99365123456'))
-        ..add(const CartUpdateDeliveryAddress('Парахат 4, дом 12, кв. 8'))
-        ..add(const CartUpdateNote('Домофон не работает, позвонить'));
+        ..add(CartAddProduct(product: demo.dishes[0], quantity: 2))
+        ..add(CartAddProduct(product: demo.dishes[3], quantity: 1));
+    }
+    if (type == OrderType.delivery) {
+      demo.cart.add(const CartUpdateCustomerPhone('+99365708090'));
+      if (dishes) {
+        demo.cart
+          ..add(const CartUpdateDeliveryAddress('Парахат 4, дом 12, кв. 8'))
+          ..add(const CartUpdateNote('Домофон не работает, позвонить'));
+      }
     }
     await tester.pumpAndSettle();
-    if (details) {
+    final open = find
+        .byKey(const ValueKey('order-glass-details-panel'))
+        .evaluate()
+        .isNotEmpty;
+    if (details != open) {
       await tester.tap(find.byKey(const ValueKey('order-glass-details')));
       await tester.pumpAndSettle();
     }
@@ -71,9 +81,11 @@ Future<void> _edit(
   WidgetTester tester,
   Size size,
   String type,
-  String file,
-) async {
+  String file, {
+  bool details = false,
+}) async {
   debugDisableShadows = false;
+  connectDemoRegions();
   try {
     await pumpGlassOrder(
       tester,
@@ -85,8 +97,14 @@ Future<void> _edit(
     await tester.tap(find.byType(MenuProductCard).at(0));
     await tester.tap(find.byType(MenuProductCard).at(3));
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Снять').at(3));
+    await tester.tap(find.byKey(const ValueKey('edit-line-i4')));
     await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Снять'));
+    await tester.pumpAndSettle();
+    if (details) {
+      await tester.tap(find.byKey(const ValueKey('order-glass-details')));
+      await tester.pumpAndSettle();
+    }
   } catch (_) {
     debugDisableShadows = true;
     rethrow;
@@ -193,25 +211,28 @@ void main() {
     );
   });
 
-  testWidgets('лист «Детали», 1366', (tester) async {
-    await _newOrder(
-      tester,
-      _wide,
-      OrderType.delivery,
-      'glass_order_details_1366.png',
-      details: true,
-    );
-  });
+  for (final (size, tag) in const [(_wide, '1366'), (_narrow, '1024')]) {
+    testWidgets('панель «Детали» новой доставки, $tag', (tester) async {
+      await _newOrder(
+        tester,
+        size,
+        OrderType.delivery,
+        'glass_order_details_$tag.png',
+        details: true,
+        dishes: false,
+      );
+    });
 
-  testWidgets('лист «Детали», 1024', (tester) async {
-    await _newOrder(
-      tester,
-      _narrow,
-      OrderType.delivery,
-      'glass_order_details_1024.png',
-      details: true,
-    );
-  });
+    testWidgets('панель «Детали» правки доставки, $tag', (tester) async {
+      await _edit(
+        tester,
+        size,
+        'DELIVERY',
+        'glass_order_edit_details_$tag.png',
+        details: true,
+      );
+    });
+  }
 
   testWidgets('новый заказ «с собой», 1366', (tester) async {
     await _newOrder(

@@ -4,9 +4,11 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../blocs/blocs.dart';
 import '../models/models.dart';
+import '../utils/glass_layout.dart';
 import '../utils/menu_grid.dart';
 import '../utils/tokens.dart';
 import 'category_nav_bar.dart';
+import 'menu_product_card.dart';
 import 'menu_product_grid.dart';
 
 /// Меню, из которого набирают заказ: полоса категорий и сетка блюд.
@@ -59,6 +61,9 @@ class MenuPicker extends StatefulWidget {
 
 class _MenuPickerState extends State<MenuPicker> {
   int? _selectedCategoryId;
+
+  /// Страница сетки «Стекла» в выбранном разделе, с нуля.
+  int _page = 0;
   List<Category> _categories = [];
   bool _isLoadingCategories = true;
 
@@ -82,7 +87,14 @@ class _MenuPickerState extends State<MenuPicker> {
     return BlocBuilder<MenuBloc, MenuState>(
       builder: (context, menuState) {
         _categories = menuState.categories
-            .where((c) => c.products.isNotEmpty)
+            .where(
+              (c) =>
+                  c.products.isNotEmpty ||
+                  // Сетка «Стекла» показывает один раздел за раз, и раздел
+                  // из одних акций должен быть вкладкой — иначе до него не
+                  // дойти.
+                  (widget.glass && c.promotions.isNotEmpty),
+            )
             .toList();
         _isLoadingCategories = menuState.isLoading;
         // Выбранная категория исчезла из каталога — снять выбор.
@@ -172,25 +184,45 @@ class _MenuPickerState extends State<MenuPicker> {
     required void Function(Product) onIncremented,
     required void Function(Product) onDecremented,
   }) {
+    final glass = widget.glass;
+    int? pages;
+    if (glass && _categories.isNotEmpty) {
+      final shown = _categories.firstWhere(
+        (c) => c.id == _selectedCategoryId,
+        orElse: () => _categories.first,
+      );
+      pages = MenuProductGrid.glassPages(
+        shown,
+        GlassLayout.of(context).dishColumns * MenuProductCard.glassRows,
+      );
+      if (_page >= pages) _page = pages - 1;
+    }
     return Column(
       children: [
         if (!_isLoadingCategories && _categories.isNotEmpty)
           CategoryNavBar(
             compact: widget.compact,
-            glass: widget.glass,
+            glass: glass,
             selectedCategoryId: _selectedCategoryId,
             categories: _categories,
+            page: _page,
+            pages: pages,
+            onPage: (page) => setState(() => _page = page),
             onCategorySelected: (categoryId) {
-              setState(() => _selectedCategoryId = categoryId);
+              setState(() {
+                _selectedCategoryId = categoryId;
+                _page = 0;
+              });
             },
           ),
-        if (widget.glass) const SizedBox(height: AppSpace.g4),
+        if (glass) const SizedBox(height: AppSpace.g4),
         Expanded(
           child: RefreshIndicator(
             onRefresh: _reload,
             child: MenuProductGrid(
               metrics: widget.compact ? MenuGrid.compact : MenuGrid.regular,
               glass: widget.glass,
+              page: _page,
               selectedCategoryId: _selectedCategoryId,
               cartQuantities: quantities,
               onActiveCategoryChanged: (categoryId) {

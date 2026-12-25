@@ -7113,4 +7113,70 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get orderGlassStop => 'Stop';
+
+  @override
+  String get orderGlassRegionOwnPrice => 'restaurant price';
+
+  @override
+  String get orderGlassBasketEmpty => 'Basket is empty';
+
+  @override
+  String get orderGlassNoDishesYet => 'no dishes yet';
+
+  @override
+  String get orderGlassToOrders => 'To orders';
+
+  @override
+  String get orderGlassPagePrev => 'Previous page';
+
+  @override
+  String get orderGlassPageNext => 'Next page';
+
+  @override
+  String get orderGlassDetailsDeliveryHint =>
+      'guest and address first, then dishes';
+
+  @override
+  String get orderGlassEnterAddress => 'Add the address';
+
+  @override
+  String get orderGlassEnterPhone => 'Add the phone';
+
+  @override
+  String get orderGlassEnterTable => 'Choose a table';
+
+  @override
+  String get orderGlassNoComment => 'No comment';
+
+  @override
+  String get orderGlassGuestName => 'Guest name';
+
+  @override
+  String get orderGlassDishes => 'Dishes';
+
+  @override
+  String get orderGlassLineWaiting => 'Not in the kitchen yet';
+
+  @override
+  String get orderGlassLineCancelAsked => 'Awaiting cancel decision';
+
+  @override
+  String get orderGlassOwnRegion => 'No district';
+
+  @override
+  String orderGlassCookBy(String time) {
+    return 'Ready by $time';
+  }
+
+  @override
+  String orderGlassPerUnit(String price) {
+    return '$price per portion';
+  }
+
+  @override
+  String get orderGlassDelivery => 'Delivery';
+
+  @override
+  String get orderGlassFeeFromBranch =>
+      'The branch delivery price will be added to the bill';
 }

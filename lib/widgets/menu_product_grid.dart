@@ -38,10 +38,21 @@ class MenuProductGrid extends StatefulWidget {
   /// Размер карточек: витрина или плотная сетка быстрого заказа.
   final MenuGrid metrics;
 
-  /// Сетка «Стекла» для экрана заказа: плитки с маленьким снимком,
-  /// столбцов — `GlassLayout.dishColumns`, высота плитки постоянная.
-  /// Прокрутка, разделы и переход к разделу — те же.
+  /// Сетка «Стекла» для экрана заказа: плитки с маленьким снимком, один
+  /// раздел за раз, страницами — столбцов `GlassLayout.dishColumns`, рядов
+  /// `MenuProductCard.glassRows`; страница занимает всю высоту без прокрутки.
   final bool glass;
+
+  /// Страница выбранного раздела в сетке «Стекла», с нуля.
+  final int page;
+
+  /// Сколько страниц у раздела: блюда по [perPage] и ещё одна — под акции
+  /// раздела, если они есть.
+  static int glassPages(Category category, int perPage) {
+    final dishes = (category.products.length / perPage).ceil();
+    final total = dishes + (category.promotions.isEmpty ? 0 : 1);
+    return total < 1 ? 1 : total;
+  }
 
   const MenuProductGrid({
     super.key,
@@ -55,6 +66,7 @@ class MenuProductGrid extends StatefulWidget {
     this.onShowProductDetails,
     this.metrics = MenuGrid.regular,
     this.glass = false,
+    this.page = 0,
   });
 
   @override
@@ -278,6 +290,90 @@ class _MenuProductGridState extends State<MenuProductGrid> {
     );
   }
 
+  /// Одна страница одного раздела: ряды делят высоту поровну, прокрутки нет.
+  /// Потянуть вниз по-прежнему можно — так перечитывают каталог.
+  Widget _glassPage(BuildContext context, List<Category> categories) {
+    final category = categories.firstWhere(
+      (c) => c.id == widget.selectedCategoryId,
+      orElse: () => categories.first,
+    );
+    final columns = GlassLayout.of(context).dishColumns;
+    const rows = MenuProductCard.glassRows;
+    final perPage = columns * rows;
+    final pages = MenuProductGrid.glassPages(category, perPage);
+    final page = widget.page.clamp(0, pages - 1);
+    final dishPages = (category.products.length / perPage).ceil();
+
+    return LayoutBuilder(
+      builder: (context, box) {
+        final Widget body;
+        if (page >= dishPages) {
+          body = SingleChildScrollView(
+            child: _CategoryPromotions(promotions: category.promotions),
+          );
+        } else {
+          final dishes = category.products
+              .skip(page * perPage)
+              .take(perPage)
+              .toList();
+          body = Column(
+            children: [
+              for (var r = 0; r < rows; r++) ...[
+                if (r > 0) const SizedBox(height: AppSpace.g4),
+                Expanded(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (var c = 0; c < columns; c++) ...[
+                        if (c > 0) const SizedBox(width: AppSpace.g4),
+                        Expanded(
+                          child: r * columns + c < dishes.length
+                              ? _card(context, dishes[r * columns + c])
+                              : const SizedBox.shrink(),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            ],
+          );
+        }
+        return SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          child: SizedBox(height: box.maxHeight, child: body),
+        );
+      },
+    );
+  }
+
+  Widget _card(BuildContext context, Product product) {
+    final quantity = widget.cartQuantities[product.id] ?? 0;
+    return MenuProductCard(
+      product: product,
+      quantity: quantity,
+      onAdd: () => _onAddProduct(context, product),
+      onRemove: quantity == 1
+          ? () => widget.onProductRemoved?.call(product)
+          : null,
+      onDecrement: quantity > 1
+          ? () => widget.onProductDecremented?.call(product)
+          : null,
+      onIncrement: quantity > 0
+          ? () {
+              if (widget.onProductIncremented != null) {
+                widget.onProductIncremented!(product);
+              } else {
+                _onAddProduct(context, product);
+              }
+            }
+          : null,
+      onCardTap: widget.onShowProductDetails,
+      metrics: widget.metrics,
+      glass: widget.glass,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return BlocBuilder<MenuBloc, MenuState>(
@@ -321,6 +417,8 @@ class _MenuProductGridState extends State<MenuProductGrid> {
           _categoryKeys.putIfAbsent(cat.id, () => GlobalKey());
         }
 
+        if (widget.glass) return _glassPage(context, categoriesWithProducts);
+
         return CustomScrollView(
           controller: _scrollController,
 
@@ -331,16 +429,13 @@ class _MenuProductGridState extends State<MenuProductGrid> {
               SliverToBoxAdapter(
                 child: _CategorySectionHeader(
                   key: _categoryKeys[category.id],
-                  glass: widget.glass,
                   name: category.getNameForLang(LanguageProvider.instance.lang),
                   count: category.products.length,
                 ),
               ),
               if (category.products.isNotEmpty)
                 SliverPadding(
-                  padding: widget.glass
-                      ? const EdgeInsets.fromLTRB(0, 8, 0, 14)
-                      : const EdgeInsets.fromLTRB(24, 12, 24, 32),
+                  padding: const EdgeInsets.fromLTRB(24, 12, 24, 32),
                   // Ширина ячейки известна только здесь, а высота карточки
                   // нужна в пикселях: подвал — это имя, состав и строка
                   // кнопки, а не доля снимка. Пропорция вместо высоты
@@ -348,61 +443,25 @@ class _MenuProductGridState extends State<MenuProductGrid> {
                   // карточки.
                   sliver: SliverLayoutBuilder(
                     builder: (context, constraints) => SliverGrid(
-                      gridDelegate: widget.glass
-                          ? SliverGridDelegateWithFixedCrossAxisCount(
-                              crossAxisCount: GlassLayout.of(
-                                context,
-                              ).dishColumns,
-                              mainAxisExtent: MenuProductCard.glassTileHeight,
-                              crossAxisSpacing: AppSpace.g4,
-                              mainAxisSpacing: AppSpace.g4,
-                            )
-                          : SliverGridDelegateWithMaxCrossAxisExtent(
-                              maxCrossAxisExtent:
-                                  widget.metrics.maxCrossAxisExtent,
-                              mainAxisExtent: _cardExtent(
-                                context,
-                                constraints.crossAxisExtent,
-                                category.products,
-                              ),
-                              crossAxisSpacing: widget.metrics.spacing,
-                              mainAxisSpacing: widget.metrics.spacing,
-                            ),
+                      gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+                        maxCrossAxisExtent: widget.metrics.maxCrossAxisExtent,
+                        mainAxisExtent: _cardExtent(
+                          context,
+                          constraints.crossAxisExtent,
+                          category.products,
+                        ),
+                        crossAxisSpacing: widget.metrics.spacing,
+                        mainAxisSpacing: widget.metrics.spacing,
+                      ),
                       delegate: SliverChildBuilderDelegate((context, index) {
-                        final product = category.products[index];
-                        final quantity = widget.cartQuantities[product.id] ?? 0;
-                        return MenuProductCard(
-                          product: product,
-                          quantity: quantity,
-                          onAdd: () => _onAddProduct(context, product),
-                          onRemove: quantity == 1
-                              ? () => widget.onProductRemoved?.call(product)
-                              : null,
-                          onDecrement: quantity > 1
-                              ? () => widget.onProductDecremented?.call(product)
-                              : null,
-                          onIncrement: quantity > 0
-                              ? () {
-                                  if (widget.onProductIncremented != null) {
-                                    widget.onProductIncremented!(product);
-                                  } else {
-                                    _onAddProduct(context, product);
-                                  }
-                                }
-                              : null,
-                          onCardTap: widget.onShowProductDetails,
-                          metrics: widget.metrics,
-                          glass: widget.glass,
-                        );
+                        return _card(context, category.products[index]);
                       }, childCount: category.products.length),
                     ),
                   ),
                 ),
               if (category.promotions.isNotEmpty)
                 SliverPadding(
-                  padding: widget.glass
-                      ? const EdgeInsets.fromLTRB(0, 8, 0, 14)
-                      : const EdgeInsets.fromLTRB(20, 8, 20, 40),
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
                   sliver: SliverToBoxAdapter(
                     child: _CategoryPromotions(promotions: category.promotions),
                   ),
@@ -426,40 +485,10 @@ class _CategorySectionHeader extends StatelessWidget {
     super.key,
     required this.name,
     required this.count,
-    this.glass = false,
   });
-
-  final bool glass;
 
   @override
   Widget build(BuildContext context) {
-    if (glass) {
-      // Подпись раздела над его плитками: в сетке «Стекла» разделы идут
-      // подряд одной прокруткой, и без неё не видно, где кончились шашлыки.
-      return Padding(
-        padding: const EdgeInsets.fromLTRB(4, 2, 4, 0),
-        child: Row(
-          children: [
-            Flexible(
-              child: Text(
-                name,
-                style: AppStyle.label.copyWith(
-                  color: AppColors.ink,
-                  fontWeight: FontWeight.w800,
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-            const SizedBox(width: 8),
-            Text(
-              l10nOf(context).dishesCount(count),
-              style: AppStyle.caption.copyWith(color: AppColors.ink3),
-            ),
-          ],
-        ),
-      );
-    }
     return Padding(
       padding: const EdgeInsets.fromLTRB(24, 14, 24, 0),
       child: Row(

@@ -46,8 +46,12 @@ class MenuProductCard extends StatelessWidget {
   /// блюдо в чек; «−» живёт в чеке, а не на плитке.
   final bool glass;
 
-  /// Высота плитки «Стекла» — как на макете `GlassOrder`.
+  /// Высота плитки «Стекла» на макете `GlassOrder` (окно 1366×768). Сама
+  /// плитка высоту не держит: сетка делит свою высоту на [glassRows] рядов.
   static const double glassTileHeight = 152;
+
+  /// Рядов на странице сетки «Стекла».
+  static const int glassRows = 4;
 
   final Product product;
 
@@ -291,7 +295,11 @@ class _AddButton extends StatelessWidget {
         color: AppColors.primary50,
         borderRadius: BorderRadius.circular(AppRadius.r10),
       ),
-      child: Icon(Icons.add, size: size * 0.56, color: AppColors.accentBrand),
+      child: GlassGlyph.of(
+        Icons.add,
+        size: size * 0.56,
+        color: AppColors.accentBrand,
+      ),
     ),
   );
 }
@@ -501,7 +509,7 @@ class _StripButton extends StatelessWidget {
     child: SizedBox(
       height: height,
       width: height * 1.18,
-      child: Icon(icon, size: height * 0.41, color: AppColors.white),
+      child: GlassGlyph.of(icon, size: height * 0.41, color: AppColors.white),
     ),
   );
 }
@@ -557,110 +565,117 @@ class _GlassDishTile extends StatelessWidget {
     final extra = _priceRowBadges(badges, inCheck);
     final ink = available ? AppColors.ink : AppColors.ink3;
 
-    return Opacity(
-      opacity: available ? 1 : 0.6,
-      child: GlassSurface(
-        level: GlassLevel.strong,
-        radius: AppRadius.tile,
-        blur: false,
-        // Блюдо, которое уже в чеке, — на розовом: его видно в сетке без
-        // чтения числа.
-        color: inCheck ? AppColors.tint : null,
-        onTap: onAdd,
-        padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            SizedBox(
-              height: AppLayout.dishPhoto,
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: onOpen,
-                    child: _GlassPhoto(url: product.imageUrl),
-                  ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Align(
-                      alignment: Alignment.topRight,
-                      child: _corner(lang, badges, inCheck),
+    return GlassSurface(
+      level: GlassLevel.strong,
+      radius: AppRadius.tile,
+      blur: false,
+      onTap: onAdd,
+      child: LayoutBuilder(
+        builder: (context, box) => Padding(
+          // На низком окне (710 px) плитка ниже макета — поля уже.
+          padding: EdgeInsets.symmetric(
+            horizontal: 14,
+            vertical: box.maxHeight < 146 ? 8 : 12,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              SizedBox(
+                height: AppLayout.dishPhoto,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: onOpen,
+                      child: Opacity(
+                        opacity: available ? 1 : 0.5,
+                        child: _GlassPhoto(url: product.imageUrl),
+                      ),
                     ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 8),
-            Expanded(
-              child: Align(
-                alignment: Alignment.topLeft,
-                child: Text(
-                  name,
-                  style: AppStyle.body.copyWith(color: ink),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Align(
+                        alignment: Alignment.topRight,
+                        child: _corner(lang, badges, inCheck),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                // Слева — отметки акций, которым не хватило угла; без них —
-                // прежняя цена у блюда по акции или «Выбрать состав»; у
-                // обычного блюда там пусто, и цене достаётся вся строка.
-                if (extra.isNotEmpty) ...[
-                  Expanded(
-                    child: Row(
-                      children: [
-                        for (final badge in extra)
-                          Flexible(
-                            child: Padding(
-                              padding: const EdgeInsets.only(right: 4),
-                              child: GlassChip(
-                                label: badge.label(lang),
-                                kind: GlassChipKind.brand,
+              Text(
+                name,
+                style: AppStyle.body.copyWith(
+                  color: ink,
+                  fontWeight: FontWeight.w700,
+                  height: 19 / 15,
+                ),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  // Слева — отметки акций, которым не хватило угла; без них —
+                  // прежняя цена у блюда по акции или «Выбрать состав»; у
+                  // обычного блюда там пусто (веса в каталоге кассы нет).
+                  if (extra.isNotEmpty) ...[
+                    Expanded(
+                      child: Row(
+                        children: [
+                          for (final badge in extra)
+                            Flexible(
+                              child: Padding(
+                                padding: const EdgeInsets.only(right: 4),
+                                child: GlassChip(
+                                  label: badge.label(lang),
+                                  kind: GlassChipKind.brand,
+                                ),
                               ),
                             ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ] else if (promo != null || hint != null) ...[
-                  Expanded(
-                    child: Text(
-                      promo != null ? Money.amount(product.price) : hint!,
-                      style: AppStyle.caption.copyWith(
-                        color: AppColors.ink3,
-                        decoration: promo != null
-                            ? TextDecoration.lineThrough
-                            : null,
-                        decorationColor: AppColors.ink3,
+                        ],
                       ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ] else if (promo != null || hint != null) ...[
+                    Expanded(
+                      child: Text(
+                        promo != null ? Money.amount(product.price) : hint!,
+                        style: AppStyle.caption.copyWith(
+                          color: AppColors.ink3,
+                          fontWeight: FontWeight.w600,
+                          decoration: promo != null
+                              ? TextDecoration.lineThrough
+                              : null,
+                          decorationColor: AppColors.ink3,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                  ],
+                  Flexible(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerRight,
+                      child: Text(
+                        Money.format(promo ?? product.price),
+                        style: AppStyle.sum.copyWith(
+                          fontSize: 16,
+                          height: 20 / 16,
+                          fontWeight: FontWeight.w800,
+                          color: promo != null ? AppColors.tintInk : ink,
+                        ),
+                        maxLines: 1,
+                      ),
                     ),
                   ),
-                  const SizedBox(width: 6),
                 ],
-                Flexible(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerRight,
-                    child: Text(
-                      Money.format(promo ?? product.price),
-                      style: AppStyle.sum.copyWith(
-                        fontSize: 16,
-                        color: promo != null ? AppColors.tintInk : ink,
-                      ),
-                      maxLines: 1,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -713,7 +728,7 @@ class _GlassDishTile extends StatelessWidget {
       // Кружок, а не полоса: без этого он растянулся бы на всю ширину.
       return UnconstrainedBox(
         alignment: Alignment.topRight,
-        child: GlassCountBadge(label: '$quantity', size: 28),
+        child: GlassCountBadge(label: '$quantity', size: 30),
       );
     }
     if (badges.isNotEmpty) {

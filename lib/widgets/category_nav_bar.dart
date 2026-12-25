@@ -5,6 +5,7 @@ import '../models/models.dart';
 import '../providers/language_provider.dart';
 import '../utils/tokens.dart';
 import 'ds/ds.dart';
+import 'glass_order_parts.dart';
 import 'side_scroll.dart';
 
 /// The row of category pills above the menu grid.
@@ -23,7 +24,16 @@ class CategoryNavBar extends StatefulWidget {
     required this.onCategorySelected,
     this.compact = false,
     this.glass = false,
+    this.page = 0,
+    this.pages,
+    this.onPage,
   });
+
+  /// Страница сетки блюд выбранного раздела (с нуля) и сколько их всего.
+  /// Только в режиме [glass]; без [pages] листания в ряду нет.
+  final int page;
+  final int? pages;
+  final ValueChanged<int>? onPage;
 
   /// Ряд вкладок «Стекла»: таблетки 48 px, выбранная чёрная; не вошедшие
   /// разделы уходят в «Ещё». Боковой прокрутки нет.
@@ -92,9 +102,10 @@ class _CategoryNavBarState extends State<CategoryNavBar> {
       if (categories.isEmpty || selected == null) {
         return const SizedBox(height: AppLayout.control);
       }
-      return GlassTabs<int>(
+      final l10n = l10nOf(context);
+      final tabs = GlassTabs<int>(
         value: selected,
-        moreLabel: l10nOf(context).glassMore,
+        moreLabel: l10n.glassMore,
         blur: false,
         onChanged: (id) => widget.onCategorySelected(id),
         tabs: [
@@ -107,6 +118,21 @@ class _CategoryNavBarState extends State<CategoryNavBar> {
                   ? null
                   : category.sectionOffers.first.label(lang),
             ),
+        ],
+      );
+      final pages = widget.pages;
+      if (pages == null) return tabs;
+      return Row(
+        children: [
+          Expanded(child: tabs),
+          const SizedBox(width: AppSpace.g2),
+          GlassPager(
+            page: widget.page.clamp(0, pages - 1),
+            pages: pages,
+            onPage: (p) => widget.onPage?.call(p),
+            prevLabel: l10n.orderGlassPagePrev,
+            nextLabel: l10n.orderGlassPageNext,
+          ),
         ],
       );
     }

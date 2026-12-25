@@ -16,6 +16,7 @@ import '../l10n/app_l10n.dart';
 import '../utils/money.dart';
 import 'dish_photo_placeholder.dart';
 import 'glass_order_parts.dart';
+import 'package:tap_console/widgets/ds/ds.dart';
 import '../utils/photo_decode.dart';
 
 /// One line of the basket: a single 64px row.
@@ -158,70 +159,48 @@ class CartItemCard extends StatelessWidget {
     final chips = _chips(lang);
 
     if (glass) {
-      return Padding(
-        padding: const EdgeInsets.fromLTRB(4, 4, 0, 4),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        item.product.getNameForLang(lang),
-                        style: AppStyle.body.copyWith(color: AppColors.ink),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      Text(
-                        [
-                          Money.format(item.lineTotal),
-                          if (item.quantity > 1) l10n.items(item.quantity),
-                          if (_isCombo)
-                            l10n.dishesCount(item.comboSlotSelections.length),
-                        ].join(' · '),
-                        style: AppStyle.caption.copyWith(color: AppColors.ink3),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: AppSpace.g3),
-                GlassQtyStepper(
-                  quantity: item.quantity,
-                  // У последней порции «−» снимает строку.
-                  onDown: item.quantity == 1
-                      ? () => _remove(context)
-                      : () => _decrement(context),
-                  onUp: () => _increment(context),
-                ),
-              ],
-            ),
-            if (chips.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: 6),
-                child: Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: [
-                    for (final chip in chips)
-                      _Chip(
-                        label: chip.label,
-                        onRemove:
-                            chip.modificatorId != null &&
-                                onRemoveModificator != null
-                            ? () => onRemoveModificator!(chip.modificatorId!)
-                            : null,
-                      ),
-                  ],
-                ),
+      // Как `new_line` макета: имя, под ним цена порции и что выбрано;
+      // добавки, которые снимают по одной, остаются фишками ниже.
+      final removable = onRemoveModificator != null;
+      final unit = item.quantity == 0
+          ? item.lineTotal
+          : item.lineTotal / item.quantity;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          GlassNewLine(
+            name: item.product.getNameForLang(lang),
+            sub: [
+              l10n.orderGlassPerUnit(Money.format(unit)),
+              if (!removable)
+                for (final chip in chips) chip.label,
+            ].join(' · '),
+            quantity: item.quantity,
+            // У последней порции «−» снимает строку.
+            onDown: item.quantity == 1
+                ? () => _remove(context)
+                : () => _decrement(context),
+            onUp: () => _increment(context),
+          ),
+          if (removable && chips.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 0, 4, 6),
+              child: Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (final chip in chips)
+                    _Chip(
+                      label: chip.label,
+                      onRemove: chip.modificatorId != null
+                          ? () => onRemoveModificator!(chip.modificatorId!)
+                          : null,
+                    ),
+                ],
               ),
-          ],
-        ),
+            ),
+        ],
       );
     }
 
@@ -338,7 +317,7 @@ class _Chip extends StatelessWidget {
               onTap: onRemove,
               child: const Padding(
                 padding: EdgeInsets.all(2),
-                child: Icon(
+                child: GlassGlyph.of(
                   Icons.close,
                   size: 12,
                   color: AppColors.textTertiary,
@@ -525,7 +504,7 @@ class _StepButton extends StatelessWidget {
         color: AppColors.white,
         borderRadius: BorderRadius.circular(AppRadius.r8),
       ),
-      child: Icon(icon, size: 14, color: AppColors.textPrimary),
+      child: GlassGlyph.of(icon, size: 14, color: AppColors.textPrimary),
     ),
   );
 }

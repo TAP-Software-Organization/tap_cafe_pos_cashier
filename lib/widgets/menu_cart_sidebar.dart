@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:tap_console/l10n/app_l10n.dart';
 import 'package:tap_console/l10n/app_localizations.dart';
+import 'package:tap_console/models/cart_item.dart';
 import 'package:tap_console/models/models.dart';
 import 'package:tap_console/models/guest_hit.dart';
 import 'package:tap_console/models/order_type.dart';
@@ -30,6 +31,8 @@ import 'package:provider/provider.dart';
 import '../blocs/blocs.dart';
 import '../blocs/cart/cart_state.dart';
 import '../providers/order_provider.dart';
+import '../screens/quick_order_screen.dart'
+    show ScheduledForField, scheduledTime;
 import '../screens/table_time/table_time_billing.dart' show tableTimeError;
 import '../services/table_time_api_service.dart';
 import '../utils/money.dart';
@@ -54,7 +57,18 @@ class MenuCartSidebar extends StatefulWidget {
     this.glass = false,
     this.onBack,
     this.backLabel,
+    this.menu,
+    this.detailsOpenInitially = false,
   });
+
+  /// Меню экрана заказа (только в режиме [glass]). С ним панель занимает
+  /// всю ширину: меню слева, чек и колонка действий справа, а «Детали»
+  /// открываются на месте меню, как на макете `GlassNewDelivery`.
+  final Widget? menu;
+
+  /// Открыть экран сразу с панелью «Детали» — доставке: сначала гость и
+  /// адрес, потом блюда.
+  final bool detailsOpenInitially;
 
   /// Чек экрана заказа в облике «Стекло»: стеклянная карточка шириной
   /// [expandedWidth] и справа от неё колонка действий с возвратом внизу.
@@ -344,7 +358,7 @@ class _MenuCartSidebarState extends State<MenuCartSidebar> {
     }
   }
 
-  bool _detailsOpen = false;
+  late bool _detailsOpen = widget.glass && widget.detailsOpenInitially;
 
   @override
   Widget build(BuildContext context) {
@@ -477,7 +491,8 @@ class _MenuCartSidebarState extends State<MenuCartSidebar> {
 
   // ─── «Стекло» ───────────────────────────────────────────────────────────
 
-  /// Чек и колонка действий экрана заказа.
+  /// Экран заказа целиком: меню (или панель «Детали» на его месте), чек и
+  /// колонка действий — как на макетах `GlassOrder` и `GlassNewDelivery`.
   ///
   /// Логика та же, что у панели: те же события корзины, та же отправка,
   /// те же условия (право создавать заказы, пустая корзина, идёт отправка).
@@ -491,176 +506,222 @@ class _MenuCartSidebarState extends State<MenuCartSidebar> {
         context.watch<AuthProvider>().user?.canCreateOrders ?? false;
     final sending = cart.isCreatingOrder || _sending;
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+    final menu = widget.menu;
+
+    final details = _detailsOpen
+        ? Padding(
+            // Панель поднимается над системной клавиатурой.
+            padding: EdgeInsets.only(bottom: bottomInset),
+            child: _OrderDetailsSheet(
+              glass: true,
+              cart: cart,
+              noteController: textController,
+              noteFocus: _noteFieldFocus,
+              addressController: _addressController,
+              addressFocus: _addressFieldFocus,
+              priceController: _priceController,
+              priceFocus: _priceFieldFocus,
+              phoneController: _phoneController,
+              phoneFocus: _phoneFieldFocus,
+              nameController: _nameController,
+              nameFocus: _nameFieldFocus,
+              onClose: () => setState(() => _detailsOpen = false),
+            ),
+          )
+        : null;
 
     final check = GestureDetector(
       onTap: () => FocusScope.of(context).unfocus(),
-      child: FocusScope(
-        child: GlassSurface(
-          radius: AppRadius.card,
-          clip: true,
-          // Отступ под клавиатуру — на всём чеке, как у прежней панели:
-          // и строки, и лист «Детали» поднимаются над ней.
-          child: Padding(
-            padding: EdgeInsets.only(bottom: bottomInset),
-            child: Stack(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.all(14),
-                  child: LayoutBuilder(
-                    builder: (context, panel) => Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        _glassHeader(context, cart),
-                        const SizedBox(height: AppSpace.g4),
-                        Expanded(child: _glassList(context, cart)),
-                        // Низ чека прокручивается, когда его некуда положить
-                        // (клавиатура на планшете забирает полэкрана), и
-                        // уходит за край не кнопка, а разбивка над ней.
-                        ConstrainedBox(
-                          constraints: BoxConstraints(
-                            maxHeight: math.max(
-                              0,
-                              panel.maxHeight - _aboveFooter,
-                            ),
-                          ),
-                          child: SingleChildScrollView(
-                            reverse: true,
-                            child: _glassFooter(
-                              context,
-                              cart,
-                              hasItems: hasItems,
-                              canCreate: canCreate,
-                              sending: sending,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
+      child: GlassSurface(
+        radius: AppRadius.card,
+        clip: true,
+        padding: const EdgeInsets.all(14),
+        child: LayoutBuilder(
+          builder: (context, panel) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              GlassCheckHead(
+                title: l10n.basket,
+                chip: orderTypeLabel(l10n, cart.orderType),
+              ),
+              const SizedBox(height: AppSpace.g4),
+              Expanded(child: _glassList(context, cart)),
+              // Низ чека прокручивается, когда его некуда положить, и
+              // уходит за край не кнопка, а разбивка над ней.
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: math.max(0, panel.maxHeight - _aboveFooter),
+                ),
+                child: SingleChildScrollView(
+                  reverse: true,
+                  child: _glassFooter(
+                    context,
+                    cart,
+                    hasItems: hasItems,
+                    canCreate: canCreate,
+                    sending: sending,
                   ),
                 ),
-                if (_detailsOpen)
-                  _OrderDetailsSheet(
-                    cart: cart,
-                    noteController: textController,
-                    noteFocus: _noteFieldFocus,
-                    addressController: _addressController,
-                    addressFocus: _addressFieldFocus,
-                    priceController: _priceController,
-                    priceFocus: _priceFieldFocus,
-                    phoneController: _phoneController,
-                    phoneFocus: _phoneFieldFocus,
-                    nameController: _nameController,
-                    nameFocus: _nameFieldFocus,
-                    onClose: () => setState(() => _detailsOpen = false),
-                  ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
     );
 
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    final actions = GlassActionColumn(
+      bottom: widget.onBack == null
+          ? null
+          : GlassActionTile(
+              key: const ValueKey('order-glass-back'),
+              label: widget.backLabel ?? l10n.back,
+              icon: Icons.arrow_back,
+              onPressed: widget.onBack,
+            ),
       children: [
-        SizedBox(width: widget.expandedWidth, child: check),
-        SizedBox(width: g.screenPad),
-        SizedBox(
-          width: g.actionTileWidth,
-          child: GlassActionColumn(
-            bottom: widget.onBack == null
-                ? null
-                : GlassActionTile(
-                    key: const ValueKey('order-glass-back'),
-                    label: widget.backLabel ?? l10n.back,
-                    icon: Icons.arrow_back,
-                    onPressed: widget.onBack,
-                  ),
-            children: [
-              GlassActionTile(
-                key: const ValueKey('order-glass-details'),
-                label: l10n.orderGlassDetails,
-                icon: Icons.tune,
-                tone: _detailsOpen
-                    ? GlassTileTone.selected
-                    : GlassTileTone.glass,
-                onPressed: () => setState(() => _detailsOpen = !_detailsOpen),
-              ),
-              GlassActionTile(
-                key: const ValueKey('order-glass-clear'),
-                label: l10n.orderGlassClear,
-                icon: Icons.delete_outline,
-                tone: GlassTileTone.danger,
-                onPressed: hasItems
-                    ? () => context.read<CartBloc>().add(CartClear())
-                    : null,
-              ),
-            ],
-          ),
+        GlassActionTile(
+          key: const ValueKey('order-glass-details'),
+          label: l10n.orderGlassDetails,
+          icon: Icons.tune,
+          tone: _detailsOpen ? GlassTileTone.selected : GlassTileTone.glass,
+          onPressed: () => setState(() => _detailsOpen = !_detailsOpen),
+        ),
+        GlassActionTile(
+          key: const ValueKey('order-glass-clear'),
+          label: l10n.orderGlassClear,
+          icon: Icons.delete_outline,
+          tone: GlassTileTone.danger,
+          onPressed: hasItems
+              ? () => context.read<CartBloc>().add(CartClear())
+              : null,
         ),
       ],
     );
-  }
 
-  Widget _glassHeader(BuildContext context, CartState cart) {
-    final l10n = l10nOf(context);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 2, 0, 0),
+    return FocusScope(
       child: Row(
+        mainAxisSize: menu == null ? MainAxisSize.min : MainAxisSize.max,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Expanded(
-            child: Text(
-              l10n.basket,
-              style: AppStyle.sum.copyWith(color: AppColors.ink),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+          if (menu != null) ...[
+            Expanded(
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  // Меню остаётся в дереве: раздел и страница не теряются,
+                  // пока открыта панель.
+                  Offstage(offstage: details != null, child: menu),
+                  ?details,
+                ],
+              ),
             ),
+            SizedBox(width: g.screenPad),
+          ],
+          SizedBox(
+            width: widget.expandedWidth,
+            child: menu == null && details != null ? details : check,
           ),
-          const SizedBox(width: AppSpace.g3),
-          Flexible(
-            child: GlassChip(label: orderTypeLabel(l10n, cart.orderType)),
-          ),
+          SizedBox(width: g.screenPad),
+          SizedBox(width: g.actionTileWidth, child: actions),
         ],
       ),
     );
   }
 
+  /// Сведения о заказе строками над блюдами — как в чеке макета
+  /// `GlassOrderDelivery`. Любая строка открывает панель «Детали».
+  List<Widget> _glassInfo(BuildContext context, CartState cart) {
+    final l10n = l10nOf(context);
+    void open() => setState(() => _detailsOpen = true);
+    final phone = cart.customerPhone?.trim() ?? '';
+    final name = cart.customerName?.trim() ?? '';
+    final address = cart.deliveryAddress?.trim() ?? '';
+    final note = cart.orderNote?.trim() ?? '';
+    final when = cart.scheduledFor;
+    final phoneRow = GlassInfoRow(
+      icon: Icons.phone_outlined,
+      title: phone.isEmpty
+          ? l10n.orderGlassEnterPhone
+          : '+993 ${turkmenPhoneDisplay(phone)}',
+      subtitle: name.isEmpty ? null : name,
+      onTap: open,
+    );
+
+    final rows = <Widget>[
+      switch (cart.orderType) {
+        OrderType.dineIn => GlassInfoRow(
+          icon: Icons.table_restaurant_outlined,
+          title: cart.tableNumber ?? l10n.chooseTable,
+          subtitle: phone.isEmpty
+              ? null
+              : [
+                  '+993 ${turkmenPhoneDisplay(phone)}',
+                  if (name.isNotEmpty) name,
+                ].join(' · '),
+          onTap: open,
+        ),
+        OrderType.staff => GlassInfoRow(
+          icon: Icons.person_outline,
+          title: name.isEmpty ? l10n.staffForWhom : name,
+          onTap: open,
+        ),
+        _ => phoneRow,
+      },
+      if (cart.orderType == OrderType.delivery)
+        GlassInfoRow(
+          icon: Icons.location_on_outlined,
+          title: address.isEmpty ? l10n.orderGlassEnterAddress : address,
+          subtitle: [
+            cart.deliveryRegion?.name ?? l10n.deliveryRegionNone,
+            if (cart.deliveryRegion == null && cart.deliveryPrice == null)
+              l10n.orderGlassRegionOwnPrice,
+          ].join(' · '),
+          onTap: open,
+        ),
+      if (when != null)
+        GlassInfoRow(
+          icon: Icons.schedule,
+          title: l10n.orderGlassCookBy(scheduledTime(when)),
+          onTap: open,
+        ),
+      if (note.isNotEmpty)
+        GlassInfoRow(icon: Icons.chat_bubble_outline, title: note, onTap: open),
+    ];
+    return [
+      for (final row in rows) ...[row, const SizedBox(height: AppSpace.g2)],
+    ];
+  }
+
   Widget _glassList(BuildContext context, CartState cart) {
     final l10n = l10nOf(context);
+    final info = _glassInfo(context, cart);
     if (cart.items.isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Icon(
-              Icons.shopping_bag_outlined,
-              size: 28,
-              color: AppColors.ink3,
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Flexible(
+            flex: 0,
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: info,
+              ),
             ),
-            const SizedBox(height: 6),
-            Text(
-              l10n.noDishes,
-              style: AppStyle.label.copyWith(color: AppColors.ink3),
-            ),
-          ],
-        ),
+          ),
+          Expanded(child: GlassCheckEmpty(label: l10n.orderGlassBasketEmpty)),
+        ],
       );
     }
 
+    final dishes = cart.items.fold(0.0, (sum, item) => sum + item.lineTotal);
     return SingleChildScrollView(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _DetailsRow(
-            cart: cart,
-            glass: true,
-            onOpen: () => setState(() => _detailsOpen = true),
-          ),
-          const SizedBox(height: AppSpace.g4),
+          ...info,
           GlassCheckCaption(
             label: l10n.orderGlassCartLines,
-            value: l10n.dishesCount(_dishCount(cart)),
+            value: Money.format(dishes),
             accent: true,
           ),
           for (final item in cart.items)
@@ -679,17 +740,59 @@ class _MenuCartSidebarState extends State<MenuCartSidebar> {
   }) {
     final l10n = l10nOf(context);
     final missing = _missingDetails(l10n, cart);
+    final isDelivery = cart.orderType == OrderType.delivery;
+    final dishes = cart.items.fold(0.0, (sum, item) => sum + item.lineTotal);
+    final fee = isDelivery
+        ? (cart.deliveryPrice ??
+              cart.quote?.deliveryFee ??
+              cart.deliveryRegion?.fee)
+        : null;
+    final discounted = cart.quote?.hasDiscount ?? false;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (hasItems) ...[
-          const GlassHair(),
-          const SizedBox(height: AppSpace.g4),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: _QuoteBreakdown(quote: cart.quote, glass: true),
+        const GlassHair(),
+        const SizedBox(height: AppSpace.g4),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // «Блюда» — когда итог от них отличается или чек пуст; при
+              // скидке ту же сумму называет «Подытог» разбивки.
+              if (!discounted && (isDelivery || !hasItems))
+                GlassSumRow(
+                  label: l10n.orderGlassDishes,
+                  value: Money.format(dishes),
+                ),
+              if (hasItems) _QuoteBreakdown(quote: cart.quote, glass: true),
+              if (isDelivery && fee != null && fee > 0)
+                GlassSumRow(
+                  label: [
+                    l10n.orderTypeDelivery,
+                    ?cart.deliveryRegion?.name,
+                  ].join(' · '),
+                  value: Money.format(fee),
+                ),
+              // Цену поездки касса не знает — её назначит филиал.
+              if (isDelivery && fee == null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: Text(
+                    l10n.orderGlassFeeFromBranch,
+                    style: AppStyle.caption.copyWith(
+                      color: AppColors.ink3,
+                      fontWeight: FontWeight.w600,
+                      height: 17 / 13,
+                    ),
+                  ),
+                ),
+            ],
           ),
+        ),
+        if (hasItems) ...[
           TableBillChoice(cart: cart),
           // За столами следим: игру могли начать с другой кассы, пока
           // набирали заказ.
@@ -707,18 +810,21 @@ class _MenuCartSidebarState extends State<MenuCartSidebar> {
             },
           ),
         ],
-        // Пустой корзине итог не пишем, как и раньше: у доставки с районом
-        // он был бы ценой поездки без единого блюда.
-        if (hasItems)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: GlassTotalRow(
-              label: l10n.total,
-              // Цифра сервера, когда он ответил: он знает про акции.
-              value: Money.format(cart.quote?.total ?? cart.totalAmount),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: GlassTotalRow(
+            label: l10n.total,
+            // Цифра сервера, когда он ответил: он знает про акции. Пустому
+            // чеку — ноль: у доставки с районом итог был бы ценой поездки
+            // без единого блюда.
+            value: Money.format(
+              hasItems ? (cart.quote?.total ?? cart.totalAmount) : 0,
             ),
           ),
-        if (hasItems && canCreate) ...[
+        ),
+        // Пока открыта панель «Детали», красная кнопка на экране — её
+        // «Готово»; «На кухню» возвращается вместе с меню.
+        if (hasItems && canCreate && !_detailsOpen) ...[
           const SizedBox(height: AppSpace.g4),
           GlassPrimaryButton(
             key: const ValueKey('order-glass-send'),
@@ -728,8 +834,7 @@ class _MenuCartSidebarState extends State<MenuCartSidebar> {
             busy: sending,
             onPressed: sending ? null : createOrder,
           ),
-          // Чего заказу не хватает — тут же, под кнопкой: строка деталей с
-          // тем же текстом уезжает при прокрутке чека.
+          // Чего заказу не хватает — тут же, под кнопкой.
           if (missing.isNotEmpty)
             Padding(
               key: const ValueKey('order-glass-missing'),
@@ -741,7 +846,7 @@ class _MenuCartSidebarState extends State<MenuCartSidebar> {
                 overflow: TextOverflow.ellipsis,
                 style: AppStyle.caption.copyWith(
                   color: AppColors.tintInk,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ),
@@ -762,7 +867,7 @@ class _MenuCartSidebarState extends State<MenuCartSidebar> {
         padding: const EdgeInsets.fromLTRB(10, 0, 10, 12),
         child: Column(
           children: [
-            Icon(
+            GlassGlyph.of(
               Icons.shopping_basket_outlined,
               size: 24,
               color: cart.items.isEmpty
@@ -787,7 +892,7 @@ class _MenuCartSidebarState extends State<MenuCartSidebar> {
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
       child: Row(
         children: [
-          const Icon(
+          const GlassGlyph.of(
             Icons.shopping_basket_outlined,
             size: 22,
             color: AppColors.grayscale500,
@@ -824,7 +929,7 @@ class _MenuCartSidebarState extends State<MenuCartSidebar> {
                   color: AppColors.backgroundErrorSoft,
                   borderRadius: BorderRadius.circular(AppRadius.r10),
                 ),
-                child: const Icon(
+                child: const GlassGlyph.of(
                   Icons.delete_outline,
                   size: 18,
                   color: AppColors.accentRed,
@@ -846,7 +951,7 @@ class _MenuCartSidebarState extends State<MenuCartSidebar> {
             ? Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Icon(
+                  const GlassGlyph.of(
                     Icons.lunch_dining_outlined,
                     size: 24,
                     color: AppColors.grayscale500,
@@ -927,7 +1032,7 @@ class _MenuCartSidebarState extends State<MenuCartSidebar> {
                     ? null
                     : Border.all(color: AppColors.borderDefault),
               ),
-              child: Icon(
+              child: GlassGlyph.of(
                 Icons.keyboard_double_arrow_left,
                 size: 20,
                 color: hasItems ? AppColors.textOnBrand : AppColors.textFaint,
@@ -1001,7 +1106,7 @@ class _MenuCartSidebarState extends State<MenuCartSidebar> {
                       color: AppColors.backgroundDefault,
                       borderRadius: BorderRadius.circular(AppRadius.r12),
                     ),
-                    child: const Icon(
+                    child: const GlassGlyph.of(
                       Icons.keyboard_double_arrow_right,
                       size: 18,
                       color: AppColors.textPrimary,
@@ -1265,17 +1370,10 @@ class _GameSwitch extends StatelessWidget {
 /// The one row the order details collapse into, and what it says once the
 /// cashier has set something.
 class _DetailsRow extends StatelessWidget {
-  const _DetailsRow({
-    required this.cart,
-    required this.onOpen,
-    this.glass = false,
-  });
+  const _DetailsRow({required this.cart, required this.onOpen});
 
   final CartState cart;
   final VoidCallback onOpen;
-
-  /// В чеке «Стекла»: та же строка стеклянной плашкой с карандашом.
-  final bool glass;
 
   @override
   Widget build(BuildContext context) {
@@ -1289,15 +1387,6 @@ class _DetailsRow extends StatelessWidget {
         note.isNotEmpty ||
         phone.isNotEmpty ||
         address.isNotEmpty;
-
-    if (glass && !touched) {
-      return GlassInfoRow(
-        icon: Icons.receipt_long_outlined,
-        title: l10n.orderDetails,
-        subtitle: l10n.orderDetailsUntouched,
-        onTap: onOpen,
-      );
-    }
 
     if (!touched) {
       return AppPressable(
@@ -1331,7 +1420,7 @@ class _DetailsRow extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 6),
-              const Icon(
+              const GlassGlyph.of(
                 Icons.chevron_right,
                 size: 18,
                 color: AppColors.textFaint,
@@ -1352,22 +1441,13 @@ class _DetailsRow extends StatelessWidget {
 
     return AppPressable(
       onPressed: onOpen,
-      borderRadius: BorderRadius.circular(
-        glass ? AppRadius.inner : AppRadius.r12,
-      ),
+      borderRadius: BorderRadius.circular(AppRadius.r12),
       child: Container(
-        padding: EdgeInsets.symmetric(
-          horizontal: glass ? 12 : 14,
-          vertical: 10,
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: BoxDecoration(
-          color: glass ? AppColors.glassStrong : AppColors.primary50,
-          borderRadius: BorderRadius.circular(
-            glass ? AppRadius.inner : AppRadius.r12,
-          ),
-          border: Border.all(
-            color: glass ? AppColors.glassStrongEdge : AppColors.accentBrand,
-          ),
+          color: AppColors.primary50,
+          borderRadius: BorderRadius.circular(AppRadius.r12),
+          border: Border.all(color: AppColors.accentBrand),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1432,15 +1512,10 @@ class _DetailsRow extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 10),
-            if (glass)
-              const Icon(Icons.edit_outlined, size: 16, color: AppColors.ink3)
-            else
-              Text(
-                l10n.change,
-                style: AppStyle.b3Semibold.copyWith(
-                  color: AppColors.accentBrand,
-                ),
-              ),
+            Text(
+              l10n.change,
+              style: AppStyle.b3Semibold.copyWith(color: AppColors.accentBrand),
+            ),
           ],
         ),
       ),
@@ -1467,7 +1542,12 @@ class _OrderDetailsSheet extends StatefulWidget {
     required this.nameController,
     required this.nameFocus,
     required this.onClose,
+    this.glass = false,
   });
+
+  /// Панель «Стекла» на месте меню вместо листа поверх корзины. Поля, их
+  /// события и подсказки гостей — те же.
+  final bool glass;
 
   final CartState cart;
   final TextEditingController noteController;
@@ -1555,6 +1635,210 @@ class _OrderDetailsSheetState extends State<_OrderDetailsSheet> {
     setState(() => _hits = const []);
   }
 
+  /// Цифра с панели под полем телефона: то же, что набор в самом поле —
+  /// маска, событие корзины и поиск знакомого гостя.
+  void _setPhone(String localDigits) {
+    if (localDigits.length > TurkmenLocalPhoneFormatter.localDigitsLength) {
+      return;
+    }
+    final text = TurkmenLocalPhoneFormatter.format(localDigits);
+    widget.phoneController.value = TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
+    context.read<CartBloc>().add(
+      CartUpdateCustomerPhone(turkmenPhoneOrPartial(text)),
+    );
+    _lookUp(text);
+  }
+
+  String get _phoneDigits =>
+      widget.phoneController.text.replaceAll(RegExp(r'\D'), '');
+
+  Widget _glass(BuildContext context, AppLocalizations l10n) {
+    final cart = widget.cart;
+    final bloc = context.read<CartBloc>();
+    final type = cart.orderType;
+    final isDelivery = type == OrderType.delivery;
+    final isStaff = type == OrderType.staff;
+    final narrow = GlassLayout.of(context).narrow;
+
+    Widget pair(Widget a, Widget b, {int flexA = 5, int flexB = 4}) => narrow
+        ? Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [a, const SizedBox(height: 12), b],
+          )
+        : Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(flex: flexA, child: a),
+              const SizedBox(width: 10),
+              Expanded(flex: flexB, child: b),
+            ],
+          );
+
+    final name = isStaff
+        ? GlassField(
+            key: const ValueKey('header-staff-name'),
+            label: l10n.orderTypeStaff,
+            controller: widget.nameController,
+            focusNode: widget.nameFocus,
+            hint: l10n.staffForWhom,
+            icon: Icons.person_outline,
+            keyboardMark: true,
+            onChanged: (v) => bloc.add(CartUpdateCustomerName(v)),
+          )
+        : GlassField(
+            key: const ValueKey('header-name'),
+            label: l10n.guestNameLabel,
+            controller: widget.nameController,
+            focusNode: widget.nameFocus,
+            hint: l10n.orderGlassGuestName,
+            icon: Icons.person_outline,
+            keyboardMark: true,
+            onChanged: (v) => bloc.add(CartUpdateCustomerName(v)),
+          );
+
+    final address = GlassField(
+      key: const ValueKey('header-address'),
+      label: l10n.deliveryAddressLabel,
+      controller: widget.addressController,
+      focusNode: widget.addressFocus,
+      hint: l10n.deliveryAddressLabel,
+      icon: Icons.location_on_outlined,
+      keyboardMark: true,
+      onChanged: (v) => bloc.add(CartUpdateDeliveryAddress(v)),
+    );
+
+    return GlassDetailsPanel(
+      title: l10n.orderDetails,
+      subtitle: [
+        orderTypeLabel(l10n, type),
+        if (isDelivery) l10n.orderGlassDetailsDeliveryHint,
+      ].join(' · '),
+      doneLabel: l10n.done,
+      onDone: widget.onClose,
+      backspaceLabel: l10n.kbBackspace,
+      onDigit: (d) => _setPhone(_phoneDigits + d),
+      onBackspace: () {
+        final digits = _phoneDigits;
+        if (digits.isNotEmpty) {
+          _setPhone(digits.substring(0, digits.length - 1));
+        }
+      },
+      // Имя и телефон спрашиваем у любого заказа, кроме «Персонала».
+      phone: isStaff
+          ? null
+          : GlassField(
+              key: const ValueKey('header-phone'),
+              label: l10n.phone,
+              controller: widget.phoneController,
+              focusNode: widget.phoneFocus,
+              hint: '## ######',
+              prefixText: '+993 ',
+              height: 60,
+              big: true,
+              active: true,
+              keyboardType: TextInputType.phone,
+              inputFormatters: [
+                FilteringTextInputFormatter.digitsOnly,
+                TurkmenLocalPhoneFormatter(),
+              ],
+              onChanged: (v) {
+                bloc.add(CartUpdateCustomerPhone(turkmenPhoneOrPartial(v)));
+                _lookUp(v);
+              },
+            ),
+      hits: [
+        for (final hit in _hits)
+          GlassGuestHit(
+            title: [
+              hit.name ?? l10n.guestNoName,
+              hit.ordersHere > 0
+                  ? l10n.guestOrdersHere(hit.ordersHere)
+                  : l10n.guestNewHere,
+            ].join(' · '),
+            subtitle: hit.address == null
+                ? hit.phone
+                : '${hit.phone} · ${hit.address}',
+            onTap: () => _pick(hit),
+          ),
+      ],
+      fields: [
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            GlassFieldLabel(l10n.servingMethod),
+            const SizedBox(height: 6),
+            GlassSegments<OrderType>(
+              value: type,
+              items: [
+                for (final t in OrderType.values) (t, orderTypeLabel(l10n, t)),
+              ],
+              onChanged: (t) => bloc.add(CartUpdateOrderType(t)),
+            ),
+          ],
+        ),
+        if (type == OrderType.dineIn)
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              GlassFieldLabel(l10n.chooseTable),
+              const SizedBox(height: 6),
+              _TablePicker(selectedId: cart.tableId),
+            ],
+          ),
+        // Приготовить к 18:30 — за столом, с собой или в доставку.
+        pair(name, const ScheduledForField(key: ValueKey('header-scheduled'))),
+        if (isDelivery)
+          // Цена поездки: пусто — её назначает филиал. С районом цену
+          // назначает служба, и своего поля у неё нет.
+          cart.deliveryRegion == null
+              ? pair(
+                  address,
+                  GlassField(
+                    key: const ValueKey('header-delivery-price'),
+                    label: l10n.deliveryPrice,
+                    controller: widget.priceController,
+                    focusNode: widget.priceFocus,
+                    hint: l10n.deliveryPriceFromBranch,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    inputFormatters: [
+                      FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
+                    ],
+                    onChanged: (v) =>
+                        bloc.add(CartUpdateDeliveryPrice(priceOrNull(v))),
+                  ),
+                  flexA: 3,
+                  flexB: 2,
+                )
+              : address,
+        if (isDelivery)
+          GlassRegionGrid(
+            selected: cart.deliveryRegion,
+            onChanged: (r) => bloc.add(CartUpdateDeliveryRegion(r)),
+          ),
+        // Заметка нужна любому заказу: «без лука», «позвонить за десять
+        // минут».
+        GlassField(
+          key: const ValueKey('header-note'),
+          label: l10n.comment,
+          controller: widget.noteController,
+          focusNode: widget.noteFocus,
+          hint: l10n.notesPlaceholder,
+          icon: Icons.chat_bubble_outline,
+          keyboardMark: true,
+          onChanged: (v) => bloc.add(CartUpdateNote(v)),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final cart = widget.cart;
@@ -1572,6 +1856,8 @@ class _OrderDetailsSheetState extends State<_OrderDetailsSheet> {
     final l10n = l10nOf(context);
     final isDelivery = cart.orderType == OrderType.delivery;
     final isDineIn = cart.orderType == OrderType.dineIn;
+
+    if (widget.glass) return _glass(context, l10n);
 
     return Positioned.fill(
       child: Stack(
@@ -1627,7 +1913,7 @@ class _OrderDetailsSheetState extends State<_OrderDetailsSheet> {
                                 AppRadius.r10,
                               ),
                             ),
-                            child: const Icon(
+                            child: const GlassGlyph.of(
                               Icons.close,
                               size: 16,
                               color: AppColors.textPrimary,

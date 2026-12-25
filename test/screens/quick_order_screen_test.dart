@@ -122,6 +122,7 @@ class _FakeGuests implements CustomersApiService {
 Future<CartBloc> _pump(
   WidgetTester tester, {
   OrderType orderType = OrderType.delivery,
+  bool details = true,
 }) async {
   tester.view.physicalSize = const Size(1600, 1000);
   tester.view.devicePixelRatio = 1.0;
@@ -182,6 +183,17 @@ Future<CartBloc> _pump(
   await tester.tap(find.text('открыть'));
   await tester.pumpAndSettle();
 
+  // Поля заказа стоят в панели «Детали» на месте меню. Доставка открывается
+  // сразу с ней, остальным её открывает плитка правой колонки.
+  final open = find
+      .byKey(const ValueKey('order-glass-details-panel'))
+      .evaluate()
+      .isNotEmpty;
+  if (open != details) {
+    await tester.tap(find.byKey(const ValueKey('order-glass-details')));
+    await tester.pumpAndSettle();
+  }
+
   return cart;
 }
 
@@ -209,16 +221,16 @@ void _connectCouriers() {
   addTearDown(() => DeliveryRegionsService.instance = DeliveryRegionsService());
 }
 
+/// Район выбирают плиткой в панели «Детали».
 Future<void> _pickRegion(WidgetTester tester, String key) async {
-  await tester.tap(find.byKey(const ValueKey('delivery-region')).first);
-  await tester.pumpAndSettle();
+  await tester.ensureVisible(find.byKey(ValueKey(key)));
   await tester.tap(find.byKey(ValueKey(key)));
   await tester.pumpAndSettle();
 }
 
 void main() {
   testWidgets('меню и корзина стоят рядом на одном экране', (tester) async {
-    await _pump(tester);
+    await _pump(tester, details: false);
 
     expect(find.byType(MenuPicker), findsOneWidget);
     expect(find.byType(MenuCartSidebar), findsOneWidget);
@@ -248,7 +260,7 @@ void main() {
   testWidgets('всё мельче: и карточки блюд, и корзина', (tester) async {
     // Меню делит планшет с открытой корзиной. Витрина во всю ширину сюда не
     // влезает — её пришлось бы прокручивать под разговор по телефону.
-    await _pump(tester);
+    await _pump(tester, details: false);
 
     final grid = tester.widget<MenuProductGrid>(find.byType(MenuProductGrid));
     expect(grid.metrics, same(MenuGrid.compact));
@@ -305,7 +317,7 @@ void main() {
   testWidgets('нажатие по снимку открывает описание блюда', (tester) async {
     // Ящик у Scaffold появляется вместе с выбранным блюдом, и открывать его
     // в том же кадре было нечего: нажатие по снимку не делало ничего.
-    await _pump(tester);
+    await _pump(tester, details: false);
 
     // Снимок на плитке «Стекла» — 52 px в левом верхнем углу.
     final card = tester.getRect(find.byType(MenuProductCard).first);
@@ -367,7 +379,7 @@ void main() {
     // рядом — полторы сотни карточек с фотографиями. Пока сетка слушала
     // корзину целиком, каждая набранная цифра перестраивала её заново, и
     // клавиатура выползала рывками.
-    final cart = await _pump(tester);
+    final cart = await _pump(tester, details: false);
     final before = tester.widget<MenuProductGrid>(find.byType(MenuProductGrid));
 
     cart.add(const CartUpdateCustomerPhone('+99362363231'));
@@ -386,7 +398,7 @@ void main() {
   testWidgets('а положенное в корзину — перетряхивает', (tester) async {
     // Обратная сторона: карточка должна показать «− 1 +», как только блюдо
     // оказалось в корзине.
-    final cart = await _pump(tester);
+    final cart = await _pump(tester, details: false);
     final before = tester.widget<MenuProductGrid>(find.byType(MenuProductGrid));
 
     cart.add(
@@ -438,17 +450,17 @@ void main() {
       '65112',
     );
     await tester.pumpAndSettle(const Duration(milliseconds: 400));
-    expect(find.text('Мерджен'), findsOneWidget);
-    expect(find.text('4 заказа здесь'), findsOneWidget);
+    expect(find.textContaining('Мерджен'), findsOneWidget);
+    expect(find.textContaining('4 заказа здесь'), findsOneWidget);
 
-    await tester.tap(find.text('Мерджен'));
+    await tester.tap(find.textContaining('Мерджен'));
     await tester.pumpAndSettle();
 
     expect(cart.state.customerName, 'Мерджен');
     expect(cart.state.customerPhone, '+99365112233');
     expect(cart.state.deliveryAddress, 'Огузхан 7, кв 12');
     // Выбрали — подсказки убрались.
-    expect(find.text('4 заказа здесь'), findsNothing);
+    expect(find.textContaining('4 заказа здесь'), findsNothing);
   });
 
   testWidgets('по двум цифрам бокс не беспокоим', (tester) async {
@@ -463,7 +475,7 @@ void main() {
     await tester.pumpAndSettle(const Duration(milliseconds: 400));
 
     expect(guests.asked, isEmpty);
-    expect(find.text('Мерджен'), findsNothing);
+    expect(find.textContaining('Мерджен'), findsNothing);
   });
 
   testWidgets('заказу с собой адрес не подставляется', (tester) async {
@@ -483,7 +495,7 @@ void main() {
       '65112',
     );
     await tester.pumpAndSettle(const Duration(milliseconds: 400));
-    await tester.tap(find.text('Мерджен'));
+    await tester.tap(find.textContaining('Мерджен'));
     await tester.pumpAndSettle();
 
     expect(cart.state.customerName, 'Мерджен');
@@ -505,9 +517,11 @@ void main() {
     await tester.enterText(_field('header-delivery-price'), '5');
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const ValueKey('delivery-region')).first);
+    // Районы — плитками в панели «Детали»; первая — «Без района».
+    await tester.ensureVisible(find.byKey(const ValueKey('region-none')));
+    expect(find.text('цена ресторана'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('region-search-toggle')));
     await tester.pumpAndSettle();
-    expect(find.text('Везёт свой курьер, цена ресторана'), findsOneWidget);
     // Районов два с лишним десятка: ищут по буквам, а не прокруткой.
     await tester.enterText(find.byKey(const ValueKey('region-search')), 'ШКОЛ');
     await tester.pumpAndSettle();
@@ -546,7 +560,7 @@ void main() {
         digits,
       );
       await tester.pumpAndSettle(const Duration(milliseconds: 400));
-      await tester.tap(find.text(name));
+      await tester.tap(find.textContaining(name));
       await tester.pumpAndSettle();
     }
 

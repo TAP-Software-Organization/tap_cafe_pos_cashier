@@ -14,6 +14,24 @@ import 'package:tap_console/widgets/sync_status_chip.dart';
 
 import '../support/glass_order_demo.dart';
 
+final _panel = find.byKey(const ValueKey('order-glass-details-panel'));
+final _pad = find.byKey(const ValueKey('order-glass-phone-pad'));
+
+/// Открыть или закрыть панель «Детали» плиткой правой колонки.
+Future<void> _details(WidgetTester tester, {required bool open}) async {
+  if (_panel.evaluate().isNotEmpty == open) return;
+  await tester.tap(find.byKey(const ValueKey('order-glass-details')));
+  await tester.pumpAndSettle();
+}
+
+/// Раскрыть строку заказа и нажать её «Снять».
+Future<void> _removeLine(WidgetTester tester, String id) async {
+  await tester.tap(find.byKey(ValueKey('edit-line-$id')));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byTooltip('Снять'));
+  await tester.pumpAndSettle();
+}
+
 /// Экран нового заказа в облике «Стекло»: раскладка на трёх окнах кассы.
 ///
 /// Переполнение в тесте — исключение, поэтому «экран построился и ничего
@@ -37,12 +55,25 @@ void main() {
         }
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
+
+        // Доставка открывается с панелью «Детали»: сначала гость и адрес.
+        expect(_panel.evaluate().isNotEmpty, type == OrderType.delivery);
+        await _details(tester, open: false);
+        expect(tester.takeException(), isNull);
         expect(find.byKey(const ValueKey('order-glass-send')), findsOneWidget);
 
-        // Детали заказа поверх чека.
-        await tester.tap(find.byKey(const ValueKey('order-glass-details')));
-        await tester.pumpAndSettle();
+        // Панель «Детали» на месте меню; красная кнопка на экране одна —
+        // её «Готово».
+        await _details(tester, open: true);
         expect(tester.takeException(), isNull);
+        expect(find.byKey(const ValueKey('order-glass-send')), findsNothing);
+        expect(find.byType(MenuProductCard), findsNothing);
+        await tester.tap(
+          find.byKey(const ValueKey('order-glass-details-done')),
+        );
+        await tester.pumpAndSettle();
+        expect(_panel, findsNothing);
+        expect(find.byType(MenuProductCard), findsWidgets);
       });
     }
 
@@ -60,14 +91,18 @@ void main() {
       final cards = tester
           .widgetList<MenuProductCard>(find.byType(MenuProductCard))
           .length;
-      expect(cards, greaterThanOrEqualTo(g.dishColumns));
+      // Страница сетки: столбцов по GlassLayout, рядов четыре, без прокрутки.
+      expect(cards, g.dishColumns * MenuProductCard.glassRows);
+      final last = tester.getRect(find.byType(MenuProductCard).last);
+      expect(last.bottom, closeTo(size.height - g.screenPad, 0.5));
+      expect(find.byType(GlassPager), findsOneWidget);
       // В первом ряду ровно столько плиток, сколько столбцов.
       final inFirstRow = [
         for (var i = 0; i < cards; i++)
           tester.getRect(find.byType(MenuProductCard).at(i)),
       ].where((r) => (r.top - first.top).abs() < 1).length;
       expect(inFirstRow, g.dishColumns);
-      expect(first.height, MenuProductCard.glassTileHeight);
+      expect(first.height, last.height);
 
       final cart = tester.widget<MenuCartSidebar>(find.byType(MenuCartSidebar));
       expect(cart.expandedWidth, g.checkWidth);
@@ -99,10 +134,15 @@ void main() {
         await tester.tap(find.byType(MenuProductCard).at(0));
         await tester.tap(find.byType(MenuProductCard).at(1));
         await tester.pumpAndSettle();
-        await tester.tap(find.byTooltip('Снять').at(3));
-        await tester.pumpAndSettle();
+        await _removeLine(tester, 'i4');
         expect(tester.takeException(), isNull);
         expect(find.text('Снимут'), findsOneWidget);
+
+        // Панель «Детали» на месте меню — и обратно.
+        await _details(tester, open: true);
+        expect(tester.takeException(), isNull);
+        expect(find.byKey(const ValueKey('order-glass-save')), findsNothing);
+        await _details(tester, open: false);
 
         final g = GlassLayout.forWidth(size.width);
         final back = tester.getRect(
@@ -187,14 +227,18 @@ void main() {
     );
     demo.cart.add(CartAddProduct(product: demo.dishes.first));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('order-glass-details')));
-    await tester.pumpAndSettle();
+    await _details(tester, open: true);
+    await tester.enterText(
+      find.byKey(const ValueKey('header-address')),
+      'Парахат 4',
+    );
 
     tester.view.viewInsets = const FakeViewPadding(bottom: keyboard);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
 
-    // Лист прокручивается внутри себя; его нижний край — выше клавиатуры.
+    // Панель прокручивается внутри себя; её нижний край — выше клавиатуры,
+    // а набранное и фокус поля при этом не теряются.
     final sheet = tester.getRect(
       find
           .ancestor(
@@ -205,6 +249,13 @@ void main() {
     );
     expect(sheet.bottom, lessThanOrEqualTo(size.height - keyboard));
     expect(sheet.height, greaterThan(100));
+    expect(demo.cart.state.deliveryAddress, 'Парахат 4');
+    expect(_pad, findsNothing);
+
+    tester.view.viewInsets = FakeViewPadding.zero;
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(_pad, findsOneWidget);
   });
 
   testWidgets('под «На кухню» сказано, чего заказу не хватает', (tester) async {
@@ -215,6 +266,7 @@ void main() {
     );
     demo.cart.add(CartAddProduct(product: demo.dishes.first));
     await tester.pumpAndSettle();
+    await _details(tester, open: false);
     expect(tester.takeException(), isNull);
 
     // Доставке без адреса и телефона уйти нельзя; кнопка при этом живая.
@@ -313,4 +365,130 @@ void main() {
     expect(find.byType(QuickOrderScreen), findsNothing);
     expect(demo.cart.state.isExpanded, isFalse);
   });
+
+  testWidgets('сетка листается страницами, раздел начинается с первой', (
+    tester,
+  ) async {
+    // На узком окне столбцов четыре: двадцать блюд — это две страницы.
+    await pumpGlassOrder(
+      tester,
+      size: glassOrderSizes.last,
+      home: (_) => const QuickOrderScreen(orderType: OrderType.takeaway),
+    );
+    expect(find.text('1 / 2'), findsOneWidget);
+    expect(find.text('Зелень, тарелка'), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey('order-glass-page-next')));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('2 / 2'), findsOneWidget);
+    expect(find.text('Зелень, тарелка'), findsOneWidget);
+    expect(find.text('Шашлык из баранины'), findsNothing);
+
+    // Другой раздел — снова с первой страницы.
+    await tester.tap(find.text('Горячее'));
+    await tester.pumpAndSettle();
+    expect(find.text('1 / 1'), findsOneWidget);
+    expect(find.text('Плов по-ашхабадски'), findsOneWidget);
+  });
+
+  testWidgets('цифры панели набирают телефон в корзину', (tester) async {
+    final demo = await pumpGlassOrder(
+      tester,
+      size: glassOrderSizes.first,
+      home: (_) => const QuickOrderScreen(orderType: OrderType.delivery),
+    );
+    final pad = _pad;
+    for (final digit in '65123456'.split('')) {
+      await tester.tap(find.descendant(of: pad, matching: find.text(digit)));
+    }
+    await tester.pumpAndSettle();
+    expect(demo.cart.state.customerPhone, '+99365123456');
+
+    await tester.tap(find.bySemanticsLabel('Стереть'));
+    await tester.pumpAndSettle();
+    expect(demo.cart.state.customerPhone, isNot('+99365123456'));
+  });
+
+  testWidgets('строка сведений в чеке открывает панель «Детали»', (
+    tester,
+  ) async {
+    await pumpGlassOrder(
+      tester,
+      size: glassOrderSizes.first,
+      home: (_) => const QuickOrderScreen(orderType: OrderType.takeaway),
+    );
+    expect(_panel, findsNothing);
+    await tester.tap(find.text('Укажите телефон'));
+    await tester.pumpAndSettle();
+    expect(_panel, findsOneWidget);
+    expect(find.byKey(const ValueKey('header-phone')), findsOneWidget);
+    expect(find.byKey(const ValueKey('header-address')), findsNothing);
+  });
+
+  for (final size in glassOrderSizes) {
+    final name = '${size.width.toInt()}×${size.height.toInt()}';
+
+    testWidgets('панель «Детали» с районами службы помещается в $name', (
+      tester,
+    ) async {
+      connectDemoRegions();
+      final demo = await pumpGlassOrder(
+        tester,
+        size: size,
+        home: (_) => const QuickOrderScreen(orderType: OrderType.delivery),
+      );
+      expect(tester.takeException(), isNull);
+      expect(find.byKey(const ValueKey('delivery-region')), findsOneWidget);
+      // С районом своего поля у цены поездки нет.
+      expect(
+        find.byKey(const ValueKey('header-delivery-price')),
+        findsOneWidget,
+      );
+      await tester.ensureVisible(find.byKey(const ValueKey('region-4')));
+      await tester.tap(find.byKey(const ValueKey('region-4')));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(demo.cart.state.deliveryRegion?.name, 'Парахат');
+      expect(find.byKey(const ValueKey('header-delivery-price')), findsNothing);
+
+      // Район, который не вошёл в плитки, находят поиском.
+      expect(find.byKey(const ValueKey('region-7')), findsNothing);
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('region-search-toggle')),
+      );
+      await tester.tap(find.byKey(const ValueKey('region-search-toggle')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const ValueKey('region-search')),
+        'школа',
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      await tester.ensureVisible(find.byKey(const ValueKey('region-7')));
+      await tester.tap(find.byKey(const ValueKey('region-7')));
+      await tester.pumpAndSettle();
+      expect(demo.cart.state.deliveryRegion?.id, 7);
+    });
+
+    testWidgets('правка доставки: панель «Детали» с районами — $name', (
+      tester,
+    ) async {
+      connectDemoRegions();
+      await pumpGlassOrder(
+        tester,
+        size: size,
+        home: (_) =>
+            OrderEditScreen(order: demoOrder(orderType: 'DELIVERY', lines: 7)),
+      );
+      await _details(tester, open: true);
+      expect(tester.takeException(), isNull);
+      expect(find.byKey(const ValueKey('delivery-region')), findsOneWidget);
+      await tester.ensureVisible(find.byKey(const ValueKey('region-2')));
+      await tester.tap(find.byKey(const ValueKey('region-2')));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.byKey(const ValueKey('edit-delivery-price')), findsNothing);
+    });
+  }
 }

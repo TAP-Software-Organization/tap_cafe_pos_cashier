@@ -26,6 +26,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import '../utils/money.dart';
 import 'dish_photo_placeholder.dart';
+import 'package:tap_console/widgets/ds/ds.dart';
 import '../utils/photo_decode.dart';
 
 class ItemDetails extends StatefulWidget {
@@ -697,7 +698,7 @@ class _Hero extends StatelessWidget {
                   color: AppColors.white.withValues(alpha: 0.92),
                   borderRadius: BorderRadius.circular(AppRadius.full),
                 ),
-                child: const Icon(
+                child: const GlassGlyph.of(
                   Icons.close,
                   size: 18,
                   color: AppColors.textPrimary,
@@ -913,7 +914,7 @@ class _SwapRow extends StatelessWidget {
               ),
             ],
             const SizedBox(width: 12),
-            Icon(
+            GlassGlyph.of(
               isSelected
                   ? Icons.radio_button_checked
                   : Icons.radio_button_unchecked,
@@ -944,7 +945,7 @@ class _Tick extends StatelessWidget {
       ),
     ),
     child: on
-        ? const Icon(Icons.check, size: 14, color: AppColors.white)
+        ? const GlassGlyph.of(Icons.check, size: 14, color: AppColors.white)
         : null,
   );
 }
@@ -1167,7 +1168,7 @@ class _StepButton extends StatelessWidget {
         color: AppColors.white,
         borderRadius: BorderRadius.circular(AppRadius.full),
       ),
-      child: Icon(icon, size: 16, color: AppColors.textPrimary),
+      child: GlassGlyph.of(icon, size: 16, color: AppColors.textPrimary),
     ),
   );
 }

@@ -7029,4 +7029,70 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get orderGlassStop => 'Stop';
+
+  @override
+  String get orderGlassRegionOwnPrice => 'restoranyň bahasy';
+
+  @override
+  String get orderGlassBasketEmpty => 'Sebet boş';
+
+  @override
+  String get orderGlassNoDishesYet => 'nahar entek saýlanmadyk';
+
+  @override
+  String get orderGlassToOrders => 'Sargytlara';
+
+  @override
+  String get orderGlassPagePrev => 'Öňki sahypa';
+
+  @override
+  String get orderGlassPageNext => 'Indiki sahypa';
+
+  @override
+  String get orderGlassDetailsDeliveryHint =>
+      'ilki myhman we salgy, soň naharlar';
+
+  @override
+  String get orderGlassEnterAddress => 'Salgyny görkeziň';
+
+  @override
+  String get orderGlassEnterPhone => 'Telefony görkeziň';
+
+  @override
+  String get orderGlassEnterTable => 'Stol saýlaň';
+
+  @override
+  String get orderGlassNoComment => 'Bellik ýok';
+
+  @override
+  String get orderGlassGuestName => 'Myhmanyň ady';
+
+  @override
+  String get orderGlassDishes => 'Naharlar';
+
+  @override
+  String get orderGlassLineWaiting => 'Entek aşhanada däl';
+
+  @override
+  String get orderGlassLineCancelAsked => 'Ýatyrmak kararyna garaşýar';
+
+  @override
+  String get orderGlassOwnRegion => 'Etrapsyz';
+
+  @override
+  String orderGlassCookBy(String time) {
+    return '$time taýýarlamaly';
+  }
+
+  @override
+  String orderGlassPerUnit(String price) {
+    return '$price bir paý';
+  }
+
+  @override
+  String get orderGlassDelivery => 'Eltip bermek';
+
+  @override
+  String get orderGlassFeeFromBranch =>
+      'Hasaba şahamçanyň eltip bermek bahasy goşular';
 }

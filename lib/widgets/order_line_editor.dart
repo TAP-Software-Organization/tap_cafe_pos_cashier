@@ -364,7 +364,7 @@ class _OrderLineEditorState extends State<OrderLineEditor> {
                     if (!_extraIds.remove(extra.id)) _extraIds.add(extra.id);
                   }),
                   children: [
-                    Icon(
+                    GlassGlyph.of(
                       _extraIds.contains(extra.id)
                           ? Icons.check_box
                           : Icons.check_box_outline_blank,

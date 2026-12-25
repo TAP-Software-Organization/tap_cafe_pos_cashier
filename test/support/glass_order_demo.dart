@@ -13,6 +13,7 @@ import 'package:tap_console/models/models.dart';
 import 'package:tap_console/providers/auth_provider.dart';
 import 'package:tap_console/providers/language_provider.dart';
 import 'package:tap_console/providers/order_provider.dart';
+import 'package:tap_console/services/delivery_regions_service.dart';
 import 'package:tap_console/services/menu_api_service.dart';
 import 'package:tap_console/services/tables_api_service.dart';
 import 'package:tap_console/theme/app_theme.dart';
@@ -323,4 +324,28 @@ class DemoTables extends TablesApiService {
         'dueTotal': busy ? '120.00' : '0.00',
       }),
   ];
+}
+
+/// Курьерская служба с районами — как на макете `GlassNewDelivery`, и ещё
+/// два сверх того, что входит в панель без поиска.
+class DemoRegions extends DeliveryRegionsService {
+  @override
+  List<DeliveryRegion> get regions => const [
+    DeliveryRegion(id: 1, name: 'Андалиб', fee: 20),
+    DeliveryRegion(id: 2, name: 'Беркарар', fee: 25),
+    DeliveryRegion(id: 3, name: 'Мир', fee: 20),
+    DeliveryRegion(id: 4, name: 'Парахат', fee: 23),
+    DeliveryRegion(id: 5, name: 'Чоганлы', fee: 30),
+    DeliveryRegion(id: 6, name: 'Гарадашаяк', fee: 35),
+    DeliveryRegion(id: 7, name: 'Нур, школа 6', fee: 25.5),
+  ];
+
+  @override
+  Future<List<DeliveryRegion>> load() async => regions;
+}
+
+/// Подключает курьерскую службу на время теста.
+void connectDemoRegions() {
+  DeliveryRegionsService.instance = DemoRegions();
+  addTearDown(() => DeliveryRegionsService.instance = DeliveryRegionsService());
 }

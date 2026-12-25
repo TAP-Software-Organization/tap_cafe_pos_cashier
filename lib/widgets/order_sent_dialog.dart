@@ -13,6 +13,7 @@ import '../utils/order_number.dart';
 import '../utils/style.dart';
 import '../utils/tokens.dart';
 import 'buttons.dart';
+import 'package:tap_console/widgets/ds/ds.dart';
 import 'menu_cart_sidebar.dart' show orderTypeLabel;
 
 /// What was just sent, as a receipt.
@@ -113,7 +114,7 @@ class OrderSentDialog extends StatelessWidget {
                       color: AppColors.backgroundSuccessSoft,
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(
+                    child: const GlassGlyph.of(
                       Icons.check,
                       size: 26,
                       color: AppColors.backgroundSuccess,
@@ -165,7 +166,7 @@ class OrderSentDialog extends StatelessWidget {
                 ),
                 child: Row(
                   children: [
-                    Icon(
+                    GlassGlyph.of(
                       game.started
                           ? Icons.timer_outlined
                           : Icons.timer_off_outlined,
