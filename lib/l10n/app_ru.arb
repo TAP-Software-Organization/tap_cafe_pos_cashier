@@ -2691,5 +2691,6 @@
   "secGlassRailAccounting": "Бухгалт.",
   "secGlassRailPromotions": "Акции",
   "secGlassNavSubMenu": "Категории, блюда, добавки и комбо",
-  "secGlassMenuShowcase": "Витрина"
+  "secGlassMenuShowcase": "Витрина",
+  "secGlassStockCountShort": "Пересчёт"
 }

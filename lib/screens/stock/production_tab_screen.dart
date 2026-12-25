@@ -19,10 +19,12 @@ import 'receiving_sheet.dart';
 import 'stock_move_sheet.dart';
 import 'stocktake_sheet.dart';
 import '../../utils/colors.dart';
+import '../../utils/glass_layout.dart';
 import '../../utils/money.dart';
 import '../../utils/style.dart';
 import '../../utils/tokens.dart';
 import '../../widgets/ds/ds.dart';
+import '../../widgets/glass_section_scaffold.dart';
 
 /// Where the cook says what they made.
 ///
@@ -316,52 +318,73 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
         action: DsButton(label: l10n.retry, onPressed: _load),
       );
     }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _header(l10n, canManage),
-        Expanded(
-          child: RefreshIndicator(
-            onRefresh: _load,
-            child: _view == _StockView.catalog
-                ? _catalogList(l10n, canManage)
-                : _view == _StockView.balances
-                ? _balancesList(l10n)
-                : (items == null ||
-                      items
-                          .where((i) => _hit(i.nameEn, i.nameRu, i.nameTm))
-                          .isEmpty)
-                // Nothing to make is not an error: the cafe has not written a
-                // recipe for a semi-finished good yet, and the admin is where
-                // that is done.
-                ? DsEmptyState(
-                    icon: Icons.soup_kitchen_outlined,
-                    title: l10n.productionNothingToMake,
-                    message: l10n.productionNothingToMakeHint,
-                  )
-                : ListView.separated(
-                    padding: const EdgeInsets.all(AppSpace.s4),
-                    itemCount: items
-                        .where((i) => _hit(i.nameEn, i.nameRu, i.nameTm))
-                        .length,
-                    separatorBuilder: (_, _) =>
-                        const SizedBox(height: AppSpace.s3),
-                    itemBuilder: (_, i) {
-                      final found = items
-                          .where((x) => _hit(x.nameEn, x.nameRu, x.nameTm))
-                          .toList();
-                      return _ProducibleCard(
-                        item: found[i],
-                        onTap: () => _open(found[i]),
-                      );
-                    },
-                  ),
-          ),
+
+    final Widget list = _view == _StockView.catalog
+        ? _catalogList(l10n, canManage)
+        : _view == _StockView.balances
+        ? _balancesList(l10n)
+        : (items == null ||
+              items.where((i) => _hit(i.nameEn, i.nameRu, i.nameTm)).isEmpty)
+        // Nothing to make is not an error: the cafe has not written a
+        // recipe for a semi-finished good yet, and the admin is where
+        // that is done.
+        ? DsEmptyState(
+            icon: Icons.soup_kitchen_outlined,
+            title: l10n.productionNothingToMake,
+            message: l10n.productionNothingToMakeHint,
+          )
+        : ListView.separated(
+            padding: _listPadding,
+            itemCount: items
+                .where((i) => _hit(i.nameEn, i.nameRu, i.nameTm))
+                .length,
+            separatorBuilder: (_, _) => const SizedBox(height: AppSpace.g2),
+            itemBuilder: (_, i) {
+              final found = items
+                  .where((x) => _hit(x.nameEn, x.nameRu, x.nameTm))
+                  .toList();
+              return _ProducibleCard(
+                item: found[i],
+                onTap: () => _open(found[i]),
+              );
+            },
+          );
+
+    // Раскладка макета GlassStock: половины склада и поиск — строкой над
+    // карточкой, в карточке — список, всё, что что-то делает, — плитками в
+    // правой колонке.
+    return GlassSectionScaffold(
+      tabs: _viewTabs(l10n),
+      toolbar: DsSearchField(
+        controller: _search,
+        hintText: l10n.stockSearchHint,
+        onChanged: (_) => setState(() {}),
+        width: double.infinity,
+      ),
+      actions: _actionTiles(l10n, canMove: canMove, canManage: canManage),
+      child: GlassCard(
+        padding: EdgeInsets.zero,
+        clip: true,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _cardHeader(l10n, canManage),
+            Expanded(
+              child: RefreshIndicator(onRefresh: _load, child: list),
+            ),
+          ],
         ),
-        _actionBar(l10n, canMove: canMove, canManage: canManage),
-      ],
+      ),
     );
   }
+
+  /// Поля списка внутри карточки: шапка карточки уже дала воздух сверху.
+  static const EdgeInsets _listPadding = EdgeInsets.fromLTRB(
+    AppSpace.g5,
+    0,
+    AppSpace.g5,
+    AppSpace.g5,
+  );
 
   /// Что сейчас видно на «Остатках»: тот же поиск и фильтр, что у списка.
   List<StockBalance> _shownBalances() => _balances
@@ -375,28 +398,28 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
       )
       .toList();
 
-  /// Всё, что отвечает «на что я смотрю», — в один ряд: половина склада,
-  /// поиск, фильтр, порядок (Расул, 12 Dec 2026: «касса не компактная» —
-  /// раньше это были три-четыре ряда над списком). Порядок — выпадающим
-  /// списком, итог уехал в нижнюю полосу. На узком экране — два ряда.
-  Widget _header(AppLocalizations l10n, bool canManage) {
+  /// Половины склада: что лежит, что можно сделать, и справочник, в словах
+  /// которого написаны первые две.
+  Widget _viewTabs(AppLocalizations l10n) => DsSegment<_StockView>(
+    value: _view,
+    onChanged: (v) => setState(() => _view = v),
+    items: [
+      DsSegmentItem(value: _StockView.balances, label: l10n.stockBalances),
+      DsSegmentItem(value: _StockView.batches, label: l10n.stockSemiFinished),
+      DsSegmentItem(value: _StockView.catalog, label: l10n.stockCatalog),
+    ],
+  );
+
+  /// Шапка карточки: что открыто и сколько этого, а справа — то, что
+  /// отвечает «как показать»: фильтр и порядок на «Остатках», «Новый
+  /// ингредиент» в «Справочнике».
+  ///
+  /// Итог «Остатков» («4 поз. · 3 572,00») раньше стоял в нижней полосе
+  /// рядом с кнопками; кнопки ушли в правую колонку, итог — сюда.
+  Widget _cardHeader(AppLocalizations l10n, bool canManage) {
     final balances = _view == _StockView.balances;
-    final view = DsSegment<_StockView>(
-      compact: true,
-      value: _view,
-      onChanged: (v) => setState(() => _view = v),
-      items: [
-        DsSegmentItem(value: _StockView.balances, label: l10n.stockBalances),
-        DsSegmentItem(value: _StockView.batches, label: l10n.stockSemiFinished),
-        DsSegmentItem(value: _StockView.catalog, label: l10n.stockCatalog),
-      ],
-    );
-    final search = DsSearchField(
-      controller: _search,
-      hintText: l10n.stockSearchHint,
-      onChanged: (_) => setState(() {}),
-      width: double.infinity,
-    );
+    final shown = balances ? _shownBalances() : const <StockBalance>[];
+    final total = shown.fold<double>(0, (sum, b) => sum + b.value);
     final Widget? filter = balances
         ? DsSegment<_BalanceFilter>(
             compact: true,
@@ -422,56 +445,51 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
     // Naming an ingredient is the branch admin's key, not the cashier's
     // (card #134), and it belongs to the catalogue half.
     final Widget? add = canManage && _view == _StockView.catalog
-        ? DsButton.primary(
+        ? GlassPill(
             label: l10n.catalogNewProduct,
             icon: Icons.add,
-            size: DsButtonSize.sm,
+            tone: GlassPillTone.strong,
+            height: AppLayout.touchMin,
             onPressed: () => _editProduct(),
           )
         : null;
-    const gap = SizedBox(width: AppSpace.s2);
+
+    // Названия половины здесь нет: оно уже стоит чёрной вкладкой над
+    // карточкой. Когда показывать нечего («Заготовки», «Справочник» без
+    // права называть), шапки нет вовсе — только воздух над списком.
+    if (!balances && add == null) return const SizedBox(height: AppSpace.g5);
+
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpace.s4,
-        AppSpace.s3,
-        AppSpace.s4,
-        0,
-      ),
-      child: LayoutBuilder(
-        builder: (context, box) {
-          if (box.maxWidth >= 960) {
-            return Row(
+      padding: const EdgeInsets.fromLTRB(18, 10, 12, 10),
+      child: Row(
+        // Итог — к левому краю, фильтр с порядком — к правому; что между
+        // ними осталось, остаётся между ними.
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          if (balances)
+            Flexible(
+              flex: 2,
+              child: Text(
+                l10n.stockShownTotal(shown.length, Money.format(total)),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppStyle.label.copyWith(color: AppColors.ink2),
+              ),
+            )
+          else
+            const SizedBox.shrink(),
+          Flexible(
+            flex: 5,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                view,
-                gap,
-                Expanded(child: search),
-                if (filter != null) ...[gap, filter],
-                if (sort != null) ...[gap, sort],
-                if (add != null) ...[gap, add],
+                if (filter != null) Flexible(child: filter),
+                if (sort != null) ...[const SizedBox(width: AppSpace.g3), sort],
+                ?add,
               ],
-            );
-          }
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  Flexible(child: view),
-                  const Spacer(),
-                  if (sort != null) sort,
-                  if (add != null) add,
-                ],
-              ),
-              const SizedBox(height: AppSpace.s2),
-              Row(
-                children: [
-                  Expanded(child: search),
-                  if (filter != null) ...[gap, Flexible(child: filter)],
-                ],
-              ),
-            ],
-          );
-        },
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -492,37 +510,56 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
             child: Text(label(s)),
           ),
       ],
-      builder: (context, menu, _) => DsButton(
-        label: label(_sort),
-        icon: Icons.sort,
-        trailingIcon: Icons.expand_more,
-        size: DsButtonSize.sm,
-        onPressed: () => menu.isOpen ? menu.close() : menu.open(),
-      ),
+      // На экране уже 1200 кнопка — только значок с подсказкой: рядом
+      // стоит фильтр из трёх слов, и со словами им двоим тесно. Какой
+      // порядок выбран, там видно галочкой в списке и подсказкой.
+      builder: (context, menu, _) {
+        void toggle() => menu.isOpen ? menu.close() : menu.open();
+        if (GlassLayout.of(context).narrow) {
+          return GlassIconButton(
+            icon: Icons.sort,
+            tooltip: label(_sort),
+            size: AppLayout.touchMin,
+            level: GlassLevel.strong,
+            onPressed: toggle,
+          );
+        }
+        return GlassPill(
+          label: label(_sort),
+          icon: Icons.sort,
+          tone: GlassPillTone.strong,
+          height: AppLayout.touchMin,
+          horizontalPadding: AppSpace.g5,
+          onPressed: toggle,
+        );
+      },
     );
   }
 
-  /// Everything that *does* something, in one strip under the list.
+  /// Everything that *does* something — плитками в правой колонке.
   ///
   /// Moving goods is one key and naming them is another (card #134): a
   /// cashier takes the delivery, the branch admin says what a new ingredient
   /// is called and keeps the three directories. Somebody with neither key
-  /// gets no strip at all rather than an empty grey band.
-  Widget _actionBar(
+  /// gets no column at all rather than an empty one.
+  ///
+  /// Колонка одна и та же на всех трёх половинах склада: плитка, которая
+  /// прыгает при переключении, хуже плитки на своём месте.
+  List<Widget> _actionTiles(
     AppLocalizations l10n, {
     required bool canMove,
     required bool canManage,
   }) {
-    final buttons = <Widget>[
+    return [
       if (canMove) ...[
-        DsButton(
-          size: DsButtonSize.sm,
+        // Главное действие склада — единственное красное на экране.
+        GlassSectionAction(
           label: l10n.receivingTitle,
-          icon: Icons.local_shipping_outlined,
+          icon: Icons.south,
+          tone: GlassTileTone.primary,
           onPressed: _receive,
         ),
-        DsButton(
-          size: DsButtonSize.sm,
+        GlassSectionAction(
           label: l10n.stockWriteOffTitle,
           icon: Icons.delete_outline,
           onPressed: () => _move(StockMove.writeOff),
@@ -530,15 +567,18 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
         // Перемещать можно только когда есть куда: одно место хранения —
         // кнопка, которая всегда отвечает «некуда».
         if (_places.length > 1)
-          DsButton(
-            size: DsButtonSize.sm,
+          GlassSectionAction(
             label: l10n.stockTransferTitle,
             icon: Icons.swap_horiz,
             onPressed: () => _move(StockMove.transfer),
           ),
-        DsButton(
-          size: DsButtonSize.sm,
-          label: l10n.countOpen,
+        // «Инвентаризация» на плитке 96 px не входит и в 13 px; на узком
+        // экране плитка зовётся короче, полное слово — в подсказке.
+        GlassSectionAction(
+          label: GlassLayout.of(context).narrow
+              ? l10n.secGlassStockCountShort
+              : l10n.countOpen,
+          tooltip: l10n.countOpen,
           icon: Icons.fact_check_outlined,
           onPressed: _stocktake,
         ),
@@ -546,66 +586,23 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
       // Справочники: назвать группу — такое же решение, как назвать место
       // хранения, и к отдельной позиции ни одно из них не относится.
       if (canManage) ...[
-        DsButton(
-          size: DsButtonSize.sm,
+        GlassSectionAction(
           label: l10n.catalogGroups,
           icon: Icons.folder_outlined,
           onPressed: () => _editDirectory(DirectoryKind.categories),
         ),
-        DsButton(
-          size: DsButtonSize.sm,
+        GlassSectionAction(
           label: l10n.catalogSuppliers,
           icon: Icons.local_shipping_outlined,
           onPressed: () => _editDirectory(DirectoryKind.suppliers),
         ),
-        DsButton(
-          size: DsButtonSize.sm,
+        GlassSectionAction(
           label: l10n.catalogPlaces,
           icon: Icons.warehouse_outlined,
           onPressed: () => _editDirectory(DirectoryKind.places),
         ),
       ],
     ];
-    // Итог «Остатков» живёт здесь, справа, — над списком ему места больше нет.
-    final balances = _view == _StockView.balances;
-    if (buttons.isEmpty && !balances) return const SizedBox.shrink();
-    final shown = balances ? _shownBalances() : const <StockBalance>[];
-    final total = shown.fold<double>(0, (sum, b) => sum + b.value);
-    return Container(
-      decoration: BoxDecoration(
-        border: Border(top: BorderSide(color: AppColors.borderDefault)),
-      ),
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpace.s4,
-        vertical: AppSpace.s2,
-      ),
-      // Одна полоса: кнопки, которые не влезли, уезжают вбок, а не во второй
-      // ряд — список над ней остаётся высоким.
-      child: Row(
-        children: [
-          Expanded(
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  for (final (i, b) in buttons.indexed) ...[
-                    if (i > 0) const SizedBox(width: AppSpace.s2),
-                    b,
-                  ],
-                ],
-              ),
-            ),
-          ),
-          if (balances) ...[
-            const SizedBox(width: AppSpace.s3),
-            Text(
-              l10n.stockShownTotal(shown.length, Money.format(total)),
-              style: AppStyle.paraXs.copyWith(color: AppColors.textSecondary),
-            ),
-          ],
-        ],
-      ),
-    );
   }
 
   /// Everything the branch has named: what it is counted in, what it costs,
@@ -626,8 +623,9 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
         icon: Icons.inventory_2_outlined,
         title: l10n.catalogEmpty,
         message: l10n.catalogEmptyHint,
+        // Не красная: красное на экране одно — «Приход» в правой колонке.
         action: canManage
-            ? DsButton.primary(
+            ? DsButton(
                 label: l10n.catalogNewProduct,
                 icon: Icons.add,
                 onPressed: () => _editProduct(),
@@ -639,7 +637,7 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
     final entries = _catalogEntries(l10n, lang, shown);
 
     return ListView.separated(
-      padding: const EdgeInsets.all(AppSpace.s4),
+      padding: _listPadding,
       itemCount: entries.length + (retired == 0 ? 0 : 1),
       separatorBuilder: (_, _) => const SizedBox(height: AppSpace.s2),
       itemBuilder: (_, rawIndex) {
@@ -984,7 +982,7 @@ class _ProductionTabScreenState extends State<ProductionTabScreen> {
       )..sort((a, b) => b.value.compareTo(a.value)),
     };
     return ListView.separated(
-      padding: const EdgeInsets.all(AppSpace.s4),
+      padding: _listPadding,
       itemCount: entries.length + (negative.isEmpty ? 0 : 1),
       separatorBuilder: (_, _) => const SizedBox(height: AppSpace.s2),
       itemBuilder: (_, rawIndex) {

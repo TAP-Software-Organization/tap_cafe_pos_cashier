@@ -12467,6 +12467,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Showcase'**
   String get secGlassMenuShowcase;
+
+  /// No description provided for @secGlassStockCountShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Stocktake'**
+  String get secGlassStockCountShort;
 }
 
 class _AppLocalizationsDelegate

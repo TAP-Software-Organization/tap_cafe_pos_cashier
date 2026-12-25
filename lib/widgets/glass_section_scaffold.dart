@@ -165,7 +165,7 @@ class GlassSectionAction extends StatelessWidget {
       fontWeight: primary || selected ? FontWeight.w800 : FontWeight.w700,
       height: 1.15,
     );
-    const pad = 5.0;
+    const pad = 4.0;
     final available = width - pad * 2;
 
     // Самое длинное слово должно войти в плитку целиком: иначе Flutter
@@ -183,9 +183,16 @@ class GlassSectionAction extends StatelessWidget {
       if (painter.width > widest) widest = painter.width;
       painter.dispose();
     }
+    // Слово, которое не входит и в 13 px, не рвётся посреди слога, а
+    // ужимается одной строкой — как на общей плитке. До этого доводить не
+    // надо: длинному слову дают короткую подпись.
+    var squeeze = false;
     if (widest > available) {
-      fontSize = (fontSize * available / widest).clamp(_minFont, fontSize);
+      final fitted = fontSize * available / widest;
+      squeeze = fitted < _minFont;
+      fontSize = fitted.clamp(_minFont, fontSize);
     }
+    final style = base.copyWith(fontSize: fontSize);
 
     final content = Padding(
       padding: const EdgeInsets.symmetric(horizontal: pad),
@@ -194,13 +201,19 @@ class GlassSectionAction extends StatelessWidget {
         children: [
           Icon(icon, size: 24, color: fg),
           const SizedBox(height: 4),
-          Text(
-            label,
-            maxLines: count == null ? 2 : 1,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-            style: base.copyWith(fontSize: fontSize),
-          ),
+          if (squeeze)
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(label, maxLines: 1, softWrap: false, style: style),
+            )
+          else
+            Text(
+              label,
+              maxLines: count == null ? 2 : 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: style,
+            ),
           if (count != null)
             Text(
               count!,

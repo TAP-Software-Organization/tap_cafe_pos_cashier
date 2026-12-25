@@ -2702,5 +2702,6 @@
   "secGlassRailAccounting": "Buhgalter",
   "secGlassRailPromotions": "Aksiýalar",
   "secGlassNavSubMenu": "Kategoriýalar, tagamlar, goşmaçalar we kombolar",
-  "secGlassMenuShowcase": "Witrina"
+  "secGlassMenuShowcase": "Witrina",
+  "secGlassStockCountShort": "Sanamak"
 }

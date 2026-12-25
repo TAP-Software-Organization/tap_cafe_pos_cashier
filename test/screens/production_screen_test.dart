@@ -13,6 +13,7 @@ import 'package:tap_console/providers/language_provider.dart';
 import 'package:tap_console/screens/stock/production_tab_screen.dart';
 import 'package:tap_console/services/stock_api_service.dart';
 import 'package:tap_console/widgets/ds/ds.dart';
+import 'package:tap_console/widgets/glass_section_scaffold.dart';
 
 /// The screen where the cook says what they made (card #130).
 ///
@@ -177,9 +178,10 @@ Future<void> _pump(
   _FakeStock api, {
   AuthProvider? as,
   bool openBatches = true,
+  Size size = const Size(1280, 900),
 }) async {
   LanguageProvider.instance.setLanguage('ru');
-  tester.view.physicalSize = const Size(1280, 900);
+  tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
 
@@ -528,28 +530,33 @@ void main() {
   );
 
   group('раскладка склада', () {
-    // Наверху — только «на что я смотрю»; всё, что что-то делает, под
-    // списком. Кассир сначала находит позицию глазами.
-    testWidgets('«новый ингредиент» стоит правее половин склада', (
-      tester,
-    ) async {
+    // Облик «Стекло» (макет GlassStock): половины склада и поиск — строкой
+    // над карточкой, список — в карточке, всё, что что-то делает, — плитками
+    // в правой колонке.
+    testWidgets('«новый ингредиент» стоит правее половин склада, в шапке '
+        'карточки над списком', (tester) async {
       await _pump(tester, _FakeStock(const [], catalog: [_rice()]));
       await tester.tap(find.text('Справочник'));
       await tester.pumpAndSettle();
 
       final segment = tester.getTopLeft(find.text('Остатки'));
       final button = tester.getTopLeft(find.text('Новый ингредиент'));
+      final row = tester.getTopLeft(find.text('Рис'));
       expect(button.dx, greaterThan(segment.dx));
-      // И на одной высоте с ними, а не строкой ниже.
-      expect((button.dy - segment.dy).abs(), lessThan(40));
+      // Под вкладками и над первой строкой списка.
+      expect(button.dy, greaterThan(segment.dy));
+      expect(button.dy, lessThan(row.dy));
     });
 
-    testWidgets('кнопки действий лежат под списком', (tester) async {
+    testWidgets('действия — плитками в правой колонке, сверху вниз', (
+      tester,
+    ) async {
       await _pump(tester, _FakeStock(const [], catalog: [_rice()]));
       await tester.tap(find.text('Справочник'));
       await tester.pumpAndSettle();
 
-      final row = tester.getTopLeft(find.text('Рис'));
+      final list = tester.getRect(find.byType(GlassCard));
+      var last = -1.0;
       for (final label in const [
         'Приход',
         'Списание',
@@ -559,24 +566,106 @@ void main() {
         'Места хранения',
       ]) {
         expect(find.text(label), findsOneWidget, reason: label);
-        expect(
-          tester.getTopLeft(find.text(label)).dy,
-          greaterThan(row.dy),
-          reason: label,
+        final tile = tester.getRect(
+          find.ancestor(
+            of: find.text(label),
+            matching: find.byType(GlassSectionAction),
+          ),
         );
+        expect(tile.left, greaterThan(list.right), reason: label);
+        expect(tile.top, greaterThan(last), reason: label);
+        // Плитка под палец.
+        expect(tile.height, greaterThanOrEqualTo(80), reason: label);
+        last = tile.top;
       }
     });
 
-    // Полоса под списком одна и та же на всех трёх половинах: кнопка, которая
-    // прыгает при переключении, хуже кнопки на своём месте.
-    testWidgets('полоса не меняется от половины склада', (tester) async {
+    testWidgets('красное на экране одно — «Приход»', (tester) async {
       await _pump(tester, _FakeStock(const [], catalog: [_rice()]));
 
+      final primary = tester
+          .widgetList<GlassSectionAction>(find.byType(GlassSectionAction))
+          .where((t) => t.tone == GlassTileTone.primary)
+          .toList();
+      expect(primary, hasLength(1));
+      expect(primary.single.label, 'Приход');
+      expect(find.byType(GlassPrimaryButton), findsNothing);
+    });
+
+    // Колонка действий одна и та же на всех трёх половинах: плитка, которая
+    // прыгает при переключении, хуже плитки на своём месте.
+    testWidgets('колонка не меняется от половины склада', (tester) async {
+      await _pump(tester, _FakeStock(const [], catalog: [_rice()]));
+
+      final before = tester.getTopLeft(find.text('Места хранения'));
       expect(find.text('Места хранения'), findsOneWidget);
       await tester.tap(find.text('Справочник'));
       await tester.pumpAndSettle();
       expect(find.text('Места хранения'), findsOneWidget);
+      expect(tester.getTopLeft(find.text('Места хранения')), before);
     });
+
+    for (final size in const [
+      Size(1366, 768),
+      Size(1138, 710),
+      Size(1024, 768),
+    ]) {
+      testWidgets('без переполнений на всех трёх половинах: '
+          '${size.width.toInt()}×${size.height.toInt()}', (tester) async {
+        await _pump(
+          tester,
+          _FakeStock(
+            [_broth()],
+            held: [
+              const StockBalance(
+                id: 'p-rice',
+                nameEn: 'Rice',
+                nameRu: 'Рис',
+                unit: 'G',
+                onHand: -5,
+                value: 12,
+                low: true,
+              ),
+            ],
+            catalog: [_rice(batch: true), _rice(active: false)],
+            // Два места хранения — значит, есть и плитка «Перемещение»:
+            // самый высокий случай колонки, семь плиток.
+            homes: const [
+              StoragePlaceOption(
+                id: 'pl1',
+                nameEn: 'Kitchen',
+                nameRu: 'Кухня',
+                isDefault: true,
+              ),
+              StoragePlaceOption(
+                id: 'pl2',
+                nameEn: 'Bar',
+                nameRu: 'Бар',
+                isDefault: false,
+              ),
+            ],
+          ),
+          openBatches: false,
+          size: size,
+        );
+        expect(tester.takeException(), isNull);
+        expect(find.text('Перемещение'), findsOneWidget);
+        expect(find.byType(GlassSectionAction), findsNWidgets(7));
+        for (final view in const ['Заготовки', 'Справочник', 'Остатки']) {
+          await tester.tap(find.text(view));
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull, reason: view);
+        }
+        // Экран не листается целиком: колонка действий входит по высоте.
+        final column = tester.state<ScrollableState>(
+          find.descendant(
+            of: find.byType(GlassActionColumn),
+            matching: find.byType(Scrollable),
+          ),
+        );
+        expect(column.position.maxScrollExtent, 0);
+      });
+    }
   });
 
   testWidgets('справочник ведёт и поставщиков, и места хранения', (

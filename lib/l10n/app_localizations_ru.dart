@@ -7167,4 +7167,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get secGlassMenuShowcase => 'Витрина';
+
+  @override
+  String get secGlassStockCountShort => 'Пересчёт';
 }

@@ -7030,4 +7030,7 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get secGlassMenuShowcase => 'Witrina';
+
+  @override
+  String get secGlassStockCountShort => 'Sanamak';
 }

@@ -7113,4 +7113,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get secGlassMenuShowcase => 'Showcase';
+
+  @override
+  String get secGlassStockCountShort => 'Stocktake';
 }

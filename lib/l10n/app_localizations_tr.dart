@@ -7102,4 +7102,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get secGlassMenuShowcase => 'Showcase';
+
+  @override
+  String get secGlassStockCountShort => 'Stocktake';
 }
