@@ -12425,6 +12425,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open the menu'**
   String get expandMenu;
+
+  /// No description provided for @glassMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get glassMore;
 }
 
 class _AppLocalizationsDelegate

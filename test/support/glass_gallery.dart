@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:tap_console/utils/colors.dart';
+import 'package:tap_console/utils/glass_layout.dart';
 import 'package:tap_console/utils/style.dart';
-import 'package:tap_console/utils/tokens.dart';
 import 'package:tap_console/widgets/ds/ds.dart';
 
 /// Все компоненты «Стекла» на одном экране — как раздел кассы: полоса
@@ -76,7 +76,6 @@ class _GlassGalleryState extends State<GlassGallery> {
                     Expanded(
                       child: GlassTabs<String>(
                         height: 56,
-                        horizontalPadding: 16,
                         value: _hall,
                         onChanged: (v) => setState(() => _hall = v),
                         tabs: const [
@@ -123,7 +122,10 @@ class _GlassGalleryState extends State<GlassGallery> {
                     children: [
                       Expanded(child: _controls()),
                       const SizedBox(width: 12),
-                      SizedBox(width: 300, child: _pay()),
+                      SizedBox(
+                        width: GlassLayout.of(context).narrow ? 264 : 300,
+                        child: _pay(),
+                      ),
                     ],
                   ),
                 ),
@@ -134,7 +136,7 @@ class _GlassGalleryState extends State<GlassGallery> {
           Padding(
             padding: const EdgeInsets.only(top: 12),
             child: SizedBox(
-              width: AppLayout.actionTileWideWidth,
+              width: GlassLayout.of(context).actionTileWideWidth,
               child: GlassActionColumn(
                 bottom: GlassActionTile.wide(
                   label: 'К заказам',

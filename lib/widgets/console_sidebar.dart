@@ -5,6 +5,7 @@ import '../l10n/app_l10n.dart';
 import '../models/dashboard_tab.dart';
 import '../providers/providers.dart';
 import '../utils/colors.dart';
+import '../utils/glass_layout.dart';
 import '../utils/style.dart';
 import '../utils/tokens.dart';
 import 'ds/ds.dart';
@@ -154,9 +155,9 @@ class ConsoleSidebar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final width = expanded
-        ? AppLayout.sidebarWidth
-        : AppLayout.sidebarRailWidth;
+    // Закрытая шторка — 88 px, на узком экране (< 1200) — 72.
+    final railWidth = GlassLayout.of(context).railWidth;
+    final width = expanded ? AppLayout.sidebarWidth : railWidth;
 
     // Содержимое раскладывается сразу в конечную ширину, а стекло его
     // обрезает: строки не видят промежуточных ширин, через которые идёт
@@ -182,7 +183,7 @@ class ConsoleSidebar extends StatelessWidget {
             maxWidth: width,
             child: SizedBox(
               width: width,
-              child: expanded ? _list(context) : _rail(context),
+              child: expanded ? _list(context) : _rail(context, railWidth),
             ),
           ),
         ),
@@ -209,7 +210,9 @@ class ConsoleSidebar extends StatelessWidget {
 
   // --------------------------------------------------------- закрытая
 
-  Widget _rail(BuildContext context) {
+  Widget _rail(BuildContext context, double railWidth) {
+    // Плашка пункта: в полосе 88 px — 76, в узкой 72 px — 68.
+    final itemWidth = railWidth - (railWidth >= 88 ? 12 : 4);
     final l10n = l10nOf(context);
     final user = context.watch<AuthProvider>().user;
     final count = visibleTabs.length;
@@ -273,6 +276,7 @@ class ConsoleSidebar extends StatelessWidget {
                   final tab = visibleTabs[i];
                   return Center(
                     child: _RailItem(
+                      width: itemWidth,
                       height: height,
                       icon: Icon(ConsoleTabInfo.iconFor(tab), size: 21),
                       label: ConsoleTabInfo.railLabelFor(context, tab),
@@ -289,6 +293,7 @@ class ConsoleSidebar extends StatelessWidget {
             // Кто вошёл — инициалами на кнопке выхода; полное имя — в
             // подсказке и в раскрытой шторке.
             _RailItem(
+              width: itemWidth,
               height: logoutHeight,
               icon: _Initials(name: user?.username ?? '—', size: 26),
               label: l10n.logout,
@@ -468,9 +473,10 @@ class _ToggleButton extends StatelessWidget {
   }
 }
 
-/// Пункт закрытой шторки: значок и подпись под ним, 76 px шириной.
+/// Пункт закрытой шторки: значок и подпись под ним.
 class _RailItem extends StatelessWidget {
   const _RailItem({
+    required this.width,
     required this.height,
     required this.icon,
     required this.label,
@@ -480,6 +486,7 @@ class _RailItem extends StatelessWidget {
     this.badge,
   });
 
+  final double width;
   final double height;
   final Widget icon;
   final String label;
@@ -494,7 +501,7 @@ class _RailItem extends StatelessWidget {
     final radius = BorderRadius.circular(AppRadius.inner);
 
     Widget item = Container(
-      width: 76,
+      width: width,
       height: height,
       decoration: BoxDecoration(
         color: selected ? AppColors.solid : null,
@@ -545,7 +552,7 @@ class _RailItem extends StatelessWidget {
           item,
           Positioned(
             top: 2,
-            right: 8,
+            right: width >= 76 ? 8 : 4,
             child: GlassCountBadge(
               label: count > 99 ? '99+' : '$count',
               size: 20,

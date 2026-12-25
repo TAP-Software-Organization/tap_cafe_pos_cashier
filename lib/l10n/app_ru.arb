@@ -2684,5 +2684,6 @@
   "kbCursorLeft": "Курсор влево",
   "kbCursorRight": "Курсор вправо",
   "navShortSystem": "Настройки",
-  "expandMenu": "Раскрыть меню"
+  "expandMenu": "Раскрыть меню",
+  "glassMore": "Ещё"
 }

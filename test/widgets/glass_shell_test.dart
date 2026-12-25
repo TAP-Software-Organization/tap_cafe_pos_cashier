@@ -55,6 +55,24 @@ void main() {
       expect(find.text('Zakazet'), findsNothing);
     });
 
+    testWidgets('на узком экране закрытая шторка — 72 px', (tester) async {
+      await pumpShell(tester, size: _narrow);
+
+      expect(tester.takeException(), isNull);
+      final rail = tester.getSize(
+        find
+            .descendant(
+              of: find.byType(ConsoleSidebar),
+              matching: find.byType(GlassSurface),
+            )
+            .first,
+      );
+      expect(rail.width, 72);
+      // Содержимому раздела остаётся 1024 − 12 − 72 = 940 px.
+      expect(tester.getSize(find.byType(ConsoleHeader)).width, 940);
+      expect(find.text('Заказы'), findsOneWidget);
+    });
+
     testWidgets('выбранный пункт — белая плашка, остальные без заливки', (
       tester,
     ) async {

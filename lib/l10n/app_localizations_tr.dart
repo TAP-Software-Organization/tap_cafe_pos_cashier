@@ -7081,4 +7081,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get expandMenu => 'Open the menu';
+
+  @override
+  String get glassMore => 'More';
 }

@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tap_console/theme/app_theme.dart';
 import 'package:tap_console/utils/colors.dart';
+import 'package:tap_console/utils/glass_layout.dart';
 import 'package:tap_console/utils/glass_prefs.dart';
 import 'package:tap_console/utils/style.dart';
 import 'package:tap_console/utils/tokens.dart';
@@ -533,27 +534,235 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('ряд шире места прокручивается, а не переполняется', (
+    testWidgets('не вошедшие вкладки уходят в «Ещё», ряд не выходит за край', (
       tester,
     ) async {
+      int value = 0;
+      await _pump(
+        tester,
+        StatefulBuilder(
+          builder: (context, setState) => Align(
+            alignment: Alignment.topLeft,
+            child: SizedBox(
+              width: 420,
+              child: GlassTabs<int>(
+                value: value,
+                onChanged: (v) => setState(() => value = v),
+                tabs: [
+                  for (var i = 0; i < 8; i++)
+                    GlassTab(value: i, label: 'Зал $i'),
+                ],
+              ),
+            ),
+          ),
+        ),
+        size: _narrow,
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(find.byType(SingleChildScrollView), findsNothing);
+      expect(find.text('Ещё'), findsOneWidget);
+      expect(find.text('Зал 0'), findsOneWidget);
+      expect(find.text('Зал 7'), findsNothing, reason: 'ушла в «Ещё»');
+      final row = tester.getRect(find.byType(GlassTabs<int>));
+      expect(row.width, lessThanOrEqualTo(420));
+      expect(
+        tester.getRect(find.text('Ещё')).right,
+        lessThanOrEqualTo(row.right),
+      );
+
+      // Касание открывает ушедшие списком; выбор доходит до экрана.
+      await tester.tap(find.text('Ещё'));
+      await tester.pumpAndSettle();
+      expect(find.text('Зал 7'), findsOneWidget);
+      await tester.tap(find.text('Зал 7'));
+      await tester.pumpAndSettle();
+
+      expect(value, 7);
+      // Выбранная среди ушедших: «Ещё» чёрная и названа её именем.
+      expect(find.text('Ещё'), findsNothing);
+      final more = tester.widget<GlassSurface>(
+        find.ancestor(
+          of: find.text('Зал 7'),
+          matching: find.byType(GlassSurface),
+        ),
+      );
+      expect(more.level, GlassLevel.selected);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('когда всё входит, таблетки «Ещё» нет', (tester) async {
+      await _pump(
+        tester,
+        Align(
+          alignment: Alignment.topLeft,
+          child: GlassTabs<int>(
+            value: 0,
+            onChanged: (_) {},
+            tabs: const [
+              GlassTab(value: 0, label: 'Зал'),
+              GlassTab(value: 1, label: 'VIP'),
+            ],
+          ),
+        ),
+      );
+      expect(find.text('Ещё'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('даже в щели в 120 px ряд не переполняется', (tester) async {
       await _pump(
         tester,
         Align(
           alignment: Alignment.topLeft,
           child: SizedBox(
-            width: 300,
+            width: 120,
             child: GlassTabs<int>(
-              value: 0,
+              value: 3,
               onChanged: (_) {},
               tabs: [
-                for (var i = 0; i < 8; i++)
-                  GlassTab(value: i, label: 'Зал номер $i'),
+                for (var i = 0; i < 6; i++)
+                  GlassTab(value: i, label: 'Основной зал $i'),
               ],
             ),
           ),
         ),
       );
       expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('узкий экран, 1024×768', () {
+    test('порог 1200: размеры берутся из GlassLayout', () {
+      final wide = GlassLayout.forWidth(1366);
+      final narrow = GlassLayout.forWidth(1024);
+      expect(GlassLayout.breakpoint, 1200);
+      expect(GlassLayout.forWidth(1200).narrow, isFalse);
+      expect(GlassLayout.forWidth(1199).narrow, isTrue);
+
+      expect((wide.railWidth, narrow.railWidth), (88, 72));
+      expect((wide.actionTileWidth, narrow.actionTileWidth), (108, 96));
+      expect((wide.actionTileWideWidth, narrow.actionTileWideWidth), (128, 96));
+      expect((wide.actionTileHeight, narrow.actionTileHeight), (86, 80));
+      expect((wide.checkWidth, narrow.checkWidth), (372, 320));
+      expect((wide.dishColumns, narrow.dishColumns), (5, 4));
+      expect((wide.tableColumns, narrow.tableColumns), (4, 3));
+      expect((wide.pillPadding, narrow.pillPadding), (18, 12));
+      expect((wide.tabPadding, narrow.tabPadding), (16, 12));
+    });
+
+    test('высоты под палец от ширины не зависят', () {
+      expect(AppLayout.touchMin, 44);
+      expect(AppLayout.control, 48);
+      expect(AppLayout.buttonPrimary, 64);
+    });
+
+    testWidgets('плитки действий 96×80, кнопки той же высоты', (tester) async {
+      await _pump(
+        tester,
+        Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              GlassActionTile(
+                key: const Key('order'),
+                label: 'Пересадить',
+                icon: Icons.swap_horiz,
+                onPressed: () {},
+              ),
+              const SizedBox(height: 8),
+              GlassActionTile.wide(
+                key: const Key('section'),
+                label: 'Доставка',
+                icon: Icons.local_shipping_outlined,
+                count: '14 / 48',
+                onPressed: () {},
+              ),
+              const SizedBox(height: 8),
+              GlassPill(
+                key: const Key('pill'),
+                label: 'Занятые',
+                onPressed: () {},
+              ),
+              const SizedBox(height: 8),
+              SizedBox(
+                width: 320,
+                child: GlassPrimaryButton(
+                  key: const Key('main'),
+                  label: 'Оплатить',
+                  sub: '845,50',
+                  onPressed: () {},
+                ),
+              ),
+            ],
+          ),
+        ),
+        size: _narrow,
+      );
+
+      expect(tester.takeException(), isNull);
+      Size tile(String key) => tester.getSize(
+        find.descendant(
+          of: find.byKey(Key(key)),
+          matching: find.byType(GlassSurface),
+        ),
+      );
+      expect(tile('order'), const Size(96, 80));
+      expect(tile('section'), const Size(96, 80));
+      expect(tester.getSize(find.byKey(const Key('pill'))).height, 48);
+      expect(tester.getSize(find.byKey(const Key('main'))).height, 64);
+    });
+
+    testWidgets('у таблетки на узком экране поля 12 px вместо 18', (
+      tester,
+    ) async {
+      Future<double> widthAt(Size size) async {
+        await _pump(
+          tester,
+          Center(
+            child: GlassPill(
+              key: const Key('pill'),
+              label: 'Соединить',
+              onPressed: () {},
+            ),
+          ),
+          size: size,
+        );
+        return tester.getSize(find.byKey(const Key('pill'))).width;
+      }
+
+      final wide = await widthAt(_wide);
+      final narrow = await widthAt(_narrow);
+      expect(wide - narrow, 12);
+    });
+
+    testWidgets('плитку можно растянуть на ячейку сетки', (tester) async {
+      await _pump(
+        tester,
+        Center(
+          child: SizedBox(
+            width: 200,
+            child: GlassActionTile(
+              key: const Key('cell'),
+              label: 'Наличные',
+              icon: Icons.payments_outlined,
+              expand: true,
+              height: 84,
+              onPressed: () {},
+            ),
+          ),
+        ),
+        size: _narrow,
+      );
+      expect(
+        tester.getSize(
+          find.descendant(
+            of: find.byKey(const Key('cell')),
+            matching: find.byType(GlassSurface),
+          ),
+        ),
+        const Size(200, 84),
+      );
     });
   });
 

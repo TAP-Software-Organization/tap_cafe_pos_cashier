@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../utils/colors.dart';
+import '../../utils/glass_layout.dart';
 import '../../utils/style.dart';
 import '../../utils/tokens.dart';
 import 'glass_surface.dart';
@@ -214,7 +215,7 @@ class GlassPill extends StatelessWidget {
     this.height = AppLayout.control,
     this.count,
     this.alert,
-    this.horizontalPadding = 18,
+    this.horizontalPadding,
     this.expand = false,
     this.tooltip,
     this.blur,
@@ -233,7 +234,10 @@ class GlassPill extends StatelessWidget {
 
   /// Красный кружок после подписи: то, что ждёт человека прямо сейчас.
   final String? alert;
-  final double horizontalPadding;
+
+  /// Поле слева и справа от подписи. Null — по ширине экрана: 18 px, на
+  /// узком (< 1200) — 12 px ([GlassLayout.pillPadding]).
+  final double? horizontalPadding;
 
   /// Растянуться на всю ширину, что даёт родитель (ячейка ряда вкладок).
   final bool expand;
@@ -311,7 +315,9 @@ class GlassPill extends StatelessWidget {
       edge: !flat,
       onTap: onPressed,
       padding: EdgeInsets.symmetric(
-        horizontal: label == null ? 0 : horizontalPadding,
+        horizontal: label == null
+            ? 0
+            : (horizontalPadding ?? GlassLayout.of(context).pillPadding),
       ),
       alignment: expand ? Alignment.center : null,
       child: label == null
@@ -359,11 +365,15 @@ class GlassTab<T> {
 ///
 /// Залы — крупнее (`height: 56`), фильтры и категории — 48.
 ///
-/// Два режима ширины:
-///  * `fill: false` (по умолчанию) — каждая таблетка по своей подписи; ряд
-///    шире места прокручивается вбок, а не переполняется;
+/// Что делать, когда вкладки не входят в ширину:
+///  * по умолчанию — те, что не вошли, уходят в последнюю таблетку «Ещё»
+///    ([moreLabel]); касание открывает их списком. Если выбранная вкладка
+///    среди ушедших, «Ещё» чёрная и подписана её названием. Горизонтальной
+///    прокрутки нет;
 ///  * `fill: true` — вкладки делят всю ширину поровну (категории меню над
 ///    сеткой блюд), длинная подпись обрезается многоточием.
+///
+/// Ряду нужна ограниченная ширина: кладите его в `Expanded` или в колонку.
 class GlassTabs<T> extends StatelessWidget {
   const GlassTabs({
     super.key,
@@ -373,7 +383,8 @@ class GlassTabs<T> extends StatelessWidget {
     this.height = AppLayout.control,
     this.gap = AppSpace.g2,
     this.fill = false,
-    this.horizontalPadding = 18,
+    this.horizontalPadding,
+    this.moreLabel = 'Ещё',
     this.blur,
   });
 
@@ -383,37 +394,221 @@ class GlassTabs<T> extends StatelessWidget {
   final double height;
   final double gap;
   final bool fill;
-  final double horizontalPadding;
+
+  /// Поле подписи вкладки. Null — 16 px, на узком экране 12 px
+  /// ([GlassLayout.tabPadding]).
+  final double? horizontalPadding;
+
+  /// Подпись таблетки с не вошедшими вкладками: `l10n.glassMore`.
+  final String moreLabel;
   final bool? blur;
 
-  @override
-  Widget build(BuildContext context) {
-    final children = <Widget>[];
-    for (var i = 0; i < tabs.length; i++) {
-      final tab = tabs[i];
-      final pill = GlassPill(
+  Widget _pill(GlassTab<T> tab, double padding, {bool expand = false}) =>
+      GlassPill(
         label: tab.label,
         icon: tab.icon,
         count: tab.count,
         alert: tab.alert,
         selected: tab.value == value,
         height: height,
-        horizontalPadding: fill ? 12 : horizontalPadding,
-        expand: fill,
+        horizontalPadding: padding,
+        expand: expand,
         blur: blur,
         onPressed: () => onChanged(tab.value),
       );
-      if (i > 0) children.add(SizedBox(width: gap));
-      children.add(fill ? Expanded(child: pill) : pill);
+
+  static double _textWidth(BuildContext context, String text, TextStyle style) {
+    final painter = TextPainter(
+      text: TextSpan(text: text, style: style),
+      maxLines: 1,
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout();
+    final width = painter.width;
+    painter.dispose();
+    return width;
+  }
+
+  /// Сколько места займёт таблетка. Считается по самому жирному начертанию
+  /// (выбранная вкладка шире), с запасом в пару пикселей.
+  double _pillWidth(
+    BuildContext context,
+    double padding, {
+    required String label,
+    IconData? icon,
+    String? count,
+    String? alert,
+    bool chevron = false,
+  }) {
+    final style = (height >= 48 ? AppStyle.body : AppStyle.label).copyWith(
+      fontWeight: FontWeight.w800,
+    );
+    var width = padding * 2 + _textWidth(context, label, style) + 2;
+    if (icon != null) width += 20 + 8;
+    if (chevron) width += 20 + 4;
+    if (alert != null) {
+      final badge =
+          _textWidth(
+            context,
+            alert,
+            AppStyle.caption.copyWith(fontWeight: FontWeight.w800),
+          ) +
+          14;
+      width += 8 + (badge < 22 ? 22 : badge);
+    } else if (count != null) {
+      width += 8 + _textWidth(context, count, style);
+    }
+    return width;
+  }
+
+  Future<void> _openMore(BuildContext anchor, List<GlassTab<T>> hidden) async {
+    final box = anchor.findRenderObject()! as RenderBox;
+    final overlay = Overlay.of(anchor).context.findRenderObject()! as RenderBox;
+    final origin = box.localToGlobal(
+      Offset(0, box.size.height + 6),
+      ancestor: overlay,
+    );
+    final picked = await showMenu<int>(
+      context: anchor,
+      position: RelativeRect.fromRect(
+        origin & box.size,
+        Offset.zero & overlay.size,
+      ),
+      items: [
+        for (var i = 0; i < hidden.length; i++)
+          PopupMenuItem<int>(
+            value: i,
+            height: AppLayout.control,
+            child: Row(
+              children: [
+                if (hidden[i].icon != null) ...[
+                  Icon(hidden[i].icon, size: 20, color: AppColors.ink),
+                  const SizedBox(width: 8),
+                ],
+                Expanded(
+                  child: Text(
+                    hidden[i].label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppStyle.body.copyWith(
+                      color: AppColors.ink,
+                      fontWeight: hidden[i].value == value
+                          ? FontWeight.w800
+                          : FontWeight.w700,
+                    ),
+                  ),
+                ),
+                if (hidden[i].alert != null) ...[
+                  const SizedBox(width: 8),
+                  GlassCountBadge(label: hidden[i].alert!),
+                ] else if (hidden[i].count != null) ...[
+                  const SizedBox(width: 8),
+                  Text(
+                    hidden[i].count!,
+                    style: AppStyle.label.copyWith(color: AppColors.ink3),
+                  ),
+                ],
+              ],
+            ),
+          ),
+      ],
+    );
+    if (picked != null) onChanged(hidden[picked].value);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (fill) {
+      return Row(
+        children: [
+          for (var i = 0; i < tabs.length; i++) ...[
+            if (i > 0) SizedBox(width: gap),
+            Expanded(child: _pill(tabs[i], 12, expand: true)),
+          ],
+        ],
+      );
     }
 
-    if (fill) return Row(children: children);
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      // Тени таблеток выходят за их края; обрезка по краю ряда резала бы
-      // тень у крайних.
-      clipBehavior: Clip.none,
-      child: Row(mainAxisSize: MainAxisSize.min, children: children),
+    final padding = horizontalPadding ?? GlassLayout.of(context).tabPadding;
+
+    return LayoutBuilder(
+      builder: (context, box) {
+        final widths = [
+          for (final tab in tabs)
+            _pillWidth(
+              context,
+              padding,
+              label: tab.label,
+              icon: tab.icon,
+              count: tab.count,
+              alert: tab.alert,
+            ),
+        ];
+        final total =
+            widths.fold<double>(0, (a, b) => a + b) +
+            gap * (tabs.isEmpty ? 0 : tabs.length - 1);
+
+        // Сколько вкладок показать. Все — если входят или если ширину нам
+        // не ограничили (тогда и переносить некуда).
+        var shown = tabs.length;
+        if (box.maxWidth.isFinite && total > box.maxWidth) {
+          final selectedAt = tabs.indexWhere((t) => t.value == value);
+          shown = 0;
+          var used = 0.0;
+          for (var i = 0; i < tabs.length; i++) {
+            // Места под «Ещё» нужно столько, сколько займёт её подпись, если
+            // выбранная вкладка окажется среди ушедших.
+            final hiddenSelected = selectedAt > i;
+            final more = _pillWidth(
+              context,
+              padding,
+              label: hiddenSelected ? tabs[selectedAt].label : moreLabel,
+              chevron: true,
+            );
+            final next = used + (i > 0 ? gap : 0) + widths[i];
+            if (next + gap + more > box.maxWidth) break;
+            used = next;
+            shown = i + 1;
+          }
+        }
+
+        final hidden = tabs.sublist(shown);
+        final hiddenSelected = hidden
+            .where((t) => t.value == value)
+            .firstOrNull;
+
+        return Row(
+          children: [
+            for (var i = 0; i < shown; i++) ...[
+              if (i > 0) SizedBox(width: gap),
+              _pill(tabs[i], padding),
+            ],
+            if (hidden.isNotEmpty) ...[
+              if (shown > 0) SizedBox(width: gap),
+              // Последняя таблетка забирает всё, что осталось, и сама
+              // ужимается: ряд не выходит за край ни при какой ширине.
+              Flexible(
+                child: Builder(
+                  builder: (anchor) => GlassPill(
+                    label: hiddenSelected?.label ?? moreLabel,
+                    icon: Icons.expand_more,
+                    selected: hiddenSelected != null,
+                    height: height,
+                    horizontalPadding: padding,
+                    alert:
+                        hidden.any((t) => t.alert != null) &&
+                            hiddenSelected == null
+                        ? '${hidden.where((t) => t.alert != null).length}'
+                        : null,
+                    blur: blur,
+                    onPressed: () => _openMore(anchor, hidden),
+                  ),
+                ),
+              ),
+            ],
+          ],
+        );
+      },
     );
   }
 }
@@ -603,7 +798,9 @@ enum GlassTileTone {
 /// Плитка действия — крупная почти квадратная кнопка правой колонки.
 ///
 /// 108×86 px на экране заказа, 128×86 px в разделах
-/// ([GlassActionTile.wide]); значок 26 px над подписью.
+/// ([GlassActionTile.wide]); значок 26 px над подписью. На узком экране
+/// (< 1200) обе — 96×80: размер берётся из [GlassLayout], если не задан
+/// явно.
 class GlassActionTile extends StatelessWidget {
   const GlassActionTile({
     super.key,
@@ -611,12 +808,13 @@ class GlassActionTile extends StatelessWidget {
     required this.icon,
     this.onPressed,
     this.tone = GlassTileTone.glass,
-    this.width = AppLayout.actionTileWidth,
-    this.height = AppLayout.actionTileHeight,
+    this.width,
+    this.height,
+    this.expand = false,
     this.count,
     this.alert,
     this.blur,
-  });
+  }) : _wide = false;
 
   /// 128×86 — в разделах и для типов заказа.
   const GlassActionTile.wide({
@@ -625,20 +823,29 @@ class GlassActionTile extends StatelessWidget {
     required this.icon,
     this.onPressed,
     this.tone = GlassTileTone.glass,
-    this.height = AppLayout.actionTileHeight,
+    this.width,
+    this.height,
+    this.expand = false,
     this.count,
     this.alert,
     this.blur,
-  }) : width = AppLayout.actionTileWideWidth;
+  }) : _wide = true;
+
+  final bool _wide;
 
   final String label;
   final IconData icon;
   final VoidCallback? onPressed;
   final GlassTileTone tone;
 
-  /// Null — на всю ширину родителя (ячейка сетки).
+  /// Null — по экрану: 108 (широкая 128), на узком 96.
   final double? width;
-  final double height;
+
+  /// Null — по экрану: 86, на узком 80.
+  final double? height;
+
+  /// На всю ширину родителя (ячейка сетки); [width] тогда не действует.
+  final bool expand;
 
   /// Число под подписью: «14 / 48», «5».
   final String? count;
@@ -649,6 +856,12 @@ class GlassActionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final layout = GlassLayout.of(context);
+    final double? width = expand
+        ? null
+        : (this.width ??
+              (_wide ? layout.actionTileWideWidth : layout.actionTileWidth));
+    final height = this.height ?? layout.actionTileHeight;
     final enabled = onPressed != null;
     final primary = tone == GlassTileTone.primary && enabled;
     final selected = tone == GlassTileTone.selected;
@@ -667,24 +880,28 @@ class GlassActionTile extends StatelessWidget {
     final strong = primary || selected;
 
     final content = Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 5),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Icon(icon, size: count == null ? 26 : 24, color: fg),
-          SizedBox(height: count == null ? 8 : 4),
-          Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-            style: AppStyle.label.copyWith(
-              color: fg,
-              fontWeight: strong ? FontWeight.w800 : FontWeight.w700,
+          SizedBox(height: count == null ? (height < 86 ? 6 : 8) : 3),
+          // Подпись плитки не обрезают: в плитке 96 px «Новый заказ»
+          // чуть ужимается, но читается целиком.
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              label,
+              maxLines: 1,
+              textAlign: TextAlign.center,
+              style: AppStyle.label.copyWith(
+                color: fg,
+                fontWeight: strong ? FontWeight.w800 : FontWeight.w700,
+              ),
             ),
           ),
           if (count != null) ...[
-            const SizedBox(height: 4),
+            const SizedBox(height: 3),
             Text(
               count!,
               maxLines: 1,

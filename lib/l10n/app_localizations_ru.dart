@@ -7146,4 +7146,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get expandMenu => 'Раскрыть меню';
+
+  @override
+  String get glassMore => 'Ещё';
 }

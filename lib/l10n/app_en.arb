@@ -3972,5 +3972,6 @@
   "kbCursorLeft": "Cursor left",
   "kbCursorRight": "Cursor right",
   "navShortSystem": "Settings",
-  "expandMenu": "Open the menu"
+  "expandMenu": "Open the menu",
+  "glassMore": "More"
 }

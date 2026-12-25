@@ -7008,4 +7008,7 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get expandMenu => 'Menýuny açmak';
+
+  @override
+  String get glassMore => 'Ýene';
 }
