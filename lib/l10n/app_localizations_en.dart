@@ -7095,4 +7095,78 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get glassMore => 'More';
+
+  @override
+  String get ordersGlassAllHalls => 'All halls';
+
+  @override
+  String get ordersGlassHall => 'Hall';
+
+  @override
+  String get ordersGlassTable => 'Table';
+
+  @override
+  String get ordersGlassJoin => 'Join';
+
+  @override
+  String get ordersGlassJoinHint => 'Tap the table the others are joined to';
+
+  @override
+  String get ordersGlassOpen => 'Open';
+
+  @override
+  String get ordersGlassCollapse => 'Collapse';
+
+  @override
+  String get ordersGlassOpenAndAccept => 'Open and accept';
+
+  @override
+  String get ordersGlassNewOrderTitle => 'Which order to start?';
+
+  @override
+  String get ordersGlassNewOrderHint =>
+      'For an order at a table, tap the table in the hall.';
+
+  @override
+  String get ordersGlassLegendGame => 'Time running';
+
+  @override
+  String ordersGlassDue(String amount) {
+    return 'due $amount';
+  }
+
+  @override
+  String ordersGlassWaiting(int count) {
+    return '$count waiting to be accepted';
+  }
+
+  @override
+  String ordersGlassBookingsPending(int count) {
+    return '$count unanswered';
+  }
+
+  @override
+  String ordersGlassBills(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count bills',
+      one: '$count bill',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ordersGlassDishes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count dishes',
+      one: '$count dish',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get ordersGlassToday => 'Today';
 }

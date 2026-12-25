@@ -7011,4 +7011,66 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get glassMore => 'Ýene';
+
+  @override
+  String get ordersGlassAllHalls => 'Ähli zallar';
+
+  @override
+  String get ordersGlassHall => 'Zal';
+
+  @override
+  String get ordersGlassTable => 'Stol';
+
+  @override
+  String get ordersGlassJoin => 'Birleşdir';
+
+  @override
+  String get ordersGlassJoinHint => 'Beýlekiler birleşdirilýän stoly basyň';
+
+  @override
+  String get ordersGlassOpen => 'Aç';
+
+  @override
+  String get ordersGlassCollapse => 'Ýygna';
+
+  @override
+  String get ordersGlassOpenAndAccept => 'Aç we kabul et';
+
+  @override
+  String get ordersGlassNewOrderTitle => 'Haýsy sargydy başlamaly?';
+
+  @override
+  String get ordersGlassNewOrderHint =>
+      'Stol üçin sargyt stoldan başlanýar: zalda stoly basyň.';
+
+  @override
+  String get ordersGlassLegendGame => 'Wagt gidýär';
+
+  @override
+  String ordersGlassDue(String amount) {
+    return 'tölemeli $amount';
+  }
+
+  @override
+  String ordersGlassWaiting(int count) {
+    return '$count kabul edilmegine garaşýar';
+  }
+
+  @override
+  String ordersGlassBookingsPending(int count) {
+    return '$count jogapsyz';
+  }
+
+  @override
+  String ordersGlassBills(int count) {
+    return '$count hasap';
+  }
+
+  @override
+  String ordersGlassDishes(int count) {
+    return '$count nahar';
+  }
+
+  @override
+  String get ordersGlassToday => 'Şu gün';
 }

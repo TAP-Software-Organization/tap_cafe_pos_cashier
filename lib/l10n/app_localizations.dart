@@ -12431,6 +12431,108 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'More'**
   String get glassMore;
+
+  /// No description provided for @ordersGlassAllHalls.
+  ///
+  /// In en, this message translates to:
+  /// **'All halls'**
+  String get ordersGlassAllHalls;
+
+  /// No description provided for @ordersGlassHall.
+  ///
+  /// In en, this message translates to:
+  /// **'Hall'**
+  String get ordersGlassHall;
+
+  /// No description provided for @ordersGlassTable.
+  ///
+  /// In en, this message translates to:
+  /// **'Table'**
+  String get ordersGlassTable;
+
+  /// No description provided for @ordersGlassJoin.
+  ///
+  /// In en, this message translates to:
+  /// **'Join'**
+  String get ordersGlassJoin;
+
+  /// No description provided for @ordersGlassJoinHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the table the others are joined to'**
+  String get ordersGlassJoinHint;
+
+  /// No description provided for @ordersGlassOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get ordersGlassOpen;
+
+  /// No description provided for @ordersGlassCollapse.
+  ///
+  /// In en, this message translates to:
+  /// **'Collapse'**
+  String get ordersGlassCollapse;
+
+  /// No description provided for @ordersGlassOpenAndAccept.
+  ///
+  /// In en, this message translates to:
+  /// **'Open and accept'**
+  String get ordersGlassOpenAndAccept;
+
+  /// No description provided for @ordersGlassNewOrderTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Which order to start?'**
+  String get ordersGlassNewOrderTitle;
+
+  /// No description provided for @ordersGlassNewOrderHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For an order at a table, tap the table in the hall.'**
+  String get ordersGlassNewOrderHint;
+
+  /// No description provided for @ordersGlassLegendGame.
+  ///
+  /// In en, this message translates to:
+  /// **'Time running'**
+  String get ordersGlassLegendGame;
+
+  /// No description provided for @ordersGlassDue.
+  ///
+  /// In en, this message translates to:
+  /// **'due {amount}'**
+  String ordersGlassDue(String amount);
+
+  /// No description provided for @ordersGlassWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} waiting to be accepted'**
+  String ordersGlassWaiting(int count);
+
+  /// No description provided for @ordersGlassBookingsPending.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} unanswered'**
+  String ordersGlassBookingsPending(int count);
+
+  /// No description provided for @ordersGlassBills.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} bill} other{{count} bills}}'**
+  String ordersGlassBills(int count);
+
+  /// No description provided for @ordersGlassDishes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} dish} other{{count} dishes}}'**
+  String ordersGlassDishes(int count);
+
+  /// No description provided for @ordersGlassToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get ordersGlassToday;
 }
 
 class _AppLocalizationsDelegate
