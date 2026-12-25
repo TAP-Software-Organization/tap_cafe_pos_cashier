@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'glass_icons.dart';
 
 import '../../utils/colors.dart';
 import '../../utils/style.dart';
@@ -108,7 +109,11 @@ class GlassBackButton extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.arrow_back, size: 20, color: AppColors.ink),
+            const GlassGlyph.of(
+              Icons.arrow_back,
+              size: 20,
+              color: AppColors.ink,
+            ),
             if (label != null) ...[
               const SizedBox(width: 8),
               Text(
