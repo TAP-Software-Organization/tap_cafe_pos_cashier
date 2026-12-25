@@ -114,53 +114,71 @@ class _ReviewTabScreenState extends State<ReviewTabScreen> {
     final page = _page;
     final g = GlassLayout.of(context);
     final pad = g.screenPad;
+    final hasSummary = page != null && !_boxTooOld;
+    // На узком экране счётчику в верхнем ряду места нет — он в карточке.
+    final summaryOnTop = hasSummary && !g.narrow;
     return Padding(
       padding: EdgeInsets.fromLTRB(pad, 0, pad, pad),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          // Сверху, как на макете: что показывать, за какой срок, а справа —
+          // сколько ждёт проверки.
           Row(
             children: [
-              Expanded(
-                flex: 3,
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: GlassTabs<String>(
-                    tabs: [
-                      GlassTab(value: 'open', label: l10n.rvOpen),
-                      GlassTab(value: 'question', label: l10n.rvQuestions),
-                      GlassTab(value: 'checked', label: l10n.rvCheckedList),
-                      GlassTab(value: 'all', label: l10n.rvAll),
-                    ],
-                    value: _filter,
-                    moreLabel: l10n.glassMore,
-                    onChanged: (v) {
-                      setState(() => _filter = v);
-                      _load();
-                    },
-                  ),
+              Flexible(
+                flex: 5,
+                child: GlassTabs<String>(
+                  tabs: [
+                    GlassTab(value: 'open', label: l10n.rvOpen),
+                    GlassTab(value: 'question', label: l10n.rvQuestions),
+                    GlassTab(value: 'checked', label: l10n.rvCheckedList),
+                    GlassTab(value: 'all', label: l10n.rvAll),
+                  ],
+                  value: _filter,
+                  moreLabel: l10n.glassMore,
+                  onChanged: (v) {
+                    setState(() => _filter = v);
+                    _load();
+                  },
                 ),
               ),
               SizedBox(width: pad),
-              Expanded(
-                flex: 2,
-                child: Align(
-                  alignment: Alignment.centerRight,
-                  child: GlassTabs<int>(
-                    tabs: [
-                      GlassTab(value: 1, label: l10n.rvToday),
-                      GlassTab(value: 7, label: l10n.rvWeek),
-                      GlassTab(value: 30, label: l10n.rvMonth),
-                    ],
-                    value: _days,
-                    moreLabel: l10n.glassMore,
-                    onChanged: (v) {
-                      setState(() => _days = v);
-                      _load();
-                    },
-                  ),
+              Flexible(
+                flex: 4,
+                child: GlassTabs<int>(
+                  tabs: [
+                    GlassTab(value: 1, label: l10n.rvToday),
+                    GlassTab(value: 7, label: l10n.rvWeek),
+                    GlassTab(value: 30, label: l10n.rvMonth),
+                  ],
+                  value: _days,
+                  moreLabel: l10n.glassMore,
+                  onChanged: (v) {
+                    setState(() => _days = v);
+                    _load();
+                  },
                 ),
               ),
+              if (summaryOnTop) ...[
+                SizedBox(width: pad),
+                Expanded(
+                  flex: 3,
+                  child: Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: Text(
+                      l10n.rvSummary(page.open, page.total),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.right,
+                      style: AppStyle.label.copyWith(
+                        color: AppColors.ink2,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ],
           ),
           SizedBox(height: pad),
@@ -171,14 +189,14 @@ class _ReviewTabScreenState extends State<ReviewTabScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  if (page != null && !_boxTooOld)
+                  if (hasSummary && !summaryOnTop)
                     Padding(
                       padding: const EdgeInsets.fromLTRB(10, 4, 10, 8),
                       child: Text(
                         l10n.rvSummary(page.open, page.total),
-                        style: AppStyle.body.copyWith(
-                          color: AppColors.ink,
-                          fontWeight: FontWeight.w800,
+                        style: AppStyle.label.copyWith(
+                          color: AppColors.ink2,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                     ),
