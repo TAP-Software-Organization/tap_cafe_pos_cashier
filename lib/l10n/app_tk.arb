@@ -2703,5 +2703,8 @@
   "payGlassAlreadyPaid": "Eýýäm tölenen",
   "payGlassDebtsTapHint": "Bergini saýlamak üçin setire basyň",
   "payGlassDebtPartHint": "Bölegini alyp bolýar — galany bergi bolup galýar",
-  "payGlassDebtPick": "Sanawdan bergini saýlaň"
+  "payGlassDebtPick": "Sanawdan bergini saýlaň",
+  "payGlassPromoEveryDay": "Her gün",
+  "payGlassPromoMinOrder": "Sargyt {amount}-dan",
+  "payGlassPromoPrice": "Bahasy {amount}"
 }

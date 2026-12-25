@@ -4,6 +4,7 @@ import 'package:tap_console/models/dashboard_tab.dart';
 import 'package:tap_console/models/guest.dart';
 import 'package:tap_console/models/guest_hit.dart';
 import 'package:tap_console/models/promotion.dart';
+import 'package:tap_console/screens/promotions_control/promotion_pick_entity.dart';
 import 'package:tap_console/services/customers_api_service.dart';
 import 'package:tap_console/services/debts_api_service.dart';
 import 'package:tap_console/services/promotions_api_service.dart';
@@ -245,6 +246,13 @@ Promotion _promo(
   String scope, {
   num? percent,
   num? amount,
+  num? maxDiscount,
+  num? minOrder,
+  List<int> days = const [],
+  int? from,
+  int? to,
+  String? startsAt,
+  String? endsAt,
   bool active = true,
   bool exclusive = false,
 }) => Promotion.fromJson({
@@ -255,31 +263,90 @@ Promotion _promo(
   'scope': scope,
   if (percent != null) 'percent': percent,
   if (amount != null) 'amount': amount,
+  if (maxDiscount != null) 'maxDiscountAmount': maxDiscount,
+  if (minOrder != null) 'minOrderAmount': minOrder,
+  'daysOfWeek': days,
+  if (from != null) 'timeFromMinutes': from,
+  if (to != null) 'timeToMinutes': to,
+  if (startsAt != null) 'startsAt': startsAt,
+  if (endsAt != null) 'endsAt': endsAt,
   'isActive': active,
   'isExclusive': exclusive,
 });
 
+/// Что можно выбрать целью акции на снимках.
+const previewPickEntities = <PickEntity>[
+  PickEntity(id: 'c1', name: 'Шашлыки', kind: PickKind.category),
+  PickEntity(id: 'c2', name: 'Салаты', kind: PickKind.category),
+  PickEntity(id: 'c3', name: 'Кальяны', kind: PickKind.category),
+  PickEntity(id: 'd1', name: 'Шашлык из баранины', kind: PickKind.dish),
+  PickEntity(id: 'd2', name: 'Салат «Цезарь» с курицей', kind: PickKind.dish),
+  PickEntity(id: 'd3', name: 'Люля-кебаб', kind: PickKind.dish),
+  PickEntity(id: 'd4', name: 'Чай зелёный, чайник', kind: PickKind.dish),
+  PickEntity(id: 'k1', name: 'Бизнес-ланч', kind: PickKind.combo),
+];
+
+/// Те же восемь акций, что на макете GlassPromos.
 final previewPromos = [
-  _promo('1', 'Счастливые часы', 'PERCENT_OFF', 'ORDER', percent: 10),
-  _promo('2', 'Скидка именинникам', 'PERCENT_OFF', 'ORDER', percent: 15),
+  _promo(
+    '1',
+    'Счастливые часы',
+    'PERCENT_OFF',
+    'ORDER',
+    percent: 10,
+    days: [1, 2, 3, 4, 5],
+    from: 14 * 60,
+    to: 17 * 60,
+  ),
+  _promo(
+    '2',
+    'Скидка именинникам',
+    'PERCENT_OFF',
+    'ORDER',
+    percent: 15,
+    maxDiscount: 150,
+  ),
   _promo('3', '2 + 1 на шашлык', 'BUY_X_GET_Y', 'ITEMS'),
-  _promo('4', 'Бизнес-ланч', 'FIXED_PRICE', 'ITEMS', amount: 65),
+  _promo(
+    '4',
+    'Бизнес-ланч',
+    'FIXED_PRICE',
+    'ITEMS',
+    amount: 65,
+    days: [1, 2, 3, 4, 5],
+    from: 12 * 60,
+    to: 15 * 60,
+  ),
   _promo(
     '5',
     'Минус 50 от 500',
     'FIXED_OFF',
     'ORDER',
     amount: 50,
+    minOrder: 500,
     exclusive: true,
   ),
   _promo(
     '6',
+    'Новогодняя неделя',
+    'PERCENT_OFF',
+    'ORDER',
+    percent: 20,
+    startsAt: '2026-12-25T12:00:00',
+    endsAt: '2026-12-31T12:00:00',
+  ),
+  _promo(
+    '7',
     'Кальян по будням',
     'PERCENT_OFF',
     'ITEMS',
     percent: 25,
+    days: [1, 2, 3, 4],
+    from: 22 * 60,
+    to: 2 * 60,
     active: false,
   ),
+  _promo('8', 'Чай в подарок к плову', 'BUY_X_GET_Y', 'ITEMS', active: false),
 ];
 
 class DebtBox extends DebtsApiService {

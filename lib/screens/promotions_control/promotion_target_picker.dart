@@ -4,7 +4,8 @@ import '../../utils/search_match.dart';
 import '../../l10n/app_l10n.dart';
 import '../../utils/colors.dart';
 import '../../utils/style.dart';
-import '../../widgets/buttons.dart';
+import '../../utils/tokens.dart';
+import '../../widgets/ds/ds.dart';
 import '../../widgets/glass_text_field.dart';
 import 'promotion_pick_entity.dart';
 
@@ -74,10 +75,15 @@ class _PromotionTargetPickerState extends State<PromotionTargetPicker> {
   Widget build(BuildContext context) {
     final l10n = l10nOf(context);
     final visible = _visible();
+    String? count(PickKind kind) {
+      final n = _selectedIn(kind);
+      return n == 0 ? null : '$n';
+    }
+
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
+          padding: const EdgeInsets.fromLTRB(22, 12, 22, 8),
           // The list is meant to be scanned and tapped; autofocusing the
           // search box would open the keyboard over the very rows it filters.
           child: GlassTextField.search(
@@ -87,25 +93,30 @@ class _PromotionTargetPickerState extends State<PromotionTargetPicker> {
           ),
         ),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          child: Row(
-            children: [
-              for (final kind in PickKind.values) ...[
-                Expanded(
-                  child: _PickerTab(
-                    label: switch (kind) {
-                      PickKind.category => l10n.promoTabCategories,
-                      PickKind.dish => l10n.promoTabDishes,
-                      PickKind.combo => l10n.promoTabCombos,
-                    },
-                    badge: _selectedIn(kind),
-                    selected: _tab == kind,
-                    onTap: () => setState(() => _tab = kind),
-                  ),
-                ),
-                if (kind != PickKind.values.last) const SizedBox(width: 8),
-              ],
+          padding: const EdgeInsets.symmetric(horizontal: 22),
+          child: GlassTabs<PickKind>(
+            tabs: [
+              GlassTab(
+                value: PickKind.category,
+                label: l10n.promoTabCategories,
+                count: count(PickKind.category),
+              ),
+              GlassTab(
+                value: PickKind.dish,
+                label: l10n.promoTabDishes,
+                count: count(PickKind.dish),
+              ),
+              GlassTab(
+                value: PickKind.combo,
+                label: l10n.promoTabCombos,
+                count: count(PickKind.combo),
+              ),
             ],
+            value: _tab,
+            fill: true,
+            blur: false,
+            moreLabel: l10n.glassMore,
+            onChanged: (kind) => setState(() => _tab = kind),
           ),
         ),
         const SizedBox(height: 8),
@@ -114,64 +125,61 @@ class _PromotionTargetPickerState extends State<PromotionTargetPicker> {
               ? Center(
                   child: Text(
                     l10n.promoPickerNothing,
-                    style: AppStyle.b1Regular.copyWith(
-                      color: AppColors.textTertiary,
-                    ),
+                    style: AppStyle.body.copyWith(color: AppColors.ink3),
                   ),
                 )
-              : ListView.builder(
-                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+              : ListView.separated(
+                  padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
                   itemCount: visible.length,
+                  separatorBuilder: (_, _) => const GlassHair(),
                   itemBuilder: (_, i) {
                     final entity = visible[i];
                     final checked = _selected.contains(entity.id);
-                    return CheckboxListTile(
-                      value: checked,
-                      dense: true,
-                      controlAffinity: ListTileControlAffinity.leading,
-                      title: Text(entity.name, style: AppStyle.b1Regular),
-                      onChanged: (value) => setState(() {
-                        if (value == true) {
-                          _selected.add(entity.id);
-                        } else {
+                    return _PickRow(
+                      name: entity.name,
+                      checked: checked,
+                      onTap: () => setState(() {
+                        if (checked) {
                           _selected.remove(entity.id);
+                        } else {
+                          _selected.add(entity.id);
                         }
                       }),
                     );
                   },
                 ),
         ),
-        Container(
-          decoration: const BoxDecoration(
-            color: AppColors.cardBackground,
-            border: Border(top: BorderSide(color: AppColors.borderDefault)),
-          ),
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+        const GlassHair(),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(22, 12, 22, 18),
           child: Row(
             children: [
               Expanded(
                 child: Text(
                   l10n.promoSelectedCount(_selected.length),
-                  style: AppStyle.b2Regular.copyWith(
-                    color: AppColors.textSecondary,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppStyle.label.copyWith(
+                    color: AppColors.ink2,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
-              if (_selected.isNotEmpty)
-                TextButton(
+              if (_selected.isNotEmpty) ...[
+                GlassPill(
+                  label: l10n.promoPickerClear,
+                  tone: GlassPillTone.strong,
+                  blur: false,
                   onPressed: () => setState(_selected.clear),
-                  child: Text(l10n.promoPickerClear),
                 ),
-              const SizedBox(width: 8),
-              AppButton.primary(
+                const SizedBox(width: 8),
+              ],
+              GlassPill(
+                label: l10n.promoPickerDone,
+                icon: Icons.check,
+                tone: GlassPillTone.selected,
+                horizontalPadding: 24,
                 onPressed: () => widget.onDone(_selected),
-                text: l10n.promoPickerDone,
-                style: AppStyle.b1Semibold,
-                boxShadow: const [],
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 28,
-                  vertical: 12,
-                ),
               ),
             ],
           ),
@@ -181,69 +189,65 @@ class _PromotionTargetPickerState extends State<PromotionTargetPicker> {
   }
 }
 
-class _PickerTab extends StatelessWidget {
-  const _PickerTab({
-    required this.label,
-    required this.badge,
-    required this.selected,
+/// Строка выбора: квадрат-галочка и название; нажимается вся строка.
+class _PickRow extends StatelessWidget {
+  const _PickRow({
+    required this.name,
+    required this.checked,
     required this.onTap,
   });
 
-  final String label;
-  final int badge;
-  final bool selected;
+  final String name;
+  final bool checked;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: selected
-          ? AppColors.backgroundBrandSoft
-          : AppColors.backgroundSecondary,
-      borderRadius: BorderRadius.circular(10),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(10),
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(
-              color: selected ? AppColors.borderFocus : AppColors.borderDefault,
-              width: selected ? 2 : 1,
-            ),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Flexible(
-                child: Text(
-                  label,
-                  overflow: TextOverflow.ellipsis,
-                  style: selected ? AppStyle.b2Semibold : AppStyle.b2Regular,
-                ),
-              ),
-              if (badge > 0) ...[
-                const SizedBox(width: 6),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 6,
-                    vertical: 1,
+    return Semantics(
+      checked: checked,
+      button: true,
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(AppRadius.inner),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 52),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+              child: Row(
+                children: [
+                  Container(
+                    width: 26,
+                    height: 26,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: checked ? AppColors.selected : AppColors.soft2,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: checked
+                        ? const GlassGlyph(
+                            GlassIcons.check,
+                            size: 16,
+                            color: AppColors.onSelected,
+                          )
+                        : null,
                   ),
-                  decoration: BoxDecoration(
-                    color: AppColors.backgroundBrand,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Text(
-                    '$badge',
-                    style: AppStyle.b3Semibold.copyWith(
-                      color: AppColors.textOnBrand,
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Text(
+                      name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppStyle.body.copyWith(
+                        color: AppColors.ink,
+                        fontWeight: checked ? FontWeight.w700 : FontWeight.w600,
+                      ),
                     ),
                   ),
-                ),
-              ],
-            ],
+                ],
+              ),
+            ),
           ),
         ),
       ),

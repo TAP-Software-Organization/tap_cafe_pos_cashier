@@ -7173,4 +7173,17 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get payGlassDebtPick => 'Выберите долг в списке';
+
+  @override
+  String get payGlassPromoEveryDay => 'Каждый день';
+
+  @override
+  String payGlassPromoMinOrder(String amount) {
+    return 'Заказ от $amount';
+  }
+
+  @override
+  String payGlassPromoPrice(String amount) {
+    return 'Цена $amount';
+  }
 }

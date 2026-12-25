@@ -7035,4 +7035,17 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get payGlassDebtPick => 'Sanawdan bergini saýlaň';
+
+  @override
+  String get payGlassPromoEveryDay => 'Her gün';
+
+  @override
+  String payGlassPromoMinOrder(String amount) {
+    return 'Sargyt $amount-dan';
+  }
+
+  @override
+  String payGlassPromoPrice(String amount) {
+    return 'Bahasy $amount';
+  }
 }

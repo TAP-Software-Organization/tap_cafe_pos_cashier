@@ -3981,5 +3981,10 @@
   "payGlassAlreadyPaid": "Already paid",
   "payGlassDebtsTapHint": "Tap a row to pick the debt",
   "payGlassDebtPartHint": "A part can be taken — the rest stays a debt",
-  "payGlassDebtPick": "Pick a debt from the list"
+  "payGlassDebtPick": "Pick a debt from the list",
+  "payGlassPromoEveryDay": "Every day",
+  "payGlassPromoMinOrder": "Order from {amount}",
+  "@payGlassPromoMinOrder": {"placeholders": {"amount": {"type": "String"}}},
+  "payGlassPromoPrice": "Price {amount}",
+  "@payGlassPromoPrice": {"placeholders": {"amount": {"type": "String"}}}
 }

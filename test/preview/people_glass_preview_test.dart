@@ -1,10 +1,12 @@
 @Tags(['preview'])
 library;
 
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tap_console/models/dashboard_tab.dart';
 import 'package:tap_console/screens/debts_tab_screen.dart';
 import 'package:tap_console/screens/guests/guests_tab_screen.dart';
+import 'package:tap_console/screens/promotions_control/promotion_editor_drawer.dart';
 import 'package:tap_console/screens/promotions_control/promotions_control_tab_screen.dart';
 import 'package:tap_console/screens/review_tab_screen.dart';
 
@@ -73,6 +75,42 @@ void main() {
         softShadows: true,
       );
       await glassSnap(tester, 'promos_glass_$tag.png');
+    });
+
+    testWidgets('акции: редактор и выбор цели, $tag', (tester) async {
+      await pumpSection(
+        tester,
+        size,
+        tab: DashboardTab.promotions,
+        body: PromotionsControlTabScreen(
+          api: PromoBox(previewPromos),
+          loadEntities: () async => previewPickEntities,
+        ),
+        softShadows: true,
+      );
+      // Правка «Кальян по будням»: на позиции, с днями и временем.
+      await tester.tap(find.text('Кальян по будням'));
+      await tester.pumpAndSettle();
+      await glassSnap(tester, 'promos_glass_editor_$tag.png');
+
+      await tester.scrollUntilVisible(
+        find.text('Выбрать'),
+        200,
+        scrollable: find
+            .descendant(
+              of: find.byType(PromotionEditorDrawer),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Выбрать'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Блюда'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Шашлык из баранины'));
+      await tester.pumpAndSettle();
+      await glassSnap(tester, 'promos_glass_picker_$tag.png');
     });
   }
 }

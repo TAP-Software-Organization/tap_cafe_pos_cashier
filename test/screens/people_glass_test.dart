@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tap_console/models/dashboard_tab.dart';
 import 'package:tap_console/screens/debts_tab_screen.dart';
 import 'package:tap_console/screens/guests/guests_tab_screen.dart';
+import 'package:tap_console/screens/promotions_control/promotion_editor_drawer.dart';
 import 'package:tap_console/screens/promotions_control/promotions_control_tab_screen.dart';
 import 'package:tap_console/screens/review_tab_screen.dart';
 import 'package:tap_console/widgets/ds/ds.dart';
@@ -238,4 +239,88 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(AlertDialog), findsOneWidget);
   });
+
+  testWidgets('акции: расписание, условие и метки — своими колонками', (
+    tester,
+  ) async {
+    await pumpSection(
+      tester,
+      glassWide,
+      tab: DashboardTab.promotions,
+      body: PromotionsControlTabScreen(
+        api: PromoBox(previewPromos),
+        loadEntities: () async => const [],
+      ),
+    );
+    expect(find.text('Пн–Пт · 14:00–17:00'), findsOneWidget);
+    expect(find.text('Пн–Чт · 22:00–02:00'), findsOneWidget);
+    expect(find.text('25.12 — 31.12'), findsOneWidget);
+    expect(find.text('Каждый день'), findsNWidgets(4));
+    expect(find.text('Заказ от 500.00 m'), findsOneWidget);
+    // Что даёт акция: суммы — через Money.
+    expect(find.text('−10 % · на заказ'), findsOneWidget);
+    expect(find.text('−15 % (макс 150.00 m) · на заказ'), findsOneWidget);
+    expect(find.text('Цена 65.00 m · на позиции'), findsOneWidget);
+    expect(find.text('−50.00 m · на заказ'), findsOneWidget);
+    // «Выкл» и «эксклюзив» — метками, а не хвостом строки.
+    expect(find.text('эксклюзив'), findsOneWidget);
+    expect(find.text('выкл'), findsNWidgets(2));
+  });
+
+  for (final size in glassSizes) {
+    testWidgets('акции: редактор и выбор цели помещаются в ${sizeTag(size)}', (
+      tester,
+    ) async {
+      await pumpSection(
+        tester,
+        size,
+        tab: DashboardTab.promotions,
+        body: PromotionsControlTabScreen(
+          api: PromoBox(previewPromos),
+          loadEntities: () async => previewPickEntities,
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.text('Кальян по будням'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.text('Процент (−%)'), findsOneWidget);
+      // Чёрная «Сохранить»: красная на экране — «Новая акция».
+      expect(find.byType(GlassPrimaryButton), findsNothing);
+
+      await tester.scrollUntilVisible(
+        find.text('Выбрать'),
+        200,
+        scrollable: find
+            .descendant(
+              of: find.byType(PromotionEditorDrawer),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Выбрать'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Блюда'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Люля-кебаб'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.text('Готово'));
+      await tester.pumpAndSettle();
+      // Форма вернулась к началу — выбранное лежит ниже.
+      await tester.scrollUntilVisible(
+        find.text('Люля-кебаб'),
+        200,
+        scrollable: find
+            .descendant(
+              of: find.byType(PromotionEditorDrawer),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      expect(find.text('Люля-кебаб'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
 }

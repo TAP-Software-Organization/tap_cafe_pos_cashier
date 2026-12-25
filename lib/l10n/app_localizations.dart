@@ -12473,6 +12473,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Pick a debt from the list'**
   String get payGlassDebtPick;
+
+  /// No description provided for @payGlassPromoEveryDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Every day'**
+  String get payGlassPromoEveryDay;
+
+  /// No description provided for @payGlassPromoMinOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Order from {amount}'**
+  String payGlassPromoMinOrder(String amount);
+
+  /// No description provided for @payGlassPromoPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Price {amount}'**
+  String payGlassPromoPrice(String amount);
 }
 
 class _AppLocalizationsDelegate

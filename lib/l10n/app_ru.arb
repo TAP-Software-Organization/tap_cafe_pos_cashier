@@ -2692,5 +2692,8 @@
   "payGlassAlreadyPaid": "Уже оплачено",
   "payGlassDebtsTapHint": "Касание строки выбирает долг",
   "payGlassDebtPartHint": "Можно принять часть — остаток останется долгом",
-  "payGlassDebtPick": "Выберите долг в списке"
+  "payGlassDebtPick": "Выберите долг в списке",
+  "payGlassPromoEveryDay": "Каждый день",
+  "payGlassPromoMinOrder": "Заказ от {amount}",
+  "payGlassPromoPrice": "Цена {amount}"
 }

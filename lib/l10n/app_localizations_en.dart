@@ -7119,4 +7119,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get payGlassDebtPick => 'Pick a debt from the list';
+
+  @override
+  String get payGlassPromoEveryDay => 'Every day';
+
+  @override
+  String payGlassPromoMinOrder(String amount) {
+    return 'Order from $amount';
+  }
+
+  @override
+  String payGlassPromoPrice(String amount) {
+    return 'Price $amount';
+  }
 }
