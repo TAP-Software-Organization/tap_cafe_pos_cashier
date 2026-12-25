@@ -2704,5 +2704,11 @@
   "orderWinGlassSplitInto": "В новый счёт",
   "orderWinGlassVoidHint": "Отменённая оплата снимается с заказа — он снова станет неоплаченным",
   "orderWinGlassBillNo": "Счёт №{number}",
-  "@orderWinGlassBillNo": {"placeholders": {"number": {"type": "int"}}}
+  "@orderWinGlassBillNo": {"placeholders": {"number": {"type": "int"}}},
+  "orderWinGlassCourierNow": "Сейчас на заказе",
+  "orderWinGlassAssignedAt": "назначен в {time}",
+  "@orderWinGlassAssignedAt": {"placeholders": {"time": {"type": "String"}}},
+  "orderWinGlassCourierPays": "Курьер заплатит при получении",
+  "orderWinGlassFromGuest": "С гостя возьмёт",
+  "orderWinGlassFeeToCourier": "Доставку курьер берёт с гостя"
 }

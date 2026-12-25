@@ -2715,5 +2715,11 @@
   "orderWinGlassSplitInto": "Täze hasaba",
   "orderWinGlassVoidHint": "Ýatyrylan töleg sargytdan aýrylýar — sargyt ýene tölenmedik bolýar",
   "orderWinGlassBillNo": "Hasap №{number}",
-  "@orderWinGlassBillNo": {"placeholders": {"number": {"type": "int"}}}
+  "@orderWinGlassBillNo": {"placeholders": {"number": {"type": "int"}}},
+  "orderWinGlassCourierNow": "Häzir sargytda",
+  "orderWinGlassAssignedAt": "{time} bellenildi",
+  "@orderWinGlassAssignedAt": {"placeholders": {"time": {"type": "String"}}},
+  "orderWinGlassCourierPays": "Kurýer alanda töleýär",
+  "orderWinGlassFromGuest": "Myhmandan alar",
+  "orderWinGlassFeeToCourier": "Eltip bermegi kurýer myhmandan alýar"
 }

@@ -169,6 +169,95 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('«Курьер» с заказом: кто везёт, три суммы, чек; «Снять» '
+        'зовёт колбэк и закрывает без выбора, $at', (tester) async {
+      String? picked = 'нет ответа';
+      var unassigned = 0;
+      late BuildContext root;
+      await pumpGlassOrder(
+        tester,
+        size: size,
+        home: (context) {
+          root = context;
+          return const Scaffold();
+        },
+      );
+      showAssignCourierDrawer(
+        context: root,
+        order: demoDeliveryOrder(),
+        delivery: const CourierDelivery(
+          orderId: 'o210',
+          status: DeliveryRunStatus.pendingAcceptance,
+          courier: Courier(
+            id: 'c9',
+            phone: '+99365000009',
+            name: 'Керим',
+            vehicle: CourierVehicle.car,
+            isActive: true,
+            isOnline: true,
+            isAvailable: false,
+          ),
+        ),
+        onUnassign: () => unassigned++,
+        couriers: const [],
+      ).then((id) => picked = id);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.text('Сейчас на заказе'), findsOneWidget);
+      expect(find.text('Керим'), findsOneWidget);
+      expect(find.text('Ждём ответа курьера'), findsOneWidget);
+      // Суммы — те же, что считает панель доставки.
+      final money = find.byKey(const ValueKey('courier-money'));
+      for (final sum in const ['76.00 m', '96.00 m', '20.00 m']) {
+        expect(
+          find.descendant(of: money, matching: find.text(sum)),
+          findsOneWidget,
+        );
+      }
+      expect(find.byType(GlassWindowCheck), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('courier-unassign')));
+      await tester.pumpAndSettle();
+      expect(unassigned, 1);
+      expect(picked, isNull);
+      expect(find.byType(GlassOrderWindow), findsNothing);
+    });
+
+    testWidgets('«Курьер» без колбэка снятия и без заказа: ни кнопки, ни сумм, '
+        '$at', (tester) async {
+      late BuildContext root;
+      await pumpGlassOrder(
+        tester,
+        size: size,
+        home: (context) {
+          root = context;
+          return const Scaffold();
+        },
+      );
+      showAssignCourierDrawer(
+        context: root,
+        delivery: const CourierDelivery(
+          orderId: 'o210',
+          status: DeliveryRunStatus.assigned,
+          courier: Courier(
+            id: 'c9',
+            phone: '+99365000009',
+            name: 'Керим',
+            vehicle: CourierVehicle.car,
+            isActive: true,
+            isOnline: true,
+            isAvailable: false,
+          ),
+        ),
+        couriers: const [],
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.byKey(const ValueKey('courier-now')), findsOneWidget);
+      expect(find.byKey(const ValueKey('courier-unassign')), findsNothing);
+      expect(find.byKey(const ValueKey('courier-money')), findsNothing);
+      expect(find.byType(GlassWindowCheck), findsNothing);
+    });
+
     testWidgets('«Курьер»: возврат закрывает окно без выбора, $at', (
       tester,
     ) async {

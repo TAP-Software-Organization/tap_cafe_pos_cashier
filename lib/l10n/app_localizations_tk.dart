@@ -7066,4 +7066,22 @@ class AppLocalizationsTk extends AppLocalizations {
   String orderWinGlassBillNo(int number) {
     return 'Hasap №$number';
   }
+
+  @override
+  String get orderWinGlassCourierNow => 'Häzir sargytda';
+
+  @override
+  String orderWinGlassAssignedAt(String time) {
+    return '$time bellenildi';
+  }
+
+  @override
+  String get orderWinGlassCourierPays => 'Kurýer alanda töleýär';
+
+  @override
+  String get orderWinGlassFromGuest => 'Myhmandan alar';
+
+  @override
+  String get orderWinGlassFeeToCourier =>
+      'Eltip bermegi kurýer myhmandan alýar';
 }

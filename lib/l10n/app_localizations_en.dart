@@ -7156,4 +7156,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String orderWinGlassBillNo(int number) {
     return 'Bill №$number';
   }
+
+  @override
+  String get orderWinGlassCourierNow => 'On the order now';
+
+  @override
+  String orderWinGlassAssignedAt(String time) {
+    return 'named at $time';
+  }
+
+  @override
+  String get orderWinGlassCourierPays => 'Courier pays at pickup';
+
+  @override
+  String get orderWinGlassFromGuest => 'Collects from the guest';
+
+  @override
+  String get orderWinGlassFeeToCourier =>
+      'Delivery fee the courier takes from the guest';
 }

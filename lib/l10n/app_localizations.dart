@@ -12527,6 +12527,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Bill №{number}'**
   String orderWinGlassBillNo(int number);
+
+  /// No description provided for @orderWinGlassCourierNow.
+  ///
+  /// In en, this message translates to:
+  /// **'On the order now'**
+  String get orderWinGlassCourierNow;
+
+  /// No description provided for @orderWinGlassAssignedAt.
+  ///
+  /// In en, this message translates to:
+  /// **'named at {time}'**
+  String orderWinGlassAssignedAt(String time);
+
+  /// No description provided for @orderWinGlassCourierPays.
+  ///
+  /// In en, this message translates to:
+  /// **'Courier pays at pickup'**
+  String get orderWinGlassCourierPays;
+
+  /// No description provided for @orderWinGlassFromGuest.
+  ///
+  /// In en, this message translates to:
+  /// **'Collects from the guest'**
+  String get orderWinGlassFromGuest;
+
+  /// No description provided for @orderWinGlassFeeToCourier.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery fee the courier takes from the guest'**
+  String get orderWinGlassFeeToCourier;
 }
 
 class _AppLocalizationsDelegate

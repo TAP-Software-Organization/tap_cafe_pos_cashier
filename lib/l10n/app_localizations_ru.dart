@@ -7211,4 +7211,21 @@ class AppLocalizationsRu extends AppLocalizations {
   String orderWinGlassBillNo(int number) {
     return 'Счёт №$number';
   }
+
+  @override
+  String get orderWinGlassCourierNow => 'Сейчас на заказе';
+
+  @override
+  String orderWinGlassAssignedAt(String time) {
+    return 'назначен в $time';
+  }
+
+  @override
+  String get orderWinGlassCourierPays => 'Курьер заплатит при получении';
+
+  @override
+  String get orderWinGlassFromGuest => 'С гостя возьмёт';
+
+  @override
+  String get orderWinGlassFeeToCourier => 'Доставку курьер берёт с гостя';
 }

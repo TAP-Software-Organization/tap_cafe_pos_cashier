@@ -89,8 +89,25 @@ final glassOrderWindows = <String, Future<void> Function(BuildContext)>{
     ],
   ),
   'void': (context) => showVoidPayment(context, order: demoOrder()),
+  // Как на макете `GlassCourier.png`: заказ, кто везёт сейчас, снять.
   'courier': (context) => showAssignCourierDrawer(
     context: context,
+    order: demoDeliveryOrder(),
+    delivery: CourierDelivery(
+      orderId: 'o210',
+      status: DeliveryRunStatus.pendingAcceptance,
+      assignedAt: DateTime(2026, 12, 25, 19, 38),
+      courier: const Courier(
+        id: 'c9',
+        phone: '+99365000009',
+        name: 'Керим',
+        vehicle: CourierVehicle.car,
+        isActive: true,
+        isOnline: true,
+        isAvailable: false,
+      ),
+    ),
+    onUnassign: () {},
     couriers: [
       for (final (i, name) in const [
         'Довлет',
@@ -110,6 +127,43 @@ final glassOrderWindows = <String, Future<void> Function(BuildContext)>{
     ],
   ),
 };
+
+/// Доставка № 210 с макета `GlassCourier.png`: курьер платит при получении
+/// 76, с гостя берёт 96, из них 20 — доставка.
+PosOrder demoDeliveryOrder() => PosOrder.fromJson({
+  'id': 'o210',
+  'orderNumber': 210,
+  'orderType': 'DELIVERY',
+  'orderStatus': 'COOKING',
+  'customerName': 'Лейла',
+  'customerPhone': '+99365708090',
+  'deliveryAddress': 'Андалиб 21, кв. 3',
+  'items': [
+    for (final (id, name, price, status) in const [
+      ('d1', 'Манты с бараниной', 46.0, 'COOKING'),
+      ('d2', 'Салат «Ачык-чучук»', 30.0, 'READY'),
+    ])
+      {
+        'id': id,
+        'roundNumber': 1,
+        'itemType': 'DISH',
+        'nameSnapshot': name,
+        'nameRuSnapshot': name,
+        'quantity': 1,
+        'unitPrice': price.toStringAsFixed(2),
+        'totalPrice': price.toStringAsFixed(2),
+        'status': status,
+        'lockedAt': '2026-12-25T14:05:00.000Z',
+        'createdAt': '2026-12-25T14:05:00.000Z',
+      },
+  ],
+  'subtotal': '76.00',
+  'deliveryFee': '20.00',
+  'total': '96.00',
+  'courierDue': '76.00',
+  'courierDueLeft': '76.00',
+  'createdAt': '2026-12-25T14:05:00.000Z',
+});
 
 /// Что нажать в окне перед снимком, чтобы оно стояло как на макете.
 final glassWindowPose = <String, Future<void> Function(WidgetTester)>{
