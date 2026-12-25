@@ -18,6 +18,8 @@ import '../shared/menu_control_section_switcher.dart';
 import 'add_existing_dishes_drawer.dart';
 import 'category_section.dart';
 import 'category_tree.dart';
+import 'dish_row.dart';
+import 'menu_search.dart';
 
 /// Подпись пункта «в папку» у категории — где она стоит сейчас: название
 /// папки, если лежит в ней; «Папка · N», если сама папка; иначе приглашение
@@ -63,6 +65,25 @@ class _CategoriesTabState extends State<CategoriesTab> {
   /// строки тянут. В обычном виде ручек нет.
   bool _reorderMode = false;
 
+  /// Поиск по меню: поле открывает плитка «Найти». Имена [_search] и
+  /// [_searching] — как в ветке `c/menu-delete`, чтобы её поиск встал сюда
+  /// подстановкой.
+  final _search = TextEditingController();
+  bool _searchOpen = false;
+
+  bool get _searching => _searchOpen && _search.text.trim().isNotEmpty;
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  void _closeSearch() {
+    _searchOpen = false;
+    _search.clear();
+  }
+
   /// Папки, которые свернули руками.
   ///
   /// Свёрнутые, а не раскрытые: по умолчанию папка раскрыта, и пустое
@@ -81,6 +102,8 @@ class _CategoriesTabState extends State<CategoriesTab> {
   });
 
   void _reorder(List<Category> all, int oldIndex, int newIndex) {
+    // Под поиском видна часть списка: место в ней — не место в меню.
+    if (_searching) return;
     final move = categoryReorderTargets(
       all,
       oldIndex,
@@ -147,13 +170,18 @@ class _CategoriesTabState extends State<CategoriesTab> {
         context.read<MenuBloc>().add(MenuLoadCategories());
       },
       builder: (context, state) {
+        // Правка категории важнее поиска: её поля должны быть на виду.
+        final found = _searching && state.editingCategoryId == null
+            ? secGlassSearchMenu(state.categories, _search.text.trim())
+            : null;
         final shown = categoriesInDisplayOrder(
           state.categories,
           collapsed: _collapsed,
         );
         final selected = _selected(state, shown);
         final section = selected == null ? null : _sectionKey(selected.id);
-        final reorder = _reorderMode && canManageMenu;
+        // Под поиском переставлять нечего: на экране только найденное.
+        final reorder = _reorderMode && canManageMenu && found == null;
 
         final Widget body;
         if (state.isLoading && state.categories.isEmpty) {
@@ -180,7 +208,12 @@ class _CategoriesTabState extends State<CategoriesTab> {
                 width: g.narrow ? 232 : 312,
                 child: GlassCard(
                   padding: const EdgeInsets.all(AppSpace.g4),
-                  child: _tree(state, shown, selected, reorder),
+                  child: _tree(
+                    state,
+                    found?.shown ?? shown,
+                    found == null ? selected : null,
+                    reorder,
+                  ),
                 ),
               ),
               SizedBox(width: g.screenPad),
@@ -188,28 +221,57 @@ class _CategoriesTabState extends State<CategoriesTab> {
                 child: GlassCard(
                   padding: EdgeInsets.zero,
                   clip: true,
-                  child: selected == null
-                      ? const SizedBox.shrink()
-                      : CategorySection(
-                          key: section,
-                          category: selected,
-                          index: shown.indexOf(selected),
-                          isChild: selected.parentCategoryId != null,
-                          holdsCategories: categoriesHeldBy(
-                            state.categories,
-                            selected,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (_searchOpen)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+                          child: DsSearchField(
+                            key: const ValueKey('menu_search'),
+                            controller: _search,
+                            hintText: l10n.secGlassMenuSearchHint,
+                            onChanged: (_) => setState(() {}),
+                            width: double.infinity,
                           ),
-                          isExpanded: true,
-                          onToggleExpanded: () {},
-                          editingCategoryId: state.editingCategoryId,
-                          reorderMode: reorder,
-                          scrollRows: true,
-                          onAddExisting: canManageMenu
-                              ? () => setState(
-                                  () => _addExistingCategory = selected,
-                                )
-                              : null,
                         ),
+                      Expanded(
+                        // Карточка категории под результатами остаётся
+                        // собранной: плитки справа («Новое блюдо»,
+                        // «Изменить») зовут её действия по ключу.
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            if (selected != null)
+                              Offstage(
+                                offstage: found != null,
+                                child: CategorySection(
+                                  key: section,
+                                  category: selected,
+                                  index: shown.indexOf(selected),
+                                  isChild: selected.parentCategoryId != null,
+                                  holdsCategories: categoriesHeldBy(
+                                    state.categories,
+                                    selected,
+                                  ),
+                                  isExpanded: true,
+                                  onToggleExpanded: () {},
+                                  editingCategoryId: state.editingCategoryId,
+                                  reorderMode: reorder,
+                                  scrollRows: true,
+                                  onAddExisting: canManageMenu
+                                      ? () => setState(
+                                          () => _addExistingCategory = selected,
+                                        )
+                                      : null,
+                                ),
+                              ),
+                            if (found != null) _results(found.shown),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ],
@@ -244,6 +306,21 @@ class _CategoriesTabState extends State<CategoriesTab> {
                         const MenuControlAddCategory(),
                       );
                     },
+                  ),
+                  GlassSectionAction(
+                    key: const ValueKey('menu_find'),
+                    label: l10n.secGlassMenuFind,
+                    icon: Icons.search,
+                    tone: _searchOpen
+                        ? GlassTileTone.selected
+                        : GlassTileTone.glass,
+                    onPressed: () => setState(() {
+                      if (_searchOpen) {
+                        _closeSearch();
+                      } else {
+                        _searchOpen = true;
+                      }
+                    }),
                   ),
                   GlassSectionAction(
                     label: _reorderMode
@@ -335,6 +412,50 @@ class _CategoriesTabState extends State<CategoriesTab> {
     );
   }
 
+  /// Результаты поиска в правой карточке: найденные блюда одним списком, у
+  /// каждой строки — её категория. Строка та же, что в категории, с теми же
+  /// действиями; порядок под поиском не меняют.
+  Widget _results(List<Category> found) {
+    final l10n = l10nOf(context);
+    final lang = LanguageProvider.instance.lang;
+    final rows = <Widget>[
+      for (final c in found)
+        for (final p in c.products)
+          DishRow(
+            key: ValueKey('found_${c.id}_${p.id}'),
+            product: p,
+            categoryId: c.id,
+            index: -1,
+            categoryLabel: c.getNameForLang(lang),
+          ),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        GlassSectionHeader(
+          title: l10n.secGlassMenuFound(rows.length),
+          subtitle: _search.text.trim(),
+        ),
+        Expanded(
+          child: rows.isEmpty
+              ? Center(
+                  child: Text(
+                    l10n.secGlassNothingFound,
+                    style: AppStyle.body.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.ink3,
+                    ),
+                  ),
+                )
+              : ListView(
+                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                  children: rows,
+                ),
+        ),
+      ],
+    );
+  }
+
   /// Дерево слева: папки со стрелкой и числом категорий внутри, категории с
   /// числом блюд; выбранная — чёрная. В режиме «Порядок» строки тянут за
   /// ручку — тем же правилом, каким раньше тянули карточки категорий.
@@ -377,7 +498,12 @@ class _CategoriesTabState extends State<CategoriesTab> {
                         ),
                       )
                     : null,
-                onTap: () => setState(() => _selectedId = c.id),
+                // Под поиском касание — «перейти в категорию»: поиск
+                // закрывается, категория открывается целиком.
+                onTap: () => setState(() {
+                  _selectedId = c.id;
+                  if (_searching) _closeSearch();
+                }),
               ),
             ),
             // «Порядок»: стрелки и ручка. На сенсорной кассе стрелка

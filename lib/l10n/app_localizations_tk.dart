@@ -7127,4 +7127,18 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get secGlassMoveDown => 'Aşak';
+
+  @override
+  String get secGlassMenuFind => 'Tap';
+
+  @override
+  String get secGlassMenuSearchHint => 'Kategoriýa ýa-da tagam';
+
+  @override
+  String secGlassMenuFound(int count) {
+    return 'Tapyldy: $count';
+  }
+
+  @override
+  String get secGlassNothingFound => 'Hiç zat tapylmady';
 }

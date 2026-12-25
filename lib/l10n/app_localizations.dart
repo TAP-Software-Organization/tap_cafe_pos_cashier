@@ -12641,6 +12641,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Move down'**
   String get secGlassMoveDown;
+
+  /// No description provided for @secGlassMenuFind.
+  ///
+  /// In en, this message translates to:
+  /// **'Find'**
+  String get secGlassMenuFind;
+
+  /// No description provided for @secGlassMenuSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Category or dish'**
+  String get secGlassMenuSearchHint;
+
+  /// No description provided for @secGlassMenuFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Found: {count}'**
+  String secGlassMenuFound(int count);
+
+  /// No description provided for @secGlassNothingFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing found'**
+  String get secGlassNothingFound;
 }
 
 class _AppLocalizationsDelegate

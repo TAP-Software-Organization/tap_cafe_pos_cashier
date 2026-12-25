@@ -2731,5 +2731,10 @@
   "secGlassTillPrinterTile": "Kassa printeri",
   "secGlassHandOverTile": "Kassany geçirmek",
   "secGlassMoveUp": "Ýokaryk",
-  "secGlassMoveDown": "Aşak"
+  "secGlassMoveDown": "Aşak",
+  "secGlassMenuFind": "Tap",
+  "secGlassMenuSearchHint": "Kategoriýa ýa-da tagam",
+  "secGlassMenuFound": "Tapyldy: {count}",
+  "@secGlassMenuFound": {"placeholders": {"count": {"type": "int"}}},
+  "secGlassNothingFound": "Hiç zat tapylmady"
 }

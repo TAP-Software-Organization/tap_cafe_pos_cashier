@@ -4013,5 +4013,10 @@
   "secGlassTillPrinterTile": "Till printer",
   "secGlassHandOverTile": "Hand over till",
   "secGlassMoveUp": "Move up",
-  "secGlassMoveDown": "Move down"
+  "secGlassMoveDown": "Move down",
+  "secGlassMenuFind": "Find",
+  "secGlassMenuSearchHint": "Category or dish",
+  "secGlassMenuFound": "Found: {count}",
+  "@secGlassMenuFound": {"placeholders": {"count": {"type": "int"}}},
+  "secGlassNothingFound": "Nothing found"
 }

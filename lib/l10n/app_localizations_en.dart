@@ -7216,4 +7216,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get secGlassMoveDown => 'Move down';
+
+  @override
+  String get secGlassMenuFind => 'Find';
+
+  @override
+  String get secGlassMenuSearchHint => 'Category or dish';
+
+  @override
+  String secGlassMenuFound(int count) {
+    return 'Found: $count';
+  }
+
+  @override
+  String get secGlassNothingFound => 'Nothing found';
 }

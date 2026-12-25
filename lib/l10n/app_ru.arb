@@ -2720,5 +2720,10 @@
   "secGlassTillPrinterTile": "Принтер кассы",
   "secGlassHandOverTile": "Передать кассу",
   "secGlassMoveUp": "Выше",
-  "secGlassMoveDown": "Ниже"
+  "secGlassMoveDown": "Ниже",
+  "secGlassMenuFind": "Найти",
+  "secGlassMenuSearchHint": "Категория или блюдо",
+  "secGlassMenuFound": "Найдено: {count}",
+  "@secGlassMenuFound": {"placeholders": {"count": {"type": "int"}}},
+  "secGlassNothingFound": "Ничего не найдено"
 }

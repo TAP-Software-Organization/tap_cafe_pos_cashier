@@ -7272,4 +7272,18 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get secGlassMoveDown => 'Ниже';
+
+  @override
+  String get secGlassMenuFind => 'Найти';
+
+  @override
+  String get secGlassMenuSearchHint => 'Категория или блюдо';
+
+  @override
+  String secGlassMenuFound(int count) {
+    return 'Найдено: $count';
+  }
+
+  @override
+  String get secGlassNothingFound => 'Ничего не найдено';
 }

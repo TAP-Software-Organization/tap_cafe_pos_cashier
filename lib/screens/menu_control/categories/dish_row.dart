@@ -43,7 +43,12 @@ class DishRow extends StatelessWidget {
     required this.index,
     this.reorderMode = false,
     this.count,
+    this.categoryLabel,
   });
+
+  /// Название категории — у строки в результатах поиска, где блюда разных
+  /// категорий стоят одним списком.
+  final String? categoryLabel;
 
   /// Сколько блюд в категории — последней строке некуда вниз. Null — стрелок
   /// нет, только ручка.
@@ -199,6 +204,17 @@ class DishRow extends StatelessWidget {
                     color: available ? AppColors.ink : AppColors.ink2,
                   ),
                 ),
+                if (categoryLabel != null)
+                  Text(
+                    categoryLabel!,
+                    key: ValueKey('dish_category_${product?.id}'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppStyle.caption.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.ink2,
+                    ),
+                  ),
                 if (costLine != null)
                   Text(
                     costLine,
