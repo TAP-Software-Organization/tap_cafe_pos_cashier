@@ -55,6 +55,18 @@ void main() {
       await _snap('glass_rep_dishes_category_$tag.png');
     });
 
+    testWidgets('продажи по каналам, $tag', (tester) async {
+      debugDisableShadows = false;
+      await pumpGlassReports(tester, size: size);
+      if (find.text('По каналам').hitTestable().evaluate().isEmpty) {
+        await tester.tap(find.text('Ещё').last);
+        await tester.pumpAndSettle();
+      }
+      await tester.tap(find.text('По каналам').hitTestable().last);
+      await tester.pumpAndSettle();
+      await _snap('glass_rep_sales_channels_$tag.png');
+    });
+
     testWidgets('продажи по часам, $tag', (tester) async {
       debugDisableShadows = false;
       await pumpGlassReports(tester, size: size);
